@@ -1,6 +1,5 @@
 /**
- * `src/ui/model/complicationSummary.js` — the ONE localized trigger sentence a component complication
- * describes itself with (issue 1286).
+ * `src/ui/model/complicationSummary.js` — the one localized trigger sentence that describes a component complication.
  */
 
 import assert from 'node:assert/strict';
@@ -339,7 +338,7 @@ describe('complicationSummary: the injected translator', () => {
     assert.ok(Object.isFrozen(COMPLICATION_SUMMARY_STRINGS));
   });
 
-  it('inserts a `$` pattern in a substituted value literally (issue 1292)', () => {
+  it('inserts a `$` pattern in a substituted value literally', () => {
     const summary = complicationSummary(
       { when: { checkTrigger: true } },
       { triggerName: '$& and $`' }

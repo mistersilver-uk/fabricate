@@ -1,5 +1,5 @@
 /**
- * Issue 2895 — a described published `IconButton`, and `Button` given a `tooltip`, mounted live
+ * A described published `IconButton`, and `Button` given a `tooltip`, mounted live
  * through the seam in Chromium beside a `game.tooltip` that sets and removes `aria-describedby` as
  * Foundry's does: reached by Tab, each opens its tooltip, and Chromium's accessibility tree reads
  * the tooltip and then the description, the caller's hint between them on `Button`; once focus

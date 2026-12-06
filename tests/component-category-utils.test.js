@@ -1,4 +1,4 @@
-/** Issue 676 — the component category vocabulary. */
+/** The component category vocabulary. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -15,7 +15,7 @@ import {
   normalizeCustomRecipeCategories,
 } from '../src/utils/recipeCategories.js';
 
-describe('component category helpers (issue 676)', () => {
+describe('component category helpers', () => {
   it('normalizes missing, blank, or non-string categories to the reserved general category', () => {
     assert.equal(normalizeComponentCategory(undefined), GENERAL_COMPONENT_CATEGORY);
     assert.equal(normalizeComponentCategory(null), GENERAL_COMPONENT_CATEGORY);
@@ -64,8 +64,9 @@ describe('component category helpers (issue 676)', () => {
     assert.equal(getComponentCategoryLabel('general'), 'General');
   });
 
-  it('is a SIBLING of the recipe vocabulary, not an alias of it (AC7)', () => {
-    // WHAT THIS TEST PROVES, AND WHAT IT NO LONGER PROVES, SINCE #1663.
+  it('is a SIBLING of the recipe vocabulary, not an alias of it', () => {
+    // One implementation backs both shims, so the two general constants are equal, but the
+    // vocabularies stay separate: no component category may leak into the recipe options.
     assert.equal(GENERAL_COMPONENT_CATEGORY, GENERAL_RECIPE_CATEGORY);
 
     const componentVocabulary = normalizeCustomComponentCategories(['Reagent', 'Metal']);

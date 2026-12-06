@@ -1,5 +1,5 @@
 /**
- * Issue 2465 — where the counting pool's Base pool row stands its source control in Chromium,
+ * Where the counting pool's Base pool row stands its source control in Chromium,
  * computed from the component's mounted markup: level with the top of the field beside it, whatever
  * the field draws beneath itself.
  */
@@ -53,7 +53,7 @@ function statesScopedCss(path) {
   }
 }
 
-describe("the counting pool's Base pool row, drawn (issue 2465)", () => {
+describe("the counting pool's Base pool row, drawn", () => {
   let browser;
   let page;
 

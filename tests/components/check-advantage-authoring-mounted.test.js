@@ -1,5 +1,5 @@
 /**
- * Issue 2007 — the Formula card's "In the roll prompt" group authors the check's advantage rule.
+ * The Formula card's "In the roll prompt" group authors the check's advantage rule.
  * Every control is driven through its real element in the simple, routed and progressive editors,
  * and each write is asserted on that editor's own sub-object with the other five keys kept.
  */

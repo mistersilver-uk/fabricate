@@ -10,7 +10,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { itResolvesTheRecipesOwnImage } from '../helpers/recipeOwnImageCases.js';
-// Issue 1510: both toolbar filters are shared `<Select>`s.
+// Both toolbar filters are shared `<Select>`s.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -25,20 +25,20 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-access-tab-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js'
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/SearchField.svelte',
@@ -104,7 +104,7 @@ describe('AccessTabView (mounted)', () => {
 
     const filter = '[data-access-filter]';
     // THE NAME IS THE `aria-label` THE SELECT CARRIED, not the demoted caption: the wrapper was
-    // never this control's accessible name (issue 1510).
+    // never this control's accessible name.
     assert.equal(assertSelectHasResolvedName(root, filter), 'Filter recipes by access');
     assert.deepEqual(selectOptionLabels(root, filter), ['All recipes', 'Granted', 'No access']);
 
@@ -145,7 +145,7 @@ describe('AccessTabView (mounted)', () => {
     assert.equal(rows[0].getAttribute('data-access-row'), 'tincture');
   });
 
-  // The demotion's accepted cost, at the one shape this view renders it in (issue 1510).
+  // The demotion's accepted cost, at the one shape this view renders it in.
   it('renders each filter caption as a span rather than a label around the trigger', async () => {
     const root = await harness.mount({ recipes: [makeRecipe({ id: 'alloy' })] });
 
@@ -181,7 +181,7 @@ describe('AccessTabView (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-access-row]').length, 0);
   });
 
-  // Issue 924 — the list was a `<div role="list">` of `<button role="listitem">`.
+  // The access list is a real `ul` of `li` items, never a `<div role="list">` of `<button role="listitem">`.
   it('renders the access list as a real ul/li with the button inside the item', async () => {
     const root = await harness.mount({
       recipes: [makeRecipe({ id: 'alloy', name: 'Alloy Bronze', characterCount: 1 })]
@@ -244,7 +244,7 @@ describe('AccessTabView (mounted)', () => {
     );
   });
 
-  // Issue 884 — the row thumbnail is the recipe's own icon.
+  // The row thumbnail is the recipe's own icon.
   itResolvesTheRecipesOwnImage({
     harness,
     mountProps: (imageOverrides) => ({ recipes: [makeRecipe({ id: 'alloy', ...imageOverrides })] }),

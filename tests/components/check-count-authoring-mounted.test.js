@@ -1,7 +1,7 @@
 /**
- * Issue 2006 — the Studio authors a success-counting pool through its real controls. Every Formula
+ * The Studio authors a success-counting pool through its real controls. Every Formula
  * card control is driven through its element; each product switch is proved lossless by a round
- * trip, and each pool control writes one field and nothing else (N1).
+ * trip, and each pool control writes one field and nothing else.
  */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -127,7 +127,7 @@ const pool = (state) => state.value.evaluation.pool;
 const texts = (root, selector) =>
   [...root.querySelectorAll(selector)].map((node) => node.textContent.trim());
 
-describe('the product axis switches losslessly (N1)', () => {
+describe('the product axis switches losslessly', () => {
   before(() => simpleHarness.setup());
   after(() => simpleHarness.teardown());
   afterEach(() => simpleHarness.remount());
@@ -163,7 +163,7 @@ describe('the product axis switches losslessly (N1)', () => {
     assert.equal(state.root.querySelector('[data-check-count-threshold]').value, '8');
   });
 
-  it('counting replaces the free-text formula, its reading and its tokens (N7)', async () => {
+  it('counting replaces the free-text formula, its reading and its tokens', async () => {
     const state = await mountControlled(simpleHarness, simpleCheck(evaluation()));
     for (const selector of [
       '[data-check-roll-formula]',
@@ -205,7 +205,7 @@ describe('the product axis switches losslessly (N1)', () => {
   });
 });
 
-describe('every pool control writes its own field (N1)', () => {
+describe('every pool control writes its own field', () => {
   before(() => simpleHarness.setup());
   after(() => simpleHarness.teardown());
   afterEach(() => simpleHarness.remount());
@@ -415,7 +415,7 @@ describe('every pool control writes its own field (N1)', () => {
   });
 });
 
-describe('the composed roll (N3)', () => {
+describe('the composed roll', () => {
   before(() => simpleHarness.setup());
   after(() => simpleHarness.teardown());
   afterEach(() => simpleHarness.remount());
@@ -424,7 +424,7 @@ describe('the composed roll (N3)', () => {
   const insetTerms = (root) =>
     [...root.querySelector('[data-check-count-composed]').children].map((node) => node.textContent.trim());
 
-  it('shows the pool that rolls under What actually gets rolled, never the retained formula (issue 2084)', async () => {
+  it('shows the pool that rolls under What actually gets rolled, never the retained formula', async () => {
     const state = await mountControlled(
       simpleHarness,
       simpleCheck(evaluation({ pool: { ...AUTHORED_POOL, base: '6' } }))
@@ -491,12 +491,12 @@ describe('the composed roll (N3)', () => {
   });
 });
 
-describe('a progressive counting check (N1)', () => {
+describe('a progressive counting check', () => {
   before(() => progressiveHarness.setup());
   after(() => progressiveHarness.teardown());
   afterEach(() => progressiveHarness.remount());
 
-  it('offers the product axis and, while counting, the same per-die test (issue 2067)', async () => {
+  it('offers the product axis and, while counting, the same per-die test', async () => {
     const start = {
       awardMode: 'equal',
       thresholdMode: 'meet',

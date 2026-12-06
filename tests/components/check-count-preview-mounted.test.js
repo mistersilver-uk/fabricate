@@ -1,4 +1,4 @@
-/** The Checks Studio's success-counting preview, odds and readiness, MOUNTED (issue 2004). */
+/** The Checks Studio's success-counting preview, odds and readiness, mounted. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -174,7 +174,7 @@ describe('count odds and the simulator readout', () => {
       ['failure', '43.5%'],
       ['success', '44.4%'],
     ]);
-    // Each bar's tone is bounded by its outcome (issue 2185): the Failure bar is never green.
+    // Each bar's tone is bounded by its outcome: the Failure bar is never green.
     assert.deepEqual(oddsTones(root), [
       ['botch', 'danger'],
       ['failure', 'warning'],
@@ -198,7 +198,7 @@ describe('count odds and the simulator readout', () => {
     const readout = root.querySelector('[data-checks-simulator-readout]');
     assert.equal(readout.dataset.checksSimulatorProduct, 'count');
     const tiles = [...readout.querySelectorAll('[data-checks-simulator-face]')];
-    // Each explosion's die follows the die that rolled it, as the result card draws it (issue 2006).
+    // Each explosion's die follows the die that rolled it, as the result card draws it.
     assert.deepEqual(
       tiles.map((tile) => [tile.textContent.trim(), tile.dataset.checksSimulatorFaceMarks]),
       [
@@ -218,7 +218,7 @@ describe('count odds and the simulator readout', () => {
     assert.deepEqual(
       tiles.map(simulatorTile),
       chatTiles(SMITHING_PROJECTION),
-      'the simulator draws the tiles the result card renders for the same projection (N29)'
+      'the simulator draws the tiles the result card renders for the same projection'
     );
     assert.equal(readout.querySelector('[data-checks-simulator-total]').dataset.checksSimulatorTotal, '2');
     assert.deepEqual(readReadout(root), {
@@ -230,7 +230,7 @@ describe('count odds and the simulator readout', () => {
       note: MARGIN_NOTES.count,
       rows: [['result-group', 'Result set produced', 'Success']],
     });
-    // The shared tiles sit under the medallion row (issue 2006).
+    // The shared tiles sit under the medallion row.
     assert.ok(Boolean(readout.querySelector('.manager-checks-simulator-head + .fabricate-dice-tiles')));
     // The tile's tone is the face's result: success for a qualifier, danger for a cancel.
     const tone = (tile) => tile.className;
@@ -272,7 +272,7 @@ describe('count odds and the simulator readout', () => {
     assert.ok(!root.querySelector('[data-check-count-expected]'), 'no reading, never 0');
     const notice = root.querySelector('[data-checks-section-notice="countPathUnresolvedForPreview"]');
     assert.ok(Boolean(notice), 'the roll section opens with a notice explaining the warning');
-    assert.equal(notice.dataset.noticeTone, 'warning', 'amber, as frame 19 draws it');
+    assert.equal(notice.dataset.noticeTone, 'warning', 'amber, as the design draws it');
     assert.equal(
       notice.querySelector('.fab-notice-title').textContent.trim(),
       'A character path does not resolve'
@@ -288,7 +288,7 @@ describe('count odds and the simulator readout', () => {
     await settle();
     assert.ok(
       root.ownerDocument.activeElement === root.querySelector('[data-validation-target="checks-count-base"]'),
-      'Review focuses the base pool the actor cannot read (issue 2006)'
+      'Review focuses the base pool the actor cannot read'
     );
     assert.equal(dots(), before, 'a transient warning puts no dot on a section');
   });
@@ -338,10 +338,10 @@ describe('count odds and the simulator readout', () => {
       }),
       tiers: [],
     });
-    // A one-outcome chart is the single-row `BandedBar`, a meter, rather than a histogram (issue 1782).
+    // A one-outcome chart is the single-row `BandedBar`, a meter, rather than a histogram.
     const only = odds(root).querySelector('[data-banded-bar-track]');
     assert.equal(only.dataset.bandedBarTrack, 'botch');
-    assert.equal(only.dataset.fillBarTone, 'danger', 'a lone botch is danger (issue 2185)');
+    assert.equal(only.dataset.fillBarTone, 'danger', 'a lone botch is danger');
     assert.equal(only.closest('[role="meter"]').getAttribute('aria-valuenow'), '100');
     assert.ok(
       only.closest('.fab-banded-bar-band[data-banded-bar-row="botch"]'),
@@ -386,7 +386,7 @@ describe('count odds and the simulator readout', () => {
   });
 });
 
-describe('the count readout per outcome (issue 2080)', () => {
+describe('the count readout per outcome', () => {
   const BOTCHING = pool({
     die: 6,
     base: '3',
@@ -446,7 +446,7 @@ describe('the count readout per outcome (issue 2080)', () => {
     ]);
   });
 
-  it('notes a routed count a trigger forced, in place of the margin note (M17b)', async () => {
+  it('notes a routed count a trigger forced, in place of the margin note', async () => {
     script([8, 9, 9, 3, 4, 5]);
     const check = { ...ROUTED_COUNT, checkBreakage: { triggers: [forceTrigger('failure')] } };
     const readout = await rolled(await mountRouted(check));
@@ -456,7 +456,7 @@ describe('the count readout per outcome (issue 2080)', () => {
     ]);
   });
 
-  it('reads a routed botch a trigger rescued against the required count (ruling 3)', async () => {
+  it('reads a routed botch a trigger rescued against the required count', async () => {
     script([2, 4, 6]);
     const check = {
       ...ROUTED_COUNT,
@@ -475,7 +475,7 @@ describe('the count readout per outcome (issue 2080)', () => {
     ]);
   });
 
-  it('reads a botch a trigger rescued as a success on the normal margin line (M8, M17b)', async () => {
+  it('reads a botch a trigger rescued as a success on the normal margin line', async () => {
     script([2, 4, 6]);
     const rescued = { ...SMITHING, evaluation: BOTCHING, tiers: [] };
     const root = await mountSimple({ ...rescued, checkBreakage: { triggers: [forceTrigger('success')] } });
@@ -489,7 +489,7 @@ describe('the count readout per outcome (issue 2080)', () => {
     ]);
   });
 
-  it('spends a progressive net down the sandbox order (R8)', async () => {
+  it('spends a progressive net down the sandbox order', async () => {
     script([8, 9, 3, 4, 5, 6]);
     const root = await harness.mount({
       activity: 'crafting',
@@ -527,7 +527,7 @@ describe('count readiness on the route', () => {
       evaluation: pool({ base: '2', threshold: '1d4 + 6', required: 3 }),
       tiers: [{ id: 'unset', name: 'Unset Work', dc: 12, successes: null }],
     });
-    // Blocking issues first, as Validation orders its rows (issue 2082); all three block since issue 2006.
+    // Blocking issues first, as Validation orders its rows; all three block.
     const ids = [...root.querySelectorAll('[data-checks-section-notices="roll"] > [data-checks-section-notice]')].map(
       (notice) => notice.getAttribute('data-checks-section-notice')
     );
@@ -535,7 +535,7 @@ describe('count readiness on the route', () => {
     assert.ok(!root.querySelector('[data-checks-section-notice="noRollFormula"]'));
   });
 
-  it('hands the ceiling to additional dice in the roll section, and only while on (issue 2008)', async () => {
+  it('hands the ceiling to additional dice in the roll section, and only while on', async () => {
     const additionalDice = { enabled: true, source: 'path', path: 'system.resources.momentum.value', max: 1 };
     const notices = async (enabled) => {
       script([]);
@@ -583,8 +583,8 @@ describe('count readiness on the route', () => {
 });
 
 // The Formula card's reading and actor line are composed by ChecksView from the same preview the
-// odds panel reads, so this needs the whole view (issue 2006, N6).
-describe('the Formula card reads the odds panel and the preview placement (issue 2006)', () => {
+// odds panel reads, so this needs the whole view.
+describe('the Formula card reads the odds panel and the preview placement', () => {
   const reading = (root) => root.querySelector('[data-check-count-expected]');
   const expected = (root) =>
     root.querySelector('[data-checks-odds-domain]')?.dataset.checksOddsExpected ?? null;

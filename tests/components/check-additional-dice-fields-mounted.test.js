@@ -1,7 +1,7 @@
 /**
- * Issue 2008 — a counting pool's additional-dice group, driven through its real controls in the
+ * A counting pool's additional-dice group, driven through its real controls in the
  * simple, routed and progressive editors. Every write is asserted on that editor's own persisted
- * evaluation, with every other key of the record and of the pool kept (AD48, AD49).
+ * evaluation, with every other key of the record and of the pool kept.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -227,7 +227,7 @@ const adjunct = (state, which) =>
 const withoutRecord = (pool) => ({ ...pool, additionalDice: null });
 
 for (const editor of EDITORS) {
-  describe(`the ${editor.name} editor authors additional dice on its own record (AD48, AD49)`, () => {
+  describe(`the ${editor.name} editor authors additional dice on its own record`, () => {
     before(async () => {
       await editor.harness.setup();
       installGlobals();
@@ -442,7 +442,7 @@ describe('the additional-dice group reads, writes and links what pays for the di
   });
 });
 
-describe('3147 the additional-dice wells follow a renamed macro', () => {
+describe('the additional-dice wells follow a renamed macro', () => {
   const [simple] = EDITORS;
   const SLOTS = [
     { slot: 'read', uuid: 'Macro.read', name: 'Read Momentum' },

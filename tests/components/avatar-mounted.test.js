@@ -1,4 +1,4 @@
-/** `Avatar`, an actor's portrait (issue 1506). */
+/** `Avatar`, an actor's portrait. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

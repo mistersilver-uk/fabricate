@@ -1,5 +1,5 @@
 /**
- * Issue 2852 — the published `Button`'s pressed face, measured in Chromium on the markup the seam
+ * The published `Button`'s pressed face, measured in Chromium on the markup the seam
  * draws, under the module sheet: in each of the seven visual roles at rest and under the pointer,
  * its label, edge and fill against the four grounds and the unpressed face in all seven palettes as
  * the cascade resolves them,

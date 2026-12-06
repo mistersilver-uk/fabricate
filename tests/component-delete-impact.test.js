@@ -11,8 +11,7 @@ import {
 } from '../src/utils/recipeComponentReferences.js';
 
 /**
- * The component delete's shared cascade leaf and the impact statement that counts through it (issue
- * 1129).
+ * The component delete's shared cascade leaf and the impact statement that counts through it.
  */
 
 /** A recipe whose single group offers `componentIds` and whose single result is `resultId`. */
@@ -66,7 +65,7 @@ test('stripComponentsFromRecipeJson removes every selected component in ONE pass
   assert.equal(changed, true);
   const surviving = json.ingredientSets[0].ingredientGroups[0].options.map((o) => o.componentId);
   assert.deepEqual(surviving, ['copper'], 'only the unselected option survives');
-  // Since issue 1135 the flat mirror is DROPPED for a set that has groups rather than recomputed
+  // The flat mirror is dropped for a set that has groups rather than recomputed
   // from them: `toJSON` no longer emits the alias.
   assert.ok(
     !('ingredients' in json.ingredientSets[0]),
@@ -115,7 +114,7 @@ test('stripComponentsFromRecipeJson reports changed:false for an untouched recip
 });
 
 test('the cascade keeps a result group that ARRIVED empty and drops only one it emptied', () => {
-  // Issue 1907: an empty non-terminal group is authored data, so pruning it would leave the step
+  // An empty non-terminal group is authored data, so pruning it would leave the step
   // with no result group at all — a shape `Recipe.validate` rejects, on a recipe left enabled.
   const twoStep = {
     id: 'r-layered',
@@ -320,7 +319,7 @@ test('describeComponentDeleteImpact accepts Recipe-like objects via toJSON', () 
   assert.equal(impact.recipesDisabled, 1);
 });
 
-// Issue 3070: a deleted component stays named by each Crafting Action material option, so the
+// A deleted component stays named by each Crafting Action material option, so the
 // delete counts and names those actions rather than cascading into them.
 const materialOf = (id, ...componentIds) => ({
   id,

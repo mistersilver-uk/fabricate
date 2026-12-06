@@ -1,4 +1,4 @@
-/** `ArmedDangerButton` mounted: its rung (issue 2257 D10), Foundry focus declaration and `Button` busy face. */
+/** `ArmedDangerButton` mounted: its rung, Foundry focus declaration and `Button` busy face. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * Issue 676 — `Component.category` + `CraftingSystem.componentCategories` normalization, and the
+ * `Component.category` + `CraftingSystem.componentCategories` normalization, and the
  * decision-8(a) salvage-enable clamp that enforces Component Requirement 5.
  */
 import assert from 'node:assert/strict';
@@ -71,7 +71,7 @@ test('componentCategories defaults to an empty array', () => {
   assert.deepEqual(manager._normalizeSystem({ id: 'sys-1' }).componentCategories, []);
 });
 
-test('componentCategories and categories stay independent vocabularies (AC7)', () => {
+test('componentCategories and categories stay independent vocabularies', () => {
   const manager = makeManager();
   const system = manager._normalizeSystem({
     id: 'sys-1',
@@ -79,7 +79,7 @@ test('componentCategories and categories stay independent vocabularies (AC7)', (
     componentCategories: ['Reagent'],
   });
   // Neither vocabulary may be cross-populated by the other — this is the property
-  // decision 5 bought, and the one a "just reuse system.categories" refactor breaks.
+  // the separate vocabularies guarantee, and the one a "just reuse system.categories" refactor breaks.
   assert.deepEqual(system.categories, ['Potions']);
   assert.deepEqual(system.componentCategories, ['Reagent']);
   assert.ok(!system.categories.includes('Reagent'));
@@ -92,11 +92,11 @@ test('componentCategories survives a re-normalization round trip', () => {
   assert.deepEqual(manager._normalizeSystem(once).componentCategories, ['Reagent']);
 });
 
-// Decision 8(a) — the normalizer clamp. AC10(c).
+// The normalizer clamp.
 
 const GROUP = { id: 'g1', name: 'Scraps', results: [{ id: 'r1', componentId: 'c2', quantity: 1 }] };
 
-test('AC10(c): _normalizeSalvage clamps enabled to false when resultGroups is empty', () => {
+test('_normalizeSalvage clamps enabled to false when resultGroups is empty', () => {
   const manager = makeManager();
   // This is the assertion that covers import, copy-mode and migration — none of which touch the UI.
   const clamped = manager._normalizeSalvage({ enabled: true, resultGroups: [] });
@@ -111,7 +111,7 @@ test('AC10(c): _normalizeSalvage clamps enabled to false when resultGroups is em
   assert.equal(component.salvage.enabled, false);
 });
 
-test('AC10(c): the clamp also fires when every authored group is dropped as invalid', () => {
+test('the clamp also fires when every authored group is dropped as invalid', () => {
   const manager = makeManager();
   // `_normalizeSalvageResultGroup` filters unusable groups, so `resultGroups` can normalize to
   // empty even when the INPUT array was not.
@@ -120,7 +120,7 @@ test('AC10(c): the clamp also fires when every authored group is dropped as inva
   assert.equal(clamped.enabled, false);
 });
 
-test('the clamp only ever turns enabled OFF — it never seeds it on (decision 6)', () => {
+test('the clamp only ever turns enabled OFF — it never seeds it on', () => {
   const manager = makeManager();
   // A component with authored results but no explicit `enabled` must read DISABLED.
   const absent = manager._normalizeSalvage({ resultGroups: [GROUP] });
@@ -165,7 +165,7 @@ test('updateItem applies an explicitly authored category', async () => {
   assert.equal(updated.category, 'Reagent');
 });
 
-// Per-category icons (issue 689)
+// Per-category icons
 
 test('categoryIcons / componentCategoryIcons round-trip only for existing categories', () => {
   const manager = makeManager();
@@ -205,17 +205,17 @@ test('updateSystem REPLACES the whole icon map (removal persists without -=)', a
 
 // The MANAGER root's hop is one forwarded argument no mounted case can see — `ComponentEditView`
 // states the baseline and the store consumes it, and both halves are driven behaviourally, but the
-// verb BETWEEN them is structure (issue 1371). Foundry integrator round 8, finding 1(b).
+// verb between them is structure.
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';
 
 defineStructureContract(
-  '1371 r22: the manager root hands the editor save to the baseline-accepting seam',
+  'the manager root hands the editor save to the baseline-accepting seam',
   MANAGER_ROOT,
   { gives: [{ at: 'ComponentEditView', attribute: 'onSave', is: 'saveComponentEdit' }] }
 );
 
 defineStructureContract(
-  '1371 r22: which forwards the editor’s stated baseline to the override-aware store verb',
+  'which forwards the editor’s stated baseline to the override-aware store verb',
   { file: MANAGER_ROOT, fn: 'saveComponentEdit' },
   {
     takes: ['itemId, updates, { baseline } = {}'],
