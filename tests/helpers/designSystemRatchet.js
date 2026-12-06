@@ -48,6 +48,12 @@ export function manifestRows(readFile) {
   return [...(manifest.designSystemPrimitives ?? []), ...(manifest.notAPrimitive ?? [])];
 }
 
+/** The paths of the manifest's member rows, as one side's `readFile` gives them. */
+export function memberPaths(readFile) {
+  const manifest = JSON.parse(readFile(MANIFEST_PATH) ?? '{}');
+  return new Set((manifest.designSystemPrimitives ?? []).map((row) => row.path));
+}
+
 /** A trigger set spanning several corpora, for a gate whose measure reads each of them. */
 export const inAny =
   (...corpora) =>
@@ -216,6 +222,7 @@ export function gateRepo(t, files) {
   t.after(() => repo.dispose());
   return {
     write: (changes) => repo.write(changes),
+    git: (...args) => repo.git(...args),
     compare: (gate) => compareDesignSystem({ ...gate, cwd: repo.dir, env: { RATCHET_BASE: base } }),
   };
 }
@@ -234,6 +241,31 @@ export function assertGateCases(t, gate, base, cases) {
   }
 }
 
+/**
+ * Prove a gate's findings against throwaway repositories: each case writes `head` over `base` and
+ * expects `count` failures, or the skip named by `skipped`. A case with `ids` also runs the gate's
+ * `find` over the head tree and expects exactly those `{ id, value }` entries.
+ */
+export function assertGateFindings(t, gate, base, cases) {
+  for (const { head, count, ids, skipped } of cases) {
+    const repo = gateRepo(t, base);
+    repo.write(head);
+    const result = repo.compare(gate);
+    const label = JSON.stringify(head);
+    if (skipped) {
+      assert.equal(result.skipped, skipped, label);
+      continue;
+    }
+    assert.equal(result.failures.length, count, label);
+    if (!ids) continue;
+    const tree = { ...base, ...head };
+    const files = Object.keys(tree).filter((file) => gate.include(file));
+    const { find } = gate;
+    const found = find((file) => tree[file], files).map(({ id, value }) => ({ id, value }));
+    assert.deepEqual(found, ids, label);
+  }
+}
+
 /** The failure `compareToBase` reports for an empty marker at `file:line`. */
 export const emptyMarkerFailure = (file, line) =>
   `${file}:${line} has a ratchet-exempt(${DESIGN_SYSTEM_FAMILY}) marker with no reason; write why ` +
@@ -243,11 +275,13 @@ const entryOf = ({ line, ...site }) => ({ ...site, lines: [line] });
 
 /**
  * A gate over `corpora`, whose `find(readFile, files)` gives the offending `{ file, line, id,
- * value? }` sites of one side; a reasoned marker at a site new to base excuses it.
+ * value? }` sites of one side, kept on the gate as `find`; a reasoned marker at a site new to base
+ * excuses it.
  */
 export const gateOver = (corpora, find) => ({
   include: inAny(...corpora),
   measure: (readFile, listFiles) => find(readFile, listFiles()).map(entryOf),
+  find,
 });
 
 /** Fail when a scan saw fewer than `floor` candidates: a broken scan, not a clean tree. */

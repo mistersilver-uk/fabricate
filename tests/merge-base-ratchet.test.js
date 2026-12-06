@@ -466,7 +466,7 @@ test('newFileMarkers false refuses a marker in a file new to base, and only ther
   const strict = compareToy(repo, { ...sites, newFileMarkers: false });
   assert.deepEqual(strict.failures, ['corpus/added.js: alpha x is new (1)']);
   assert.deepEqual(
-    strict.exempted.map((text) => text.split(':')[0]).sort(byCodePoint),
+    strict.exempted.map((text) => text.split(':', 1)[0]).sort(byCodePoint),
     ['corpus/old.js', 'corpus/renamed.js'],
     'a base file and a renamed one keep their marker'
   );
