@@ -1,5 +1,5 @@
 /**
- * The shared component-, tool- and essence-reference walk: ONE enumeration of
+ * The shared component-, tool- and essence-reference walk: one enumeration of
  * every position in the persisted corpus naming such an id, shared by the `1.30.0` migration and
  * copy-mode import. KEY-AWARE and IDEMPOTENT given the disjoint-image map
  * `worldScopeEntityGrouping.js` enforces; KEY-POSITION rewriting is for an essence id alone.

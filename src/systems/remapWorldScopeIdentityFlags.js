@@ -1,6 +1,6 @@
 /**
- * The one-shot, active-GM pass remapping every DURABLE IDENTITY FLAG the `1.30.0` re-key invalidates
- *; no shipped pass can serve, `MigrationRunner` holding no Actor or Item handle. Spec
+ * The one-shot, active-GM pass remapping every durable identity flag the `1.30.0` re-key invalidates;
+ * no shipped pass can serve, `MigrationRunner` holding no Actor or Item handle. Spec
  * § World-Scope Entity Migration requirements 13 to 15 own the site list, the `learnedRecipes`
  * exclusion and the dotted-`systemId` guard. NO KEY IS EVER REMOVED HERE.
  */
