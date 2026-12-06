@@ -1,5 +1,5 @@
 /**
- * The pull request body structure the screenshot publisher and gate share (issue 1174): where the
+ * The pull request body structure the screenshot publisher and gate share: where the
  * managed screenshot blocks are, and which lines form Screenshots sections.
  */
 

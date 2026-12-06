@@ -1,6 +1,6 @@
 /**
- * Turning an issue-1071 scale fixture into the smallest number of Foundry writes that can produce
- * it (issue 1073).
+ * Turning a scale fixture into the smallest number of Foundry writes that can produce
+ * it.
  */
 
 /** The Foundry settings namespace Fabricate registers under. Mirrors `src/config/settings.js`. */
@@ -24,7 +24,7 @@ export const SCALE_FIXTURE_MODULE = 'tests/helpers/scale/scaleProfiles.js';
 /** The default item type seeded stacks are created as. */
 export const DEFAULT_SEED_ITEM_TYPE = 'loot';
 
-/** Load issue 1071's scale-fixture builder. */
+/** Load the scale-fixture builder. */
 export async function loadScaleFixtureModule({
   importModule = (specifier) => import(specifier),
   specifier = `../../${SCALE_FIXTURE_MODULE}`,
@@ -43,10 +43,10 @@ export async function loadScaleFixtureModule({
   }
 }
 
-/** The module the host half of the run envelope comes from. Also issue 1071's. */
+/** The module the host half of the run envelope comes from. */
 export const HOST_ENVELOPE_MODULE = './benchmarkEnvelope.js';
 
-/** Load issue 1071's run-envelope capture. */
+/** Load the run-envelope capture. */
 export async function loadHostEnvelopeModule({
   importModule = (specifier) => import(specifier),
   specifier = HOST_ENVELOPE_MODULE,

@@ -1,5 +1,5 @@
 /**
- * The formulas whose `new Roll(formula, data).terms` are recorded from real Foundry (issue #2007),
+ * The formulas whose `new Roll(formula, data).terms` are recorded from real Foundry,
  * and the in-page recorder `scripts/foundry-roll-terms-record.mjs` evaluates. `tests/helpers/
  * recordedRollParse.js` reads the recordings and its drift guard fails on a corpus gap.
  */
@@ -93,7 +93,7 @@ const DOUBLE_FORMULAS = [
   '{1d20,1d12}kh + 2',
 ];
 
-/** The earlier `Roll.parse` corpus (issue 1097), so the lab parser's rendering is pinned too. */
+/** The earlier `Roll.parse` corpus, so the lab parser's rendering is pinned too. */
 const PARSE_FORMULAS = [
   '1d20 + 5',
   '1d20 + @prof',
@@ -143,7 +143,7 @@ export const ROLL_TERMS_PROBES = Object.freeze(
 
 /**
  * Check-modifier fragments whose `Roll.validate` verdict and maximized evaluation are recorded
- * (issues 1118, 2043); `RECORDED_FRAGMENT_VALIDITY` in `tests/helpers/recordedModifierRollShapes.js`
+ *; `RECORDED_FRAGMENT_VALIDITY` in `tests/helpers/recordedModifierRollShapes.js`
  * must agree with the recording.
  */
 export const FRAGMENT_VALIDITY_CORPUS = Object.freeze([
@@ -182,7 +182,7 @@ export const FRAGMENT_VALIDITY_CORPUS = Object.freeze([
   '(pow(2, 1d10 * 103))',
   'min(max((pow(2, 1d10 * 103)), -1), 6)',
   'max(, 2)',
-  // Incomplete comparators (issue 2043).
+  // Incomplete comparators.
   '(1d20cs>)',
   '(1d20cs<)',
   '(1d20cs>=)',

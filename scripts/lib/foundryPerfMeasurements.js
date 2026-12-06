@@ -1,5 +1,5 @@
 /**
- * What the Foundry `perf` profile measures, and which class each number belongs to (issue 1073).
+ * What the Foundry `perf` profile measures, and which class each number belongs to.
  */
 
 /** The measurement classes, named so no call site writes a bare `1` or `2`. */
@@ -13,11 +13,11 @@ export const MEASUREMENT_CLASS = Object.freeze({
 /** Why a declared measurement is not implemented by this change. */
 export const MEASUREMENT_STATUS = Object.freeze({
   IMPLEMENTED: 'implemented',
-  /** Declared by issue 1073, deliberately not built here; `blockedBy` says what would unblock it. */
+  /** Declared but deliberately not built here; `blockedBy` says what would unblock it. */
   DEFERRED: 'deferred',
 });
 
-/** Every measurement issue 1073 names, in report order. */
+/** Every declared measurement, in report order. */
 export const PERF_MEASUREMENTS = Object.freeze([
   {
     id: 'startup-phases',

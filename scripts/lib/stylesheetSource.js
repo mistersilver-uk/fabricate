@@ -1,5 +1,5 @@
 /**
- * The one reader of the module sheet (issue 1711): `styles/fabricate.css` and the sibling partials
+ * The one reader of the module sheet: `styles/fabricate.css` and the sibling partials
  * it `@import`s, joined in import order. An entry with no import is its own text. Every function
  * takes `readFile(repoRelativePath)`, returning text or `undefined`, so one git side or another
  * checkout reads through the same loader; it defaults to this checkout.

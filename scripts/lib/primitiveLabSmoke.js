@@ -1,5 +1,5 @@
 /**
- * What `lab:check` and `lab:parity` share (issue 1487): the catalogue reader, the expected count,
+ * What `lab:check` and `lab:parity` share: the catalogue reader, the expected count,
  * the mounted-set comparison, the page attribute contract and the lab server. Each CLI owns its
  * browser and exit code, because `unicorn/no-exports-in-scripts` forbids a CLI that is a module.
  */

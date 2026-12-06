@@ -1,6 +1,5 @@
 /**
- * The Foundry perf profile's preconditions, checked before anything is started or downloaded (issue
- * 1073).
+ * The Foundry perf profile's preconditions, checked before anything is started or downloaded.
  */
 
 /** Exit code the perf preflight uses for an unmet precondition — `foundry-test.mjs`'s "infra". */

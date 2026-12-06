@@ -1,6 +1,6 @@
 /**
  * What a posted crafting chat card states, read from its HTML without a DOM, for the real-Foundry
- * chat card smoke cases (issues 2005 and 2006). Pure and Playwright-free, so the smoke's
+ * chat card smoke cases. Pure and Playwright-free, so the smoke's
  * assertions are unit-tested against cards the shipped renderer builds.
  */
 

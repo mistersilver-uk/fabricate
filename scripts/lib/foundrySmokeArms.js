@@ -1,4 +1,4 @@
-/** The Foundry generations the smoke harness can boot, and what each one needs (issue #1088). */
+/** The Foundry generations the smoke harness can boot, and what each one needs. */
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

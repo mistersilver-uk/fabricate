@@ -1,6 +1,6 @@
 /**
  * The Foundry perf profile's scenarios: the walk that produces one number per declared measurement
- * (issue 1073).
+ *.
  */
 
 import { PERF_BRIDGE_KEY } from './foundryPerfCapture.js';
@@ -20,7 +20,7 @@ export const PERF_SELECTORS = Object.freeze({
   playerNavItem: '.fabricate-app-nav-item',
   actorBarReady: '[data-actor-bar-state="ready"]',
   actorBarTrigger: '.fabricate-app-actor-bar button[aria-haspopup]',
-  // The picker is `SearchablePopover` now (issue 1475), so its rows are the primitive's
+  // The picker is `SearchablePopover` now, so its rows are the primitive's
   // `.manager-travel-option` and the panel is portaled out of the bar onto the player window's
   // frame.
   actorBarOption: '.actor-bar-popover .manager-travel-option',
@@ -412,7 +412,7 @@ export const PERF_SCENARIOS = Object.freeze([
       const result = await page.evaluate(
         async ({ id, limit }) => {
           const exported = game.fabricate.exportSystem(id);
-          // Bounded on purpose. Import is quadratic today (issue 1086: one whole-corpus save per
+          // Bounded on purpose. Import is quadratic today (one whole-corpus save per
           // imported item), so an unbounded import of a 10,000-recipe corpus would not finish.
           const trimmed = {
             ...exported,

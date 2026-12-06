@@ -520,7 +520,7 @@ function scopedAdmits(rule, band, element) {
   );
 }
 
-/** Criterion 5's blocker walk: a utility adopted by a donor rule far away in the sheet. */
+/** The blocker walk: a utility adopted by a donor rule far away in the sheet. */
 export function scopedBlockerWalk({ rules, from, to, declarations, band, element }) {
   const wanted = declaredLonghands(declarations);
   return walkInterval({
@@ -684,7 +684,7 @@ function repeatedSection(census) {
   return lines;
 }
 
-/** The census as the report issue 1501 publishes. */
+/** The census as the published report. */
 export function formatCensusReport(census, label = 'stylesheet') {
   const conditional = census.atRules.filter((rule) => rule.conditional && rule.block);
   const triples = census.repeated.filter((entry) => entry.appearances.length === 3).length;

@@ -56,7 +56,7 @@ export function isLegalHostname(hostname) {
 
 /**
  * Reconcile the Foundry base URL and the container host port so they can never diverge — the exact
- * CI regression class this guards (issue #827): the CI job pins `FOUNDRY_URL` to
+ * CI regression class this guards: the CI job pins `FOUNDRY_URL` to
  * `http://localhost:30100` but leaves `FOUNDRY_HOST_PORT` unset, so a naive derive would bind the
  * container to the derived port while Playwright still targeted 30100.
  */

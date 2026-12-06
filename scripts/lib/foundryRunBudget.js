@@ -18,11 +18,11 @@ export const FINALIZATION_GRACE_MS = 4 * 60_000;
 
 /** Expected walk-only duration per profile (excludes finalization grace). */
 export const EXPECTED_WALK_MS_BY_PROFILE = {
-  // Two minutes of each are D0's iterative section and phase E's workpiece frames (issue 3046).
+  // Two minutes of each are D0's iterative section and phase E's workpiece frames.
   full: 34 * 60_000,
   screenshots: 34 * 60_000,
   rc: 24 * 60_000,
-  // `perf` (issue #1073) is unmeasured and deliberately the most generous entry in the table.
+  // `perf` is unmeasured and deliberately the most generous entry in the table.
   perf: 60 * 60_000,
 };
 

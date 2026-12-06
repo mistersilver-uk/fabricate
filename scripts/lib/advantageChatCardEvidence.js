@@ -1,5 +1,5 @@
 /**
- * The real-Foundry advantage rule chat card cases (issue 2007): each check's advantage rule and the
+ * The real-Foundry advantage rule chat card cases: each check's advantage rule and the
  * one choice the smoke answers it with, decided by construction — the posted Roll's formula and
  * active dice, read back through `game.messages.get(id)`, never the dice it shows. Pure and
  * Playwright-free, so the smoke's assertions are unit-tested against the shipped engine's output.
