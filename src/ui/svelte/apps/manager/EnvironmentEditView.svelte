@@ -57,7 +57,7 @@
   // editor rather than anywhere else in the manager window.
   let editorRoot = $state(null);
 
-  // The destination TAB PANEL, where a validation row's action lands (issue 1517): every row there
+  // The destination tab panel, where a validation row's action lands: every row there
   // addresses a RECORD rather than a control. Bound OUTSIDE the route branch, so the reference
   // survives the route change the action just made.
   let tabPanel = $state(null);
@@ -125,7 +125,7 @@
 
   // INCLUDED, not COMPOSED — the tab counts read what the Included list SHOWS. The two sets hold
   // the same members today but answer different questions, and `gatheringComposition.js` exports
-  // both one line apart, so the name matters (issue 1321).
+  // both one line apart, so the name matters.
   function countIncludedRecords(records = []) {
     return Array.isArray(records)
       ? records.filter((entry) =>
@@ -156,7 +156,7 @@
   );
   const taskCompositionCount = $derived(countIncludedRecords(composition?.tasks));
   const eventCompositionCount = $derived(countIncludedRecords(composition?.events));
-  // THE BADGE IS THE VALIDATION TAB'S OWN COUNTS, READ THROUGH THE SHARED ACCESSOR (issue 1517):
+  // The badge is the validation tab's own counts, read through the shared accessor:
   // two numbers describing one screen have to be one number.
   const validationCounts = $derived(countReadiness(readiness));
   const validationBadges = $derived([
@@ -176,7 +176,7 @@
 
 <div class="manager-environment-edit-view" data-environment-editor bind:this={editorRoot}>
   <!--
-    THE ROW ACTION'S LIVE REGION IS HOSTED HERE, not in the validation tab (issue 1517): activating
+    The row action's live region is hosted here, not in the validation tab: activating
     a row action unmounts that whole panel in the same update that was supposed to announce, so the
     element carrying `aria-live` is ALWAYS in the DOM, outside the `{#if activeTab}` chain, with its
     own `{#if}` inside it. A THIRD CHILD DOES NOT BREAK THIS VIEW'S TWO-ROW GRID, because
@@ -195,7 +195,7 @@
 
   <div class="manager-environment-workspace" class:is-inspector-hidden={activeTab === 'validation'}>
     <!-- `tabindex="-1"` and `data-keyboard-focus="true"` are the validation row action's focus
-         destination (issue 1517); without the pair focus falls to `<body>`, where Space pauses the
+         destination; without the pair focus falls to `<body>`, where Space pauses the
          game and the arrows pan the canvas behind the window. -->
     <div
       class="manager-environment-tab-panel"

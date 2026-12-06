@@ -98,7 +98,7 @@
   }
 
   // Both vocabularies carry their `<option>` text verbatim, the category rows included: the
-  // `name (count)` join is what a GM read before the conversion (issue 1510).
+  // `name (count)` join is the form a GM reads in the control.
   const categorySelectOptions = $derived([
     { value: 'all', label: text('FABRICATE.Admin.Manager.Recipe.CategoryAll', 'All categories') },
     ...(recipeCategories || []).map((category) => ({
@@ -130,7 +130,7 @@
       inputProps={{ 'data-access-search': '' }}
     />
     <!-- Both wrappers are a `<span>` rather than the `<label>` they were: `Select.svelte`'s host
-         invariant, and each trigger keeps the `aria-label` its select carried (issue 1510). -->
+         invariant, and each trigger keeps the `aria-label` its select carried. -->
     <span class="manager-filter">
       <span>{text('FABRICATE.Admin.Manager.Recipe.Category', 'Category')}</span>
       <Select
@@ -209,9 +209,8 @@
         the markup does not already say. (Note the compiler does NOT report that one —
         `a11y_no_redundant_roles` fires for `<nav role="navigation">` and
         `<button role="button">`, but Svelte 5.56 exempts `<ul role="list">`, because the
-        redundancy is a documented Safari/VoiceOver workaround. Verified, because the
-        issue-924 delta asserted the opposite. It is dropped on the merits, not to placate
-        a gate.)
+        redundancy is a documented Safari/VoiceOver workaround. It is dropped on the merits,
+        not to placate a gate.)
 
         `aria-current`, not `aria-pressed`. This is single-select master-detail: a row
         cannot be un-pressed, and selecting another silently un-presses the first, so
@@ -344,7 +343,7 @@
     white-space: nowrap;
   }
 
-  /* Both are `Chip`s (issue 883), so this component's scoping hash is not on them.
+  /* Both are `Chip`s, so this component's scoping hash is not on them.
      Reach them through `:global`, nested under a selector that DOES carry the hash. */
   .manager-access-heading :global(.manager-access-category) {
     flex: 0 0 auto;

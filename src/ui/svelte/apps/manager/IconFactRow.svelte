@@ -2,7 +2,7 @@
   The manager's ONE icon fact row: a bordered well holding a leading accent glyph, a bold one-line
   statement, and a muted qualifying line under it — a side panel's single derived fact about the
   selected thing. It exists because the Tool Studio shipped one meaning as two geometries off one
-  projection (issue 881); the geometry kept is the behaviour preview's.
+  projection; the geometry kept is the behaviour preview's.
 
   `icon` / `title` / `subtitle` are the row (omit `icon` to release the glyph column); `titleAttr`,
   `metaAttr`, `metaValue` are hooks; `badge` / `badgeTone` draw a trailing chip; `class` is appended
@@ -27,7 +27,7 @@
     tile = false,
     density = 'default',
     tone = 'accent',
-    // A TRAILING BADGE naming WHAT a reference is (issue 1371): without it the preview rail's two
+    // A trailing badge naming what a reference is: without it the preview rail's two
     // groups are indistinguishable. Rendered through the manager's ONE chip, empty by default.
     badge = '',
     badgeTone = 'neutral',
@@ -161,7 +161,7 @@
     line-height: 1.3;
   }
 
-  /* THE `rule` DENSITY (issue 1373), written after every rule above so what it restates wins on
+  /* The `rule` density, written after every rule above so what it restates wins on
      source order. THE FILL IS NOT A TWEAK: the design recesses this inset a rung below its aside,
      and our ramp is shifted one rung against the design's, so its `--bg1` is `--fab-bg-0` here. */
   .manager-icon-fact-row.is-rule {
@@ -176,13 +176,13 @@
     font-weight: 600;
   }
 
-  /* Muted rather than subtle (issue 1521), the correction `Kicker` and `EmptyState` carry. */
+  /* Muted rather than subtle, the correction `Kicker` and `EmptyState` carry. */
   .manager-icon-fact-row.is-rule small {
     color: var(--fab-text-muted);
     font-size: 9.5px;
   }
 
-  /* THE `line` DENSITY (issue 2080): the Checks simulator's "What happens" row, one line with the
+  /* The `line` density: the Checks simulator's "What happens" row, one line with the
      subtitle trailing as mono meta. Snapped to the spacing scale; its `--bg1` is `--fab-bg-0`. */
   .manager-icon-fact-row.is-line {
     grid-template-columns: 13px minmax(0, 1fr);

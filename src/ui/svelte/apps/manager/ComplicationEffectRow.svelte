@@ -1,5 +1,5 @@
 <!--
-  One authoring row for a complication's conditions and effects (issue 1286): control, glyph, title,
+  One authoring row for a complication's conditions and effects: control, glyph, title,
   detail, with a `children` slot for the input strip REVEALED once the row is on. The complications
   section renders this shape six times in one card, and SonarCloud reads `.svelte` and fails new
   code above 3% duplication. String props are PRE-LOCALIZED, on the `ToggleCard` precedent.

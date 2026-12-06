@@ -1,5 +1,5 @@
 <!--
-  The GM essence library (issue 1036): toolbar, selection bar, rows or cards, pager, with the shell's
+  The GM essence library: toolbar, selection bar, rows or cards, pager, with the shell's
   own `.manager-inspector` column carrying `EssenceBrowserInspector` or, while a bulk selection
   exists, `EssenceBulkEditPanel`. It is the third studio to get this shape and it borrows rather than
   re-derives — `essenceBrowserModel.js`, the shared selection wiring in `./bulkSelection.svelte.js`,
@@ -37,7 +37,7 @@
   import Select from '../../components/Select.svelte';
 
   let {
-    // The world-scope seam (issue 1374): three of the four keys `essenceScopeProps` supplies, so
+    // The world-scope seam: three of the four keys `essenceScopeProps` supplies, so
     // the lookup never falls through to the bundle thunk. `systems` is deliberately NOT declared —
     // membership is resolved against `scope.entries`, which the narrowed roster cannot answer.
     scope = null,
@@ -51,7 +51,7 @@
     onSelectEssence = () => {},
     onEditEssence = () => {},
     onToggleEssenceEnabled = () => {},
-    // Told AFTER the toolbar's Clear has emptied the selection (issue 1157). The clear is still
+    // Told after the toolbar's Clear has emptied the selection. The clear is still
     // this browser's, but the FEEDBACK is not: emptying the selection unmounts the bulk panel and
     // the Clear that was pressed. Optional, so a standalone mount still clears as it did.
     onSelectionCleared = null,
@@ -348,8 +348,8 @@
 </script>
 
 <main class="manager-main" aria-label={text('FABRICATE.Admin.Manager.Essence.Title', 'Essences')}>
-  <!-- `tabindex="-1"` makes this landmark a FOCUS TARGET without making it a tab stop (issue
-       1157): emptying the bulk selection unmounts the panel and the Clear that was pressed. -->
+  <!-- `tabindex="-1"` makes this landmark a focus target without making it a tab stop:
+       emptying the bulk selection unmounts the panel and the Clear that was pressed. -->
   <FilterBar
     class="manager-essence-toolbar"
     tabindex="-1"
@@ -370,7 +370,7 @@
         )}
         ariaLabel={text('FABRICATE.Admin.Manager.Essence.SearchLabel', 'Search essences')}
       />
-      <!-- NO STATUS SEGMENT AND NO SOURCE SELECT (issue 1372): the reference's bar carries ONE
+      <!-- No status segment and no source select: the reference's bar carries one
            filter beside the search field. NEITHER LOSES A STATE A GM CANNOT REACH — every row
            states its enabled state as a pill and its source breakage in the summary line and the
            Effects chip, both of which the search box reads. The PRESENTATION toggle stays on row
@@ -437,7 +437,7 @@
         </Button>
       </div>
 
-      <!-- The list/grid switch: see `ViewToggle` (issue 2412). -->
+      <!-- The list/grid switch: see `ViewToggle`. -->
       <ViewToggle
         view={ui.viewMode}
         listLabel={text('FABRICATE.Admin.Manager.Essence.ViewList', 'List')}

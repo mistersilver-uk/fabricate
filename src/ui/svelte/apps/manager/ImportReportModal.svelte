@@ -1,10 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Post-import reference report (issue 492, restyled in issue 877).
-
-  Until issue 877 this was a DialogV2 built from an HTML string, so it inherited
-  Foundry's own defaults: serif headings sized like page titles, raw `<ul>` bullets and
-  a full-width default footer button. It is now the same `Modal` chrome the
+  Post-import reference report. It uses the same `Modal` chrome the
   folder-mapping step uses, which is the other dialog in the very same import flow —
   one implementation of "manager modal dialog", not two technologies side by side.
 
@@ -142,7 +138,7 @@
     color: var(--fab-text);
 
     /* The post-import report is the sibling of the mapping dialog it follows, so both
-       read at the shared editor control scale (issue 772) rather than at the manager's
+       read at the shared editor control scale rather than at the manager's
        default body size. */
     font-size: 0.78rem;
     font-weight: 600;
@@ -174,7 +170,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* The reference is a `Chip` (issue 883), so this component's scoping hash is not on
+  /* The reference is a `Chip`, so this component's scoping hash is not on
      it. Reach it through `:global`, nested under a selector that DOES carry the hash. */
   .manager-import-report-row :global(.manager-import-report-ref) {
     overflow-wrap: anywhere;
