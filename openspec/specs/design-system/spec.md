@@ -306,7 +306,7 @@ A member that has not shipped carries no row, because the manifest enumerates wh
 `EditorValidationSurface` is the shipped implementation of the library's `<ValidationSummary>` entry, which includes `<ValidationList>`.
 `NavSidebar` is the shipped implementation of the library's `<NavSidebar>` entry, and `<AppRail>` is its `icon` variant.
 The library's `<Typeahead>` entry is shipped.
-`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the 52 naming headings declare 82 distinct names.
+`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the naming headings declare each name once.
 The `<ListRow>` heading also names `<ListState>`, which is shipped.
 `<Popover>` is shipped, under a heading of its own.
 Adding a prop to the primitive that already owns a meaning takes precedence over introducing a second component that owns half of it.
@@ -1587,7 +1587,7 @@ A MENU is the deliberate exception and not a loophole: its pattern requires focu
 Where the list has a search field, that field holds focus.
 Where it does not — a plain select — the trigger is a `combobox` that Foundry will recognise as focused: either an input, or an element carrying the keyboard-focus attribute below.
 This model is SHIPPED, by `SearchablePopover`, `IconPicker` and `EssenceSourceSelector` — the last two rendering through the first — and the element that holds DOM focus is named THE HOLDER.
-The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, at six shipped call sites, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
+The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
 The picker's own bare trigger button, neither `triggerChip` nor `triggerButton`, carries the keyboard-focus attribute whether or not it shows a query field, written after its attribute spread so a caller's `triggerProps` cannot unset it.
 A trigger drawn as a `Chip`, a `Button` or a caller's `trigger` snippet carries it in every shape too, through the attributes the primitive spreads onto it, and `IconPicker`'s snippet trigger also states it itself.
 The inline query's close control carries it too.
