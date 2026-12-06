@@ -6,7 +6,7 @@
 import { cloneJson, iterableToArray, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 
 /**
- * The `taskId` prefix an opaque-blind waiting run persists instead of the drawn task (issue 901):
+ * The `taskId` prefix an opaque-blind waiting run persists instead of the drawn task:
  * an owner receives the actor's flags, so the real id lives in the GM-only
  * `fabricate.gatheringBlindRuns` setting. Environment-scoped, keeping one active blind run per
  * blind environment; only an imported id starting `blind:` could collide.
@@ -17,7 +17,8 @@ export function blindWaitingTaskId(environment) {
   return `${BLIND_WAITING_TASK_PREFIX}${stringOrEmpty(environment?.id)}`;
 }
 
-/** Whether a `taskId` is the blind sentinel; false for a pre-901 run, which needs no migration. */
+/** Whether a `taskId` is the blind sentinel; false for a run persisted with a real task id, which
+ * needs no migration. */
 export function isBlindWaitingTaskId(taskId) {
   return typeof taskId === 'string' && taskId.startsWith(BLIND_WAITING_TASK_PREFIX);
 }
@@ -111,7 +112,7 @@ export async function callMaybe(fn, payload) {
   return typeof fn === 'function' ? fn(payload) : [];
 }
 
-/** An interactable ref `{sceneId, regionId, behaviorId}`, or `null` if incomplete (issue 302). */
+/** An interactable ref `{sceneId, regionId, behaviorId}`, or `null` if incomplete. */
 export function normalizeInteractableRef(ref) {
   if (!ref || typeof ref !== 'object') return null;
   const sceneId = stringOrNull(ref.sceneId);

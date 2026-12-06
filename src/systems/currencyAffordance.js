@@ -4,9 +4,9 @@
  * selection, only when no item option satisfies a group, and arrive as `currencySpends`: a
  * synchronous `affordCurrency(match)` probe, an async all-affordable gate before any mutation,
  * and an async deduction after item consumption.
- * Four recipe-free, world-scoped answers live here too: `checkWorldCurrencyAffordability`
- * (issue 1289), `creditWorldCurrency` (issue 1301) and the pooled pair `readPooledCurrencyBalance`
- * and `consumePooledCurrency` (issue 1342). They read the world ladder only, never a crafting
+ * Four recipe-free, world-scoped answers live here too: `checkWorldCurrencyAffordability`,
+ * `creditWorldCurrency` and the pooled pair `readPooledCurrencyBalance`
+ * and `consumePooledCurrency`. They read the world ladder only, never a crafting
  * system's toggle. Spend math and validation live in `currencyProfile.js`; spenders own actor I/O.
  */
 import {
@@ -30,9 +30,9 @@ import {
 } from './currencyProfile.js';
 
 /**
- * The world half of the currency config (issue 1278): ladder, strategy, provider and macros. It
+ * The world half of the currency config: ladder, strategy, provider and macros. It
  * has no crafting-system seam, so the world-scoped answers cannot consult a system toggle.
- * Seam-first, global-fallback (issue 1072) with `??`: a seam answering `null` falls through, and an
+ * Seam-first, global-fallback with `??`: a seam answering `null` falls through, and an
  * empty ladder and a missing one refuse alike downstream. `globalThis.game?.` because an
  * uninjected store is common, and a bare `game` would throw on the craftability path.
  */
@@ -53,13 +53,13 @@ function resolveWorldCurrencySettings(seams = {}) {
 }
 
 /**
- * The last-resort reason when no spender resolved and none was composed (issue 1493); framed on
+ * The last-resort reason when no spender resolved and none was composed; framed on
  * the game system, not the actor, since the cause is a world setting.
  */
 const SPEND_UNAVAILABLE_FALLBACK =
   'Currency spending is not available: no coin spender is configured for this game system.';
 
-/** How many profile errors `formatProfileErrors` names before summarising by count (issue 1493). */
+/** How many profile errors `formatProfileErrors` names before summarising by count. */
 const MAX_LISTED_PROFILE_ERRORS = 3;
 
 /** Join profile errors into one sentence; byte-identical to `join('; ')` at or under the cap. */
@@ -72,8 +72,8 @@ function formatProfileErrors(errors) {
 }
 
 /**
- * The directive appended to a player-facing refusal caused by world misconfiguration (issue
- * 1493); the route mirrors the manager's own breadcrumb to the world Currency tab.
+ * The directive appended to a player-facing refusal caused by world misconfiguration;
+ * the route mirrors the manager's own breadcrumb to the world Currency tab.
  */
 const CURRENCY_SETUP_DIRECTIVE =
   "Ask your GM to finish the world's currency setup (Crafting Systems → World → Currency).";
@@ -91,20 +91,20 @@ export function withCurrencySetupDirective(reason) {
 
 /**
  * The constant, action-first sentence both toast-reaching readers of an invalid profile's `error`
- * render (issue 1493), so they cannot drift; the validator detail is only `console.warn`ed.
+ * render, so they cannot drift; the validator detail is only `console.warn`ed.
  */
 export const CURRENCY_SETUP_INCOMPLETE_MESSAGE =
   "Currency setup is incomplete, so this cost can't be priced — a GM needs to finish it in Crafting Systems → World → Currency.";
 
 /**
  * A recipe's effective currency config: `enabled` is the crafting system's participation toggle,
- * and everything else is world scope (issue 1278). The single chokepoint through which every
+ * and everything else is world scope. The single chokepoint through which every
  * recipe-keyed currency read composes the two scopes, via `resolveCurrencyContext`.
  */
 export function getCurrencyRequirementConfig(recipe, seams = {}) {
   const systemId = recipe?.craftingSystemId;
   if (!systemId) return null;
-  // Seam-first, global-fallback (issue 1072): this runs per recipe on the player listing path, so
+  // Seam-first, global-fallback: this runs per recipe on the player listing path, so
   // an injected system manager is never bypassed.
   const systemManager =
     seams.getCraftingSystemManager?.() ?? game.fabricate?.getCraftingSystemManager?.();
@@ -145,7 +145,7 @@ export function resolveCoinSpender(config = {}, seams = {}) {
 }
 
 /**
- * Why a resolved context cannot spend, or `null` (issue 1493). Two world-level causes: no spender
+ * Why a resolved context cannot spend, or `null`. Two world-level causes: no spender
  * at all (composed here) or a spender with no adapter for the game system (its own
  * `describeUnavailable`). The per-actor "not available on ACTOR" sentence stays out: a
  * misconfigured world and a sheet lacking a field are different fixes.
@@ -207,8 +207,8 @@ export function buildCurrencyAffordProbe(craftingActor, recipe, seams = {}) {
 }
 
 /**
- * Whether a set of spends is affordable together, aggregated as `checkCurrencySpends` does
- * (issue 1648). A `macro` strategy answers `true` here; the engine's async gate is authoritative.
+ * Whether a set of spends is affordable together, aggregated as `checkCurrencySpends` does.
+ * A `macro` strategy answers `true` here; the engine's async gate is authoritative.
  */
 export function affordsCurrencySpends(craftingActor, recipe, currencySpends, seams = {}) {
   if (!currencySpends?.length) return true;
@@ -274,13 +274,13 @@ export function aggregateCurrencySpends(currencySpends, profile) {
 }
 
 /**
- * Who asks a currency macro its question, on the spender `ctx` and the macro context (issue
- * 1289); positive on every arm so a macro branches instead of inferring from a `null` recipe.
+ * Who asks a currency macro its question, on the spender `ctx` and the macro context;
+ * positive on every arm so a macro branches instead of inferring from a `null` recipe.
  */
 export const CURRENCY_SPEND_CALLERS = Object.freeze({
   craft: 'craft',
   award: 'award',
-  // The pooled pair (issue 1342): one token for the read (`balance` macro) and the debit
+  // The pooled pair: one token for the read (`balance` macro) and the debit
   // (`decrement`), which the macro key already tells apart.
   consume: 'consume',
 });
@@ -461,8 +461,8 @@ async function runSpendGroups({ spender, craftingActor, groups, profile, recipe,
 
 /**
  * The deduction after item consumption. A failure is logged, never rolled back, and the craft
- * proceeds, so it aborts at the first failing group and `settledSpends` records what settled
- * (issue 902): the only honest record for a time-gated step.
+ * proceeds, so it aborts at the first failing group and `settledSpends` records what settled:
+ * the only honest record for a time-gated step.
  */
 export async function spendCurrencySpends(craftingActor, recipe, currencySpends, seams = {}) {
   // Nothing settled, so the empty record is correct.
@@ -507,9 +507,9 @@ export async function spendCurrencySpends(craftingActor, recipe, currencySpends,
 }
 
 /**
- * Refund previously spent `currencySpends` (issues 847, 848), each group in its representative
+ * Refund previously spent `currencySpends`, each group in its representative
  * denomination. Unlike the deduction it accumulates: the reversal is best-effort, and a group left
- * unrefunded by an unrelated failure is stranded currency (issue 902).
+ * unrefunded by an unrelated failure is stranded currency.
  */
 export async function refundCurrencySpends(craftingActor, recipe, currencySpends, seams = {}) {
   if (!currencySpends?.length) return { valid: true, groups: [] };
@@ -557,7 +557,7 @@ export async function refundCurrencySpends(craftingActor, recipe, currencySpends
   return result;
 }
 
-// The world-scoped affordability answer (issue 1289) and credit (issue 1301). Everything above is
+// The world-scoped affordability answer and credit. Everything above is
 // recipe-keyed; these read the world ladder alone and never resolve a crafting system. They share
 // `resolveWorldCurrencyRequest`, so the check and the credit agree on a unit structurally.
 
@@ -592,8 +592,8 @@ function unitDisplayName(unit) {
 }
 
 /**
- * Resolve a world-scoped request (amount, ladder, profile, unit) for the check and the credit
- * (issue 1301, D8), so both read a denomination the same way. Answers a token and `messageData`,
+ * Resolve a world-scoped request (amount, ladder, profile, unit) for the check and the credit,
+ * so both read a denomination the same way. Answers a token and `messageData`,
  * since each member has its own key table; the amount resolves before any spender runs.
  */
 function resolveWorldCurrencyRequest(
@@ -614,7 +614,7 @@ function resolveWorldCurrencyRequest(
 }
 
 /**
- * The ladder half of a world-scoped question, with no amount: split out (issue 1342) for the
+ * The ladder half of a world-scoped question, with no amount: split out for the
  * pooled read, which asks no amount. The amount rule still runs first where one exists.
  */
 function resolveWorldCurrencyLadder(unitId, seams = {}) {
@@ -697,7 +697,7 @@ async function runWorldAffordabilityCheck({ actor, unit, amount, profile, world,
 }
 
 /**
- * `game.fabricate.checkAffordability` (issue 1289): whether an actor can afford `amount` of
+ * `game.fabricate.checkAffordability`: whether an actor can afford `amount` of
  * `unitId` on the world ladder, consulting no crafting system and writing nothing. The actor's
  * whole ladder branch counts (10 sp meets 1 gp). Unit and amount resolve before any spender:
  * skipped, an unknown unit or a zero amount would price at zero and read affordable.
@@ -734,7 +734,7 @@ async function readCreditBalance(spender, actor, context) {
 }
 
 /**
- * Judge an `actorInventory` credit by the observed delta (issue 1301, D7b): the expected delta is
+ * Judge an `actorInventory` credit by the observed delta: the expected delta is
  * `credited`, zero is `creditFailed` (a concurrent spend could mask a write), and anything else is
  * `creditUnavailable`, outside the retry set, so a race cannot double-credit.
  */
@@ -780,7 +780,7 @@ function buildWorldCreditContext({ profile, unit, amount, actor }) {
 }
 
 /**
- * Resolve a world-actor credit without writing (issue 1954): `{ outcome, messageData }` on a
+ * Resolve a world-actor credit without writing: `{ outcome, messageData }` on a
  * refusal, else the actor, unit, `baseValue`, `creditedBase`, strategy, spender and context.
  * `seams.resolveActor(actorId)` must answer world actors only.
  */
@@ -820,7 +820,7 @@ async function runWorldCurrencyCredit({ actor, unit, amount, baseValue, profile,
 
   const ctx = buildWorldCreditContext({ profile, unit, amount, actor });
 
-  // Only `actorInventory` is observed (D7b): `actorProperty` tests `actor.update`'s own return,
+  // Only `actorInventory` is observed: `actorProperty` tests `actor.update`'s own return,
   // and `macro` stays unverified (`creditUnavailable`), since its `readCoins` runs the optional
   // `balance` macro and would refuse every world without one.
   const observed = world.spendStrategy === 'actorInventory';
@@ -875,7 +875,7 @@ async function runWorldCurrencyCredit({ actor, unit, amount, baseValue, profile,
 }
 
 /**
- * `game.fabricate.creditCurrency` (issue 1301): credit `amount` of `unitId` on the world ladder.
+ * `game.fabricate.creditCurrency`: credit `amount` of `unitId` on the world ladder.
  * It goes through the spender's `.refund`, never `refundCurrencySpends`, which answers a silent
  * success for `recipe: null` and hardcodes `caller: 'craft'`; `.refund` adds the amount back in
  * its own denomination, which is what a credit is. Not idempotent: the caller owns not
@@ -892,11 +892,11 @@ export async function creditWorldCurrency(actor, { unitId, amount, callSite } = 
   return runWorldCurrencyCredit({ actor, ...request, seams });
 }
 
-// The pooled currency balance and debit (issue 1342), world-scoped like the two above. They live
+// The pooled currency balance and debit, world-scoped like the two above. They live
 // here so their private dependencies stay private; the companion leaves compose them.
 
 /**
- * Resolve a coin from a human-written string against the world ladder (issue 1342), so the pooled
+ * Resolve a coin from a human-written string against the world ladder, so the pooled
  * read names coins as it names components, through the same world settings its balance read uses.
  */
 export function resolveWorldCurrencyUnitByName(name, seams = {}) {
@@ -979,7 +979,7 @@ async function readPooledActorCoins(spender, actor, { profile, unit }) {
 }
 
 /**
- * Sum a set of actors' holdings on one branch (issue 1342). Every spender's `readCoins` answers
+ * Sum a set of actors' holdings on one branch. Every spender's `readCoins` answers
  * in the terminal base unit, so the answers add. One unreadable actor makes `available` `null`,
  * since a subset's sum is always too small; an empty set reads `0`. Writes nothing.
  */
@@ -1100,7 +1100,7 @@ async function restorePooledDebit({ settled, spender, profile, baseUnit }) {
 
 /**
  * One ledger row. `amount` is in the terminal base unit and `share` is the same figure decomposed
- * down the ladder, published together (issue 1342): one for arithmetic, one for a person. An
+ * down the ladder, published together: one for arithmetic, one for a person. An
  * unattempted payer's `share` is its planned amount.
  */
 function pooledLedgerRow(entry, baseUnit, profile, { attempted, settled, message }) {
@@ -1211,8 +1211,8 @@ function pooledDebitRefusal(outcome, messageData, extra = {}) {
 }
 
 /**
- * Take `amount` of `unitId` from a set of actors' combined holdings on the world ladder (issue
- * 1342), the currency leg of the pooled consume. Every per-actor spend is in the terminal base
+ * Take `amount` of `unitId` from a set of actors' combined holdings on the world ladder,
+ * the currency leg of the pooled consume. Every per-actor spend is in the terminal base
  * unit: `aggregateCurrencySpends`' per-payer `Math.ceil` would over-charge the pool by up to
  * `baseValue - 1` per payer. All-or-nothing, not idempotent; `wroteNothing` is what a caller
  * retries on. The wrapping member owns the GM, actor, readiness and `callSite` gates.

@@ -1,5 +1,5 @@
 /**
- * `chooseAward` at the journal-run edge (issue 1773): its payload, its authorization and the
+ * `chooseAward` at the journal-run edge: its payload, its authorization and the
  * dismissal it blocks. A replayed settle carries its own `requestId`, which the ledger answers.
  */
 import { arrayOrEmpty as list } from '../utils/scalars.js';

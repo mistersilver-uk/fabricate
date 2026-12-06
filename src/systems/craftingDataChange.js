@@ -1,5 +1,5 @@
 /**
- * The scoped crafting-data change signal (issue 1078), producer half: an UNPUBLISHED
+ * The scoped crafting-data change signal, producer half: an UNPUBLISHED
  * `Hooks.callAll`, absent from `FABRICATE_HOOKS`, so promoting it owes a three-segment name, a
  * `schemaVersion`, a `src/config/hooks.js` entry and a DOMAIN.md row. It is a real hook for core's
  * snapshot iteration and per-listener `Hooks.onError` isolation (13.351 and 14.365 alike), and
@@ -44,7 +44,7 @@ export function emitCraftingDataChanged(change, callAll = null) {
 /**
  * The domains `change.domains` attributes to one record: a flat array covers every named record,
  * and a `Map` or object keyed by record id is the per-record batch form (no production caller yet;
- * issue 1092 owes it one, else delete the branch). `null` means the change said nothing, read as
+ * give it one, else delete the branch). `null` means the change said nothing, read as
  * every domain, unlike an explicit `[]`, which is unattributable.
  */
 export function domainsForRecord(change, recordId) {

@@ -1,5 +1,5 @@
 /**
- * The orphan prune an overwriting import runs (issue 775): each persisted recipe of the system
+ * The orphan prune an overwriting import runs: each persisted recipe of the system
  * absent from the payload is deleted when stamped by THIS pack, and otherwise kept and reported
  * (`unprovenanced`, `foreignProvenance`, or `activeRuns` while a begun run holds it). Absence is
  * judged against EVERY payload id, so a recipe whose overwrite threw is never pruned.

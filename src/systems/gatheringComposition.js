@@ -10,7 +10,7 @@
 
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 
-/** The fallback weather and time of day, shared rather than mirrored (issue 1708). */
+/** The fallback weather and time of day, shared rather than mirrored. */
 export const DEFAULT_GATHERING_CONDITIONS = Object.freeze({ weather: 'clear', timeOfDay: 'day' });
 
 /**
@@ -91,7 +91,7 @@ export function conditionSettingsToCurrent(settings) {
 /**
  * Whether `environment` composes `record`. A library-disabled record composes nowhere. Automatic is
  * `(matches ∪ forced*Ids) − disabled*Ids`, exclude winning; manual is exactly `enabled*Ids`,
- * matching or not (issue 1315). Conditions are not consulted.
+ * matching or not. Conditions are not consulted.
  */
 export function environmentComposesRecord(environment, record, kind, compositionMode, matches) {
   if (!record || record.enabled === false) return false;

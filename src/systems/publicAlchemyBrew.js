@@ -1,5 +1,5 @@
 /**
- * One-call brewing for `submitAlchemyAttempt` (issue 2574), as `executePublicCraft` is for crafting:
+ * One-call brewing for `submitAlchemyAttempt`, as `executePublicCraft` is for crafting:
  * a matched version-1 start whose stage can execute now is executed in the same call.
  * Kept apart from `executePublicCraft`, because sharing its ready-start test would grow the
  * oversized `journalRunCommands.js`.

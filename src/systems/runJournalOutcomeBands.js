@@ -2,7 +2,7 @@
  * Threshold-band labels for the Journal's routed outcome ladders: the "what a roll has to beat"
  * text beside each tier, for routed gathering and routed crafting. Thresholds rank through the
  * check's own direction; a character-value ladder has no number to state, so each tier names its
- * adjustment instead (issue 2005). A counting ladder is stated in net successes (issue 2006).
+ * adjustment instead. A counting ladder is stated in net successes.
  */
 
 import { formatCheckAdjustment, formatNet } from '../utils/checkAdjustmentFormat.js';
@@ -150,7 +150,7 @@ export function taskCountRequired(routed, task) {
 }
 
 /**
- * A count tier's band in net successes (issue 2006), ranked by net whatever the per-die direction:
+ * A count tier's band in net successes, ranked by net whatever the per-die direction:
  * from its threshold up to the next tier's, the best met winning as the runner routes it.
  */
 function countBand(outcome, routed, required) {
@@ -172,7 +172,7 @@ export function netRange(low, high) {
 }
 
 /**
- * Where the least demanding tier's band starts (issue 2135): at 0, every net below its threshold
+ * Where the least demanding tier's band starts: at 0, every net below its threshold
  * clamping to it, or at its own threshold when cancelling can carry a net that low, a net below
  * every tier being the Botch row. A tier no net can reach still states its own range.
  */
@@ -194,8 +194,8 @@ function relativeCountBand(outcome, routed, word) {
 }
 
 /**
- * A relative count ladder's `Botch` row while cancelling is on (issue 2006): the nets no tier
- * meets, below 0 or below the least demanding tier's threshold when that is lower (issue 2135),
+ * A relative count ladder's `Botch` row while cancelling is on: the nets no tier
+ * meets, below 0 or below the least demanding tier's threshold when that is lower,
  * routed to that tier, so the row carries its outcome, and its floor as `below`. It sits beside
  * that tier, before it on a ladder authored worst-first and after it on one authored best-first.
  * `required` is null under a macro. Any other ladder is returned as it is.

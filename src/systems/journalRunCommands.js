@@ -172,9 +172,9 @@ export async function executePublicCraft({
         ...(options?.presentTools && { presentTools: options.presentTools }),
       },
     },
-    // The caller's flag, never a constant (issue 1780): the crafting UI passes `true` and expects
+    // The caller's flag, never a constant: the crafting UI passes `true` and expects
     // the roll dialog, while a macro omits it and `craftRecipe` defaults it to the non-interactive
-    // route issue 1683 added, so the API never waits on a prompt nobody answers.
+    // route, so the API never waits on a prompt nobody answers.
     { interactive: options?.interactive === true, ...decisionAdditionalDice(options) }
   );
   if (!Array.isArray(settled?.createdResultUuids) || typeof resolveUuid !== 'function') {
@@ -811,7 +811,7 @@ export function createJournalRunCommandService({
    * Run one Journal command, resolving a required check on the way. `interactive` is the CALLER'S:
    * the public API defaults it to `false`, because `promptCheck` awaits a human with no timeout of
    * its own, so a non-interactive caller settles the check on the engine's defaults, the route a
-   * player takes after answering (issue 1683), buying only the `additionalDice` it names.
+   * player takes after answering, buying only the `additionalDice` it names.
    */
   async function executeJournalRunCommand(command, options = {}) {
     const { interactive = true } = options;

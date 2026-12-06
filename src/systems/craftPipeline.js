@@ -102,7 +102,7 @@ export async function openCraftStep(engine, ctx) {
 export async function routeGatedExecution(engine, ctx) {
   const { craftingActor, componentSourceActors, options, recipe, runManager, step, stepIndex } =
     ctx;
-  // Collapsed multi-step chain (issue 710): with the multi-step feature OFF, a recipe carrying
+  // Collapsed multi-step chain: with the multi-step feature OFF, a recipe carrying
   // authored steps runs as ONE atomic craft action executing them back-to-back. The steps are
   // preserved; the durations are SUMMED into one gate armed at the chain's entry.
   ctx.collapsedChain = engine._isCollapsedChain(recipe);
@@ -198,7 +198,7 @@ export async function resolveCraftInputs(engine, ctx) {
   const executionRecipe = engine._buildStepRecipeView(ctx.recipe, step);
 
   // Alchemy attempts inject the tier-4-aware submission resolver through the
-  // craftability, selection, and essence-context paths (issue 578); standard
+  // craftability, selection, and essence-context paths; standard
   // crafting gets `undefined` → the shared resolvers, byte-for-byte unchanged.
   const resolveComponent = engine._alchemyComponentResolver(ctx.options);
 
@@ -374,8 +374,8 @@ export async function consumeUnlessRefused(engine, plan, native) {
 }
 
 /**
- * A rolled check failure: the policy's consumption and breakage, then the failure award (issue
- * 1098), which runs after both so the reserved output transfers the essences the attempt spent.
+ * A rolled check failure: the policy's consumption and breakage, then the failure award, which runs
+ * after both so the reserved output transfers the essences the attempt spent.
  */
 export async function resolveCheckFailure(engine, ctx, craftInputs) {
   const { craftingActor, options, run, runManager, step, stepIndex } = ctx;
@@ -576,7 +576,7 @@ export async function resolveModeValidationFailure(engine, ctx, craftInputs) {
 }
 
 /**
- * The pre-consumption misconfiguration gate (issue 85): resolve the awarded result group(s) before
+ * The pre-consumption misconfiguration gate: resolve the awarded result group(s) before
  * consuming anything, so a check outcome that routes to no valid group aborts with zero mutation
  * and surfaces the GM diagnostic (specs `resolution-modes` and `recipes-and-steps`, alchemy).
  */
@@ -735,7 +735,7 @@ export async function publishCraftSuccess(engine, ctx, craftInputs, award) {
     }
   }
 
-  // Component complications (issue 1286): AFTER the award is committed and BEFORE the card is
+  // Component complications: AFTER the award is committed and BEFORE the card is
   // posted, so the card can report what fired. Progressive resolutions only.
   const firedComplications = await engine._fireCraftComplications({
     actor: craftingActor,
@@ -756,16 +756,16 @@ export async function publishCraftSuccess(engine, ctx, craftInputs, award) {
     tierStep: tierStepForCard(checkResult),
     check: checkDisplayForCard(checkResult),
     // Redacted inside the poster, which holds the system the component names resolve
-    // against. Null for every non-progressive craft (issue 1286).
+    // against. Null for every non-progressive craft.
     firedComplications: firedComplications?.fired ?? null,
   });
   return null;
 }
 
 /**
- * Collapsed chain (issue 710): a non-final step just succeeded, so the atomic action continues in
+ * Collapsed chain: a non-final step just succeeded, so the atomic action continues in
  * the same craft call with a null ingredient set and both per-step overrides cleared, including
- * `ingredientEssenceAllocation` (issue 917). Unawaited: a rejection reaches `craft()`'s caller.
+ * `ingredientEssenceAllocation`. Unawaited: a rejection reaches `craft()`'s caller.
  */
 export function continueCollapsedChain(engine, ctx) {
   const { collapsedChain, componentSourceActors, craftingActor, options, recipe, run, runManager } =

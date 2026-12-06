@@ -183,9 +183,9 @@ test('a World Component a component import creates starts equal to its in-system
   );
 });
 
-test('the detector names the identity-writer set, and does NOT reuse PR 2 bypass-site list', async () => {
-  // A SOURCE CONTRACT, because this enumeration is the one PR 8 inherits and the easiest way for
-  // it to be wrong is to be copied from the list that answers a different question.
+test('the detector names the identity-writer set', async () => {
+  // A source contract, because the easiest way for this enumeration to be wrong is to be copied
+  // from a list that answers a different question.
   const { readFileSync } = await import('node:fs');
   const { dirname, resolve } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -205,11 +205,6 @@ test('the detector names the identity-writer set, and does NOT reuse PR 2 bypass
   ]) {
     assert.match(source, new RegExp(writer), `the writer set must name ${writer}`);
   }
-  assert.match(
-    source,
-    /NOT PR 2's "five mutation-time bypass sites"/,
-    'and must record that it is NOT the basis-concern list'
-  );
   assert.doesNotMatch(
     source,
     /export function reportScopeMirrorDrift/,

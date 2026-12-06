@@ -1,7 +1,7 @@
 import { CraftingLifecycleExecutionError } from './CraftingLifecycleExecutor.js';
 
 /**
- * Rebuilds a resumed stage's `{ tool, item }` pairs in Tool order (issue 2265): each planned item
+ * Rebuilds a resumed stage's `{ tool, item }` pairs in Tool order: each planned item
  * pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the
  * virtual station Tool. Unless the tool effect is `applied` (replayed from its receipt), a missing
  * or unmatched item refuses the resume rather than lending its usage or breakage to another Tool.

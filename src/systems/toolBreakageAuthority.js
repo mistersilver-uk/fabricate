@@ -1,7 +1,7 @@
 /**
- * The effective tool-breakage authority the four non-UI readers share (issue 1363), live since
+ * The effective tool-breakage authority the four non-UI readers share, live since
  * `1.30.0` made the system normalizer absence-preserving. The manager surfaces instead call the
- * pure resolver through `adminSystemInspectorProjection.js` (issue 1374), and a surface that
+ * pure resolver through `adminSystemInspectorProjection.js`, and a surface that
  * re-defaults locally is a defect `tests/world-scope-tool-breakage-authority.test.js` gates. The
  * world value comes from a lazy, optional-chained global probe, never an import, and a throwing or
  * absent store reads as no world value. A system inherits the world value unless it authored a

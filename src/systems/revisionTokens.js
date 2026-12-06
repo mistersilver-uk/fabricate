@@ -1,5 +1,5 @@
 /**
- * The revision-token contract for crafting definitions (issue 1076; `data-models/spec.md`
+ * The revision-token contract for crafting definitions (`data-models/spec.md`
  * § Revision Tokens): only the two managers mint, and consumers compare with `===`. Every mutation
  * advances the entity scope (`recipes`, `systems`), the owning system's scope and each moved
  * `facts:<invalidation domain>:<systemId>` scope; a moved recipe advances both systems'. A token is

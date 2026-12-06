@@ -38,7 +38,7 @@ export function validRequest(request) {
 /**
  * Only an award-choice settle (`chooseAward`) keeps the request id its caller names, so an API
  * caller can replay it from the ledger; any other command mints its own, as a check's follow-up
- * sends must (issue 1773).
+ * sends must.
  */
 export function requestIdFor(command, randomId) {
   const kept = command.action === 'chooseAward' && validText(command.requestId);

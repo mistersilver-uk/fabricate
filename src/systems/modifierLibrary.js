@@ -1,7 +1,7 @@
 import { isRollExpression, resolveModifierBounds } from './checkModifierResolver.js';
 
 /**
- * Normalize the world Modifier Library (DOMAIN.md "Modifier Library"; issues 1117, 1308): drop
+ * Normalize the world Modifier Library (DOMAIN.md "Modifier Library"): drop
  * malformed entries, trim and de-duplicate ids, coerce a bad expression to `''`, and derive
  * `isRollExpression` rather than read it. The store, the migration and the export upcast all call
  * this one normalizer so they agree byte for byte. `icon`, `min` and `max` are absence-preserving

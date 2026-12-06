@@ -1,5 +1,5 @@
 /**
- * The non-component result kinds (issue 1773). A `currency` result is a recipe-keyed credit and a
+ * The non-component result kinds. A `currency` result is a recipe-keyed credit and a
  * `knowledge` result a recipe-knowledge grant: each is planned where items are awarded, its amount
  * resolved once there, and applied by the reward step after them, so neither writes an Item.
  */
@@ -203,7 +203,7 @@ export function awardHistory(items) {
 
 /**
  * What a card states about rewards: one row per credit and grant, one row per award choice the
- * player still owes (issue 1773), and the credit, count and selection rolls.
+ * player still owes, and the credit, count and selection rolls.
  */
 export function rewardChatParts(items) {
   const awards = items?.rewardAwards;

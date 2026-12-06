@@ -1,5 +1,5 @@
 /**
- * The Journal command's prepared-check legs (issue 2008): the additional-dice offer the authority
+ * The Journal command's prepared-check legs: the additional-dice offer the authority
  * attaches when it describes a prepared count check, read for the attested sender, and the player's
  * decision evaluated under the consumed prepare token, which may spend just before the main dice.
  */
@@ -35,7 +35,7 @@ export function safeRollDecision(value) {
 }
 
 /**
- * The offer's `reach`: none for a secret or unentitled prompt, whose pool is redacted (R3), and a
+ * The offer's `reach`: none for a secret or unentitled prompt, whose pool is redacted, and a
  * needed count only for a simple check whose prompt states its required count.
  */
 function preparedReach({ publicPrompt: prompt, privateEvaluation: preparation }, rollOptions) {

@@ -12,7 +12,7 @@ import {
 } from '../utils/sourceUuid.js';
 
 /** Check whether a concrete item satisfies a recipe ingredient. `resolveComponent` is the
- * alchemy-path resolver (issue 578), defaulting to {@link findMatchingComponent}. */
+ * alchemy-path resolver, defaulting to {@link findMatchingComponent}. */
 export function ingredientMatchesItem(recipe, deps, ingredient, item, resolveComponent) {
   const features = deps.features(recipe);
   // A component (or legacy systemItem) match resolves its id via the handler; tags/currency/no
@@ -36,7 +36,7 @@ export function ingredientMatchesItem(recipe, deps, ingredient, item, resolveCom
 
     // Source-UUID matching failed — fall back to an exact case-insensitive name match, because
     // `_stats.duplicateSource` points at the original template, so a template copy has no ref
-    // back (issue 540).
+    // back.
     const byName = matchComponentByName(item, managedItem, {
       caseSensitive: false,
       systemId: recipe?.craftingSystemId,
@@ -44,7 +44,7 @@ export function ingredientMatchesItem(recipe, deps, ingredient, item, resolveCom
     if (!byName) return false;
   } else if (getMatchHandler(ingredient?.match).type === 'tags') {
     // A by-tag ingredient's authored tags live on the managed component definition rather than
-    // the item's flags, so the item's component is resolved here (issue 857).
+    // the item's flags, so the item's component is resolved here.
     if (!tagIngredientMatchesItem(recipe, deps, ingredient, item, features, resolveComponent)) {
       return false;
     }
@@ -56,7 +56,7 @@ export function ingredientMatchesItem(recipe, deps, ingredient, item, resolveCom
 }
 
 /** Whether an owned item satisfies a by-tag ingredient. Fabricate never stamps
- * `flags.fabricate.tags` onto items (issue 857), so the rule is evaluated against the union of
+ * `flags.fabricate.tags` onto items, so the rule is evaluated against the union of
  * the resolved component's tags and any item-level flag. */
 export function tagIngredientMatchesItem(
   recipe,
@@ -77,13 +77,13 @@ export function tagIngredientMatchesItem(
 }
 
 /** Check whether a concrete item satisfies a Tool's presence requirement — the wide,
- * non-destructive gate (issue 561), resolved against the Tools library directly. */
+ * non-destructive gate, resolved against the Tools library directly. */
 export function toolMatchesItem(recipe, deps, tool, item) {
   if (!tool) return false;
   const tools = deps.systemTools(recipe);
   if (itemResolvesToTool(item, tool, tools, recipe?.craftingSystemId)) return true;
   // Snapshot-name fallback (presence only, never destructive): the item-sourced tool's own
-  // snapshot name, or the linked component's name for a migrated componentId-tool (issue 540).
+  // snapshot name, or the linked component's name for a migrated componentId-tool.
   const fallbackName = tool.name || deps.component(recipe, tool.componentId)?.name || '';
   if (!fallbackName) return false;
   return matchComponentByName(
@@ -94,7 +94,7 @@ export function toolMatchesItem(recipe, deps, tool, item) {
 }
 
 /** Whether an owned item may be selected for a Tool's usage or breakage — the narrow
- * durable-identity gate (issue 561), the destructive counterpart to {@link toolMatchesItem}. */
+ * durable-identity gate, the destructive counterpart to {@link toolMatchesItem}. */
 export function toolMatchesItemByIdentity(recipe, deps, tool, item) {
   if (!tool || tool.id == null) return false;
   return itemIsToolByDurableIdentity(

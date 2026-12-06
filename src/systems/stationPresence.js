@@ -1,5 +1,5 @@
 /**
- * Per-call views through which an activated canvas Tool station counts as present (issue 2265).
+ * Per-call views through which an activated canvas Tool station counts as present.
  * A view is `Object.create` over the shared object with own overrides, so neither function writes
  * to the shared engine or recipe manager and a station never outlives the call that carried it.
  */

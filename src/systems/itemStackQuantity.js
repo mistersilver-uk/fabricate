@@ -1,6 +1,6 @@
 /**
  * The canonical accessor for an item's stack quantity, how many units one owned document
- * represents (issue 1024); "stack quantity" because `quantity` is overloaded in this domain.
+ * represents; "stack quantity" because `quantity` is overloaded in this domain.
  * Three read semantics that must not be collapsed: `readStackQuantity` (a present item is at
  * least one), `readStoredStackQuantity` (as stored, honouring `0`, which makes its callers
  * delete) and `hasStackQuantity` (stackability: unique gear never folds into an award). The
