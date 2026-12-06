@@ -1,5 +1,5 @@
 /**
- * Phase 7 — the drag-source payload CONTRACT between the GM browser app and the canvas drop
+ * The drag-source payload CONTRACT between the GM browser app and the canvas drop
  * handler. The browser rows are the only NET-NEW drag source in the module.
  */
 

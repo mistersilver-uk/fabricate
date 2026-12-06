@@ -1,5 +1,5 @@
 /**
- * Unit tests for SignatureValidator (T-167)
+ * Unit tests for SignatureValidator
  * Tests overlapping signature uniqueness validation for ingredient sets (components + tags).
  */
 import test from 'node:test';

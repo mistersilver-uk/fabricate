@@ -29,7 +29,7 @@ after(async () => {
   await vite.close();
 });
 
-/** `src/main.js` imports the module sheet, which a boot never needs, so it is not read (issue 1711). */
+/** `src/main.js` imports the module sheet, which a boot never needs, so it is not read. */
 function withoutModuleSheet() {
   const emptyId = '\0composition-module-sheet';
   return {

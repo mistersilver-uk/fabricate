@@ -90,7 +90,7 @@ function resolved(options) {
 const valueOf = (next, counterId) => next.counters.find((row) => row.counterId === counterId).value;
 const COOL = every('cool', 'ember', 'subtract', '1');
 
-describe('when phase 7 runs', () => {
+describe('when Every-session Effects run', () => {
   it('applies each effect after a Crafting Session that did not end the step', () => {
     const { next, entry } = resolved({ everySession: [COOL] });
     assert.equal(valueOf(next, 'ember'), 4);
