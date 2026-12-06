@@ -1,4 +1,4 @@
-// The genuinely per-entity rules of Scoped Entity Definitions (issue 1358, part of epic 1357): the
+// The genuinely per-entity rules of Scoped Entity Definitions: the
 // component category fallback, the additive component tags, the STRUCTURALLY absent component
 // `enabled` key, the essence soft disable, the tool repairRequirements seed, and the tool-breakage
 // authority pair.
@@ -39,7 +39,7 @@ const {
 const ENTITY_ID = 'ash-salt';
 const SYSTEM_ID = 'blacksmithing';
 
-// --- `enabled` is opt-in per entity, structurally (criterion 3) --------------------------------
+// --- `enabled` is opt-in per entity, structurally -------------------------------------------
 
 test('the component answer OMITS the enabled key, and the essence and tool answers carry it', () => {
   const cases = [
@@ -76,7 +76,7 @@ test('the component path exposes no enable/disable API', () => {
   assert.deepStrictEqual(enableApis, [], 'component membership is binary: present or absent');
 });
 
-// --- The component category fallback (criterion 4) ---------------------------------------------
+// --- The component category fallback ------------------------------------------------------------
 
 test('an AUTHORED world category wins over the local value when inheriting', () => {
   const [world] = normalizeComponentWorldDefaults([{ id: ENTITY_ID, category: '  ore  ' }]);
@@ -172,7 +172,7 @@ test('BOTH normalizers coerce the category, so the overriding branch is as match
   }
 });
 
-// --- Additive component tags (criterion 5) -----------------------------------------------------
+// --- Additive component tags ----------------------------------------------------------------
 
 test('effective tags are world tags MINUS muted PLUS system-only tags, with no inherit switch', () => {
   const [world] = normalizeComponentWorldDefaults([
@@ -268,7 +268,7 @@ test('the two essence inherit switches are independent', () => {
 // --- Tool: the hard block, the repairRequirements seed, the breakage authority (criteria 2, 6) -
 
 test('the SEEDED sections are disjoint from the inherited ones, and stay that way', () => {
-  // FIVE world-default sections, FOUR of them inherited since `1.31.0` (issue 1373).
+  // FIVE world-default sections, FOUR of them inherited since `1.31.0`.
   assert.deepStrictEqual([...TOOL_SEEDED_SECTIONS], ['repairRequirements']);
   for (const seeded of TOOL_SEEDED_SECTIONS) {
     assert.ok(
@@ -304,7 +304,7 @@ test('a non-list repairRequirements value is DROPPED rather than persisted', () 
 });
 
 test('TOOL_BLOCKED matches the code the two shipped consumers already write as a bare literal', async () => {
-  // A hand-maintained mirror guard (issue 1370).
+  // A hand-maintained mirror guard.
   const mirrors = [
     ['src/systems/GatheringEngine.js', /^\s{2}TOOL_BLOCKED: 'FABRICATE\.Gathering\.Blocked\./m],
     [

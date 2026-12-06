@@ -1,6 +1,5 @@
 /**
- * THE ESSENCE COLOUR REACHES EVERY SYSTEM-SCOPE READ (issue 1371 r18-colour, maintainer ruling
- * M29).
+ * The essence colour reaches every system-scope read.
  */
 
 import assert from 'node:assert/strict';
@@ -34,7 +33,7 @@ function coalCardEssence(store) {
   return card.essences.find((essence) => essence.id === 'fire');
 }
 
-test('M29/1: the editor’s essence options carry the definition’s colour token', () => {
+test('the editor’s essence options carry the definition’s colour token', () => {
   const state = buildComponentEditorState(
     {
       features: { essences: true },
@@ -53,7 +52,7 @@ test('M29/1: the editor’s essence options carry the definition’s colour toke
   );
 });
 
-test('M29/2: a colour authored on the in-system row reaches the row projection and the essence card', async () => {
+test('a colour authored on the in-system row reaches the row projection and the essence card', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: 'butter' })],
     components: [coal()],
@@ -64,7 +63,7 @@ test('M29/2: a colour authored on the in-system row reaches the row projection a
   assert.equal(coalCardEssence(store).colorToken, 'butter', 'and the item card’s essence entry lifts it');
 });
 
-test('M29/3: the WORLD identity’s colour overlays the in-system row’s unauthored one on every read', async () => {
+test('the WORLD identity’s colour overlays the in-system row’s unauthored one on every read', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: null })],
     components: [coal()],
@@ -84,7 +83,7 @@ test('M29/3: the WORLD identity’s colour overlays the in-system row’s unauth
   assert.equal(coalCardEssence(store).colorToken, 'rose', 'and so does the component row’s essence entry');
 });
 
-test('M29/3: the world colour wins over a STALE in-system colour, because the Essence Catalogue is where a GM sets it', async () => {
+test('the world colour wins over a STALE in-system colour, because the Essence Catalogue is where a GM sets it', async () => {
   // `_seedInSystemEssence` copies the world colour onto the row at join time and nothing
   // updates it afterwards, so a row that was joined before the GM recoloured the essence is
   // exactly the stale case the maintainer's live world is in.
@@ -100,7 +99,7 @@ test('M29/3: the world colour wins over a STALE in-system colour, because the Es
   assert.equal(coalCardEssence(store).colorToken, 'rose');
 });
 
-test('M29/3: an UNAUTHORED world colour leaves the in-system row’s own colour standing', async () => {
+test('an UNAUTHORED world colour leaves the in-system row’s own colour standing', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: 'butter' })],
     components: [coal()],
@@ -113,7 +112,7 @@ test('M29/3: an UNAUTHORED world colour leaves the in-system row’s own colour 
   assert.equal(coalCardEssence(store).colorToken, 'butter');
 });
 
-test('M29/3: a world essence the roster does not hold, or no world store at all, changes nothing', async () => {
+test('a world essence the roster does not hold, or no world store at all, changes nothing', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: 'butter' })],
     components: [coal()],
@@ -137,7 +136,7 @@ test('M29/3: a world essence the roster does not hold, or no world store at all,
 // so the essence bulk panel withholds its `Colour` axis on exactly the condition
 // `EssenceEditView`'s `scopedKnown` uses.
 
-test('M29/4: an essence the WORLD corpus holds is marked worldDefined on the row and the card', async () => {
+test('an essence the WORLD corpus holds is marked worldDefined on the row and the card', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: 'butter' })],
     components: [coal()],
@@ -154,7 +153,7 @@ test('M29/4: an essence the WORLD corpus holds is marked worldDefined on the row
   );
 });
 
-test('M29/4: and one the world corpus does NOT hold, or no world store at all, is not', async () => {
+test('an essence the world corpus does NOT hold, or no world store at all, is not marked worldDefined', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: 'butter' })],
     components: [coal()],

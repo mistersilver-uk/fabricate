@@ -1,4 +1,4 @@
-/** Issue 1036 — the pure Essence Studio models. */
+/** The pure Essence Studio models. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -37,7 +37,7 @@ import {
   toBulkRecipeEdit,
 } from '../src/ui/model/recipeBulkEditModel.js';
 
-// Criterion 10 — the bulk-edit projection is PRESENCE-gated, over all eight combinations
+// The bulk-edit projection is PRESENCE-gated, over all eight combinations
 
 /** Build a draft through the REAL setters, so the table cannot drift from the producer. */
 function stage({ icon, colour, status }) {
@@ -71,7 +71,7 @@ const EIGHT_COMBINATIONS = [
   },
 ];
 
-describe('1036/10 — toBulkEssenceEdit emits an axis key IFF that axis is staged', () => {
+describe('toBulkEssenceEdit emits an axis key IFF that axis is staged', () => {
   for (const { staged, expected } of EIGHT_COMBINATIONS) {
     const label = Object.keys(staged).join('+') || 'nothing';
     it(`stages ${label}`, () => {
@@ -119,9 +119,9 @@ describe('1036/10 — toBulkEssenceEdit emits an axis key IFF that axis is stage
   });
 });
 
-// Criterion 22 — the shared status axis, after the extraction
+// The shared status axis
 
-describe('1036/22 — the extracted unchanged|enable|disable status axis', () => {
+describe('the extracted unchanged|enable|disable status axis', () => {
   it('is ONE frozen list, shared by the recipe and essence models', () => {
     assert.deepEqual([...BULK_STATUS_VALUES], ['unchanged', 'enable', 'disable']);
     assert.equal(RECIPE_BULK_STATUS_VALUES, BULK_STATUS_VALUES, 'the recipe name is a re-export');
@@ -150,7 +150,7 @@ describe('1036/22 — the extracted unchanged|enable|disable status axis', () =>
 
 // The add-new offer projection (the pure half of criteria 2 and 18)
 
-describe('1036 — selectableEssenceOptions', () => {
+describe('selectableEssenceOptions', () => {
   const OPTIONS = [
     { id: 'fire', name: 'Fire', enabled: true },
     { id: 'water', name: 'Water', enabled: false },
@@ -184,9 +184,9 @@ describe('1036 — selectableEssenceOptions', () => {
   });
 });
 
-// Criterion 23 (the shared reference predicate half)
+// The shared reference predicate
 
-describe('1036/23 — recipeReferencesEssence, extracted for the store and the manager', () => {
+describe('recipeReferencesEssence, extracted for the store and the manager', () => {
   const legacyMapRecipe = { ingredientSets: [{ id: 's1', essences: { fire: 2 } }] };
   const optionRecipe = {
     ingredientSets: [
@@ -228,7 +228,7 @@ describe('1036/23 — recipeReferencesEssence, extracted for the store and the m
 
 // The editor's Validation tab
 
-describe('1036 — essenceEditorValidation', () => {
+describe('essenceEditorValidation', () => {
   const COMPLETE = {
     name: 'Fire',
     icon: 'fas fa-fire',
@@ -356,7 +356,7 @@ describe('1036 — essenceEditorValidation', () => {
 
 // The browser model
 
-describe('1036 — essenceBrowserModel', () => {
+describe('essenceBrowserModel', () => {
   const ROWS = [
     { id: 'fire', name: 'Fire', enabled: true, sourceState: 'linked', componentUsageCount: 3, recipeUsageCount: 1 },
     { id: 'water', name: 'Water', enabled: false, sourceState: 'stale', componentUsageCount: 1, recipeUsageCount: 4 },
@@ -489,7 +489,7 @@ describe('1036 — essenceBrowserModel', () => {
 
 // The bulk delete impact statement
 
-describe('1036 — describeEssenceDeleteImpact', () => {
+describe('describeEssenceDeleteImpact', () => {
   // The SHARED-CARRIER fixture, deliberately shaped so a sum and a union differ.
   const SELECTION = [
     makeEssenceRow({

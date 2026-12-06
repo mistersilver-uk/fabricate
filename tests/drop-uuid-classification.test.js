@@ -1,4 +1,4 @@
-/** The pure drop classification the world component and Tool drops ask (issue 1721). */
+/** The pure drop classification the world component and Tool drops ask. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

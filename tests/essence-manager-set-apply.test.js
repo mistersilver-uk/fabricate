@@ -1,5 +1,5 @@
 /**
- * Issue 1036 — the essence set-apply write primitives and the activation blocker. Criterion 3.** A
+ * The essence set-apply write primitives and the activation blocker. A
  * disabled essence BLOCKS ENABLING a recipe that requires it, does not retro-disable an
  * already-enabled one, and the block is reported as a coded issue.
  */
@@ -43,7 +43,7 @@ const { CraftingSystemManager } = await import('../src/systems/CraftingSystemMan
 const { RecipeActivationError } = await import('../src/systems/RecipeActivationError.js');
 const { makeEssence } = await import('./helpers/essenceFixtures.js');
 
-const SYSTEM_ID = 'sys-1036';
+const SYSTEM_ID = 'sys-essence';
 
 /** A complete, craftable recipe requiring the named essences through the per-set map. */
 function recipeRequiring(id, essences, overrides = {}) {
@@ -72,7 +72,7 @@ function recipeRequiring(id, essences, overrides = {}) {
 
 /**
  * A recipe whose ONLY requirement is a first-class essence OPTION — the shape that exposed the
- * stale `set.ingredients` mirror (issue 1036).
+ * stale `set.ingredients` mirror.
  */
 function recipeRequiringOnlyEssence(id, essenceId, overrides = {}) {
   return {
@@ -131,9 +131,9 @@ function countWrites(key) {
   return settingWrites.filter((written) => written === key).length;
 }
 
-// Criterion 3 — the activation blocker
+// The activation blocker
 
-test('1036/3: a DISABLED essence blocks enabling a recipe that requires it', async () => {
+test('a DISABLED essence blocks enabling a recipe that requires it', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', enabled: false })],
     recipes: [recipeRequiring('r1', { fire: 2 })],
@@ -147,7 +147,7 @@ test('1036/3: a DISABLED essence blocks enabling a recipe that requires it', asy
   );
 });
 
-test('1036/3 negative control: the SAME recipe enables once the essence is enabled', async () => {
+test('negative control: the SAME recipe enables once the essence is enabled', async () => {
   const { recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', enabled: true })],
     recipes: [recipeRequiring('r1', { fire: 2 })],
@@ -157,7 +157,7 @@ test('1036/3 negative control: the SAME recipe enables once the essence is enabl
   assert.equal(updated.enabled, true, 'nothing else in the fixture was blocking the enable');
 });
 
-test('1036/3: the blocker is a CODED, id-free issue naming the essence', async () => {
+test('the blocker is a CODED, id-free issue naming the essence', async () => {
   const { recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', name: 'Fire', enabled: false })],
     recipes: [recipeRequiring('r1', { fire: 2 })],
@@ -172,7 +172,7 @@ test('1036/3: the blocker is a CODED, id-free issue naming the essence', async (
   assert.equal(issue.params.set, 'Primary', 'and the ingredient set by its authored name');
 });
 
-test('1036/3: a first-class essence OPTION is blocked too, and reported ONCE per set', () => {
+test('a first-class essence OPTION is blocked too, and reported ONCE per set', () => {
   const { recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', name: 'Fire', enabled: false })],
   });
@@ -188,7 +188,7 @@ test('1036/3: a first-class essence OPTION is blocked too, and reported ONCE per
   assert.equal(raised.length, 1, 'one set naming one essence twice is ONE authoring fact');
 });
 
-test('1036/3: the blocker is subordinate to the features.essences master switch', () => {
+test('the blocker is subordinate to the features.essences master switch', () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', enabled: false })],
   });
@@ -204,7 +204,7 @@ test('1036/3: the blocker is subordinate to the features.essences master switch'
   assert.equal(validation.valid, true, 'essences off ⇒ nothing to block');
 });
 
-test('1036/3: disabling an essence does NOT retro-disable an already-enabled recipe', async () => {
+test('disabling an essence does NOT retro-disable an already-enabled recipe', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', enabled: true })],
     recipes: [recipeRequiring('r1', { fire: 2 }, { enabled: true })],
@@ -224,7 +224,7 @@ test('1036/3: disabling an essence does NOT retro-disable an already-enabled rec
 
 // applyBulkEditToEssences
 
-test('1036: applyBulkEditToEssences applies icon, colour and status in ONE craftingSystems write', async () => {
+test('applyBulkEditToEssences applies icon, colour and status in ONE craftingSystems write', async () => {
   const { manager } = makeFixture({
     essenceDefinitions: [
       makeEssence({ id: 'fire', colorToken: 'rose' }),
@@ -254,7 +254,7 @@ test('1036: applyBulkEditToEssences applies icon, colour and status in ONE craft
   assert.equal(countWrites('craftingSystems'), 1, 'exactly one world write');
 });
 
-test('1036: applyBulkEditToEssences is presence-gated — an empty edit writes nothing', async () => {
+test('applyBulkEditToEssences is presence-gated — an empty edit writes nothing', async () => {
   const { manager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', colorToken: 'rose' })],
   });
@@ -267,7 +267,7 @@ test('1036: applyBulkEditToEssences is presence-gated — an empty edit writes n
   assert.equal(manager.getSystem(SYSTEM_ID).essenceDefinitions[0].colorToken, 'rose');
 });
 
-test('1036: a staged `enabled: false` and `colorToken: null` are FALSY BUT REAL', async () => {
+test('a staged `enabled: false` and `colorToken: null` are FALSY BUT REAL', async () => {
   const { manager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', colorToken: 'rose', enabled: true })],
   });
@@ -279,9 +279,9 @@ test('1036: a staged `enabled: false` and `colorToken: null` are FALSY BUT REAL'
   assert.equal(manager.getSystem(SYSTEM_ID).essenceDefinitions[0].enabled, false, 'Disable landed');
 });
 
-// Criterion 15 — the delete cascade completes past a second disabled essence
+// The delete cascade completes past a second disabled essence
 
-test('1036/15: deleting one of TWO disabled essences a recipe requires completes and persists', async () => {
+test('deleting one of TWO disabled essences a recipe requires completes and persists', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [
       makeEssence({ id: 'fire', enabled: false }),
@@ -302,10 +302,10 @@ test('1036/15: deleting one of TWO disabled essences a recipe requires completes
   assert.ok(countWrites('craftingSystems') >= 1, 'the system was persisted');
 });
 
-// The essence-only ingredient set — the REAL persistence-level abort. This is what the criterion-15
-// negative control used to SIMULATE by monkey-patching `_validateRecipeForPersistence`.
+// The essence-only ingredient set — the real persistence-level abort, exercised without
+// stubbing `_validateRecipeForPersistence`.
 
-test('1036/15: a set whose ONLY requirement is the deleted essence is DROPPED, not retained', async () => {
+test('a set whose ONLY requirement is the deleted essence is DROPPED, not retained', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire' })],
     recipes: [recipeRequiringOnlyEssence('r1', 'fire', { enabled: true })],
@@ -320,7 +320,7 @@ test('1036/15: a set whose ONLY requirement is the deleted essence is DROPPED, n
   assert.equal(
     rewritten.enabled,
     false,
-    'a recipe left with no ingredient sets is clamped to disabled (clause 5)'
+    'a recipe left with no ingredient sets is clamped to disabled'
   );
   assert.deepEqual(
     manager.getSystem(SYSTEM_ID).essenceDefinitions,
@@ -337,7 +337,7 @@ test('1036/15: a set whose ONLY requirement is the deleted essence is DROPPED, n
   assert.ok(countWrites('recipes') >= 1, 'and so was the rewritten recipe');
 });
 
-test('1036/15: the same input through the SET form completes and persists too', async () => {
+test('the same input through the SET form completes and persists too', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire' }), makeEssence({ id: 'water' })],
     recipes: [
@@ -369,13 +369,13 @@ test('1036/15: the same input through the SET form completes and persists too', 
   );
   assert.ok(
     !('essences' in recipeManager.recipes.get('r2').toJSON().ingredientSets[0]),
-    'an emptied legacy map is omitted rather than written back as {} (issue 1135)'
+    'an emptied legacy map is omitted rather than written back as {} '
   );
   assert.equal(countWrites('craftingSystems'), 1);
   assert.equal(countWrites('recipes'), 1);
 });
 
-test('1036: a SURVIVING set does not RESURRECT the deleted essence through the stale mirror', async () => {
+test('a SURVIVING set does not RESURRECT the deleted essence through the stale mirror', async () => {
   // The second live instance of the same defect, and it survives the retention filter for a
   // different reason.
   const { manager, recipeManager } = makeFixture({
@@ -405,8 +405,8 @@ test('1036: a SURVIVING set does not RESURRECT the deleted essence through the s
 
   const set = recipeManager.recipes.get('r1').toJSON().ingredientSets[0];
   assert.deepEqual(set.ingredientGroups, [], 'the essence-only group is gone and stays gone');
-  // Since issue 1135 the mirror is not written at all, which is a STRONGER guarantee than the `[]`
-  // this used to assert: there is nothing left for the constructor to rebuild a group from.
+  // The mirror is not written at all, which is a stronger guarantee than an empty `[]`: there is
+  // nothing left for the constructor to rebuild a group from.
   assert.ok(!('ingredients' in set), 'the flat mirror went with it');
   assert.deepEqual(
     recipeManager.recipes.get('r1').ingredientSets[0].ingredients,
@@ -416,9 +416,9 @@ test('1036: a SURVIVING set does not RESURRECT the deleted essence through the s
   assert.deepEqual(set.essences, { water: 1 }, 'and the set survives on its remaining requirement');
 });
 
-test('1036/1135: the stale flat mirror is DROPPED for a grouped set, never filtered in place', async () => {
+test('the stale flat mirror is DROPPED for a grouped set, never filtered in place', async () => {
   // A group whose essence option is stripped but which still carries a component option must never
-  // leave `ingredients` naming the deleted essence (issue 1135).
+  // leave `ingredients` naming the deleted essence.
   const { manager } = makeFixture({ essenceDefinitions: [makeEssence({ id: 'fire' })] });
 
   const [stripped] = manager._stripEssenceFromSets(
@@ -451,7 +451,7 @@ test('1036/1135: the stale flat mirror is DROPPED for a grouped set, never filte
   );
 });
 
-test('1036: a LEGACY flat set with no groups at all is filtered in place, not emptied', async () => {
+test('a LEGACY flat set with no groups at all is filtered in place, not emptied', async () => {
   // The one shape with no groups to mirror: its own array is the authority, so the strip
   // must remove the essence entry and KEEP the rest rather than deriving `[]` from the
   // absent groups and dropping a live requirement.
@@ -477,7 +477,7 @@ test('1036: a LEGACY flat set with no groups at all is filtered in place, not em
   );
 });
 
-// Criterion 16 — the batched bulk delete
+// The batched bulk delete
 
 /** Three essences, two recipes, each recipe naming two of the three. */
 function bulkDeleteFixture() {
@@ -495,7 +495,7 @@ function bulkDeleteFixture() {
   });
 }
 
-test('1036/16: a NON-ALCHEMY bulk delete of 3 essences across 2 shared recipes issues exactly 2 world writes', async () => {
+test('a NON-ALCHEMY bulk delete of 3 essences across 2 shared recipes issues exactly 2 world writes', async () => {
   const { manager, recipeManager } = bulkDeleteFixture();
   settingWrites.length = 0;
 
@@ -530,7 +530,7 @@ test('1036/16: a NON-ALCHEMY bulk delete of 3 essences across 2 shared recipes i
   }
 });
 
-test('1036/16 negative control: the un-batched per-essence shape exceeds that bound', async () => {
+test('negative control: the un-batched per-essence shape exceeds that bound', async () => {
   const { manager } = bulkDeleteFixture();
   settingWrites.length = 0;
 
@@ -548,9 +548,9 @@ test('1036/16 negative control: the un-batched per-essence shape exceeds that bo
   );
 });
 
-// Issue 1144 — `deleteEssences` mirrors `deleteComponents`'s `recipesDisabled` count: an
+// `deleteEssences` mirrors `deleteComponents`'s `recipesDisabled` count: an
 // enabled->disabled TRANSITION, not the resulting disabled state.
-test('1036/1144: deleteEssences counts the enabled->disabled TRANSITION, not already-disabled recipes', async () => {
+test('deleteEssences counts the enabled->disabled TRANSITION, not already-disabled recipes', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire' })],
     recipes: [
@@ -581,7 +581,7 @@ test('1036/1144: deleteEssences counts the enabled->disabled TRANSITION, not alr
   );
 });
 
-test('1036: deleteEssences strips every deleted essence from carrying components', async () => {
+test('deleteEssences strips every deleted essence from carrying components', async () => {
   const { manager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire' }), makeEssence({ id: 'water' })],
   });
@@ -597,7 +597,7 @@ test('1036: deleteEssences strips every deleted essence from carrying components
   );
 });
 
-test('1036: deleteEssences ignores unknown ids and is a no-op for an empty selection', async () => {
+test('deleteEssences ignores unknown ids and is a no-op for an empty selection', async () => {
   const { manager } = makeFixture({ essenceDefinitions: [makeEssence({ id: 'fire' })] });
   settingWrites.length = 0;
 
@@ -666,7 +666,7 @@ function alchemyCollapseFixture() {
   });
 }
 
-test('1036/10: an alchemy delete RECONCILES the signatures the strip collapsed', async () => {
+test('an alchemy delete RECONCILES the signatures the strip collapsed', async () => {
   const { manager, recipeManager } = alchemyCollapseFixture();
   assert.equal(recipeManager.recipes.get('r1').enabled, true, 'sanity: no collision beforehand');
   assert.equal(recipeManager.recipes.get('r2').enabled, true);
@@ -681,7 +681,7 @@ test('1036/10: an alchemy delete RECONCILES the signatures the strip collapsed',
   assert.equal(recipeManager.recipes.get('r2').enabled, false);
 });
 
-test('1036/10 negative control: the same delete on a SIMPLE system disables nothing', async () => {
+test('negative control: the same delete on a SIMPLE system disables nothing', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire' })],
     recipes: [
@@ -706,7 +706,7 @@ test('1036/10 negative control: the same delete on a SIMPLE system disables noth
   );
 });
 
-test('1036/16: the ALCHEMY write bound is 3, not 2 — reconciliation writes again after the batch', async () => {
+test('the ALCHEMY write bound is 3, not 2 — reconciliation writes again after the batch', async () => {
   const { manager } = alchemyCollapseFixture();
   settingWrites.length = 0;
 
@@ -721,7 +721,7 @@ test('1036/16: the ALCHEMY write bound is 3, not 2 — reconciliation writes aga
   assert.equal(settingWrites.length, 3, 'so "exactly 2" is a non-alchemy bound, not a universal one');
 });
 
-test('1036/5: a recipe left with no ingredient sets is clamped to DISABLED by the set form', async () => {
+test('a recipe left with no ingredient sets is clamped to DISABLED by the set form', async () => {
   const { manager, recipeManager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire' })],
     recipes: [recipeRequiringOnlyEssence('r1', 'fire', { enabled: true })],
@@ -736,7 +736,7 @@ test('1036/5: a recipe left with no ingredient sets is clamped to DISABLED by th
   );
 });
 
-test('1036: deleteEssences NOTIFIES the systems-changed subscribers', async () => {
+test('deleteEssences NOTIFIES the systems-changed subscribers', async () => {
   const { manager } = makeFixture({ essenceDefinitions: [makeEssence({ id: 'fire' })] });
   let notifications = 0;
   manager._notifySystemsChanged = () => {
@@ -752,7 +752,7 @@ test('1036: deleteEssences NOTIFIES the systems-changed subscribers', async () =
 // write, so a missing `_assertGM` on a world-setting writer is invisible to `npm test` unless it is
 // enumerated.
 
-test('1036: both set-apply primitives are GM-gated, and a refused call writes NOTHING', async () => {
+test('both set-apply primitives are GM-gated, and a refused call writes NOTHING', async () => {
   const { manager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', colorToken: 'rose' })],
     recipes: [recipeRequiring('r1', { fire: 1 })],
@@ -783,7 +783,7 @@ test('1036: both set-apply primitives are GM-gated, and a refused call writes NO
   );
 });
 
-test('1036 negative control: the SAME two calls succeed for a GM', async () => {
+test('negative control: the SAME two calls succeed for a GM', async () => {
   const { manager } = makeFixture({
     essenceDefinitions: [makeEssence({ id: 'fire', colorToken: 'rose' })],
     recipes: [recipeRequiring('r1', { fire: 1 })],
@@ -794,9 +794,9 @@ test('1036 negative control: the SAME two calls succeed for a GM', async () => {
   assert.deepEqual((await manager.deleteEssences(SYSTEM_ID, ['fire'])).essenceIds, ['fire']);
 });
 
-// Criterion 5 (delta rule 5) — the `updateSystem` ROUTING is the alchemy guard
+// The `updateSystem` routing is the alchemy guard
 
-test('1036: a bulk essence edit is BLOCKED while the alchemy system carries a signature collision', async () => {
+test('a bulk essence edit is BLOCKED while the alchemy system carries a signature collision', async () => {
   // Spec 007 §Alchemy Uniqueness Revalidation: "Any detected collision blocks saves globally until
   // resolved, including saves from unrelated recipe edits." That block lives in `updateSystem`, so
   // it applies to this primitive ONLY because the primitive routes through it.
@@ -824,7 +824,7 @@ test('1036: a bulk essence edit is BLOCKED while the alchemy system carries a si
   assert.equal(settingWrites.length, 0, 'the block lands BEFORE the write, so there is nothing to revert');
 });
 
-test('1036 negative control: the same edit lands once the collision is resolved', async () => {
+test('negative control: the same edit lands once the collision is resolved', async () => {
   const { manager } = makeFixture({
     resolutionMode: 'alchemy',
     essenceDefinitions: [makeEssence({ id: 'fire', colorToken: 'rose' })],

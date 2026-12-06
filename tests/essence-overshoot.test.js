@@ -1,4 +1,4 @@
-/** The essence pool's surplus per essence (issue 1518). */
+/** The essence pool's surplus per essence. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

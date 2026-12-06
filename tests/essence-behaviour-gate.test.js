@@ -1,5 +1,5 @@
 /**
- * Issue 1036 — the essence behaviour gate. `EssenceDefinition.enabled` gates essence-carried
+ * The essence behaviour gate. `EssenceDefinition.enabled` gates essence-carried
  * BEHAVIOUR, never essence ARITHMETIC.
  */
 
@@ -67,7 +67,7 @@ async function award(engine, actor, recipe, options) {
   );
 }
 
-test('1036/4: a DISABLED essence runs neither its property macro nor its effect transfer', async () => {
+test('a DISABLED essence runs neither its property macro nor its effect transfer', async () => {
   const system = makeSystem([
     makeEssence({
       id: 'fire',
@@ -91,7 +91,7 @@ test('1036/4: a DISABLED essence runs neither its property macro nor its effect 
   assert.equal(created.effects.length, 0, 'no active effect was transferred');
 });
 
-test('1036/4 negative control: the SAME fixture ENABLED runs both behaviours', async () => {
+test('negative control: the SAME fixture ENABLED runs both behaviours', async () => {
   const system = makeSystem([
     makeEssence({
       id: 'fire',
@@ -115,7 +115,7 @@ test('1036/4 negative control: the SAME fixture ENABLED runs both behaviours', a
   assert.equal(created.effects.length, 1, 'the active effect was transferred');
 });
 
-test('1036/4: a disabled essence still ACCUMULATES its quantity into the craft context', () => {
+test('a disabled essence still ACCUMULATES its quantity into the craft context', () => {
   const system = makeSystem([makeEssence({ id: 'fire', enabled: false })]);
   publishSystem(system);
 
@@ -139,9 +139,9 @@ test('1036/4: a disabled essence still ACCUMULATES its quantity into the craft c
   );
 });
 
-// Criterion 4's other two thirds: a disabled essence still MATCHES and is still CONSUMED. The
-// maintainer's binding decision is that `enabled` gates essence-carried BEHAVIOUR and never essence
-// ARITHMETIC — "its quantities still match, accumulate and are consumed".
+// A disabled essence still matches and is still consumed. `enabled` gates essence-carried
+// behaviour and never essence arithmetic — its quantities still match, accumulate and are
+// consumed.
 
 /** An item whose Fabricate essence flags resolve through the real dotted-key reader. */
 function makeEssenceItem(uuid, quantity, essences) {
@@ -167,7 +167,7 @@ function makeEssenceItem(uuid, quantity, essences) {
   };
 }
 
-test('1036/4: a DISABLED essence still SATISFIES an ingredient set essence requirement', () => {
+test('a DISABLED essence still SATISFIES an ingredient set essence requirement', () => {
   const system = makeSystem([makeEssence({ id: 'fire', enabled: false })]);
   system.components = [{ id: 'ember', name: 'Ember', essences: { fire: 2 } }];
   publishSystem(system);
@@ -201,7 +201,7 @@ test('1036/4: a DISABLED essence still SATISFIES an ingredient set essence requi
   );
 });
 
-test('1036/4 negative control: the same submission SHORT of the requirement does not match', () => {
+test('negative control: the same submission SHORT of the requirement does not match', () => {
   const system = makeSystem([makeEssence({ id: 'fire', enabled: false })]);
   system.components = [{ id: 'ember', name: 'Ember', essences: { fire: 2 } }];
   publishSystem(system);
@@ -230,7 +230,7 @@ test('1036/4 negative control: the same submission SHORT of the requirement does
   );
 });
 
-test('1036/4: a DISABLED essence is still CONSUMED — the plan draws its items down and deletes them', async () => {
+test('a DISABLED essence is still CONSUMED — the plan draws its items down and deletes them', async () => {
   const system = makeSystem([makeEssence({ id: 'fire', enabled: false })]);
   publishSystem(system);
 
@@ -269,7 +269,7 @@ test('1036/4: a DISABLED essence is still CONSUMED — the plan draws its items 
   );
 });
 
-test('1036/19: a contributing essence with NO definition is skipped without throwing', async () => {
+test('a contributing essence with NO definition is skipped without throwing', async () => {
   // The state an essence deleted between a timed craft's START and FINISH leaves behind.
   const system = makeSystem([makeEssence({ id: 'water', sourceItemUuid: SOURCE_UUID })]);
   publishSystem(system, { [SOURCE_UUID]: makeEffectSource() });
@@ -284,7 +284,7 @@ test('1036/19: a contributing essence with NO definition is skipped without thro
   assert.equal(created.effects.length, 0, 'the undefined essence contributed no effects');
 });
 
-test('1036/19: the stacking veto is UNCHANGED by a disable — a transferring recipe still refuses to stack', async () => {
+test('the stacking veto is UNCHANGED by a disable — a transferring recipe still refuses to stack', async () => {
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: false, sourceItemUuid: SOURCE_UUID }),
   ]);
@@ -303,7 +303,7 @@ test('1036/19: the stacking veto is UNCHANGED by a disable — a transferring re
   assert.equal(actor.captured.length, 1, 'a distinct item was created, as it is for an unresolvable source');
 });
 
-test('1036/19 negative control: a NON-transferring recipe with the same disabled essence DOES stack', async () => {
+test('negative control: a NON-transferring recipe with the same disabled essence DOES stack', async () => {
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: false, sourceItemUuid: SOURCE_UUID }),
   ]);
@@ -322,7 +322,7 @@ test('1036/19 negative control: a NON-transferring recipe with the same disabled
   assert.equal(owned.system.quantity, 6, 'the veto really is the recipe flag, not the essence state');
 });
 
-test('1036/8: a timed craft follows the START snapshot, not the live enabled state', async () => {
+test('a timed craft follows the START snapshot, not the live enabled state', async () => {
   // The essence is LIVE-ENABLED now; the snapshot taken at START says it was disabled.
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: true, propertyMacroUuid: 'Macro.fire' }),
@@ -345,7 +345,7 @@ test('1036/8: a timed craft follows the START snapshot, not the live enabled sta
   );
 });
 
-test('1036/8: the inverse — snapshot ENABLED beats a live disable made mid-run', async () => {
+test('the inverse — snapshot ENABLED beats a live disable made mid-run', async () => {
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: false, propertyMacroUuid: 'Macro.fire' }),
   ]);
@@ -367,7 +367,7 @@ test('1036/8: the inverse — snapshot ENABLED beats a live disable made mid-run
   );
 });
 
-test('1036/8: the START snapshot covers EVERY contributing essence, not only the disabled ones', () => {
+test('the START snapshot covers EVERY contributing essence, not only the disabled ones', () => {
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: true }),
     makeEssence({ id: 'water', enabled: false }),
@@ -383,7 +383,7 @@ test('1036/8: the START snapshot covers EVERY contributing essence, not only the
   );
 });
 
-test('1036/8: markStepPrepared PERSISTS essenceEnabled — its literal is a whitelist rebuild', async () => {
+test('markStepPrepared PERSISTS essenceEnabled — its literal is a whitelist rebuild', async () => {
   const runManager = new CraftingRunManager();
   runManager._nowWorldTime = () => 0;
   runManager.updateRun = async (_actor, run) => run;
@@ -403,7 +403,7 @@ test('1036/8: markStepPrepared PERSISTS essenceEnabled — its literal is a whit
   );
 });
 
-test('1036/21: a run armed BEFORE this change (no snapshot key) reads as all-enabled', async () => {
+test('a run armed before the snapshot existed (no snapshot key) reads as all-enabled', async () => {
   // The essence is live-DISABLED, but the resuming run predates the field entirely, so it
   // must finish under the behaviour it was armed with.
   const system = makeSystem([
@@ -425,7 +425,7 @@ test('1036/21: a run armed BEFORE this change (no snapshot key) reads as all-ena
   assert.equal(actor.captured[0].system.school, 'fire');
 });
 
-test('1036/21: an EMPTY snapshot and an absent one coincide, because the snapshot is complete', () => {
+test('an EMPTY snapshot and an absent one coincide, because the snapshot is complete', () => {
   // `_snapshotEssenceEnabled` emits one entry per START `resolvedEssences` key, so the two are
   // empty or non-empty TOGETHER — which is why `_resumedEssenceEnabled` need not distinguish `{}`
   // from an absent map.
@@ -443,7 +443,7 @@ test('1036/21: an EMPTY snapshot and an absent one coincide, because the snapsho
   );
 });
 
-test('1036/21: a COLLAPSED chain has no snapshot at all and evaluates enabled-ness at maturity', async () => {
+test('a COLLAPSED chain has no snapshot at all and evaluates enabled-ness at maturity', async () => {
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: false, propertyMacroUuid: 'Macro.fire' }),
   ]);
@@ -481,7 +481,7 @@ test('1036/21: a COLLAPSED chain has no snapshot at all and evaluates enabled-ne
   );
 });
 
-test('1036/20: an essence property macro applies to a SALVAGE result', async () => {
+test('an essence property macro applies to a SALVAGE result', async () => {
   const salvaged = { id: 'ore', name: 'Iron Ore', essences: { fire: 1 } };
   const system = {
     id: SYSTEM_ID,
@@ -518,7 +518,7 @@ test('1036/20: an essence property macro applies to a SALVAGE result', async () 
   );
 });
 
-test('1036/20: a salvage essence macro is suppressed when the essence is disabled', async () => {
+test('a salvage essence macro is suppressed when the essence is disabled', async () => {
   const salvaged = { id: 'ore', name: 'Iron Ore', essences: { fire: 1 } };
   const system = {
     id: SYSTEM_ID,

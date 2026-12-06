@@ -162,9 +162,8 @@ test('_normalizeSystem - v2 sourceComponentId survives with resolved sourceItemU
 });
 
 test('_normalizeSystem - stale sourceComponentId is preserved but skips legacy sourceItemUuid', () => {
-  // The component array is NON-EMPTY, which is what makes the component Valid Id Basis KNOWN (issue
-  // 1359): the id genuinely names nothing in this system, so the legacy uuid is dropped exactly as
-  // it always was.
+  // The component array is NON-EMPTY, which is what makes the component Valid Id Basis KNOWN: the id genuinely
+  // names nothing in this system, so the legacy uuid is dropped.
   const manager = makeManager();
   const system = manager._normalizeSystem({
     id: 'sys-1',
@@ -184,7 +183,7 @@ test('_normalizeSystem - stale sourceComponentId is preserved but skips legacy s
 });
 
 test('_normalizeSystem - an EMPTY component array is an UNKNOWN basis, so the legacy uuid survives', () => {
-  // Issue 1359 (epic 1357). An empty in-system array plus an unwritten world component setting is
+  // An empty in-system array plus an unwritten world component setting is
   // not an empty corpus, it is an UNKNOWABLE one — the state every client is in after the
   // world-scope migration lands on the active GM and before the setting replicates.
   const manager = makeManager();

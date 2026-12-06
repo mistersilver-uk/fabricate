@@ -1,5 +1,5 @@
 /**
- * The Jekyll pages under `docs/` (issue 1734). Each page opens with a front-matter block carrying
+ * The Jekyll pages under `docs/`. Each page opens with a front-matter block carrying
  * `layout` and `title`, and each Kramdown callout attribute `{: .note }` stands on its own line,
  * so a page that the strict build accepts still renders its callout and its navigation entry.
  * `docs/domain/` is excluded by `_config.yml`; the generated `_site`, vendor and dependency trees
