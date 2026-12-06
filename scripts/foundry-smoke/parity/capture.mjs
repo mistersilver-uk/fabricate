@@ -29,7 +29,7 @@ import {
 import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/pageLifecycle.mjs';
 
 import { brokenRecipeSpecs, seedBrokenRecipes } from './brokenRecipes.mjs';
-import { PIN_RUN_IDS, installSeededDice, releaseRunIds, rowSeed } from './determinism.mjs';
+import { PIN_RUN_IDS, releaseRunIds, seedDice } from './determinism.mjs';
 import { captureProblems, recordRowFailure } from './manifest.mjs';
 import { openManager, sizeApp, tallShot } from './nav.mjs';
 import { recordRow } from './record.mjs';
@@ -83,18 +83,6 @@ const KIT = [
 ];
 
 const log = (message) => process.stdout.write(`${message}\n`);
-
-/**
- * Seed `page`'s dice from `rowSeed(key)`. A page that cannot be seeded, or whose Mersenne Twister
- * cannot be swapped, is logged and left to the structure comparison to surface.
- */
-async function seedDice(page, key) {
-  const seeded = await page
-    .evaluate(installSeededDice, { seed: rowSeed(key) })
-    .catch((error) => ({ error: error.message }));
-  if (seeded.error) log(`  ${key}: the dice are not seeded on this page (${seeded.error})`);
-  else if (!seeded.twister) log(`  ${key}: the Mersenne Twister is not seeded on this page`);
-}
 
 async function boot(page) {
   const reporter = createBootReporter({ log: (message) => process.stdout.write(message) });
@@ -382,9 +370,9 @@ async function main() {
         continue;
       }
       log(`row ${row.id}`);
+      await seedDice(page, row.id);
+      await seedDice(c.player, row.id);
       try {
-        await seedDice(page, row.id);
-        await seedDice(c.player, row.id);
         await clearDialogs(page);
         await clearDialogs(c.player);
         await walkRow(row, {

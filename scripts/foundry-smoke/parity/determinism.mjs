@@ -54,8 +54,9 @@ export function parityId(kind, key) {
 
 /**
  * In-page: draw every roll from `seededUniform(seed)`. `CONFIG.Dice.parityOriginal` is the same
- * generator, so a pinned-fraction block restores to it; `foundry.dice.MersenneTwister` becomes a
- * subclass seeded from `seed` whatever its caller passes. Answers whether the Twister was swapped.
+ * generator, so a pinned-fraction block restores to it. Every `foundry.dice.MersenneTwister` seeds
+ * from `seed` whatever its caller passes, through its prototype `seed`, as the namespace is
+ * read-only. Answers whether two differently seeded Twisters were seen drawing alike.
  */
 export function installSeededDice({ seed }) {
   let state = seed >>> 0;
@@ -68,20 +69,26 @@ export function installSeededDice({ seed }) {
   };
   CONFIG.Dice.randomUniform = uniform;
   CONFIG.Dice.parityOriginal = uniform;
-  const dice = globalThis.foundry?.dice;
-  if (typeof dice?.MersenneTwister !== 'function') return { twister: false };
-  CONFIG.Dice.parityTwister ??= dice.MersenneTwister;
-  class SeededTwister extends CONFIG.Dice.parityTwister {
-    constructor() {
-      super(seed >>> 0);
-    }
+  const Twister = globalThis.foundry?.dice?.MersenneTwister;
+  if (typeof Twister?.prototype?.seed !== 'function') return { twister: false };
+  CONFIG.Dice.parityTwisterSeed ??= Twister.prototype.seed;
+  const coreSeed = CONFIG.Dice.parityTwisterSeed;
+  const pinned = seed >>> 0;
+  Twister.prototype.seed = function () {
+    return coreSeed.call(this, pinned);
+  };
+  return { twister: new Twister(1).random() === new Twister(2).random() };
+}
+
+/** Seed `page`'s dice and Twister from `rowSeed(key)`; throws when the page cannot be seeded. */
+export async function seedDice(page, key) {
+  const seeded = await page
+    .evaluate(installSeededDice, { seed: rowSeed(key) })
+    .catch((error) => ({ error: error.message }));
+  if (seeded?.twister !== true) {
+    const why = seeded?.error ?? 'its Mersenne Twister ignores the pinned seed';
+    throw new Error(`${key}: the dice are not seeded on this page (${why})`);
   }
-  try {
-    dice.MersenneTwister = SeededTwister;
-  } catch {
-    // A frozen namespace keeps Foundry's Twister; the answer reports it.
-  }
-  return { twister: dice.MersenneTwister === SeededTwister };
 }
 
 /**

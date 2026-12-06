@@ -8,22 +8,26 @@ import { createHash } from 'node:crypto';
 
 /**
  * In-page: the window `root` in DOM order, one line per element: depth, tag, sorted classes, role,
- * `data-*` and interactive-state attributes with their values, own collapsed text and a control's
- * value. 16-character id tokens read `<id>`, timestamp text `<time>`, and the values of id
- * references are dropped.
+ * `data-*`, labelling and interactive-state attributes with their values, own collapsed text and a
+ * control's value. 16-character id tokens read `<id>`, timestamp text `<time>`, and the values of
+ * id references are dropped.
  */
 export function structureOutline(root) {
-  const STATES = [
+  const STATES = new Set([
     'disabled',
     'hidden',
     'checked',
     'selected',
+    'type',
+    'placeholder',
+    'aria-label',
+    'aria-hidden',
     'aria-selected',
     'aria-expanded',
     'aria-pressed',
     'aria-current',
     'aria-disabled',
-  ];
+  ]);
   const REFERENCES = new Set(['id', 'for', 'aria-controls', 'aria-labelledby', 'aria-describedby']);
   const TIMESTAMP = 'time, [datetime], [class*="timestamp"]';
   const ids = (text) => text.replaceAll(/\b[A-Za-z0-9]{16}\b/g, '<id>');
@@ -41,7 +45,7 @@ export function structureOutline(root) {
     for (const name of names) {
       const value = element.getAttribute(name);
       if (REFERENCES.has(name)) parts.push(name);
-      else if (name === 'role' || name.startsWith('data-') || STATES.includes(name)) {
+      else if (name === 'role' || name.startsWith('data-') || STATES.has(name)) {
         parts.push(`${name}=${JSON.stringify(ids(value))}`);
       }
     }
@@ -64,9 +68,10 @@ export function structureOutline(root) {
   return lines;
 }
 
-/** The structure file's text: the outline, then each recorded dialog. */
+/** The structure file's text: the outline, then each recorded dialog with its ids read `<id>`. */
 export function structureText(lines, dialogs = []) {
-  return `${[...lines, ...dialogs.map((dialog) => `dialog ${JSON.stringify(dialog)}`)].join('\n')}\n`;
+  const shown = dialogs.map((text) => String(text).replaceAll(/\b[A-Za-z0-9]{16}\b/g, '<id>'));
+  return [...lines, ...shown.map((text) => `dialog ${JSON.stringify(text)}`), ''].join('\n');
 }
 
 /** sha256 hex over the outline and the row's recorded dialogs. */

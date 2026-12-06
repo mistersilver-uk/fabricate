@@ -16,6 +16,7 @@ import {
   parityId,
   releaseRunIds,
   rowSeed,
+  seedDice,
   seededUniform,
 } from '../scripts/foundry-smoke/parity/determinism.mjs';
 import { ROW_IDS } from '../scripts/foundry-smoke/parity/rows.mjs';
@@ -71,11 +72,17 @@ test('parityId is a stable 16-character Foundry id, unique over a counter and ac
   assert.equal(shipped(parityId)('run', 7), parityId('run', 7), 'it runs from its source text');
 });
 
-/** Foundry's dice globals, stubbed: a Twister whose stream depends on its seed. */
+/** Foundry's dice globals, stubbed: a Twister that seeds through its prototype `seed`. */
 function stubDice() {
   class StubTwister {
+    next = null;
+
     constructor(seed) {
-      this.next = seededUniform(seed);
+      this.seed(seed);
+    }
+
+    seed(value) {
+      this.next = seededUniform(value);
     }
 
     random() {
@@ -111,14 +118,24 @@ test('installSeededDice seeds every Mersenne Twister from the row, whatever its 
   };
   assert.notDeepEqual(stream(StubTwister, 1), stream(StubTwister, 2), 'the stub reads its seed');
   const seed = rowSeed('P01');
-  shipped(installSeededDice)({ seed });
-  const Seeded = globalThis.foundry.dice.MersenneTwister;
-  assert.notEqual(Seeded, StubTwister, 'the Twister is swapped');
-  assert.deepEqual(stream(Seeded, 1), stream(Seeded, Date.now()));
-  assert.deepEqual(stream(Seeded, 1), stream(StubTwister, seed));
+  assert.equal(shipped(installSeededDice)({ seed }).twister, true);
+  assert.deepEqual(stream(StubTwister, 1), stream(StubTwister, Date.now()));
+  assert.deepEqual(stream(StubTwister, 1), draws(seededUniform(seed)));
   shipped(installSeededDice)({ seed: rowSeed('P02') });
-  const reseeded = globalThis.foundry.dice.MersenneTwister;
-  assert.deepEqual(stream(reseeded, 1), stream(StubTwister, rowSeed('P02')), 'never chained');
+  assert.deepEqual(stream(StubTwister, 1), draws(seededUniform(rowSeed('P02'))), 'never chained');
+});
+
+test('seedDice seeds a page, and throws for one whose dice or Twister cannot be seeded', async () => {
+  const page = { evaluate: async (fn, arg) => shipped(fn)(arg) };
+  stubDice();
+  await seedDice(page, 'G01');
+  assert.deepEqual(
+    draws(globalThis.CONFIG.Dice.randomUniform),
+    draws(seededUniform(rowSeed('G01')))
+  );
+  globalThis.foundry.dice = {};
+  await assert.rejects(seedDice(page, 'G01'));
+  await assert.rejects(seedDice({ evaluate: () => Promise.reject(new Error('closed')) }, 'G01'));
 });
 
 test('pinRunIds mints parityId run ids over a counter, and releaseRunIds restores the source', () => {
@@ -186,7 +203,7 @@ describe('CraftingRunManager id source', () => {
 const BASE = `
 <section id="root" class="fabricate svelte-abc123 app">
   <header data-run-id="AbCdEfGh12345678" data-state="open"><h2>Journal</h2></header>
-  <ul role="list">
+  <ul role="list" aria-label="Runs">
     <li data-index="1" aria-current="page"><button aria-expanded="false" aria-controls="panel-a1" id="tab-a1">First</button></li>
     <li data-index="2"><button aria-expanded="true">Second</button></li>
   </ul>
@@ -243,6 +260,7 @@ describe('structure outline', () => {
     'a toggled aria-expanded': [['aria-expanded="false"', 'aria-expanded="true"']],
     'a toggled aria-current': [[' aria-current="page"', '']],
     'a control value': [['value="3"', 'value="4"']],
+    'a changed aria-label': [['aria-label="Runs"', 'aria-label="Past runs"']],
     'changed text': [['holds 3 items', 'holds 4 items']],
     'changed nested text': [['<h2>Journal</h2>', '<h2>Journals</h2>']],
   };
@@ -252,7 +270,9 @@ describe('structure outline', () => {
     });
   }
 
-  test('changed dialogs change the digest', () => {
+  test('changed dialogs change the digest, and their id tokens do not', () => {
+    const [left, right] = ['AbCdEfGh12345678', 'ZyXwVu9876543210'].map((id) => [`Delete ${id}?`]);
+    assert.equal(digest(BASE, left), digest(BASE, right));
     assert.notEqual(digest(BASE, ['Discard your changes?']), base);
     assert.notEqual(digest(BASE, ['Discard your changes?']), digest(BASE, ['Keep editing?']));
   });
@@ -341,4 +361,19 @@ describe('compare-structure.mjs', () => {
     const oneSided = compare(capture(rows), capture({ G01: rows.G01 }));
     assert.notEqual(oneSided.status, 0);
   });
+
+  const REFUSED = {
+    'a manifest without structureVersion 1': { entries: [] },
+    'a reached row without a digest': {
+      structureVersion: 1,
+      entries: [{ id: 'G01', status: 'reached', structure: {} }],
+    },
+  };
+  for (const [label, manifest] of Object.entries(REFUSED)) {
+    test(`${label} is refused`, () => {
+      const dir = capture({});
+      writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest));
+      assert.notEqual(compare(dir, dir).status, 0);
+    });
+  }
 });

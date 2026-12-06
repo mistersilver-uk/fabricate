@@ -9,11 +9,14 @@ import { join } from 'node:path';
 
 import { structureDifferences } from './structure.mjs';
 
-/** `{ [rowId]: digest }` over the capture's reached rows; a row recorded without one reads `null`. */
+/** `{ [rowId]: digest }` over the capture's reached rows; throws unless every one has a digest. */
 async function reachedDigests(dir) {
   const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'));
+  if (manifest.structureVersion !== 1) throw new Error(`${dir} has no structureVersion 1 manifest`);
   const reached = (manifest.entries ?? []).filter((entry) => entry.status === 'reached');
-  return Object.fromEntries(reached.map((entry) => [entry.id, entry.structure?.digest ?? null]));
+  const missing = reached.find((entry) => typeof entry.structure?.digest !== 'string');
+  if (missing) throw new Error(`${dir}: the reached row ${missing.id} has no structure digest`);
+  return Object.fromEntries(reached.map((entry) => [entry.id, entry.structure.digest]));
 }
 
 /** The structure file's lines for `id`, or none when it is missing. */
@@ -41,10 +44,11 @@ if (!left || !right) {
 }
 const differences = structureDifferences(await reachedDigests(left), await reachedDigests(right));
 for (const { id, side } of differences) {
+  const only = side === 'left' ? left : right;
   const detail =
     side === 'both'
       ? `structure differs at ${await firstDivergence(left, right, id)}`
-      : `reached only in ${side === 'left' ? left : right}`;
+      : `reached only in ${only}`;
   process.stdout.write(`${id}: ${detail}\n`);
 }
 process.stdout.write(`${differences.length} structure difference(s)\n`);

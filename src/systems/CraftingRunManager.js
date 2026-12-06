@@ -43,7 +43,7 @@ const HISTORY_LIMIT = 50;
 export class CraftingRunManager extends RunContainerManagerBase {
   /**
    * `isPrimaryGM` gates the timed world-time resume, a broadcast `actor.setFlag` write each client
-   * makes off `updateWorldTime`; it fails OPEN for fixtures, so `composeServices.js` wires the real
+   * makes off `updateWorldTime`; it fails open for fixtures, so `composeServices.js` wires the real
    * `activeGM` check (load-bearing). `randomID` mints every run, step, history and fizzle id.
    */
   constructor({ isPrimaryGM = () => true, randomID = () => foundry.utils.randomID() } = {}) {

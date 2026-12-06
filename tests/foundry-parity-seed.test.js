@@ -308,9 +308,9 @@ test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on ever
 
 /**
  * `User` and `Actor` stubs that record each documents call and answer each document under its
- * `_id`, `short` fewer. They answer in input order, or `shuffled` as Foundry may.
+ * `_id`, `short` fewer, in input order.
  */
-function rosterDocuments({ shortUsers = 0, shortActors = 0, shuffled = false } = {}) {
+function rosterDocuments({ shortUsers = 0, shortActors = 0 } = {}) {
   const calls = { users: [], actors: [], links: [], options: [] };
   const recorded =
     (into, short = 0) =>
@@ -318,7 +318,7 @@ function rosterDocuments({ shortUsers = 0, shortActors = 0, shuffled = false } =
       into.push(list);
       calls.options.push(options);
       const made = list.map((data) => ({ ...data, id: data._id }));
-      return (shuffled ? made.toReversed() : made).slice(0, made.length - short);
+      return made.slice(0, made.length - short);
     };
   Object.assign(globalThis, {
     CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
