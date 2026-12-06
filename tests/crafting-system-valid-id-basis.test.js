@@ -1,4 +1,4 @@
-// The VALID ID BASIS guard for the world character libraries (issue 1308). WHY THIS SUITE EXISTS.
+// The valid id basis guard for the world character libraries. Why this suite exists.
 // `CraftingSystemManager` PRUNES reference ids — a tool's `prerequisites.ids` and each activity
 // check's `defaultModifierIds` — against the libraries those ids name.
 import test from 'node:test';
@@ -71,7 +71,7 @@ test('an UNLOADED store prunes nothing', () => {
 });
 
 test('a store whose read THROWS prunes nothing, and does not take the normalizer down', () => {
-  // The issue-970 shape: a throw here would propagate through `_normalizeSystem` into `hydrate`
+  // A throw here would propagate through `_normalizeSystem` into `hydrate`
   // and out of `initialize()`, so the manager would never initialize at all.
   const store = new CharacterLibrariesStore({
     getSetting: () => {

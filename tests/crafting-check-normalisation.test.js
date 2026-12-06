@@ -96,7 +96,7 @@ test('_normalizeCraftingCheck defaults the routed config when absent', () => {
     advantage: normalizeCheckAdvantage(),
     dc: 15,
     thresholdMode: 'meet',
-    // The routed slot carries its own DC SOURCE (issue 1096), absence-preserving: anything
+    // The routed slot carries its own DC source, absence-preserving: anything
     // that is not exactly `dynamic` reads `static`, so a system authored before the field
     // existed loads unchanged and needs no rewrite.
     dcMode: 'static',
@@ -179,7 +179,7 @@ function eightSlots(mgr, input = {}) {
   ];
 }
 
-test('a legacy record offers the situational bonus on all eight check slots (issue 2005)', () => {
+test('a legacy record offers the situational bonus on all eight check slots', () => {
   const mgr = makeManager();
   const legacy = { simple: { rollFormula: '1d20' }, routed: {}, progressive: {} };
   const slots = eightSlots(mgr, { crafting: legacy, salvage: legacy, gathering: legacy });
@@ -269,7 +269,7 @@ test('tier and routed outcome difficulty siblings retain inactive values', () =>
   assert.deepEqual(mgr._normalizeCraftingCheck(check), check);
 });
 
-// Issue 975 — the legacy routed `natStepping` boolean converts on READ into the pair of
+// The legacy routed `natStepping` boolean converts on READ into the pair of
 // tier-stepping triggers that reproduce it.
 
 /**
@@ -582,7 +582,7 @@ test('_normalizeCraftingCheck migrates progressive crits into unified triggers (
     },
   });
   assert.equal(result.progressive.awardMode, 'partial', 'award settings are preserved');
-  // Issue 651 retired the system-level reorder flag.
+  // The system-level reorder flag is dropped.
   assert.equal(
     result.progressive.allowPlayerReorder,
     undefined,

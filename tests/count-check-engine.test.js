@@ -1,6 +1,6 @@
 /**
- * Issue 2004 — a success-counting check through the real engine entry points. The activity
- * adapters validate the pool before any Tool or modifier roll (QE3), then roll the registered
+ * A success-counting check through the real engine entry points. The activity
+ * adapters validate the pool before any Tool or modifier roll, then roll the registered
  * count Roll once over the core-faithful double, so every construction, Tool die included, is
  * counted. The seams replaced are the recorder `_runCraftingCheck` passes through, the Tool states
  * `craftingWorld` resolves, and `MacroExecutor.run` in the macro test.
@@ -561,7 +561,7 @@ test('gathering legacy progressive executes count: a refusal before any roll, el
   assert.equal(control.actor.items.length, 1, 'a budget of one awards the difficulty-1 herb');
 });
 
-test('every progressive site forwards the slot comparison to the count runner (issue 2067)', async () => {
+test('every progressive site forwards the slot comparison to the count runner', async () => {
   const exceed = (evaluation) => ({ ...progressiveCheck(evaluation), thresholdMode: 'exceed' });
   const craft = async (config) => {
     const world = craftingWorld({ resolutionMode: 'progressive', slot: 'progressive', config });
@@ -686,7 +686,7 @@ test('the gathering descriptor refuses a count pool and captures its resolved po
       cancels: { kind: 'worst', face: 10 },
       zeroPoolFails: false,
     },
-    'the prompt names the faces the pool acts on and where its threshold came from (issue 2006)'
+    'the prompt names the faces the pool acts on and where its threshold came from'
   );
 });
 
@@ -847,7 +847,7 @@ test('a dynamic count macro receives the anchor required count after validation'
   }
 });
 
-// ── QE5: the production placement path ────────────────────────────────────────
+// ── The production placement path ────────────────────────────────────────────────────────
 
 /** A crafting simple count/over check (d6, base 2, threshold 5, required 2) with a Tool scalar
  *  +1 and a library scalar `library`, and no overrides. */
@@ -882,7 +882,7 @@ async function productionCraft({ modifierDestination, library = 1, tool = '1', f
   });
 }
 
-test('QE5: a pool destination rolls base + Tool + library dice once, with no appended term', async () => {
+test('a pool destination rolls base + Tool + library dice once, with no appended term', async () => {
   const { result, rolled } = await productionCraft({
     modifierDestination: 'pool',
     faces: [5, 1, 6, 2],
@@ -894,7 +894,7 @@ test('QE5: a pool destination rolls base + Tool + library dice once, with no app
   assert.deepEqual([result.data.target, result.data.successes, result.success], [5, 2, true]);
 });
 
-test('QE5: a threshold destination rolls the base dice once against a threshold lowered by 2', async () => {
+test('a threshold destination rolls the base dice once against a threshold lowered by 2', async () => {
   const { result, rolled } = await productionCraft({
     modifierDestination: 'threshold',
     faces: [3, 2],
@@ -903,7 +903,7 @@ test('QE5: a threshold destination rolls the base dice once against a threshold 
   assert.deepEqual([result.data.target, result.data.successes, result.success], [3, 1, false]);
 });
 
-test('QE5: a Tool 1d4 pre-rolls once as its own Roll and adds its total to the pool once', async () => {
+test('a Tool 1d4 pre-rolls once as its own Roll and adds its total to the pool once', async () => {
   const { result, rolled } = await productionCraft({
     modifierDestination: 'pool',
     library: 0,
@@ -917,7 +917,7 @@ test('QE5: a Tool 1d4 pre-rolls once as its own Roll and adds its total to the p
   assert.equal(result.data.successes, 4);
 });
 
-test('QE5: a fractional library benefit to the pool rolls floor(2.5) = 2 dice', async () => {
+test('a fractional library benefit to the pool rolls floor(2.5) = 2 dice', async () => {
   const { rolled } = await productionCraft({
     modifierDestination: 'pool',
     library: 0.5,
@@ -927,7 +927,7 @@ test('QE5: a fractional library benefit to the pool rolls floor(2.5) = 2 dice', 
   assert.deepEqual(rolled.map(({ formula }) => formula), ['0', '2d6']);
 });
 
-test('QE5: salvage simple and gathering routed place the same benefits the same way', async () => {
+test('salvage simple and gathering routed place the same benefits the same way', async () => {
   const evaluation = (modifierDestination) =>
     countEvaluation({ die: 6, base: '2', threshold: '5', required: 2, modifierDestination });
   const salvage = (modifierDestination, faces) => {
@@ -1109,7 +1109,7 @@ test('the interactive count prompt reads the pre-modifier pool and each runner\'
   assert.deepEqual(prompted.map(fields), [
     { ...expected, required: 2 },
     { ...expected, required: 4 },
-    // The progressive runner honours the per-die test too (issue 2067).
+    // The progressive runner honours the per-die test too.
     { ...expected, required: null },
   ], 'the pool 3.6 is handed unfloored for the prompt to floor after its benefits, and a progressive check needs no count');
   for (const input of prompted) {
@@ -1146,7 +1146,7 @@ test('a fixed-range routed count prompt names no required count, since ranges gr
   assert.equal(describe('fixed').pool, 2, 'the pool line still shows');
 });
 
-test('a count roll posts its successes needed in the flavor, never a DC, and none for ranges (N37)', async () => {
+test('a count roll posts its successes needed in the flavor, never a DC, and none for ranges', async () => {
   const evaluation = normalized({ base: '2', threshold: '5' }, 'under');
   const options = buildInteractiveRollOptions(
     { interactive: true, actor: null, name: 'Rope', activity: 'Crafting', dc: 3, evaluation },
@@ -1279,7 +1279,7 @@ test('a zero pool keeps the evidence of a modifier it already rolled', async () 
   ]);
 });
 
-test('a count progressive check qualifies each die by its comparison, as simple and routed do (issue 2067)', async () => {
+test('a count progressive check qualifies each die by its comparison, as simple and routed do', async () => {
   const evaluation = normalized({ base: '3', threshold: '8' });
   const progressive = (thresholdMode) =>
     withDice([8, 8, 9], () =>

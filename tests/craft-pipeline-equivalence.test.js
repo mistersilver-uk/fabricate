@@ -1,4 +1,4 @@
-/** The effect-journal pin over `CraftingEngine.craft()` and `salvage()` (issue 1701): one flat,
+/** The effect-journal pin over `CraftingEngine.craft()` and `salvage()`: one flat,
  * ordered journal per scenario, committed here and byte-frozen through the pipeline split. */
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-/** Issue 3011 (P7) — the check formula line the crafting listing delegates to its own module. */
+/** The check formula line the crafting listing delegates to its own module. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

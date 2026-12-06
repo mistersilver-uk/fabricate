@@ -131,7 +131,7 @@ test('_validateTools: missing tool fails validation with a message', async () =>
   assert.match(result.message, /Missing required tool/);
 });
 
-// issue 777: the missing-tool diagnostic names the tool by its human label/name, then a
+// The missing-tool diagnostic names the tool by its human label/name, then a
 // resolved component name, and only falls back to the raw id when no name is resolvable —
 // exercised THROUGH `_validateTools` (the `toolDisplayReference` helper is not exported).
 test('_validateTools: a missing component-linked tool names its label, not the raw id', async () => {
@@ -301,7 +301,7 @@ test('_applyToolBreakage: direct Item replacement preserves source identity with
   assert.equal(created[0].flags.fabricate?.fabricate?.roles, undefined);
 });
 
-// Issue 780: the crafting-engine tool-replacement creator stamps the replacement's durable
+// The crafting-engine tool-replacement creator stamps the replacement's durable
 // per-system identity onto the created item's payload (parity with the gathering-surface
 // makeCreateReplacement).
 
@@ -338,13 +338,13 @@ async function runReplacementCreator({ tools = [] } = {}) {
   return { created, system };
 }
 
-test('780 replacement (crafting): stamps roles[systemId].componentId = replacementComponentId', async () => {
+test('replacement (crafting): stamps roles[systemId].componentId = replacementComponentId', async () => {
   const { created } = await runReplacementCreator();
   assert.equal(created.length, 1);
   assert.equal(created[0].flags?.fabricate?.fabricate?.roles?.['sys-1']?.componentId, 'c-axe-broken');
 });
 
-test('780 replacement (crafting): co-stamps toolId + round-trips when exactly one tool links the component', async () => {
+test('replacement (crafting): co-stamps toolId + round-trips when exactly one tool links the component', async () => {
   const linkingTool = { id: 'tool-broken', componentId: 'c-axe-broken', name: 'Broken Axe Tool', registeredItemUuid: 'Item.unrelated' };
   const { created, system } = await runReplacementCreator({ tools: [linkingTool] });
   assert.equal(created[0].flags?.fabricate?.fabricate?.roles?.['sys-1']?.toolId, 'tool-broken');
@@ -354,7 +354,7 @@ test('780 replacement (crafting): co-stamps toolId + round-trips when exactly on
   assert.equal(itemIsToolByDurableIdentity(owned, linkingTool, system.tools, 'sys-1'), true);
 });
 
-test('780 replacement (crafting): skips toolId on zero or multiple linking tools', async () => {
+test('replacement (crafting): skips toolId on zero or multiple linking tools', async () => {
   const none = await runReplacementCreator({ tools: [{ id: 't-x', componentId: 'other' }] });
   assert.equal(none.created[0].flags?.fabricate?.fabricate?.roles?.['sys-1']?.toolId, undefined);
 
@@ -368,7 +368,7 @@ test('780 replacement (crafting): skips toolId on zero or multiple linking tools
   assert.equal(many.created[0].flags?.fabricate?.fabricate?.roles?.['sys-1']?.toolId, undefined);
 });
 
-test('780 replacement (crafting): an unresolvable replacement component stamps nothing (no item created)', async () => {
+test('replacement (crafting): an unresolvable replacement component stamps nothing (no item created)', async () => {
   const system = installSystem({ components: [] }); // no c-axe-broken component to resolve
   system.tools = [];
   const engine = replacementEngine();
@@ -582,7 +582,7 @@ test('craft(): one overlapping physical item blocks before ingredient mutation',
   assert.equal(onlyVial.deleted, false, 'validation fails before any ingredient mutation');
 });
 
-// Virtual-present tools (Phase 4: activeCanvasTool injection)
+// Virtual-present tools: activeCanvasTool injection
 
 test('_validateTools: an unowned tool present as activeCanvasTool is satisfied and marked virtual', async () => {
   installSystem();
@@ -688,7 +688,7 @@ test('craft(): missing required tool blocks the craft before consuming ingredien
   assert.match(result.message, /Missing required tool/);
 });
 
-// applyToolBreakage under checkDriven authority (issue 419)
+// applyToolBreakage under checkDriven authority
 
 const checkDrivenOpts = (overrides = {}) => ({ forceBreak: true, authority: 'checkDriven', reason: '1d20 group rolled 1', triggerId: 'natural1', ...overrides });
 
@@ -797,7 +797,7 @@ test('_applyToolBreakage toolSpecific: immune tool never breaks even with a lega
   assert.equal(getPath(anvil._flags.fabricate, 'fabricate.toolBroken'), undefined);
 });
 
-// Criterion 10: a matched checkDriven trigger on a FAILED attempt breaks tools only when
+// A matched checkDriven trigger on a FAILED attempt breaks tools only when
 // consumption.breakToolsOnFail === true.
 
 // A natural-1 checkDriven trigger on the simple crafting check.
@@ -873,7 +873,7 @@ function failingCraftEngine() {
   };
 }
 
-test('craft() checkDriven FAIL: a matched trigger breaks NO tools when breakToolsOnFail is false (criterion 10)', async () => {
+test('craft() checkDriven FAIL: a matched trigger breaks NO tools when breakToolsOnFail is false', async () => {
   installCheckDrivenSystem({ breakToolsOnFail: false });
   const { toolItem, run, failurePayload } = failingCraftEngine();
   const result = await run();
@@ -882,7 +882,7 @@ test('craft() checkDriven FAIL: a matched trigger breaks NO tools when breakTool
   assert.deepEqual(failurePayload()?.usedTools ?? [], [], 'no usedTools breakage evidence on the gated failure path');
 });
 
-test('craft() checkDriven FAIL: a matched trigger breaks the non-immune tool when breakToolsOnFail is true (criterion 10)', async () => {
+test('craft() checkDriven FAIL: a matched trigger breaks the non-immune tool when breakToolsOnFail is true', async () => {
   installCheckDrivenSystem({ breakToolsOnFail: true });
   const { toolItem, run, failurePayload } = failingCraftEngine();
   const result = await run();
@@ -895,7 +895,7 @@ test('craft() checkDriven FAIL: a matched trigger breaks the non-immune tool whe
   assert.equal(used[0].triggerId, 'natural1');
 });
 
-// Criterion 9: salvage breaks required tools under checkDriven on both the success path and the
+// Salvage breaks required tools under checkDriven on both the success path and the
 // breakToolsOnFail failure path.
 
 function salvageCheckDrivenSystem() {
@@ -923,7 +923,7 @@ function applySalvageBreak(engine, system, checkResultSuccess) {
   return { hammer, tool, decision };
 }
 
-test('salvage checkDriven: the success path resolver + apply actually breaks the required tool (criterion 9)', async () => {
+test('salvage checkDriven: the success path resolver + apply actually breaks the required tool', async () => {
   installSystem();
   const engine = new CraftingEngine(toolMatcherManager());
   const system = salvageCheckDrivenSystem();
@@ -940,7 +940,7 @@ test('salvage checkDriven: the success path resolver + apply actually breaks the
   assert.equal(getPath(hammer._flags.fabricate, 'fabricate.toolBroken'), true);
 });
 
-test('salvage checkDriven: the failure path resolver + apply actually breaks the required tool (criterion 9)', async () => {
+test('salvage checkDriven: the failure path resolver + apply actually breaks the required tool', async () => {
   installSystem();
   const engine = new CraftingEngine(toolMatcherManager());
   const system = salvageCheckDrivenSystem();

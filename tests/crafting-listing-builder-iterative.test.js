@@ -1,4 +1,4 @@
-/** Issue 3011 (P7) — the iterative face the Crafting listing adds to its detail model. */
+/** The iterative face the Crafting listing adds to its detail model. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

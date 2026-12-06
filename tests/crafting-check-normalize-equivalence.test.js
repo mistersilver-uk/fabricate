@@ -1,5 +1,5 @@
 /**
- * The equivalence pin for the crafting-check, trigger and crit normalizers (issue 1698): a golden
+ * The equivalence pin for the crafting-check, trigger and crit normalizers: a golden
  * over the three activity entry points and the `_normalizeSystem` chokepoint, byte-frozen through
  * their extraction into `src/systems/normalize/craftingCheck.js`.
  */

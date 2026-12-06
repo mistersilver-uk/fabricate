@@ -1,4 +1,4 @@
-/** Mounted coverage for the world Tags & Categories screen (issue 1392, epic 1357, PR 7a). */
+/** Mounted coverage for the world Tags & Categories screen. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -61,7 +61,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     'src/ui/svelte/actions/portal.js',
-    // IconPicker positions its panel through the shared action (issue 1500).
+    // IconPicker positions its panel through the shared action.
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/model/managerBrowserViewState.js',
@@ -69,13 +69,13 @@ const harness = createMountedComponentHarness({
     // not fail a test: it HANGS the whole file behind one ERR_MODULE_NOT_FOUND, which
     // `node --test` reports as `# cancelled`.
     'src/ui/svelte/apps/manager/scoped/worldVocabularyStudio.js',
-    // The shared shell's own pure leaf (issue 1915), imported by the studio AND by the panel, and
+    // The shared shell's own pure leaf, imported by the studio AND by the panel, and
     // the scalar helper its `inputNormalizer` folds tags with.
     'src/ui/svelte/apps/manager/vocabularyShell.js',
     'src/utils/scalars.js',
     'src/systems/worldVocabulary.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js',
   ],

@@ -1,6 +1,6 @@
 /**
- * Regression coverage for issue 765 — an explicit multi-step recipe surfaces no required materials
- * and the wrong product in the player crafting app.
+ * An explicit multi-step recipe surfaces its required materials and the right product in the
+ * player crafting app.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -151,7 +151,7 @@ function makeBuilder({ system = simpleSystem(), recipe, exhausted = false } = {}
   });
 }
 
-// The rich per-recipe model now comes from the DETAIL phase (issue 1075); `buildListing`
+// The rich per-recipe model comes from the detail phase; `buildListing`
 // returns cheap summaries and never the step/craftability data these tests are about.
 function buildOne(opts) {
   const actor = { id: 'actor-1', items: opts.items ?? [] };
@@ -431,7 +431,7 @@ test('teaser redaction: steps[] and detail are redacted for a non-GM teaser', ()
   assert.equal(model.browseStatus, 'discovery');
 });
 
-// Tool union (D1) — mutation-killing pin
+// Tool union — mutation-killing pin
 
 // A two-step simple recipe carrying a RECIPE-level tool AND a distinct STEP-level
 // tool on step 1, so the first-step craftability must evaluate the UNION of both.
@@ -504,7 +504,7 @@ test('a missing union tool flips first-step craftability to not craftable', () =
   assert.equal(recipe.browseStatus, 'missingMaterials');
 });
 
-// Non-simple multi-step (Q3) — step-list body is simple-only, first step still evaluated
+// Non-simple multi-step — step-list body is simple-only, first step still evaluated
 
 test('routedByCheck multi-step: first step evaluated, empty top-level result, steps: []', () => {
   const system = simpleSystem({
@@ -524,7 +524,7 @@ test('routedByCheck multi-step: first step evaluated, empty top-level result, st
   assert.deepEqual(recipe.steps, [], 'step-list body is simple-only');
 });
 
-// routedByIngredients PRODUCES = terminal step (issue 1907)
+// routedByIngredients PRODUCES = terminal step
 
 function routedSystem() {
   const system = simpleSystem({ features: { multiStepRecipes: true } });
@@ -534,7 +534,7 @@ function routedSystem() {
 }
 
 // A routed recipe whose FIRST step awards nothing: its one set routes to a result group that
-// exists but is empty, which issue 1907 made legal on a non-terminal step.
+// exists but is empty, which is legal on a non-terminal step.
 function routedEmptyFirstStepRecipe() {
   return new Recipe({
     id: 'recipe-routed-multistep',
@@ -607,7 +607,7 @@ test('a single-step routedByIngredients recipe still resolves its default set', 
   );
 });
 
-// routedByCheck multi-step: the tier table is that mode's ONLY Produces surface (issue 1907)
+// routedByCheck multi-step: the tier table is that mode's ONLY Produces surface
 
 test('routedByCheck multi-step resolves each success tier against the TERMINAL step', () => {
   const system = simpleSystem({

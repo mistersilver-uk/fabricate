@@ -1,4 +1,4 @@
-/** The world Tool entry, mounted (issue 1373, epic 1357). */
+/** The world Tool entry, mounted. */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -37,7 +37,7 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldToolEntryPage.svelte',
   runeModules: TYPEAHEAD_RUNE_MODULES,
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...KIND_MENU_RAW_MODULES,
     ...CHOICE_GROUP_RAW_MODULES,
@@ -50,13 +50,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/chanceColorScale.js',
     'src/ui/svelte/util/dropRateTier.js',
     'src/utils/rollFormulaRollability.js',
-    // The LINKED-ITEM CARD's two leaves (issue 1373).
+    // The linked-item card's two leaves.
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
-    // Surplus: nothing this tree renders imports the copy module (issue 2465).
+    // Surplus: nothing this tree renders imports the copy module.
     'src/systems/characterModifierPrerequisiteCopy.js',
     'src/systems/characterPrerequisites.js',
-    // THE BREAKAGE TAB'S REPAIR EDITOR (issue 1373, maintainer round 2). The world entry mounts
+    // The breakage tab's repair editor. The world entry mounts
     // the SAME `ToolRepairRequirements` the system editor does, so the recipe ingredient tree
     // behind it joins this closure: the add-new essence offer and the currency display/store
     // conversion its rows read.
@@ -76,44 +76,44 @@ const harness = createMountedComponentHarness({
     ...TOOL_TREE_COMPILED_MODULES,
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     // The manager's standing-statement strip. `ToolRequirementsTab` imports it STATICALLY for
-    // the system editor's opening info strip (issue 1373, `proto:2855`), and this page renders
+    // the system editor's opening info strip, and this page renders
     // that tab. World scope passes no `intro`, so the strip never appears here — but a static
     // import is in the tree's graph whether or not its branch is taken, and a `.svelte` the
     // harness omits HANGS this suite and reports `# cancelled` rather than `# fail`.
     'src/ui/svelte/components/Callout.svelte',
-    // The world modifier library's row. Since issue 1373's round 5 the prerequisite list
+    // The world modifier library's row. The prerequisite list
     // and the bonus list are both this one component, so omitting it HANGS the suite.
     'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/components/EditorValidationSurface.svelte',
-    // THE LINKED-ITEM CARD AND THE REQUIREMENTS TAB (issue 1373). Both are shipped components
-    // this page now renders rather than second copies of them, so both join the manifest; a
+    // The linked-item card and the requirements tab. Both are shipped components
+    // this page renders rather than second copies of them, so both join the manifest; a
     // rendered `.svelte` the harness omits HANGS this suite and reports `# cancelled`.
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    // The shared world-modifier ROW (issue 1373, maintainer round 4). Both the Tool bonus
+    // The shared world-modifier row. Both the Tool bonus
     // list and the Checks Studio catalogue render it, so it is static in this tree's graph
     // and an omission HANGS this suite rather than failing it.
     'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte',
-    // `ToolRequirementsTab` draws each of its two sections as a `ToolInheritCard` now (issue
-    // 1373), so the card and the shared inherit row it wraps are in this tree's static graph.
+    // `ToolRequirementsTab` draws each of its two sections as a `ToolInheritCard`, so the
+    // card and the shared inherit row it wraps are in this tree's static graph.
     'src/ui/svelte/apps/manager/tools/ToolInheritCard.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/manager/scoped/ScopedEntityPreview.svelte',
     'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
     'src/ui/svelte/apps/manager/scoped/WorldToolEntryPage.svelte',
-    // THE RAIL IS THE SHARED `ToolBehaviorPreview` NOW (issue 1373's parity round).
+    // The rail is the shared `ToolBehaviorPreview`.
     'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte',
     // The Breakage tab's two mode-argument controls.
     'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
-    // Issue 2512: every ingredient set is drawn in the set card.
+    // Every ingredient set is drawn in the set card.
     'src/ui/svelte/components/SetCard.svelte',
     'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
     'src/ui/svelte/components/ChoiceGroup.svelte',
@@ -127,7 +127,7 @@ const harness = createMountedComponentHarness({
     // The per-row match-type segmented control those three render.
     'src/ui/svelte/components/SegmentedControl.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/ChanceSlider.svelte',
     'src/ui/svelte/components/Stepper.svelte',
@@ -198,23 +198,23 @@ async function mountTab({
   tab = 'identity',
   worldItems = [],
   prerequisiteOptions = [],
-  // THE WORLD MODIFIER LIBRARY (issue 1373, maintainer round 3). The Requirements tab's bonus
+  // The world modifier library. The Requirements tab's bonus
   // section selects over `characterLibraries.modifiers[]` rather than taking a typed
   // expression, at BOTH scopes, so the world entry threads the roster exactly as the system
   // rules editor does.
   modifierOptions = [],
-  // THE WORLD INGREDIENT ROSTERS (issue 1373, maintainer round 2). The Breakage tab's two
+  // The world ingredient rosters. The Breakage tab's two
   // mode-argument controls — the replacement target and the repair route — name WORLD
   // Components and WORLD essences, so a case that exercises either supplies them the way the
   // manager root does.
   componentOptions = [],
   essenceOptions = [],
   itemTags = [],
-  // The repair tag adder's per-tag component counts (issue 2430); `null` supplies none.
+  // The repair tag adder's per-tag component counts; `null` supplies none.
   tagComponentCounts = null,
-  // THE WORLD CURRENCY LADDER (issue 1373, maintainer round 5). Units are world scope
-  // (issue 1278) and the world Tool entry is a world-scope screen, so the repair set offers
-  // a cost here exactly as the recipe editor does for a system that enables one.
+  // The world currency ladder. Units are world scope and the world Tool entry is a world-scope
+  // screen, so the repair set offers a cost here exactly as the recipe editor does for a system
+  // that enables one.
   currencyUnits = [],
   onSourceDrop = () => {},
   onUnlinkSource = () => {},
@@ -264,7 +264,7 @@ async function flushDraft() {
   await draftHandle.save();
 }
 
-describe('the world Tool entry (issue 1373)', () => {
+describe('the world Tool entry', () => {
   before(async () => {
     await harness.setup();
   });
@@ -283,12 +283,10 @@ describe('the world Tool entry (issue 1373)', () => {
         'on',
         'ABSENT reads as enabled, so an existing world sees no change'
       );
-      // THE COUNT IS THE SWITCH'S ACCESSIBLE NAME. There is no confirmation on a world-scope
+      // The count is the switch's accessible name. There is no confirmation on a world-scope
       // write - every field here persists on change - so the consequence has to reach a GM
-      // before the click rather than after it; it was a THIRD visible sentence on a card the
-      // design draws as a title, one line and a bare pill (issue 1373's parity round), so it
-      // moved onto the control it qualifies, where `ArmedDangerButton` and `StatusToggle` both
-      // also expose it as the hover title.
+      // before the click rather than after it. It sits on the control it qualifies, where
+      // `ArmedDangerButton` and `StatusToggle` both also expose it as the hover title.
       assert.match(
         target.querySelector('[data-world-tool-entry-enabled]').getAttribute('aria-label'),
         /2 crafting systems have this Tool and lose it while this is off\./
@@ -320,7 +318,7 @@ describe('the world Tool entry (issue 1373)', () => {
     });
   });
 
-  describe('the buffered edit, and the Save that writes it (issue 1373)', () => {
+  describe('the buffered edit, and the Save that writes it', () => {
     it('stages the display label, reports it to the shell, and persists NOTHING until Save', async () => {
       const calls = [];
       const target = await mountTab({
@@ -529,7 +527,7 @@ describe('the world Tool entry (issue 1373)', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
       // BUFFERED, so moving the number writes NOTHING until Save. This half is what a markup
-      // read cannot see, and it is the whole of the maintainer's explicit-save decision.
+      // read cannot see, and it is the whole of the explicit-save decision.
       assert.deepEqual(calls, [], 'the stepper persisted its value without a Save');
       await flushDraft();
       assert.deepEqual(calls.at(-1), [
@@ -681,13 +679,12 @@ describe('the world Tool entry (issue 1373)', () => {
 
     // The formula error message's DANGER COLOUR is arbitrated in a real browser, against the
     // actual stylesheet and the actual competing selectors, in
-    // `tests/components/manager-muted-danger-cascade.test.js` (issue 2097). happy-dom mounts this
+    // `tests/components/manager-muted-danger-cascade.test.js`. happy-dom mounts this
     // component with no `styles/fabricate.css` attached at all, so a `getComputedStyle` check here
-    // would resolve against nothing and prove nothing; the class-presence assertion it replaced
-    // was equally vacuous, since both classes were already present before the cascade was fixed.
+    // would resolve against nothing and prove nothing.
   });
 
-  // THE LINKED-ITEM CARD, RELOCATED FROM THE SYSTEM EDITOR (issue 1373)
+  // The linked-item card.
   describe('the linked-item card', () => {
     const LINKED_ITEM = {
       uuid: 'Item.pick',
@@ -707,10 +704,9 @@ describe('the world Tool entry (issue 1373)', () => {
         zone.querySelector('[data-tool-source-drop-hint]').textContent,
         /Drop another Item here to replace the linked source\./
       );
-      // ONE ACTION AND TWO LINES, which is what the design's tile carries (issue 1373's parity
-      // round). A Copy sat beside Unlink and a raw `Item.pick` sat on a third line, displacing
-      // the hint that says what dropping onto the tile DOES; an id is not a fact this screen
-      // states anywhere else.
+      // One action and two lines, which is what the tile carries. A Copy beside Unlink or a raw
+      // `Item.pick` on a third line would displace the hint that says what dropping onto the
+      // tile DOES; an id is not a fact this screen states anywhere else.
       assert.ok(Boolean(zone.querySelector('[data-world-tool-entry-source-unlink]')), 'unlink');
       assert.ok(!zone.querySelector('[data-tool-source-copy-uuid]'), 'no second action');
       assert.ok(!zone.querySelector('[data-item-drop-zone-subline]'), 'no raw uuid line');
@@ -772,18 +768,17 @@ describe('the world Tool entry (issue 1373)', () => {
       const hint = target.querySelector('[data-world-tool-entry-unlinked]').textContent;
       assert.match(hint, /name below is all this record has/);
       assert.match(hint, /art comes from the linked Item/);
-      // AND THE DISPLAY LABEL'S HELPER TELLS THE TRUTH ABOUT THE FALLBACK. With no Item there is
+      // The display label's helper tells the truth about the fallback. With no Item there is
       // nothing to inherit, so the field is not optional here and the helper says so rather than
-      // promising that a blank resolves to something (issue 1373's parity round).
+      // promising that a blank resolves to something.
       assert.match(
         target.querySelector('[data-world-tool-entry-name-hint]').textContent,
         /no name to fall back on/
       );
     });
 
-    // ── E1 ────────────────────────────────────────────────────────────────────────────────
-    // THE TWO FACES ARE DISTINGUISHABLE IN THE DOM, which is what makes them distinguishable on
-    // screen (issue 1373, maintainer round 2).
+    // The two faces are distinguishable in the DOM, which is what makes them distinguishable on
+    // screen.
     // The frames themselves are `world-tool-entry-overview` and `world-tool-entry-unlinked`.
     it('marks the linked and unlinked source faces apart, which is what the two treatments key on', async () => {
       const linked = await mountTab({ scope: scopeFor(), worldItems: [LINKED_ITEM] });
@@ -917,9 +912,9 @@ describe('the world Tool entry (issue 1373)', () => {
     });
   });
 
-  // THE REQUIREMENTS TAB (issue 1373)
+  // The requirements tab.
   describe('the Requirements tab', () => {
-    // The world character-prerequisite library (issue 1308).
+    // The world character-prerequisite library.
     const PREREQUISITES = [
       {
         id: 'trained',
@@ -998,7 +993,7 @@ describe('the world Tool entry (issue 1373)', () => {
       assert.deepEqual(checked, ['trained']);
     });
 
-    // ── AND THE PREREQUISITE LIST IS THE SAME ROW AS THE BONUS LIST (round 5) ─────────────
+    // The prerequisite list is the same row as the bonus list.
     it('draws the prerequisite list as the shared modifier row at world scope too', async () => {
       const target = await mountTab({
         scope: scopeFor({
@@ -1038,9 +1033,8 @@ describe('the world Tool entry (issue 1373)', () => {
         [true, false]
       );
 
-      // NEITHER HEADING THE REFERENCE DOES NOT DRAW. `proto:2326` runs from the section header
-      // row straight into the list, and `proto:2334` states the AND rule and introduces the gate
-      // pair in ONE muted sentence.
+      // No heading above the list: the section header row runs straight into it, and the AND
+      // rule introduces the gate pair in one muted sentence.
       const card = target.querySelector('[data-tool-rule-card="prerequisites"]');
       assert.equal(card.textContent.includes('Which prerequisites'), false);
       // `legendVisible` is what paints `RadioCardGroup`'s own legend.
@@ -1057,7 +1051,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    // THE EMPTY LIBRARY NAMES ITS ROUTE, exactly as the bonus section below it does (round 5).
+    // The empty library names its route, exactly as the bonus section below it does.
     it('states an empty prerequisite library the way the bonus section states its own', async () => {
       const target = await mountTab({
         scope: scopeFor({ prerequisites: { enabled: true, ids: [], gateMode: 'usability' } }),
@@ -1076,7 +1070,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    // ── THE BONUS IS A WORLD-MODIFIER PICK AT THIS SCOPE TOO (issue 1373, round 3) ─────────
+    // The bonus is a world-modifier pick at this scope too.
     it('selects the bonus from the world modifier library, and writes the expression', async () => {
       const writes = [];
       const target = await mountTab({
@@ -1101,7 +1095,7 @@ describe('the world Tool entry (issue 1373)', () => {
         rows.map((row) => row.dataset.toolBonusModifier),
         ['mod-prof', 'mod-int']
       );
-      // ── AND IT IS THE CHECKS STUDIO'S ROW AT THIS SCOPE TOO (round 4) ──────────────────
+      // The row is the Checks Studio's row at this scope too.
       // The tab is one component, so this cannot diverge from the system editor by markup —
       // what it CAN diverge on is the sheet, because the row's geometry is anchored on a
       // container class this tab writes, and the world entry is a different route. The
@@ -1121,9 +1115,9 @@ describe('the world Tool entry (issue 1373)', () => {
         ),
         ['@prof', '@abilities.int.mod']
       );
-      // SCOPED TO THE BONUS CARD, because the section ABOVE it legitimately renders option
-      // cards: its list is rows since round 5, but it still ENDS in the gate-mode pair, a closed
-      // two-option set of behaviours. The ruling is about library entries, not the card
+      // Scoped to the bonus card, because the section above it legitimately renders option
+      // cards: its list is rows, but it still ENDS in the gate-mode pair, a closed
+      // two-option set of behaviours. The restriction is about library entries, not the card
       // primitive.
       assert.ok(
         !target.querySelector('[data-tool-rule-card="bonus"] .manager-resolution-option'),
@@ -1170,7 +1164,7 @@ describe('the world Tool entry (issue 1373)', () => {
       ]);
     });
 
-    // THE REACH SENTENCES MOVED INSIDE THE SECTIONS THEY COUNT (issue 1373, maintainer round 2).
+    // The reach sentences sit inside the sections they count.
     it('states the inherit count for BOTH new sections, INSIDE each section card', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
       for (const section of ['prerequisites', 'bonus']) {
@@ -1184,8 +1178,7 @@ describe('the world Tool entry (issue 1373)', () => {
       }
     });
 
-    // ── E3 ────────────────────────────────────────────────────────────────────────────────
-    // ONE HEADING PER SECTION, AND THE SWITCH ON THE HEADER ROW (issue 1373, round 2).
+    // One heading per section, and the switch on the header row.
     it('heads each requirements section once, with the toggle on the header row', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
       for (const [section, eyebrow, title] of [
@@ -1220,8 +1213,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    // ONE CARD, NOT TWO. The design draws the whole tab as a single bordered panel whose two
-    // sections are separated by a rule (`proto:2322`, `proto:2349`), and both sections keep the
+    // One card, not two: both sections sit inside the single tab card and keep the
     // `data-tool-rule-card` name every other reader addresses them by.
     it('draws both requirements sections inside ONE card', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
@@ -1243,12 +1235,11 @@ describe('the world Tool entry (issue 1373)', () => {
       }
     });
 
-    // THE SYSTEM EDITOR’S OPENING INFO STRIP IS NOT DRAWN HERE (issue 1373). `proto:2855`
-    // gives the SYSTEM Tool rules editor’s Requirements card a `--info-soft` strip naming the
-    // crafting system whose rules those are; it is the one element distinguishing the two
-    // scopes’ otherwise identical card, and the world entry has no system to name. The strip
-    // is a caller’s sentence rather than a scope test inside the shared tab, so its absence
-    // here is what proves this page passes none - `tool-studio-mounted` asserts its presence.
+    // The system editor’s opening info strip is not drawn here. The system Tool rules editor’s
+    // Requirements card opens with a strip naming the crafting system whose rules those are;
+    // the world entry has no system to name. The strip is a caller’s sentence rather than a
+    // scope test inside the shared tab, so its absence here is what proves this page passes
+    // none - `tool-studio-mounted` asserts its presence.
     it('draws no scope strip, which is the system editor’s own', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
       assert.ok(
@@ -1280,10 +1271,9 @@ describe('the world Tool entry (issue 1373)', () => {
           bonus: { enabled: true, expression: '@prof' },
         }),
       });
-      // THE HOOKS ARE THE SHARED RAIL'S. This column was a FORK of `tools/ToolBehaviorPreview`
-      // and composes it since issue 1373's parity round, so the per-rule hook is the one that
-      // component writes; `data-world-tool-entry-preview` survives on the aside as the caller's
-      // own `hookAttribute`.
+      // The hooks are the shared rail's. This column composes `tools/ToolBehaviorPreview`, so
+      // the per-rule hook is the one that component writes; `data-world-tool-entry-preview`
+      // survives on the aside as the caller's own `hookAttribute`.
       const rules = [...target.querySelectorAll('[data-tool-preview-rule]')].map(
         (row) => row.dataset.toolPreviewRule
       );
@@ -1295,12 +1285,12 @@ describe('the world Tool entry (issue 1373)', () => {
     });
   });
 
-  describe('the rail is the shared behaviour preview (issue 1373 parity round)', () => {
+  describe('the rail is the shared behaviour preview', () => {
     it('draws the four treatments the fork had lost', async () => {
       const target = await mountTab({ scope: scopeFor() });
       const rail = target.querySelector('[data-world-tool-entry-preview]');
       assert.ok(Boolean(rail), 'the rail keeps this route’s own hook name');
-      // THE PLAYER TILE'S NAME CAPTION, which the fork had no element for at all.
+      // The player tile's name caption.
       assert.ok(Boolean(rail.querySelector('[data-tool-player-name]')), 'the tile names the Tool');
       // `Show as broken` IS THE SHIPPED PILL TOGGLE.
       const broken = rail.querySelector('[data-tool-player-broken]');
@@ -1367,7 +1357,7 @@ describe('the world Tool entry (issue 1373)', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────────────────────
-  describe('the Breakage tab authors what each on-break mode needs (round 2)', () => {
+  describe('the Breakage tab authors what each on-break mode needs', () => {
     const COMPONENTS = [
       { id: 'ingot', name: 'Iron Ingot', img: 'icons/commodities/metal/ingot-worn-iron.webp' },
       {
@@ -1394,11 +1384,8 @@ describe('the world Tool entry (issue 1373)', () => {
       });
     }
 
-    // ── 9a ────────────────────────────────────────────────────────────────────────────────
-    // The band is the design's own five-step reading of the percentage (`proto:4618`), and the
-    // track runs the ramp the SYSTEM editor already renders. An earlier round removed the ramp
-    // on the premise that "the design uses a gradient track nowhere", reasoning from its frames
-    // rather than from its markup, which styles this exact control with one.
+    // The band is a five-step reading of the percentage, and the track runs the ramp the
+    // system editor renders.
     it('states the break percentage in plain language, and colours the track it labels', async () => {
       const target = await mountTab({
         scope: scopeFor({ breakage: { mode: 'breakageChance', breakageChance: 5 } }),
@@ -1468,8 +1455,7 @@ describe('the world Tool entry (issue 1373)', () => {
       assert.ok(!card.querySelector('[data-tool-replacement-drop]'), 'the empty face is gone');
     });
 
-    // ── E2 ────────────────────────────────────────────────────────────────────────────────
-    // THE FILLED FACE IS THE DESIGN'S TILE, NOT A SELECT (issue 1373, maintainer round 2).
+    // The filled face is the tile, not a select.
     it('makes the tile itself the picker trigger, with the source as its second line', async () => {
       const target = await mountBreakage({
         mode: 'replaceWith',
@@ -1611,8 +1597,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    // ── E4 ────────────────────────────────────────────────────────────────────────────────
-    // ONE HEADING WITH A COUNT, AND THE DESIGN'S EXPLAINER (issue 1373, maintainer round 2).
+    // One heading with a count, and an explainer.
     it('heads the repair set once, with a count, and explains what the set is for', async () => {
       const target = await mountBreakage(
         { mode: 'flagBroken' },
@@ -1684,7 +1669,7 @@ describe('the world Tool entry (issue 1373)', () => {
       assert.equal(note.textContent.trim(), 'any one of these mends it');
     });
 
-    it('counts the world components carrying each tag in the repair tag adder (issue 2430)', async () => {
+    it('counts the world components carrying each tag in the repair tag adder', async () => {
       const target = await mountBreakage(
         { mode: 'flagBroken' },
         {
@@ -1715,7 +1700,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    it('offers no new-tag footer on a world repair tag row (issue 2515)', async () => {
+    it('offers no new-tag footer on a world repair tag row', async () => {
       const target = await mountBreakage(
         { mode: 'flagBroken' },
         {
@@ -1746,7 +1731,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    it('keeps the latest in-flight repair list until its own write settles, and reverts a refused one (issue 2430)', async () => {
+    it('keeps the latest in-flight repair list until its own write settles, and reverts a refused one', async () => {
       const writes = [];
       const groupOf = (tags) => [
         { id: 'g1', options: [{ quantity: 1, match: { type: 'tags', tags, tagMatch: 'any' } }] },
@@ -1913,13 +1898,10 @@ describe('the world Tool entry (issue 1373)', () => {
       assert.ok(!first(), 'the removed requirement is no longer drawn');
     });
 
-    // ── CURRENCY IS WORLD SCOPE (issue 1373, maintainer round 5) ──────────────────────────
-    // The screen used to mount the repair set with `currencyEnabled={false}`, reasoning that a
-    // world default cannot know whether a system honours currency costs. That conflates the
-    // LADDER with the per-system honouring flag. The ladder is world scope (issue 1278) — one
-    // config for the whole world, because a world runs exactly one ruleset — and
-    // `requirements.currency.enabled` exists so the RECIPE editor can gate on a system. At
-    // world scope there is no system to gate on, so the flag has no referent here.
+    // Currency is world scope. The ladder is world scope — one config for the whole world,
+    // because a world runs exactly one ruleset — and `requirements.currency.enabled` exists so
+    // the recipe editor can gate on a system. At world scope there is no system to gate on, so
+    // the flag has no referent here.
     it('offers a currency requirement at world scope, over the world ladder', async () => {
       const target = await mountBreakage(
         { mode: 'flagBroken' },
@@ -1940,7 +1922,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    // THE PLAIN-LANGUAGE SUMMARY (`proto:4068`).
+    // The plain-language summary.
     it('states in plain language what mending consumes', async () => {
       const target = await mountBreakage(
         { mode: 'flagBroken' },
@@ -1973,7 +1955,7 @@ describe('the world Tool entry (issue 1373)', () => {
       );
     });
 
-    // AN UNRESOLVED REFERENCE IS NAMED, NEVER PRINTED (issue 1373, maintainer round 6).
+    // An unresolved reference is named, never printed.
     it('names an unresolvable reference rather than printing the id it stored', async () => {
       const target = await mountBreakage(
         { mode: 'flagBroken' },
@@ -2032,7 +2014,7 @@ describe('the world Tool entry (issue 1373)', () => {
   });
 
   /** ── `Unlimited uses` IS AUTHORABLE. */
-  describe('the unlimited world default (issue 1373)', () => {
+  describe('the unlimited world default', () => {
     const UNLIMITED = { breakage: { mode: 'limitedUses', maxUses: null } };
 
     /**
