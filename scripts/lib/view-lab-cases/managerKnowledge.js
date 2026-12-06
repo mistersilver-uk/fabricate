@@ -60,7 +60,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/KnowledgeView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/knowledge\//,
       /^src\/ui\/SvelteCraftingSystemManagerApp\.svelte\.js$/,
-      // The snapshot projection this frame renders moved out of the shell (issue 1674).
+      // The snapshot projection this frame renders moved out of the shell.
       /^src\/systems\/knowledgeSnapshot\.js$/,
     ],
   }),
@@ -147,7 +147,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-loading',
     label: 'Manager — Knowledge loading',
-    // `beyond`: the smoke cannot hold the snapshot read in flight (issue 1969).
+    // `beyond`: the smoke cannot hold the snapshot read in flight.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', knowledgeLoading: '1' },
@@ -167,7 +167,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-error',
     label: 'Manager — Knowledge load error',
-    // `beyond`: the smoke cannot make the snapshot read reject (issue 1969).
+    // `beyond`: the smoke cannot make the snapshot read reject.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', knowledgeError: '1' },
@@ -240,7 +240,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'components'],
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // The DC card at its own placement, after the salvage card (issue 1522). The frame above's system
+  // The DC card at its own placement, after the salvage card. The frame above's system
   // reads no DC, so this one borrows a check state that resolves Smithing's recipes progressively.
   managerCase({
     id: 'manager-component-edit-difficulty-card',
@@ -319,7 +319,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/stores\/adminStore\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/ImportReportModal\.svelte$/,
-      // The prompt, run and report sequence this frame drives (issue 1674).
+      // The prompt, run and report sequence this frame drives.
       /^src\/ui\/managerServices\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
     ],

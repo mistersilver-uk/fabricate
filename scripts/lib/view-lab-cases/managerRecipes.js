@@ -89,8 +89,8 @@ export const CASES = Object.freeze([
     query: {},
     steps: ['Crafting'],
     expectView: 'recipes',
-    // The Crafting group, open on its own route, is one box (issue 2257 E3); the `toolbar` rung's two
-    // Selects and the sort-direction `Button` share one weight (issue 2257 D8).
+    // The Crafting group, open on its own route, is one box; the `toolbar` rung's two
+    // Selects and the sort-direction `Button` share one weight.
     expectLayout: {
       controls: [
         {
@@ -109,7 +109,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/Recipe/,
-      // The app navigation's labelled groups, including the open Crafting group (issue 2257 E3).
+      // The app navigation's labelled groups, including the open Crafting group.
       /^src\/ui\/svelte\/apps\/manager\/ManagerNavRail\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/recipes?\//,
       /^src\/ui\/model\/(?:recipe|entity)BrowserModel\.js$/,
@@ -142,7 +142,7 @@ export const CASES = Object.freeze([
       `${ITERATIVE_ROW('iw-r-blade')} .manager-recipe-identity:has([data-recipe-status="iterativeReady"])`,
       `${ITERATIVE_ROW('iw-r-ingot')} .manager-recipe-identity:has([data-recipe-status="iterativeSetup"])`,
     ],
-    // Two pills wrap below the name rather than squeezing it (issue 3012).
+    // Two pills wrap below the name rather than squeezing it.
     expectNoHorizontalOverflow: ['iw-r-ingot', 'iw-r-rivet', 'iw-r-sword'].map(ITERATIVE_NAME),
     kinds: ['manager', 'recipes', 'iterative'],
     sourceMatches: [
@@ -192,7 +192,7 @@ export const CASES = Object.freeze([
     allowedConsoleErrors: [/Fabricate \| Failed to toggle recipe enabled state/],
     expectContained: [{ container: '.manager-main', target: '[data-recipe-flash]' }],
     expectCenterHit: ITERATIVE_TOGGLE('iw-r-nail'),
-    // Nail's three pills wrap, so the row still names the recipe the alert names (issue 3012).
+    // Nail's three pills wrap, so the row still names the recipe the alert names.
     expectNoHorizontalOverflow: [ITERATIVE_NAME('iw-r-nail')],
     kinds: ['manager', 'recipes', 'iterative'],
     sourceMatches: [
@@ -233,7 +233,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-blocked-enable-flash',
     label: 'Manager — Recipes blocked-enable flash',
-    // The flash, which no case reached (issue 1515).
+    // The flash, which no case reached.
     reaches: 'beyond',
     smokeLabels: [],
     // `sm-r-runeplate-draft` is the lab's one off-and-un-enableable recipe, so its switch refuses rather than writes.
@@ -252,7 +252,7 @@ export const CASES = Object.freeze([
       '.fabricate-manager .fab-notice[data-recipe-flash][role="alert"]' +
       ':has(.fab-notice-title)' +
       ' [data-notice-dismiss]',
-    // The refusal is logged, and the log is the state working (issue 1515, driver capture).
+    // The refusal is logged, and the log is the state working.
     allowedConsoleErrors: [/Fabricate \| Failed to toggle recipe enabled state/],
     // The flash has to be in the picture, not merely in the DOM.
     expectContained: [{ container: '.manager-main', target: '[data-recipe-flash]' }],
@@ -265,7 +265,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-inspector-empty-step',
     label: 'Manager — Recipes inspector on an empty intermediate step',
-    // Issue 1907: the pager opens on `sm-r-pattern-blade` step 1, whose result group is authored
+    // The pager opens on `sm-r-pattern-blade` step 1, whose result group is authored
     // empty. The note is the neutral muted one, not the danger panel the terminal step keeps.
     reaches: 'beyond',
     smokeLabels: [],
@@ -295,7 +295,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipes?\//,
     ],
   }),
-  // Issue 1589: the inspector's chip row on the recipe that is off and cannot be enabled.
+  // The inspector's chip row on the recipe that is off and cannot be enabled.
   managerCase({
     id: 'manager-recipes-inspector-cant-enable',
     label: "Manager — Recipes inspector, Can't enable chip",
@@ -319,9 +319,9 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipes\/RecipeBrowserInspector\.svelte$/,
     ],
   }),
-  // Issue 1773: the inspector's Produces rows name a currency reward by its label and amount with
+  // The inspector's Produces rows name a currency reward by its label and amount with
   // its unit, and a knowledge reward by the recipe it teaches, each with its kind's glyph.
-  // Issue 1773: a choice group reads in the inspector as the Requires list's any-one-of box,
+  // A choice group reads in the inspector as the Requires list's any-one-of box,
   // captioned with how many it awards and who chooses: the player's pick of up to two, and the
   // two rolled draws.
   ...[
@@ -401,7 +401,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/model\/recipeBrowserModel\.js$/,
     ],
   }),
-  // The inspector's ingredient-set list (issue 1510), at a 1024 window: the inspector restacks
+  // The inspector's ingredient-set list, at a 1024 window: the inspector restacks
   // under the list there, so the trigger fills a column far past the `inline` rung's 240px panel
   // ceiling and the frame shows the panel spanning the manager's overlay inset under the call
   // site's raised cap.
@@ -445,7 +445,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipes?\//,
     ],
   }),
-  // Issue 1589: both of a row's status pills at the narrow window, where the name row has the least room.
+  // Both of a row's status pills at the narrow window, where the name row has the least room.
   managerCase({
     id: 'manager-recipes-narrow-status-row',
     label: 'Manager — Recipes narrow, off and un-enableable row',
@@ -474,7 +474,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipes\/RecipeBrowserInspector\.svelte$/,
     ],
   }),
-  // Issue 1816: the library with grouping switched off, so the rows stand in one ungrouped list.
+  // The library with grouping switched off, so the rows stand in one ungrouped list.
   managerCase({
     id: 'manager-recipes-grouped-off',
     label: 'Manager — Recipes with grouping off',
@@ -516,7 +516,7 @@ export const CASES = Object.freeze([
       CHECKS_ROUTE_MODEL_PATTERN,
     ],
   }),
-  // The inspector names a switched-off check as the row pill does, never "No check" (issue 2136).
+  // The inspector names a switched-off check as the row pill does, never "No check".
   managerCase({
     id: 'manager-recipes-inspector-check-off',
     label: 'Manager — Recipes inspector, check switched off',
@@ -529,7 +529,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'recipes',
     expectSelector: '.fabricate-manager [data-recipe-fact="check"]:has-text("Check off")',
-    // Delete, the last record verb, is pinned in the rail's foot rather than clipped by it (issue 2498).
+    // Delete, the last record verb, is pinned in the rail's foot rather than clipped by it.
     expectContained: [
       { container: 'aside.manager-inspector', target: '[data-recipe-action="delete"]' },
     ],
@@ -648,7 +648,7 @@ export const CASES = Object.freeze([
       '.fabricate-manager .manager-travel-popover ' +
       '[data-popover-option="sm-book"] .manager-travel-option-meta',
     kinds: ['manager', 'recipes'],
-    // Spread, not the shared array (issue 1500).
+    // Spread, not the shared array.
     sourceMatches: [...RECIPE_BULK_EDIT_MATCHES, ...ANCHORED_POPOVER_SOURCES],
   }),
   managerCase({
@@ -706,7 +706,7 @@ export const CASES = Object.freeze([
       CHECKS_ROUTE_MODEL_PATTERN,
     ],
   }),
-  // Issue 2005 (T6): a roll-under check's pill names a Target, and a character value its source.
+  // A roll-under check's pill names a Target, and a character value its source.
   ...[
     ['manager-recipes-check-pill-under', 'roll-under-fixed', 'target', 'Target 12'],
     [
@@ -738,7 +738,7 @@ export const CASES = Object.freeze([
       ],
     })
   ),
-  // Issue 2006: a counting check's pill names each recipe's successes needed in the mono face, and
+  // A counting check's pill names each recipe's successes needed in the mono face, and
   // the DC sort key reads and sorts by that count.
   managerCase({
     id: 'manager-recipes-check-pill-count',
@@ -799,7 +799,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
     ],
   }),
-  // Issue 2006: under a counting check each tier names its successes needed, and the axis says so.
+  // Under a counting check each tier names its successes needed, and the axis says so.
   managerCase({
     id: 'manager-recipes-bulk-edit-check-tier-count',
     label: 'Manager — Recipes bulk edit check tier list, success-counting check',
@@ -908,12 +908,12 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'books-scrolls'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/BooksScrollsView\.svelte$/,
-      // The toolbar's three filter vocabularies (issue 1510), whose closed faces this frame draws.
+      // The toolbar's three filter vocabularies, whose closed faces this frame draws.
       /^src\/ui\/svelte\/apps\/manager\/booksScrollsSelectOptions\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/recipe-item\//,
-      // The inspector aside this route mounts (issue 1505).
+      // The inspector aside this route mounts.
       /^src\/ui\/svelte\/apps\/manager\/ItemPageInspector\.svelte$/,
-      // The manager router and the Crafting entry model (issue 1151).
+      // The manager router and the Crafting entry model.
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/crafting\/craftingNav\.js$/,
     ],
@@ -921,7 +921,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-books-scrolls-item',
     label: 'Manager — Books scrolls item',
-    // The stat grid no frame drew (issue 1505).
+    // The stat grid no frame drew.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -934,13 +934,13 @@ export const CASES = Object.freeze([
     // The grid with its accented tile, not the aside root, and `tone="info"` is that tone's one reach in the tree.
     expectSelector: '[data-item-page-stats] [data-stat-tone="info"]',
     kinds: ['manager', 'books-scrolls'],
-    // The inspector, and the model whose selection it draws (issue 1721).
+    // The inspector, and the model whose selection it draws.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/ItemPageInspector\.svelte$/,
       RECIPE_ITEM_MODEL_PATTERN,
     ],
   }),
-  // The browse toolbars' first open-panel frame (issue 1510), and the tightest panel of the commit
+  // The browse toolbars' first open-panel frame, and the tightest panel of the commit
   // that converted them: `Limited learning` is 84px of the 128px an unticked row leaves once the
   // panel resolves to the `toolbar` band's own floor. This filter's caption is also the only
   // conditional one in the phase — `Uses` in item visibility mode, `Learning` in knowledge — so the
@@ -1096,7 +1096,7 @@ export const CASES = Object.freeze([
       target,
     })),
   }),
-  // Issue 3020: in an iterative system the Property macros sub-line names the final counter values.
+  // In an iterative system the Property macros sub-line names the final counter values.
   craftingSettingsAtRest({
     id: 'manager-crafting-settings-iterative-property-macros',
     label: 'Manager — Crafting settings, iterative Property macros sub-line',
@@ -1152,7 +1152,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-item-overview',
     label: 'Manager — Recipe item overview',
-    // The tab no frame landed on (issue 1505).
+    // The tab no frame landed on.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1172,7 +1172,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe-item\//,
     ],
   }),
-  // Issue 1522: the refused save's blocking notice, at the editor's notice position.
+  // The refused save's blocking notice, at the editor's notice position.
   managerCase({
     id: 'manager-recipe-item-save-failed',
     label: 'Manager — Recipe item save failed',
@@ -1199,7 +1199,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-item-contents',
     label: 'Manager — Recipe item contents',
-    // The tab between the two that had frames (issue 1513).
+    // The tab between the two that had frames.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1222,7 +1222,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-item-contents-picker',
     label: 'Manager — Recipe item contents, the link-recipe picker open',
-    // The picker no case opened (issue 1513).
+    // The picker no case opened.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1250,7 +1250,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-item-contents-picker-staged',
     label: 'Manager — Recipe item contents, the picker holding staged choices',
-    // One choice staged each way (issue 1782): marked, stated in the footer, Apply armed.
+    // One choice staged each way: marked, stated in the footer, Apply armed.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1278,7 +1278,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-item-contents-overflow',
     label: 'Manager — Recipe item contents, more members than the token bound',
-    // Two links applied over the book's three (issue 1782): three tokens, then "+2 more".
+    // Two links applied over the book's three: three tokens, then "+2 more".
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1300,8 +1300,8 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe-item\//,
     ],
   }),
-  // The Limits tab no case landed on (issue 1782): a learning book's two typeaheads, which grow to
-  // the 38px search shell under maintainer ruling 2, and the Required Knowledge list open.
+  // The Limits tab no case landed on: a learning book's two typeaheads, which grow to
+  // the 38px search shell, and the Required Knowledge list open.
   managerCase({
     id: 'manager-recipe-item-limits',
     label: 'Manager — Recipe item limits, the learning typeaheads',
@@ -1390,7 +1390,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-item-preview-recipe-pager',
     label: 'Manager — Recipe item preview, the book detail recipe pager',
-    // The sixth converted select's only frame (issue 1511), and it is a manager case by measurement rather than choice.
+    // The sixth converted select's only frame, and it is a manager case by measurement rather than choice.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1404,7 +1404,7 @@ export const CASES = Object.freeze([
       { selector: '[data-recipe-item-link-recipe-option="hb-r-antitoxin"]' },
       { selector: '[data-recipe-item-link-recipe-option="hb-r-tincture"]' },
       { selector: '[data-recipe-item-link-recipe-option="hb-r-oil"]' },
-      // The picker stages its choices (issue 1782), so Apply is what links them and closes it.
+      // The picker stages its choices, so Apply is what links them and closes it.
       { selector: '[data-set-picker-apply]' },
       { selector: '[data-recipe-item-preview] [data-inventory-recipe-pager]', scroll: true },
     ],

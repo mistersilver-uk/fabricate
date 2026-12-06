@@ -1,6 +1,6 @@
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
- * `tests/view-lab/fixtures/`, for props no shipped caller passes yet (issue 1782). A specimen frame
+ * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
  * depicts a state no GM can reach today, so each label says so; it is not a smoke counterpart.
  */
 
@@ -550,7 +550,7 @@ const optionCard = (value) => `${CARDS_FIELDSET} [data-radio-card-option="${valu
 /** A card selector made relative to `CARDS_GROUND`, for a `:has()` hung off the ground. */
 const within = (selector) => `> ${selector.slice(CARDS_GROUND.length + 3)}`;
 const optionRadio = (value) => `${optionCard(value)} input[type="radio"]`;
-/** The manual group's ground, target and fieldset beneath it (issue 2889), and a card and radio. */
+/** The manual group's ground, target and fieldset beneath it, and a card and radio. */
 const MANUAL_GROUND = '[data-lab-option-cards-manual]';
 const MANUAL_TARGET = `${MANUAL_GROUND} > [data-lab-option-cards-manual-target]`;
 const MANUAL_FIELDSET = `${MANUAL_TARGET} > fieldset`;
@@ -835,7 +835,7 @@ const CHECKBOX_KEYS = Object.freeze([
 /** Sized to the fixture's two columns and the first one's seventeen rows. */
 const CHECKBOXES_WINDOW = Object.freeze({ width: 740, height: 640 });
 
-/** The objective rows' ground, a row by its key, and the decorative box inside it (issue 2881). */
+/** The objective rows' ground, a row by its key, and the decorative box inside it. */
 const CHECKBOX_ROWS = '[data-lab-checkbox-rows]';
 const OBJECTIVE_ROW = (key) => `${CHECKBOX_ROWS} > [data-lab-checkbox-row="${key}"]`;
 const OBJECTIVE_BOX = (key) => `${OBJECTIVE_ROW(key)} .fab-selection-check`;
@@ -854,7 +854,7 @@ const OBJECTIVE_KEYS = Object.freeze([
 /** Sized to the fixture's 420px column and its eight rows. */
 const CHECKBOX_ROWS_WINDOW = Object.freeze({ width: 520, height: 460 });
 
-/** The labelled switches' ground, a row by its key, and the button and label it draws (issue 2902). */
+/** The labelled switches' ground, a row by its key, and the button and label it draws. */
 const TOGGLE_LABELS = '[data-lab-toggle-labels]';
 const TOGGLE_LABEL_ROW = (key) => `${TOGGLE_LABELS} > [data-lab-toggle-label="${key}"]`;
 const TOGGLE_LABEL_BUTTON = (key) => `${TOGGLE_LABEL_ROW(key)} button.fabricate-toggle`;
@@ -1104,7 +1104,7 @@ const STANDALONE_IN_WINDOW = `${FABRICATE_WINDOW} ${STANDALONE_GROUND}:not(:has(
 
 /**
  * Wide enough for the three columns, and tall enough for the longest: the second column's nine
- * targets measured 629px against a 602px content area at 640 (issue 2860), so 760 leaves its content
+ * targets measured 629px against a 602px content area at 640, so 760 leaves its content
  * about 90px of headroom, under the viewport's 1002px ceiling.
  */
 const STANDALONE_WINDOW = Object.freeze({ width: 1200, height: 760 });
@@ -1301,9 +1301,9 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 860 },
     kinds: ['manager', 'specimen'],
     // Every component mounted here is a broad signal, routed here by its override: the seven
-    // leaves (issue 2448), then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and
-    // `Notice` (issue 2451), then `Button` (issue 2452), then `ListRow` (issue 2784), then the
-    // truncated `Chip` (issue 2817).
+    // leaves, then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and
+    // `Notice`, then `Button`, then `ListRow`, then the
+    // truncated `Chip`.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
@@ -1700,7 +1700,7 @@ export const CASES = Object.freeze([
       controls: [
         // Each filled trigger as wide as its 240px column at its rung's height, the long value's
         // ellipsis, and the list grown past the filled form trigger's 240px floor to the long
-        // label's own width, inside the form rung's 340px ceiling (issue 1967).
+        // label's own width, inside the form rung's 340px ceiling.
         {
           selector: SELECT_FILL_PART('inline-long', SELECT_TRIGGER),
           styles: 'width: 240px; height: 30px',
@@ -1828,7 +1828,7 @@ export const CASES = Object.freeze([
     },
     position: STAGE_BARS_FORMS_WINDOW,
     kinds: ['manager', 'specimen'],
-    // The palettes where the thin track and the state paints read weakest (issue 2837).
+    // The palettes where the thin track and the state paints read weakest.
     themeVariants: ['foundry-native', 'hearth-herb'],
     // `StageBars.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
@@ -1891,7 +1891,7 @@ export const CASES = Object.freeze([
     },
     position: FILL_BAR_BANDS_WINDOW,
     kinds: ['manager', 'specimen'],
-    // The palettes where the neutral ink reads weakest against the thin track (issue 2863).
+    // The palettes where the neutral ink reads weakest against the thin track.
     themeVariants: ['foundry-native', 'hearth-herb'],
     // `FillBar.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
@@ -2539,7 +2539,7 @@ export const CASES = Object.freeze([
     expectLayout: {
       controls: [
         // The focused, selected tab's ring, ink and underline, the unselected tab at rest, the
-        // selected tab's count in the muted ink (issue 2896), and the strip's rule.
+        // selected tab's count in the muted ink, and the strip's rule.
         {
           selector: `${OUTPUTS_TAB}:focus-visible`,
           styles:
@@ -2616,7 +2616,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-option-cards-manual',
     label:
-      'Specimen, mounted through the published seam — the same option card group of Breakable, with its accent Default badge and its example line A failed check can snap the blade., Immune and Limited uses, disabled with its reason Coming soon, mounted beneath the first with activation manual (issue 2889), after one step: ArrowRight pressed on its checked Breakable radio, which Fabricate held from the platform and moved focus alone to the next enabled radio, Immune, so nothing was chosen and onChange was not called. So the Immune card stays at rest, its radio unchecked with the accent keyboard ring, 2px wide with 2px of ground between ring and radio, while Breakable keeps the accent border, the surface-soft ground and the 4px radio edge of the choice',
+      'Specimen, mounted through the published seam — the same option card group of Breakable, with its accent Default badge and its example line A failed check can snap the blade., Immune and Limited uses, disabled with its reason Coming soon, mounted beneath the first with activation manual, after one step: ArrowRight pressed on its checked Breakable radio, which Fabricate held from the platform and moved focus alone to the next enabled radio, Immune, so nothing was chosen and onChange was not called. So the Immune card stays at rest, its radio unchecked with the accent keyboard ring, 2px wide with 2px of ground between ring and radio, while Breakable keeps the accent border, the surface-soft ground and the 4px radio edge of the choice',
     // Beyond the smoke: a companion mounts it through `api.ui` and is told only of a choice.
     reaches: 'beyond',
     smokeLabels: [],
@@ -2777,7 +2777,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-companion-forms-specimen',
     label:
-      "Specimen, mounted through the published seam — the forms issue 2841 publishes, in two 340px columns on a companion card's --fab-bg-2 ground, 8px apart, each 140px tile beside a caption the companion draws. Reading left to right and down: a progress tile, the label Progress over the mono figure 42% at the start layout, and 8px beneath them the box's content band holding a published thin FillBar, a 4px --fab-bg-3 track filled 42% in the accent, spanning the box's content width; the same tile complete, 100% in the success ink over a full success track; the default layout, the serif figure 3 of 5 centred over Stages done, its track 60% filled beneath; a danger tile, Missing over 2 with the note Two reagents short, its label in the secondary ink on the danger fill; and the progress tile without the slot, the baseline the band adds to. Then a quantity stepper at 3 at the dense size 26, 26px tall with no padding inside its edge, its minus and plus each filling a 24 by 24 cell and its input a 24px-tall one; and the same stepper at the default rung, 28px tall with 2px of padding round its 22px buttons; and at the toolbar size 34, 34px tall with the same padding, its input filling the 28px row between the same buttons, then filled across its 140px tile at the same 34px. Then a card's Advance action: in the ghost role, the baseline, its muted label on no fill; in the accent role, a forward-step glyph and its label in the accent text ink on no fill inside the accent edge, then twice more, then disabled in the disabled face and busy, dimmed in its own colours; in the urgent role, a bell glyph and the label on the solid accent tile, then twice more, then disabled and busy. Then a negative specimen, captioned so: an urgent Advance beside a pressed Show the reward toggle, which draw the same accent tile and which the contract forbids in one view. Last, icon pickers whose tints ember, mauve and slate colour the leaf glyph on their triggers, beside one untinted, its glyph in the accent. After two steps, a click on the second urgent Advance, the pointer still resting on it, its tile deepened to the accent's hover colour, and Tab from the dense stepper's input, so its plus carries the 2px accent ring straddling the button's edge inside the stepper's own. The frame cannot show that a screen reader reads each tile once with nothing for the bar, nor each step button's 24px pointer target, nor the forced-colours repaint, which the rendered suites read, hit-test and emulate",
+      "Specimen, mounted through the published seam — the published companion forms, in two 340px columns on a companion card's --fab-bg-2 ground, 8px apart, each 140px tile beside a caption the companion draws. Reading left to right and down: a progress tile, the label Progress over the mono figure 42% at the start layout, and 8px beneath them the box's content band holding a published thin FillBar, a 4px --fab-bg-3 track filled 42% in the accent, spanning the box's content width; the same tile complete, 100% in the success ink over a full success track; the default layout, the serif figure 3 of 5 centred over Stages done, its track 60% filled beneath; a danger tile, Missing over 2 with the note Two reagents short, its label in the secondary ink on the danger fill; and the progress tile without the slot, the baseline the band adds to. Then a quantity stepper at 3 at the dense size 26, 26px tall with no padding inside its edge, its minus and plus each filling a 24 by 24 cell and its input a 24px-tall one; and the same stepper at the default rung, 28px tall with 2px of padding round its 22px buttons; and at the toolbar size 34, 34px tall with the same padding, its input filling the 28px row between the same buttons, then filled across its 140px tile at the same 34px. Then a card's Advance action: in the ghost role, the baseline, its muted label on no fill; in the accent role, a forward-step glyph and its label in the accent text ink on no fill inside the accent edge, then twice more, then disabled in the disabled face and busy, dimmed in its own colours; in the urgent role, a bell glyph and the label on the solid accent tile, then twice more, then disabled and busy. Then a negative specimen, captioned so: an urgent Advance beside a pressed Show the reward toggle, which draw the same accent tile and which the contract forbids in one view. Last, icon pickers whose tints ember, mauve and slate colour the leaf glyph on their triggers, beside one untinted, its glyph in the accent. After two steps, a click on the second urgent Advance, the pointer still resting on it, its tile deepened to the accent's hover colour, and Tab from the dense stepper's input, so its plus carries the 2px accent ring straddling the button's edge inside the stepper's own. The frame cannot show that a screen reader reads each tile once with nothing for the bar, nor each step button's 24px pointer target, nor the forced-colours repaint, which the rendered suites read, hit-test and emulate",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
@@ -2821,7 +2821,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-companion-forms-accent-focus',
     label:
-      "Specimen, mounted through the published seam — the forms issue 2841 publishes, in two 340px columns on a companion card's --fab-bg-2 ground, 8px apart, each 140px tile beside a caption the companion draws. Reading left to right and down: a progress tile, the label Progress over the mono figure 42% at the start layout, and 8px beneath them the box's content band holding a published thin FillBar, a 4px --fab-bg-3 track filled 42% in the accent, spanning the box's content width; the same tile complete, 100% in the success ink over a full success track; the default layout, the serif figure 3 of 5 centred over Stages done, its track 60% filled beneath; a danger tile, Missing over 2 with the note Two reagents short, its label in the secondary ink on the danger fill; and the progress tile without the slot, the baseline the band adds to. Then a quantity stepper at 3 at the dense size 26, 26px tall with no padding inside its edge, its minus and plus each filling a 24 by 24 cell and its input a 24px-tall one; and the same stepper at the default rung, 28px tall with 2px of padding round its 22px buttons; and at the toolbar size 34, 34px tall with the same padding, its input filling the 28px row between the same buttons, then filled across its 140px tile at the same 34px. Then a card's Advance action: in the ghost role, the baseline, its muted label on no fill; in the accent role, a forward-step glyph and its label in the accent text ink on no fill inside the accent edge, then twice more, then disabled in the disabled face and busy, dimmed in its own colours; in the urgent role, a bell glyph and the label on the solid accent tile, then twice more, then disabled and busy. Then a negative specimen, captioned so: an urgent Advance beside a pressed Show the reward toggle, which draw the same accent tile and which the contract forbids in one view. Last, icon pickers whose tints ember, mauve and slate colour the leaf glyph on their triggers, beside one untinted, its glyph in the accent. After two steps, a click on the second accent Advance, the pointer still resting on it, filled in the soft accent, and Tab from the ghost Advance, so the first accent Advance carries the 2px accent keyboard ring 2px clear of its edge. The frame cannot show that a screen reader reads each tile once with nothing for the bar, nor each step button's 24px pointer target, nor the forced-colours repaint, which the rendered suites read, hit-test and emulate",
+      "Specimen, mounted through the published seam — the published companion forms, in two 340px columns on a companion card's --fab-bg-2 ground, 8px apart, each 140px tile beside a caption the companion draws. Reading left to right and down: a progress tile, the label Progress over the mono figure 42% at the start layout, and 8px beneath them the box's content band holding a published thin FillBar, a 4px --fab-bg-3 track filled 42% in the accent, spanning the box's content width; the same tile complete, 100% in the success ink over a full success track; the default layout, the serif figure 3 of 5 centred over Stages done, its track 60% filled beneath; a danger tile, Missing over 2 with the note Two reagents short, its label in the secondary ink on the danger fill; and the progress tile without the slot, the baseline the band adds to. Then a quantity stepper at 3 at the dense size 26, 26px tall with no padding inside its edge, its minus and plus each filling a 24 by 24 cell and its input a 24px-tall one; and the same stepper at the default rung, 28px tall with 2px of padding round its 22px buttons; and at the toolbar size 34, 34px tall with the same padding, its input filling the 28px row between the same buttons, then filled across its 140px tile at the same 34px. Then a card's Advance action: in the ghost role, the baseline, its muted label on no fill; in the accent role, a forward-step glyph and its label in the accent text ink on no fill inside the accent edge, then twice more, then disabled in the disabled face and busy, dimmed in its own colours; in the urgent role, a bell glyph and the label on the solid accent tile, then twice more, then disabled and busy. Then a negative specimen, captioned so: an urgent Advance beside a pressed Show the reward toggle, which draw the same accent tile and which the contract forbids in one view. Last, icon pickers whose tints ember, mauve and slate colour the leaf glyph on their triggers, beside one untinted, its glyph in the accent. After two steps, a click on the second accent Advance, the pointer still resting on it, filled in the soft accent, and Tab from the ghost Advance, so the first accent Advance carries the 2px accent keyboard ring 2px clear of its edge. The frame cannot show that a screen reader reads each tile once with nothing for the bar, nor each step button's 24px pointer target, nor the forced-colours repaint, which the rendered suites read, hit-test and emulate",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
@@ -2863,7 +2863,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-companion-forms-urgent-focus',
     label:
-      "Specimen, mounted through the published seam — the forms issue 2841 publishes, in two 340px columns on a companion card's --fab-bg-2 ground, 8px apart, each 140px tile beside a caption the companion draws. Reading left to right and down: a progress tile, the label Progress over the mono figure 42% at the start layout, and 8px beneath them the box's content band holding a published thin FillBar, a 4px --fab-bg-3 track filled 42% in the accent, spanning the box's content width; the same tile complete, 100% in the success ink over a full success track; the default layout, the serif figure 3 of 5 centred over Stages done, its track 60% filled beneath; a danger tile, Missing over 2 with the note Two reagents short, its label in the secondary ink on the danger fill; and the progress tile without the slot, the baseline the band adds to. Then a quantity stepper at 3 at the dense size 26, 26px tall with no padding inside its edge, its minus and plus each filling a 24 by 24 cell and its input a 24px-tall one; and the same stepper at the default rung, 28px tall with 2px of padding round its 22px buttons; and at the toolbar size 34, 34px tall with the same padding, its input filling the 28px row between the same buttons, then filled across its 140px tile at the same 34px. Then a card's Advance action: in the ghost role, the baseline, its muted label on no fill; in the accent role, a forward-step glyph and its label in the accent text ink on no fill inside the accent edge, then twice more, then disabled in the disabled face and busy, dimmed in its own colours; in the urgent role, a bell glyph and the label on the solid accent tile, then twice more, then disabled and busy. Then a negative specimen, captioned so: an urgent Advance beside a pressed Show the reward toggle, which draw the same accent tile and which the contract forbids in one view. Last, icon pickers whose tints ember, mauve and slate colour the leaf glyph on their triggers, beside one untinted, its glyph in the accent. After one step, Tab from the busy accent Advance, so the first urgent Advance carries the 2px accent keyboard ring 2px clear of its tile, a strip of the card's ground between ring and tile. The frame cannot show that a screen reader reads each tile once with nothing for the bar, nor each step button's 24px pointer target, nor the forced-colours repaint, which the rendered suites read, hit-test and emulate",
+      "Specimen, mounted through the published seam — the published companion forms, in two 340px columns on a companion card's --fab-bg-2 ground, 8px apart, each 140px tile beside a caption the companion draws. Reading left to right and down: a progress tile, the label Progress over the mono figure 42% at the start layout, and 8px beneath them the box's content band holding a published thin FillBar, a 4px --fab-bg-3 track filled 42% in the accent, spanning the box's content width; the same tile complete, 100% in the success ink over a full success track; the default layout, the serif figure 3 of 5 centred over Stages done, its track 60% filled beneath; a danger tile, Missing over 2 with the note Two reagents short, its label in the secondary ink on the danger fill; and the progress tile without the slot, the baseline the band adds to. Then a quantity stepper at 3 at the dense size 26, 26px tall with no padding inside its edge, its minus and plus each filling a 24 by 24 cell and its input a 24px-tall one; and the same stepper at the default rung, 28px tall with 2px of padding round its 22px buttons; and at the toolbar size 34, 34px tall with the same padding, its input filling the 28px row between the same buttons, then filled across its 140px tile at the same 34px. Then a card's Advance action: in the ghost role, the baseline, its muted label on no fill; in the accent role, a forward-step glyph and its label in the accent text ink on no fill inside the accent edge, then twice more, then disabled in the disabled face and busy, dimmed in its own colours; in the urgent role, a bell glyph and the label on the solid accent tile, then twice more, then disabled and busy. Then a negative specimen, captioned so: an urgent Advance beside a pressed Show the reward toggle, which draw the same accent tile and which the contract forbids in one view. Last, icon pickers whose tints ember, mauve and slate colour the leaf glyph on their triggers, beside one untinted, its glyph in the accent. After one step, Tab from the busy accent Advance, so the first urgent Advance carries the 2px accent keyboard ring 2px clear of its tile, a strip of the card's ground between ring and tile. The frame cannot show that a screen reader reads each tile once with nothing for the bar, nor each step button's 24px pointer target, nor the forced-colours repaint, which the rendered suites read, hit-test and emulate",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
@@ -2898,7 +2898,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-button-roles-specimen',
     label:
-      "Specimen, mounted through the published seam — the confirm role issue 2890 publishes and the roles issue 2898 measures on tinted fills, in two columns on a companion card's --fab-bg-2 ground, each button beside a caption the companion draws. The left column, rows 8px apart, an action bar: Review in the neutral role, the baseline; Save in the primary role, the solid success tile; Confirm the stage in the confirm role, a check glyph and its label in the success text ink on no fill inside the strong success edge, then once more, then disabled in the disabled face, and Confirming… busy, dimmed in its own colours. The right column, five tinted cards 8px apart, each its soft fill over the card's ground, info, accent, success, warning and danger, captioned with its fill and holding three verbs: Advance in the accent role, a forward-step glyph and the accent text label inside the accent edge on no fill, so the card's tint shows through; Advance in the urgent role, a bell glyph on the solid accent tile; and Confirm the stage in the confirm role. After one step, a click on the second confirm button, the pointer still resting on it, filled in the soft success fill inside the same edge. The frame cannot show the contrast ratios, which the rendered suite composites in all seven palettes, nor the forced-colours repaint, which it emulates",
+      "Specimen, mounted through the published seam — the published confirm role and the measured button roles on tinted fills, in two columns on a companion card's --fab-bg-2 ground, each button beside a caption the companion draws. The left column, rows 8px apart, an action bar: Review in the neutral role, the baseline; Save in the primary role, the solid success tile; Confirm the stage in the confirm role, a check glyph and its label in the success text ink on no fill inside the strong success edge, then once more, then disabled in the disabled face, and Confirming… busy, dimmed in its own colours. The right column, five tinted cards 8px apart, each its soft fill over the card's ground, info, accent, success, warning and danger, captioned with its fill and holding three verbs: Advance in the accent role, a forward-step glyph and the accent text label inside the accent edge on no fill, so the card's tint shows through; Advance in the urgent role, a bell glyph on the solid accent tile; and Confirm the stage in the confirm role. After one step, a click on the second confirm button, the pointer still resting on it, filled in the soft success fill inside the same edge. The frame cannot show the contrast ratios, which the rendered suite composites in all seven palettes, nor the forced-colours repaint, which it emulates",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
@@ -2931,7 +2931,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-button-roles-confirm-focus',
     label:
-      "Specimen, mounted through the published seam — the confirm role issue 2890 publishes and the roles issue 2898 measures on tinted fills, in two columns on a companion card's --fab-bg-2 ground, each button beside a caption the companion draws. The left column, rows 8px apart, an action bar: Review in the neutral role, the baseline; Save in the primary role, the solid success tile; Confirm the stage in the confirm role, a check glyph and its label in the success text ink on no fill inside the strong success edge, then once more, then disabled in the disabled face, and Confirming… busy, dimmed in its own colours. The right column, five tinted cards 8px apart, each its soft fill over the card's ground, info, accent, success, warning and danger, captioned with its fill and holding three verbs: Advance in the accent role, a forward-step glyph and the accent text label inside the accent edge on no fill, so the card's tint shows through; Advance in the urgent role, a bell glyph on the solid accent tile; and Confirm the stage in the confirm role. After one step, Tab from Save, so the first confirm button carries the 2px accent keyboard ring 2px clear of its success edge, a strip of the card's ground between ring and edge. The frame cannot show the contrast ratios, which the rendered suite composites in all seven palettes, nor the forced-colours repaint, which it emulates",
+      "Specimen, mounted through the published seam — the published confirm role and the measured button roles on tinted fills, in two columns on a companion card's --fab-bg-2 ground, each button beside a caption the companion draws. The left column, rows 8px apart, an action bar: Review in the neutral role, the baseline; Save in the primary role, the solid success tile; Confirm the stage in the confirm role, a check glyph and its label in the success text ink on no fill inside the strong success edge, then once more, then disabled in the disabled face, and Confirming… busy, dimmed in its own colours. The right column, five tinted cards 8px apart, each its soft fill over the card's ground, info, accent, success, warning and danger, captioned with its fill and holding three verbs: Advance in the accent role, a forward-step glyph and the accent text label inside the accent edge on no fill, so the card's tint shows through; Advance in the urgent role, a bell glyph on the solid accent tile; and Confirm the stage in the confirm role. After one step, Tab from Save, so the first confirm button carries the 2px accent keyboard ring 2px clear of its success edge, a strip of the card's ground between ring and edge. The frame cannot show the contrast ratios, which the rendered suite composites in all seven palettes, nor the forced-colours repaint, which it emulates",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],

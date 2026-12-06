@@ -1,6 +1,6 @@
 /**
  * The iterative library: its rail entries, the Counters and Actions screens and the Crafting Action
- * editor, on the lab's `lab-ironworks` system (issue 3009).
+ * editor, on the lab's `lab-ironworks` system.
  */
 
 import { chooseSelectOption, managerCase } from './caseFactories.js';
@@ -55,7 +55,7 @@ const toMaterial = (id) => ({ selector: MATERIAL(id), scroll: true });
 
 const KINDLE = '[data-iterative-effect="kindle"]';
 
-/** The action editor's status effects, Active status rule and free-action note (issue 3089). */
+/** The action editor's status effects, Active status rule and free-action note. */
 function statusEffectCases() {
   const status = ({ suffix, label, steps, expectSelector, ...entry }) =>
     editorCase({
@@ -563,7 +563,7 @@ export const CASES = Object.freeze([
     query: { dialog: 'open' },
     expectSelector: '.application.dialog [data-iterative-delete-uses="action"]',
   }),
-  // Issue 3010: the in-progress note, over two Tempered Blade workpieces that can take Strike.
+  // The in-progress note, over two Tempered Blade workpieces that can take Strike.
   editorCase({
     id: 'manager-iterative-action-edit-in-progress',
     label: 'Manager — Iterative action editor, workpieces in progress',
@@ -576,6 +576,6 @@ export const CASES = Object.freeze([
     width: 880,
     expectSelector: '[data-iterative-editor] [data-iterative-section="identity"]',
   }),
-  // Issue 3070: Action Materials over the workpiece library (`labIterativeMaterials.js`).
+  // Action Materials over the workpiece library (`labIterativeMaterials.js`).
   ...materialCases(),
 ]);
