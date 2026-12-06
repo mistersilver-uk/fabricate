@@ -34,7 +34,7 @@ For read-only UX review, return verdicts, findings, and recommended text; only w
 
 ## Workflow
 
-1. Read the relevant UI spec before making recommendations, starting with `openspec/specs/design-system/spec.md`.
+1. Read the relevant UI spec before making recommendations, starting with the primitive index (`.agents/skills/fabricate-ux-designer/references/primitive-index.md`) and the design-system requirements its rows name.
 2. Inspect the current Svelte components, stores, styles, and localized strings.
 3. Route every control in the proposal through the design system before designing anything new: **reuse** the primitive that owns the meaning, **extend** it with a prop when it lacks the behaviour, and **add** a primitive only when neither holds and two or more independent callers justify it.
 Cite the entry you relied on, by name, in the recommendation.
