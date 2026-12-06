@@ -1,17 +1,15 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  SalvageToolRequirements discloses a salvageable component's REQUIRED tools before the
-  player commits the one-shot roll (issue 777). Prior art let the requirement surface only
-  at attempt time, as a notification — so the player could spend the irreversible roll on
-  an attempt the engine would reject for a missing tool.
+  SalvageToolRequirements discloses a salvageable component's required tools before the
+  player commits the one-shot roll, so the player cannot spend the irreversible roll on an
+  attempt the engine would reject for a missing tool.
 
   Each row is a thumb + the tool's display name + a `Chip` availability treatment,
   on the chip's DEFAULT density: `tone="positive"`/`fa-screwdriver-wrench`/"Available"
   or `tone="danger"`/`fa-triangle-exclamation`/"Unavailable". Two signals — icon +
   label — never colour alone. The scale is stated because the crafting have/need
-  readings beside it take `density="list"`, and this row is not one of those: the
-  quantity tag those readings used to be retired into the same chip at issue 1506,
-  so the two are now one component distinguished by a prop rather than by a file.
+  readings beside it take `density="list"`, and this row is not one of those: the two
+  are one component distinguished by a prop rather than by a file.
 
   Availability is decided builder-side (`InventoryListingBuilder._salvageToolStates`),
   scoped to the TARGET salvage actor's items only, so what this shows is exactly what the
@@ -66,16 +64,12 @@
     gap: var(--fab-space-2);
   }
 
-  /* HAND-ROLLED, AND REFUSED (issue 1514), where its three sibling bodies' eyebrows converted.
-     Two independent blockers, either of which alone would be enough:
+  /* Hand-rolled rather than a `Kicker`, for two independent reasons:
 
-       - the host is an `<h4>`, and `Kicker`'s measured host set is `{p, span, h3}` with a SILENT
-         `p` fallback (`Kicker.svelte:93-99`) — so converting would drop this section heading out
-         of the document outline without a word;
+       - the host is an `<h4>`, and `Kicker`'s host set is `{p, span, h3}` with a silent `p`
+         fallback, so using it would drop this section heading out of the document outline;
        - the element carries `id="salvage-tools-title"` and the `<section>` above names it in
-         `aria-labelledby`, and `Kicker`'s rest spread exists for a hook, not for an `id`.
-
-     An `h4` host and an `id` passthrough are what would close it. Both belong on the primitive. */
+         `aria-labelledby`, and `Kicker`'s rest spread exists for a hook, not for an `id`. */
   .salvage-tools-title {
     display: flex;
     align-items: center;

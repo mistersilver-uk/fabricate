@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ONE row in a bulk panel list (issue 859): thumbnail, name, an optional muted
+  One row in a bulk panel list: thumbnail, name, an optional muted
   sub-line, and whatever the list needs on the right.
 
-  WHY THE RIGHT-HAND SIDE IS A SNIPPET AND NOT A `mode` PROP. The panel has four
+  The right-hand side is a snippet and not a `mode` prop. The panel has four
   lists and their trailing content genuinely differs — the queue shows a certainty
   chip (plus a danger chip when the item is broken) and a remove control, the
   blocked list shows a reason and a remove control, the yield preview shows a
@@ -14,9 +14,8 @@
   `.inventory-detail-row-name` leaf, the ellipsis behaviour, the box — which is the
   point: this is the ONE place that markup exists instead of four near-copies.
 
-  The shared `Medallion` at a FIXED 30px, through `resolveCraftingArt` (issue 1506;
-  it was the crafting thumbnail until that change retired both crafting tiles into
-  the one primitive). `InventoryItemCard`'s recorded reason for declining that tile
+  The shared `Medallion` at a fixed 30px, through `resolveCraftingArt`.
+  `InventoryItemCard`'s recorded reason for declining that tile
   (its hard-set width/height fights a responsive `aspect-ratio` square) does not
   apply to a row thumb that is a fixed size by design, and resolving through the
   shared helper means a result with no authored artwork gets the house fallback

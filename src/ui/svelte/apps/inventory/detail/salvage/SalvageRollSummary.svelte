@@ -34,9 +34,9 @@
   // The engine's undifferentiated fallback for a failed salvage check
   // (`salvagePipeline.js`'s `checkResult.message || SALVAGE_CHECK_FAILED_FALLBACK`) says
   // nothing the evidence rows below don't already state more precisely. Swapped for the
-  // crafting box's own "nothing produced" sentence (issue 2092): silent when the failure
-  // still awarded something — the list speaks for itself, matching RollResultBox's F9 —
-  // stated otherwise. A system-authored custom check message is never replaced.
+  // crafting box's own "nothing produced" sentence: silent when the failure
+  // still awarded something — the list speaks for itself — and stated otherwise. A
+  // system-authored custom check message is never replaced.
   const displayMessage = $derived(
     state === 'failure' && message === SALVAGE_CHECK_FAILED_FALLBACK
       ? awarded.length === 0
@@ -49,14 +49,14 @@
   // printing "with a roll of 0/null". The connective is prose (it inherits the muted
   // message treatment); only the NUMBER is set mono, honouring the box's rule that
   // mono is for roll totals and DC values.
-  // A pool reduced to zero rolled nothing, so it has no roll to name either (issue 2006).
+  // A pool reduced to zero rolled nothing, so it has no roll to name either.
   const rollValue = $derived(
     Number.isFinite(result?.rollValue) && result?.check?.count?.zeroPool !== true
       ? result.rollValue
       : null
   );
   const hasRoll = $derived(rollValue !== null);
-  // A counting check's number is its net successes rather than a rolled total (issue 2006).
+  // A counting check's number is its net successes rather than a rolled total.
   const countWords = $derived(
     result?.check?.count
       ? {
@@ -138,7 +138,7 @@
     background: var(--fab-info-soft);
   }
 
-  /* A failed check (issue 2092), the same danger ramp RollResultBox gives a failed craft. */
+  /* A failed check, the same danger ramp RollResultBox gives a failed craft. */
   .salvage-summary.is-failure {
     border-color: var(--fab-danger-border);
     background: var(--fab-danger-soft);

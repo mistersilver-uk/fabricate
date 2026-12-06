@@ -14,7 +14,7 @@
 
   The DC shown is the effective one: the per-component `dcOverride` when set, else the
   salvage check's default — resolved builder-side, exactly as the engine resolves it. A
-  roll-under or character-value check states its target and source instead (issue 2005).
+  roll-under or character-value check states its target and source instead.
 -->
 <script>
   import Medallion from '../../../../components/Medallion.svelte';
@@ -96,11 +96,11 @@
     gap: var(--fab-space-2);
   }
 
-  /* THE ROW ONLY (issue 1514). The eyebrow itself is the shared `Kicker` now, which declares
-     every type property this rule used to — the size, the weight, the tracking, the transform
-     and the ink — so what is left here is what was genuinely the CALLER's: the flex row that
-     places the label beside its trailing figure, and the `line-height` that sets THAT figure's
-     leading. The kicker declares its own 1.3 and is unaffected by the inherited value. */
+  /* The row only. The eyebrow itself is the shared `Kicker`, which declares every type
+     property — the size, the weight, the tracking, the transform and the ink — so this rule
+     holds the flex row that places the label beside its trailing figure, and the `line-height`
+     that sets that figure's leading. The kicker declares its own 1.3 and is unaffected by the
+     inherited value. */
   .salvage-body-title {
     display: flex;
     align-items: center;

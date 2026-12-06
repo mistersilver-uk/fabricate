@@ -5,22 +5,12 @@
   (thumbnail + name + "N total" + chips), and the shared leaf styles their bodies
   author (sections, section eyebrows, row names, chips).
 
-  THE EMPTY NOTE LEAF IS GONE (issue 1514). `.inventory-detail-empty-note` was the tenth
-  published leaf and its ten consumers across four files — the bulk panel, the bulk report,
-  the book body and the component body — all render `EmptyState note` now, so the rule was
-  deleted with the last of them rather than left orphaned. That is what "converts together
-  or not at all" means for a `:global(:where())` family: a family whose rule outlives its
-  markup paints nothing, and one whose markup outlives its rule loses its type silently.
-
-  WHY A SHELL AND NOT JUST A HEADER (issue 675). `InventoryComponentDetail` and
-  `InventoryBookDetail` were split out of one file and then hand-rolled the SAME
-  eleven class names in their own scoped `<style>` blocks. Svelte scoping means
-  neither copy can see the other, so they drifted silently and invisibly: clicking
-  component -> book changed the name from serif 18/600 to sans 16/600, the thumb
-  from 64px to 72px, the eyebrow from 10/700/.12em to 11/600/.06em, and the
-  "N total" colour. Nothing but a single owner closes that — a review note cannot,
-  and the copies would drift again on the next edit. The component's values are
-  canonical.
+  Why a shell and not just a header: `InventoryComponentDetail` and `InventoryBookDetail`
+  share the same class names, and Svelte scoping means a copy of them in each body's own
+  scoped `<style>` block could not see the other, so the two bodies would drift silently and
+  invisibly. Only a single owner keeps the name, thumbnail, eyebrow and "N total" styling
+  identical when the inspector switches from a component to a book. The component's values
+  are canonical.
 
   HOW THE SHARED LEAVES REACH A CONSUMER'S MARKUP. A body's sections, rows, chips
   and notes are authored in the BODY, so they carry the BODY's scope hash and this
@@ -73,7 +63,7 @@
 
   const chipList = $derived(Array.isArray(chips) ? chips.filter((chip) => chip != null) : []);
 
-  // A selected essence wears its own colour here as it does on the inventory tile (issue 1036).
+  // A selected essence wears its own colour here as it does on the inventory tile.
   const tile = $derived(
     icon ? { art: '', icon, tint: essenceTintToken(colorToken) } : resolveCraftingArt(img)
   );
@@ -182,9 +172,9 @@
   }
 
   /* Section eyebrows: uppercase, wide-tracked, muted (brief §2 type scale). The bulk inspector's
-     `InventoryBulkSection` is the one remaining consumer, the component and book bodies drawing
-     `Kicker` (issue 2321): it writes `class:has-trailing` on the eyebrow to hold its count on the
-     same line, and `Kicker` forwards no `class`, so it converts only with a wrapper of its own. */
+     `InventoryBulkSection` is the one consumer, the component and book bodies drawing `Kicker`:
+     it writes `class:has-trailing` on the eyebrow to hold its count on the same line, and
+     `Kicker` forwards no `class`, so it would need a wrapper of its own. */
   :global(:where(.inventory-detail) .inventory-detail-section-title) {
     margin: 0;
     font-size: 10px;

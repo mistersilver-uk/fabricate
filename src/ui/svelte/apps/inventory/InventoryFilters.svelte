@@ -6,13 +6,12 @@
   Prop-driven so it stays presentational; callbacks route back to the inventory
   store.
 
-  THE KIND FILTER IS THE SHARED `SegmentedControl` (issue 1514), drawn as a pill run
-  in the soft-accent family. It was five `aria-pressed` buttons in a `role="group"`
-  and is now one radiogroup, which is the semantics a one-of-N choice has; see the
-  markup below for the two props that reproduce its construction and its paint.
+  The kind filter is the shared `SegmentedControl`, drawn as a pill run in the soft-accent
+  family. It is one radiogroup, which is the semantics a one-of-N choice has; see the markup
+  below for the two props that set its construction and its paint.
 
-  THE SORT CONTROL IS THE SHARED `Select` (issue 1511), so the list it opens is the app's own
-  rather than the operating system's, and the search is the shared `SearchField`.
+  The sort control is the shared `Select`, so the list it opens is the app's own rather than
+  the operating system's, and the search is the shared `SearchField`.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
@@ -86,15 +85,15 @@
   );
 
   /**
-   * THE PANEL'S OWN FLOOR, WHICH IS NOT THE TRIGGER'S (issue 1511, review round 1).
+   * The panel's own floor, which is not the trigger's.
    *
    * The rule is stated once in `Select.svelte`'s band docblock: an `inline` caller states a
    * `minWidth` whenever its widest option label needs more than the panel's resolved width less
-   * the row's chrome. This site needs one, and the first shipping of this conversion did not have
-   * it — `Quantity` opened the list reading `Quanti…`.
+   * the row's chrome. This site needs one: without it `Quantity` opens the list reading
+   * `Quanti…`.
    *
    * The two faces disagree on nothing that matters here, so the figure is the wider: measured in
-   * `tests/fixtures/player-select/` under Chromium, the `Quantity` ROW's label is 44.70px in
+   * `tests/fixtures/player-select/` under Chromium, the `Quantity` row's label is 44.70px in
    * Arial and 44.36px in Signika, at the panel's fixed 12px rather than the trigger's 11.5px. A
    * ticked row spends 52px on chrome before the label gets any — 2px of panel border, 12px of
    * panel padding, 2px of row border, 16px of row padding, the 12px tick gutter and the 8px row
@@ -115,19 +114,15 @@
   />
 
   <div class="inventory-filters-row">
-    <!-- THE KIND FILTER IS A RADIOGROUP, not five toggles (issue 1514). Choosing a kind is a
-         genuinely one-of-N choice and the hand-rolled strip spelled it as five independent
-         `aria-pressed` buttons in a `role="group"`, which announces each one's state on its
-         own and never says the set is exclusive. `shape="pill"` is the construction the strip
-         already had — a run of separate pills, no track fill, no track edge, radius 999 — and
-         `tone="accent-soft"` is the paint it already had, an unfilled resting tile behind a
-         `--fab-border` hairline against a chosen one on `--fab-accent-soft` inside
-         `--fab-accent-border` in `--fab-accent` ink. Both are the shipped values rather than a
-         near miss, which is why this converts as a frame move rather than a restyle.
+    <!-- The kind filter is a radiogroup, not five toggles. Choosing a kind is a one-of-N
+         choice, and independent `aria-pressed` buttons in a `role="group"` would announce each
+         one's state on its own and never say the set is exclusive. `shape="pill"` draws a run
+         of separate pills — no track fill, no track edge, radius 999 — and
+         `tone="accent-soft"` an unfilled resting tile behind a `--fab-border` hairline against
+         a chosen one on `--fab-accent-soft` inside `--fab-accent-border` in `--fab-accent`
+         ink.
 
-         `aria-label` is the SearchLabel string the `role="group"` carried, forwarded verbatim
-         rather than corrected: the label a screen reader announces here is not this change's
-         to move. -->
+         `aria-label` is the SearchLabel string, forwarded verbatim. -->
     <SegmentedControl
       options={pillOptions}
       value={filter}
@@ -139,11 +134,10 @@
       tone="accent-soft"
     />
 
-    <!-- A `<span>` RATHER THAN THE `<label>` THIS WAS (issue 1511): the control is a `<button>`
+    <!-- A `<span>` rather than a `<label>`: the control is a `<button>`
          toggling a portaled panel, and a `<label>` forwards a caption click into it, so with the
          list open the caption's own mousedown would dismiss the panel and the forwarded click
-         would re-open it. The caption keeps its class and names the trigger through
-         `aria-labelledby` instead of through the deleted `aria-label` that duplicated it. -->
+         would re-open it. The caption names the trigger through `aria-labelledby`. -->
     <span class="inventory-sort">
       <span class="inventory-sort-label" id={sortCaptionId}
         >{localize('FABRICATE.App.Inventory.Filters.SortLabel')}</span
@@ -194,24 +188,17 @@
     white-space: nowrap;
   }
 
-  /* A WIDTH FLOOR, AND WHY THIS ROW CAN ABSORB ONE (issue 1511). Height, corner, fill, type and
-     the focus treatment are the `inline` rung's now; the one property left to this file is the
-     width, because a `<select>` sized itself to its widest option while a `<button>` hugs the
-     one it is showing - so choosing Type after Quantity would visibly shrink the control and
-     shuffle the pill run beside it. The floor is the measured width of the TRIGGER showing the
-     widest of the three `SORTS` labels - `Quantity` - so every value renders at one width.
-     MEASURED IN BOTH FACES in `tests/fixtures/player-select/` under Chromium and floored at the
-     next whole pixel above the wider: 76.83px under the Arial fallback the repository's Chromium
-     gates render against, 76.52px under Foundry's own Signika, both at the `inline` rung's
-     11.5px.
+  /* A width floor, and why this row can absorb one. Height, corner, fill, type and the focus
+     treatment are the `inline` rung's; the one property left to this file is the width, because
+     a `<button>` hugs the value it is showing - so choosing Type after Quantity would visibly
+     shrink the control and shuffle the pill run beside it. The floor is the measured width of
+     the trigger showing the widest of the three `SORTS` labels - `Quantity` - so every value
+     renders at one width. Measured in both faces in `tests/fixtures/player-select/` under
+     Chromium and floored at the next whole pixel above the wider: 76.83px under the Arial
+     fallback the repository's Chromium gates render against, 76.52px under Foundry's own
+     Signika, both at the `inline` rung's 11.5px.
 
-     RE-DERIVED AT REVIEW ROUND 1, and this floor MOVED: 90px stood on a recorded pair of 88.33
-     and 86.58 that the fixture does not reproduce. Both figures were 11.50px - one whole rung
-     font-size - above what the control measures, at all three floored sites alike, so they were
-     arithmetic rather than measurement. The floor now stands where its own sentence says it
-     does.
-
-     It is NOT the panel's floor, and the two are 20px apart: see `SORT_PANEL_MIN_WIDTH` above
+     It is not the panel's floor, and the two are 20px apart: see `SORT_PANEL_MIN_WIDTH` above
      for the 97px the open list needs, which is the same label read at the panel's 12px behind
      52px of row chrome. Widening the trigger to cover the panel would be the wrong knob twice
      over - it would move the closed control to fix an open one.

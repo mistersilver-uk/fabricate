@@ -54,16 +54,16 @@
 
 {#if !item}
   <!--
-    THE PANE'S FILL IS THE CALLER'S, THE PANEL IS THE PRIMITIVE'S (issue 1514). This state
+    The pane's fill is the caller's and the panel is the primitive's. This state
     stands in for the whole inspector column, so it must fill the height the selected item's
     detail would have filled. `EmptyState` is padding-driven and declares no height, and its
     documented fill escape is `contextClass`, "whose rules live in the global sheet"
-    (`EmptyState.svelte:53-55`) — which would put `styles/fabricate.css` on this change's path.
-    So `.inventory-detail-empty` survives as a caller-owned WRAPPER declaring the fill and the
+    — which would put `styles/fabricate.css` on this component's path.
+    So `.inventory-detail-empty` is a caller-owned wrapper declaring the fill and the
     centring and nothing else, which is the answer `PlayerViewState` and
     `GatheringEnvironmentList` both take for the same reason.
 
-    The hook stays on the wrapper, which is the box it has always sat on, so it keeps rendering
+    The hook sits on the wrapper, so it renders
     `data-inventory-detail-empty=""` rather than the `="true"` a bare hook on the `<EmptyState>`
     tag renders.
   -->

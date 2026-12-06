@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The bulk salvage / bulk destroy panel (issue 859): what the player gets instead of
+  The bulk salvage / bulk destroy panel: what the player gets instead of
   the single-item inspector once they have shift-clicked more than nothing.
 
   ## It renders INSIDE the inspector shell, and that is the point
@@ -33,7 +33,7 @@
   ## The forecast block is READ, never derived
 
   Pre-commit, the panel draws a "What could go wrong" block above the queue: one group
-  card per queued entry carrying player-visible complications (issue 1286). Every field
+  card per queued entry carrying player-visible complications. Every field
   it renders — the ordered rows, their positions, whose order those positions are
   numbered against — is already published on the entry by the store. This panel calls no
   forecast builder and reads no component's authored complications: the audience rule
@@ -141,7 +141,7 @@
   // sets `allowPlayerResultReorder: false` and must not be told otherwise.
   const reorderedCount = $derived(salvageable.filter((entry) => entry.allowsReorder).length);
 
-  // ── The "What could go wrong" block (issue 1286) ──────────────────────────────────
+  // ── The "What could go wrong" block ───────────────────────────────────────────────
   //
   // The QUEUED entries carrying a player-visible complication forecast, in queue order,
   // and the count of the warnings they hold between them.
@@ -442,8 +442,8 @@
             attrs={{ 'data-inventory-bulk-yield': '' }}
           >
             <!-- Keyed on component IDENTITY, not display name: two distinct components
-                 can share a name, and a name key both collides here and merged them
-                 upstream, hiding real components from the preview (issue 859). -->
+                 can share a name, and a name key would collide here and hide real components
+                 from the preview. -->
             {#each yieldRows as row (row.componentId ?? `name:${row.name}`)}
               {@const shape = yieldShape(row)}
               <InventoryBulkRow
@@ -512,8 +512,8 @@
           <!-- Progressive rows spend the roll down a stage list the player may have
                reordered on the single-item panel. That order is stored per player and
                per component, and the engine re-reads it for EACH queued row at run
-               start — so a bulk run already honours it. Nothing else on this screen
-               says so, which is the only reason this sentence exists (issue 859). -->
+               start — so a bulk run honours it. Nothing else on this screen says so, which
+               is why this sentence exists. -->
           {#if reorderedCount > 0}
             <span data-inventory-bulk-reorder-note>
               {localize('FABRICATE.App.Inventory.Bulk.ReorderNote')}
@@ -579,10 +579,9 @@
     color: var(--fab-text-secondary);
   }
 
-  /* HAND-ROLLED, AND DEFERRED (issue 1514). `FillBar` is the product's one horizontal fill
-     bar and this is one, but the bar publishes two rungs — `sm` at 6px and `md` at 8px — and
-     4px is neither. Converting would grow the running-batch track by half again, which is a
-     size move rather than a frame move (issue 2294). */
+  /* Hand-rolled rather than a `FillBar`. `FillBar` is the product's one horizontal fill bar
+     and this is one, but the bar publishes two rungs — `sm` at 6px and `md` at 8px — and 4px
+     is neither. */
   .bulk-progress-track {
     height: 4px;
     border-radius: 999px;
@@ -627,12 +626,12 @@
     color: var(--fab-text-subtle);
   }
 
-  /* Sticky, so the commit stays reachable below a long queue (issue 859). Its fill is the column's
+  /* Sticky, so the commit stays reachable below a long queue. Its fill is the column's
      composite, an opaque `--fab-surface` that hides scrolled rows under the `::before`'s 5% soft
-     layer (no gradient: `flat-ui-style-contract`). It sits on the column's foot at its full width
-     (maintainer ruling, 2026-10-14): the bleeds and `bottom` are `.inventory-detail`'s `--fab-space-4`
-     padding (a literal in `bottom`, where the spacing ratchet bars a token), as the manager's bulk
-     dock bleeds by its rail's, and the matching padding keeps the actions in the column. */
+     layer (no gradient: `flat-ui-style-contract`). It sits on the column's foot at its full width:
+     the bleeds and `bottom` are `.inventory-detail`'s `--fab-space-4` padding (a
+     literal in `bottom`, where the spacing ratchet bars a token), as the manager's bulk dock
+     bleeds by its rail's, and the matching padding keeps the actions in the column. */
   .bulk-footer {
     position: sticky;
     bottom: -16px;
@@ -660,7 +659,7 @@
 
   .bulk-footer-note {
     /* `auto`-basis: in this column a basis is a height, and a row-style `1 1 22em` paints a ~22em
-       note from the sticky footer over the yield rows (issue 859). */
+       note from the sticky footer over the yield rows. */
     flex: 0 0 auto;
     margin: 0;
     min-width: 0;

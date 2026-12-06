@@ -2,13 +2,13 @@
 <!--
   InventoryItemCard is one selectable owned item in the grid: a square thumbnail
   carrying every at-a-glance signal, with the item name beneath. Selecting it
-  drives the right-hand inspector. It is ListRow's card layout (issue 1778): the
+  drives the right-hand inspector. It is ListRow's card layout: the
   thumbnail leads over a one-line name, the button is pressed by the inspected card
   or, while a bulk selection is open, by each bulk-selected card, and its name folds
   in every state the thumbnail only draws. A preview (`interactive={false}`) is the
   inert form.
 
-  SLOT GEOMETRY (issue 675). Every overlay sits INSIDE the thumbnail bounds and
+  Slot geometry: every overlay sits inside the thumbnail bounds and
   above it (`z-index: 2`), not floating outside the frame:
 
     top-right    quantity pip — REPLACED by a "Broken" pip when the item is a
@@ -22,7 +22,7 @@
     bottom-left  essence chips — the essence's OWN authored icon on a dark
                  circular chip. The chip is what makes an 8px glyph read against
                  arbitrary artwork; the icon set is GM-authored, never a fixed four.
-    bottom-right bulk-select check badge (issue 859), 19px, inset 5px from the
+    bottom-right bulk-select check badge, 19px, inset 5px from the
                  thumb's bottom/right edges. Only the FOURTH slot in the thumb, so
                  it does not collide with the top-right quantity pip or the
                  top-left badge row — but it DOES sit directly above the
@@ -32,13 +32,11 @@
                  this slot rather than running under it.
 
   The card owns its thumbnail markup rather than reusing the shared art tile, and
-  the reason is RE-MEASURED against the tile that survives rather than left pointing
-  at the crafting thumbnail this adjudication was written against: `Medallion` writes
+  the reason is that `Medallion` writes
   `width:${size}px;height:${size}px` into a `style` attribute from a px `size` prop
-  (`components/Medallion.svelte`, the `boxStyle` derivation), so it still cannot render
+  (`components/Medallion.svelte`, the `boxStyle` derivation), so it cannot render
   this responsive `width:100%; aspect-ratio:1/1` square, and it declares no `class` and
-  no rest spread through which a caller could override the box. The decision therefore
-  STANDS at the point where the two tiles became one (issue 1506). What this card DOES
+  no rest spread through which a caller could override the box. What this card does
   reuse is the shared fallback constant `DEFAULT_CRAFTING_IMAGE`, so a component with no
   authored art shows the same blueprint every other tab shows rather than a broken-image
   glyph. The glyph path is for ESSENCES only, which have an authored icon and no artwork.
@@ -56,9 +54,9 @@
     bulkActive = false,
     onSelect = null,
     onBulkToggle = null,
-    // Issue 1036: the essence editor's "How players see it" preview mounts this REAL player
-    // component twice with `onSelect`/`onBulkToggle` null, purely to show the tile. Left
-    // interactive, that dropped two focusable, keyboard-operable, aria-pressed buttons that
+    // The essence editor's "How players see it" preview mounts this real player component
+    // twice with `onSelect`/`onBulkToggle` null, purely to show the tile. Left interactive,
+    // that would drop two focusable, keyboard-operable, aria-pressed buttons that
     // no-op into the editor's tab order — a keyboard/screen-reader trap. `interactive`
     // defaults to true so the real player inventory (every other caller) is unchanged.
     interactive = true,
@@ -76,10 +74,10 @@
   // `util/essenceTint.js` when the inspector needed the same fold for its own tile and its
   // essence chips: four copies of a sanitiser is four places for the palette rule to drift.
 
-  // Issue 1036: the essence glyph tile renders in the essence's CHOSEN colour when one is set,
-  // and stays the theme accent when it is not — mirroring the manager `Medallion` tint.
-  // Anything unsanitisable DROPS to '' → no inline var is emitted → the CSS `var()` fallback
-  // paints the accent, byte-identical to the pre-1036 render.
+  // The essence glyph tile renders in the essence's chosen colour when one is set, and stays
+  // the theme accent when it is not — mirroring the manager `Medallion` tint. Anything
+  // unsanitisable drops to '' → no inline var is emitted → the CSS `var()` fallback paints the
+  // accent.
   const essenceTint = $derived(essenceTintToken(item?.colorToken));
   const essenceTintStyle = $derived(
     essenceTint ? `--fab-essence-tint:var(--fab-tag-${essenceTint})` : undefined
@@ -97,8 +95,8 @@
   const toolLabel = $derived(localize('FABRICATE.App.Inventory.Card.ToolPip'));
   const selectedSuffixLabel = $derived(localize('FABRICATE.App.Inventory.Card.SelectedSuffix'));
   const bulkSelectedPipLabel = $derived(localize('FABRICATE.App.Inventory.Card.BulkSelectedPip'));
-  // The control's name is the visible name, then every state the thumbnail only draws (issue
-  // 1778): the quantity or Broken pip, the corner badges, each carried essence, and the bulk
+  // The control's name is the visible name, then every state the thumbnail only draws:
+  // the quantity or Broken pip, the corner badges, each carried essence, and the bulk
   // selection, which is added, never a replacement, so a broken selected card still says broken.
   const ariaLabel = $derived(
     [
@@ -250,14 +248,13 @@
 
 <style>
   /* The card, its button, its hover, ring, pressed fill and edge, broken (danger) ground and
-     one-line name are ListRow's card layout (issue 1778). The thumbnail takes the card's width. */
+     one-line name are ListRow's card layout. The thumbnail takes the card's width. */
   :global(.inventory-card > .fabricate-list-row-open > .fabricate-list-row-leading) {
     align-self: stretch;
   }
 
-  /* The name stands centred under its square, as the card drew it before issue 1778. The card
-     layout starts its content at the left edge for the alchemy chooser's text cards, and this
-     card's own `text-align: center` was left behind when it moved onto ListRow. */
+  /* The name stands centred under its square. The card layout starts its content at the left
+     edge for the alchemy chooser's text cards, so this card centres its own name. */
   :global(.inventory-card .inventory-card-name) {
     text-align: center;
   }
@@ -265,10 +262,9 @@
   /* The thumbnail is the positioning context for every overlay: the pips sit INSIDE
      its bounds, not hanging off the card.
 
-     HAND-ROLLED, AND DEFERRED ON THREE COUNTS (issue 1514). Every other art tile in this tab
-     is `Medallion` now; this one cannot be, and none of the three reasons is about paint:
+     Hand-rolled rather than a `Medallion`, for three reasons, none of them about paint:
 
-       1. the box is FLUID — `width: 100%` at `aspect-ratio: 1 / 1`, sized by the grid's
+       1. the box is fluid — `width: 100%` at `aspect-ratio: 1 / 1`, sized by the grid's
           `minmax(120px, 1fr)` track — while `Medallion` takes a px `size` and no ladder rung
           has a fluid value at all;
        2. this element is `position: relative` and is the positioning context for the quantity
@@ -277,9 +273,7 @@
           would resolve against the card instead and hang off its bounds;
        3. the `<img>` inside carries `draggable="false"`, and `Medallion`'s own `<img>` has no
           `draggable` and no rest spread — the same blocker that defers the two progressive
-          stage tiles.
-
-     All three go to the register with their measurements. */
+          stage tiles. */
   .inventory-card-thumb {
     position: relative;
     display: block;
@@ -309,9 +303,9 @@
     opacity: 0.55;
   }
 
-  /* Essence tile / image fallback: the item's own glyph on the thumb fill. Issue 1036: the
-     glyph reads its colour through a `var()` FALLBACK, so an essence with no chosen colour
-     resolves to exactly the `var(--fab-accent)` it painted before — while a coloured essence
+  /* Essence tile / image fallback: the item's own glyph on the thumb fill. The
+     glyph reads its colour through a `var()` fallback, so an essence with no chosen colour
+     resolves to `var(--fab-accent)` while a coloured essence
      tints to its `--fab-tag-*` token (theme-aware, since the tokens are redefined per theme). */
   .inventory-card-essence {
     display: inline-flex;
@@ -400,9 +394,9 @@
     color: var(--fab-info);
   }
 
-  /* Essence chips: the chip exists so an 8px glyph reads on ANY artwork. The icon is
+  /* Essence chips: the chip exists so an 8px glyph reads on any artwork. The icon is
      the essence's own authored icon — never a fixed four mapped onto tag hues.
-     max-width reserves the bottom-right bulk-select badge slot (issue 859): this
+     max-width reserves the bottom-right bulk-select badge slot: this
      row is `flex-wrap` with no width limit of its own, and four essences already
      reach ~73px in a ~98px thumb — enough to run under a 19px badge inset 5px from
      the right without this constraint. */
@@ -417,10 +411,9 @@
     max-width: calc(100% - 32px);
   }
 
-  /* Issue 1036: the pip glyph tints to the carried essence's OWN chosen colour when one is
-     set — mirroring the essence-source tile above and `Medallion` — and stays `--fab-text`
-     when it is not, via the same `var()` fallback pattern so an uncoloured pip is
-     byte-identical to the pre-1036 render. */
+  /* The pip glyph tints to the carried essence's own chosen colour when one is set —
+     mirroring the essence-source tile above and `Medallion` — and stays `--fab-text` when it
+     is not, via the same `var()` fallback pattern. */
   .inventory-card-pip {
     display: inline-flex;
     align-items: center;
@@ -438,7 +431,7 @@
     line-height: 1;
   }
 
-  /* Bulk-select check badge (issue 859): the fourth thumb slot, bottom-right,
+  /* Bulk-select check badge: the fourth thumb slot, bottom-right,
      mirroring the top-right quantity pip's 5px inset. Accent-filled so it reads as
      a positive confirmation distinct from the neutral quantity pip and the danger
      broken pip. */

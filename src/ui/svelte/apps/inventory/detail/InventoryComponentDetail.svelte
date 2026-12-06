@@ -11,8 +11,7 @@
   — plus, for a salvageable component, the `Info | Salvage` tab strip and the
   salvage panel, whose one-shot action is the header's primary while that tab is open.
 
-  Extracted from the former double-duty `InventoryDetail.svelte` (issue 675),
-  which now routes here. Each cross-reference list draws through `XrefList` and
+  `InventoryDetail.svelte` routes here. Each cross-reference list draws through `XrefList` and
   paginates independently through the shared `InventoryDetailPager`.
 
   Prop-driven; navigation routes back through the store seams.
@@ -56,9 +55,9 @@
   const PAGE_SIZE = 6;
 
   // A physical stack backing a component in more than one crafting system carries a
-  // `systems[]` participation array (issue 766); the detail then scopes its WHOLE body to
-  // the SELECTED participation. With one (or no) participation the surface is byte-identical
-  // to before: `active` is null and every read falls back to the top-level card field.
+  // `systems[]` participation array; the detail then scopes its whole body to the selected
+  // participation. With one (or no) participation `active` is null and every read falls back to
+  // the top-level card field.
   const systems = $derived(Array.isArray(item?.systems) ? item.systems : []);
   const multiSystem = $derived(systems.length > 1);
   const active = $derived(multiSystem ? activeSystem : null);
@@ -124,9 +123,8 @@
   // may know the same stack by a different name/icon in each system.
   const displayName = $derived(String((active ? active.name : item?.name) ?? ''));
   const displayImg = $derived((active ? active.img : item?.img) ?? '');
-  // A card that backs NO component in any system is a tool-only card (issue 1119): it reads
-  // as a Tool, and the affordances a tool never has in that role are omitted rather than
-  // rendered empty.
+  // A card that backs no component in any system is a tool-only card: it reads as a Tool,
+  // and the affordances a tool never has in that role are omitted rather than rendered empty.
   const isToolOnly = $derived(item?.isToolOnly === true);
   const typeLabel = $derived(
     localize(
@@ -252,14 +250,13 @@
   const salvage = $derived(scopedSalvage?.enabled === true ? scopedSalvage : null);
   const salvageable = $derived(salvage !== null);
 
-  // Remaining owned quantity. Scoped to the SELECTED participation's OWN owned quantity,
-  // NOT the card union (issue 766): a system-B salvage on a divergent-roles card can only
-  // consume the documents B backs, so the depleted/"None remaining"/disabled-action basis
-  // is B's stock. Zero means depleted — the honest state after salvaging the last copy,
-  // where the row has left the live listing and the store holds a post-salvage snapshot
-  // carrying 0 (issue 675 defect). A depleted participation still keeps its ribbon (the
-  // player must see what they recovered) but must never offer a way back to rolling an
-  // impossible salvage.
+  // Remaining owned quantity. Scoped to the selected participation's own owned quantity,
+  // not the card union: a system-B salvage on a divergent-roles card can only consume the
+  // documents B backs, so the depleted/"None remaining"/disabled-action basis is B's stock.
+  // Zero means depleted — the state after salvaging the last copy, where the row has left the
+  // live listing and the store holds a post-salvage snapshot carrying 0. A depleted
+  // participation still keeps its ribbon (the player must see what they recovered) but must
+  // never offer a way back to rolling an impossible salvage.
   const remaining = $derived(Number((active ? active.ownedQuantity : item?.totalQuantity) ?? 0));
   const depleted = $derived(remaining <= 0);
   // "N total" while stock remains; "None remaining" once depleted — a count of 0
@@ -286,14 +283,10 @@
   // Tab routing is driven by two events, resolved in ONE effect so their ordering is
   // explicit rather than a race between two:
   //
-  //  1. A newly-arrived salvage RESULT opens Salvage. This is the robust fix for the
-  //     post-salvage bounce (issue 675 defect): rather than trying to PREVENT a reset
-  //     (which assumed the component instance never remounts — an assumption that did
-  //     not hold in the real Foundry flow, where the roll dialog can trigger a
-  //     remount), we ACTIVELY open Salvage whenever a result appears. This survives a
-  //     remount — on a fresh mount with a result already present it opens Salvage — AND
-  //     a same-instance reload. It is gated on the result being NEW (a changed
-  //     reference) so a player who manually clicks Info while the ribbon is up is not
+  //  1. A newly-arrived salvage result opens Salvage. The effect opens Salvage whenever a
+  //     result appears, so it survives a remount — on a fresh mount with a result already
+  //     present it opens Salvage — and a same-instance reload. It is gated on the result being
+  //     new (a changed reference) so a player who manually clicks Info while the ribbon is up is not
   //     yanked back: a manual tab change does not touch `salvageResult`, so the effect
   //     never re-fires for it.
   //
@@ -414,17 +407,13 @@
          and the only "Repair" string in the codebase is a shopping-list label that
          repairs nothing. So this states the cause and offers NO action.
 
-         THE SHARED `Notice`, NON-BLOCKING (issue 1514). The hand-rolled banner already carried
-         `role="status"`, and a non-blocking notice is the only one of the two banner primitives
-         that can keep it: `Callout` emits `role="note"` or nothing. The polite live region is
-         KEPT rather than gained — `role="status"` already carries an implicit
-         `aria-live="polite"` and `aria-atomic="true"`, so the attribute the primitive writes
-         restates what the role on this strip has always implied. What would have been LOST is
-         the announcement itself, which is what makes a banner appearing when a tool breaks
-         mid-session announce itself. No `action` and no `dismissable`,
-         so it still offers nothing to press. The wrapper below is the caller's and declares only
-         the `flex-shrink: 0` the deleted rule did — the panel is a flex column, and a notice that
-         may shrink is a notice whose sentence is squeezed. -->
+         The shared non-blocking `Notice`. A non-blocking notice is the only one of the two banner
+         primitives that keeps `role="status"`: `Callout` emits `role="note"` or nothing.
+         `role="status"` carries an implicit `aria-live="polite"` and `aria-atomic="true"`, so a
+         banner appearing when a tool breaks mid-session announces itself. No `action` and no
+         `dismissable`, so it offers nothing to press. The wrapper below is the caller's and
+         declares only `flex-shrink: 0` — the panel is a flex column, and a notice that may
+         shrink is a notice whose sentence is squeezed. -->
         <div class="inventory-detail-broken-slot">
           <Notice
             tone="danger"
@@ -479,7 +468,7 @@
 
       <!-- Omitted for a tool-only card: a tool is never consumed in that role, and
            "Not used by any known recipe" under a hammer six recipes require reads as a
-           defect rather than as an empty state (issue 1119). -->
+           defect rather than as an empty state. -->
       {#if !isToolOnly}
         {@render xrefSection(
           'used',
@@ -581,7 +570,7 @@
     font-size: 10px;
   }
 
-  /* Issue 1036: an essence chip on a carrying component wears THAT essence's colour, so the
+  /* An essence chip on a carrying component wears that essence's colour, so the
      inspector answers "which essences are in this" by colour as well as by name — the same
      question the tinted tile answers one click away.
 
