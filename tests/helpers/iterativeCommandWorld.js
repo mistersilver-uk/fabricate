@@ -483,7 +483,6 @@ function installRoll(world) {
   }
   Object.assign(globalThis, { Roll });
 }
-
 /**
  * Builds the world. `rolls` scripts the edge die every start formula and effect draws; a checked
  * action's routed check totals `world.nextTotal`. `currency` enables currency, credited and spent
@@ -542,7 +541,9 @@ export function iterativeCommandWorld({
     guardCraftStart: () => ({ craftable: true }),
     evaluateRecipeAccess: () => ({ visible: true }),
     getVisibleRecipes: () => [{ recipe: world.recipe }],
-    applyRecipeItemUseOnCraft: async () => void (world.recipeUses += 1),
+    applyRecipeItemUseOnCraft: async () => {
+      world.recipeUses += 1;
+    },
     learnRecipeOnCraft: async () => {},
   };
   world.manager = new CraftingRunManager();
