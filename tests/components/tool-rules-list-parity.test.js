@@ -388,7 +388,7 @@ test('the Tools browser writes ONE search field, and it is inside the search car
     1,
     `ToolsBrowserView renders ${fields.length} \`<SearchField>\`, not one. Every extra ` +
       'one under a `.manager-tools-library-card` takes the three rewritten Tools-browser rules, ' +
-      'which the retired `[data-manager-tools-search]` form would not have reached. Re-decide ' +
+      'which a `[data-manager-tools-search]` form would not reach. Re-decide ' +
       'the rewrite — do not widen it by adding a field.'
   );
 
@@ -453,9 +453,8 @@ test('the Tools browser renders its search and its filter through the shared bar
     /\sdata-tool-membership-filter(?=[\s/>])/u.test(markup.slice(bars[0].index, barEnds)),
     'the membership filter renders inside the filter bar for the same reason - it narrows the ' +
       'list below, which is what a filter is. It is addressed by the hook its `<SegmentedControl>` ' +
-      'tag writes rather than by the retired `manager-tools-membership-filter` class: ' +
-      'issue 1515 replaced this view`s hand-rolled radiogroup with the shared primitive, and a ' +
-      'class assertion left behind would have gone on passing against the deleted markup`s name'
+      'tag writes rather than by a class name: the view renders the shared primitive, and a ' +
+      'class assertion could keep passing against markup the view does not draw'
   );
 
   // THE SEGMENTED CONTROL IS NOT IN THE BAR.
@@ -469,13 +468,12 @@ test('the Tools browser renders its search and its filter through the shared bar
 });
 
 test('the row enable switch is the shared control rather than a copy of it', async () => {
-  // WHY THIS IS MEASURED AND NOT READ. Issue 1515 deleted five `styles/fabricate.css` rules
-  // that painted this switch under `.manager-tools-enabled-toggle`, four of them selecting
-  // `> span:first-child` and `> span:first-child > span` - which are exactly the track and the
-  // knob `StatusToggle` renders, at (0,2,1) and (0,2,2) against the family's (0,2,0). Left in
-  // place they would have gone on winning over the primitive's own paint on this one screen,
-  // and every source-level gate in the repository would have stayed green: the class is still
-  // written, the rules still parse, and the switch still looks like a switch.
+  // WHY THIS IS MEASURED AND NOT READ. Rules in `styles/fabricate.css` painting this switch under
+  // `.manager-tools-enabled-toggle` through `> span:first-child` and `> span:first-child > span`
+  // hit exactly the track and the knob `StatusToggle` renders, at (0,2,1) and (0,2,2) against the
+  // family's (0,2,0). They would win over the primitive's own paint on this one screen, and every
+  // source-level gate in the repository would stay green: the class is written, the rules parse,
+  // and the switch looks like a switch.
   const { page, close } = await renderListScreen();
   try {
     const measured = await page.evaluate(READ_PROBES);
@@ -487,7 +485,7 @@ test('the row enable switch is the shared control rather than a copy of it', asy
     ]);
 
     // The family sizes the button to its content - a 38px track - rather than pinning it to
-    // the 36px box the retired copy declared.
+    // a 36px box.
     assert.equal(measured['resting-switch'].width, 38, 'the switch is the family box');
     assert.equal(measured['resting-switch'].height, 24, 'and the family rung');
 
@@ -592,7 +590,7 @@ test('hovering an already-selected Tool row does not repaint it', async () => {
 });
 
 test('a chosen row is filled whether or not this system has adopted it', async () => {
-  // THE FIFTH OCCURRENCE OF THIS FILE'S OWN LAYER TRAP (issue 1373). `styles/fabricate.css`
+  // The layer trap. `styles/fabricate.css`
   // is imported at `layer(modules)` and a component's `css: 'injected'` block is UNLAYERED, so
   // an unlayered declaration beats a layered one at ANY specificity. `ToolsBrowserView`'s own
   // block declared `.manager-tools-row.is-unadopted { background: transparent }`, which
@@ -672,41 +670,40 @@ test('the Tool Rules toolbar renders the design’s own type and geometry', asyn
   try {
     const measured = await page.evaluate(READ_PROBES);
 
-    // The search field is the library's `<Search>` (issue 1782, maintainer ruling 2), which
-    // overrides `proto:2510`-`2512`'s 32 / radius 8 / 11.5px box: 38 / radius 9 / 500 12.5px.
+    // The search field is the library's `<Search>`: a 38px box with radius 9 and 500 12.5px type.
     assert.equal(measured.search.fontSize, '12.5px', 'the search field states the library size');
     assert.equal(measured.search.fontWeight, '500', 'and the library weight');
     assert.equal(measured.search.height, 38, 'the search box is the library’s 38px shell');
     assert.equal(measured.search.borderRadius, '9px', 'at the 34-38px band’s corner');
 
-    // `proto:2519` — `Sort by` is the kicker treatment, in the muted kicker ink (issue 2298).
-    assert.equal(measured['sort-label'].fontSize, '8.5px', 'proto:2519 size');
-    assert.equal(measured['sort-label'].fontWeight, '700', 'proto:2519 weight');
+    // `Sort by` is the kicker treatment.
+    assert.equal(measured['sort-label'].fontSize, '8.5px', 'sort label size');
+    assert.equal(measured['sort-label'].fontWeight, '700', 'sort label weight');
 
-    // `proto:2520` / `proto:2521` — both controls sit on their own row at the 30px `inline` rung,
+    // Both controls sit on their own row at the 30px `inline` rung,
     // in the SECONDARY ink.
     for (const probe of ['sort-select', 'sort-direction']) {
       assert.equal(measured[probe].height, 30, `${probe} sits on the same rung`);
       assert.equal(measured[probe].fontSize, '11.5px', `${probe} reads at the design size`);
     }
 
-    // `proto:2502` — the card's own heading is 12px, not the 0.72rem it inherited.
-    assert.equal(measured['authority-heading'].fontSize, '12px', 'proto:2502 heading size');
+    // The card's own heading is 12px, not the 0.72rem it inherited.
+    assert.equal(measured['authority-heading'].fontSize, '12px', 'authority heading size');
 
-    // `proto:4864` — a segment is a 32px control (→ rung 30) with a 1px edge in BOTH states,
+    // A segment is a 32px control (→ rung 30) with a 1px edge in BOTH states,
     // so selecting one does not move the strip by two pixels.
-    assert.equal(measured['segment-resting'].height, 30, 'proto:4864 segment height');
+    assert.equal(measured['segment-resting'].height, 30, 'resting segment height');
     assert.equal(measured['segment-selected'].height, 30, 'a selected segment is the same height');
-    assert.equal(measured['segment-resting'].borderTopWidth, '1px', 'proto:4864 transparent edge');
-    assert.equal(measured['segment-selected'].borderTopWidth, '1px', 'proto:4864 selected edge');
-    assert.equal(measured['segment-label'].fontSize, '10.5px', 'proto:4864 label size');
+    assert.equal(measured['segment-resting'].borderTopWidth, '1px', 'resting segment edge');
+    assert.equal(measured['segment-selected'].borderTopWidth, '1px', 'selected segment edge');
+    assert.equal(measured['segment-label'].fontSize, '10.5px', 'segment label size');
 
-    // `proto:2536` — the recipes column RESERVES its width.
-    assert.equal(measured['selected-still-recipes'].minWidth, '50px', 'proto:2536 min-width');
+    // The recipes column RESERVES its width.
+    assert.equal(measured['selected-still-recipes'].minWidth, '50px', 'recipes column min-width');
 
-    // `proto:4872` — the row pill. `Chip.svelte` owns chip geometry.
-    assert.equal(measured['selected-still-chip'].fontSize, '9px', 'proto:4872 chip size');
-    assert.equal(measured['selected-still-chip'].fontWeight, '600', 'proto:4872 chip weight');
+    // The row pill. `Chip.svelte` owns chip geometry.
+    assert.equal(measured['selected-still-chip'].fontSize, '9px', 'row pill size');
+    assert.equal(measured['selected-still-chip'].fontWeight, '600', 'row pill weight');
     assert.equal(measured['selected-still-chip'].lineHeight, '14.4px', 'the canonical list line-height is 1.6');
     assert.ok(
       Math.abs(measured['selected-still-chip'].fractionalHeight - 18.4) < 0.1,
@@ -719,7 +716,7 @@ test('the Tool Rules toolbar renders the design’s own type and geometry', asyn
 
 /**
  * `.manager-tools-main-content`'s height in the `manager-tool-rules-sorted-desc-1280x720` lab
- * frame at the issue 1510 pair 3e tip (504.09px). That frame has a pagination footer below the
+ * frame (504.09px). That frame has a pagination footer below the
  * column and this fixture has none, so the body is bounded to the column's own height.
  */
 const SORTED_DESC_COLUMN_HEIGHT = 504;
@@ -828,15 +825,15 @@ async function measureBoundedList(rows, count, scrolls, targets = []) {
   }
 }
 
-test('a long Tool list scrolls inside its card and leaves the toolbar whole (issue 1977)', async () => {
+test('a long Tool list scrolls inside its card and leaves the toolbar whole', async () => {
   assert.deepEqual(await measureBoundedList(plainRows(24), 24, true, CENTRE_TARGETS), []);
 });
 
-test('a six-row Tool list in the same column keeps the toolbar whole (issue 1977)', async () => {
+test('a six-row Tool list in the same column keeps the toolbar whole', async () => {
   assert.deepEqual(await measureBoundedList(SIX_ROWS, 6, true), []);
 });
 
-test('a three-row Tool list that fits is the control for the same stack (issue 1977)', async () => {
+test('a three-row Tool list that fits is the control for the same stack', async () => {
   assert.deepEqual(await measureBoundedList(plainRows(3), 3, false), []);
 });
 
@@ -860,61 +857,60 @@ test('the Tool Rules inspector stands on the shared inspector ground and states 
     assert.equal(measured.pane.background, resolved.bg0, 'the pane is the base rung');
     assert.equal(measured.aside.background, resolved.bg2, 'the aside is the shared inspector ground');
 
-    // `proto:2550` / `:2556` / `:2566` — every kicker in this panel.
+    // Every kicker in this panel.
     for (const probe of ['kicker', 'section-kicker']) {
       assert.equal(measured[probe].fontSize, '8.5px', `${probe} is the design size`);
       assert.equal(measured[probe].fontWeight, '700', `${probe} is the design weight`);
       assert.notEqual(measured[probe].letterSpacing, 'normal', `${probe} is tracked`);
     }
-    // The head `.manager-kicker` and the Rail section kickers share the muted ink (issues 2257 D11, 2298).
+    // The head `.manager-kicker` and the Rail section kickers share the muted ink.
     assert.equal(measured.kicker.color, resolved.muted, 'the head kicker is the muted ink');
     assert.equal(measured['section-kicker'].color, resolved.muted, 'a section kicker is muted');
     for (const property of ['fontSize', 'fontWeight', 'letterSpacing', 'lineHeight']) {
       assert.equal(measured['section-kicker'][property], measured.kicker[property], property);
     }
-    // The inspector's 14px gap snapped up to `--fab-space-4` (issue 1523).
+    // The inspector's gap is `--fab-space-4`.
     assert.equal(measured.section.rowGap, '16px', 'kicker to body at the card rhythm');
     assert.equal(measured['section-kicker'].marginBottom, '2px', 'the Rail foot, --fab-space-2xs');
 
-    // `proto:2559-2562` — the rules inset RECESSES below the aside now that the aside has
-    // moved up a rung. It had been painted lighter than its own container.
-    assert.equal(measured['rule-row'].background, resolved.bg0, 'proto:2559 inset fill');
-    assert.equal(measured['rule-row'].borderRadius, '9px', 'proto:2559 draws 10px; the well rung is 9');
-    assert.equal(measured['rule-title'].fontSize, '11.5px', 'proto:2561 title size');
-    assert.equal(measured['rule-title'].fontWeight, '600', 'proto:2561 title weight');
-    assert.equal(measured['rule-subtitle'].fontSize, '9.5px', 'proto:2561 subtitle size');
-    // Muted, not the prototype's subtle: issue 1521's correction, as `Kicker` and `EmptyState` ink.
+    // The rules inset RECESSES below the aside: its fill is the base ground.
+    assert.equal(measured['rule-row'].background, resolved.bg0, 'rule inset fill');
+    assert.equal(measured['rule-row'].borderRadius, '9px', 'the rule row takes the well rung, 9px');
+    assert.equal(measured['rule-title'].fontSize, '11.5px', 'rule title size');
+    assert.equal(measured['rule-title'].fontWeight, '600', 'rule title weight');
+    assert.equal(measured['rule-subtitle'].fontSize, '9.5px', 'rule subtitle size');
+    // Muted, not subtle: the same ink as `Kicker` and `EmptyState`.
     assert.equal(measured['rule-subtitle'].color, resolved.muted, 'the subtitle inks muted');
 
-    // `proto:2569-2571` — the inheritance row LEFT-PACKS its pill beside the label. It was
-    // `space-between`, which threw the pill to the far edge of the column.
+    // The inheritance row LEFT-PACKS its pill beside the label; `space-between` would throw the
+    // pill to the far edge of the column.
     assert.notEqual(
       measured['inherit-row'].justifyContent,
       'space-between',
-      'proto:2569 packs the pill against the label'
+      'the inheritance row packs the pill against the label'
     );
-    assert.equal(measured['inherit-row'].background, resolved.bg0, 'proto:2569 fill');
-    assert.equal(measured['inherit-label'].fontSize, '11.5px', 'proto:2570 label size');
+    assert.equal(measured['inherit-row'].background, resolved.bg0, 'inheritance row fill');
+    assert.equal(measured['inherit-label'].fontSize, '11.5px', 'inheritance label size');
 
-    // `proto:2576` — the world-Tool route is a bordered secondary at the toolbar rung.
-    assert.equal(measured['edit-world'].height, 30, 'proto:2576 height, on the ladder');
-    assert.equal(measured['edit-world'].borderRadius, '7px', 'proto:2576 draws 8px; the 30px rung is 7');
-    assert.equal(measured['edit-world'].fontSize, '10.5px', 'proto:2576 label size');
-    assert.equal(measured['edit-world-glyph'].fontSize, '9px', 'proto:2576 glyph size');
+    // The world-Tool route is a bordered secondary at the toolbar rung.
+    assert.equal(measured['edit-world'].height, 30, 'world-Tool route height, on the ladder');
+    assert.equal(measured['edit-world'].borderRadius, '7px', 'world-Tool route radius, the 30px rung');
+    assert.equal(measured['edit-world'].fontSize, '10.5px', 'world-Tool route label size');
+    assert.equal(measured['edit-world-glyph'].fontSize, '9px', 'world-Tool route glyph size');
 
-    // `proto:2578` / `proto:4897` — the primary lives in a pinned band with a top rule.
-    assert.equal(measured.foot.position, 'sticky', 'proto:2578 pins the band');
-    assert.equal(measured.foot.borderTopWidth, '1px', 'proto:2578 border-top');
-    assert.equal(measured.primary.height, 34, 'proto:4897 height, on the ladder');
-    assert.equal(measured.primary.borderRadius, '9px', 'proto:4897 radius');
-    assert.equal(measured.primary.fontSize, '12px', 'proto:4897 label size');
+    // The primary lives in a pinned band with a top rule.
+    assert.equal(measured.foot.position, 'sticky', 'the band is pinned');
+    assert.equal(measured.foot.borderTopWidth, '1px', 'the band border-top');
+    assert.equal(measured.primary.height, 34, 'primary height, on the ladder');
+    assert.equal(measured.primary.borderRadius, '9px', 'primary radius');
+    assert.equal(measured.primary.fontSize, '12px', 'primary label size');
   } finally {
     await close();
   }
 });
 
 test('the pinned inspector band paints flush with the bottom of its column', async () => {
-  // S1. `proto:2578` puts the footer OUTSIDE the scroller as a `flex: 0 0 auto` track.
+  // The footer sits OUTSIDE the scroller as a `flex: 0 0 auto` track.
   const { page, close } = await renderColumn(14, 'member');
   try {
     const band = await page.evaluate(READ_PINNED_BAND);
@@ -932,7 +928,7 @@ test('the pinned inspector band paints flush with the bottom of its column', asy
 });
 
 test('a short inspector leaves the space above the band, not below it', async () => {
-  // The other half of `proto:2578`.
+  // The other half of the pinned band: a short panel keeps the band at the foot.
   const { page, close } = await renderColumn(1, 'absent');
   try {
     const band = await page.evaluate(READ_PINNED_BAND);
@@ -949,7 +945,7 @@ test('a short inspector leaves the space above the band, not below it', async ()
 });
 
 test('the inspector CTA keeps the reference emphasis split between its two states', async () => {
-  // S2. `proto:4897` gives the footer's two states different weights.
+  // The footer's two states have different weights.
   const solid = await renderColumn(1, 'member');
   let member;
   try {
@@ -971,18 +967,18 @@ test('the inspector CTA keeps the reference emphasis split between its two state
     ]);
     const absent = measured['cta-absent'];
 
-    assert.equal(absent.color, tokens['--fab-success'], 'proto:4897 non-member ink');
-    assert.equal(absent.background, tokens['--fab-success-soft'], 'proto:4897 non-member fill');
+    assert.equal(absent.color, tokens['--fab-success'], 'non-member ink');
+    assert.equal(absent.background, tokens['--fab-success-soft'], 'non-member fill');
     assert.equal(
       absent.borderTopColor,
       tokens['--fab-success-border'],
-      'proto:4897 non-member edge'
+      'non-member edge'
     );
 
     // The split itself, asserted as a DIFFERENCE and not only as two absolute values.
     assert.notEqual(absent.background, member.background, 'the two states differ in fill');
     assert.notEqual(absent.color, member.color, 'and in foreground');
-    // And the member keeps the ruling's solid green, so this is not a repaint of both.
+    // And the member keeps the solid green, so this is not a repaint of both.
     assert.equal(member.background, tokens['--fab-success'], 'the member CTA stays a solid slab');
   } finally {
     await close();

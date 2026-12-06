@@ -1,4 +1,4 @@
-/** Issue 2008 — the library's `<Well>`, the one container level below a card; issue 3212, its title. */
+/** The library's `<Well>`, the one container level below a card, and its title. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * `Typeahead` mounted (issue 1782): #2157's holder contract, one test per clause, through the
+ * `Typeahead` mounted: the holder contract, one test per clause, through the
  * shared component rather than a call site, plus its naming route and the hooks it carries.
  * `tests/fixtures/typeahead/TypeaheadHost.svelte` binds `query` and reports every write.
  */

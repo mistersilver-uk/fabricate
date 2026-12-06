@@ -1,11 +1,11 @@
-/** The world Component Catalogue, mounted (issue 1371, epic 1357). */
+/** The world Component Catalogue, mounted. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
-// THE REAL VOCABULARY STORE (issue 1371 r16-cat, maintainer ruling M20).
+// The real vocabulary store.
 import { createWorldVocabularyStore } from '../../src/systems/WorldVocabularyStore.js';
 import {
   COMPONENT_SYSTEMS,
@@ -33,7 +33,7 @@ import {
 } from '../helpers/emptiedSelectionReport.js';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
 import { buildLabContent } from '../view-lab/world/labContent.js';
-// Issue 1504: this toolbar's lane filters and its sort key are shared `<Select>`s.
+// This toolbar's lane filters and its sort key are shared `<Select>`s.
 import {
   chooseSelectOption,
   selectOptionLabels,
@@ -50,7 +50,7 @@ const { harness } = createWorldComponentCatalogueHarness({
 // The microtask drain is SHARED with the entry suite.
 const drain = drainMicrotasks;
 
-/** The WORLD VOCABULARY the shared corpus' defaults were minted from (issue 1371 r14-cat). */
+/** The WORLD VOCABULARY the shared corpus' defaults were minted from. */
 const CORPUS_VOCABULARY = Object.freeze({
   categories: Object.freeze(['Raw', 'Refined']),
   tags: Object.freeze(['bulk', 'fuel']),
@@ -71,7 +71,7 @@ function scopeFor(overrides = {}, vocabulary = CORPUS_VOCABULARY) {
   return { ...scope, worldVocabulary: { categories, tags } };
 }
 
-describe('world Component Catalogue (issue 1371)', () => {
+describe('world Component Catalogue', () => {
   before(async () => {
     await harness.setup();
   });
@@ -103,7 +103,6 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
     }
 
-    // AC-6 / gap-list row 13.
     it('names the KIND of source on every row, where the frame drew only a presence badge', async () => {
       const target = await mountRows();
 
@@ -135,7 +134,6 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // Gap-list row 14.
     it('flags the DANGLING link, and only where the roster proves it dangles', async () => {
       const target = await mountRows();
       assert.ok(
@@ -172,7 +170,6 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // Gap-list row 16.
     it('states both reach counts as a VALUE over a LABEL, in two columns', async () => {
       const target = await mountRows();
       const meta = target.querySelector('[data-world-component-row-meta="ingot"]');
@@ -201,7 +198,6 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // Gap-list row 15.
     it('gives the second line to the DESCRIPTION, resolving it from the linked Item', async () => {
       const target = await mountRows();
       assert.match(
@@ -211,7 +207,6 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // Gap-list row 17.
     it('opens the entry from a 28px pen that NAMES the screen it opens', async () => {
       const opened = [];
       const target = await mountRows({ onOpenEntry: (id) => opened.push(id) });
@@ -248,7 +243,6 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
     }
 
-    // Gap-list rows 5 and 6.
     it('offers the four system-relative options, naming the system the rail has selected', async () => {
       const target = await mountToolbar();
       assert.equal(
@@ -267,7 +261,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // Issue 1504's converted membership filter and sort control both name their trigger by
+    // The converted membership filter and sort control both name their trigger by
     // `aria-labelledby` rather than `aria-label` (a micro-labelled filter has no `ariaLabel`
     // fallback at all, and the sort control passes only `ariaLabelledBy`). This RESOLVES each
     // reference to the element it claims to name, rather than asserting the id string, so a
@@ -326,7 +320,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('puts the search field in its own row above the filter row', async () => {
-      // `proto:576`-`586` is TWO rows: search and the source select above, membership.
+      // The toolbar is TWO rows: search and the source select above, membership.
       const target = await mountToolbar();
       const lead = target.querySelector('[data-scoped-list-search-row]');
       assert.ok(Boolean(lead), 'the lead row exists');
@@ -345,8 +339,8 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('leaves the sort DIRECTION live against the source-type sort', async () => {
-      // Gap-list row 11. A lane sort shipped as one descriptor and therefore as one whole order,
-      // which inerted the toggle: `source-type-asc` did not exist and nothing said so.
+      // A lane sort must not be one descriptor and therefore one whole order, which would inert
+      // the toggle: `source-type-asc` does not exist.
       const target = await mountToolbar();
       chooseSelectOption(target, '[data-scoped-list-sort]', 'source-type');
       await drain();
@@ -365,12 +359,10 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
   });
 
-  // ── THE SOURCE FILTER AND THE SORT ARE THE REFERENCE'S OWN SETS (issue 1371 r11-cat) ────────
-  // UX round-2 finding F-C. `proto:579` offers `Any source` / `World items` / `Compendium` /
-  // `Broken link` and `proto:5228` sorts by `Name` / `System count` / `Source type`; the screen
-  // offered a two-option PRESENCE question and a `Source item` sort, so `inventory` reported
-  // `MISSING LABEL` for four of the reference's own words and a GM could not ask the one question
-  // the catalogue exists to answer on a world whose Items have moved.
+  // ── THE SOURCE FILTER AND THE SORT ARE FIXED SETS ───────────────────────────
+  // The source filter offers `Any source` / `World items` / `Compendium` / `Broken link` and the
+  // sort offers `Name` / `System count` / `Source type`, so a GM can ask the one question the
+  // catalogue exists to answer on a world whose Items have moved.
   describe('the source filter asks WHICH KIND of address, and the sort orders by it', () => {
     // A FIFTH RECORD, and the corpus has no other way to state the compendium case.
     const PACK_RECORD = Object.freeze({
@@ -411,7 +403,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-filter="source-type"]'),
         ['Any source', 'World items', 'Compendium', 'Broken link'],
-        '`proto:579`, verbatim — the shipped pair asked about presence, which the row pill ' +
+        'the options ask which kind of address, not presence, which the row pill ' +
           'already states one row at a time'
       );
     });
@@ -462,7 +454,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('offers the reference’s three sort keys, in the reference’s own words', async () => {
-      // `proto:5228`. `System count` is the FRAME's own key.
+      // `System count` is the FRAME's own key.
       const target = await mountFiveSources();
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-sort]'),
@@ -497,18 +489,17 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
     }
 
-    // M13 (issue 1371 r13-cat), amending M10. The maintainer's own words from testing the branch:
-    it('draws the drop zone ALONE at the head of the list: no `Register item` beside it (M13)', async () => {
+    it('draws the drop zone ALONE at the head of the list: no `Register item` beside it', async () => {
       const target = await mountLead();
       const lead = target.querySelector('.manager-scoped-list-lead');
       assert.ok(Boolean(lead), 'NON-VACUITY: the frame renders the list lead this page supplies');
       const zone = lead.querySelector('[data-item-drop-zone="component-create"]');
-      assert.ok(Boolean(zone), 'M2`s drop zone still opens the list');
+      assert.ok(Boolean(zone), 'the drop zone still opens the list');
       assert.match(zone.textContent, /Drag an Item here to make it a component/);
 
       assert.ok(
         !target.querySelector('[data-scoped-list-register-item]'),
-        'the M10 action is gone — M13 removes it rather than restyling it'
+        'no `Register item` action is drawn beside the drop zone'
       );
       assert.ok(
         !lead.querySelector('[aria-haspopup], [data-popover-option]'),
@@ -562,7 +553,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     }
 
     it('replaces a zero-member roster with a sentence, not six dead links', async () => {
-      // G.1 / UX F10. Under `systemRowAction="navigate"` every roster row is a live `Rules ↗`,
+      // Under `systemRowAction="navigate"` every roster row is a live `Rules ↗`,
       // which for a component NO system has means one live link per system in the world, each
       // into a screen that holds no rules for it. `SYSTEM RULES 0 / 6` over six of them is the
       // most confident-looking wrong answer on the screen.
@@ -702,7 +693,7 @@ describe('world Component Catalogue (issue 1371)', () => {
         chip.getAttribute('data-world-component-global-tag')
       );
       assert.deepEqual(chips, ['fuel', 'bulk']);
-      // R8 REVIEWER 5 ITEM 4. It read `Inherited by 1 rule set`, which asserts the FALSE half of
+      // The note does not say `Inherited by 1 rule set`, which asserts the FALSE half of
       // the tag merge: the read union re-derives identity from the in-system record and `tags` is
       // not a section, so a world tag reaches no system's resolved answer today. What is left is
       // checkable on the card itself.
@@ -780,8 +771,6 @@ describe('world Component Catalogue (issue 1371)', () => {
   });
 
   describe('the bulk panel stages, and the page writes SEQUENTIALLY', () => {
-    // AC-22. This is the highest-consequence untested surface in the lane.
-
     /** Tick two rows, so every assertion below is over a real multi-row selection. */
     async function selectTwo(target) {
       for (const id of ['ingot', 'coal']) {
@@ -959,7 +948,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('distinguishes the two tag DIRECTIONS, which shared one grey', async () => {
-      // G.3 / UX F13. The stager is a three-state control cycled by clicking: unstaged.
+      // The stager is a three-state control cycled by clicking: unstaged.
       const { target } = await selectedCatalogue();
 
       const row = () =>
@@ -984,7 +973,7 @@ describe('world Component Catalogue (issue 1371)', () => {
 
       // THE FAMILY, NOT MERELY A DIFFERENT CLASS STRING. `is-muted` and `is-neutral` are two
       // different strings over two ink tokens on the same borderless, fill-less chip, so a
-      // class-inequality assertion is satisfied by the very palette the finding is about. Naming
+      // class-inequality assertion is satisfied by the very palette in question. Naming
       // the family is the only assertion that distinguishes "different" from "legibly different".
       assert.ok(
         chip().classList.contains('is-warning'),
@@ -1019,9 +1008,8 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('builds its mode segments and notes from the model rather than beside it', async () => {
-      // G.5 / reviewer F5. `componentBulkMembershipModes` stated both labels and both notes in the
-      // model with NO consumer, while the panel spelled the same four strings inline — two
-      // implementations of one meaning, and the one the delta said would be read was the dead one.
+      // `componentBulkMembershipModes` states both labels and both notes, and the panel reads
+      // them from it rather than spelling the same four strings inline.
       const { target } = await selectedCatalogue();
 
       const modes = componentBulkMembershipModes((key, fallback) => fallback);
@@ -1062,7 +1050,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.match(
         note,
         /The world record is untouched, and no other system changes\./,
-        'and the reassuring half survives — the finding is that it was the ONLY half'
+        'and the reassuring half is stated too'
       );
     });
 
@@ -1072,7 +1060,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       // `Global tags` exit already goes. A dead instruction is worse than none.
       const { calls, actions } = recordingComponentActions();
       const target = await harness.mount({
-        // A vocabulary with NO tags is what reaches this state now (issue 1371 r14-cat, M18):
+        // A vocabulary with NO tags is what reaches this state.
         scope: scopeFor({}, { categories: CORPUS_VOCABULARY.categories, tags: [] }),
         systems: COMPONENT_SYSTEMS,
         actions,
@@ -1090,7 +1078,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('draws each axis as an INLINE inset, not as a popover trigger', async () => {
-      // Gap-list rows 43-45. A popover hides the corpus behind a click.
+      // A popover hides the corpus behind a click.
       const { target } = await selectedCatalogue();
       for (const inset of ['systems', 'category', 'tags']) {
         const card = target.querySelector(`[data-bulk-inset="${inset}"]`);
@@ -1148,7 +1136,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('leads each direction with its glyph and writes the note BELOW the track', async () => {
-      // Gap-list rows 41 and 42. The direction is the one thing about this control that must
+      // The direction is the one thing about this control that must
       // survive a monochrome render, and the note describes what the chosen direction will DO —
       // so it reads as a consequence of the track above rather than as an instruction about a
       // control the GM has not reached yet.
@@ -1172,7 +1160,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('puts the standing explanation SECOND, under the register rather than above Apply', async () => {
-      // Gap-list row 40. It says what CANNOT be bulk-edited.
+      // It says what CANNOT be bulk-edited.
       const { target } = await selectedCatalogue();
       const note = target.querySelector('[data-world-component-bulk-per-component-note]');
       const firstSection = target.querySelector('[data-world-component-bulk-mode]');
@@ -1185,8 +1173,8 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('names the WRITE on the dock rather than counting edits', async () => {
-      // Gap-list row 48. `design-system/spec.md:434` requires a bulk commit action to name the
-      // records it writes to; `Apply 2 changes` names neither the records nor the verb.
+      // A bulk commit action names the records it writes to; `Apply 2 changes` names neither the
+      // records nor the verb.
       const { target } = await selectedCatalogue();
       const apply = () => target.querySelector('[data-world-component-bulk-apply]');
       assert.match(apply().textContent, /Stage a change to write it to 2 components/);
@@ -1239,7 +1227,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     }
 
     it('offers the armed bulk delete, and writes only from its confirmed state', async () => {
-      // Gap-list row 47. The most destructive verb in the product.
+      // The most destructive verb in the product.
       const { target, calls } = await mixedSelection();
       const danger = () => dangerControl(target);
       assert.ok(Boolean(danger()), 'the danger leg is drawn');
@@ -1365,7 +1353,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
     });
 
-    it('goes inert on its axes while the armed delete is still writing (issue 1844)', async () => {
+    it('goes inert on its axes while the armed delete is still writing', async () => {
       const { actions } = recordingComponentActions();
       let release;
       const pending = new Promise((resolve) => {
@@ -1404,9 +1392,9 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('refuses the members the ENTRY refuses, and names them and their systems', async () => {
-      // Epic decision 7. The world Component entry will not delete a record any system still has
-      // rules for; this panel deleted exactly those records without asking, which made the same
-      // record undeletable one screen away and deletable in a tick-box.
+      // The world Component entry will not delete a record any system still has rules for, so
+      // this panel refuses those records too: otherwise the same record would be undeletable one
+      // screen away and deletable in a tick-box.
       const { target, calls } = await mixedSelection();
       const note = target.querySelector('[data-world-component-bulk-delete-note]');
       assert.ok(Boolean(note), 'the consequence note is drawn');
@@ -1440,10 +1428,10 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('puts the danger leg INSIDE the shell’s pinned dock, not above it', async () => {
-      // Gap-list row 47. `proto:686`-`688` pins the destructive verb and its note in the same
-      // bordered foot as the primary action. It shipped as the panel's last CONTENT, a scrolling
-      // sibling of a pinned dock — so a GM who had scrolled the staging groups could have the
-      // Apply in front of them and the delete somewhere above it.
+      // The shell pins the destructive verb and its note in the same bordered foot as the primary
+      // action, not as the panel's last CONTENT, a scrolling sibling of a pinned dock: a GM who
+      // has scrolled the staging groups would otherwise have the Apply in front of them and the
+      // delete somewhere above it.
       const { target } = await mixedSelection();
       const dock = target.querySelector('.fab-bulk-edit-dock');
       assert.ok(Boolean(dock), 'the shell draws its dock');
@@ -1465,7 +1453,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('takes the shell’s short Clear and names the staging THIS panel offers', async () => {
-      // Gap-list rows 38 and 39. Both were the shell's own hard-coded strings.
+      // The shell's own hard-coded strings give way to this panel's.
       const { target } = await mixedSelection();
       assert.equal(
         target.querySelector('[data-world-component-bulk-clear]').textContent.trim(),
@@ -1475,12 +1463,12 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.match(
         target.querySelector('.fab-bulk-edit-hero-hint').textContent,
         /Pick the systems to add them to, stage a category, tags or essence values, then commit below\./,
-        'and the hero names the four axes (M25 added essence values) rather than saying only that changes are staged'
+        'and the hero names the four axes rather than saying only that changes are staged'
       );
     });
 
     it('offers ONE select-all over the rows on screen, and no master box', async () => {
-      // Gap-list row 37. `proto:592` draws no tri-state box in the band at all.
+      // The band draws no tri-state box.
       const { target } = await mixedSelection();
       const band = target.querySelector('[data-scoped-list-selection-toolbar]');
       assert.ok(Boolean(band), 'the band renders under a selection');
@@ -1659,11 +1647,10 @@ describe('world Component Catalogue (issue 1371)', () => {
       return row.querySelector('.fab-bulk-edit-hint')?.textContent.trim() ?? '';
     }
 
-    // ── issue 1371 r17-b ──────────────────────────────────────────────────────────────────────
     /** Seven names, alphabetical: the smallest corpus with a second page that is not a full one. */
     const SEVEN = Object.freeze(['alloy', 'bulk', 'ceramic', 'dust', 'ember', 'fuel', 'glass']);
 
-    /** The four insets a seven-row proof presses (quality N1). */
+    /** The four insets a seven-row proof presses. */
     const SEVEN_ROW_INSETS = Object.freeze([
       {
         id: 'systems',
@@ -1691,7 +1678,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       {
         id: 'tags',
         label: 'World tags',
-        // AUTHORED in the vocabulary, not applied to a record (issue 1371 r14-cat, M18).
+        // AUTHORED in the vocabulary, not applied to a record.
         mount: () => ({ scope: scopeFor({}, { categories: CORPUS_VOCABULARY.categories, tags: SEVEN }) }),
         rowAttr: 'data-world-component-bulk-option',
         rows: SEVEN,
@@ -1772,7 +1759,7 @@ describe('world Component Catalogue (issue 1371)', () => {
           'page one holds the window, not the whole corpus'
         );
         assert.equal(pagerOf(target, inset.id).range, `Showing 1-5 of ${total}`);
-        assert.match(pagerOf(target, inset.id).label, /Page 1 of 2/, 'the reference`s own sentence (`proto:5199`)');
+        assert.match(pagerOf(target, inset.id).label, /Page 1 of 2/, 'the pager’s own sentence');
         assert.equal(pagerOf(target, inset.id).prev.disabled, true, 'and there is no page before it');
         assert.equal(pagerOf(target, inset.id).next.disabled, false);
 
@@ -1919,12 +1906,11 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.deepEqual(calls, []);
     });
 
-    // ── A THROWN PAIR IS A REFUSED PAIR (issue 1371 r11-cat) ──────────────────────────────────
-    // Reviewer round-2 finding 4 / Foundry round-2 finding 4. `applyBulk` had no `try`/`catch`,
-    // so a throw out of one write skipped every remaining pair, never reached `clearSelection()`
-    // and escaped as an unhandled rejection — leaving a page of rows still ticked, some written
-    // and some not, with no statement of which. `ui-world-scope/spec.md` § GM World Component
-    // Screens requirement 6 states the opposite rule for the same composed verb.
+    // ── A THROWN PAIR IS A REFUSED PAIR ───────────────────────────────────────────────────
+    // A throw out of one write must not skip every remaining pair, skip `clearSelection()` or
+    // escape as an unhandled rejection, which would leave a page of rows still ticked, some
+    // written and some not, with no statement of which. `ui-world-scope/spec.md` § GM World
+    // Component Screens requirement 6 states the opposite rule for the same composed verb.
     it('finishes the run when ONE pair throws, and still clears the selection', async () => {
       const { calls, actions } = recordingComponentActions();
       const thrown = [];
@@ -2025,16 +2011,14 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // ── THE TWO INSETS OFFER THE WORLD VOCABULARY AND NOTHING ELSE (issue 1371 r14-cat) ──────
-    // Maintainer ruling M18, extended from the entry's picker to the catalogue's bulk panel. The
-    // category inset read the corpus union of every entry's world default, and the tag inset the
-    // union of every entry's world tags. On a migrated world each world default was elected FROM
-    // a system, so the first list was the systems' categories offered as the world's; and a
-    // vocabulary tag no record had applied yet was not offered at all, with the empty sentence
-    // saying none was authored — a string denying a reach that exists (`brief-r11-common.md`
-    // rule 1). Both insets read `scope.worldVocabulary` now, which `buildWorldScopeState` publishes
-    // on the component leg.
-    describe('the two insets offer the WORLD VOCABULARY and nothing else (M18)', () => {
+    // ── THE TWO INSETS OFFER THE WORLD VOCABULARY AND NOTHING ELSE ──────────────
+    // Both insets read `scope.worldVocabulary`, which `buildWorldScopeState` publishes on the
+    // component leg, rather than the corpus union of every entry's world default and world tags.
+    // On a migrated world each world default is elected FROM a system, so the union would offer
+    // the systems' categories as the world's; and a vocabulary tag no record has applied yet must
+    // be offered, with the empty sentence never saying none was authored — a string denying a
+    // reach that exists.
+    describe('the two insets offer the WORLD VOCABULARY and nothing else', () => {
       /** Mount with two rows ticked over a scope built from `vocabulary`, and read one inset. */
       async function insetOver(vocabulary, overrides = {}) {
         const target = await harness.mount({
@@ -2090,7 +2074,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
 
       it('draws the tag inset, NOT the `not authored yet` sentence, for a fresh vocabulary no component has applied', async () => {
-        // The case the r13-entry handoff named: tags authored.
+        // Tags authored in the vocabulary, none applied yet.
         const target = await insetOver({ categories: [], tags: ['fuel'] }, { defaults: [] });
         assert.ok(
           !target.querySelector('[data-world-component-bulk-tags-empty]'),
@@ -2126,14 +2110,13 @@ describe('world Component Catalogue (issue 1371)', () => {
         assert.deepEqual(insetRows(target, 'tags'), ['moss', 'ore']);
       });
 
-      // ── M20 (issue 1371 r16-cat): "the world component catalogue says there are no world tags
-      // authored even when I have 3." The offer's whole chain is the REAL one here — the store the
+      // The offer's whole chain is the REAL one here — the store the
       // Tags & Categories screen writes through, loaded from the exact `{id, name}` rows the View
       // Lab world persists; the real assembler; the page on the leg it publishes — so a tag the
       // world has authored reaches the inset as a bare NAME and the `not authored yet` sentence is
       // never drawn over an authored vocabulary. The store's rows are objects and the offer wants
       // strings; the projection is the one place that maps between them, and this is its guard.
-      it('offers the three tags the lab world PERSISTS, through the real vocabulary store and the real projection, and never says none are authored (M20)', async () => {
+      it('offers the three tags the lab world PERSISTS, through the real vocabulary store and the real projection, and never says none are authored', async () => {
         const persisted = buildLabContent().worldVocabulary;
         assert.deepEqual(
           persisted.componentTags.map((row) => row.name),
@@ -2173,21 +2156,18 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
     });
 
-    // ── THE PANEL'S GEOMETRY IS THE REFERENCE'S (issue 1371 r16-cat, maintainer ruling M24) ──
-    // "incorrect sizing/geometry as compared to the prototype. Ensure the rows and chips in the
-    // bulk editor are the correct dimensions and the buttons and spacing are too. I also see a
-    // padding/whitespace around the bulk edit panel that prevents the button panel from being
-    // full-width." The DIMENSIONS are measured in Chromium by the rendered suite; what happy-dom
-    // can see is which FACE each control wears and where the dock's bleed is asked for, and
-    // every face below is a shipped primitive's opt-in rather than a hand-rolled box.
-    describe('the panel wears the reference`s faces and asks for the pane-wide dock (M24)', () => {
+    // ── THE PANEL WEARS THE DESIGN'S FACES ──────────────────────────────────────────────
+    // The DIMENSIONS are measured in Chromium by the rendered suite; what happy-dom can see is
+    // which FACE each control wears and where the dock's bleed is asked for, and every face
+    // below is a shipped primitive's opt-in rather than a hand-rolled box.
+    describe('the panel wears the design`s faces and asks for the pane-wide dock', () => {
       it('paints the direction track in the ACCENT tone: the chosen direction filled, the idle one bare', async () => {
         const { target } = await selectedCatalogue();
         const track = target.querySelector('[data-world-component-bulk-mode]');
         assert.ok(Boolean(track), 'NON-VACUITY: the track renders');
         assert.ok(
           track.classList.contains('is-accent'),
-          '`proto:605-609` fills the chosen segment `--accent` and leaves the idle one unfilled, which is `tone="accent"`'
+          'the chosen segment is filled `--accent`, the idle one unfilled: `tone="accent"`'
         );
       });
 
@@ -2202,7 +2182,7 @@ describe('world Component Catalogue (issue 1371)', () => {
         for (const row of systemRows) {
           assert.ok(
             Boolean(row.querySelector('.fab-selection-check')),
-            '`proto:5273` draws a 15px box at the row`s leading edge, not a glyph'
+            'a 15px box sits at the row`s leading edge, not a glyph'
           );
           assert.ok(
             !row.querySelector('.fab-selection-check').classList.contains('is-checked'),
@@ -2228,7 +2208,7 @@ describe('world Component Catalogue (issue 1371)', () => {
         assert.ok(
           !categoryRow.querySelector('.fab-selection-check') &&
             Boolean(categoryRow.querySelector('i')),
-          'the category rows keep the reference`s circle glyph (`proto:5296`); only the systems rows are boxes'
+          'the category rows keep the circle glyph; only the systems rows are boxes'
         );
       });
 
@@ -2245,7 +2225,7 @@ describe('world Component Catalogue (issue 1371)', () => {
         assert.ok(Boolean(chip), 'NON-VACUITY: the staged run drew the chip');
         assert.ok(
           chip.classList.contains('is-inspector'),
-          '`proto:5313` draws the staged chip `padding:4px 9px; font:600 10px`, which is the inspector density'
+          'the staged chip takes `padding:4px 9px; font:600 10px`, which is the inspector density'
         );
       });
 
@@ -2256,7 +2236,7 @@ describe('world Component Catalogue (issue 1371)', () => {
           scroller.classList.contains('is-flush-bulk'),
           'the bulk scroller takes the inspector column`s inset while the panel shows'
         );
-        // The manager sheet declares the token the dock bleeds by on the scroller (issue 2500).
+        // The manager sheet declares the token the dock bleeds by on the scroller.
         const sheet = Object.assign(document.createElement('style'), {
           textContent: readStylesheet(),
         });
@@ -2282,16 +2262,13 @@ describe('world Component Catalogue (issue 1371)', () => {
       });
     });
 
-    // ── THE ESSENCE VALUES GROUP WRITES THE WORLD SECTION (issue 1371 r18-entry, maintainer ruling
-    // M31, superseding M25's route) ─────────────────────────────────────────────────────────────
-    // "even the bulk edit does not seem to persist or be visible anywhere": under M25 the group
-    // wrote each selected component's IN-SYSTEM rules through `bulkEditRules`, and no world screen
-    // reads per-system rules. The world record carries an `essences` SECTION now, so what this
-    // panel offers is still the world catalogue's essences, but the `n/N` counts records whose
-    // WORLD map carries the essence and an Apply is ONE `updateWorldDefaultSection(id, 'essences',
-    // map)` per selected record whose map changes — inherited by every system that does not
-    // override, and written into no system's own rules.
-    describe('the ESSENCE VALUES group stages per-essence values and writes each record’s WORLD map (M31)', () => {
+    // ── THE ESSENCE VALUES GROUP WRITES THE WORLD SECTION ──────────────────────────────────────
+    // The world record carries an `essences` SECTION, so what this panel offers is the world
+    // catalogue's essences, the `n/N` counts records whose WORLD map carries the essence, and an
+    // Apply is ONE `updateWorldDefaultSection(id, 'essences', map)` per selected record whose map
+    // changes — inherited by every system that does not override, and written into no system's
+    // own rules.
+    describe('the ESSENCE VALUES group stages per-essence values and writes each record’s WORLD map', () => {
       const WORLD_ESSENCES = Object.freeze([
         { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' },
         { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken: 'sage' },
@@ -2361,14 +2338,14 @@ describe('world Component Catalogue (issue 1371)', () => {
         assert.ok(!target.querySelector('[data-world-component-bulk-essence-chips]'), 'no staged run yet');
         assert.ok(
           Boolean(row(target, 'flame').querySelector('[data-medallion="glyph"]')),
-          'the row leads with the essence`s glyph tile, as `proto:1204` draws it'
+          'the row leads with the essence`s glyph tile'
         );
       });
 
       it('steps a row up into a VALUE, down through a STRIP and back to unchanged, and the staged run follows', async () => {
         const { target } = await essenceCatalogue();
-        // The shared `Stepper` never inerts its `−` (the reference's `−` below zero is a no-op that
-        // leaves the row unchanged, `proto:5631`), so stepping an unchanged row down changes nothing.
+        // The shared `Stepper` never inerts its `−`, and its `−` below zero is a no-op that leaves
+        // the row unchanged, so stepping an unchanged row down changes nothing.
         await dec(target, 'flame');
         assert.equal(stateOf(target, 'flame'), 'unchanged', 'stepping unchanged down stays unchanged');
         await inc(target, 'flame');
@@ -2436,7 +2413,7 @@ describe('world Component Catalogue (issue 1371)', () => {
         assert.equal(
           calls.filter((call) => call.verb === 'bulkEditRules').length,
           0,
-          'M31 SUPERSEDES M25: nothing is written into any system`s own rules'
+          'nothing is written into any system`s own rules'
         );
         assert.equal(
           calls.filter((call) => call.verb !== 'updateWorldDefaultSection').length,
@@ -2508,8 +2485,8 @@ describe('world Component Catalogue (issue 1371)', () => {
         const note = target.querySelector('[data-world-component-bulk-essence-note]').textContent;
         assert.match(note, /world value/i, 'the group note names the write as the world value');
         assert.match(note, /inherit/i, 'and names the reach: every system that inherits it follows');
-        assert.doesNotMatch(note, /in every system that has rules/i, 'M25`s per-system sentence is gone');
-        assert.doesNotMatch(note, /does not hold an essence skips it/i, 'and so is the r17-b roster clause');
+        assert.doesNotMatch(note, /in every system that has rules/i, 'the per-system sentence is absent');
+        assert.doesNotMatch(note, /does not hold an essence skips it/i, 'and so is the roster clause');
         const standing = target.querySelector(
           '[data-world-component-bulk-per-component-note]'
         ).textContent;
@@ -2548,7 +2525,7 @@ describe('world Component Catalogue (issue 1371)', () => {
   });
 
   /**
-   * THE FOUR SHARED PRIMITIVES THIS SCREEN NOW ASKS FOR A DIFFERENT FACE FROM (issue 1371 r9-cat).
+   * The shared primitives this screen asks for a different face from.
    */
   describe('the screen consumes the shared primitives’ opt-in faces', () => {
     async function mounted() {
@@ -2563,8 +2540,8 @@ describe('world Component Catalogue (issue 1371)', () => {
     }
 
     it('takes the 38px rung on the LEAD row’s two controls and nowhere else', async () => {
-      // `proto:577`-`578` draws the search field and the source select at 38: the default search
-      // shell, and `Select`'s `form` rung beside it (issue 1782).
+      // The search field and the source select draw at 38: the default search shell, and
+      // `Select`'s `form` rung beside it.
       const target = await mounted();
       const field = target.querySelector('[data-scoped-list-search]').closest('.fabricate-search');
       assert.ok(Boolean(field), 'the search field is the shared primitive');
@@ -2582,15 +2559,15 @@ describe('world Component Catalogue (issue 1371)', () => {
         assert.equal(
           control.getAttribute('data-select-size'),
           'toolbar',
-          `and the filter row’s ${what} control keeps the ladder’s 34, because 32 is retired`
+          `and the filter row’s ${what} control keeps the ladder’s 34, not 32`
         );
       }
     });
 
     it('draws the row’s tile as the reference’s borderless 38px glyph chip', async () => {
-      // UX finding F12. `proto:600`: `width:38px;height:38px;border-radius:9px;font-size:15px`
-      // with a slate fill and no edge, against the shipped 40px bordered artwork tile. The
-      // variant owns the absent border and the cancelled wash; 38 and 15 are the primitive's own
+      // The tile is `width:38px;height:38px;border-radius:9px;font-size:15px`
+      // with a slate fill and no edge. The variant owns the absent border and the cancelled wash;
+      // 38 and 15 are the primitive's own
       // `size` and `glyph`, which is why all three are asserted here.
       const target = await mounted();
       const chip = target.querySelector('[data-scoped-list-row] .fab-medallion');
@@ -2613,9 +2590,9 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('turns the inspector roster into a recess around the shared search field', async () => {
-      // Reviewer finding 7. The recess was restyled IN PLACE for all three catalogues before the
-      // prop existed; this screen is the one whose reference draws it. The field's separate well
-      // went with issue 1782: the search draws its own box at every site.
+      // The recess is a prop rather than a restyle in place for all three catalogues; this screen
+      // is the one whose reference draws it. The field has no separate well: the search draws its
+      // own box at every site.
       const target = await mounted();
       target.querySelector('[data-scoped-list-inspect="ingot"]').click();
       await drain();
@@ -2632,7 +2609,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('takes the BARE chip face on the source badge and leaves the flag its edge', async () => {
-      // `proto:601` draws the source badge edgeless on `--surface-raised`.
+      // The source badge is edgeless on `--surface-raised`.
       const target = await mounted();
       const badge = target.querySelector('[data-world-component-row-source-pill] .manager-chip');
       assert.ok(Boolean(badge), 'the row leads its name line with the shared chip');
@@ -2649,7 +2626,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('draws a world tag as the reference’s LIT micro pill, on both of Chip’s axes', async () => {
-      // UX finding F10. `proto:757`: `padding: 2px 9px; border-radius: 999px; font: 600 9.5px`,
+      // The pill is `padding: 2px 9px; border-radius: 999px; font: 600 9.5px`,
       // purple ink over a purple wash behind a purple edge. `tone="tag"` alone measured a
       // grey-blue fill, a 10px corner and cream ink — `emphasis` is the paint and `density` the
       // scale, and it takes both to state the pill.
@@ -2670,12 +2647,12 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
   });
-  // ── M14: THE CATALOGUE OPENS WITH ITS FIRST ROW INSPECTED (issue 1371 r13-cat) ─────────────
-  // "the component library should auto-select the first component when it is opened, both in the
-  // system-rules and world screens." This is the WORLD half; the system rules list is
+  // ── THE CATALOGUE OPENS WITH ITS FIRST ROW INSPECTED ───────────────────────────────────────
+  // The catalogue auto-selects the first component when it is opened. This is the WORLD half;
+  // the system rules list is
   // `ComponentsBrowserView`'s. It is an opt-in on the shared shell and frame (`autoSelectFirst`,
   // default OFF, so the essence and tool catalogues are byte-identical) and this page wires it.
-  describe('the catalogue opens with its first row inspected (M14)', () => {
+  describe('the catalogue opens with its first row inspected', () => {
     async function mountOpen(props = {}) {
       return harness.mount({
         scope: scopeFor(),
@@ -2787,8 +2764,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.deepEqual(selectedRowIds(target), ['ingot'], 'the GM`s own choice is back');
     });
 
-    // ── issue 1371 r17-b ────────────────────────────────────────────────────────────────────
-    it('opens a world with NO components on the empty state, inspecting nothing (quality N2)', async () => {
+    it('opens a world with NO components on the empty state, inspecting nothing', async () => {
       // THE ZERO POINT. Zero rows is the state a brand-new world opens in.
       const target = await mountOpen({
         scope: scopeFor({ entities: [], defaults: [], membership: [] }),
@@ -2811,7 +2787,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
   });
 
-  // ── THE OPT-IN AT THE SHELL, where an owner can hand a selection in (issue 1371 r13-cat) ────
+  // ── THE OPT-IN AT THE SHELL, where an owner can hand a selection in ───────────
   // The page cannot be handed a remembered or deep-linked selection — its `selectedId` is its own
   // `$state('')` — so the rule that a selection the owner supplies WINS over the first row is
   // stated on the shell, which the page composes and which binds `selectedId` from its owner.
@@ -2868,8 +2844,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    // ── issue 1371 r17-b ────────────────────────────────────────────────────────────────────
-    it('pushes NO selection to its owner over zero rows, even with `autoSelectFirst` on (quality N2)', async () => {
+    it('pushes NO selection to its owner over zero rows, even with `autoSelectFirst` on', async () => {
       // The owner-facing half of the zero point.
       const selected = [];
       const target = await shellHarness.mount(
@@ -2889,7 +2864,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.deepEqual(selected, [], 'the owner never hears a selection there is no row for');
     });
 
-    it('leaves the inspector column`s inset alone with `flushBulkDock` unset (M24)', async () => {
+    it('leaves the inspector column`s inset alone with `flushBulkDock` unset', async () => {
       const target = await shellHarness.mount(shellProps({ selectedId: 'coal' }));
       const scroller = target.querySelector('.manager-scoped-list-inspector-scroll');
       assert.ok(Boolean(scroller), 'NON-VACUITY: an inspected row puts the column on screen');
@@ -2913,7 +2888,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
   });
 
-  describe('the toolbar filters by category (#2440)', () => {
+  describe('the toolbar filters by category', () => {
     const rowIds = (target) =>
       [...target.querySelectorAll('[data-scoped-list-row]')]
         .map((row) => row.getAttribute('data-scoped-list-row'))
@@ -2976,15 +2951,10 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
   });
 
-  // ── M30: THE ESSENCE FILTER AND THE ROW'S ESSENCE CHIPS (issue 1371 r18-cat) ────────────────
-  // "There's no way to filter the world component catalogue by essence like there is in the
-  // system rules, and there's no way to view the essences on a component in the world catalogue
-  // library rows (there are row chips in the system rules library)." Both are maintainer-ruled
-  // EXTRAS: the prototype's catalogue toolbar draws a search field and the source select alone
-  // (`proto:577`-`579`) and its row draws no essence chip (`proto:602`-`613`), so the reference
-  // for both is the rules list — its essence select's option set (`proto:5533`) and predicates
-  // (`proto:5477`-`5479`), and its row's compact essence chips.
-  describe('the toolbar filters by essence, and the row draws its essences (M30)', () => {
+  // ── THE ESSENCE FILTER AND THE ROW'S ESSENCE CHIPS ──────────────────────────────────────────
+  // The toolbar filters by essence and the row draws its essences, as the system rules list
+  // does: its essence select's option set and predicates, and its row's compact essence chips.
+  describe('the toolbar filters by essence, and the row draws its essences', () => {
     // THE WORLD ESSENCE CATALOGUE'S ROSTER, in its own order.
     const ROW_ESSENCES = Object.freeze([
       { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' },
@@ -3047,7 +3017,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-filter="essence"]'),
         ['All essences', 'Carries any essence', 'No essences', 'Flame', 'Earth', 'Tide'],
-        '`proto:5533`: the neutral entry, the two predicates, then one entry per world essence'
+        'the neutral entry, the two predicates, then one entry per world essence'
       );
       assert.deepEqual(
         selectOptionValues(target, '[data-scoped-list-filter="essence"]').slice(3),
@@ -3061,7 +3031,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       const lead = target.querySelector('[data-scoped-list-search-row]');
       const source = lead.querySelector('[data-scoped-list-filter="source-type"]');
       assert.ok(Boolean(source), 'NON-VACUITY: the source select is on the lead row');
-      // The siblings on this row are the two `<Select>` ROOTS since issue 1504.
+      // The siblings on this row are the two `<Select>` ROOTS.
       const essence = source.closest('.fabricate-select').nextElementSibling;
       assert.equal(
         essence?.querySelector('[data-scoped-list-filter]')?.getAttribute('data-scoped-list-filter'),
@@ -3158,7 +3128,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       assert.equal(
         chips[0].querySelector('.manager-chip-name').textContent,
         'Flame 2',
-        'and as the accessible name, spoken beside the hidden count (issue 2858)'
+        'and as the accessible name, spoken beside the hidden count'
       );
       assert.ok(
         chips[0].classList.contains('manager-chip') &&
@@ -3174,7 +3144,7 @@ describe('world Component Catalogue (issue 1371)', () => {
         chips[1].querySelector('i')?.classList.contains('fa-mortar-pestle'),
         'and the rules row’s fallback glyph where the essence has none'
       );
-      // AND IT IS THE SHARED `EssenceChip`, NOT A HAND-ROLLED ONE (issue 1371 r19-entry2, M29).
+      // And it is the shared `EssenceChip`, not a hand-rolled one.
       assert.equal(
         chips[0].getAttribute('data-essence-chip'),
         'flame',
@@ -3196,7 +3166,7 @@ describe('world Component Catalogue (issue 1371)', () => {
       );
     });
 
-    it('reads the WORLD essence section when a record carries one, over the id-and-name roster the root hands the page (M31)', async () => {
+    it('reads the WORLD essence section when a record carries one, over the id-and-name roster the root hands the page', async () => {
       // THE ROOT'S `systems` IS THE STORE'S NARROWED LIST.
       const base = componentCorpus();
       const target = await mountEssences({
@@ -3242,7 +3212,7 @@ describe('world Component Catalogue (issue 1371)', () => {
     });
 
     it('puts the chips in the trailing meta column, BEFORE the stat columns and outside the identity button', async () => {
-      // The rules row’s order: `[essence dots] [Recipes stat] [action]` (`proto:1088`-`1089`).
+      // The rules row’s order: `[essence dots] [Recipes stat] [action]`.
       const target = await mountEssences();
       const row = target.querySelector('[data-scoped-list-row="coal"]');
       const run = row.querySelector('[data-world-component-row-essences="coal"]');

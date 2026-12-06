@@ -45,7 +45,7 @@ const harness = createMountedComponentHarness({
     'src/systems/characterPrerequisites.js',
   ],
   compiledModules: [
-    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
+    // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     // A `.svelte` the tree renders but the harness omits HANGS the suite (# cancelled) rather
     // than failing it, so every one is named.
@@ -104,11 +104,10 @@ afterEach(() => {
   return harness.remount();
 });
 
-describe('world character-prerequisite list ergonomics (mounted, issue 768)', () => {
+describe('world character-prerequisite list ergonomics (mounted)', () => {
   it('renders the library with no crafting system in hand', async () => {
-    // The point of the move (issue 1308 for the scope, issue 1311 for the route). The page
-    // takes no system prop at all: the library is one world-wide pool, and a GM has to be able
-    // to author a prerequisite before any system gates anything on it.
+    // The page takes no system prop at all: the library is one world-wide pool, and a GM has to
+    // be able to author a prerequisite before any system gates anything on it.
     const root = await harness.mount({ library: PREREQUISITES });
 
     assert.ok(root.querySelector('[data-world-prerequisites-page]'), 'the page root renders');
@@ -285,11 +284,9 @@ describe('world character-prerequisite list ergonomics (mounted, issue 768)', ()
   });
 
   it('offers the comparison operators as the app’s own list, named by the row’s own caption', async () => {
-    // FIRST COVERAGE OF `[data-prerequisite-operator]` (issue 1510). The operator control had no
-    // mounted assertion at all before this change — the row's path and value inputs were
-    // covered and the comparison between them was not — so a conversion could have reordered the
-    // operators, changed the `symbol · label` join or unnamed the control, and nothing would
-    // have said so.
+    // `[data-prerequisite-operator]` is pinned by a mounted assertion, so a conversion that
+    // reordered the operators, changed the `symbol · label` join or unnamed the control
+    // would be caught.
     const root = await harness.mount({ library: PREREQUISITES, onUpdate: () => {} });
     const row = root.querySelector('[data-world-character-prerequisite="pre-trained"]');
     row.querySelector('[data-toggle-prerequisite]').dispatchEvent(clickEvent());

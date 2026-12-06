@@ -99,7 +99,7 @@ function page(productMarkup, scopedCss, control = '', chrome = '') {
   });
 }
 
-describe('the world component entry’s rendered frame (issue 1371 r18-frame, M32)', () => {
+describe('the world component entry’s rendered frame', () => {
   const rendered = { markup: '', scoped: null };
   const frames = {
     hostHeight: HOST_HEIGHT_PX,

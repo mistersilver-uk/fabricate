@@ -1,4 +1,4 @@
-/** THE CORE-FALLBACK DOWNTIME TAB STRIP'S ARIA CONTRACT (issue 1208). */
+/** THE CORE-FALLBACK DOWNTIME TAB STRIP'S ARIA CONTRACT. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

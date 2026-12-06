@@ -1,4 +1,4 @@
-/** The system Tool Rules toolbar across a crafting-system switch (issue 1902). */
+/** The system Tool Rules toolbar across a crafting-system switch. */
 import { resolve } from 'node:path';
 import { after, afterEach, before } from 'node:test';
 

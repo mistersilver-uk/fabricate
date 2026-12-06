@@ -23,7 +23,7 @@ import { installMacroHooks } from '../helpers/macroHooksFake.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-/** World > Currency (issue 1278), mounted on its own. */
+/** World > Currency, mounted on its own. */
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-world-currency-tab-',
@@ -49,7 +49,7 @@ const harness = createMountedComponentHarness({
     'src/ui/model/macroReference.js'
   ],
   compiledModules: [
-    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
+    // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     // A `.svelte` the tree renders but the harness omits HANGS the suite (# cancelled) rather
     // than failing it, so every one is named.
@@ -59,7 +59,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // THE manager's labelled push-button (issue 1118). The currency card header and each expanded unit render it.
+    // The manager's labelled push-button, which the currency card header and each unit render.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'
@@ -81,7 +81,7 @@ const UNITS = Object.freeze([
 ]);
 
 /**
- * The same ladder with gold broken down, which is what the sub-unit controls need (issue 1691).
+ * The same ladder with gold broken down, which is what the sub-unit controls need.
  * Copper is the third rung: the Add sub-unit builder renders only while an eligible unit is left.
  */
 const NESTED_UNITS = Object.freeze([
@@ -186,7 +186,7 @@ describe('World > Currency tab (mounted)', () => {
     assert.equal(seedOn.disabled, false);
   });
 
-  // ── The default actorProperty ladder (issue 1691, converted from the source contract) ──
+  // ── The default actorProperty ladder ──
   it('offers the two header actions and writes them to the world seam', async () => {
     const calls = [];
     const root = await harness.mount({
@@ -255,7 +255,7 @@ describe('World > Currency tab (mounted)', () => {
     assert.deepEqual(deletes, [['gp', 'sp']], 'and removing the chip unlinks the same pair');
   });
 
-  // ── The three peer spend strategies (issue 1278) ──
+  // ── The three peer spend strategies ──
   it('offers the three peer spend strategies and reports the chosen one', async () => {
     const chosen = [];
     const root = await harness.mount({
@@ -341,7 +341,7 @@ describe('World > Currency tab (mounted)', () => {
     assert.deepEqual(chosen, ['dnd5e-inventory']);
   });
 
-  // ── Macro mode (issue 1278): three zones, one row, and no ladder arithmetic ──
+  // ── Macro mode: three zones, one row, and no ladder arithmetic ──
   it('draws the three macro zones side by side, each named for its own field', async () => {
     const root = await harness.mount({ currencyUnits: UNITS, currencySpendStrategy: 'macro' });
 
@@ -427,7 +427,7 @@ describe('World > Currency tab (mounted)', () => {
     assert.equal(root.querySelector('[data-move-currency-up="sp"]').disabled, false);
   });
 
-  /** The world profile's validation report (issue 1493). */
+  /** The world profile's validation report. */
   it('renders the validation errors, each one, where the ladder is authored', async () => {
     const root = await harness.mount({
       currencyUnits: UNITS,
@@ -554,9 +554,7 @@ describe('World > Currency tab (mounted)', () => {
   });
 });
 
-// Issue 1493 (revision 3) — the note has to be true of the screen it appears on.
-
-describe('WorldCurrencyTab validation copy (issue 1493)', () => {
+describe('WorldCurrencyTab validation copy', () => {
   let restoreI18n = () => {};
 
   before(async () => {
@@ -610,7 +608,7 @@ describe('WorldCurrencyTab validation copy (issue 1493)', () => {
     );
   });
 
-  // The one lang<->fallback mirror this change keeps.
+  // The one lang<->fallback mirror in this suite.
   it('keeps its validation fallbacks byte-identical to the shipped copy', () => {
     const source = readFileSync(
       resolve(repoRoot, 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'),
@@ -635,10 +633,8 @@ describe('WorldCurrencyTab validation copy (issue 1493)', () => {
   });
 
   it('names both converted currency controls by their captions, and keeps their option lists', async () => {
-    // THE PROVIDER CONTROL'S FIRST MOUNTED COVERAGE (issue 1510).
-    // change touched. The strategy control's wrapper demoted to `Field as="div"`; the provider's
-    // was DELETED, its caption and its hint riding the primitive's own `label=`/`hint=` form —
-    // which is `hint`'s first caller in the corpus.
+    // The provider control's caption and hint ride the select primitive's own `label=`/`hint=`
+    // form, and the strategy control sits in `Field as="div"`.
     const root = await harness.mount({
       currencyUnits: UNITS,
       currencySpendStrategy: 'actorInventory',

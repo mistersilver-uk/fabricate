@@ -34,11 +34,10 @@ const harness = createMountedComponentHarness({
     ...APP_LOCALIZER_RAW_MODULES,
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/components/stepperLabels.js',
-    // The expression tokens' derivation (issue 1096) and the per-Foundry-system preset bundle
-    // it reads.
+    // The expression tokens' derivation and the per-Foundry-system preset bundle it reads.
     'src/config/modifierExpressionSuggestions.js',
     'src/config/gatheringCharacterModifierPresets.js',
-    // The unified modifier library's bounds pair and roll classification (issue 1117).
+    // The unified modifier library's bounds pair and roll classification.
     'src/systems/characterLibraries.js',
     'src/systems/checkModifierResolver.js',
     'src/systems/checkModifierRouter.js',
@@ -48,7 +47,7 @@ const harness = createMountedComponentHarness({
     'src/utils/craftingCheckExpression.js',
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // Surplus: nothing this tree renders imports the copy module (issue 2465).
+    // Surplus: nothing this tree renders imports the copy module.
     'src/systems/characterModifierPrerequisiteCopy.js',
     'src/systems/characterPrerequisites.js',
   ],
@@ -106,7 +105,7 @@ afterEach(() => {
   return harness.remount();
 });
 
-describe('world modifiers list ergonomics (mounted, issue 768)', () => {
+describe('world modifiers list ergonomics (mounted)', () => {
   it('renders a compact summary row (label + the inline expression, verbatim) that is collapsed by default', async () => {
     const root = await harness.mount({ library: MODIFIERS });
 
@@ -144,8 +143,8 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
     assert.ok(row.querySelector('.manager-modifier-body'), 'the editor body opens');
     const trigger = row.querySelector('.essence-icon-picker-trigger');
     assert.ok(trigger, 'the modifier editor renders an IconPicker trigger, not a bare text input');
-    // The expression field is `RollDataExpressionInput`, a plain input over the stored value
-    // (maintainer ruling, issue 1096). Both halves are asserted, because "shows the value" and
+    // The expression field is `RollDataExpressionInput`, a plain input over the stored value.
+    // Both halves are asserted, because "shows the value" and
     // "draws no cap" are different claims.
     const expressionInput = row.querySelector('[data-world-modifier-field="expression"]');
     assert.ok(expressionInput, 'the editor exposes the expression field');
@@ -272,11 +271,10 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
   });
 
   it('renders the library with no crafting system in hand and no feature flag', async () => {
-    // ISSUE 1117 INVERTED THE OLD TEST and issue 1311 finished the job. The list used to be
-    // gathering-scoped and vanish with the feature; the library now carries every CHECK
-    // modifier too, so gating the only authoring surface on an unrelated flag would make a
-    // crafting or salvage check modifier unauthorable. As a World route the page takes no
-    // system and no flag AT ALL, which is the strongest form of that guarantee.
+    // The library carries every CHECK modifier as well as the gathering ones, so gating the
+    // only authoring surface on an unrelated flag would make a crafting or salvage check
+    // modifier unauthorable. As a World route the page takes no system and no flag AT ALL,
+    // which is the strongest form of that guarantee.
     const root = await harness.mount({ library: MODIFIERS });
 
     assert.ok(root.querySelector('[data-world-modifiers-page]'), 'the page root renders');
@@ -297,8 +295,7 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
   });
 
   // The bounds pair and the roll-shaped-expression warning are the two fields the library
-  // absorbed from the retired Checks-tab editor (issue 1117). Neither has any other home, so a
-  // mount is the only place they can be pinned.
+  // carries. Neither has any other home, so a mount is the only place they can be pinned.
   it('authors the min/max bounds and warns about a roll-shaped expression', async () => {
     const root = await harness.mount({
       library: [
@@ -356,7 +353,7 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
     assert.ok(!counted.includes('ranked by its average'), 'and is not said to be ranked by one');
   });
 
-  it('states where a rolled modifier lands as a benefit, in both directions (issue 2005)', async () => {
+  it('states where a rolled modifier lands as a benefit, in both directions', async () => {
     const root = await harness.mount({
       library: [{ id: 'mod-roll', label: 'Rolled', icon: 'fa-solid fa-b', expression: '1d6' }],
     });
@@ -405,9 +402,9 @@ describe('world modifiers list ergonomics (mounted, issue 768)', () => {
   });
 });
 
-// ── Issue 1096, maintainer round ──────────────────────────────────────────────────────────
-// Three reported defects in this card, all of them only visible on screen until now.
-describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
+// ── Modifier editor treatment and layout ──────────────────────────────────────────────────────────
+// Treatment and layout of the card, which can be checked only on screen.
+describe('modifier editor treatment and layout (mounted)', () => {
   const BOUNDED = Object.freeze([
     {
       id: 'mod-flat',
@@ -461,7 +458,7 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
   it('routes the card’s header verbs through the primitive too, keeping Add primary and Seed presets quiet', async () => {
     const root = await harness.mount({ library: BOUNDED });
     // Scoped to the Modifiers card: the prerequisites and currency cards reuse the same
-    // header-actions class, and this change converted only this one.
+    // header-actions class, and only this one is converted to the primitive.
     const actions = [
       ...root.querySelectorAll(
         ':scope [data-world-modifiers] .manager-character-modifier-card-header-actions .fabricate-button'
@@ -476,7 +473,7 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
     assert.ok(actions[0].classList.contains('is-primary'), 'Add modifier stays the loud verb');
     assert.ok(
       !actions[1].classList.contains('is-primary') && !actions[1].classList.contains('is-danger'),
-      'Seed presets stays deliberately neutral — this change fixes the roles that were MISSING, not the quiet ones'
+      'Seed presets stays deliberately neutral — it takes no primary or danger role'
     );
   });
 
@@ -649,9 +646,9 @@ describe('modifier editor treatment and layout (mounted, issue 1096)', () => {
     );
   });
 
-  // NO RE-PREPENDING (maintainer ruling, issue 1096). This is the half of the ruling no
-  // rendered assertion can reach: the field used to re-add `@` to a bare roll-data path on
-  // every keystroke, so a GM who typed `abilities.str.mod` got `@abilities.str.mod` stored.
+  // No re-prepending: this is the half of the contract no rendered assertion can reach.
+  // A bare roll-data path is stored as typed, so a GM who typed `abilities.str.mod` gets
+  // `abilities.str.mod` stored, not `@abilities.str.mod`.
   it('stores the expression exactly as typed, adding no sigil of its own', async () => {
     const patches = [];
     const { row } = await openEditor({
