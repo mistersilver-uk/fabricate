@@ -10,7 +10,7 @@ import {
   interactablesManagerCase,
 } from './caseFactories.js';
 
-/** The config panel opened on a seeded interactable with one state toggle pressed (issue 1625). */
+/** The config panel opened on a seeded interactable with one state toggle pressed. */
 function stateToggleCase(pressed, unpressed, description) {
   return configCase({
     id: `interactables-config-${pressed}`,
@@ -42,7 +42,7 @@ export const CASES = Object.freeze([
     steps: [],
     // The populated list, not merely the window: an empty `fab-ib-list` renders a different screen in the same chrome.
     expectSelector: '.fabricate-interactable-browser .fab-ib-list .fab-ib-row',
-    // The narrowest window in the registry gates its own spill (issue 1520 review).
+    // The narrowest window in the registry gates its own spill.
     expectNoHorizontalOverflow: ['.fabricate-interactable-browser', '.fab-ib-list'],
     kinds: ['canvas', 'interactables'],
     sourceMatches: [
@@ -51,7 +51,7 @@ export const CASES = Object.freeze([
     ],
   }),
   browserCase({
-    // The window's second tab, which nothing photographed (issue 1520 review).
+    // The window's second tab, which nothing photographed.
     id: 'interactables-browser-tasks',
     label: 'Interactable browser — Gathering tasks tab, populated',
     reaches: 'beyond',
@@ -165,11 +165,11 @@ export const CASES = Object.freeze([
       { selector: '[data-interactable-identity-toggle]' },
       { selector: '[data-interactable-identity-system]' },
     ],
-    // The one frame that proves the portal resolves (issue 1520), and the `>` is the whole assertion.
+    // The one frame that proves the portal resolves, and the `>` is the whole assertion.
     expectSelector:
       '.fabricate-interactable-config-app > .fabricate-select-popover [data-popover-option]',
     kinds: ['canvas', 'interactables'],
-    // The positioning seam belongs here; its absence was a routing gap rather than a judgement (issue 1520).
+    // The positioning seam belongs here; its absence was a routing gap rather than a judgement.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/InteractableConfigRoot\.svelte$/,
       /^src\/ui\/InteractableConfigApp\.svelte\.js$/,
@@ -242,7 +242,7 @@ export const CASES = Object.freeze([
     ],
   }),
   interactablesManagerCase({
-    // The widest trigger in the three windows, with its panel open (issue 1520 review round 2).
+    // The widest trigger in the three windows, with its panel open.
     id: 'interactables-manager-region-open',
     label: 'Manage Interactables — promote region picker open under a full-width trigger',
     // `beyond`: the smoke opens the promote card but never rests on a panel, so there is no counterpart.

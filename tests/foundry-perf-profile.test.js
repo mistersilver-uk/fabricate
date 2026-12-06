@@ -255,14 +255,13 @@ test('seed fidelity reports drift when Foundry did not keep what the seed asked 
   assert.match(dropped.drift.join(' '), /sourceRef: requested 3, Foundry kept 0/);
 });
 
-test('a missing issue-1071 fixture module fails by naming the issue and the path', async () => {
+test('a missing scale fixture module fails by naming the path', async () => {
   await assert.rejects(
     () =>
       loadScaleFixtureModule({
         importModule: () => Promise.reject(new Error('ERR_MODULE_NOT_FOUND')),
       }),
     (error) => {
-      assert.match(error.message, /1071/);
       assert.match(error.message, new RegExp(SCALE_FIXTURE_MODULE.replaceAll('/', '\\/')));
       assert.match(error.message, /second fixture generator/);
       return true;

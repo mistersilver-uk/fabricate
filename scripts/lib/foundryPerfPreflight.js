@@ -1,6 +1,5 @@
 /**
- * The Foundry perf profile's preconditions, checked before anything is started or downloaded (issue
- * 1073).
+ * The Foundry perf profile's preconditions, checked before anything is started or downloaded.
  */
 
 /** Exit code the perf preflight uses for an unmet precondition — `foundry-test.mjs`'s "infra". */
@@ -75,9 +74,10 @@ export function checkPerfPreconditions({
   if (!fixturesPresent) {
     problems.push({
       id: 'fixtures-missing',
-      what: `Issue 1071's scale fixtures (${fixtureModule}) are not in this checkout.`,
+      what: `The scale fixtures (${fixtureModule}) are not in this checkout.`,
       fix:
-        'Land or rebase onto issue 1071. The perf profile seeds ITS fixtures on purpose, so the ' +
+        'Land or rebase onto the scale fixtures. The perf profile seeds those fixtures on purpose, ' +
+        'so the ' +
         'Foundry and headless layers measure the same corpus; a second generator here would make ' +
         'the two sets of numbers incomparable.',
     });

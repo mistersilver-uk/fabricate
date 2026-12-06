@@ -1,4 +1,4 @@
-/** The manager rail's entries, as `(stable id, visible label)` pairs (issue 1362, epic 1357). */
+/** The manager rail's entries, as `(stable id, visible label)` pairs. */
 
 /** The SYSTEM-scope rail entries a selected crafting system renders, in DOM order. */
 export const MANAGER_SYSTEM_RAIL_ENTRIES = Object.freeze([

@@ -306,8 +306,15 @@ test('a removed line outside the grammar inside the map is located, not thrown o
 });
 
 test('a comment-only edit inside the map selects nothing from the file', () => {
-  const between = lineOf('  // The shared icon picker (issue 1269).');
-  const inside = lineWhere((line) => line.startsWith('    // Issue 2008:'), 'an in-entry comment');
+  const inMap = (index) => index >= MAP_OPEN && index < MAP_CLOSE;
+  const between = lineWhere(
+    (line, index) => inMap(index) && /^ {2}\/\/ /.test(line),
+    'a comment between entries'
+  );
+  const inside = lineWhere(
+    (line, index) => inMap(index) && /^ {4}\/\/ /.test(line),
+    'an in-entry comment'
+  );
   assert.ok(MAP_OPEN < between && inside < MAP_CLOSE);
   for (const line of [between, inside]) {
     assert.deepEqual(selected(adding(line)), [FALLBACK_CASE_ID]);

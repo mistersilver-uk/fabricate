@@ -1,5 +1,5 @@
 /**
- * The real-Foundry count chat card cases (issue 2006): each crafting check configuration, rolled
+ * The real-Foundry count chat card cases: each crafting check configuration, rolled
  * deterministically by construction, and the checks its posted card and roll message must pass.
  * Pure and Playwright-free, so the smoke's assertions are unit-tested against the real renderer.
  */

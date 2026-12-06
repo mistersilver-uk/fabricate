@@ -356,7 +356,7 @@ function identifiersIn(expression) {
  * and a union answers all three without a parser. It is a union of CANDIDATES, never a claim to
  * exhaustiveness — see the module note on why the hole survives its own resolution.
  *
- * A frozen map needs no entry parser of its own, and issue 1498 shipped one anyway: a `key: 'value'`
+ * A frozen map needs no entry parser of its own, and one was written anyway: a `key: 'value'`
  * matcher that no mutation could red, because {@link quotedTemplatesIn} sweeps EVERY quoted run of
  * the expression first. `{ craft: 'lambda-chat' }` therefore yields its value through the same
  * channel a bare string literal takes, and the matcher could only re-add a subset of that. Do not

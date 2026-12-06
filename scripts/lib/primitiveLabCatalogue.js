@@ -1,6 +1,6 @@
 /**
  * The Primitive Lab catalogue reader, dependency-free so the PR capture's `select` job can load it
- * with no packages installed (issue 2413). `primitiveLabSmoke.js` re-exports it for `lab:check`.
+ * with no packages installed. `primitiveLabSmoke.js` re-exports it for `lab:check`.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';

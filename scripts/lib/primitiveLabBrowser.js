@@ -1,6 +1,6 @@
 /**
  * The browser half `lab:check` and `lab:capture` share: the context, the launch flags, the page
- * failure collector and the reads of the lab's own report and specimen sizes (issue 2413).
+ * failure collector and the reads of the lab's own report and specimen sizes.
  */
 import {
   ERROR_ATTRIBUTE,

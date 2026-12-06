@@ -1,4 +1,4 @@
-/** Pre-flight collision guard for cutting a hotfix line (issue #627, task 3.9). */
+/** Pre-flight collision guard for cutting a hotfix line. */
 import { parseReleaseTag } from './releaseTags.js';
 import { compareSemver, parseSemver } from './semver.js';
 
