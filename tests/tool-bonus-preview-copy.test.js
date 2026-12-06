@@ -1,5 +1,5 @@
 /**
- * Issue 2005: a Tool's check bonus is a benefit on any check, so the preview's bonus fact frames it
+ * A Tool's check bonus is a benefit on any check, so the preview's bonus fact frames it
  * that way whichever check the Tool is used for, and its subtitle reads like its sibling facts.
  */
 import test from 'node:test';

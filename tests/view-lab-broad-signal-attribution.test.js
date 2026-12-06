@@ -1,5 +1,5 @@
 /**
- * Diff attribution for `broadSignals.js` (issue 2414): an edit confined to
+ * Diff attribution for `broadSignals.js`: an edit confined to
  * `BROAD_SIGNAL_CASE_OVERRIDES` selects by entry, and any other edit keeps surface coverage.
  */
 import assert from 'node:assert/strict';
@@ -49,7 +49,7 @@ const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => 
 /** The 1-based line whose text satisfies `matches`, asserted so a rename fails loudly. */
 function lineWhere(matches, what) {
   const index = LINES.findIndex(matches);
-  assert.notEqual(index, -1, `${PATH} no longer contains ${what}`);
+  assert.notEqual(index, -1, `${PATH} does not contain ${what}`);
   return index + 1;
 }
 const lineOf = (text) => lineWhere((line) => line === text, text);
@@ -391,7 +391,7 @@ test('the parser fails closed on any table it cannot read exactly', () => {
   }
 });
 
-test('the #2412 shape: a new primitive and its entry select that entry, not surface coverage', () => {
+test('a new primitive and its entry select that entry, not surface coverage', () => {
   const { start, end } = entryLines(SELECT);
   const ids = selected(adding(...range(start, end)), [SELECT, PATH]);
   assert.deepEqual(ids, oracle(SELECT));
