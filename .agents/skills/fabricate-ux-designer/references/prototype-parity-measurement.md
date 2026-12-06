@@ -126,6 +126,7 @@ A canvas page replaces its `x-dc` element with `#dc-root` on boot, so that is th
 Screen roots are `display: contents` and have no box, so waits use `state: 'attached'`.
 Navigation clicks by visible text, because the `sc-camel-on-click` directive is consumed at compile time and is absent from the live DOM.
 The subject is the real app in Foundry: the `.github/workflows/foundry-parity-capture.yml` artifact for the branch, downloaded into the scratchpad and replayed through `snapshotSubject`, as the README describes.
+A `compare` difference on a property the design-system spec governs is recorded as an exemption with its reason, never fixed toward the prototype.
 Run `compare.mjs` AND `inventory.mjs` against that subject, never against a markup mirror of the app; the run that gates review is the driver's, against the integrated branch's capture, and a lane's own run informs iteration but is not evidence.
 Where Foundry chrome is harvested, a local View Lab subject is an option for fast iteration rather than the default.
 Open it with the matrix case's own query parameters, because `openViewLab`'s `query` is what reaches a state and `case` is only a label.

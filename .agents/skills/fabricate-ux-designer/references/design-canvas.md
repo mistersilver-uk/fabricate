@@ -9,9 +9,9 @@ No prototype, spec or fixture is committed to the repository or kept under a loc
 Read the canvas with the Artifact tool's `read` action, with `url` set to the canvas and `out_dir` set to the session scratchpad.
 
 1. Read `path: project/compat.json` first.
-   It lists every page by `path`, with its title and kind, and names the entry page.
-2. Read the page itself by `path`.
-3. Read every script and stylesheet the page loads, each by its own `path`, so the page renders from the scratchpad without the canvas.
+   It lists every page by `path`, relative to the `root` it names (`project/`), with its title and kind, and names the entry page.
+2. Read the page itself with `path` set to that root joined to the page's path, for example `project/<page path>`.
+3. Read every script and stylesheet the page loads, each by its root-joined `path`, so the page renders from the scratchpad without the canvas.
 
 Record the canvas version the `read` result reports.
 A page read at one version is evidence about that version only, so every citation carries it.
@@ -19,7 +19,7 @@ Never write a page, script or stylesheet into the repository or a worktree.
 
 ## Citing a page
 
-A page link has the form `<canvas url>#page-<page path>`, with the page path percent-encoded, so a space is `%20`.
+A page link has the form `<canvas url>#page-<page path>`, with the page path as `compat.json` lists it (without the root) and percent-encoded, so a space is `%20`.
 Issues, deltas, reference matrices and PR bodies cite a prototype by its page link plus the canvas version.
 That pair is the page's stable identity in the reference matrix of `visual-evidence-and-reuse.md`.
 

@@ -38,14 +38,15 @@ Put the spec, the fixture and the canvas pages in the session scratchpad, never 
 The View Lab cannot see Foundry's core CSS, the game system's sheet, window chrome, font loading or a real world's data, so a screen can pass against the lab and still render wrong in Foundry.
 The Foundry parity capture closes that gap without putting a prototype in CI, and it is the default subject.
 A cloud session runs the whole protocol with the Artifact tool, `gh api` and Node, and needs neither Docker nor Foundry credentials.
+Dispatching needs a token with Actions write access; where the session's token is refused, the driver dispatches the run.
 
 1. Read the canvas page into the scratchpad with the Artifact tool's `read` action, with every script and stylesheet it loads, as `design-canvas.md` describes, and record the canvas version the result reports.
 2. Dispatch `.github/workflows/foundry-parity-capture.yml` on the branch with `gh api -X POST repos/{owner}/{repo}/actions/workflows/foundry-parity-capture.yml/dispatches -f ref=<branch>`.
    The workflow takes no inputs.
    It boots Foundry V14 with dnd5e, seeds a world (`scripts/foundry-smoke/parity/seed.mjs`), walks every row of `scripts/foundry-smoke/parity/rows.mjs`, and uploads one PNG, one tall PNG and one static page bundle per row (`scripts/foundry-smoke/parity/bundle.mjs`) with a `manifest.json`.
    The run fails when a row throws, a row is unreachable without being on the expected list, or the manifest misses a row.
-3. Find the run with `gh api "repos/{owner}/{repo}/actions/workflows/foundry-parity-capture.yml/runs?branch=<branch>&event=workflow_dispatch"` and wait for it to complete.
-   List its artifacts with `gh api repos/{owner}/{repo}/actions/runs/<run_id>/artifacts`, download the `foundry-parity-capture-<run number>` archive with `gh api repos/{owner}/{repo}/actions/artifacts/<artifact_id>/zip`, and unzip it into a new, empty scratchpad directory.
+3. Find the run with `gh api "repos/{owner}/{repo}/actions/workflows/foundry-parity-capture.yml/runs?branch=<branch>&event=workflow_dispatch"`, take the run whose `head_sha` is the branch head, and wait for it to complete.
+   List its artifacts with `gh api repos/{owner}/{repo}/actions/runs/<run_id>/artifacts`, download the `foundry-parity-capture-<run number>` archive with `gh api repos/{owner}/{repo}/actions/artifacts/<artifact_id>/zip > <scratchpad>/capture.zip`, and unzip it into a new, empty scratchpad directory.
 4. Give the spec `subject: snapshotSubject({ dir, rowOf })` from `lib/snapshot-subject.js`, with `dir` that directory.
    Each screen replays its row's page on the origin it was taken from, with JavaScript off, at the recorded viewport, and the replay fails when the window is not where Foundry drew it.
 5. Serve the canvas page from the scratchpad with `prototype: { serveDir, entry, readySelector, readyState: 'attached' }`, since a `.dc.html` page fetches itself and cannot load from `file://`.
