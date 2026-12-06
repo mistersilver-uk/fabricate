@@ -21,6 +21,7 @@ import {
   ODDS_SAMPLES,
 } from '../../src/ui/svelte/apps/manager/iterative/circumstanceOdds.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -29,7 +30,9 @@ import { disposeManagerSuite, managerComponent, managerModule } from './manager-
 const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
 const CARD = 'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
-const text = (_key, fallback) => fallback;
+const text = (key) => game.i18n.localize(key);
+const ITERATIVE_COPY = 'FABRICATE.Admin.Manager.Iterative';
+const CIRCUMSTANCE_COPY = `${ITERATIVE_COPY}.Circumstances`;
 
 const entry = (id, label, extra = {}) => ({
   id,
@@ -183,6 +186,14 @@ const openCard = (options, extra) => mountOver(options, Card, (route) => cardPro
 
 const $ = (selector) => target.querySelector(selector);
 const $$ = (selector) => [...target.querySelectorAll(selector)];
+/** The use lines of the first confirm dialog, read back from its HTML body. */
+function deleteLines() {
+  const body = document.createElement('div');
+  body.innerHTML = ctx.calls.dialogs[0].content;
+  return [...body.querySelectorAll(':scope [data-iterative-delete-uses] li')].map(
+    (li) => li.textContent
+  );
+}
 const lastBlock = () => ctx.calls.updates.at(-1)[1].iterative.circumstances;
 const ROW = (id) => `[data-iterative-circumstance-row="${id}"]`;
 const rowIds = () =>
@@ -209,10 +220,12 @@ async function choose(selector, value) {
 }
 
 describe('the Sessions screen: Circumstances', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
     Card = await managerComponent(CARD);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -223,7 +236,10 @@ describe('the Sessions screen: Circumstances', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('sits between Session supply and Every session', async () => {
     await open();
@@ -308,18 +324,26 @@ describe('the Sessions screen: Circumstances', () => {
     await open();
     const reading = () =>
       $('[data-iterative-circumstances] [data-expr-input-reading]')?.textContent.trim();
-    assert.equal(reading(), 'Rolls 1 to 100');
+    const rolls = (lo, hi) => rendered(`${CIRCUMSTANCE_COPY}.RollReading`, { lo, hi });
+    assert.equal(reading(), rolls(1, 100));
     await change('[data-iterative-amount="circumstanceRoll"]', '2d6');
     assert.equal(lastBlock().roll, '2d6');
-    assert.equal(reading(), 'Rolls 2 to 12');
+    assert.equal(reading(), rolls(2, 12));
+    await change('[data-iterative-amount="circumstanceRoll"]', '5');
+    assert.equal(reading(), rolls(5, 5));
     await change('[data-iterative-amount="circumstanceRoll"]', '1d100 +');
     assert.ok(Boolean($('[data-issue-code="iterativeCircumstanceRollInvalid"]')));
+    assert.ok(!reading(), 'an invalid roll reads nothing');
   });
 
   it('states each range’s exact odds, and Follow-up only for none', async () => {
     await open();
     const odds = (id) => $(`${ROW(id)} [data-iterative-circumstance-odds]`).textContent.trim();
-    assert.deepEqual(['normal', 'good', 'poor'].map(odds), ['75%', '25%', 'Follow-up only']);
+    assert.deepEqual(['normal', 'good', 'poor'].map(odds), [
+      rendered(`${CIRCUMSTANCE_COPY}.OddsExact`, { percent: 75 }),
+      rendered(`${CIRCUMSTANCE_COPY}.OddsExact`, { percent: 25 }),
+      localized(`${CIRCUMSTANCE_COPY}.FollowOnly`),
+    ]);
   });
 
   it('draws every row open, with no disclosure', async () => {
@@ -338,10 +362,10 @@ describe('the Sessions screen: Circumstances', () => {
     const captions = (id) =>
       $$(`${ROW(id)} .fabricate-field > span:first-child`).map((span) => span.textContent.trim());
     assert.deepEqual(captions('normal').slice(0, 4), [
-      'Circumstance',
-      'Colour',
-      'Circumstance roll',
-      'Check bonus',
+      localized(`${CIRCUMSTANCE_COPY}.NameField`),
+      localized(`${CIRCUMSTANCE_COPY}.Colour`),
+      localized(`${CIRCUMSTANCE_COPY}.Roll`),
+      localized(`${CIRCUMSTANCE_COPY}.Bonus`),
     ]);
     const field = (name) => $(`${ROW('normal')} [data-iterative-circumstance-field="${name}"]`);
     assert.ok(field('roll').contains($(`${ROW('normal')} [data-iterative-circumstance-min]`)));
@@ -352,14 +376,19 @@ describe('the Sessions screen: Circumstances', () => {
     const rollGroup = field('roll');
     assert.equal(rollGroup.getAttribute('role'), 'group', 'the two range ends form one group');
     const namedBy = document.querySelector(`#${rollGroup.getAttribute('aria-labelledby')}`);
-    assert.equal(namedBy?.textContent.trim(), 'Circumstance roll', 'named by its visible caption');
+    assert.equal(
+      namedBy?.textContent.trim(),
+      localized(`${CIRCUMSTANCE_COPY}.Roll`),
+      'named by its visible caption'
+    );
   });
 
-  it('closes a Roll again follower with “on the circumstance roll.”, and only then', async () => {
+  it('closes a Roll again follower with its roll tail, and only then', async () => {
     await open();
     const tail = (id) =>
-      $(`${ROW(id)} [data-iterative-circumstance-follow]`).textContent.includes(
-        'on the circumstance roll.'
+      mentions(
+        $(`${ROW(id)} [data-iterative-circumstance-follow]`).textContent,
+        `${CIRCUMSTANCE_COPY}.RollAgainTail`
       );
     assert.ok(tail('normal'), 'Roll again');
     await choose(`${ROW('normal')} [data-iterative-circumstance-next]`, 'poor');
@@ -462,11 +491,13 @@ describe('the Sessions screen: Circumstances', () => {
     await open({ confirmed: false });
     await press('[data-iterative-circumstance-delete="normal"]');
     assert.equal(ctx.calls.dialogs.length, 1, 'asked first');
-    const body = ctx.calls.dialogs[0].content;
-    assert.match(body, /data-iterative-delete-uses="circumstance"/);
-    assert.match(body, /The first session/);
-    assert.match(body, /Good · next session/);
-    assert.match(body, /Planish · rule/);
+    const [, good] = CIRCUMSTANCES.list;
+    const [planish] = library(CIRCUMSTANCES).actions;
+    assert.deepEqual(deleteLines(), [
+      rendered(`${ITERATIVE_COPY}.UseRule`, { name: planish.label }),
+      localized(`${CIRCUMSTANCE_COPY}.UseStart`),
+      rendered(`${CIRCUMSTANCE_COPY}.UseFollow`, { name: good.label }),
+    ]);
     assert.equal(ctx.calls.updates.length, 0);
     assert.deepEqual(rowIds(), ['normal', 'good', 'poor']);
   });
@@ -486,10 +517,7 @@ describe('the Sessions screen: Circumstances', () => {
     const line = $(
       '[data-iterative-circumstances][data-enabled] [data-issue-code="iterativeCircumstancesEmpty"]'
     );
-    assert.match(
-      line.textContent,
-      /No circumstances yet\. Add at least one, or turn circumstances off\./
-    );
+    assert.equal(line.textContent.trim(), localized(`${CIRCUMSTANCE_COPY}.EmptyList`));
     await press('[data-iterative-add-circumstance]');
     assert.equal(lastBlock().startId, 'newCircumstance', 'the first one added is the start');
   });
@@ -531,10 +559,16 @@ describe('the Sessions screen: Circumstances', () => {
     assert.equal(draws, ODDS_SAMPLES);
     assert.equal(ODDS_SAMPLES, 4000);
     const odds = (id) => $(`${ROW(id)} [data-iterative-circumstance-odds]`).textContent.trim();
-    assert.deepEqual([odds('normal'), odds('good')], ['≈75%', '≈25%']);
+    assert.deepEqual(
+      [odds('normal'), odds('good')],
+      [
+        rendered(`${CIRCUMSTANCE_COPY}.OddsSampled`, { percent: 75 }),
+        rendered(`${CIRCUMSTANCE_COPY}.OddsSampled`, { percent: 25 }),
+      ]
+    );
     assert.equal(
       $('[data-iterative-circumstances] [data-expr-input-reading]').textContent.trim(),
-      'Dice and character data'
+      localized(`${CIRCUMSTANCE_COPY}.RollVaries`)
     );
   });
 
@@ -627,18 +661,20 @@ describe('the Sessions screen: Circumstances', () => {
     it('lists every expression that reads the circumstance in its delete confirm', async () => {
       await open({ state: expressionState, confirmed: false });
       await press('[data-iterative-circumstance-delete="good"]');
-      const body = ctx.calls.dialogs[0].content;
-      for (const line of [
-        'Tap · cost',
-        'Warm · effect',
-        'Bless · effect',
-        'Luck · adjustment',
-        'Drift · every session',
-        'Circumstance roll',
-        'Poor · roll for next session',
-      ]) {
-        assert.ok(body.includes(`<li>${line}</li>`), `${line} is listed in ${body}`);
-      }
+      const lines = deleteLines();
+      const { actions, actionAdjustments, everySession } = expressionState(library(null));
+      const [tap, warm, bless] = actions;
+      const use = (kind, name) => rendered(`${ITERATIVE_COPY}.${kind}`, { name });
+      const expected = [
+        use('UseCost', tap.label),
+        use('UseEffect', warm.label),
+        use('UseEffect', bless.label),
+        use('UseAdjustment', actionAdjustments[0].name),
+        use('UseEverySession', everySession[0].description),
+        localized(`${CIRCUMSTANCE_COPY}.UseRoll`),
+        rendered(`${CIRCUMSTANCE_COPY}.UseFollowRoll`, { name: CIRCUMSTANCES.list[2].label }),
+      ];
+      for (const line of expected) assert.ok(lines.includes(line), `${line} is listed`);
     });
 
     it('lists the step lists that allow the circumstance in its delete confirm', async () => {
@@ -655,9 +691,19 @@ describe('the Sessions screen: Circumstances', () => {
       ];
       await open({ confirmed: false, recipes });
       await press('[data-iterative-circumstance-delete="normal"]');
-      const body = ctx.calls.dialogs[0].content;
-      assert.ok(body.includes('<li>Blade › Step 1</li>'), body);
-      assert.ok(body.includes('<li>Good · next session</li>'), body);
+      const lines = deleteLines();
+      const stepOne = rendered(`${ITERATIVE_COPY}.UseStepFallback`, { number: 1 });
+      assert.ok(
+        lines.includes(
+          rendered(`${ITERATIVE_COPY}.UseStep`, { recipe: recipes[0].name, step: stepOne })
+        ),
+        'the step list'
+      );
+      assert.ok(
+        lines.includes(
+          rendered(`${CIRCUMSTANCE_COPY}.UseFollow`, { name: CIRCUMSTANCES.list[1].label })
+        )
+      );
     });
 
     it('turns off and on again with a list, keeping it unseeded', async () => {
@@ -681,7 +727,10 @@ describe('the Sessions screen: Circumstances', () => {
     it('announces a delete through the card’s live region', async () => {
       await open();
       await press('[data-iterative-circumstance-delete="poor"]');
-      assert.match($('[data-iterative-circumstances-status]').textContent, /Poor deleted\./);
+      assert.equal(
+        $('[data-iterative-circumstances-status]').textContent.trim(),
+        rendered(`${CIRCUMSTANCE_COPY}.Deleted`, { name: CIRCUMSTANCES.list[2].label })
+      );
       assert.equal($('[data-iterative-circumstances-status]').getAttribute('aria-live'), 'polite');
     });
 
