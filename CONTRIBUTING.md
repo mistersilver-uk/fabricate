@@ -543,6 +543,22 @@ For a `--no-ff` integration merge, title it `chore: merge <x> into <y>` (or keep
 - GitHub issue, PR, and comment bodies are written as normal prose with no manual line wrapping — one line per paragraph, and let GitHub soft-wrap.
 Do not hard-wrap at a fixed column, and do not apply the one-sentence-per-line rule here (GitHub renders single newlines as spaces, but unwrapped source is cleaner to read and edit).
 
+### PR size and merging
+
+Keep each PR at or under 1,200 changed lines (added plus deleted, generated fixtures and lockfiles excluded), and slice larger work vertically into PRs that each ship a working behaviour, recording any merge order in the PR body.
+
+Maintainers merge, never while a review round is open, and only through the merge guard; agents never run it.
+
+```bash
+node scripts/pr-merge-guard.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
+```
+
+It authenticates as your own `gh` session (`gh auth login` or `GH_TOKEN`), never takes a token as an argument, and calls only `gh api` REST endpoints.
+It refuses, listing every applicable reason code, when `--expect-head` is missing, the PR is not open, is a draft or is not mergeable, the head is not `--expect-head`, the base branch is not an ancestor of the head, a check run or legacy status on the head is not green, a required check has no run or status, the head has no check run, or any `gh` call fails.
+Keep a PR with an open review round at draft, which is how the guard holds it.
+Otherwise it merges with the expected head as `sha`, so GitHub refuses a head that moved in between.
+`--dry-run` reports the decision without merging, and a refusal never merges.
+
 ## Linting & formatting
 
 Fabricate uses [ESLint](https://eslint.org/) (flat config in `eslint.config.js`) for JavaScript and Svelte static analysis, [Stylelint](https://stylelint.io/) (config in `stylelint.config.js`) for CSS, [Prettier](https://prettier.io/) for formatting, and [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) (config in `.markdownlint-cli2.jsonc`) for Markdown.
