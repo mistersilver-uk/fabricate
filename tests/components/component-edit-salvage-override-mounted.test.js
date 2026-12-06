@@ -1,7 +1,6 @@
 /** Issue 2005 — the salvage check override follows the salvage check's evaluation (Q16). */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -368,11 +367,6 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     await typeCommit(target.querySelector('[data-salvage-dc-custom]'), '12');
     assert.equal(lastSalvage(drafts).dcOverride, 12);
     assert.equal(playerSees(target), 'Salvage check · DC 12', 'the line follows the override');
-  });
-
-  it('ships frame 23 wording for the roll-high fixed DC in the language file', () => {
-    const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-    const keys = lang.FABRICATE.Admin.Manager.Component.SalvageEditor;
   });
 
   it('names the static system DC in the preset and the line, since salvage never runs the DC macro', async () => {
