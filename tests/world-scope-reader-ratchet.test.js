@@ -165,7 +165,7 @@ describe('the world-scope reader ratchet', () => {
     assert.equal('a.essenceDefinitions'.match(MATCHER)?.length, 1);
   });
 
-  it('strips comments before matching, so prose describing a retired read is not a site', () => {
+  it('strips comments before matching, so prose describing a removed read is not a site', () => {
     const commented = '// reads system.components directly\nconst x = 1;';
     assert.equal(stripComments(commented).match(MATCHER), null);
     assert.equal(commented.match(MATCHER)?.length, 1, 'the premise: the prose WOULD have matched');

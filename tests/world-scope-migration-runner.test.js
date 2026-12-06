@@ -488,8 +488,8 @@ test('downgrade: 1.29.0 neither reads nor writes the three scope settings', () =
 });
 
 test('downgrade: the SHIPPED 1.29.0 normalizer re-mints toolSpecific, and the current one leaves it', () => {
-  // The executable form of the one-way pin the downgrade declaration warns about. The shipped `1.29.0` body is
-  // applied as a FIXTURE FUNCTION, because that build is not in this tree.
+  // The executable form of the one-way pin the downgrade declaration warns about. The shipped
+  // `1.29.0` body is applied as a FIXTURE FUNCTION, because that build is not in this tree.
   const shipped129Normalizer = (raw) => {
     const authority = ['toolSpecific', 'checkDriven'].includes(raw?.authority)
       ? raw.authority

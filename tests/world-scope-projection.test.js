@@ -595,7 +595,7 @@ test('the composition preserves each type\'s KEY SET, which is part of the contr
 
 // THE FOURTH FAMILY IS NOT A FOURTH DESCRIPTOR. `adminStore` supplies a fourth `getStores` leg,
 // matching the read path's four, because that file is a gateway
-// `## GM World Scoped Entity Routes` requirement 7 closes to the vocabulary lane.
+// `## GM World Scoped Entity Routes` requirement 7 closes to World Vocabulary edits.
 
 test('the vocabulary family mints its OWN key set, not the scoped-entity one', () => {
   const actions = createWorldScopeActions({
@@ -647,7 +647,7 @@ test('the first createEntity SEEDS the setting and flips isSeeded per sub-key', 
 
 // The World Vocabulary leg. It is the fourth leg of a projection whose other three are
 // scoped-entity corpora. `adminStore.js` and `CraftingSystemManagerRoot.svelte` are two of the
-// gateway files `## GM World Scoped Entity Routes` requirement 7 closes to the vocabulary lane,
+// gateway files `## GM World Scoped Entity Routes` requirement 7 closes to World Vocabulary edits,
 // so neither the store leg nor the badge that reads it could be added elsewhere.
 
 test('the vocabulary projection sums all three vocabularies into `total`', () => {

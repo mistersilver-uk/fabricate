@@ -660,7 +660,7 @@ test('the KEY-NAME closure: every leaf key in the derived corpus is a site key o
   assert.deepEqual(
     unused.sort(),
     [],
-    'a non-site exclusion for a key the producers no longer emit is dead weight that hides the next one'
+    'a non-site exclusion for a key the producers do not emit is dead weight that hides the next one'
   );
 });
 

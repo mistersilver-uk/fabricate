@@ -21,7 +21,7 @@ const CSM = 'src/systems/CraftingSystemManager.js';
 const importShapes = (ast) =>
   ast.body.filter((node) => node.type === 'ImportDeclaration').map(shapeOf);
 
-test('the admin store gateway keeps its lane-base IMPORT SURFACE', () => {
+test('the admin store gateway keeps its golden IMPORT SURFACE', () => {
   const goldenPath = resolve(repoRoot, 'tests/fixtures/adminStoreImportSurface.golden.txt');
   const golden = importShapes(parseModule(readFileSync(goldenPath, 'utf8')).ast);
   assert.ok(
@@ -33,8 +33,8 @@ test('the admin store gateway keeps its lane-base IMPORT SURFACE', () => {
   assert.deepEqual(
     importShapes(moduleAstOf('src/ui/svelte/stores/adminStore.js').ast),
     golden,
-    'ONE argument at the world-scope projection’s call site is the whole executable diff this ' +
-      'lane claims in a gateway file. Computing the reference counts HERE instead would need ' +
+    'ONE argument at the world-scope projection’s call site is the whole executable diff to ' +
+      'this gateway file. Computing the reference counts HERE instead would need ' +
       '`buildVocabularyUsage` imported, which is what this golden refuses.'
   );
 });

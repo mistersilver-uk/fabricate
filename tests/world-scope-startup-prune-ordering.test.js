@@ -386,7 +386,7 @@ test('the two passes gated on componentIdentityRemap hold no essence reference a
     assert.equal(
       hits.length,
       0,
-      `${label} (${path}) now names an essence ${hits.length} time(s); a 1.34.0 startup withhold ` +
+      `${label} (${path}) names an essence ${hits.length} time(s); a 1.34.0 startup withhold ` +
         'may be required'
     );
   }

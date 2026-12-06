@@ -363,7 +363,7 @@ describe('a repointed reader never narrows a Valid Id Basis', () => {
   });
 });
 
-describe('a duplicate id resolves first-wins, as the in-system index builders do', () => {
+describe('a duplicate id keeps both in-system rows, in order', () => {
   it('keeps BOTH rows, in in-system order, so first-wins still answers the FIRST', () => {
     // Keying the in-system records into a LAST-WINS map would be wrong: `itemById` is last-wins,
     // but `buildIndex` is FIRST-wins.
@@ -510,7 +510,7 @@ describe('the NON-SECTION behaviour keys are re-derived from the in-system recor
   });
 });
 
-// Criteria 7(c) and 8(a) — the drift report, and the detector's purity
+// The drift report, and the detector's purity
 
 /**
  * A corpus in which ONE component's world snapshot has drifted from its in-system record on TWO
@@ -823,7 +823,8 @@ describe('the SECTION keys follow the inherit switch, through the manager seam',
 
   it('an INHERITING essence takes the world effect source and macro, on the SHIPPED names', () => {
     // The essence sections are the two that need a PROJECTION: `effectSource` and `macro` are
-    // names the shipped fields do not use, and every consumer reads `sourceComponentId` and `propertyMacroUuid`.
+    // names the shipped fields do not use, and every consumer reads `sourceComponentId` and
+    // `propertyMacroUuid`.
     const manager = makeManagerWithScope(CraftingSystemManager, {
       essenceScope: scopePayload(
         { id: 'fire', name: 'Fire' },

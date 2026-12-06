@@ -822,7 +822,7 @@ const SCENARIOS = [
 ];
 
 for (const row of SCENARIOS) {
-  test(`acceptance ${row.name}`, () => runScenario(row));
+  test(row.name, () => runScenario(row));
 }
 
 // Scenario 5's destructive regression, with its negative control

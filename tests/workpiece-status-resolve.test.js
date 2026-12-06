@@ -337,7 +337,7 @@ describe('@status', () => {
   });
 });
 
-describe('phase 1 status faults', () => {
+describe('status faults', () => {
   const refusal = (options) => {
     const { result } = resolve(options);
     assert.equal(result.ok, false);
