@@ -1,6 +1,6 @@
 /**
  * Record `new Roll(formula, data).terms` for the keep-transform corpus from the booted smoke
- * Foundry (issue #2007), into `tests/fixtures/recorded-roll-terms/foundry-<version>.json`. Run it
+ * Foundry, into `tests/fixtures/recorded-roll-terms/foundry-<version>.json`. Run it
  * through `node scripts/foundry-test.mjs --check=roll-terms [--arm=v13]`.
  */
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run benchmark:performance` — the deterministic, Foundry-free performance harness (issue
- * 1071).
+ * `npm run benchmark:performance` — the deterministic, Foundry-free performance harness.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

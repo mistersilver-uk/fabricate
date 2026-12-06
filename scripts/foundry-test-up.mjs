@@ -20,11 +20,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const COMPOSE_FILE = join(ROOT, 'docker-compose.foundry.yml');
 const ENV_FILE = join(ROOT, '.env.foundry');
-// Which Foundry generation this run boots (issue #1088).
+// Which Foundry generation this run boots.
 const SMOKE_ARM = resolveSmokeArmFromEnv();
 const DEFAULT_FOUNDRY_IMAGE = SMOKE_ARM.image;
 
-// Per-worktree-stable container identity (issue #827).
+// Per-worktree-stable container identity.
 const identity = deriveRunIdentity(ROOT);
 process.env.FOUNDRY_CONTAINER_NAME ||= identity.containerName;
 process.env.FOUNDRY_CONTAINER_HOSTNAME ||= identity.hostname;

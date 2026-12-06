@@ -105,7 +105,7 @@ node scripts/foundry-test-down.mjs --clean
 # Against an already-running Foundry instance
 node scripts/foundry-test-run.mjs
 
-# The narrow boot-and-assert arm (issue 1088): boot, join, confirm Fabricate loads,
+# The narrow boot-and-assert arm: boot, join, confirm Fabricate loads,
 # assert a few version-sensitive API shapes, exit. Roughly a minute, not the full walk.
 npm run test:foundry:v13       # Foundry 13.351 + dnd5e 5.2.5
 npm run test:foundry:v14       # the default 14.365 build, same assertions
@@ -136,7 +136,7 @@ Loaded from `.env.foundry` when present; CI sets them directly.
 
 | Variable | Default | Description |
 |---|---|---|
-| `FOUNDRY_SMOKE_ARM` | `v14` | Which Foundry generation the harness boots — `v14` or `v13` (issue 1088). Resolved by `scripts/lib/foundrySmokeArms.js` into an image, a dnd5e release and the world manifest's `coreVersion`. `--arm=<id>` on `foundry-test.mjs` sets it. |
+| `FOUNDRY_SMOKE_ARM` | `v14` | Which Foundry generation the harness boots — `v14` or `v13`. Resolved by `scripts/lib/foundrySmokeArms.js` into an image, a dnd5e release and the world manifest's `coreVersion`. `--arm=<id>` on `foundry-test.mjs` sets it. |
 | `FOUNDRY_IMAGE` | the selected arm's image (`v14` reads the pin in `docker-compose.foundry.yml`) | Docker image used by the compose harness. The default arm's pin lives in the compose file and is read rather than restated — the CI archive cache key hashes that file, and the View Lab harvests whatever archive this image downloads. **A non-default arm reaches Docker through this variable only; do not edit the compose pin to switch generation.** |
 | `FOUNDRY_VERSION` | derived | Overrides the Foundry build used to name the cached release archive. Normally derived from the image's `com.foundryvtt.version` label, falling back to the arm's image tag. |
 | `FOUNDRY_RELEASE_URL` | unset | Optional explicit Foundry release URL. When unset, `test:foundry:up` points the container at a matching local cached zip if one exists (an offline install). |
@@ -163,9 +163,9 @@ Derived per worktree by `scripts/lib/foundryRunIdentity.js`; override only to pi
 | `FOUNDRY_RUN_TIMEOUT_MS` | profile-derived | Wall-clock budget for the run phase, so a CI job timeout can never preempt teardown and artifact upload. **A check that declares its own budget wins over this** — `--check=version` is always 360000. That reverses the usual precedence on purpose: this variable's documented use is to *enlarge* the long walk's budget (`FOUNDRY_RUN_TIMEOUT_MS=1500000`), so in a shell where it is exported the one-minute version arm would otherwise silently inherit 25 minutes and a hang would stop looking like a hang. Every run prints the budget it chose and where it came from. |
 | `FOUNDRY_SKIP_BUILD` | unset | Set to `1` to skip the `npm run build` step `foundry-test.mjs` performs before `up`. CI builds in its own cached step. A stale `dist/` silently tests old code, so only skip when you have just built. |
 | `FOUNDRY_SMOKE_THEMES` | unset | Set to `1` (or pass `--themes`) to regenerate the two 7-theme screenshot sweeps, which are off by default because the 14 frames are unasserted and unmapped. |
-| `FOUNDRY_SCREENSHOT_TARGET_LABELS` | empty | CSV of smoke screenshot labels to scope the `screenshots` profile to (issue 826). `--target-labels=<csv>` sets it; empty captures the full catalogue. |
+| `FOUNDRY_SCREENSHOT_TARGET_LABELS` | empty | CSV of smoke screenshot labels to scope the `screenshots` profile to. `--target-labels=<csv>` sets it; empty captures the full catalogue. |
 | `FOUNDRY_SCREENSHOT_HEAD_SHA` | `git HEAD` | Exact-head override stamped into screenshot evidence. |
-| `FOUNDRY_ALLOWED_CONSOLE_ERROR_PATTERNS` | empty | CSV of extra console/`pageerror` waiver patterns, **appended** to the in-source defaults (never replacing them). `--allowed-console-error-patterns <csv>` does the same. Reach for it last: the canvas-priority default that lived in-source for a year was suppressing a real harness defect (issue 1010). |
+| `FOUNDRY_ALLOWED_CONSOLE_ERROR_PATTERNS` | empty | CSV of extra console/`pageerror` waiver patterns, **appended** to the in-source defaults (never replacing them). `--allowed-console-error-patterns <csv>` does the same. Reach for it last: the canvas-priority default that lived in-source for a year was suppressing a real harness defect. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -218,7 +218,7 @@ The smoke test creates the following Foundry documents:
 **Actors:**
 
 All actors are imported from the dnd5e **Starter Heroes** compendium (`dnd5e.heroes`) and tagged `flags.fabricate.smokeSeed` for idempotent cleanup.
-The two heroes' ids are recorded at seed time, and Travel seeding selects the party's crafter and travel member by those stable ids rather than by name-sort position (#816), so grant-only actors can never displace the intended party.
+The two heroes' ids are recorded at seed time, and Travel seeding selects the party's crafter and travel member by those stable ids rather than by name-sort position, so grant-only actors can never displace the intended party.
 Grant-only actors seeded for the Access-tab grid are additionally namespaced with `flags.fabricate.smokeSeedRole = 'access-grant'` to distinguish them from the two hero fixtures; cleanup still keys solely on `smokeSeed` so both cohorts are torn down.
 Sorted by name, the first two heroes are used by current flows; the rest fill the gathering actor-selection bar:
 
@@ -259,7 +259,7 @@ Key patterns, verified against V13.351 and still current on the pinned V14.365:
 - **Property macros receive `context` as `MacroExecutor`'s own parameter:** the executor compiles the macro's command with `context` as a named argument, so it does not arrive through `Macro#execute` and a probe macro reads `context.iterative` directly.
 - **A macro-less award stacks onto an existing Item:** in a smoke probe, an award with no macro adds to a held Item of the same component instead of creating a new one.
   Read the produced Item from the run's archived created result and delete it once judged, so the next craft starts clean.
-- **Read multi-document create replies by name, never by position:** Foundry does not guarantee that `createDocuments` returns documents in the order they were submitted (#3095, #3127).
+- **Read multi-document create replies by name, never by position:** Foundry does not guarantee that `createDocuments` returns documents in the order they were submitted.
   Pick each created document with `pickCreatedByName` (`scripts/foundry-smoke/pageOps/createdByName.mjs`) in Node, or `globalThis.__fabricateSmokePickCreated` inside `page.evaluate()` (installed by `installCreatedPicker`).
 
 - **Restore a world setting a store caches from its raw value, never through the store:** when a smoke step writes a world setting that a store has cached, capture the raw setting first, as a deep clone of `game.settings.get(namespace, key)` taken before the store is touched.
@@ -277,7 +277,7 @@ The smoke test gates releases via the `foundry-integration.yml` workflow:
 
 ## Foundry performance profile
 
-`npm run test:foundry:perf` measures Fabricate at scale **inside a real Foundry** (issue 1073, part of the performance programme in issue 1070).
+`npm run test:foundry:perf` measures Fabricate at scale **inside a real Foundry**.
 
 It is the `perf` arm of the harness above, not a second harness: the same `docker-compose.foundry.yml`, the same per-worktree container identity, the same `up` → `run` → `down` lifecycle, the same disposable world.
 Only the thing that runs against the booted container is different — `foundry-perf-run.mjs` instead of `foundry-test-run.mjs`.
@@ -296,12 +296,12 @@ It needs licensed Foundry credentials and local Docker, and `docker-compose.foun
 `tests/foundry-perf-profile.test.js` asserts that no workflow invokes it, so wiring it into CI fails `npm test` rather than surfacing as a red required check on somebody else's pull request.
 
 The run also **refuses rather than fetches**.
-A missing Docker CLI, missing credentials, a Foundry image that is not already in the local image store, or a checkout without issue 1071's fixtures each exits 2 with the command that fixes it — before the build, before `up`, and without pulling anything.
+A missing Docker CLI, missing credentials, a Foundry image that is not already in the local image store, or a checkout without the headless scale fixtures each exits 2 with the command that fixes it — before the build, before `up`, and without pulling anything.
 An image pull is hundreds of megabytes and a container boot activates a licence against the container hostname; neither should be a side effect of asking for a measurement.
 
 ### The two measurement classes
 
-Inherited from issue 1071's headless harness and not re-invented.
+Inherited from the headless harness and not re-invented.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -314,7 +314,7 @@ Inherited from issue 1071's headless harness and not re-invented.
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-Note the difference from issue 1071: there, class 1 is measured at the base commit and at head, and asserted by a drift test.
+Note the difference from the headless harness: there, class 1 is measured at the base commit and at head, and asserted by a drift test.
 Here it is not, and cannot be.
 A count taken inside a live Foundry is invariant only *given the Foundry build and the game system*, because those decide document schemas, what a `create` call preserves and which hooks fire.
 The cross-machine guard is the headless one; this profile is the instrument that tells you whether the headless model still resembles reality.
@@ -332,10 +332,9 @@ The remainder (`initialize` minus its three children) is reported too: it is col
 
 Two declared measurements are **deferred**, each carrying what blocks it:
 
-- `propagation-unhydrated` — issue 1073 asks for both a hydrated and an un-hydrated receiver.
-  That distinction belongs to the Documents backend issue 1088 probed; on the shipped **settings** backend every world setting replicates in full to every client at connect (issue 1088 Q4), so there is no un-hydrated receiver to time and a number reported here would be the hydrated one under a second name.
-  Issue 1092 fills this slot.
-- `persistence-experiments` — issue 1079's prototypes do not exist yet.
+- `propagation-unhydrated` — the profile wants both a hydrated and an un-hydrated receiver.
+  That distinction belongs to a Documents backend; on the shipped **settings** backend every world setting replicates in full to every client at connect, so there is no un-hydrated receiver to time and a number reported here would be the hydrated one under a second name.
+- `persistence-experiments` — the persistence prototypes do not exist yet.
   The settings arm is measured by `definition-edit`, which is the control any later prototype is compared against.
 
 ### Seeding
@@ -343,7 +342,7 @@ Two declared measurements are **deferred**, each carrying what blocks it:
 The corpus is written as **three writes, whatever its size**: one `fabricate.craftingSystems` setting, one `fabricate.recipes` setting, and one batched `Actor.createDocuments` carrying every seeded actor with its held items nested.
 Seeding through `createRecipe()` would be one whole-corpus save per recipe — quadratic, hours long, and a measurement of the defect rather than a setup for measuring it.
 
-The fixtures are issue 1071's, imported rather than re-generated, so the Foundry and headless layers measure the same corpus.
+The fixtures belong to the headless harness, imported rather than re-generated, so the Foundry and headless layers measure the same corpus.
 `FOUNDRY_PERF_FIXTURE` selects one (`simple-corpus`, `held-inventory`, …).
 
 Measured against those fixtures, the three writes hold at every scale:
@@ -406,10 +405,10 @@ A moved duration may only be a fact about the machine.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FOUNDRY_PERF_FIXTURE` | `simple-corpus` | Which issue-1071 scale profile to seed. |
-| `FOUNDRY_PERF_SEED` | issue 1071's default | Fixture seed; the fixture is reproducible from `{profile, seed}` alone. |
+| `FOUNDRY_PERF_FIXTURE` | `simple-corpus` | Which headless-harness scale profile to seed. |
+| `FOUNDRY_PERF_SEED` | the headless harness's default | Fixture seed; the fixture is reproducible from `{profile, seed}` alone. |
 | `FOUNDRY_PERF_INVENTORY` | `0` | Which point of a held-inventory series to seed (100 / 500 / 1,000 stacks). Ignored by corpus-axis fixtures, which have no series. |
-| `FOUNDRY_PERF_IMPORT_LIMIT` | `200` | Recipes the import scenario imports. Bounded because import is quadratic today (issue 1086). |
+| `FOUNDRY_PERF_IMPORT_LIMIT` | `200` | Recipes the import scenario imports. Bounded because import is quadratic today. |
 | `FOUNDRY_PERF_TRACE` | unset | `1` exports a Chrome DevTools trace. |
 | `FOUNDRY_PERF_SECOND_CLIENT` | unset | `0` skips the cross-client propagation scenario. |
 
@@ -452,10 +451,10 @@ Read the reported window, decide whether it matters, and pin it with a test wher
 
 ## Svelte Compiler Warning Sweep
 
-`check-svelte-warnings.mjs` fails on any Svelte compiler warning, across every component under `src/` — not just the reachable ones (issue 924).
+`check-svelte-warnings.mjs` fails on any Svelte compiler warning, across every component under `src/` — not just the reachable ones.
 
 `svelte.config.js` carries an `onwarn` hook, so `npm run build` fails on a warning too, and that is the fast local signal.
-It is not sufficient on its own: a Vite build compiles the ENTRY GRAPH, and this repository has components nothing imports (`RowDisclosure.svelte`; the sweep was motivated by issue 927), whose warnings would never reach it.
+It is not sufficient on its own: a Vite build compiles the ENTRY GRAPH, and this repository has components nothing imports (`RowDisclosure.svelte`), whose warnings would never reach it.
 So this walks the tree directly with `lib/svelteComponentFiles.js` — the same walker `compare-svelte-render.mjs` uses — and compiles each component with the build's own options, read out of `svelte.config.js` by `lib/svelteCompilerWarnings.js`.
 That shared read is what makes a disagreement between the two halves diagnostic: it can only be graph reachability, never drift in `compilerOptions`.
 
@@ -725,8 +724,8 @@ npm run build
 - `npm run test:foundry:run` — run the Playwright smoke test against an already-running container.
 - `npm run test:foundry:down` — stop and remove the container (preserve the image).
 - `npm run test:foundry:rc` — release-candidate profile.
-- `npm run test:foundry:screenshots` — scoped PR screenshot evidence (issue 826): full real-Foundry frames for only the views a PR affects (pass `-- --target-labels=<csv>` from `npm run screenshots:ui:targets` to scope it; empty captures the full catalogue).
-- `npm run test:foundry:v13` — the narrow **V13 boot-and-assert arm** (issue 1088), about a minute on a warm container; see "The narrow V13 arm" below.
+- `npm run test:foundry:screenshots` — scoped PR screenshot evidence: full real-Foundry frames for only the views a PR affects (pass `-- --target-labels=<csv>` from `npm run screenshots:ui:targets` to scope it; empty captures the full catalogue).
+- `npm run test:foundry:v13` — the narrow **V13 boot-and-assert arm**, about a minute on a warm container; see "The narrow V13 arm" below.
 - `npm run test:foundry:v14` — the same narrow arm against the default (14.365) build.
 
 To run the release-candidate CI profile locally:
@@ -799,7 +798,7 @@ The `compendium-directory` wait was verified by mutating its predicate to demand
 
 The arm never touches the canvas and adds no console-error waiver keyed on a render-flag queue name.
 `Canvas##activateTicker` builds `pendingRenderFlags` with two queues on 13.351 and three on 14.365, so a placeable created before the first scene draw throws `reading 'OBJECTS'` on V13 and `reading 'INTERFACE'` on V14 — the same defect under two names.
-Issue 1010 retired that waiver from the full smoke after it hid a real defect for a year; anything needing a drawn canvas belongs in the full walk, which waits properly via `scripts/lib/foundryCanvasReadiness.js`.
+The full smoke has no such waiver, because it hid a real defect for a year; anything needing a drawn canvas belongs in the full walk, which waits properly via `scripts/lib/foundryCanvasReadiness.js`.
 
 The setup → license → auth → launch → join path is shared with the full smoke through `scripts/lib/foundryBrowserBoot.js`, so both harnesses log in the same way and the join-control select-vs-tile fallback exists once.
 That module takes a Playwright `page` but never imports Playwright, and reporting (step records, screenshots, progress output) is injected by the caller.
@@ -831,7 +830,7 @@ The run walks several phases in order; if an earlier phase fails, later phases a
 
 The former standalone player-facing Crafting and Gathering app phases (D2/D3/E2) and standalone Recipe Editor were removed when those surfaces were retired; both sidebar buttons now open the unified Fabricate window.
 
-The `full` profile also captures seven demonstration frames whose purpose is to show an in-flight PR's fix once it rebases, not to satisfy the screenshot gate (issue 752).
+The `full` profile also captures seven demonstration frames whose purpose is to show an in-flight PR's fix once it rebases, not to satisfy the screenshot gate.
 Each is full-profile only, leaves the world as it found it, and rides an existing manager or player session.
 
 - `manager-experimental-off` — the selected-system rail with `fabricate.experimentalFeatures` disabled (the world-scoped flag is restored afterward).
@@ -841,9 +840,9 @@ Each is full-profile only, leaves the world as it found it, and rides an existin
 - `player-crafting-roll-result` — the crafting run summary's roll-result box (awarded pills and outcome) after a UI craft.
 - `chat-craft-card` — the chat sidebar clipped to the crafting result card posted by the Phase E craft.
 - `manager-tags-categories-tags-tab` — the Tags & Categories screen's Item tags rows (the three seeded tags).
-  The id predates issue 1915's retirement of the tabs and is kept for golden and evidence-map stability; there is no tab to open, the band is addressed by `[data-vocabulary-panel="componentTags"]`, and its direction toggle is clicked first so the frame shows the vocabulary sorted descending, as the View Lab case of the same id does.
+  The id predates the retirement of the tabs and is kept for golden and evidence-map stability; there is no tab to open, the band is addressed by `[data-vocabulary-panel="componentTags"]`, and its direction toggle is clicked first so the frame shows the vocabulary sorted descending, as the View Lab case of the same id does.
 
-Phase D0 ends with issue 3046's `iterative` section, on a `Smoke Iterative Studio` seeded in `routedByCheck` with Iterative's counters and actions, a start-ready recipe, a two-step recipe and a plain one.
+Phase D0 ends with the `iterative` section, on a `Smoke Iterative Studio` seeded in `routedByCheck` with Iterative's counters and actions, a start-ready recipe, a two-step recipe and a plain one.
 It presses Iterative on Crafting Settings (`manager-crafting-settings-iterative-switch-in`), saves, and lands on Counters; then it captures the iterative settings, the Recipes setup notice counting the two recipes without iterative setup (the two-step and the plain one), Counters, Actions, the action editor, and the start-ready recipe's Overview and Results.
 It opens the iterative Multi-step disable confirm from Features and keeps Multi-step on, starts a workpiece through `game.fabricate.craft` and captures the switch out blocked by it, then removes the workpiece and captures the switch out offered; Save is never pressed while blocked, and Keep leaves Iterative saved.
 The section deletes the studio before phase E, so no player frame lists it.
@@ -872,11 +871,11 @@ The player's read equals the GM's, the main run begun before the patch carries n
 Each take is read on the GM page against the walk, then the player's and the GM's reads are compared until they match, and the reloaded player (the same user, with Fabricate's managers initialized) must read the same state with `statuses: []`.
 The restored library is read back on both pages and must equal the prior one.
 
-Phase E also crafts issue 2006's success-counting cards on a dedicated `Smoke Counting Forge`, each rolled publicly and deterministic by construction: `chat-craft-card-count-pass`, `chat-craft-card-count-fail`, `chat-craft-card-count-botch`, `chat-craft-card-count-zero` and the summed `chat-craft-card-over-control`.
+Phase E also crafts the success-counting cards on a dedicated `Smoke Counting Forge`, each rolled publicly and deterministic by construction: `chat-craft-card-count-pass`, `chat-craft-card-count-fail`, `chat-craft-card-count-botch`, `chat-craft-card-count-zero` and the summed `chat-craft-card-over-control`.
 Their assertions bind to the card each craft created and to its count Roll's own die flags, and run in every profile; only the frames wait on `RUN_SCREENSHOT_PHASES`.
-On Foundry 14 the same forge then buys issue 2008's additional die, `chat-craft-card-count-bought`: two d20s at or under 20 need three successes, so only the die bought from the crafter's stored `system.resources.primary.value` can pass.
+On Foundry 14 the same forge then buys the additional die, `chat-craft-card-count-bought`: two d20s at or under 20 need three successes, so only the die bought from the crafter's stored `system.resources.primary.value` can pass.
 It asserts that the resource fell from 3 to 2 before the card was posted, that the one count Roll rolled three dice, and that the card marks the last original tile bought and states the `Additional dice` row; the V13 arm records the step as skipped.
-Issue 2005's roll-under cards follow on a `Smoke Roll-Under Forge`, each decided by construction whatever the dice show: `chat-craft-card-under-pass` (the crafter's Strength raised by a typed situational `1d4`), `chat-craft-card-under-fail` (a fixed target), `chat-craft-card-under-otherwise` (a routed multiplied Strength that no tier admits) and `chat-craft-card-under-misconfigured`, compared against `chat-craft-card-over-control`.
+The roll-under cards follow on a `Smoke Roll-Under Forge`, each decided by construction whatever the dice show: `chat-craft-card-under-pass` (the crafter's Strength raised by a typed situational `1d4`), `chat-craft-card-under-fail` (a fixed target), `chat-craft-card-under-otherwise` (a routed multiplied Strength that no tier admits) and `chat-craft-card-under-misconfigured`, compared against `chat-craft-card-over-control`.
 The rolled cases assert the card's pill, dice line and evidence rows against the posted roll and pre-roll; the refusing case asserts that the craft refuses before any prompt, posts no message, leaves the chat log's crafting card count unchanged, and that the Crafting tab's check card shows the refusal.
 
 ### Test artifacts
@@ -922,7 +921,7 @@ The profile is selected by `FOUNDRY_SMOKE_PROFILE` (or `--profile=<value>` on `n
 | `rc` | Release-candidate CI | Phase B → C → E (unified shell, one Gathering success, Healing Potion craft) → console-error check | < 25 min including cold setup |
 | `ci` | Deprecated alias for `rc` (removed after one release) | same as `rc` | same |
 | `full` (default) | Local and visual-regression runs | + Phase D0 (manager screenshots), extended Gathering states, non-GM redaction, no-selectable actors, Phase F (cleanup) | ~10–15 min locally |
-| `screenshots` | Scoped PR screenshot evidence (issue 826) | Same rendering path and budget as `full`, but captures ONLY the labels a PR's changed files affect and skips a view-bearing phase whose labels are all off-target; the full-only behavioral assert phases do NOT run | Modestly faster for a manager-only PR (phase E skipped, ~25% off) but ≈no win yet for player PRs since phase D0 still fully navigates — the per-view within-D0 scoping that yields the larger win is a follow-on |
+| `screenshots` | Scoped PR screenshot evidence | Same rendering path and budget as `full`, but captures ONLY the labels a PR's changed files affect and skips a view-bearing phase whose labels are all off-target; the full-only behavioral assert phases do NOT run | Modestly faster for a manager-only PR (phase E skipped, ~25% off) but ≈no win yet for player PRs since phase D0 still fully navigates — the per-view within-D0 scoping that yields the larger win is a follow-on |
 
 The `rc` profile captures a pinned screenshot budget (`world-loaded`, `fabricate-app-shell`, `post-craft`, `alara-post-craft-inventory`, plus `screenshot-failure.png` on failure) — every other `screenshot(page, label)` call is a no-op under `rc`, but the surrounding behavioral assertions still run.
 

@@ -55,8 +55,7 @@ const ROOT = join(__dirname, '..');
 const RESULTS_DIR = join(ROOT, 'test-results');
 
 // Self-derive the endpoint so a standalone `test:foundry:run` (invoked as its own process after
-// `test:foundry:up`) targets the same per-worktree port up bound, instead of the old fixed :30100
-// (issue #827).
+// `test:foundry:up`) targets the same per-worktree port up bound, instead of the old fixed :30100.
 const FOUNDRY_URL = reconcileFoundryEndpoint({
   url: process.env.FOUNDRY_URL,
   hostPort: process.env.FOUNDRY_HOST_PORT,
@@ -71,7 +70,7 @@ const { RAW_SMOKE_PROFILE, SMOKE_PROFILE, SCREENSHOT_TARGET_LABELS } = profile;
 /** @type {string[]} */
 const consoleErrors = [];
 /** Console/pageerror entries that matched an allowed waiver pattern and so did
- *  NOT fail the run. Echoed to $GITHUB_STEP_SUMMARY for audit (issue #628). */
+ *  NOT fail the run. Echoed to $GITHUB_STEP_SUMMARY for audit. */
 /** @type {string[]} */
 const waivedConsoleErrors = [];
 /** @type {string[]} */
@@ -97,10 +96,10 @@ const cleanup = {
   systemId: null,
   blockedSystemId: null,
   // The `visibilityMode: 'restricted'` system whose recipe carries an access grant
-  // (issue 643 §4b) — the only fixture that renders the recipe rail's ACCESS branch.
+  // — the only fixture that renders the recipe rail's access branch.
   restrictedSystemId: null,
   recipeIds: [],
-  // Issue #489 craft-execution coverage fixtures: dedicated per-mode crafting systems (simple /
+  // Craft-execution coverage fixtures: dedicated per-mode crafting systems (simple /
   // routedByIngredients / routedByCheck / progressive) and their world items.
   executionSystemIds: [],
   executionItemIds: [],
@@ -146,7 +145,7 @@ async function main() {
     // The screenshot walk deliberately exercises the responsive Manager at these four evidence
     // viewports.
     /Foundry Virtual Tabletop requires a screen resolution of 1366px by 768px or greater\..*display has a resolution of (?:1280px by 720px|1280px by 520px|900px by 700px|680px by 700px)\./i,
-    // Note (issue #1010): a `/reading 'OBJECTS'/` waiver used to sit here, described as a headless
+    // Note: a `/reading 'OBJECTS'/` waiver used to sit here, described as a headless
     // WebGL timing artifact.
   ];
 
@@ -186,7 +185,7 @@ async function main() {
     consoleLog,
   });
 
-  // Issue #807: page.isClosed() is causation-blind (true for an intentional close OR a renderer
+  // page.isClosed() is causation-blind (true for an intentional close OR a renderer
   // crash), so a tolerated post-captures teardown could hide a real product OOM as an untraceable
   // "transient". page 'crash' is Playwright's causation-bearing renderer-crash signal (OOM
   // canonical).

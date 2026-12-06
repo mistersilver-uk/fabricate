@@ -1,4 +1,4 @@
-/** The Foundry performance profile (issue 1073). */
+/** The Foundry performance profile. */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -467,7 +467,7 @@ async function main() {
       ...(await readBridgeSummaries(page)),
     };
 
-    // The host half of the envelope comes from issue 1071's `captureEnvelope` rather than a second
+    // The host half of the envelope comes from the headless harness's `captureEnvelope` rather than a second
     // implementation here — commit, branch, dirty flag, Node/V8, OS, arch, CPU and memory are
     // already derived there, and a second copy would be a second thing to keep true.
     const { captureEnvelope } = await loadHostEnvelopeModule();

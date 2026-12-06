@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run lab:parity` (issue 1487): load `library.html` over `file://` (the reference) and as the
+ * `npm run lab:parity`: load `library.html` over `file://` (the reference) and as the
  * Primitive Lab renders it, compare `PARITY_PROPERTIES` element by element under `<main>`, and
  * check each live specimen's iframe on its own. Maintainer-run: it needs a chrome harvest.
  */

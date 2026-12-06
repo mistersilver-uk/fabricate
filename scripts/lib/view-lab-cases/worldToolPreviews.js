@@ -48,7 +48,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, destroyed copy',
     reaches: 'beyond',
     smokeLabels: [],
-    // The third face of `Show as broken`, and the one no other case reaches (issue 1373).
+    // The third face of `Show as broken`, and the one no other case reaches.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -81,7 +81,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Tool entry, player preview',
     reaches: 'beyond',
     smokeLabels: [],
-    // The third frame on this screen, and the only one that can show its preview column (issue 1373).
+    // The third frame on this screen, and the only one that can show its preview column.
     steps: [
       { selector: '#manager-world-nav-tool-catalogue' },
       {
@@ -176,12 +176,12 @@ export const CASES = Object.freeze([
       gridSelector: '.manager-body',
       expectedTracks: 2,
       absentSelector: '.manager-inspector',
-      // The side rail runs the body's full height below the 1120px rung (issue 1976).
+      // The side rail runs the body's full height below the 1120px rung.
       fillSelector: '.manager-rail',
     },
     position: { width: 1024, height: 860 },
     kinds: ['manager', 'world', 'scoped', 'responsive'],
-    // The placeholder claim is gone here too (issue 1371).
+    // The placeholder claim is gone here too.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldComponentCataloguePage\.svelte$/,
     ],

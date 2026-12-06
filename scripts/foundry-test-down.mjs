@@ -9,7 +9,7 @@ import { deriveRunIdentity } from './lib/foundryRunIdentity.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
-// Target the same per-worktree compose project the up phase created (issue #827).
+// Target the same per-worktree compose project the up phase created.
 const identity = deriveRunIdentity(ROOT);
 process.env.FOUNDRY_CONTAINER_NAME ||= identity.containerName;
 process.env.FOUNDRY_CONTAINER_HOSTNAME ||= identity.hostname;
