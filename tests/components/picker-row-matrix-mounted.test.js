@@ -1,5 +1,5 @@
 /**
- * `PickerRow` over the matrix of authoring surfaces and kinds (issue 1516). The matrix is derived
+ * `PickerRow` over the matrix of authoring surfaces and kinds. The matrix is derived
  * from `SURFACES`, the offered-kind table; a reachable cell acts on the row and reads both the
  * forwarded `onChange` arguments and the DOM, and an unreachable one is asserted absent.
  */
@@ -41,7 +41,7 @@ const harness = createMountedComponentHarness({
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/components/pickerRowKinds.js',
     'src/ui/svelte/util/announceAfterFocus.js',
-    // Surplus: nothing this tree renders imports the copy module (issue 2465).
+    // Surplus: nothing this tree renders imports the copy module.
     'src/systems/characterModifierPrerequisiteCopy.js',
     'src/systems/characterPrerequisites.js',
     'src/utils/scalars.js',
@@ -929,7 +929,7 @@ describe('PickerRow: the remaining branches', () => {
   });
 });
 
-describe('PickerRow: the lead plate is untinted until a value resolves (issue 2515)', () => {
+describe('PickerRow: the lead plate is untinted until a value resolves', () => {
   const lead = (target) => target.querySelector('.manager-recipe-option-lead').className;
   const LEAD_CELLS = [
     ...INGREDIENT_KINDS.map((kind) => [SURFACES['recipe ingredient'], kind]),
@@ -992,7 +992,7 @@ describe('PickerRow: the lead plate is untinted until a value resolves (issue 25
   });
 });
 
-describe('PickerRow: a currency entry draws its unit right of the amount (issue 2515)', () => {
+describe('PickerRow: a currency entry draws its unit right of the amount', () => {
   const units = (unit) => ({
     ...CATALOGUE,
     currency: [{ id: 'gp', label: 'Gold', icon: 'fa-solid fa-coins', ...(unit && { unit }) }],
@@ -1030,7 +1030,7 @@ describe('PickerRow: a currency entry draws its unit right of the amount (issue 
   });
 });
 
-describe('PickerRow: the tag catalogue offers a new tag from its footer (issue 2515)', () => {
+describe('PickerRow: the tag catalogue offers a new tag from its footer', () => {
   const ingredient = SURFACES['recipe ingredient'];
   const tagRow = (tags) => ({ ...unnamed('tags'), tags });
   const FOOTER = '[data-recipe-tag-create]';
@@ -1225,7 +1225,7 @@ describe('PickerRow: allowAny opens the kind menu', () => {
   });
 });
 
-describe('PickerRow: the tag adder is the row’s multi-select catalogue (issue 2430)', () => {
+describe('PickerRow: the tag adder is the row’s multi-select catalogue', () => {
   const ingredient = SURFACES['recipe ingredient'];
   const tagRow = (tags) => ({ ...unnamed('tags'), tags });
 
@@ -1362,7 +1362,7 @@ describe('PickerRow: the tag adder is the row’s multi-select catalogue (issue 
   });
 });
 
-describe('PickerRow: every match of a search is reachable (issue 2960)', () => {
+describe('PickerRow: every match of a search is reachable', () => {
   const GEMS = Array.from({ length: 24 }, (_, i) => ({
     id: `c-gem-${String(i + 1).padStart(2, '0')}`,
     label: `Powdered gem ${String(i + 1).padStart(2, '0')}`,

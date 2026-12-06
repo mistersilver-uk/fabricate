@@ -1,5 +1,5 @@
 /**
- * `ModifierPillSelect` MOUNTED (issue 1055) — the announcement and focus contracts.
+ * `ModifierPillSelect` mounted — the announcement and focus contracts.
  * 1. `aria-live="polite"` used to sit on `[data-modifier-pill-row]`. `aria-relevant`
  *    defaults to `additions text`, so removing a keyed `{#each}` child was excluded
  *    outright — a removal announced NOTHING — while an addition announced the whole new
@@ -30,7 +30,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     // `SearchablePopover` portals its panel to the manager host and lays it out against
-    // the trigger, so the add menu reaches these two as well (issue 1458).
+    // the trigger, so the add menu reaches these two as well.
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
@@ -40,10 +40,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/overlayHost.js',
   ],
-  // `Field.svelte` is THE manager's labelled form field (issue 1428).
+  // `Field.svelte` is the manager's labelled form field.
   compiledModules: [
     'src/ui/svelte/components/Field.svelte',
-    // `SearchablePopover` and the two primitives IT renders (issue 1458). The add menu is
+    // `SearchablePopover` and the two primitives it renders. The add menu is
     // the shared picker now, so this tree reaches all three; an omission does not fail this
     // suite, it cancels every test in it.
     'src/ui/svelte/components/Button.svelte',
@@ -106,7 +106,7 @@ async function mountPills(selectedIds, props = {}) {
   return { root, toggles };
 }
 
-describe('ModifierPillSelect announcement contract (issue 1055)', () => {
+describe('ModifierPillSelect announcement contract', () => {
   it('carries the live region on its own status node, not on the pill row', async () => {
     const { root } = await mountPills(['med', 'alch']);
     const status = root.querySelector(
@@ -151,7 +151,7 @@ describe('ModifierPillSelect announcement contract (issue 1055)', () => {
   });
 });
 
-describe('ModifierPillSelect focus contract (issue 1055)', () => {
+describe('ModifierPillSelect focus contract', () => {
   // Removing the FIRST of several has only a next sibling and the LAST only a previous
   // one; the MIDDLE has both, and pins the preference — next first, because jumping
   // backwards past pills the GM has not reached reads as being bounced. All three
@@ -184,8 +184,8 @@ describe('ModifierPillSelect focus contract (issue 1055)', () => {
   });
 });
 
-/** The picker conversion's INTERACTION contract (issue 1458). */
-describe('ModifierPillSelect popover contract (issue 1458)', () => {
+/** The picker conversion's interaction contract. */
+describe('ModifierPillSelect popover contract', () => {
   const menuButton = (root) => root.querySelector('[data-modifier-pill-menu-button]');
   const menuOptions = (root) =>
     Array.from(root.querySelectorAll('[data-modifier-pill-option]')).map((option) =>

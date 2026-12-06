@@ -1,5 +1,5 @@
 /*
- * THE THREE THINGS A MOUNTED SUITE CANNOT SEE ABOUT THE MANAGER SELECT CONVERSION (issue 1510).
+ * The three things a mounted suite cannot see about the manager select conversion.
  * ── 3. WHETHER THE PANEL IS WIDE ENOUGH FOR THE LIST IT OPENS ───────────────────────────────
  * The panel band resolves to ONE number — `clamp(max(triggerWidth, minWidth), minWidth,
  * maxWidth)` — written by `actions/anchoredPopover.js` as an inline style at run time, so there
@@ -90,7 +90,7 @@ async function captionClickLegs(
   }
 }
 
-describe('a caption click cannot close a list it is wrapped in a <label> with (issue 1510)', () => {
+describe('a caption click cannot close a list it is wrapped in a <label> with', () => {
   it('forwards a caption press into the trigger from CLOSED only while the wrapper is a label', async () => {
     const demoted = await captionClickLegs('span', '.fixture-caption');
     const surviving = await captionClickLegs('label', '.fixture-caption');
@@ -105,8 +105,8 @@ describe('a caption click cannot close a list it is wrapped in a <label> with (i
     assert.equal(
       demoted.openedFromClosed,
       false,
-      'and the demoted span forwards nothing, so the caption is no longer a hit target. THE ' +
-        'ACCEPTED COST, measured, at every demote-and-point site this change converts.'
+      'and the demoted span forwards nothing, so the caption is not a hit target. The ' +
+        'accepted cost, measured, at every demote-and-point site the conversion covers.'
     );
   });
 
@@ -132,7 +132,7 @@ describe('a caption click cannot close a list it is wrapped in a <label> with (i
   });
 
   it('closes from open on a DEMOTED CONVERTED SITE, not only on the synthetic shape', async () => {
-    // THE SECOND SUBJECT acceptance 11 names: a site this change actually converted.
+    // The second subject: a site the select conversion actually converted.
     const converted = await captionClickLegs(
       'currency',
       '[data-world-currency-strategy] .fabricate-field > span',
@@ -151,32 +151,29 @@ describe('a caption click cannot close a list it is wrapped in a <label> with (i
     );
   });
 
-  it('closes from open on the PRIMITIVE’S OWN labelled form, which this change repaired', async () => {
-    // THE THIRD SUBJECT, and the one the maintainer ruled into this phase. `Select label=`
-    // rendered `<Field as="label">` around its trigger until this change, so all twelve shipped
-    // interactables callers carried the defect leg 2 measures. The host is `Field as="div"` now,
-    // with the caption span carrying the id the trigger's `aria-labelledby` already pointed at.
+  it('closes from open on the PRIMITIVE’S OWN labelled form', async () => {
+    // The third subject. `Select label=` hosts its trigger in `Field as="div"`, with the caption
+    // span carrying the id the trigger's `aria-labelledby` points at; a `<Field as="label">`
+    // around the trigger would carry the defect the demoted-wrapper legs measure.
     const field = await captionClickLegs('field', '.fabricate-select-caption');
 
     assert.equal(
       field.openedFromClosed,
       false,
-      'the repaired labelled form’s caption is no longer a hit target, exactly as a demoted ' +
-        'caller wrapper’s is not — the same accepted cost, now paid inside the primitive'
+      'the labelled form’s caption is not a hit target, exactly as a demoted ' +
+        'caller wrapper’s is not — the same accepted cost, paid inside the primitive'
     );
     assert.equal(
       field.closedFromOpen,
       true,
-      'THE REPAIR. Before it, the caption’s mousedown dismissed the panel and the `<label>` ' +
-        'forwarded a click that re-opened it, so the list could never be closed from its own ' +
-        'caption at any of the twelve shipped `Select label=` call sites. A failure here is a ' +
-        'defect in this change, not a question for the maintainer.'
+      'a caption click closes the open list: were the caption inside a `<label>`, its mousedown ' +
+        'would dismiss the panel and the `<label>` would forward a click that re-opened it, so ' +
+        'the list could never be closed from its own caption at any `Select label=` call site.'
     );
     assert.equal(
       field.accessibleName,
       'Sort',
-      'and the repair changed no announced name: the trigger was named by `aria-labelledby` to ' +
-        'the caption before it and is named by the same pointer after it'
+      'and the trigger is named by `aria-labelledby` pointing at the caption'
     );
   });
 });
@@ -226,9 +223,8 @@ const CONVERTED_SITES = Object.freeze([
     column: true,
     rung: 'form',
   }),
-  // ISSUE 1510 COMMIT 2a — the recipe studio. Its cells sit in `.manager-recipe-field` rather than
-  // in a `Field` column, and their width came from `.manager-recipe-field select`, so the
-  // counterpart is a sheet rule off the same wrapper class.
+  // The recipe studio. Its cells sit in `.manager-recipe-field` rather than in a `Field` column,
+  // so the counterpart is a sheet rule off the same wrapper class.
   Object.freeze({
     subject: 'recipe-overview',
     name: 'the recipe check tier',
@@ -265,9 +261,9 @@ const CONVERTED_SITES = Object.freeze([
     columnSelector: '.manager-recipe-modifier-set-field',
     rung: 'form',
   }),
-  // The one 2a site whose row hugs by design: the kind picker states its width on the picker ROOT
+  // The one site whose row hugs by design: the kind picker states its width on the picker ROOT
   // and the trigger fills it, so both option words measure the same fixed slot; an ingredient
-  // row's is the specimen's 150px (ruled 2026-10-18, issue 2515).
+  // row's is the specimen's 150px.
   Object.freeze({
     subject: 'recipe-option',
     name: 'the requirement kind',
@@ -277,7 +273,7 @@ const CONVERTED_SITES = Object.freeze([
     floor: 150,
     rung: 'inline',
   }),
-  // ISSUE 1510 COMMIT 2e — the danger ceiling, the one 2e site whose value a prop can drive. Its
+  // The danger ceiling, the one site of its group whose value a prop can drive. Its
   // counterpart is one sheet rule off the wrapper class its three pickers share.
   Object.freeze({
     subject: 'environment-overview',
@@ -288,7 +284,7 @@ const CONVERTED_SITES = Object.freeze([
     columnSelector: '.manager-environment-context-field',
     rung: 'form',
   }),
-  // Issue 1510 commit 3a — the systems, access and recipe-item browse toolbars. Their filter values
+  // These are the systems, access and recipe-item browse toolbars. Their filter values
   // are component state no `?value=` can seed, so each is `drive`n through its own panel; and their
   // claim is the shared 144px floor under `.manager-filter` rather than a column, because a browse
   // bar's filters hug in a row of siblings. `pinned` is the regression the floor exists to stop: at
@@ -331,7 +327,7 @@ const CONVERTED_SITES = Object.freeze([
       hook: '[data-books-scrolls-cap-filter]',
       values: ['all', 'limited'],
     },
-    // Issue 1510 commit 3b — the environments toolbar's four, which carry no hook of their own and
+    // The environments toolbar's four, which carry no hook of their own and
     // are addressed by the `aria-label` each trigger keeps.
     ...[
       ['status', ['all', 'active']],
@@ -344,7 +340,7 @@ const CONVERTED_SITES = Object.freeze([
       hook: `.fabricate-select-trigger[aria-label="Filter environments by ${axis}"]`,
       values,
     })),
-    // Issue 1510 commit 3c — the gathering task and event toolbars' three each. None carries an
+    // The gathering task and event toolbars' three each. None carries an
     // `aria-label` or a hook, so each is addressed by the caption id that names it.
     ...[
       ['tasks', 'status', ['all', 'active']],
@@ -360,7 +356,7 @@ const CONVERTED_SITES = Object.freeze([
       values,
     })),
   ].map((site) =>
-    // `form`: each shares its bar's row with the 38px search, so takes the same shell (issue 1782).
+    // `form`: each shares its bar's row with the 38px search, so takes the same shell.
     Object.freeze({ ...site, column: false, floor: 144, pinned: true, drive: true, rung: 'form' })
   ),
   // And the conditions card's current-value picker, whose value a prop seeds. Its counterpart is
@@ -377,8 +373,8 @@ const CONVERTED_SITES = Object.freeze([
 ]);
 
 /**
- * The three 2e sites a `?value=` cannot drive — both add controls rest on the sentinel and the Tool
- * roster holds component state — measured at rest against the column each must fill (issue 1510).
+ * The three sites a `?value=` cannot drive — both add controls rest on the sentinel and the Tool
+ * roster holds component state — measured at rest against the column each must fill.
  */
 const RESTING_WIDTH_SITES = Object.freeze([
   Object.freeze({
@@ -405,7 +401,7 @@ const RESTING_WIDTH_SITES = Object.freeze([
 ]);
 
 /**
- * The recipe, component and essence toolbars' six (issue 1510). Their filters are bare and their
+ * The recipe, component and essence toolbars' six. Their filters are bare and their
  * sorts hug beside a micro-label, so neither a column nor the `.manager-filter` floor sizes them,
  * and the claim they carry here is the panel's; the category filter's cap has a clause of its own.
  */
@@ -420,7 +416,7 @@ const LIBRARY_TOOLBAR_SITES = Object.freeze(
   ].map(([subject, name, hook]) => Object.freeze({ subject, name, hook, start: '' }))
 );
 
-/** The bare filter roots' cap, which the trigger must be held to (issue 1510). */
+/** The bare filter roots' cap, which the trigger must be held to. */
 const FILTER_ROOT_CAP = 180;
 
 /** The Tool library's sort, and the panel floor its call site states for `In this system`. */
@@ -524,7 +520,7 @@ function assertRung(site, measured) {
   );
 }
 
-describe('a converted manager trigger keeps the width its native select had (issue 1510)', () => {
+describe('a converted manager trigger keeps the width its native select had', () => {
   it('renders in the face the fixture declares, so every width below is reproducible', async () => {
     const { face } = await measureTrigger('economy', '[data-economy-regen-unit]', 'hours');
     assert.match(
@@ -746,12 +742,12 @@ describe('a converted manager trigger keeps the width its native select had (iss
     }
   });
 
-  it('draws a 38-character category whole in a panel wider than its capped trigger (issue 1967)', async () => {
+  it('draws a 38-character category whole in a panel wider than its capped trigger', async () => {
     const page = await openFixture('components-browser-long-category');
     const hook = '[data-component-category-filter]';
     const category = 'Rare alchemical reagents and tinctures';
     try {
-      assert.equal(category.length, 38, 'the fixture string is the issue`s 38 characters');
+      assert.equal(category.length, 38, 'the fixture string is 38 characters');
       await pressPointerOn(page, hook);
       const measured = await page.evaluate(
         ({ selector, text }) => {
@@ -777,7 +773,7 @@ describe('a converted manager trigger keeps the width its native select had (iss
   });
 
   it('inks the component toolbar triggers in the secondary text colour the reference draws', async () => {
-    // `proto:1054`, `proto:1056` and `proto:1066` ink all three `--text2`. A route rule keyed on
+    // The prototype inks all three `--text2`. A route rule keyed on
     // `data-manager-view="components"` states it; the essence sort, on no such route, is the
     // non-vacuity leg, so a probe that resolved to the rung's own ink could not pass.
     const read = async (subject, hooks) => {
@@ -833,7 +829,7 @@ describe('a converted manager trigger keeps the width its native select had (iss
   });
 });
 
-describe('the two hints the currency card draws read in one treatment (issue 1510)', () => {
+describe('the two hints the currency card draws read in one treatment', () => {
   it('renders the caller-drawn strategy hint exactly as the primitive draws the provider hint', async () => {
     // THE CARD HAS TWO HINTS AND ONE OF THEM IS THE PRIMITIVE'S. The provider adopted
     // `Select hint=`, which draws `.fabricate-select-note`; the strategy line is drawn by the
@@ -878,7 +874,7 @@ describe('the two hints the currency card draws read in one treatment (issue 151
   });
 });
 
-describe('a converted manager panel is wide enough for the list it opens (issue 1510)', () => {
+describe('a converted manager panel is wide enough for the list it opens', () => {
   const PANEL_SITES = [
     // `start` is inert for a `drive` site, which nothing seeds through `?value=`, so those sites
     // measure the resting list; the panel still opens and every label is measured.

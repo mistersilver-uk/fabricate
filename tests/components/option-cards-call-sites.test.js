@@ -1,7 +1,7 @@
 /**
- * Every `RadioCardGroup` render site and Primitive Lab row passes the `<OptionCards>` API (issue
- * 2467): `value`, `groupName`, `onChange` and a `legend`, and no name the component does not declare.
- * Copy is final text (issue 2601): a keyed option list reaches the group only through
+ * Every `RadioCardGroup` render site and Primitive Lab row passes the `<OptionCards>` API:
+ * `value`, `groupName`, `onChange` and a `legend`, and no name the component does not declare.
+ * Copy is final text: a keyed option list reaches the group only through
  * `localizeOptions`, called outside `<script module>`. The component keeps no-op defaults for a JSON
  * row, so "required" is held here, not at runtime.
  */
@@ -159,7 +159,7 @@ const SITES = IMPORTERS.flatMap(({ file, ast }) =>
 const ROWS = catalogueEntries(repoRoot).filter(({ row }) => row.path === COMPONENT);
 
 const byPath = (left, right) => left.localeCompare(right);
-/** The seam adapter imports the primitive only to publish it in its `COMPONENTS` table (issue 2601). */
+/** The seam adapter imports the primitive only to publish it in its `COMPONENTS` table. */
 const SEAM_ADAPTER = 'src/ui/publishedComponents.svelte.js';
 
 test('only the .svelte importers reference the primitive, in any form', () => {
@@ -251,7 +251,7 @@ test('every render site passes value, groupName, onChange and a legend, and only
   }
 });
 
-test('no render site passes activation, so every in-app group keeps the automatic keys (issue 2889)', () => {
+test('no render site passes activation, so every in-app group keeps the automatic keys', () => {
   assert.ok(SITES.length > 0, 'the render sites were read');
   const manual = SITES.filter(({ node }) =>
     node.attributes.some((attribute) => attribute.name === 'activation')

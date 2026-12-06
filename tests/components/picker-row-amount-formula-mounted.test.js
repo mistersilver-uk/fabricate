@@ -1,5 +1,5 @@
 /**
- * `<PickerRowAmount>`'s `formula` mode (issue 3010): the Fixed | Formula toggle for every kind, a
+ * `<PickerRowAmount>`'s `formula` mode: the Fixed | Formula toggle for every kind, a
  * stepper unbounded and verbatim, and a hint described after the reading, while every caller that
  * passes no `formula` renders the HTML it rendered before (`pickerRowAmountBaseline.json`).
  */

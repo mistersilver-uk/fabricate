@@ -1,13 +1,13 @@
 /**
- * Tab and Escape on an `IconPicker` and a `Select` inside the shared `Modal` (issues 2598, 2676,
- * 2677), in a real browser in the manager and the player-app hosts: Tab in the icon list's query
+ * Tab and Escape on an `IconPicker` and a `Select` inside the shared `Modal`, in a real browser in
+ * the manager and the player-app hosts: Tab in the icon list's query
  * field moves on from its trigger rather than to the page behind the dialog, Tab and Shift+Tab on an
  * open select close it as focus moves, a copy of Foundry's `KeyboardManager#hasFocus` answers true
  * as each Tab reaches the window, Escape on a closed trigger closes the dialog once, and Tab from a
  * set picker's query field reaches its footer rather than its scrolling list, and in a dialog that
  * traps focus a Tab from that footer, the set picker being the dialog's last control, wraps to its
- * close control (issue 2699), and a Tab from an open search-free picker that is such a dialog's last
- * control enters its footer before it wraps (issue 2739).
+ * close control, and a Tab from an open search-free picker that is such a dialog's last
+ * control enters its footer before it wraps.
  * Limit: Chromium only; Foundry's Electron client is not measured here.
  */
 import assert from 'node:assert/strict';
@@ -131,7 +131,7 @@ async function pressAndSettle(page, key) {
 
 for (const host of ['manager', 'app']) {
   describe(`a picker inside the shared Modal in the ${host} host`, () => {
-    it('R1: Tab in the icon query field closes the list and moves on to the Select inside the dialog', async () => {
+    it('Tab in the icon query field closes the list and moves on to the Select inside the dialog', async () => {
       const page = await openFixture(host);
       try {
         await openIconByEnter(page);
@@ -146,7 +146,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R2: Shift+Tab in the icon query field closes the list onto its trigger', async () => {
+    it('Shift+Tab in the icon query field closes the list onto its trigger', async () => {
       const page = await openFixture(host);
       try {
         await openIconByEnter(page);
@@ -160,7 +160,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R3: Tab on an open Select closes its list and moves on to the next control', async () => {
+    it('Tab on an open Select closes its list and moves on to the next control', async () => {
       const page = await openFixture(host);
       try {
         await openSelectByArrow(page);
@@ -175,7 +175,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R4: Shift+Tab on an open Select closes its list and moves back to the IconPicker trigger', async () => {
+    it('Shift+Tab on an open Select closes its list and moves back to the IconPicker trigger', async () => {
       const page = await openFixture(host);
       try {
         await openSelectByArrow(page);
@@ -190,7 +190,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R6: Tab in a set picker’s query field reaches its footer, not its scrolling list', async () => {
+    it('Tab in a set picker’s query field reaches its footer, not its scrolling list', async () => {
       const page = await openFixture(host);
       try {
         await page.focus(`${DIALOG} .fabricate-set-picker .fabricate-picker > button`);
@@ -213,7 +213,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R7: Tab from the last stop of a set picker that is a trapping dialog’s last control wraps to its close control', async () => {
+    it('Tab from the last stop of a set picker that is a trapping dialog’s last control wraps to its close control', async () => {
       const page = await openFixture(host, true);
       try {
         await page.focus(`${DIALOG} .fabricate-set-picker .fabricate-picker > button`);
@@ -237,7 +237,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R8: Tab from an open search-free picker that is a trapping dialog’s last control enters its footer, then wraps to the close control (issue 2739)', async () => {
+    it('Tab from an open search-free picker that is a trapping dialog’s last control enters its footer, then wraps to the close control', async () => {
       const page = await openFixture(host, true, 'footer');
       const where = () =>
         page.evaluate(() => ({
@@ -268,7 +268,7 @@ for (const host of ['manager', 'app']) {
       }
     });
 
-    it('R5: Escape on each closed trigger closes the dialog once per press (issue 2677)', async () => {
+    it('Escape on each closed trigger closes the dialog once per press', async () => {
       const page = await openFixture(host);
       try {
         for (const [trigger, closes] of [

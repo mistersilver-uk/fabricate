@@ -1,5 +1,5 @@
 /**
- * Issue 3206: the player rail and actor bar paint `--fab-bg-1`, and the rail's count pip is ringed
+ * The player rail and actor bar paint `--fab-bg-1`, and the rail's count pip is ringed
  * in that same ground. `RAIL_GROUND` and `BAR_GROUND` are named by hand from `NavSidebar.svelte`
  * and `ActorSelectTopBar.svelte`, so a new layer between the rail or bar and the shell needs a
  * matching edit here; `declaredToken` fails unless each selector declares exactly one background,

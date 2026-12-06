@@ -1,5 +1,5 @@
 /**
- * Fixtures and the rendered-geometry reader for `manager-layout-side-rail.js` (issue 1976): the
+ * Fixtures and the rendered-geometry reader for `manager-layout-side-rail.js`: the
  * fourteen routes that keep their side rail below the 1120px rung, each rendered with the
  * scroller chain its view component really emits.
  */
@@ -56,7 +56,7 @@ function worldLibrary(pageClass, announcement) {
 }
 
 /**
- * The gathering task editor (issue 1522): a fixed tab bar over its scrolling tab panel and, on a
+ * The gathering task editor: a fixed tab bar over its scrolling tab panel and, on a
  * d100 task's Results tab, the drop rail's aside after it.
  */
 export function gatheringTaskEditor({ results = false } = {}) {

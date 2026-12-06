@@ -1,5 +1,5 @@
-// The shared routed ladder's reached tier, optional band and hook pass-through (issue 1644), its
-// yield chips (issue 2257), and the dense list row's root pass-through.
+// The shared routed ladder's reached tier, optional band and hook pass-through, its
+// yield chips, and the dense list row's root pass-through.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -40,7 +40,7 @@ const TIERS = [
 const reached = (target) => [...target.querySelectorAll('[data-outcome-rolled]')];
 const tierIds = (nodes) => nodes.map((node) => node.getAttribute('data-outcome-tier'));
 
-describe('OutcomeLadder reached tier and pass-through (issue 1644)', () => {
+describe('OutcomeLadder reached tier and pass-through', () => {
   before(() => ladder.setup());
   afterEach(() => ladder.remount());
   after(() => ladder.teardown());
@@ -206,7 +206,7 @@ describe('OutcomeLadder reached tier and pass-through (issue 1644)', () => {
   });
 });
 
-describe('OutcomeLadder yield chips (issue 2257 D14, D19)', () => {
+describe('OutcomeLadder yield chips', () => {
   before(() => ladder.setup());
   afterEach(() => ladder.remount());
   after(() => ladder.teardown());
@@ -287,7 +287,7 @@ describe('OutcomeLadder yield chips (issue 2257 D14, D19)', () => {
   });
 });
 
-describe('ListRow root pass-through (issue 1644)', () => {
+describe('ListRow root pass-through', () => {
   before(() => row.setup());
   afterEach(() => row.remount());
   after(() => row.teardown());

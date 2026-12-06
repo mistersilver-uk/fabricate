@@ -1,5 +1,5 @@
 /**
- * `PickerRowKindMenu`'s copy is the caller's (issue 1773): the ingredient side keeps "Accept
+ * `PickerRowKindMenu`'s copy is the caller's: the ingredient side keeps "Accept
  * instead" and its hint, and a result row passes its own eyebrow and hint.
  */
 import assert from 'node:assert/strict';
@@ -51,7 +51,7 @@ describe('PickerRowKindMenu: the caller’s eyebrow and hint', () => {
     );
   });
 
-  it('draws the trigger as text alone, with no glyph (ruled 2026-10-18, issue 2515)', async () => {
+  it('draws the trigger as text alone, with no glyph', async () => {
     const { trigger } = await openMenu({});
     assert.equal(trigger.querySelectorAll('i, svg').length, 0, 'no branch glyph');
     assert.equal(trigger.textContent.trim(), 'or…');

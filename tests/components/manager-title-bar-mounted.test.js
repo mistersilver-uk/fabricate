@@ -1,4 +1,4 @@
-/** The manager's title bar, extracted from the root into its own unit (issue 1777). */
+/** The manager's title bar, extracted from the root into its own unit. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -83,7 +83,7 @@ const titleBarOf = (root) => root.querySelector('.manager-titlebar[data-manager-
 const statusOf = (root) => root.querySelector('[data-manager-titlebar-status]');
 const titlebar = lang.FABRICATE.Admin.Manager.Titlebar;
 
-/** A node's name is its visually hidden text, so no node in the band carries `aria-label` (issue 2257 D4). */
+/** A node's name is its visually hidden text, so no node in the band carries `aria-label`. */
 function assertNoAriaLabel(root) {
   const labelled = [...titleBarOf(root).querySelectorAll('[aria-label]')];
   assert.deepEqual(
@@ -123,11 +123,7 @@ describe('ManagerTitleBar', () => {
     assert.ok(!name.hasAttribute('aria-hidden'), 'and is read');
     assert.equal(name.textContent, titlebar.PremiumStatus);
     assert.ok(stop.classList.contains('visually-hidden'), 'the stop that ends the name is hidden');
-    assert.equal(
-      stop.textContent,
-      '.',
-      'so the name is not read into the status prefix (issue 2422)'
-    );
+    assert.equal(stop.textContent, '.', 'so the name is not read into the status prefix');
     assert.equal(badge.getAttribute('title'), titlebar.PremiumStatus);
     assertNoAriaLabel(root);
   });
@@ -205,7 +201,7 @@ describe('ManagerTitleBar', () => {
   });
 });
 
-/** The band's rendered markup per state, comments removed, so a re-derivation draws no visible change (issue 2420). */
+/** The band's markup per state, comments removed, so a re-derivation draws no visible change. */
 const BAR_OPEN = '<div class="manager-titlebar" data-manager-titlebar="">';
 const PREMIUM_MARK =
   '<span class="manager-titlebar-badge" data-manager-titlebar-premium="" title="Fabricate Premium is installed and connected">' +

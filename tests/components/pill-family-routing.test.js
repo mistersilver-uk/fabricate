@@ -1,4 +1,4 @@
-/** THE PILL FAMILY IS ROUTED, PER DESTINATION (issue 1515). */
+/** The pill family is routed, per destination. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** The six views that carried the family; the task editor's sets live in its cards (issue 1522). */
+/** The six views that carried the family; the task editor's sets live in its cards. */
 const VIEWS = Object.freeze({
   taskEdit: 'src/ui/svelte/apps/manager/gathering-task',
   eventEdit: 'src/ui/svelte/apps/manager/GatheringEventEditView.svelte',

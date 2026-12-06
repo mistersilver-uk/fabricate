@@ -1,5 +1,5 @@
 /**
- * Issue 2182: `Meter`'s segments measured in Chromium: they abut inside the value-wide fill and end
+ * `Meter`'s segments measured in Chromium: they abut inside the value-wide fill and end
  * at its edge, the fill clips them to its rounded ends, and each tone paints a segment exactly as it
  * paints a single fill.
  */
@@ -119,7 +119,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('Meter segments, rendered (issue 2182)', () => {
+describe('Meter segments, rendered', () => {
   it('abuts neighbouring segments and ends the last at the fill edge, even for factors under 1', () => {
     for (const id of ['pooled', 'half']) {
       const { fill, shares } = rows[id];

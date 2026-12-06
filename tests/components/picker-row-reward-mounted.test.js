@@ -1,5 +1,5 @@
 /**
- * A reward row (issue 1773): a named currency result opens its naming body, says plainly when it
+ * A reward row: a named currency result opens its naming body, says plainly when it
  * is empty and stays complete without it; a knowledge result draws no amount and one help line;
  * neither appears on an ingredient row; and a currency result rolls its amount as a component does.
  * A knowledge row is read-only where learning is unobservable and says so where its recipe is gone,

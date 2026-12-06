@@ -1,5 +1,5 @@
 /**
- * Issue 2257 D13–D15: the ladder's band and yield chips, and the scale's reading and pill, clear
+ * The ladder's band and yield chips, and the scale's reading and pill, clear
  * 4.5:1 on each flattened ground they are drawn on, in all seven themes.
  */
 import assert from 'node:assert/strict';
