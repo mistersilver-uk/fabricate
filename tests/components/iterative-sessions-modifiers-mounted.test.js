@@ -1,5 +1,5 @@
 /**
- * The Sessions screen's Adjustments and Recipe values cards (issue 3088), mounted over the real route
+ * The Sessions screen's Adjustments and Recipe values cards, mounted over the real route
  * model and library section: every control writes as it changes, the grouped "from" popover, the
  * While rules and their empty line, the readiness marks, the warned recipe value delete, the
  * extended amount tokens, and each View Lab case over its lab state.

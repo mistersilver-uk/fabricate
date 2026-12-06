@@ -1,5 +1,5 @@
 /**
- * The five Sessions library cards (issue 3168), mounted through `SessionsView` over the real route
+ * The five Sessions library cards, mounted through `SessionsView` over the real route
  * model: the focus and open row on add, the delete announcement and the focus after a delete, the
  * live region that outlives the list, and the seven hook attributes each card carries.
  */

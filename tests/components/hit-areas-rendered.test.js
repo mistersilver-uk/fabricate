@@ -1,5 +1,5 @@
 /**
- * Issue 1523 — every small pointer target offers 24 by 24 pixels (WCAG 2.2 section 2.5.8) without
+ * Every small pointer target offers 24 by 24 pixels (WCAG 2.2 section 2.5.8) without
  * its paint moving, measured in Chromium. For each control: the target (its box, joined with the
  * `::before` that extends it) is at least 24 by 24; the painted box keeps its pinned size and its
  * neighbour keeps its pinned gap; a point inside the extension resolves to the control, and a point
@@ -188,7 +188,7 @@ const MOUNTS = Object.freeze({
       ),
     },
   },
-  /** The time-of-day bar's narrowest allowed band, three hours at a 326px track (issue 2431). */
+  /** The time-of-day bar's narrowest allowed band, three hours at a 326px track. */
   rangeBar: {
     name: 'ThresholdBandStrip',
     props: {
@@ -211,7 +211,7 @@ const MOUNTS = Object.freeze({
       ],
     },
   },
-  /** A check strip's shape, ticks on, for the specimen's grip, cursor and tick type (issue 2435). */
+  /** A check strip's shape, ticks on, for the specimen's grip, cursor and tick type. */
   rangeBarTicked: {
     name: 'ThresholdBandStrip',
     props: {
@@ -561,7 +561,7 @@ const assertTarget = (label, result, painted) => {
   for (const [holds, message] of clear) assert.ok(holds, message);
 };
 
-describe('24px hit areas, paint unchanged (issue 1523)', () => {
+describe('24px hit areas, paint unchanged', () => {
   it('gives the stepper adjuncts a 24px target inside the 2px gap to the input', async () => {
     for (const selector of ['[data-stepper-decrement]', '[data-stepper-increment]']) {
       const adjunct = await tab.evaluate((query) => {

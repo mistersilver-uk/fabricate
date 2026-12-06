@@ -1,5 +1,5 @@
 /**
- * Checks › Crafting for an iterative system (issue 3087), mounted over the real Checks route model
+ * Checks › Crafting for an iterative system, mounted over the real Checks route model
  * and iterative library section, and the routed, simple and progressive screens' regions, roles,
  * hooks and copy, which the iterative branch must leave untouched.
  */

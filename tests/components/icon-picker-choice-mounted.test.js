@@ -1,6 +1,6 @@
 /**
- * Issue 2664: an icon-only picker trigger describes the chosen glyph by its caption, in every mount,
- * a published one included (issue 2899); a captioned trigger's name holds its caption instead and
+ * An icon-only picker trigger describes the chosen glyph by its caption, in every mount,
+ * a published one included; a captioned trigger's name holds its caption instead and
  * describes nothing.
  */
 
@@ -81,7 +81,7 @@ async function inApp() {
   return { context: new Map([[APP_LOCALIZER, (key) => key]]) };
 }
 
-describe('2664 IconPicker — the chosen glyph on the trigger', () => {
+describe('IconPicker — the chosen glyph on the trigger', () => {
   it('names the chosen glyph by the caption the trigger shows, and describes nothing', async () => {
     const root = await harness.mount(props(), await inApp());
     const shown = root.querySelector('.essence-icon-picker-trigger-label').textContent.trim();

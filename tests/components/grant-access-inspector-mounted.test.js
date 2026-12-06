@@ -26,15 +26,15 @@ const harness = createMountedComponentHarness({
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/utils/recipeCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
-    // The inspector's lifted roster view-state (issue 1438).
+    // The inspector's lifted roster view-state.
     'src/ui/model/managerBrowserViewState.js'
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
-    // Issue 1513: the roster pager is the shared primitive now.
+    // The roster pager is the shared primitive.
     ...PAGINATION_COMPILED_MODULES,
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
     'src/ui/svelte/components/Field.svelte',
@@ -153,7 +153,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.deepEqual(calls[0].access, { characterIds: ['c1'], playerIds: ['p1'] });
   });
 
-  // ── THE PAGER IS THE SHARED PRIMITIVE (issue 1513) ─────────────────────────────────────
+  // ── The pager is the shared primitive ─────────────────────────────────────
   // The hand-rolled label-plus-two-arrows bar carried `data-access-roster-next="characters"`,
   // a hook that named its own roster. `Pagination` stamps a bare `data-pagination-next` with
   // no per-instance key, and this screen draws TWO of them — so every query below goes through
@@ -178,7 +178,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-access-roster-next]').length, 0);
 
     // THE RANGE LINE, which the hand-rolled bar never drew. It is what the shared primitive
-    // adds here, and it is UNPHOTOGRAPHABLE by this change's View Lab fixtures — the lab world
+    // adds here, and it is unphotographable by the View Lab fixtures — the lab world
     // seeds three characters and two users against a threshold of seven — so this assertion is
     // what holds it.
     const summary = () =>
@@ -213,7 +213,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.deepEqual(calls[0].access.characterIds.sort(), ['c7', 'c8']);
   });
 
-  // ── TWO PAGERS AT ONCE, WHICH IS THE STATE NO FIXTURE HELD (issue 1513, review r1) ─────
+  // ── Two pagers at once, which is the state no fixture held ─────
   // Every pager assertion above mounts a roster long enough to page and a second roster of two,
   // so exactly ONE bar renders and `[data-access-roster="…"]` discriminates nothing. Measured:
   it('draws a pager per roster and each one pages only its own rows', async () => {
@@ -247,7 +247,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-access-character-row]').length, 6);
   });
 
-  // ── THE TWO BARS ARE TWO NAMED LANDMARKS (issue 1513, review r1) ───────────────────────
+  // ── The two bars are two named landmarks ───────────────────────
   // `Pagination` emits a `<section aria-label>` (a REGION) around a `<nav aria-label>`, and with
   // the primitive's defaults this screen published two regions called "Pagination" and two
   // navigations called "Page navigation". A landmark list is navigated BY NAME, so identical
@@ -277,7 +277,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.notEqual(navName('characters'), navName('players'));
   });
 
-  // ── THE SEARCH FIELD IS UNCONDITIONAL (issue 1513) ─────────────────────────────────────
+  // ── The search field is unconditional ─────────────────────────────────────
   // It used to render only where the roster exceeded the page size, so a world with six
   // characters — the common case — drew no way to find one by name. THREE and TWO is the row
   // count that proves the threshold is gone: under the old build neither field existed here,
@@ -307,7 +307,7 @@ describe('GrantAccessInspector (mounted)', () => {
     );
   });
 
-  // ── THE PAGER'S THRESHOLD, ON BOTH SIDES OF IT (issue 1513) ────────────────────────────
+  // ── The pager's threshold, on both sides of it ────────────────────────────
   // `Pagination` renders only past one page here: with `showPageSize={false}` and a page size
   // of six its own `totalCount > minPageSize` gate is `> 6`, the same number the hand-rolled
   // bar tested. Asserting only the seven-row half would pass against a bar that always renders,
@@ -357,7 +357,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.equal(rows[0].querySelector('.manager-roster-name').textContent.trim(), 'Char 8');
   });
 
-  // ── AND IT IS A SEARCH OVER SOMETHING (issue 1513, review r1) ──────────────────────────
+  // ── And it is a search over something ──────────────────────────
   // The threshold that came off was the PAGE SIZE. A roster holding no rows at all is a
   // different fact: a query box over it can only ever produce the empty line the screen already
   // shows. The gate reads the UNFILTERED roster, so a query that matches nothing still keeps the
@@ -391,7 +391,7 @@ describe('GrantAccessInspector (mounted)', () => {
     );
   });
 
-  // THE TWO VIEW LAB CASES' OWN SELECTORS, RESOLVED AGAINST THE RENDERED COMPONENT (issue 1515).
+  // The two View Lab cases' own selectors, resolved against the rendered component.
   it('resolves both crowded-roster capture selectors against the rendered rosters', async () => {
     const withoutArea = (selector) => selector.replace('.fabricate-manager ', '');
     const root = await harness.mount({
@@ -455,7 +455,7 @@ describe('GrantAccessInspector (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-access-roster]').length, 0);
   });
 
-  // Issue 884 — the header thumbnail is the recipe's own icon.
+  // The header thumbnail is the recipe's own icon.
   itResolvesTheRecipesOwnImage({
     harness,
     mountProps: (imageOverrides) => ({
@@ -463,7 +463,7 @@ describe('GrantAccessInspector (mounted)', () => {
       characters: makeCharacters(1),
       players: makePlayers(1)
     }),
-    // Issue 1506 converted this header's raw `<img>` into the shared tile.
+    // The header's image is drawn by the shared tile.
     selectImg: (root) =>
       root.querySelector('.manager-inspector-icon [data-medallion] img').getAttribute('src')
   });

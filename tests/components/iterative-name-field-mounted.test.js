@@ -1,5 +1,5 @@
 /**
- * The library-name field in each of its four hosts (issue 3168): a refused name keeps its typed
+ * The library-name field in each of its four hosts: a refused name keeps its typed
  * text and writes nothing, a valid one commits and shows the persisted label, an unchanged one
  * writes nothing, and the fault line is the input's accessible description.
  */

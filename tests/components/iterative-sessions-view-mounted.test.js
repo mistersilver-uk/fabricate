@@ -1,5 +1,5 @@
 /**
- * The Sessions screen (issue 3081), mounted over the real route model and library section: the
+ * The Sessions screen, mounted over the real route model and library section: the
  * policy writes, the character table's draft of deltas, its Save and both Retries, the refresh on
  * a supply-only `updateActor` and on a world-time tick, and the route-exit guard of unsaved rows.
  */

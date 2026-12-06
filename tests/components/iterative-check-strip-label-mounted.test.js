@@ -1,5 +1,5 @@
 /**
- * The Crafting Action editor's Check strip: its label and its place above the difficulty (issue 3210).
+ * The Crafting Action editor's Check strip: its label and its place above the difficulty.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';

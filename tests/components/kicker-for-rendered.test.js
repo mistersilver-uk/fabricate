@@ -1,5 +1,5 @@
 /**
- * Issue 2933 — the published `Kicker`'s `for`, measured in Chromium on the markup the seam draws
+ * The published `Kicker`'s `for`, measured in Chromium on the markup the seam draws
  * under the kicker's scoped styles: the accessible name Chromium's own accessibility tree, read
  * over CDP, gives a control the kicker names, the name `aria-label` and `aria-labelledby` take
  * instead, that a click on the caption focuses its control, two mounts naming their own controls

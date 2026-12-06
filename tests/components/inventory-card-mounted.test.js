@@ -1,5 +1,5 @@
 /**
- * Issue 1778 — an inventory card is ListRow's card layout: one named button holding phrasing
+ * An inventory card is ListRow's card layout: one named button holding phrasing
  * content, pressed by the inspected card or, while a bulk selection is open, by each bulk-selected
  * card, with Shift routing a click or a key to the bulk toggle; a preview is the inert form.
  */
@@ -79,7 +79,7 @@ function fire(node, type, init = {}) {
   return event;
 }
 
-describe('InventoryItemCard through ListRow (issue 1778)', () => {
+describe('InventoryItemCard through ListRow', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());

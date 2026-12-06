@@ -1,5 +1,5 @@
 /**
- * The Counters screen, mounted over the real library section (issue 3009): live-applied edits, the
+ * The Counters screen, mounted over the real library section: live-applied edits, the
  * name rule, limits, search-gated reorder, and the delete confirmation.
  */
 import assert from 'node:assert/strict';

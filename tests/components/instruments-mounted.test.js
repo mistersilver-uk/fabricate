@@ -1,4 +1,4 @@
-/** The three instruments over the shared fill leaf (issue 1782): `Meter`, `BandedBar`, `StageBars`. */
+/** The three instruments over the shared fill leaf: `Meter`, `BandedBar`, `StageBars`. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * The Actions browser, mounted (issue 3009): rows and cards, the toggles and category filter that
+ * The Actions browser, mounted: rows and cards, the toggles and category filter that
  * combine, the pager, both empty states and the filtered one, and state that outlives the editor.
  */
 import assert from 'node:assert/strict';
@@ -404,7 +404,7 @@ describe('the Actions browser', () => {
     assert.equal(filter('rollsCheck').getAttribute('aria-pressed'), 'false');
   });
 
-  // Issue 3070: a material chip per material after the cost chips, its options joined by "or".
+  // A material chip per material after the cost chips, its options joined by "or".
   const option = (id, match, quantity = 1) => ({ id, quantity, match });
   const coal = (id, quantity) => option(id, { type: 'component', componentId: 'coal' }, quantity);
   const MATERIAL_ACTIONS = [

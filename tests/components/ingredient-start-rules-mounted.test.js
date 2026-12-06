@@ -1,5 +1,5 @@
 /**
- * An iterative recipe's ingredient Starting counters (issue 3088), mounted on the real Ingredients
+ * An iterative recipe's ingredient Starting counters, mounted on the real Ingredients
  * tab: component options draw the line and tag options never do, an override starts from the
  * component's rules and edits its own rows, and going back to the component's rules deletes the key.
  */
@@ -104,7 +104,7 @@ async function press(selector) {
   await settle();
 }
 
-describe('an iterative recipe’s ingredient Starting counters (issue 3088)', () => {
+describe('an iterative recipe’s ingredient Starting counters', () => {
   before(async () => {
     Tab = await managerComponent(TAB);
   });

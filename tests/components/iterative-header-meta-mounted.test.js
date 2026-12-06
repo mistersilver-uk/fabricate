@@ -1,4 +1,4 @@
-// Mounted coverage for the iterative Journal header (#3212): one "{system} · {mode}" fact, then the
+// Mounted coverage for the iterative Journal header: one "{system} · {mode}" fact, then the
 // step and the session, drawn by the real RunDetail over the lab's real workpiece runs.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

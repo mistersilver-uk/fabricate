@@ -18,15 +18,14 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// Migrated off the hand-rolled compiler (issue 1182). `createMountedComponentHarness`
-// validates the full static dependency closure BEFORE mounting, so a `.svelte` this
-// tree renders that the list omits fails with a named error instead of hanging the
-// suite at the 300s timeout with `# cancelled N` and `# fail 0`.
+// `createMountedComponentHarness` validates the full static dependency closure BEFORE mounting,
+// so a `.svelte` this tree renders that the list omits fails with a named error instead of
+// hanging the suite at the 300s timeout with `# cancelled N` and `# fail 0`.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-parties-tab-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -49,7 +48,7 @@ const harness = createMountedComponentHarness({
     // The searchable popover's compiled closure.
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
-    // Issue 1515: the pane's search is the shared field and its refusal banner the shared
+    // The pane's search is the shared field and its refusal banner the shared
     // notice. A component the tree renders and this list omits HANGS the suite (reported as
     // `# cancelled`) rather than failing it.
     'src/ui/svelte/components/SearchField.svelte',
@@ -98,7 +97,7 @@ function cards(root) {
   return root.querySelectorAll('.manager-travel-parties-row');
 }
 
-// The hook on the INPUT (issue 1515). The field is `SearchField` now.
+// The hook on the input. The field is `SearchField`.
 function typeSearch(root, value) {
   const input = root.querySelector('[data-manager-party-search]');
   input.value = value;

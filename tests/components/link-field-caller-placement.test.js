@@ -1,5 +1,5 @@
 /**
- * The link field paints itself (issue 2466): a caller places the zone and declares nothing else on
+ * The link field paints itself: a caller places the zone and declares nothing else on
  * it. The family is matched by a pattern on each rule's raw selector, because `compoundClasses`
  * answers nothing for a `:global(…:not(…))` selector.
  */

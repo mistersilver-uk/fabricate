@@ -1,4 +1,4 @@
-/** IconPicker selection semantics for the one-row-per-glyph vocabulary introduced by PR #1274. */
+/** IconPicker selection semantics for the one-row-per-glyph vocabulary. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -49,7 +49,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
   ],
-  // THE PICKER RENDERS THROUGH THE SHARED PRIMITIVE (issue 1503), so its panel.
+  // The picker renders through the shared primitive, so its panel components are listed here.
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
@@ -64,7 +64,7 @@ const harness = createMountedComponentHarness({
 before(async () => {
   await harness.setup();
   // The popover binds `resize` to its own `document.defaultView`, happy-dom's real Window, so it
-  // needs no stub on the flattened `globalThis` (issue 2454).
+  // needs no stub on the flattened `globalThis`.
 });
 after(() => harness.teardown());
 afterEach(() => harness.remount());
@@ -250,7 +250,7 @@ describe('IconPicker pinned resolved row', () => {
 });
 
 describe('IconPicker trigger, across the primitive`s spread', () => {
-  /** WHAT A SPREAD MAY DO TO A CALLER'S OWN BUTTON, and what it must never do (issue 1503). */
+  /** What a spread may do to a caller's own button, and what it must never do. */
   it('keeps the caller`s own name, class, style and context menu, and gains the primitive`s contract', async () => {
     const root = await harness.mount({
       value: 'fas fa-cog',

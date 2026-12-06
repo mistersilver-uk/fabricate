@@ -1,5 +1,5 @@
 /**
- * A step's Post-goal Rest in the iterative recipe editor (issue 3081, D-7), mounted over the
+ * A step's Post-goal Rest in the iterative recipe editor, mounted over the
  * manager tree: the duration steppers write `rest.time` and read "No rest" at zero, Called and
  * What happens are disabled while there is no rest, an unnamed rest warns through a `FaultLine`
  * that describes Called, and the steppers keep "Instant" for every caller that names no `emptyLabel`.

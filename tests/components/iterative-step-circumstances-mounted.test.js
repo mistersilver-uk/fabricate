@@ -1,5 +1,5 @@
 /**
- * A step's "Circumstances in this step" in the iterative recipe editor (issue 3090, D-7), mounted
+ * A step's "Circumstances in this step" in the iterative recipe editor, mounted
  * over the manager tree: the first untick narrows the step to every other circumstance, step 1
  * keeps its start circumstance, a later step that allows none is marked, each box is named by a
  * tinted chip, and a step with no list renders as before while circumstances are off.

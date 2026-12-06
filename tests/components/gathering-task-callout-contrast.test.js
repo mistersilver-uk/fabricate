@@ -1,5 +1,5 @@
 /**
- * Issue 2559: the gathering task row's callout chips clear 4.5:1 on the row's rest, selected and
+ * The gathering task row's callout chips clear 4.5:1 on the row's rest, selected and
  * hovered grounds, in all seven themes. The chips' classes are read from a mounted row and their
  * ink and ground from `Chip`'s own rules, so a callout that stops composing the opaque ground fails.
  */
@@ -93,7 +93,7 @@ before(async () => {
 
 after(() => harness.teardown());
 
-describe('gathering task row callout contrast (issue 2559)', () => {
+describe('gathering task row callout contrast', () => {
   it('draws a neutral and a warning callout to measure', () => {
     assert.equal(themes.size, 7, 'the sheet declares seven palettes');
     assert.equal(chips.length, 2);

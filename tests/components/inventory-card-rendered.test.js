@@ -1,5 +1,5 @@
 /**
- * Issue 1778 — inventory cards in Chromium, drawn from the real card's markup in the real grid
+ * Inventory cards in Chromium, drawn from the real card's markup in the real grid
  * track under Foundry's fixed button height: each card's button grows to hold its square thumbnail
  * and its one-line name, every card stands the same height, a press anywhere opens the card, and
  * the pressed fill and edge, the broken ground and the ring are ListRow's. A live mount
@@ -161,7 +161,7 @@ const within = (inner, outer) =>
   ['left', 'top'].every((side) => inner[side] >= outer[side] - 0.01) &&
   ['right', 'bottom'].every((side) => inner[side] <= outer[side] + 0.01);
 
-describe('inventory cards, rendered (issue 1778)', () => {
+describe('inventory cards, rendered', () => {
   it("grows every card's button past Foundry's fixed button height to hold its thumbnail and name", async () => {
     const cards = await cardsOf('inspect');
     assert.equal(cards.length, 4);
@@ -356,7 +356,7 @@ describe('inventory cards, rendered (issue 1778)', () => {
   });
 });
 
-describe('inventory cards, live under real keys (issue 1778)', () => {
+describe('inventory cards, live under real keys', () => {
   const fixtureServer = createViteFixtureServer({ styleMountPrefix: '/@inventory-cards-styles/' });
   let live;
 

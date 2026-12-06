@@ -1,5 +1,5 @@
 /**
- * Issue 2632: the ghost icon button's resting paint and its drawn width, measured in Chromium on
+ * The ghost icon button's resting paint and its drawn width, measured in Chromium on
  * the real `IconButton` markup under the module stylesheet. `ghost-danger` rests with no edge and
  * the subtle ink and keeps the danger treatment on hover and keyboard focus; the ghost rung is 28
  * wide in a flex row, hover tile included, while the default and compact rungs stay as shipped.
@@ -99,7 +99,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('the ghost icon button, rendered (issue 2632)', () => {
+describe('the ghost icon button, rendered', () => {
   it('draws ghost-danger quietly at rest: no edge, no fill, the subtle ink', async () => {
     const rest = await paint('ghost-danger');
     assert.equal(rest.border, TRANSPARENT, 'no resting edge');

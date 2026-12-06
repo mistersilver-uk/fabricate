@@ -1,4 +1,4 @@
-/** The gathering task editor's Validation tab, mounted, and its row action's wiring (issue 1522). */
+/** The gathering task editor's Validation tab, mounted, and its row action's wiring. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
