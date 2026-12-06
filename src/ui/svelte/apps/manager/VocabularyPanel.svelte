@@ -1,16 +1,15 @@
 <!--
   One vocabulary tab of the Tags & Categories screen: a description, a live-validated add form, a
   search and entry-count row, and the row grid with per-category icons and an inline delete-confirm
-  strip. A row's icon IS the shared searchable `IconPicker` trigger (issue 878), and choosing an
+  strip. A row's icon IS the shared searchable `IconPicker` trigger, and choosing an
   option commits immediately.
 
-  Extracted when the screen gained its THIRD vocabulary (issue 676) and redesigned into a tabbed
-  screen (issue 689): the three tabs are structurally identical over independent vocabularies, so a
-  third copy-paste block would have been ~50 duplicated lines, over Sonar's new-code budget.
+  One component serves all three tabs: they are structurally identical over independent
+  vocabularies, so a separate block per tab would duplicate about 50 lines each.
 
   Everything vocabulary-SPECIFIC is a prop — the reserved row (`lockedRow`), the live hint machine
   (`describeInput`), icons (`showIcon`) and the row hook name (`rowAttr`), so three tabs do not
-  collide on one selector. Two knobs are per-ROW rather than per-panel (issue 1392), because they
+  collide on one selector. Two knobs are per-row rather than per-panel, because they
   vary row by row on one surface: `row.confirmTokens` and `row.silentlyDeletable`. Both default to
   today's rendering, so the two shipped call sites are byte-identical.
 -->
@@ -51,7 +50,7 @@
     addFailedFeedback = '',
     onAdd = () => {},
     onRemove = () => {},
-    // Per-category icon (issue 689): opt-in for the two category tabs.
+    // Per-category icon: opt-in for the two category tabs.
     showIcon = false,
     // A fixed, non-editable accent tile for a vocabulary with no persisted per-row icon: the same
     // leading tile as the category tabs, decorative only.
@@ -64,7 +63,7 @@
     confirmRemoveLabel = '',
     cancelRemoveLabel = '',
     onSetIcon = () => {},
-    // THE SEARCH IS LIFTED (issue 1438), and each caller binds its OWN slot, because the three
+    // The search is lifted, and each caller binds its own slot, because the three
     // vocabularies are mutually exclusive branches of one tabbed surface and "herb" names a tag
     // and nothing next door. `pendingRemovalId` below is deliberately NOT lifted: an armed
     // destructive confirmation that outlives its surface is a delete the GM did not re-confirm.
@@ -88,7 +87,7 @@
   const customRowCount = $derived((rows || []).length);
   // The whole vocabulary, independent of the search query: it reports the library size, not the
   // filter, and counts General even where it is deliberately not listed, which is what keeps this
-  // chip, the tab badge and the inspector's tile on one number (issue 878).
+  // chip, the tab badge and the inspector's tile on one number.
   const entryCount = $derived(customRowCount + (lockedRow ? 1 : 0));
   // A reserved vocabulary with no custom entries rests at exactly one, so "1 entries" is the
   // first thing a GM reads here. The singular follows the `UsageCountSingular` precedent above.
@@ -102,7 +101,7 @@
   );
   // The reserved row distinguishes custom entries from the fallback bucket, so it earns a slot
   // only once there is something to distinguish it FROM; below one custom entry the empty-state
-  // card names and explains General instead (issue 878). Keyed on the UNFILTERED custom count, so
+  // card names and explains General instead. Keyed on the unfiltered custom count, so
   // a search miss cannot make General blink out.
   const showLockedRow = $derived(Boolean(lockedRow) && customRowCount > 0);
   // A query with no surviving rows is a search miss; a genuinely empty vocabulary
@@ -136,7 +135,7 @@
     );
   }
 
-  // TWO PER-ROW FACTS, EACH DEFAULTING TO TODAY'S RENDERING (issue 1392): the world-scope screen
+  // Two per-row facts, each defaulting to today's rendering: the world-scope screen
   // needs a confirm stating a SECOND number and a one-click predicate strictly NARROWER than the
   // reference count. Both are per-ROW because both vary row by row on one surface.
 
@@ -229,7 +228,7 @@
           >
           <!-- The reserved row carries its name ALONE, so it sits at the same height as every
             custom row; ellipsised inline, the explanatory sentence truncated to one word beside
-            untruncated neighbours. It survives as the row's tooltip (issue 878). -->
+            untruncated neighbours. It survives as the row's tooltip. -->
           <div class="manager-vocabulary-main is-inline" title={lockedFallbackHint}>
             <strong>{lockedRow.name}</strong>
           </div>
@@ -307,7 +306,7 @@
       <!-- The ONLY place a reserved vocabulary's General bucket appears while no custom entry
         exists, so it carries the whole explanation and answers the entry chip's count of 1. The
         full dashed panel, not the compact one, which existed only because General used to render
-        as a row directly above it (issue 878). -->
+        as a row directly above it. -->
       <EmptyState
         icon={emptyIcon}
         title={emptyTitle}

@@ -1,5 +1,5 @@
 /**
- * The focus half of a validation surface's row action (issue 1517). The host writes its ROUTE first,
+ * The focus half of a validation surface's row action. The host writes its route first,
  * then awaits `focusValidationTarget`, which defers with `queueMicrotask` — never
  * `requestAnimationFrame`, whose callback happy-dom does not run when a test awaits only microtasks,
  * so an rAF helper would read as correct and no-op under every mounted assertion. A programmatic

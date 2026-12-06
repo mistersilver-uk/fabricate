@@ -5,13 +5,13 @@
   Deliberately NOT a `SearchablePopover`: the prototype's panel is a block in the
   member column that grows the card, and a portaled popover cannot express that.
 
-  It keeps Fabricate's THREE distinct empty reasons, which issue 1024 separated on
+  It keeps Fabricate's three distinct empty reasons, which are separate on
   purpose and which the prototype collapses into one (wrong) sentence:
     1. no player-character actors are configured at all — names the module setting;
     2. every configured character is already a member of this party;
     3. the search matches none of the remaining candidates.
 
-  Reason 1 renders through `EmptyState`'s title AND body (issue 1035): naming the
+  Reason 1 renders through `EmptyState`'s title and body: naming the
   setting is a second sentence of prose, not a continuation of the heading, so it lives
   in the `hint` slot rather than being fused into the title. Reasons 2 and 3 are each
   already complete in one short sentence and pass no `hint` at all.
@@ -22,7 +22,7 @@
   Only ONE fixture shape can tell the two predicates apart — an actor carrying no
   `isPlayerCharacter` KEY, which `=== true` rejects and `!== false` admits — so the
   candidate-annotation test in `tests/components/party-expanded-body.test.js` keeps an
-  unprojected actor in its actor list for exactly that purpose (issue 1024). Every
+  unprojected actor in its actor list for exactly that purpose. Every
   `isPlayerCharacter: false` fixture is excluded by both and guards nothing.
 
   Choosing a candidate who already belongs to another party is the MOVE path — the
@@ -92,7 +92,7 @@
   });
 
   // The explanation, rendered as `EmptyState`'s BODY beneath the title rather than fused
-  // into it (issue 1035): only the "no actors configured" reason names a setting to
+  // into it: only the "no actors configured" reason names a setting to
   // change, which is prose, not a heading. The other two reasons are already complete in
   // one short sentence and must not gain a second.
   const emptyDetail = $derived(
@@ -163,7 +163,7 @@
         onclick={() => onAdd(actor.uuid)}
       >
         <!-- ONE fixed tile holding EITHER the portrait or the fallback glyph, which is
-             `PartyMemberRow.svelte:117-119`'s shape. Rendered as two SIBLING leading
+             `PartyMemberRow.svelte`'s shape. Rendered as two sibling leading
              elements of different widths (a 20px span, a 14px `<i>`) the candidate names
              in a mixed portrait set start at two different indents down one list. -->
         <span class="manager-party-add-portrait" aria-hidden="true">
@@ -327,5 +327,5 @@
   }
 
   /* `EmptyState` renders its own chrome for the empty branch; this file no longer draws
-     one by hand (issue 1035). */
+     one by hand. */
 </style>

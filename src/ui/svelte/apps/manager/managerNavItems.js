@@ -1,5 +1,5 @@
 /**
- * The manager rail as one item model (issue 1777): each row's model id, DOM id, label, icon,
+ * The manager rail as one item model: each row's model id, DOM id, label, icon,
  * `data-*` hooks, trailing markers, current and selected state, group membership and lock with its
  * reason, built from the shell's live values so the three rail units render rows, not author them.
  * `text(key, fallback)` localizes. A row without `active` never wears the selected pill. Each rail
@@ -12,8 +12,8 @@ const LOCKED_OPEN_KEY = 'FABRICATE.Admin.Manager.Nav.LockedOpen';
 // whichever provider holds the surface, so it cannot name a section.
 const LOCKED_OPEN_FALLBACK = 'This section stays open while you are on one of its pages.';
 
-// The Graph surface (issue 442) is unimplemented; it stays a disabled placeholder and, as of issue
-// 745, renders only when experimental features are enabled.
+// The Graph surface is unimplemented; it stays a disabled placeholder and renders
+// only when experimental features are enabled.
 const placeholderViews = [
   {
     id: 'graph',
@@ -25,7 +25,7 @@ const placeholderViews = [
 ];
 
 function isViewAvailableForSystem(view, system, experimentalFeaturesEnabled) {
-  // Issue 745: the Graph placeholder is advertised only behind the experimental toggle.
+  // The Graph placeholder is advertised only behind the experimental toggle.
   if (view.id === 'graph') return experimentalFeaturesEnabled;
   if (!view.feature) return true;
   return system?.features?.[view.feature] === true;
@@ -174,7 +174,7 @@ function craftingGroup(input, text) {
 function catalogueItems(input, text) {
   const { currentView, setView, selectedCounts, tagCategoryCounts, toolsNavCount } = input;
   return [
-    // A screen title, not a domain noun (issue 1362).
+    // A screen title, not a domain noun.
     pageRow(currentView === 'components' || currentView === 'component-edit', {
       id: 'component-rules',
       domId: 'manager-nav-component-rules',
@@ -212,7 +212,7 @@ function catalogueItems(input, text) {
       domId: 'manager-nav-tool-rules',
       label: text('FABRICATE.Admin.Manager.Nav.ToolRules', 'Tool Rules'),
       icon: 'fas fa-screwdriver-wrench',
-      // No zero badge on this row (issue 1373).
+      // No zero badge on this row.
       markers: toolsNavCount > 0 ? [countMarker(toolsNavCount)] : [],
       onSelect: () => setView('tools'),
     }),
@@ -326,7 +326,7 @@ function placeholderItems({ selectedSystem, experimentalFeaturesEnabled }, text)
         'FABRICATE.Admin.Manager.PlannedView',
         '{view} is planned for a future release.'
       ).replace('{view}', label),
-      // A word on a row with no records, so not a count (issue 1515).
+      // A word on a row with no records, so not a count.
       markers: [{ kind: 'planned', text: text('FABRICATE.Admin.Manager.Soon', 'Soon') }],
     });
   });
@@ -371,7 +371,7 @@ export function managerSystemNavItems(props, text) {
   if (!input.selectedSystem) return [];
   return [
     systemOverviewItem(input, text),
-    // Unconditional as of issue 745 (v1.3 headline).
+    // The Crafting group is always listed.
     craftingGroup(input, text),
     ...catalogueItems(input, text),
     checksGroup(input, text),
@@ -380,7 +380,7 @@ export function managerSystemNavItems(props, text) {
   ].filter(Boolean);
 }
 
-// The four world scoped-entity leaves (issue 1362, epic 1357): `routes` is the set of views the leaf
+// The four world scoped-entity leaves: `routes` is the set of views the leaf
 // owns and `countKey` its column in `worldScopedCounts`.
 const WORLD_CATALOGUE_LEAVES = Object.freeze([
   {
@@ -466,7 +466,7 @@ function travelGroup(input, text) {
     navRail,
     text,
     hooks: { 'data-world-travel-section': '' },
-    // World > Travel (issue 1282).
+    // World > Travel.
     parent: worldItem({
       token: 'travel',
       domId: 'manager-world-nav-travel',
@@ -551,7 +551,7 @@ function rulesGroup(input, text) {
     navRail: input.navRail,
     text,
     hooks: { 'data-world-rules-section': '' },
-    // World > Rules & Resources (issue 1311).
+    // World > Rules & Resources.
     parent: worldItem({
       token: 'rules',
       domId: 'manager-world-nav-rules',
@@ -631,8 +631,7 @@ const DOWNTIME_MARKER_ID = 'manager-world-nav-downtime-mark';
 
 /**
  * The parent's one trailing mark: the rollup while a companion's badges sit behind a closed
- * disclosure, else the PREMIUM chip, muted but never removed once a companion holds the surface
- * (issue 1185).
+ * disclosure, else the PREMIUM chip, muted but never removed once a companion holds the surface.
  */
 function downtimeParentMarker({ downtimeCoreFallback: coreFallback }, rollup, text) {
   if (rollup.visible) {
@@ -684,7 +683,7 @@ function downtimeParent(input, rollup, text) {
 }
 
 /**
- * One tab's row. Its badge (issue 1302) describes it and never names it, and only a provider's tab
+ * One tab's row. Its badge describes it and never names it, and only a provider's tab
  * resolves one; `tierGated` draws the padlock that advertises Core's preview, where nothing is
  * unlocked.
  */
@@ -718,7 +717,7 @@ function downtimeChild(input, tab) {
     markers,
     tierGated: coreFallback,
     lockHooks: { 'data-world-downtime-lock': '' },
-    // The companion route's rail scrolls its screen's row into view (issue 1213).
+    // The companion route's rail scrolls its screen's row into view.
     reveal: Boolean(
       input.navRail.railLockedOpen &&
       input.navRail.expanded.worldDowntime &&

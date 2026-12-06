@@ -1,5 +1,5 @@
 // Two crafting systems may carry the SAME display name, so every picker is ambiguous and one that
-// defaults to the first entry can land on an empty duplicate (issue 346). One source of truth for
+// defaults to the first entry can land on an empty duplicate. One source of truth for
 // both decisions: a disambiguator is appended ONLY on a genuine name collision, so the common case
 // stays uncluttered, and the default prefers a system that actually has sources. `localize` returns
 // the key unchanged with no translation registered, hence the English suffix fallback.

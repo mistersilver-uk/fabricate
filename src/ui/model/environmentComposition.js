@@ -1,7 +1,7 @@
 /**
  * The environment composition projection: which library tasks and events an environment composes,
  * why, and each row's drop-rate adjustment. Every collaborator arrives as an argument, so the
- * gathering library's confirms read it without reaching into a store (issue 1708).
+ * gathering library's confirms read it without reaching into a store.
  */
 import {
   DEFAULT_GATHERING_CONDITIONS,
@@ -133,8 +133,8 @@ export function classifyCompositionRecords({
       conditions,
       { includeDanger, conditionSettings }
     );
-    // Exclude and force are automatic-mode overrides of the match filter (maintainer ruling,
-    // issue 1315); manual mode has no filter to override, so it has neither.
+    // Exclude and force are automatic-mode overrides of the match filter;
+    // manual mode has no filter to override, so it has neither.
     const excluded = compositionMode !== 'manual' && disabled.includes(id);
     const explicitlyIncluded = enabled.includes(id);
     const forceIncluded = compositionMode !== 'manual' && forced.includes(id);
@@ -315,7 +315,7 @@ function emptyCompositionCounts() {
 /**
  * Distinct tool ids required by the tasks available right now — the same
  * `runtimeState === 'available'` population `availableTasks` counts, so the fact is weather- and
- * time-dependent exactly like its neighbours (issue 1321, a deliberate trade).
+ * time-dependent exactly like its neighbours, which is a deliberate trade.
  */
 function requiredToolCount(tasks) {
   const toolIds = new Set();
@@ -335,7 +335,7 @@ function compositionCounts(tasks, events) {
     const available = records.filter((r) => r.runtimeState === 'available').length;
     const excluded = records.filter((r) => r.compositionState === 'excluded').length;
     const candidate = records.filter((r) => r.compositionState === 'candidate').length;
-    // `includedNotMatching` composes (ruling 2, issue 1315), so these records are runtime
+    // `includedNotMatching` composes, so these records are runtime
     // available whenever conditions are met.
     const includedNotMatching = records.filter(
       (r) => r.compositionState === 'includedNotMatching'

@@ -1,6 +1,6 @@
 // The arithmetic behind a picker's option list: which rows survive the query, how they bucket, what
-// a cursor may index and the copy that counts or replaces them (issue 1719), plus the async source's
-// request order and the trigger snippet's spread (issue 1782). Mount-free, so
+// a cursor may index and the copy that counts or replaces them, plus the async source's
+// request order and the trigger snippet's spread. Mount-free, so
 // `tests/util/picker-option-model.test.js` is its whole test.
 
 // A leaf, but every importer's mounted harness must list this file in `rawModules`; one that does
@@ -128,7 +128,7 @@ export const PICKER_COPY = Object.freeze({
 
 /**
  * `(name) => text`: the `PICKER_COPY` entry `name` translated by `localize`, the app root's
- * localizer, else its fallback, which is what a tree mounted with none draws (issue 2454).
+ * localizer, else its fallback, which is what a tree mounted with none draws.
  */
 export function pickerCopy(localize) {
   return (name) => {

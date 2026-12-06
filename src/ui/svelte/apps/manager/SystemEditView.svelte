@@ -2,17 +2,17 @@
 <!--
   System Overview page. A full-width tabbed shell (mirroring the environment
   editor's EnvironmentEditView) with two tabs: Settings (the system settings form
-  and the issue 454 system-blocker warning notice) and Validation (the kind-grouped validation
+  and the system-blocker warning notice) and Validation (the kind-grouped validation
   issue list rendered by SystemOverviewView). The standalone "Overview" route was
   folded in here; the Settings tab is the default, and callers that want the
   validation list open pass `requestedTab='validation'`. GM-only by construction:
   the whole crafting manager admin is GM-scoped.
 
   The Settings tab authors what belongs to THIS system: its identity, its optional features
-  and the participation toggles. The world-scope libraries it used to host have moved out to
-  their own routes — the coin ladder in issue 1278, and the modifier and character-prerequisite
-  libraries in issue 1311, both now under World > Rules & Resources. Nothing of them is left
-  behind here, disabled or otherwise; what stays is the per-system boolean, where there is one.
+  and the participation toggles. The world-scope libraries live on their own routes — the coin
+  ladder, and the modifier and character-prerequisite libraries, under World > Rules & Resources.
+  Nothing of them is drawn here, disabled or otherwise; what stays is the per-system boolean,
+  where there is one.
 -->
 <script>
   import Field from '../../components/Field.svelte';
@@ -67,10 +67,10 @@
     // registers as a change (the `requestedTabNonce` idiom above).
     reseedNonce = 0,
     onToggleFeature = async () => true,
-    // Currency's only remaining surface here is the participation toggle (issue 1278). The ladder,
+    // Currency's only remaining surface here is the participation toggle. The ladder,
     // spend strategy, provider and macro set are world scope and are authored under World > Currency.
     onToggleCurrency = async () => {},
-    // Travel & Realms' only surface here is the participation toggle (issue 1282). The realm
+    // Travel & Realms' only surface here is the participation toggle. The realm
     // library, its reveal mode and its modifier visibility are world scope and are authored
     // under World > Travel.
     onToggleGatheringRealms = async () => {},
@@ -93,7 +93,7 @@
   const validationCounts = $derived(
     validationReport?.counts || { critical: 0, warning: 0, info: 0, blockers: 0 }
   );
-  // WARNING BEFORE BLOCKING, because the row beneath the tab reads that way (issue 1515).
+  // Warning before blocking, because the row beneath the tab reads that way.
   // `openspec/specs/design-system/spec.md`'s requirement "Validation is one screen everywhere"
   // closes the counts as an ORDERED vocabulary - pass, then warning, then blocking - and the
   // system overview's counts row was reconciled to it in this change. These badges are the same
@@ -114,11 +114,11 @@
   const currencyEnabled = $derived(selectedSystem?.requirements?.currency?.enabled === true);
   // Travel & Realms is meaningful only to a gathering system: everything the toggle governs —
   // location-gated environment access, the environment realm controls, party realm overrides —
-  // is a gathering affordance. It moved here from the Gathering Settings tab (issue 1282),
-  // which carried the same gate implicitly.
+  // is a gathering affordance, so the toggle sits with the
+  // gathering features and not on the Gathering Settings tab.
   const gatheringFeatureEnabled = $derived(selectedSystem?.features?.gathering === true);
   const gatheringRealmsEnabled = $derived(selectedSystem?.gatheringRealmSettings?.enabled === true);
-  // Time requirements default ON (issue 714): an absent flag reads as enabled, so only
+  // Time requirements default ON: an absent flag reads as enabled, so only
   // an explicit GM opt-out (`enabled === false`) turns the toggle off.
   const timeRequirementsEnabled = $derived(selectedSystem?.requirements?.time?.enabled !== false);
 
@@ -177,7 +177,7 @@
 
   // Refund-on-player-cancel is authored NEXT TO Time requirements (rendered after it)
   // and only applies to a TIMED craft — a player can only cancel an in-progress timed
-  // run — so its toggle is disabled while Time requirements is off (issue 848 follow-up).
+  // run — so its toggle is disabled while Time requirements is off.
   const refundOnCancelFeature = {
     systemKey: 'refundOnPlayerCancel',
     storeKey: 'refundOnPlayerCancel',
@@ -231,7 +231,7 @@
             aria-label={text('FABRICATE.Admin.Manager.SystemEdit.Title', 'System settings')}
           >
             <form class="manager-system-edit-form" onsubmit={handleSubmit}>
-              <!-- A non-blocking warning, so it takes the stacking region (issue 1522). -->
+              <!-- A non-blocking warning, so it takes the stacking region. -->
               {#if systemBlocked}
                 <Notice
                   tone="warning"

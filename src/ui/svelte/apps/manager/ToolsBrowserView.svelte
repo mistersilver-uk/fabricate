@@ -49,7 +49,7 @@
     // The route out of the zero state that leaves this system. Passed rather than reached through
     // `actions`, the world Tool WRITE family: opening a route is the shell's job.
     onOpenWorldCatalogue = () => {},
-    // The view-state is LIFTED (issue 1438): opening a tool unmounts this component, so local state
+    // The view-state is lifted: opening a tool unmounts this component, so local state
     // was reset by the trip out and back. Unbound, the local fallback keeps the mounted tests live.
     browserState = $bindable(null),
   } = $props();
@@ -67,7 +67,7 @@
     { id: 'bonus', key: 'FABRICATE.Admin.Manager.Scoped.Sections.Bonus', label: 'Check bonus' },
   ];
 
-  // Lifted on all six axes (issue 1438): membership, sort key and direction are view filters over
+  // Lifted on all six axes: membership, sort key and direction are view filters over
   // published rows, the same KIND of state as search and page. Half-lifting is the defect itself.
   let ownBrowserState = $state(createToolsBrowserState());
   const ui = $derived(browserState ?? ownBrowserState);
@@ -209,10 +209,10 @@
     },
   ]);
 
-  /** The set the membership segment selected, before the search term and before the page. NAMED
-      RATHER THAN INLINED, and that is the whole repair (issue 1373): three places asked "is there
-      anything on this screen" against the raw `tools` prop while everything else read the widened
-      cohort, making adoption unreachable for a system that had adopted nothing. */
+  /** The set the membership segment selected, before the search term and before the page. Named
+      rather than inlined so every "is there anything on this screen" check reads the same widened
+      cohort: asking the raw `tools` prop would make adoption unreachable for a system that had
+      adopted nothing. */
   const cohortRows = $derived(
     membershipFilter === 'all' ? [...memberRows, ...ghostRows] : memberRows
   );
@@ -622,7 +622,7 @@
       </div>
     </section>
   </div>
-  <!-- THE FOOT PAGER RENDERS ONLY WHERE THERE IS MORE THAN ONE PAGE (issue 1373), through
+  <!-- The foot pager renders only where there is more than one page, through
        `Pagination`'s `multiPageOnly`. THE WRAPPER STAYS UNCONDITIONAL given any cohort at all, and
        only the BAR comes and goes: it is the bottom-pinned layout slot, empty it measures zero, and
        it decides nothing about `:last-child` because it is a SIBLING of
@@ -665,7 +665,7 @@
      `VIEW_RECIPES` maps a change to the tool views alone. The first row's box is `FilterBar`'s,
      which states the wrap, centring and gap for every browse screen; what remains is the grow. */
 
-  /* `:global()` on the FIELD half only (issue 1039): `.fabricate-search` sits on a
+  /* `:global()` on the field half only: `.fabricate-search` sits on a
      `<SearchField>` tag rather than an element this component writes, so Svelte stamps no
      `svelte-<hash>` and prunes the whole selector, failing `lint:svelte:warnings`. The ANCESTOR half
      stays local, keeping the same three components of specificity. */
@@ -739,7 +739,7 @@
 
   /* `height: auto` and `min-height` rather than a bare `height`, and `justify-content: flex-start` —
      Foundry's global button rule centres content and pins a height, cropping a two-child button. */
-  /* `proto:2521` and `proto:2538` both state `gap: 6px` and an 8px corner; the gap was 4. */
+  /* The prototype gives both controls the same gap. */
   .manager-tools-sort-direction,
   .manager-tools-edit-rules {
     display: inline-flex;
@@ -761,7 +761,7 @@
     cursor: pointer;
   }
 
-  /* `proto:2538`: everything but the label size and the glyph was already exact. */
+  /* The edit-rules control's own flex, border, ink and label size. */
   .manager-tools-edit-rules {
     flex: 0 0 auto;
     min-height: 30px;
@@ -771,14 +771,14 @@
     font-size: 10.5px;
   }
 
-  /* `proto:2541`: the same control, dashed, in the SECONDARY ink rather than the muted one. */
+  /* The prototype draws the add control dashed, in the secondary ink rather than the muted one. */
   .manager-tools-edit-rules.is-add {
     border-style: dashed;
     background: transparent;
     color: var(--fab-text-secondary);
   }
 
-  /* `proto:2538` sets the launch arrow at 8px and `proto:2541` the plus at 9px: a destination mark
+  /* The prototype sets the launch arrow at 8px and the plus at 9px: a destination mark
      after a label and a verb in front of one are sized apart by the design, and so here. */
   .manager-tools-edit-rules i {
     font-size: 8px;
@@ -788,8 +788,7 @@
     font-size: 9px;
   }
 
-  /* `proto:2522`: it read at 10.56px in the muted ink, putting a running total at almost the same
-     emphasis as the controls that produce it. */
+  /* The running total reads quieter than the controls that produce it. */
   .manager-tools-sort-row .manager-tools-result-summary {
     margin: 0 0 0 auto;
     color: var(--fab-text-subtle);
@@ -798,11 +797,10 @@
     text-align: right;
   }
 
-  /* THE INHERIT STATE IS NOT A CHIP: it is a sentence about where the values came from, and the
-     prototype sets it as plain text beside the pills. THE READING ORDER WAS INVERTED (issue 1373)
-     because this resolved `var(--fab-status-warning-text, var(--fab-accent))` and
-     `--fab-status-warning-text` is declared NOWHERE, so the caption outshone the fact. The warning
-     FAMILY is right, and is not spelled as a literal for `theme-colour-contract.test.js`'s reason. */
+  /* The inherit state is not a chip: it is a sentence about where the values came from, and the
+     prototype sets it as plain text beside the pills. It reads in the subtle ink so the caption
+     never outshines the fact, and the overridden state takes the warning family through the
+     `--fab-warning-text` token rather than a literal. */
   .manager-tools-row-inherit {
     color: var(--fab-text-subtle);
     font-size: 0.6rem;
@@ -833,14 +831,14 @@
 
   /* A world Tool with no rules here is present but not adopted, and reads that way.
 
-     IT DECLARES NO `background`, AND THAT IS THE WHOLE OF THE RULE (issue 1373). It used to declare
-     `background: transparent`, which is this file's layer trap: `styles/fabricate.css` is imported
-     at `layer(modules)` and this block is UNLAYERED, so it beat the sheet's
-     `.manager-tools-library-list > article.is-selected` fill while NOT beating its `border-color` —
-     a chosen unadopted row drew an accent edge around no fill. Ceding the declaration rather than
-     out-specifying it keeps both selected fills arbitrated in the sheet, in one place. Nothing about
-     the resting row moves: the sheet already clears that fill for this route. `opacity` was always
-     what said "not adopted". `tool-rules-list-parity.test.js` measures all four combinations. */
+     It declares no `background`, and that is the whole of the rule. A `background: transparent`
+     here is this file's layer trap: `styles/fabricate.css` is imported at `layer(modules)` and
+     this block is unlayered, so it would beat the sheet's
+     `.manager-tools-library-list > article.is-selected` fill while not beating its `border-color`,
+     and a chosen unadopted row would draw an accent edge around no fill. Ceding the declaration
+     rather than out-specifying it keeps both selected fills arbitrated in the sheet, in one place.
+     The sheet already clears that fill for this route, and `opacity` is what says "not adopted".
+     `tool-rules-list-parity.test.js` measures all four combinations. */
   .manager-tools-row.is-unadopted {
     opacity: 0.72;
   }

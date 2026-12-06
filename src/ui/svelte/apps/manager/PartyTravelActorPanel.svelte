@@ -100,7 +100,7 @@
   // THREE reasons in precedence order, mirroring `PartyAddMemberPanel`: an empty world and a world
   // whose actors are all of an unconfigured type are different problems with different fixes, and
   // collapsing them tells a GM staring at a world full of actors to search harder. TWO live here
-  // (issue 1373) because both are facts about the WORLD; the SEARCH MISS is a fact about the
+  // because both are facts about the world; the search miss is a fact about the
   // control and is `SearchablePopover`'s own predicate, which is what makes the distinction
   // `openspec/specs/design-system/spec.md` requires hold at all 24 call sites.
   const pickerEmptyHint = $derived(

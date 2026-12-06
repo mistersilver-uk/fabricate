@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The shared vocabulary shell both Tags & Categories screens render (issue 1915): the failure
+  The shared vocabulary shell both Tags & Categories screens render: the failure
   status line, the 2-up category grid and the full-width placement beneath it.
 
   Props:

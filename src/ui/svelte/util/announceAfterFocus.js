@@ -1,4 +1,4 @@
-// One ordering rule for "move the keyboard and say what happened" (issues 1157, 1517): move focus
+// One ordering rule for "move the keyboard and say what happened": move focus
 // FIRST and queue the announcement BEHIND it, because a `polite` announcement is QUEUED speech and
 // NVDA and JAWS both cancel pending speech on a focus change. This is inferred at behaviour, not
 // measured — nothing here runs a screen reader, so the tests observe the ORDER only.

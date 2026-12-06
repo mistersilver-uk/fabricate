@@ -1,4 +1,4 @@
-/** Pure list model for the GM essence library (issue 1036): filter → sort → paginate. */
+/** Pure list model for the GM essence library: filter → sort → paginate. */
 
 import { countByCategory } from './browserGroupCounts.js';
 import {

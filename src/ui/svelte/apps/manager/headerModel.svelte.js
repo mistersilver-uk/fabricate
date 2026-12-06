@@ -1,7 +1,7 @@
 /**
  * What the manager's page header says on one route: its eyebrow, title, lede, action-group name,
- * identity-heading variant, action family and whether the Premium advert shows, one derivation each
- * (issue 1720). Every input is a thunk, so the shell's `$derived` values are read inside this
+ * identity-heading variant, action family and whether the Premium advert shows, one derivation each.
+ * Every input is a thunk, so the shell's `$derived` values are read inside this
  * module's own `$derived.by` rather than captured once at construction.
  */
 import { interpolate } from './checks/checksCopy.js';
@@ -23,7 +23,7 @@ const SUBTITLE_KEYS = {
     'FABRICATE.Admin.Manager.Recipe.Subtitle',
     'Manage recipes for the selected crafting system.',
   ],
-  // The lede states the outcome rather than the mechanism (issue 1515).
+  // The lede states the outcome rather than the mechanism.
   'crafting-settings': [
     'FABRICATE.Admin.Manager.Crafting.Settings.Subtitle',
     'Control how players get access to the recipes in this system.',
@@ -32,7 +32,7 @@ const SUBTITLE_KEYS = {
     'FABRICATE.Admin.Manager.Access.Hint',
     'Grant individual recipes to specific characters or players. Only granted recipes are visible to them.',
   ],
-  // The one sentence on the system library telling a GM what to do with it (issue 1515).
+  // The one sentence on the system library telling a GM what to do with it.
   systems: [
     'FABRICATE.Admin.Manager.SystemLibraryHint',
     'Select a row to view counts and enabled features.',
@@ -112,7 +112,7 @@ const GATHERING_ACTION_VIEWS = [
 /** The routes whose eyebrow names the selected crafting system rather than a fixed word. */
 const SYSTEM_NAMED_KICKER_VIEWS = ['access', 'crafting-settings', 'environments'];
 
-/** The page header's eyebrow, one per route (issue 1515); the empty string draws none. */
+/** The page header's eyebrow, one per route; the empty string draws none. */
 function viewKicker({ currentView, selectedSystem, text }) {
   if (currentView === 'systems') return text('FABRICATE.Admin.Manager.Browse', 'Browse');
   if (currentView === 'world')
@@ -206,7 +206,7 @@ function viewTitle({
     return text('FABRICATE.Admin.Manager.Environment.Tasks.EditTitle', 'Edit gathering task');
   if (currentView === 'gathering-event-edit')
     return text('FABRICATE.Admin.Manager.Environment.Events.EditTitle', 'Edit gathering event');
-  // The record, not the route (issue 1515).
+  // The record, not the route.
   if (currentView === 'system-edit')
     return (
       selectedSystem?.name || text('FABRICATE.Admin.Manager.SystemEdit.Nav', 'System Overview')
@@ -351,7 +351,6 @@ function viewSubtitle(inputs) {
   } = inputs;
   if (isWorldScopedRoute) return worldScopedSubtitle(inputs);
   if (currentView === 'recipe-edit') return recipeEditSubtitle();
-  // Issue 1371, parity round 4.
   if (currentView === 'components')
     return componentListSubtitle(
       { systemName: selectedSystem?.name || '', salvageModeLabel: componentSalvageModeLabel },
@@ -363,7 +362,7 @@ function viewSubtitle(inputs) {
       'FABRICATE.Admin.Manager.Component.EditSubtitle',
       'Update tags, essences, and source linkage for this component.'
     );
-  // The lede states the screen's three facts (issue 1372): what the list holds, and what
+  // The lede states the screen's three facts: what the list holds, and what
   // disabling actually stops.
   if (currentView === 'essences')
     return interpolate(
@@ -407,7 +406,7 @@ function viewSubtitle(inputs) {
       'FABRICATE.Admin.Manager.Checks.Subtitle',
       'Configure how crafting, salvage, and gathering attempts are checked for the selected crafting system.'
     );
-  // Per tab, from the rail's own record — see `gatheringTabPageTitle` (issue 1515).
+  // Per tab, from the rail's own record — see `gatheringTabPageTitle`.
   if (currentView === 'environments')
     return (
       gatheringTabPageHint ||

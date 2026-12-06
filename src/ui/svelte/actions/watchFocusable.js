@@ -1,5 +1,5 @@
 /**
- * A content host that must hold nothing focusable, such as the inside of a `<button>` (issue 2862).
+ * A content host that must hold nothing focusable, such as the inside of a `<button>`.
  * `FOCUSABLE_CONTENT` matches HTML's interactive content and every element a key or a script can
  * focus; it does not see into a shadow root.
  */

@@ -26,7 +26,7 @@
 
   let {
     steps = [],
-    // Whether the system applies time requirements (issue 714). When off, the
+    // Whether the system applies time requirements. When off, the
     // per-step duration editors (accordion trigger + expanded steppers) are hidden.
     timeRequirementsEnabled = true,
     // The iterative route model in an iterative system, else `null`; `recipe` is the staged draft.
@@ -114,7 +114,7 @@
     footer={multiStepOff ? undefined : footer}
   >
     {#snippet body(step, index)}
-      <!-- A caller-owned wrapper inside the list's body (issue 1512): the body element is the
+      <!-- A caller-owned wrapper inside the list's body: the body element is the
            primitive's, and a rule keyed on it behind this card's class would put an application
            root in front of a class the primitive writes. -->
       <div class="manager-recipe-steps-editor">

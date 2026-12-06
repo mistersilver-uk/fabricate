@@ -1,4 +1,4 @@
-// The focus and key model of a `Popover` panel (issue 2861): focus enters it when it is drawn, Tab
+// The focus and key model of a `Popover` panel: focus enters it when it is drawn, Tab
 // and Shift+Tab wrap inside it, Tab on the anchor enters it, Escape in it or on the anchor closes it
 // unless an expanded control there keeps its own, and focus that was inside it as it closed returns
 // to the anchor.

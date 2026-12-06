@@ -1,4 +1,4 @@
-/** The shared category-total model behind the GM library group headers (issue 676). */
+/** The shared category-total model behind the GM library group headers. */
 
 /** Count rows per category. */
 export function countByCategory(rows, categoryOf) {

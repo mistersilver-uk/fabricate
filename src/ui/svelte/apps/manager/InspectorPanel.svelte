@@ -1,7 +1,7 @@
 <!--
   A manager inspector's filling root and its pinned foot: the selected record's content, then its
-  record verbs on the rail's bottom edge at the rail's full inner width (issue 2498). The bulk
-  edit panel's dock is this foot too (issue 2500).
+  record verbs on the rail's bottom edge at the rail's full inner width. The bulk
+  edit panel's dock is this foot too.
 
   Props:
   | prop | values | default | contract |

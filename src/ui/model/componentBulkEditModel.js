@@ -1,5 +1,5 @@
 /**
- * Pure staging model for the GM component browser's bulk edit (issue 772). Two shapes travel
+ * Pure staging model for the GM component browser's bulk edit. Two shapes travel
  * together: the SELECTION (a `Set` the browser owns, defined in `bulkSelectionModel.js`) and the
  * DRAFT, which is what this file defines. Every helper returns a NEW draft. Essences and difficulty
  * carry an explicit `…Staged` flag because `{}` and `0` are meaningful values — a staged all-zero
@@ -184,8 +184,8 @@ export function countComponentsChangingEssences(selectedCards, stagedEssences) {
 }
 
 /**
- * The axes a draft stages, in the order the reference's foot names them (issue 1371 r16-list,
- * `proto:5523`-`5528`): `category`, `tags`, `essences`, `difficulty`.
+ * The axes a draft stages, in the order the prototype's foot names them:
+ * `category`, `tags`, `essences`, `difficulty`.
  */
 export function stagedBulkAxes(draft) {
   const next = readDraft(draft);
@@ -199,7 +199,7 @@ export function stagedBulkAxes(draft) {
 
 /**
  * How many of the selected components' effective category is `category` — the `n/N` an inset row
- * states beside the value it would write (`proto:5571`, `carried`).
+ * states beside the value it would write (the prototype's `carried`).
  */
 export function countSelectedWithCategory(selectedCards, category) {
   const wanted = String(category ?? '');

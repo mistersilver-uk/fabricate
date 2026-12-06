@@ -1,7 +1,7 @@
 /**
  * Focus a control and keep it across its caller's pending command: Chromium drops focus to `<body>`
  * the moment a focused control is disabled, so once this one is enabled again it takes focus back,
- * unless the keyboard has moved on meanwhile (issue 1644). It restores at most once.
+ * unless the keyboard has moved on meanwhile. It restores at most once.
  */
 export function focusWhenEnabled(element) {
   if (!element) return;

@@ -1,5 +1,5 @@
 /**
- * Pure list model for the GM recipe library (issue 643): filter → sort → paginate → group, plus the
+ * Pure list model for the GM recipe library: filter → sort → paginate → group, plus the
  * per-row derivations the rich row renders.
  */
 
@@ -129,9 +129,9 @@ export const describeActiveFilters = (filters) =>
 export const groupRecipesByCategory = (rows, totals) =>
   groupEntitiesByCategory(rows, totals, RECIPE_ADAPTER);
 
-/** Pill kinds whose number is a Target, or which name a character value: never a DC (issue 2005). */
+/** Pill kinds whose number is a Target, or which name a character value: never a DC. */
 const TARGET_CHECK_KINDS = new Set(['target', 'attribute', 'dynamicTarget']);
-/** Pill kinds of a counting check, which name its successes needed (issue 2006). */
+/** Pill kinds of a counting check, which name its successes needed. */
 const COUNT_CHECK_KINDS = new Set(['successes', 'dynamicSuccesses']);
 
 /**
@@ -156,7 +156,7 @@ export function recipeCheckSortLabel(recipes, text, evaluation = null) {
     : text('FABRICATE.Admin.Manager.Recipe.SortDc', 'Check DC');
 }
 
-/** `{n} successes`, or `1 success`, for a counting row's pill (issue 2006). */
+/** `{n} successes`, or `1 success`, for a counting row's pill. */
 function successesPill(count, format) {
   return count === 1
     ? format('FABRICATE.Admin.Manager.Recipe.Count.PillOne', '1 success', {})
@@ -171,7 +171,7 @@ function successesPill(count, format) {
 // working configuration, not a gap.
 const CHECK_PILLS = {
   dc: ['FABRICATE.Admin.Manager.Recipe.CheckDc', 'DC {dc}', 'fas fa-dice-d20', 'info'],
-  // Issue 2005: a roll-under fixed number is a Target, and a character value has no number.
+  // A roll-under fixed number is a Target, and a character value has no number.
   target: ['FABRICATE.Admin.Manager.Recipe.CheckTarget', 'Target {dc}', 'fas fa-dice-d20', 'info'],
   attribute: [
     'FABRICATE.Admin.Manager.Recipe.CheckAttribute',
@@ -186,7 +186,7 @@ const CHECK_PILLS = {
     'info',
   ],
   dynamic: ['FABRICATE.Admin.Manager.Recipe.CheckDynamic', 'Dynamic DC', 'fas fa-dice-d20', 'info'],
-  // Issue 2006: a counting check names its successes needed, singular for one.
+  // A counting check names its successes needed, singular for one.
   successes: [
     'FABRICATE.Admin.Manager.Recipe.Count.Pill',
     '{count} successes',
@@ -316,7 +316,7 @@ export function recipeCheckSubtitleSuffix(summary, text) {
   return '';
 }
 
-/** The row's I/O readout (issue 643 §9 — resolved there, do not re-derive). */
+/** The row's I/O readout. */
 export function deriveRecipeIo(recipe, resolutionMode) {
   const inCount = numeric(recipe?.ingredientCount);
   const showsItemCount = resolutionMode === 'simple' || resolutionMode === 'progressive';
@@ -363,7 +363,7 @@ export function deriveRecipeStatuses(recipe) {
   return pills;
 }
 
-// ── The library inspector's Requires / Produces lists (issue 643 §3.3) ──
+// ── The library inspector's Requires / Produces lists ──
 
 /**
  * The recipe's execution scopes: its explicit `steps[]` when it has any, otherwise the recipe
@@ -497,7 +497,7 @@ function describeRequirementOption(option, components, essences, currencyUnits) 
   };
 }
 
-/** What a reader prints for an amount: the expression when rolled, the number otherwise (1645). */
+/** What a reader prints for an amount: the expression when rolled, the number otherwise. */
 function amountLabelOf(result) {
   const formula = typeof result?.quantityFormula === 'string' ? result.quantityFormula.trim() : '';
   if (formula.length > 0) return formula;
@@ -505,7 +505,7 @@ function amountLabelOf(result) {
 }
 
 /**
- * A non-component result's own fields (issue 1773): its kind, what names it and its glyph. A
+ * A non-component result's own fields: its kind, what names it and its glyph. A
  * currency row states its amount with its unit's display name, never a generated unit id, and a
  * knowledge row names the recipe it teaches from `recipeOptions` (the GM reads every name).
  */
@@ -548,7 +548,7 @@ function produceFields(result, rosters) {
 }
 
 /**
- * A choice group's own fields (issue 1773): `kind: 'group'`, who chooses, how many it awards, and
+ * A choice group's own fields: `kind: 'group'`, who chooses, how many it awards, and
  * its alternatives as `members`, each a row of its own.
  */
 function choiceProduceFields(result, rowId, rosters) {
@@ -599,7 +599,7 @@ export function buildRecipeProduceRows(recipe, rosters = {}) {
   return rows;
 }
 
-/** Per-step Requires/Produces for a MULTI-step recipe's inspector (issue 643). */
+/** Per-step Requires/Produces for a multi-step recipe's inspector. */
 export function buildRecipeStepModel(recipe, rosters = {}) {
   const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
   if (steps.length <= 1) return [];
@@ -617,7 +617,7 @@ export function buildRecipeStepModel(recipe, rosters = {}) {
   });
 }
 
-/** Group produce rows by their result group, preserving first-seen order (issue 643). */
+/** Group produce rows by their result group, preserving first-seen order. */
 export function groupProduceRowsByResultGroup(rows) {
   const order = [];
   const byGroup = new Map();
@@ -638,7 +638,7 @@ export function groupProduceRowsByResultGroup(rows) {
 }
 
 /**
- * The routed-by-ingredients pairing model for the library inspector (issue 643): the recipe's
+ * The routed-by-ingredients pairing model for the library inspector: the recipe's
  * ingredient sets and result groups, plus the set→group routing each set carries
  * (`IngredientSet.resultGroupId`).
  */

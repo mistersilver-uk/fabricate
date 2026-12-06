@@ -1,4 +1,4 @@
-// The manager's ONE colour vocabulary (issue 1036): the ten offered `--fab-tag-*` palette keys in
+// The manager's one colour vocabulary: the ten offered `--fab-tag-*` palette keys in
 // render order, with their localization keys and English fallbacks. The labels are all a screen reader
 // gets from a colour cell (`aria-label` and `title`), so they live under a SHARED namespace —
 // `TintPicker` also draws the biome and character-modifier pickers, so the keys cannot sit

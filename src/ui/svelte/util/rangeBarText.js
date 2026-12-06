@@ -1,5 +1,5 @@
 /**
- * The range bar's own words (issue 2435): its default group name, the name qualified by the
+ * The range bar's own words: its default group name, the name qualified by the
  * previewed record, the default boundary name and every handle's value text. Each reads its own
  * `Common.RangeBar` lang key through `localizeOr` with its English as the fallback: with no lang
  * loaded it reads the English that `tests/fixtures/threshold-band-strip/checkCallerStrips.js` pins.

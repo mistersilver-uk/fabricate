@@ -14,7 +14,7 @@ function clamp(value, min, max) {
 
 
 /**
- * The options list's own max height, floored to a WHOLE number of rows (issue 1280).
+ * The options list's own max height, floored to a whole number of rows.
  *
  * The popover's `maxHeight` is derived from the viewport, so the space left for the list after
  * the search field and the popover's padding is an arbitrary number of pixels. Left to fill it,
@@ -88,7 +88,7 @@ export function computeIconPickerPopoverLayout(triggerRect, viewport, options = 
   const minWidth = Math.min(requestedMinWidth, availableWidth);
   const maxWidth = Math.max(minWidth, Math.min(requestedMaxWidth, availableWidth));
   const triggerWidth = Math.max(0, Number(resolvedRect.width) || 0);
-  // OPT-IN (issue 1967): a caller that measures its content passes `contentWidth`, and the panel
+  // Opt-in: a caller that measures its content passes `contentWidth`, and the panel
   // grows to it before the ceiling clips it. Absent, it is 0 and the width is the previous one.
   const contentWidth = Math.max(0, Number(options.contentWidth) || 0);
   const width = clamp(Math.max(triggerWidth, minWidth, contentWidth), minWidth, maxWidth);
@@ -138,7 +138,7 @@ export function computeIconPickerPopoverLayout(triggerRect, viewport, options = 
 }
 
 /**
- * The width a Select panel needs to draw its widest option label whole (issue 1967).
+ * The width a Select panel needs to draw its widest option label whole.
  *
  * `.fabricate-select-label` clips with an ellipsis, so a label's `scrollWidth` exceeds its
  * `clientWidth` by exactly the pixels it lacks. The panel needs its CURRENT width plus the largest

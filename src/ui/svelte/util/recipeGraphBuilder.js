@@ -1,5 +1,5 @@
 // Pure graph construction, layout and filtering — no Foundry or DOM dependency. Three properties
-// it has to hold at corpus scale (issue 1082), in the order they bite:
+// it has to hold at corpus scale, in the order they bite:
 // 1. CYCLE DETECTION MUST NOT RECURSE. The recursive form threw `RangeError` on a dependency chain
 //    past ~8,000 recipes, which is a crash rather than a slow render. `_walkDepthFirst` is an
 //    explicit-stack transliteration: same visit order, same GRAY/BLACK timing, same `cycleEdgeIds`.
@@ -322,7 +322,7 @@ function _linkNodeEdges(nodes, edges) {
 }
 
 /**
- * Query a bounded subgraph out of a retained index (issue 1082).
+ * Query a bounded subgraph out of a retained index.
  */
 export function buildBoundedRecipeGraph(index, options = {}) {
   const scope = options.scope || { type: 'all' };
@@ -420,7 +420,7 @@ export function layoutGraph(graph, options = {}) {
   // ONE pass assigns every edge to its component. This replaces a per-component
   // `edges.filter(e => componentNodeIds.includes(...))`, which was
   // O(components x edges x nodes) — 1,764,840 membership probes on the 500-node dense
-  // benchmark fixture alone (issue 1082).
+  // benchmark fixture alone.
   const edgesByComponent = _partitionEdgesByComponent(components, edges);
 
   let currentXOffset = 0;
@@ -547,7 +547,7 @@ function _partitionEdgesByComponent(components, edges) {
 }
 
 /**
- * One depth-first walk from a root, using an EXPLICIT stack (issue 1082).
+ * One depth-first walk from a root, using an explicit stack.
  *
  * This is a transliteration of the recursive `dfs` it replaces, not a re-derivation: a frame
  * carries the node's outgoing edges and a cursor into them, a target is coloured GRAY at the
@@ -680,7 +680,7 @@ function _barycenterOf(sourceIds, { nodeLayer, prevLayerIdx, prevPosition }) {
  * Order nodes within layers using barycenter heuristic to minimize crossings.
  * Mutates layer groups in place.
  *
- * The incoming-neighbour lists are precomputed in ONE pass over the edges (issue 1082). The
+ * The incoming-neighbour lists are precomputed in one pass over the edges. The
  * original ran `edges.filter(...)` per node per layer, which is O(nodes x edges) — 1,068,168
  * edge examinations for the 3,568-edge dense benchmark fixture. Each edge now appears in
  * exactly one target's list and each node's list is read at most once, so

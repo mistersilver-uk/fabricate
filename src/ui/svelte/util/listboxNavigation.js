@@ -1,4 +1,4 @@
-// Where the keyboard cursor goes next, which intent a holder key carries, and what to call the row it lands on (issues 1503, 1504).
+// Where the keyboard cursor goes next, which intent a holder key carries, and what to call the row it lands on.
 // `openspec/specs/design-system/spec.md` requires a listbox to hold DOM focus on ONE element and
 // drive selection with `aria-activedescendant`, so "which row is current" is arithmetic — with
 // wrap-around, an out-of-range guard, a grid form and a sentinel — whose only honest test is a table
@@ -31,7 +31,7 @@ function ring(index, rows) {
 }
 
 // The predicate is OPTIONAL, and an absent one answers `false` for every row, so the disabled axis
-// costs a pre-1504 caller nothing: no predicate, no skip scan, the same number out of every branch.
+// costs a caller that passes none nothing: no skip scan, the same number out of every branch.
 function skips(isDisabled, index) {
   return typeof isDisabled === 'function' && Boolean(isDisabled(index));
 }
@@ -113,7 +113,7 @@ export function nextActiveIndex(current, count, key, options = {}) {
 const TYPE_AHEAD_RESET_MS = 500;
 
 // Where a typed prefix puts the cursor, rebuilt once here because a select-only combobox suppresses
-// the query field issue 1503 routes printable keys to (issue 1504). THE BUFFER IS A VALUE, not state
+// the query field that routes printable keys. The buffer is a value, not state
 // held here: a module-level one would be shared by every picker on screen and could not be reset on
 // close; the clock is a DEFAULT rather than a read, so a test can observe the inactivity window.
 // The rules: case-insensitive, against the rendered LABEL rather than the value (a page-size

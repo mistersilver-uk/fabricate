@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The system Tags & Categories screen (issue 689, converged onto the shared vocabulary shell at
-  issue 1915): the three vocabularies of one crafting system — recipe categories, component
-  categories and component tags — rendered SIMULTANEOUSLY rather than one tab at a time. The
+  The system Tags & Categories screen, drawn on the shared vocabulary shell: the three
+  vocabularies of one crafting system — recipe categories, component categories and component
+  tags — rendered simultaneously rather than one tab at a time. The
   layout, each panel's card and every cascade repair belong to `VocabularyShell` and
   `VocabularyShellPanel`, which the world screen renders too; all the copy and the hint machines
   belong to `systemVocabularyStudio.js`. What is left here is the wiring.
@@ -32,7 +32,7 @@
     onRemoveTag = () => {},
     onSetCategoryIcon = () => {},
     onSetComponentCategoryIcon = () => {},
-    // The three vocabulary panels' lifted search and sort slots (issues 1438, 1915), owned by the
+    // The three vocabulary panels' lifted search and sort slots, owned by the
     // root: the whole view unmounts on a route change, so a slot held here would die with it.
     recipeCategoryBrowserState = $bindable(null),
     componentCategoryBrowserState = $bindable(null),

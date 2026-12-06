@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The manager's title band above the page header, on every route including the Tool routes: the
-  PREMIUM mark and the selected system's resolution summary (issues 1185, 1373, 1777, 2420).
+  PREMIUM mark and the selected system's resolution summary.
 
   Props:
   | prop | values | default | contract |
