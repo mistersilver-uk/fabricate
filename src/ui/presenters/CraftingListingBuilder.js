@@ -340,8 +340,8 @@ export class CraftingListingBuilder {
       }) ??
       {};
     // `=== false` rather than `!== true`: the shipped access results for a visible recipe
-    // always carry `visible: true`, but a hand-built fixture (and every caller that
-    // passes an entry's `access` straight through) carries only a `reason`. Reading an
+    // always carry `visible: true`, but a hand-built fixture (or a caller passing
+    // a reason-only `access` straight through) carries only a `reason`. Reading an
     // absent flag as "not visible" would blank the inspector for every one of those.
     if (resolvedAccess.visible === false) return null;
 
@@ -751,7 +751,7 @@ export class CraftingListingBuilder {
   _evaluateSet({ recipe, set, step = null, craftSources, craftingActor }) {
     if (typeof this.recipeManager?.evaluateCraftability !== 'function') return null;
     // A shallow copy preserves the recipe's data fields (craftingSystemId, …) and the IngredientSet instance methods, while narrowing the
-    // evaluation to this one set and applying the owning step's tool union (D1) —
+    // evaluation to this one set and applying the owning step's tool union —
     // evaluateCraftability reads recipe data only (never recipe prototype methods),
     // so the copy is sufficient. When no step is supplied (single-step callers) it
     // defaults to the first execution step, preserving current behaviour.
@@ -769,7 +769,7 @@ export class CraftingListingBuilder {
    * drift. The tool ids are the UNION of recipe-level and step-level ids (deduped
    * downstream by `RecipeManager.getToolsForSet`); the union — NOT a step-else-recipe
    * fallback — is what the engine consumes at craft time, so the projection must
-   * evaluate against the same tool set or the tile would disagree with the craft (D1).
+   * evaluate against the same tool set or the tile would disagree with the craft.
    * @private
    */
   _stepRecipeView(recipe, step) {
@@ -991,7 +991,7 @@ export class CraftingListingBuilder {
       config.type === 'fixed';
     // Resolve the displayed DC after the suppression guard above; see `_chipDc`.
     const dc = this._chipDc(config, recipe, routedFixed, evaluation);
-    // Only the pass/fail slot names one target: a routed or progressive check has none (R1).
+    // Only the pass/fail slot names one target: a routed or progressive check has none.
     const target =
       config === checks.simple &&
       describeCheckTarget({

@@ -159,7 +159,7 @@ function withPathNames(formula, typed) {
   return named + formula.slice(cursor);
 }
 
-/** Each flavoured term named in words, as frame 37 names them: `7[Modifiers]` reads `7 modifiers`. */
+/** Each flavoured term named in words: `7[Modifiers]` reads `7 modifiers`. */
 function withTermNames(formula, localize) {
   const modifiers = localize(KEYS.modifiers) ?? KEYS.modifiers;
   return formula.replaceAll(FLAVOUR, (flavour, label) => {

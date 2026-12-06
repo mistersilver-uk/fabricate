@@ -295,7 +295,7 @@ function messageOf({ offer, reach, judgedAll, chosen, values, labels, text, roll
   return { tone: 'info', text: text(rolls > 1 ? 'unaffordableEvery' : 'unaffordable') };
 }
 
-/** The resource line's key: frame 34's copy for an unreadable value, else the reason-free one. */
+/** The resource line's key: the unreadable-value copy for an unreadable value, else the reason-free one. */
 function resourceKey({ unavailable }) {
   if (unavailable === 'resourceUnreadable') return 'unreadable';
   return unavailable ? 'unavailable' : 'available';
@@ -338,7 +338,7 @@ function judgeRow(row, { limit, deltas, bonus }) {
 }
 
 /**
- * A batch judged per action across the rows that roll (driver decision D3): an action is disabled
+ * A batch judged per action across the rows that roll: an action is disabled
  * only when every such row is disabled under it, and a row no offered action can reach is marked
  * when it has a needed count to state. A row nothing can judge keeps every action enabled.
  */

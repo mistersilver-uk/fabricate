@@ -42,8 +42,9 @@ export function stageStartState({ activeStep, recipeStep, system }) {
     system?.resolutionMode === 'iterative' ||
     (durationToSeconds(recipeStep?.timeRequirement) > 0 &&
       system?.requirements?.time?.enabled !== false);
-  // `locked` is the commit; `started` also covers a stage with its time gate armed,
-  // which cannot be begun again even though its plan was never locked.
+  // `locked` is the stage-start commit (`preparedConsumption`); `started` also covers a run whose
+  // `timeGate` was armed before that commit was recorded, which cannot be begun again even
+  // though its plan was never locked.
   const locked = Boolean(activeStep.preparedConsumption);
   const started = locked || Boolean(activeStep.timeGate);
   return { needed, locked, started, required: needed && !started };

@@ -373,7 +373,7 @@ export class GatheringListingBuilder {
    * can mark it as something the player cannot see.
    *
    * Returns `{}` — no override — for every non-GM viewer, for non-blind runs, and
-   * for blind runs with no secret-store entry (which carry their own real task id
+   * for blind runs written before the blind-run secret store (which carry their own real task id
    * and resolve through the normal path).
    *
    * @returns {object} Fields to merge over the run model.

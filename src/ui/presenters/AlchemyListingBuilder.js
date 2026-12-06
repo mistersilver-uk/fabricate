@@ -716,9 +716,8 @@ export class AlchemyListingBuilder {
       const option = options[0];
       if (option?.match && option.match.type !== 'component') return null;
       const componentId = this._optionComponentId(option);
-      // An existence test, not a projection — but still a full library walk per group per
-      // revealed recipe (`recipes x groups x components`), spelled `.every(c => !(c.id === id))`
-      // rather than `.find(...)`, so the site sweep cannot see it.
+      // An existence test, not a projection, answered from the definition index rather than a
+      // library walk per group per revealed recipe.
       if (!componentId || !findById(getDefinitionIndex(components), componentId)) return null;
       const quantity = Math.max(1, Number(option?.quantity) || 1);
       multiset[componentId] = (multiset[componentId] || 0) + quantity;

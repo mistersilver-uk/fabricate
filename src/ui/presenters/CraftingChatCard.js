@@ -645,7 +645,7 @@ export function buildResultCard(model = {}, keys, localize = (key) => key) {
       // What a failure produced. This branch reads `model.results`, so an award threaded to the
       // card renders as a row. It is first, mirroring the success branch's what-you-got-then-
       // what-it-cost order, and `renderSection` returns '' for an empty list, so a failure card
-      // that awards nothing has no such section. Shared with crafting, simple and alchemy alike.
+      // that awards nothing has no such section. Crafting's simple and alchemy failure cards share this branch.
       renderSection({
         heading: loc(keys.producedOnFailure),
         entries: model.results,
