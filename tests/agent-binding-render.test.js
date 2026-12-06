@@ -18,7 +18,12 @@ import {
   bindingTargets,
   roleSkillPath,
 } from '../scripts/lib/agentBindingRoles.js';
-import { SPAWN_TOOLS, WRITE_TOOLS, parseBindingsTable } from '../scripts/lib/agentModelTiers.js';
+import {
+  SPAWN_TOOLS,
+  WRITE_TOOLS,
+  parseBindingsTable,
+  readOnlyToolViolations,
+} from '../scripts/lib/agentModelTiers.js';
 import { allErrors } from '../scripts/validate-agent-bindings.mjs';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
@@ -124,16 +129,6 @@ test('3. the generator cannot emit a spawn tool, or a mutation tool into a read-
       expected: /must not include Task — role agents must not spawn or route/,
     },
     {
-      why: 'a mutation tool in a read-only role',
-      role: { ...readOnly[0], tools: `${readOnly[0].tools}, Write` },
-      expected: /must omit all mutation tools/,
-    },
-    {
-      why: 'a publishing tool in a read-only role',
-      role: { ...readOnly[0], tools: `${readOnly[0].tools}, Artifact` },
-      expected: /must omit all mutation tools/,
-    },
-    {
       why: 'a full-access role that cannot write',
       role: { ...fullAccess, tools: 'Read, Grep, Glob' },
       expected: /must allow Edit and Write to match/,
@@ -153,6 +148,16 @@ test('3. the generator cannot emit a spawn tool, or a mutation tool into a read-
     for (const banned of SPAWN_TOOLS) assert.ok(!tools.includes(banned), `${rel} allows ${banned}`);
   }
   assert.deepEqual(WRITE_TOOLS, ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Artifact']);
+
+  // (d) A read-only role that lists a writing or publishing tool is refused, and the verdict
+  // names each offending tool by code, so no case reads the message text.
+  const base = readOnly[0].tools.split(',').map((t) => t.trim());
+  assert.deepEqual(readOnlyToolViolations(base), [], 'the read-only roster lists no mutation tool');
+  for (const tool of ['Write', 'Artifact']) {
+    assert.deepEqual(readOnlyToolViolations([...base, tool]), [{ code: 'mutation-tool', tool }]);
+    const role = { ...readOnly[0], tools: `${readOnly[0].tools}, ${tool}` };
+    assert.ok(roleToolSafetyErrors(role).length > roleToolSafetyErrors(readOnly[0]).length, tool);
+  }
 });
 
 test('4. the render gate is wired into the command line, not just importable', () => {
