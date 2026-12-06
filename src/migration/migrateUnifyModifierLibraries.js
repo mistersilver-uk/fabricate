@@ -1,5 +1,5 @@
 /**
- * `1.23.0`: one `system.modifiers` from the two libraries (issue 1117); spec § Unified Modifier
+ * `1.23.0`: one `system.modifiers` from the two libraries; spec § Unified Modifier
  * Library Migration. The check entry keeps the id, the only side whose references this pass can
  * rewrite exhaustively.
  */

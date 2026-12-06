@@ -40,7 +40,7 @@ const CURRENT_MIGRATIONS = [
       'Default-on the recipe time requirement for upgraded worlds: delete a persisted ' +
       'requirements.time.enabled === false (the pre-toggle normalizer coercion of an absent ' +
       'flag), so the new default-on reader keeps existing timed recipes running',
-    // Lossless: the pre-714 normalizer re-coerces the deleted flag to `false`.
+    // Lossless: the pre-`1.19.0` normalizer re-coerces the deleted flag to `false`.
     downgradeTo: '1.18.0',
     migrate: (data) => migrateDefaultOnTimeRequirements(data.systems),
   },
@@ -257,11 +257,11 @@ const CURRENT_MIGRATIONS = [
       'them intact, but 1.29.0 re-mints a concrete "tool specific" breakage authority onto every ' +
       'system, which pins a system out of a world authority that a later release lets you author',
     downgradeTo: '1.29.0',
-    // Unmarked after checking (issue 1363): the `toolSpecific` re-minting is data-lossless, so it
+    // Unmarked after checking: the `toolSpecific` re-minting is data-lossless, so it
     // is a label caveat; `tests/world-scope-migration-runner.test.js` holds both arms.
     downgradeLosesData: false,
     // Reports through the transient `_worldScopeEntityReport`; dangling references are reported,
-    // never pruned (requirement 18).
+    // never pruned.
     migrate: (data) => migrateWorldScopeEntities(data),
   },
   {
@@ -356,7 +356,7 @@ const CURRENT_MIGRATIONS = [
       'untouched for a re-upgrade, so going back costs you nothing further — it simply does not ' +
       'undo the merge',
     downgradeTo: '1.33.0',
-    // Unmarked (issue 1654, requirement 15): the loss is at migration time, not on downgrade.
+    // Unmarked: the loss is at migration time, not on downgrade.
     downgradeLosesData: false,
     // Reports merged, refused, declined and orphaned through `_worldEssenceMergeReport`.
     migrate: (data) => mergeEquivalentWorldEssences(data),

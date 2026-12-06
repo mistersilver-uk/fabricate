@@ -1,6 +1,6 @@
 /**
- * `1.21.0`: strip the check-modifier placeholder from every stored formula it can lift out of
- * (issue 1094); spec § Check-Modifier Placeholder Retirement Migration says why the rest stay
+ * `1.21.0`: strip the check-modifier placeholder from every stored formula it can lift out of;
+ * spec § Check-Modifier Placeholder Retirement Migration says why the rest stay
  * untouched and reported.
  */
 
@@ -49,7 +49,7 @@ export function hasRetiredCraftingModFindings(counts) {
 
 /**
  * Count before rewriting, so the count describes the pre-strip text. With no dice engine, the
- * structural residue check is the only guard on what this writes (requirement 3).
+ * structural residue check is the only guard on what this writes.
  */
 function retireFormulaField(config, key, counts) {
   const authored = config?.[key];
@@ -67,12 +67,12 @@ function retireFormulaField(config, key, counts) {
   config[key] = plan.formula;
 }
 
-/** Gated on a non-empty resolved eligible set, not catalogue (requirement 5); before the strip. */
+/** Gated on a non-empty resolved eligible set, not catalogue; before the strip. */
 function countInertActiveCraftingCheck(system) {
   const check = isPlainObject(system?.craftingCheck) ? system.craftingCheck : null;
   if (!check) return 0;
   // The shared builder, subject `null` since no migration sees a pick. The `??` chain must cover
-  // all three library locations (issues 1095, 1117), or `modifiers: undefined` silently counts 0.
+  // all three library locations, or `modifiers: undefined` silently counts 0.
   const eligible = resolveEligibleModifierIds(
     buildCheckModifierContext(
       {
@@ -92,7 +92,7 @@ function countInertActiveCraftingCheck(system) {
   return describeRetiredModifierPlaceholder(authored).present ? 0 : 1;
 }
 
-/** In place, shared with the export upcast; never seeds a missing check block (requirement 6). */
+/** In place, shared with the export upcast; never seeds a missing check block. */
 export function applyRetireCraftingModToken(system) {
   const counts = emptyCounts();
   if (!isPlainObject(system)) return counts;
@@ -117,7 +117,7 @@ const NOTICE_CLAUSES = Object.freeze([
   Object.freeze([
     'inert',
     'Inert',
-    // The remedy names CLEARING THE DEFAULT SET and nothing else (requirement 5).
+    // The remedy names clearing the default set and nothing else.
     '{count} check(s) had modifiers that never reached the roll and now apply — to keep the previous total, clear the Default modifiers set on those systems.',
   ]),
   Object.freeze([
@@ -147,7 +147,7 @@ const NOTICE_UNTOUCHED_FALLBACK =
 
 const NOTICE_KEY_PREFIX = 'FABRICATE.Migration.RetireCheckModifierPlaceholder.';
 
-/** Only `untouched` leaves a broken world, so it alone is a permanent warning (requirement 5). */
+/** Only `untouched` leaves a broken world, so it alone is a permanent warning. */
 export function buildRetiredCraftingModNotice(reported, format) {
   const entries = Array.isArray(reported) ? reported : [];
 

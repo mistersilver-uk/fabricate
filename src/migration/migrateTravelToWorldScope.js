@@ -1,6 +1,6 @@
 /**
  * `1.27.0` — lift the travel configuration to world scope, collapsing each party's per-system realm
- * override with it (issue 1282). Pure, idempotent, version-gated; spec § Travel World-Scope
+ * override with it. Pure, idempotent, version-gated; spec § Travel World-Scope
  * Migration owns the id-keyed union, the reported collision, the scalar adoption and the
  * highest-`updatedAt` party collapse. ENVIRONMENTS ARE UNTOUCHED, and the actor discovery flag
  * CANNOT be migrated here at all — the runner has no actor access, so it upgrades lazily on read.

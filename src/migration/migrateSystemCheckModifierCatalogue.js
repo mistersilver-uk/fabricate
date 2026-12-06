@@ -1,7 +1,7 @@
 /**
  * `1.22.0` — lift the check-modifier catalogue up to the system and rename `byRecipe` to `bySubject`
- * (issue 1095; spec § System Check-Modifier Catalogue Migration owns the rules, the lossy downgrade
- * and why THE RUNNER'S ORDERING IS LOAD-BEARING). Pure, clone-first, idempotent, version-gated.
+ * (spec § System Check-Modifier Catalogue Migration owns the rules, the lossy downgrade and why
+ * the runner's ordering is load-bearing). Pure, clone-first, idempotent, version-gated.
  */
 
 import { normalizeModifierPolicy } from '../systems/checkModifierResolver.js';

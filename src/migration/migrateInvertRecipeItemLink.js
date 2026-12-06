@@ -1,5 +1,5 @@
 /**
- * `1.13.0` — invert the recipe-to-recipe-item link (issue 511): membership moves off each recipe's
+ * `1.13.0` — invert the recipe-to-recipe-item link: membership moves off each recipe's
  * scalar reverse ref, which allowed at most ONE book, onto each definition's many-to-many
  * `recipeIds[]`, and the relocated fields are stripped. Each recipe's book is resolved the SAME way
  * the old runtime did — by `recipeItemId`, else by `linkedRecipeItemUuid` against an origin uuid.

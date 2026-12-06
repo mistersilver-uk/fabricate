@@ -1,5 +1,5 @@
 /**
- * A migration notice is a concise toast plus a console detail (issue 1737): Foundry's
+ * A migration notice is a concise toast plus a console detail: Foundry's
  * `.notification` has no `max-height`, so the explanation belongs in the console, not the toast.
  */
 
