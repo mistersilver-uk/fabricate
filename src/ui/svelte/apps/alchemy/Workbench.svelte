@@ -281,11 +281,6 @@
         {/if}
       </div>
 
-      <!--
-        The live status strip stays hand-built: a live state strip is a notice, and `Notice` has no
-        neutral tone for this strip's resting mode, so routing it there would paint the empty bench's
-        own instruction as an alert.
-      -->
       <div
         class="alchemy-status alchemy-status-{mode}"
         data-alchemy-status={mode}
@@ -478,9 +473,9 @@
 
   /* The remove-one `−` is the keyboard/touch analogue of the right-click gesture:
      subtle by default, revealed when the chip is hovered or anything inside it is
-     focused (so keyboard users can reach it). It sits beside the `×`, clear of the art:
-     the `×`'s 6px inset, its 20px box and an 8px gap two 24px targets need between them. */
+     focused (so keyboard users can reach it). */
   .alchemy-chip-remove-one {
+    /* Beside the ×, clear of the art: its 6px inset, 20px box and an 8px gap between targets. */
     right: 34px;
     color: var(--fab-text-muted);
     opacity: 0;
@@ -526,6 +521,7 @@
     flex-wrap: wrap;
   }
 
+  /* ratchet-exempt(design-system): a resting live status strip; Notice has no neutral tone and falls back to danger */
   .alchemy-status {
     display: flex;
     align-items: center;
