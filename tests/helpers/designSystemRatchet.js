@@ -189,21 +189,33 @@ export function nativeSelectSites(templates) {
 const siteKeyOf = ({ file, id, site }) => `${file}\u{0}${id}\u{0}${site.text}`;
 
 /**
- * A gate's `pair`: pair the sides so a reasoned marker on a head site the base also holds unmarked drops that site
- * from the head: a decided exemption, so the base's count falls and the shrink is reported.
+ * A gate's `pair`: a reasoned marker on a head site the base also holds unmarked drops that site
+ * from the head, a decided exemption that lowers the count and reports the shrink. A drop applies
+ * only up to the base's unmarked count net of the head's unmarked entries of the same key. A
+ * marked entry of a key the base holds, past that cap, loses its marker and counts, because an
+ * unmarked twin of a carried site cannot be told from it by text.
  */
 export function dropCarriedMarked(baseEntries, headEntries) {
-  const owed = new Map();
+  const held = new Map();
   for (const entry of baseEntries) {
     if (entry.marker) continue;
     const key = siteKeyOf(entry);
-    owed.set(key, (owed.get(key) ?? 0) + 1);
+    held.set(key, (held.get(key) ?? 0) + 1);
   }
-  const head = headEntries.filter((entry) => {
+  const owed = new Map(held);
+  for (const entry of headEntries) {
+    if (entry.marker) continue;
     const key = siteKeyOf(entry);
-    if (!entry.marker || !(owed.get(key) > 0)) return true;
-    owed.set(key, owed.get(key) - 1);
-    return false;
+    owed.set(key, (owed.get(key) ?? 0) - 1);
+  }
+  const head = headEntries.flatMap((entry) => {
+    const key = siteKeyOf(entry);
+    if (!entry.marker) return [entry];
+    if (owed.get(key) > 0) {
+      owed.set(key, owed.get(key) - 1);
+      return [];
+    }
+    return held.get(key) > 0 ? [{ ...entry, marker: null }] : [entry];
   });
   return { base: baseEntries, head };
 }

@@ -475,6 +475,8 @@ test('a reasoned marker excuses a carried look-alike, an empty one and a new one
     compare(fileWith(MARKER, rule('.x', ...WELL), rule('.y', ...WELL))).failures.length,
     1
   );
+  const twin = compare(fileWith(MARKER, rule('.x', ...WELL), rule('.x', ...WELL)));
+  assert.equal(twin.failures.length, 1);
 });
 
 test('a renamed file keeps its base, and a file below the rename similarity is new', (t) => {

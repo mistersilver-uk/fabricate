@@ -392,8 +392,10 @@ test('a reasoned marker excuses a carried mismatch, an empty one and a new one d
   assert.equal(marked.shrank.length, 1);
   assert.equal(compare('/* ratchet-exempt(design-system): */').failures.length, 1);
   assert.equal(compare(MARKER, rule('.y', 'background: var(--fab-text)')).failures.length, 1);
+  assert.equal(compare(MARKER, rule('.z', 'color: var(--fab-bg-1)')).failures.length, 1);
 });
 
 test('no token is read by a property outside its role', (t) => {
+  assertFloor('mapped declarations', tree().mapped.length, 6500);
   checkGate(t, TOKEN_ROLE_GATE, GUIDANCE);
 });
