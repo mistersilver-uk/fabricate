@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the hub-alias rename (issue 1786) spells `normalizeList` as the longer canonical `iterableToArray`, which Prettier wraps onto five more lines; no logic was added. Taking this file under 2,000 lines is #1921.
+// ratchet-exempt(file-size): the hub-alias rename spells `normalizeList` as the longer canonical `iterableToArray`, which Prettier wraps onto five more lines; no logic was added.
 import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
 import {
   classifyGatheringToolStates,
@@ -174,13 +174,13 @@ const FAILURE_KEYWORDS = new Set([
  */
 export class GatheringEngine {
   /** @type {import('./GatheringBlindRunStore.js').GatheringBlindRunStore|null} Blind-run secret
-   * store (issue 901), installed by {@link GatheringEngine#installBlindRunRelay}. */
+   * store, installed by {@link GatheringEngine#installBlindRunRelay}. */
   blindRunStore = null;
 
   /** @type {Function|null} Player→active-GM relay for a blind start this client may not write. */
   relayBlindStart = null;
 
-  /** @type {?{deliver: (args: object) => boolean}} Complication delivery writer (issue 1286),
+  /** @type {?{deliver: (args: object) => boolean}} Complication delivery writer,
    * installed by {@link GatheringEngine#installComplicationDelivery}. */
   complicationDeliveryWriter = null;
 
@@ -220,18 +220,18 @@ export class GatheringEngine {
         globalThis.game?.users?.activeGM?.id === globalThis.game?.user?.id
       ),
     // Primary-GM gate for resuming matured timed runs. It fails open, since resumption is a run's
-    // only completion path; main.js wires the real check (issue 656). `isPrimaryGM` above gates
+    // only completion path; main.js wires the real check. `isPrimaryGM` above gates
     // maintenance and has the opposite safe default.
     resumeTimedRuns = () => true,
     getActors = () => [...(globalThis.game?.actors?.contents ?? globalThis.game?.actors ?? [])],
-    // Scene graph and scoped-behaviour writer seams for interactable node respawn (issue 302);
+    // Scene graph and scoped-behaviour writer seams for interactable node respawn;
     // absent means no scoped respawn pass.
     scenes = () => globalThis.game?.scenes ?? null,
     applyInteractableBehaviorUpdate = null,
-    // World-time maintenance (issue 374): stamina regen plus environment and interactable node
+    // World-time maintenance: stamina regen plus environment and interactable node
     // respawn, gated only by `isPrimaryGM()`.
     worldTimeProcessor = null,
-    // Listing and view-model builder (issue 375) behind `listForActor` and `getTaskDropBreakdown`.
+    // Listing and view-model builder behind `listForActor` and `getTaskDropBreakdown`.
     listingBuilder = null,
   } = {}) {
     this.environmentStore = environmentStore;
@@ -255,7 +255,7 @@ export class GatheringEngine {
     this.getRunViewer = getRunViewer;
     // Injected current-realm resolver, not an import, keeping the engine system-agnostic.
     this.locationResolver = locationResolver;
-    // The WORLD travel configuration (issue 1282): the realm library and the reveal mode.
+    // The world travel configuration: the realm library and the reveal mode.
     this.travelStore = travelStore;
     this.random = typeof random === 'function' ? random : Math.random;
     this.localize = localize;
@@ -313,7 +313,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Install the blind-run secret store and the player→GM start relay (issue 901), a
+   * Install the blind-run secret store and the player→GM start relay, a
    * post-construction seam. Both fields are read with `?.`, so an engine that never calls this
    * writes blind runs directly, which suits a GM-only world and fixtures.
    *
@@ -337,7 +337,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Install the complication delivery writer (issue 1286), post-construction like
+   * Install the complication delivery writer, post-construction like
    * {@link installBlindRunRelay}. Only legacy or externally-authored progressive tasks reach it.
    *
    * @param {?{deliver: (args: object) => boolean}} [deps.writer] The `main.js` writer, which owns
@@ -359,10 +359,10 @@ export class GatheringEngine {
   }
 
   /**
-   * Fire the component complications a committed progressive gathering award earned (issue
-   * 1286). The award is already on the actor, so planning, triggers, firing and delivery all sit
-   * in one `try` and never throw the attempt; {@link fireComplications} resolves rather than
-   * rejects. The delivery writer owns the emit and the resolution id.
+   * Fire the component complications a committed progressive gathering award earned. The award is
+   * already on the actor, so planning, triggers, firing and delivery all sit in one `try` and
+   * never throw the attempt; {@link fireComplications} resolves rather than rejects. The delivery writer owns the emit and
+   * the resolution id.
    *
    * @param {?object} options.task the runtime task, whose first result group is the ordered stage
    *   list; gathering has no player reorder, so authored order is fire order
@@ -425,7 +425,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Public start entry point (issue 901): routes a blind start this client may not write to the
+   * Public start entry point: routes a blind start this client may not write to the
    * active GM before the blind draw, else starts locally. `startAttempt` stays the direct entry
    * for the GM's relay handler, macros and tests.
    *
@@ -567,7 +567,7 @@ export class GatheringEngine {
         'AUTHORITY_UNAVAILABLE'
       );
     }
-    // The card states no roll (R4) and the run persists the result whole: drop the display.
+    // The card states no roll and the run persists the result whole: drop the display.
     return Promise.resolve(
       evaluate(privateEvaluation, actor, decision, {
         secret: privateEvaluation?.secret === true,
@@ -911,7 +911,7 @@ export class GatheringEngine {
     const cancelled = [];
     const cleared = [];
     const errors = [];
-    // Primary-GM gate (like issue 656 in CraftingRunManager): `updateWorldTime` is synced, so
+    // Primary-GM gate (like `CraftingRunManager`): `updateWorldTime` is synced, so
     // this runs on every client, and `completeRun` returning null for the loser is a race, not a
     // lock; ungated, two clients would double-apply every maturation effect. Uses the fail-open
     // `resumeTimedRuns`, not the `isPrimaryGM` maintenance gate.
@@ -1005,7 +1005,7 @@ export class GatheringEngine {
     return result;
   }
 
-  /** Delegate to the world-time processor's interactable node respawn pass (issue 374). */
+  /** Delegate to the world-time processor's interactable node respawn pass. */
   _processInteractableNodeRespawn(...args) {
     return this.worldTimeProcessor._processInteractableNodeRespawn(...args);
   }
@@ -1020,7 +1020,7 @@ export class GatheringEngine {
       // Virtual-present tools from an active canvas Tool station (`{ systemId, componentIds }`)
       // satisfy a tool without an owned item, and skip breakage, only in the matching system.
       presentTools = null,
-      // Scene-interactable ref when the attempt targets an interactable's own node pool (issue 302).
+      // Scene-interactable ref when the attempt targets an interactable's own node pool.
       interactableRef = null,
       // Opt-in confirm-roll dialog and chat post; off for the API and timed maturation.
       interactive = false,
@@ -1384,12 +1384,12 @@ export class GatheringEngine {
       : this._clearMisconfiguredWaitingRun({ ...cleared, run: activeRun });
   }
 
-  /** Delegates to `GatheringListingBuilder` (issue 375); kept because callers dispatch by name. */
+  /** Delegates to `GatheringListingBuilder`; kept because callers dispatch by name. */
   async listForActor(args = {}) {
     return this.listingBuilder.listForActor(args);
   }
 
-  /** Delegates to `GatheringListingBuilder` (issue 375); kept because callers dispatch by name. */
+  /** Delegates to `GatheringListingBuilder`; kept because callers dispatch by name. */
   async getTaskDropBreakdown(args = {}) {
     return this.listingBuilder.getTaskDropBreakdown(args);
   }
@@ -1488,7 +1488,7 @@ export class GatheringEngine {
       system,
       environment: snapshotEnvironment || environment,
       task,
-      // Scoped-node ref persisted at start (issue 302), null for the environment flow;
+      // Scoped-node ref persisted at start, null for the environment flow;
       // `_resolveNodeSource` falls back to the environment if the behaviour is gone.
       interactableRef: normalizeInteractableRef(run?.interactableRef),
     };
@@ -1655,7 +1655,7 @@ export class GatheringEngine {
 
   /** The current-realm context for one listing call, memoized in the supplied cache. */
   _resolveRealmContext({ actor, cache = null }) {
-    // One cache entry, not one per system (issue 1282): the party's location is world-wide.
+    // One cache entry, not one per system: the party's location is world-wide.
     const key = 'world';
     if (cache && cache.has(key)) return cache.get(key);
     const context =
@@ -1803,7 +1803,7 @@ export class GatheringEngine {
           .filter(Boolean)
       ),
     ];
-    // Shown when at least one realm-enabled system participates (issue 1282); every such system
+    // Shown when at least one realm-enabled system participates; every such system
     // answers alike because realms are world-wide.
     if (realmEnabledSystemIds.length === 0) {
       return { enabled: false, realms: [], systemId: null };
@@ -1826,7 +1826,7 @@ export class GatheringEngine {
     };
   }
 
-  /** How realm names are disclosed to players, a world fact since issue 1282, read through the
+  /** How realm names are disclosed to players, a world fact, read through the
    * shared helper so no reader can coerce a missing value to `'manual'`. */
   _realmRevealMode() {
     return getRealmRevealMode(this.travelStore?.get?.());
@@ -1986,7 +1986,7 @@ export class GatheringEngine {
     const resolved = states.map(({ tool, state }) => {
       const component = componentsById.get(stringOrNull(tool?.componentId)) ?? null;
       // `data-models` requirement 13 precedence: authored label, registration snapshot, then the
-      // linked component; item-sourced Tools have `componentId: null` (issue 1119).
+      // linked component; item-sourced Tools have `componentId: null`.
       const name = resolveToolDisplayName(tool, component, this.localize(UNKNOWN_TOOL_LABEL_KEY));
       const img = resolveToolDisplayImage(tool, component);
       return {
@@ -2020,7 +2020,7 @@ export class GatheringEngine {
   _componentsById(system) {
     const map = new Map();
     if (!system?.id) return map;
-    // Read through `getComponentsForSystem` (issue 1370), not the authoring `getItems`; a double
+    // Read through `getComponentsForSystem`, not the authoring `getItems`; a double
     // stubbing only `getItems` still answers, and a record-only fixture reaches the read seam.
     let components;
     try {
@@ -2076,7 +2076,7 @@ export class GatheringEngine {
     // componentId is per system.
     const presentScope = { presentTools, systemId: system?.id ?? task?.craftingSystemId ?? null };
     const presentSet = resolvePresentComponentIds(presentScope);
-    // An item-sourced Tool station has no componentId to key on (issue 1119).
+    // An item-sourced Tool station has no componentId to key on.
     const presentToolSet = resolvePresentToolIds(presentScope);
     const missing = tools.filter(
       (tool) => !presentToolSet.has(tool?.id) && !presentSet.has(tool?.componentId)
@@ -2162,7 +2162,7 @@ export class GatheringEngine {
 
   /**
    * The session's interactable ref for THIS listing row only, so a scoped listing shows and gates
-   * on the interactable's own pool while every other row keeps the environment pool (issue 2048).
+   * on the interactable's own pool while every other row keeps the environment pool.
    */
   _listingInteractableRef({ environment, task, interactableRef = null }) {
     const ref = normalizeInteractableRef(interactableRef);
@@ -2354,7 +2354,7 @@ export class GatheringEngine {
 
   /**
    * The actor, environment and system a start addresses, resolved before any task is chosen so
-   * the blind-start relay can route without drawing the task first (issue 901).
+   * the blind-start relay can route without drawing the task first.
    *
    * @returns {Promise<{selectedActor?: object, system?: object, environment?: object,
    *   actor?: object|null, blockedReason?: object}>}
@@ -2466,7 +2466,7 @@ export class GatheringEngine {
    * The task a blind attempt starts: a weighted draw over `blindSelection.weights` (default 1,
    * non-positive excluded) from visible, enabled tasks, gated by attemptability under
    * `blindCandidateGate: 'attemptableOnly'` (the default); null for an empty pool. Tasks whose
-   * node pool outstanding reservations already cover are excluded (issue 901), since a
+   * node pool outstanding reservations already cover are excluded, since a
    * reservation is not a `nodeRuntime` decrement and the pool could otherwise be over-harvested.
    */
   async _selectBlindStartTask({ environment, system, actor, viewer }) {
@@ -2848,7 +2848,7 @@ export class GatheringEngine {
 
   /**
    * The payload persisted on the actor for a waiting run. For an opaque-blind run this is the
-   * integrity boundary (issue 901): the player-readable flag carries the `blind:<environmentId>`
+   * integrity boundary: the player-readable flag carries the `blind:<environmentId>`
    * marker instead of the task id, omits the runtime snapshot, and reports the environment's risk
    * rather than the task's `riskOverride`, which would fingerprint it. The real id and snapshot
    * go to the GM-owned blind-run store.
@@ -2869,7 +2869,7 @@ export class GatheringEngine {
       craftingSystemId: stringOrNull(system.id),
       environmentId: stringOrNull(environment.id),
       taskId: opaqueBlind ? blindWaitingTaskId(environment) : stringOrNull(task.id),
-      // The run belongs to the requesting viewer (issue 1288): a relayed blind start runs on the
+      // The run belongs to the requesting viewer: a relayed blind start runs on the
       // GM's client, and stamping the GM would un-blind the history written at maturity. Null
       // falls back to the manager's default, right for a direct in-session start.
       userId: idOf(viewer),
@@ -2878,8 +2878,7 @@ export class GatheringEngine {
       runData.lifecycleVersion = 1;
       runData.completionMode = versionedContext.completionMode || 'manual';
     }
-    // Persist the interactable ref so maturity decrements the same scoped node it gated against
-    // (issue 302).
+    // Persist the interactable ref so maturity decrements the same scoped node it gated against.
     const persistedRef = normalizeInteractableRef(interactableRef);
     if (persistedRef) runData.interactableRef = persistedRef;
     if (!opaqueBlind || hasRichGatheringData(environment, task) || task.resolutionMode === 'd100') {
@@ -3228,7 +3227,7 @@ export class GatheringEngine {
       const toolBroke =
         Array.isArray(usedTools) && usedTools.some((entry) => entry?.broken === true);
       if (toolBroke && resolveToolBreakagePolicy(environment) === 'failureOnBreak') {
-        // A voided success, not an authored failure (issue 1098): clearing the groups keeps
+        // A voided success, not an authored failure: clearing the groups keeps
         // `failureOnBreak` out of failure awarding, since `awardsResultsFor` reads what survives.
         outcome.status = 'failed';
         outcome.resultGroups = [];
@@ -3635,9 +3634,9 @@ export class GatheringEngine {
     checkResult,
     presentTools = null,
   }) {
-    // The mirrored half of `_terminalSideEffectPlan`'s gate (issue 1098): both feed the run
+    // The mirrored half of `_terminalSideEffectPlan`'s gate: both feed the run
     // record, response and card, so they read the same predicate. The fired list is redacted
-    // here (issue 1286), so no caller holds an unredacted list.
+    // here, so no caller holds an unredacted list.
     let complications = [];
     let createdResults = [];
     try {
@@ -3650,7 +3649,7 @@ export class GatheringEngine {
           task,
           outcome,
         });
-        // Component complications (issue 1286), inside the award gate right after the award;
+        // Component complications, inside the award gate right after the award;
         // only progressive attempts plan any. The caller posts the chat card.
         const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
         complications = publicComplications(fired?.fired);
@@ -3764,11 +3763,11 @@ export class GatheringEngine {
       value: rolled.value,
       success: rolled.success === true,
       data: rolled.data ?? {},
-      // Only engine-evaluated checks may honour `data.breakTools` and `checkBreakage` (issue 419).
+      // Only engine-evaluated checks may honour `data.breakTools` and `checkBreakage`.
       engineEvaluated: true,
     };
 
-    // A failing tier is a terminal failure carrying its matched group (issue 1098), leaving the
+    // A failing tier is a terminal failure carrying its matched group, leaving the
     // award policy to `_terminalSideEffectPlan`. A null `outcomeName` (outside every fixed range)
     // carries nothing and never awards.
     if (rolled.success !== true || !outcomeName) {
@@ -3797,7 +3796,7 @@ export class GatheringEngine {
     });
     // A success tier matching no group is reported misconfigured, which blocks the start at no
     // cost to the player: gathering routes by name, so renaming a system tier silently unroutes
-    // tasks. An existing empty group is deliberate and renders the nothing-found card (issue 1027).
+    // tasks. An existing empty group is deliberate and renders the nothing-found card.
     const matchError = routedGroupMatchError({ outcomeName, matched, task, checkResult });
     if (matchError) return matchError;
     return normalizeTerminalOutcome({
@@ -4057,7 +4056,7 @@ export class GatheringEngine {
         status: null,
         value: rolled.value,
         data: rolled.data ?? {},
-        // Engine-evaluated (issue 419): see _resolveRoutedFormulaOutcome.
+        // Engine-evaluated: see _resolveRoutedFormulaOutcome.
         engineEvaluated: true,
       };
     }
@@ -4162,7 +4161,7 @@ export class GatheringEngine {
         presentTools,
         outcomeStatus: outcome.status,
         checkResult: checkResult ?? outcome.checkResult ?? null,
-        // The gathering check's `checkBreakage` (issue 419), so checkDriven can fire.
+        // The gathering check's `checkBreakage`, so checkDriven can fire.
         checkBreakage: this._resolveGatheringCheckBreakage(system, task),
       });
       return Array.isArray(planned) ? planned : [];
@@ -4198,12 +4197,12 @@ export class GatheringEngine {
       presentTools,
       outcomeStatus: outcome.status,
       checkResult: outcome.checkResult ?? null,
-      // Active gathering check's checkBreakage (issue 419) — see _planTerminalTools.
+      // Active gathering check's checkBreakage — see _planTerminalTools.
       checkBreakage: this._resolveGatheringCheckBreakage(system, task),
     });
   }
 
-  /** The active gathering check's `checkBreakage` (issue 419): routed on the routed check,
+  /** The active gathering check's `checkBreakage`: routed on the routed check,
    * progressive on the progressive check, none for d100. */
   _resolveGatheringCheckBreakage(system, task) {
     const check = system?.gatheringCraftingCheck || {};
@@ -4245,7 +4244,7 @@ export class GatheringEngine {
     createdResults,
     usedTools = [],
     checkResult,
-    // Already redacted by `_commitTerminalSideEffects` (issue 1286); never widen it here.
+    // Already redacted by `_commitTerminalSideEffects`; never widen it here.
     complications = [],
     initiatedBy = 'immediate',
   }) {
@@ -4332,7 +4331,7 @@ export class GatheringEngine {
    * @param {string}  params.status         - 'succeeded' | 'failed'.
    * @param {Array}   params.createdResults - Gathered item refs `{actorUuid,itemUuid,quantity}`.
    * @param {Array}   [params.complications] - Fired complications, already redacted by
-   *   `_commitTerminalSideEffects` (issue 1286).
+   *   `_commitTerminalSideEffects`.
    */
   async _postGatheringChatMessage({
     actor,
@@ -4617,7 +4616,7 @@ export class GatheringEngine {
     errors = null,
     outcome = null,
   }) {
-    // A cleared run releases its provisional claim; `nodeRuntime` never moved (issue 901).
+    // A cleared run releases its provisional claim; `nodeRuntime` never moved.
     await this._releaseBlindReservation(run);
     if (typeof this.runManager?.clearActiveRun !== 'function') {
       throw Object.assign(
@@ -4699,7 +4698,7 @@ export class GatheringEngine {
   }
 
   async _cancelMissingReferenceRun({ viewer, actor, run, resolved }) {
-    // A cancelled run releases its provisional claim; `nodeRuntime` never moved (issue 901).
+    // A cancelled run releases its provisional claim; `nodeRuntime` never moved.
     await this._releaseBlindReservation(run);
     const persistence = this._cancelledRunWriteData({
       run,
@@ -4817,7 +4816,7 @@ export class GatheringEngine {
       run: opaqueBlind ? redactBlindRun(run) : stripRuntimeSnapshotFromRun(run),
       blockedReasons: [],
       // In the crafting engine's vocabulary: the journal command normaliser drops `state` but
-      // forwards these, and `executePublicGather` keys one-call completion on them (issue 1759).
+      // forwards these, and `executePublicGather` keys one-call completion on them.
       requiresExecution: true,
       canExecuteImmediately: true,
     };
@@ -4912,7 +4911,7 @@ function normalizeToolResult(result) {
 
 /**
  * @param {boolean} [options.retainFailureResultGroups] Carry `raw.resultGroups` through a failed
- *   outcome (issue 1098); only the routed failure branch opts in.
+ *   outcome; only the routed failure branch opts in.
  */
 /** A prepared check result without its unpersisted executed visibility and count display. */
 function withoutVisibility(evaluated) {
@@ -4959,7 +4958,7 @@ function normalizeTerminalOutcome(raw, { retainFailureResultGroups = false } = {
     return {
       status: 'failed',
       resultGroups: retained,
-      // The opt-in marker (issue 1098): d100's `failureWithEvent` also returns a failed outcome
+      // The opt-in marker: d100's `failureWithEvent` also returns a failed outcome
       // with groups (the rows the nothing-found card reports), which must not be awarded; only
       // the routed failure-tier seam sets this.
       ...(retained.length > 0 && { failureAward: true }),
@@ -5029,7 +5028,7 @@ function normalizeCheckResult(raw) {
     data: plainObjectOrNull(raw.data) ?? {},
     reasonCode: stringOrNull(raw.reasonCode),
     diagnostic: raw.diagnostic ?? null,
-    // Preserve the engine-evaluated flag (issue 419) for the shared breakage seam.
+    // Preserve the engine-evaluated flag for the shared breakage seam.
     ...(raw.engineEvaluated === true && { engineEvaluated: true }),
   };
 }
@@ -5126,7 +5125,7 @@ function resolveProgressiveAward({ system, task, checkResult }) {
     });
 
   if (invalidResultId !== undefined) {
-    // An invalid-cost abort fires no complications (issue 1286): it returns before the award, so
+    // An invalid-cost abort fires no complications: it returns before the award, so
     // `_commitTerminalSideEffects` is never reached.
     return misconfiguredOutcome({
       code: 'INVALID_PROGRESSIVE_DIFFICULTY',
@@ -5140,8 +5139,8 @@ function resolveProgressiveAward({ system, task, checkResult }) {
     resultGroups: [{ ...group, results: awarded }],
     checkResult: {
       ...checkResult,
-      // The same five flat keys `ResolutionModeService._resolveProgressiveResultGroups` publishes
-      // (issue 1286), one shape across all three activities.
+      // The same five flat keys `ResolutionModeService._resolveProgressiveResultGroups` publishes,
+      // one shape across all three activities.
       resolutionMeta: {
         awardedResultIds: awarded.map((result) => result.id),
         remaining,
@@ -5167,7 +5166,7 @@ function hasAwardedResults(resultGroups) {
 
 /**
  * May this terminal outcome award its result groups: the one predicate both halves of
- * gathering's award gate read (issue 1098). A success always may; a failure only when
+ * gathering's award gate read. A success always may; a failure only when
  * `gatheringCraftingCheck.failureResultPolicy` permits it and the outcome still carries a group
  * with `failureAward`. That excludes a `failureOnBreak`-voided attempt, a null outcome name, a
  * `misconfigured` unrouted tier, and every d100 outcome, since only the routed failure seam sets

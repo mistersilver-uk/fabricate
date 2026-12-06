@@ -267,7 +267,7 @@ export class GatheringPartyStore extends SettingsBackedStore {
     // NOT "as they would with realms disabled", which is a different and stronger claim
     // that is false: with realms enabled, `evaluateLocationAvailability` answers an
     // unresolved realm against an environment declaring `includedRealmIds` with
-    // `available: false, reasons: ['NO_CURRENT_REALM']` (`gatheringLocation.js:91-101`),
+    // `available: false, reasons: ['NO_CURRENT_REALM']` (in `gatheringLocation.js`),
     // whereas realms disabled makes every environment ungated. So enabling such a party
     // does have a consequence — inclusion-gated environments stay out of reach for its
     // members — and that consequence is exactly the one they already had with no party.
@@ -310,7 +310,7 @@ export class GatheringPartyStore extends SettingsBackedStore {
 }
 
 /**
- * Normalize a party's ONE current-realm override (issue 1282).
+ * Normalize a party's one current-realm override.
  *
  * It used to be a map keyed by crafting system, because realms were per-system. A party is one
  * set of tokens standing in one place, so with world realms that key had no referent — "where

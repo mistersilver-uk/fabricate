@@ -159,7 +159,7 @@ function upcastComponentSourceFields(component) {
 }
 
 /**
- * A delegating view of one world-scope entity store, resolved on every call (issue 1364), because
+ * A delegating view of one world-scope entity store, resolved on every call, because
  * the wiring site builds the seam before the field it reads may be assigned. It lives here since
  * the merge FAILS CLOSED: `isSeeded` is strictly `true` only when a real store says so, so an
  * unassigned field reads as an unmigrated world, the merge is skipped and `save` is unreachable.
@@ -175,8 +175,8 @@ export function scopeStoreDelegate(resolve) {
 export class CompendiumImporter {
   /**
    * `reportProgress` defaults to a fresh `createDefaultProgressReporter` per run; the three
-   * `*ScopeStore` seams are the world-scope entity stores (issue 1364), and `travelStore` is
-   * preferred over the raw setting pair for the travel merge (issue 1858).
+   * `*ScopeStore` seams are the world-scope entity stores, and `travelStore` is
+   * preferred over the raw setting pair for the travel merge.
    */
   constructor(craftingSystemManager, recipeManager, seams = {}) {
     this._craftingSystemManager = craftingSystemManager;
@@ -199,7 +199,7 @@ export class CompendiumImporter {
     // is built per RUN in `importFromPackData`, never here; an injected seam is reused as-is.
     this._reportProgress = seams.reportProgress ?? null;
     this._activeProgressReporter = null;
-    // The three world-scope entity stores (issue 1364), injected exactly as `environmentStore` is.
+    // The three world-scope entity stores, injected exactly as `environmentStore` is.
     this._scopeStoreSeams = {
       components: seams.componentScopeStore ?? null,
       essences: seams.essenceScopeStore ?? null,
@@ -301,13 +301,13 @@ export class CompendiumImporter {
       const systemInput = { ...systemData, components: remappedComponents };
       await this._validateGatheringConfig(systemInput);
 
-      // ORDER IS LOAD-BEARING (issue 1308): the character libraries merge BEFORE the system is
+      // Order is load-bearing: the character libraries merge before the system is
       // created or updated, since `_normalizeSystem` derives its Valid Id Basis from them and would
       // prune every incoming reference; currency and travel persist last, unread by normalization.
       await this._persistCharacterLibraries(packData.characterLibraries);
 
-      // The world-scope rosters and defaults merge in the same slot for the same reason (issue
-      // 1364); memberships need the destination system id, so they land after `createSystem`.
+      // The world-scope rosters and defaults merge in the same slot for the same reason;
+      // memberships need the destination system id, so they land after `createSystem`.
       summary.unresolvedReferences.push(...arrayOfRecords(packData.worldScopeReferences));
       await this._persistScopedEntityRosters(packData, summary);
 
@@ -331,7 +331,7 @@ export class CompendiumImporter {
       // removed the payload's id, and a keep-mode overwrite may have matched a system by NAME.
       await this._persistScopedEntityMemberships(packData, system.id, summary);
 
-      // Provenance (issue 775): the pack's own id when present, stable across reinstalls, which is
+      // Provenance: the pack's own id when present, stable across reinstalls, which is
       // what makes the next reinstall's pruning correct; else the new id (copy mode, inert).
       const packSystemId = systemData.id || system.id;
 
@@ -346,7 +346,7 @@ export class CompendiumImporter {
             recipeData.craftingSystemId === '__SYSTEM_ID__'
               ? system.id
               : recipeData.craftingSystemId || system.id,
-          // Provenance is always re-stamped (issue 775), so it self-heals across re-export chains.
+          // Provenance is always re-stamped, so it self-heals across re-export chains.
           importSource: { systemId: packSystemId, importedAt: Date.now() },
         };
 
@@ -416,7 +416,7 @@ export class CompendiumImporter {
         await this._recipeManager.save?.();
       }
 
-      // One bulk flag cleanup after the prune, naming the ids it pruned (issue 1226): the gate
+      // One bulk flag cleanup after the prune, naming the ids it pruned: the gate
       // prunes exactly those when the corpus cannot be attested complete.
       if (summary.recipes.pruned > 0) {
         await this._recipeManager.cleanupOrphanedRecipeFlags?.({
@@ -494,7 +494,7 @@ export class CompendiumImporter {
       if (env && typeof env === 'object') env.craftingSystemId = system.id;
     }
 
-    // The realm library rides the envelope (issue 1282), handed to the resolver so its scene and
+    // The realm library rides the envelope, handed to the resolver so its scene and
     // region UUIDs are reported; the default resolver never rewrites an external UUID.
     const travelConfig =
       packData.travelConfig && typeof packData.travelConfig === 'object'
@@ -519,7 +519,7 @@ export class CompendiumImporter {
     const resolvedConfig = resolved.gatheringConfig;
 
     // The realm library and task library land before the environments, which the store validates
-    // against them on every write (issues 1315, 1848).
+    // against them on every write.
     await this._persistTravelConfig(resolved.travelConfig);
     await this._persistGatheringConfig(system.id, resolvedConfig);
     await this._persistEnvironments(system.id, resolvedEnvironments);
@@ -527,11 +527,11 @@ export class CompendiumImporter {
   }
 
   /**
-   * Merge the incoming world entity rosters and defaults BEFORE the system is created (issue
-   * 1364; `import-export/spec.md` § World-scope entity merge on import). It writes only into a
-   * scope the destination already SEEDED, judged per sub-key on `entities`, since a first write
-   * would flip that type's Valid Id Basis to KNOWN world-wide; so it only ever widens a known
-   * basis. The base is `store.get()`, never the three sub-keys, which would erase a world
+   * Merge the incoming world entity rosters and defaults before the system is created
+   * (`import-export/spec.md` § World-scope entity merge on import). It writes only into a scope
+   * the destination already seeded, judged per sub-key on `entities`, since a first write would
+   * flip that type's Valid Id Basis to known world-wide; so it only ever widens a known basis.
+   * The base is `store.get()`, never the three sub-keys, which would erase a world
    * tool-breakage authority, and the write goes through `store.save()`, which normalizes and
    * publishes in one step.
    */
@@ -604,7 +604,7 @@ export class CompendiumImporter {
   }
 
   /**
-   * Merge the incoming memberships once the destination system id exists (issue 1364). The two
+   * Merge the incoming memberships once the destination system id exists. The two
    * writes are not atomic; the torn state is inert (an absent membership refuses, never prunes)
    * and a keep-mode re-run repairs it, a copy-mode one does not.
    */
@@ -680,10 +680,10 @@ export class CompendiumImporter {
   }
 
   /**
-   * Merge the incoming travel config NON-DESTRUCTIVELY (issue 1282): realms merge by `id`, the
-   * DESTINATION winning, because environments, party overrides and discovery flags cite realms by
+   * Merge the incoming travel config non-destructively: realms merge by `id`, the
+   * destination winning, because environments, party overrides and discovery flags cite realms by
    * id; the scalars seed only an unconfigured world. It writes through the resolved `travelStore`,
-   * else the raw setting pair (issue 1858).
+   * else the raw setting pair.
    */
   async _persistTravelConfig(incoming) {
     if (!incoming || typeof incoming !== 'object') return;
@@ -720,7 +720,7 @@ export class CompendiumImporter {
 
     if (store) {
       // The store publishes its cache before awaiting the setting, so the environment writes that
-      // follow validate against the merged library with no replicated-setting hook (issue 1858).
+      // follow validate against the merged library with no replicated-setting hook.
       await store.save(next);
       return;
     }
@@ -742,8 +742,8 @@ export class CompendiumImporter {
   }
 
   /**
-   * Merge the incoming character libraries NON-DESTRUCTIVELY and PER LIBRARY (issue 1308): they
-   * share a setting key but no invariant. Entries merge by `id`, the DESTINATION winning, and ids
+   * Merge the incoming character libraries non-destructively and per library: they
+   * share a setting key but no invariant. Entries merge by `id`, the destination winning, and ids
    * are never regenerated, so an import is safe to run twice.
    */
   async _persistCharacterLibraries(incoming) {
@@ -783,8 +783,8 @@ export class CompendiumImporter {
   }
 
   /**
-   * Merge the incoming currency config NON-DESTRUCTIVELY (issue 1278): units merge by `id`, the
-   * DESTINATION winning, so existing costs keep their units; the scalars seed only an unconfigured
+   * Merge the incoming currency config non-destructively: units merge by `id`, the
+   * destination winning, so existing costs keep their units; the scalars seed only an unconfigured
    * world.
    */
   async _persistCurrencyConfig(incoming) {
@@ -949,8 +949,7 @@ export class CompendiumImporter {
 
     const remapped = [];
     for (const rawComponent of components) {
-      // Upcast legacy source fields first, so a legacy component takes the resolution path
-      // (issue 700).
+      // Upcast legacy source fields first, so a legacy component takes the resolution path.
       const component = upcastComponentSourceFields(rawComponent);
       const { id: compId, name: compName, originItemUuid } = component;
 
@@ -1089,7 +1088,7 @@ export class CompendiumImporter {
     const storedDescription =
       typeof component.description === 'string' ? component.description.trim() : '';
     if (!storedDescription) {
-      // Async since issue 800: the source description is enriched before it is normalized.
+      // Async: the source description is enriched before it is normalized.
       const extract = this._craftingSystemManager?._extractSourceDescription;
       const description =
         typeof extract === 'function'

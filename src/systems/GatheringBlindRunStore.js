@@ -1,5 +1,5 @@
 /**
- * World-scoped secret state for in-flight blind gathering runs (issue 901): the drawn task, its
+ * World-scoped secret state for in-flight blind gathering runs: the drawn task, its
  * start-time snapshot and its node reservation, which on the run's actor flag the owning player
  * could read and write. The boundary is integrity, not confidentiality: Foundry 14.361 has no
  * server-side read authorization (`dist/packages/world.mjs` calls `dump()` on every collection
@@ -90,7 +90,7 @@ export class GatheringBlindRunStore {
     return this.isRunActive({ actorUuid: record.actorUuid, runId: record.runId }) === true;
   }
 
-  /** One run's record, or `null`, as for every pre-901 run (`_hydrateBlindWaitingRun`). */
+  /** One run's record, or `null` when none is stored (see `_hydrateBlindWaitingRun`). */
   get(runId) {
     const id = stringOrNull(runId);
     if (!id) return null;

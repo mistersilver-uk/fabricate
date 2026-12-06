@@ -26,7 +26,7 @@ const STAGE_LANE = Object.freeze({
 });
 
 /** A pending award choice settles on an active or terminal run, never replacing the stage's
- *  committed journal (issue 1773). */
+ *  committed journal. */
 const AWARD_CHOICE_LANE = Object.freeze({
   operation: 'chooseAward',
   journal: 'awardChoiceJournal',
@@ -274,7 +274,7 @@ export class CraftingLifecycleExecutor {
   /**
    * Settle a failed effect. A DEFINITE refusal that has written nothing at all discards the plan
    * instead of demanding recovery, so a run no effect touched stays ordinary and retryable rather
-   * than becoming permanently unclearable (issue 1648, F1).
+   * than becoming permanently unclearable.
    */
   async _effectFailure(lane, actor, run, effectId, error) {
     const applied = observeExecutionJournal(run[lane.journal]).effects.some(

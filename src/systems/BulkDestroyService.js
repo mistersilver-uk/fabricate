@@ -1,5 +1,5 @@
 /**
- * Permanently destroys the selected components' whole stacks on one actor (issue 859; DOMAIN.md
+ * Permanently destroys the selected components' whole stacks on one actor (DOMAIN.md
  * "Bulk Destroy": one meaning of destroy, no salvage gate, no chat card). Stack counts are read
  * through `readStackQuantity`, never a literal, since the path is GM-configurable
  * (`tests/quantity-literal-gate.test.js`). An active run referencing a destroyed document is not
