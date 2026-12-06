@@ -6284,8 +6284,7 @@ export class CraftingEngine {
 
     const validation = validateSalvage(ctx, this.resolutionModeService);
     if (!validation.valid) {
-      // The `misconfigured` discriminator, so a caller does not read a config error as a rolled
-      // failure.
+      // The `misconfigured` discriminator keeps a caller from reading a config error as a rolled failure.
       ctx.refusal = salvageRefusal(
         `Invalid salvage configuration: ${validation.errors.join(', ')}`,
         { misconfigured: true }
