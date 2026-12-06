@@ -1,6 +1,6 @@
 /**
- * Equivalence pin for terminal gathering-attempt resolution (issue 1700) over the unchanged
- * `GatheringEngine`: the 4-mode x 3-entry-path matrix, plus the closing cells the delta names.
+ * Equivalence pin for terminal gathering-attempt resolution over the
+ * `GatheringEngine`: the 4-mode x 3-entry-path matrix, plus the closing cells.
  */
 
 import test from 'node:test';

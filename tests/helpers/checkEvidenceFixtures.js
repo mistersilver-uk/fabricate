@@ -1,4 +1,4 @@
-/** Executed check projections for the evidence-row suites (issue 2005), and the shipped copy. */
+/** Executed check projections for the evidence-row suites, and the shipped copy. */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,7 +83,7 @@ export function executedCheck(data = UNDER_DATA, visibility = PUBLIC) {
 export const PUBLIC_BARE = executedCheck({});
 
 /**
- * A count check (issue 2006): a d10 pool of 3 grown by a library +1, succeeding on 8 or above read
+ * A count check: a d10 pool of 3 grown by a library +1, succeeding on 8 or above read
  * from Sera Vane at 9 and moved +1; the 10 exploded into a 5 and a 1 cancelled, netting 2 of 2.
  */
 export const COUNT_DATA = Object.freeze({

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 
 import { makeRichState, makeEngine, environment, DEFAULT_TEST_ACTOR } from './helpers/gathering.js';
 
-// The modifier library moved onto the crafting SYSTEM (issue 1117); the gathering config
-// no longer carries one, so `makeRichState({ modifiers })` builds it and returns `system`.
+// The modifier library lives on the crafting system; the gathering config
+// carries none, so `makeRichState({ modifiers })` builds it and returns `system`.
 function configFor({ tasks = [], events = [] } = {}) {
   return {
     systems: {

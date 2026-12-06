@@ -1,4 +1,4 @@
-/** Direct proof for the shared manager harness in `tests/helpers/manager/` (issue 1669). */
+/** Direct proof for the shared manager harness in `tests/helpers/manager/`. */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';

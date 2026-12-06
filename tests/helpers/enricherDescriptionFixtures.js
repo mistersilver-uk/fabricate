@@ -1,4 +1,4 @@
-/** Shared enricher fixtures for the issue 800 write-time resolution suites. */
+/** Shared enricher fixtures for the write-time resolution suites. */
 
 // The reporter's Alchemist's Supplies description (Mythwright world): a list of labelled @UUID
 // content links, plus ONE deliberately label-less reference — the case the rejected approach
@@ -47,8 +47,9 @@ export const FIXTURE_DOCUMENT_NAMES = Object.freeze({
 export const UNKNOWN_PLACEHOLDER = 'Unknown';
 
 /**
- * A stand-in for Foundry's enricher, faithful to the behaviours this change depends on and nothing
- * more:. `@UUID[ref]{Label}` and `@UUID[ref]` alike become a `content-link` anchor whose text is
+ * A stand-in for Foundry's enricher, faithful to the behaviours write-time resolution depends on
+ * and nothing more: `@UUID[ref]{Label}` and `@UUID[ref]` alike become a `content-link` anchor
+ * whose text is
  * the REFERENCED DOCUMENT'S NAME when the ref resolves — that is the whole point of resolving
  * rather than flattening to whatever label was typed; - an unresolvable ref becomes
  * `a.content-link.broken` carrying the AUTHORED LABEL when one was supplied, and the localized

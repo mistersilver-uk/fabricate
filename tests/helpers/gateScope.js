@@ -1,6 +1,6 @@
 /**
  * Shared seam for "corpus gate" regression tests: an npm script that must (a) run with an unaltered
- * argv and (b) actually reach a real corpus of files when executed (issue 946).
+ * argv and (b) actually reach a real corpus of files when executed.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

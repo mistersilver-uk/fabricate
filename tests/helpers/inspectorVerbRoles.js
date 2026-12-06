@@ -1,5 +1,5 @@
 /**
- * The inspector-rail verb contract (issue 1521): each verb is a full-width `Button` carrying the
+ * The inspector-rail verb contract: each verb is a full-width `Button` carrying the
  * one role class its verb names, and a rail carries exactly one primary.
  */
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ const ESSENCE_INSPECTOR = `${MANAGER}/essences/EssenceBrowserInspector.svelte`;
 const ESSENCE_VERBS_CASE = 'manager-essences-inspector-verbs';
 
 /**
- * The eight verbs the retired rail button drew: the file rendering each, its hook attribute and
+ * The eight verbs the rail button draws: the file rendering each, its hook attribute and
  * value (`true` when bare), its role, the View Lab case measuring it and the selector naming it.
  */
 export const INSPECTOR_VERB_SITES = Object.freeze(

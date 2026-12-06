@@ -1,6 +1,6 @@
 /**
  * The manager browsers' crafting-system switch contract, as one parameterised run of cases
- * (issue 1716). Six views share one sentinel over the lifted `systemId`, so the contract is
+ * Six views share one sentinel over the lifted `systemId`, so the contract is
  * stated once and instantiated per view.
  *
  * The switch is driven with `harness.setProps({ selectedSystemId })` on a live mount, never a
@@ -51,7 +51,7 @@ export function describeBrowserListState(view) {
 
   const axisValues = (browserState, axes) => axes.map(([axis]) => [axis, browserState[axis]]);
 
-  describe(`${view.label} crafting-system switch (issue 1716)`, () => {
+  describe(`${view.label} crafting-system switch`, () => {
     it('resets the axes the new system does not share, and moves the sentinel', async () => {
       const browserState = liftedState('sys-first');
       await mountSettled({ browserState });
@@ -81,7 +81,7 @@ export function describeBrowserListState(view) {
     });
 
     it('does not read an editor round-trip at the same system as a switch', async () => {
-      // Issue 806's shape: the sentinel is persisted on the lifted state precisely so returning
+      // The sentinel is persisted on the lifted state precisely so returning
       // from an editor, which remounts the view, is not mistaken for a system switch.
       const browserState = liftedState('sys-first');
       await mountSettled({ browserState });

@@ -23,7 +23,7 @@ export function craftability(overrides = {}) {
   };
 }
 
-// Issue 917: essence pool / requirement rail fixtures. The pool is the read-side projection of the
+// Essence pool / requirement rail fixtures. The pool is the read-side projection of the
 // resolved essence block: what each requirement needs and was DELIVERED (an essence amount), what
 // each carrier holds and contributes (item units), and the allocation tying the two together.
 
@@ -162,7 +162,7 @@ export function sharedEssenceCraftability(overrides = {}) {
 }
 
 /**
- * A choice group whose chosen alternative is an essence (issue 2142): the state is
+ * A choice group whose chosen alternative is an essence: the state is
  * both `isEssence` and `hasChoice`, paired with that group's alternatives entry.
  */
 export function essenceChoiceCraftability(overrides = {}) {
@@ -263,7 +263,7 @@ export function recipe(overrides = {}) {
     blockingReasons: [],
     ingredientSets: [{ id: setId, label: 'Option A', craftability: craftability(), products: [] }],
     defaultSetId: setId,
-    // Multi-step run position (issue 917).
+    // Multi-step run position.
     activeStepIndex: 0,
     activeStepId: null,
     displayedStepId: null,
@@ -276,9 +276,9 @@ export function recipe(overrides = {}) {
   };
 }
 
-// An explicit multi-step (`simple`-mode) recipe model as the CraftingListingBuilder projects it
-// (issue 765): a populated `steps[]` per-step requirement projection, the first step's sets on
-// `ingredientSets`, a terminal PRODUCES `result`, and no check card.
+// An explicit multi-step (`simple`-mode) recipe model as the CraftingListingBuilder projects it:
+// a populated `steps[]` per-step requirement projection, the first step's sets on
+// `ingredientSets`, a terminal `result` that produces, and no check card.
 export function multiStepRecipe(overrides = {}) {
   const stepOne = {
     id: 'step-1',
@@ -442,7 +442,7 @@ export function steppedEssenceRecipe(overrides = {}) {
   });
 }
 
-// Since issue 1075 the listing carries cheap SUMMARY rows and the rich model is hydrated
+// The listing carries cheap summary rows and the rich model is hydrated
 // per selected recipe. These fixtures are rich models, so one object serves as both facets.
 export function listing(recipes, overrides = {}) {
   return {
@@ -491,12 +491,12 @@ export function fakeCraftingStore(overrides = {}) {
     availableCategories: overrides.availableCategories ?? [],
     visibleRecipes: recipes,
     pageItems: recipes,
-    // The hydrated rich model and the ROW it was hydrated from (issue 1075).
+    // The hydrated rich model and the row it was hydrated from.
     selectedSummary: selected,
     selectedRecipe: selected,
     selectedSet: selected?.ingredientSets?.[0] ?? null,
     selectedCraftability,
-    // Issue 917 rail state. `openSlotId` is resolved through the SAME helper the real
+    // Rail state. `openSlotId` is resolved through the same helper the real
     // store uses, so the fake auto-advances to the first unsatisfied slot exactly as
     // the store does — a hard-coded null would make every mounted CraftingView test
     // pass against a rail that never opens anything.

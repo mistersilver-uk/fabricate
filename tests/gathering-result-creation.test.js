@@ -1,7 +1,7 @@
 /**
- * Issue 780: a GATHERED AWARD item must carry the durable per-system component identity
+ * A gathered award item must carry the durable per-system component identity
  * (`flags.fabricate.roles[systemId].componentId`) of the awarded component at creation, so a
- * gathered part resolves to its OWN component through the identity tier once #601 removes the
+ * gathered part resolves to its own component through the identity tier rather than a
  * name-fallback match tier — instead of degrading to name-only when the awarding component has no
  * registered source item.
  */
@@ -43,7 +43,7 @@ const REGISTERED_COMPONENT = {
   originItemUuid: null,
   aliasItemUuids: [],
 };
-// A component with NO registered source item — the degenerate case #601 would break.
+// A component with no registered source item — the case a name-fallback tier would break.
 const SOURCELESS_COMPONENT = {
   id: 'comp-sourceless',
   name: 'Wild Berries',
@@ -93,7 +93,7 @@ function capturingActor(items = []) {
   };
 }
 
-test('780: a registered-source award stamps the AUTHORED component id (not source.id), keeps flags.core.sourceId', async () => {
+test('a registered-source award stamps the AUTHORED component id (not source.id), keeps flags.core.sourceId', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = (uuid) =>
     uuid === REGISTERED_COMPONENT.registeredItemUuid ? REGISTERED_SOURCE_ITEM : null;
@@ -124,7 +124,7 @@ test('780: a registered-source award stamps the AUTHORED component id (not sourc
   );
 });
 
-test('780: an award for a component with NO registered source still stamps its component identity', async () => {
+test('an award for a component with NO registered source still stamps its component identity', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
 
@@ -137,11 +137,11 @@ test('780: an award for a component with NO registered source still stamps its c
   assert.equal(
     actor.captured[0].flags?.fabricate?.fabricate?.roles?.[SYSTEM_ID]?.componentId,
     SOURCELESS_COMPONENT.id,
-    'a no-registered-source award still resolves by identity — exactly the #601 gap this closes'
+    'a no-registered-source award still resolves by identity, not by name'
   );
 });
 
-test('780: an itemUuid-resolved result carrying a STRAY componentId stamps NO roles leaf', async () => {
+test('an itemUuid-resolved result carrying a STRAY componentId stamps NO roles leaf', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   const FREEFORM = {
     uuid: 'Item.freeform',
@@ -166,7 +166,7 @@ test('780: an itemUuid-resolved result carrying a STRAY componentId stamps NO ro
   );
 });
 
-test('780: a dotted systemId leaves the gathered award unstamped', async () => {
+test('a dotted systemId leaves the gathered award unstamped', async () => {
   const dottedSystemId = 'sys.with.dots';
   const system = { id: dottedSystemId, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
@@ -183,7 +183,7 @@ test('780: a dotted systemId leaves the gathered award unstamped', async () => {
   );
 });
 
-test('780: the stack/existing.update branch stamps NO roles leaf (create-only)', async () => {
+test('the stack/existing.update branch stamps NO roles leaf (create-only)', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = (uuid) =>
     uuid === REGISTERED_COMPONENT.registeredItemUuid ? REGISTERED_SOURCE_ITEM : null;
@@ -354,7 +354,7 @@ test('a planned component award carries componentId so it survives to the card a
   assert.equal(planned[0].quantity, 3);
 });
 
-test('1645: a gathering attempt rolls each amount once across plan() and create()', async () => {
+test('a gathering attempt rolls each amount once across plan() and create()', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll, calls } = seededRollClass({ totals: { '1d4+2': 5, '1d6': 2 } });
@@ -384,7 +384,7 @@ test('1645: a gathering attempt rolls each amount once across plan() and create(
   });
 });
 
-test('1645: a structurally equal clone of the planned row consumes the plan, never a second roll', async () => {
+test('a structurally equal clone of the planned row consumes the plan, never a second roll', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll, calls } = seededRollClass({ totals: { '1d4+2': 5 } });
@@ -407,7 +407,7 @@ test('1645: a structurally equal clone of the planned row consumes the plan, nev
   });
 });
 
-test('1645: a gathered amount that rolls to zero creates no item', async () => {
+test('a gathered amount that rolls to zero creates no item', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll } = seededRollClass({ totals: { '1d4-8': -3 } });
@@ -425,7 +425,7 @@ test('1645: a gathered amount that rolls to zero creates no item', async () => {
   });
 });
 
-test('1645: a planned roll survives the run-item normalizer that rebuilds every entry', async () => {
+test('a planned roll survives the run-item normalizer that rebuilds every entry', async () => {
   const system = { id: SYSTEM_ID, components: COMPONENTS };
   globalThis.fromUuidSync = () => null;
   const { Roll } = seededRollClass({ totals: { '1d4+2': 5 } });
@@ -442,12 +442,12 @@ test('1645: a planned roll survives the run-item normalizer that rebuilds every 
       ],
     });
     // `normalizeRunItems` rebuilds each entry through `itemReceipt`, which carries only the keys it
-    // names — so the journal sees the roll only because the receipt shape carries it (issue 1645).
+    // names — so the journal sees the roll only because the receipt shape carries it.
     assert.deepEqual(itemReceipt(planned).rolled, { formula: '1d4+2', total: 5 });
   });
 });
 
-// Batched awards (issue 3072): every amount and target is resolved before the first write, then new
+// Batched awards: every amount and target is resolved before the first write, then new
 // items go out in one create call and existing stacks in one update call.
 
 const GEAR_COMPONENT = {

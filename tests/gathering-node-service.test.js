@@ -1,5 +1,5 @@
 /**
- * Focused unit coverage for `GatheringNodeService` (issue 376) — the finite resource-node subsystem
+ * Focused unit coverage for `GatheringNodeService` — the finite resource-node subsystem
  * extracted from `GatheringRichStateService`.
  */
 
@@ -190,7 +190,7 @@ test('_respawnNode (expression) pre-rolls per interval via the evaluator', async
   assert.equal(next.current, 4, '2 intervals × rolled 2');
 });
 
-// --- issue 896: a null anchor must not pre-roll expression amounts ---------
+// --- a null anchor must not pre-roll expression amounts ---------
 
 /**
  * A depleted `expression` pool whose accrual anchor is an explicit `null` — the shape
@@ -226,7 +226,7 @@ function countingEvaluatorService() {
 
 // These cases assert the COUNT of expression evaluations, not the resulting pool state: the state
 // was already correct before the fix (the math's seed branch consumed none of the pre-rolls), so
-// the wasted work is the only defect signal (issue 896).
+// the wasted work is the only defect signal.
 
 test('_respawnNode: a null-anchored expression pool pre-rolls nothing on its seeding tick', async () => {
   const { service, evaluations } = countingEvaluatorService();
@@ -236,7 +236,7 @@ test('_respawnNode: a null-anchored expression pool pre-rolls nothing on its see
     environmentId: 'e',
     taskId: 't'
   });
-  assert.equal(evaluations(), 0, 'issue 896: _respawnNode must roll no expression amounts on the seeding tick');
+  assert.equal(evaluations(), 0, '_respawnNode must roll no expression amounts on the seeding tick');
   assert.equal(next.respawn.lastEvaluatedWorldTime, 500 * HOUR, 'the tick seeds the anchor at now');
 });
 
@@ -246,7 +246,7 @@ test('respawnInteractableNode: a null-anchored expression pool pre-rolls nothing
     node: nullAnchoredExpressionPool(),
     worldTime: 500 * HOUR
   });
-  assert.equal(evaluations(), 0, 'issue 896: respawnInteractableNode must roll no expression amounts on the seeding tick');
+  assert.equal(evaluations(), 0, 'respawnInteractableNode must roll no expression amounts on the seeding tick');
   assert.equal(next.respawn.lastEvaluatedWorldTime, 500 * HOUR, 'the tick seeds the anchor at now');
 });
 

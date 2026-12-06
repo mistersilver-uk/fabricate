@@ -1,5 +1,5 @@
 /**
- * The probes a published control's keyboard tooltip is read with (issue 2852): a keyboard focus,
+ * The probes a published control's keyboard tooltip is read with: a keyboard focus,
  * which happy-dom cannot tell from a pointer one, and the lab's call-recording stand-in for
  * Foundry's `TooltipManager` as `game.tooltip`, which the caller deletes after each test.
  */

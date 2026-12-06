@@ -1,4 +1,4 @@
-/** THE TONE A CHIP IS WEARING, READ FROM THE ONE CLASS THAT REPORTS IT (issue 1506). */
+/** The tone a chip is wearing, read from the one class that reports it. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

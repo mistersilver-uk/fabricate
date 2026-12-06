@@ -1,5 +1,5 @@
 /**
- * A Foundry-shaped world for the companion reward executor (issue 1954): one private ledger whose
+ * A Foundry-shaped world for the companion reward executor: one private ledger whose
  * pages apply `updateEmbeddedDocuments` as Foundry does (values are dot-expanded, dotted keys
  * merge, forced replacement replaces), world actors whose items and updates land on `_source`, and the real Journal run
  * and companion authorities over that ledger.

@@ -1,5 +1,5 @@
 /**
- * The crafting-check normalization corpus (issue 1698): the inputs the equivalence pin and the
+ * The crafting-check normalization corpus: the inputs the equivalence pin and the
  * delegate-forwarding proof both run over, so the two suites share one source of truth.
  */
 

@@ -1,5 +1,5 @@
 /**
- * Gathering's FAILURE-RESULT path (issue 1098, AF4/CF6/CF10) — the mirrored award gate, and the
+ * Gathering's failure-result path — the mirrored award gate, and the
  * four dispositions that must never participate in it.
  */
 
@@ -177,8 +177,8 @@ test('a MISCONFIGURED outcome never participates — ROUTED_TIER_UNROUTED (CF10)
 });
 
 /**
- * The zero-award evidence half (issue 1648, TP14-B acceptance 5). The gate above decides whether
- * anything is awarded; this decides how a run that awarded NOTHING says so.
+ * The zero-award evidence half. The gate above decides whether
+ * anything is awarded; this decides how a run that awarded nothing says so.
  */
 
 const SOURCE_UUID = 'Compendium.fixture.materials.Item.scrap';

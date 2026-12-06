@@ -36,7 +36,7 @@ describe('gatheringBlockedReasons', () => {
     assert.equal(BLOCK_LABEL_KEYS.NO_CURRENT_REALM, 'FABRICATE.App.Gathering.Detail.Callout.NoRealm');
   });
 
-  it('maps the permanently-exhausted (nonRegenerating) node code to its own label (issue 301)', () => {
+  it('maps the permanently-exhausted (nonRegenerating) node code to its own label', () => {
     assert.equal(BLOCK_LABEL_KEYS.NODE_EXHAUSTED, 'FABRICATE.App.Gathering.Detail.Callout.NodeExhausted');
     // It is distinct from the regenerating "depleted" code.
     assert.notEqual(BLOCK_LABEL_KEYS.NODE_EXHAUSTED, BLOCK_LABEL_KEYS.NODE_DEPLETED);

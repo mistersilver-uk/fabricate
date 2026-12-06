@@ -1,5 +1,5 @@
 /**
- * A player's immediate d100 gather opens the roll prompt and resolves with its answer (issue 2398):
+ * A player's immediate d100 gather opens the roll prompt and resolves with its answer:
  * the versioned descriptor, the GM evaluator, the stage resolution and the Journal command path.
  */
 import assert from 'node:assert/strict';
@@ -1057,7 +1057,7 @@ test('a timed d100 run collected manually opens no prompt', async () => {
   assert.deepEqual(world.tokenStatuses(), []);
 });
 
-test('an active d100 run records no roll while it waits, prompts or is dismissed (issue 2324)', async () => {
+test('an active d100 run records no roll while it waits, prompts or is dismissed', async () => {
   stubDice({ faces: [50] });
   const recorded = (world, run) => world.actor.getFlag('fabricate', 'gatheringRuns').active[run.id];
   const firstActive = (world) => world.runManager.getActiveRuns(world.actor)[0];

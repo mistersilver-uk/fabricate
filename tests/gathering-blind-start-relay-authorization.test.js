@@ -1,5 +1,5 @@
 /**
- * Issue 1288 — the blind-run relay's actor authorization must read the RELAYED requester, and
+ * The blind-run relay's actor authorization must read the relayed requester, and
  * nothing about whoever is running the code.
  */
 import assert from 'node:assert/strict';
@@ -177,7 +177,7 @@ test('the ownership predicate reads the passed user only, whatever the ambient u
 });
 
 test('a relayed blind run is OWNED by its requester, so it is still blind at maturity', async () => {
-  // The second instance of the same class (issue 1288).
+  // The second instance of the same class.
   const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
   const world = makeBlindWorld({
     actor,
