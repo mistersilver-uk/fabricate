@@ -2,9 +2,11 @@
  * A `--fab-*` token with a role is read only by a property of that role: ground tokens fill,
  * ink tokens colour text and glyphs, edge tokens draw borders, space tokens set padding, margin and
  * gap, and face tokens name fonts. Every mapped declaration in the global sheet and every scoped
- * block is compared with the base commit as a site, so a mismatch already at base is carried and a
- * new one fails unless a reasoned marker excuses it; a file new to base takes no marker.
+ * block is compared with the base commit as a site: a carried mismatch counts until a reasoned marker
+ * excuses it, a new one fails unless a reasoned marker excuses it, and a file new to base takes no
+ * marker.
  */
+import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
@@ -14,7 +16,9 @@ import {
   assertGateFindings,
   checkGate,
   MANIFEST_PATH,
+  dropCarriedMarked,
   gateOver,
+  gateRepo,
   memberPaths,
   styleCorpusOf,
   workingTree,
@@ -183,6 +187,7 @@ const TOKEN_ROLE_GATE = {
     (readFile, files) => scanTokenRoles(readFile, files).findings
   ),
   newFileMarkers: false,
+  pair: dropCarriedMarked,
 };
 
 const tree = () => {
@@ -371,6 +376,22 @@ test('a carried mismatch survives an unrelated edit, and a marker never excuses 
     { ...marked(PROBE), count: 0 },
     { ...marked(NEW_FILE), count: 1 },
   ]);
+});
+
+test('a reasoned marker excuses a carried mismatch, an empty one and a new one do not', (t) => {
+  const carried = { ...BASE, [PROBE]: block(KEEP, rule('.x', 'color: var(--fab-bg-1)')) };
+  const compare = (marker, ...more) => {
+    const repo = gateRepo(t, carried);
+    repo.write({
+      [PROBE]: block(KEEP, `.x {\n  ${marker}\n  color: var(--fab-bg-1);\n}`, ...more),
+    });
+    return repo.compare(TOKEN_ROLE_GATE);
+  };
+  const marked = compare(MARKER);
+  assert.deepEqual(marked.failures, []);
+  assert.equal(marked.shrank.length, 1);
+  assert.equal(compare('/* ratchet-exempt(design-system): */').failures.length, 1);
+  assert.equal(compare(MARKER, rule('.y', 'background: var(--fab-text)')).failures.length, 1);
 });
 
 test('no token is read by a property outside its role', (t) => {

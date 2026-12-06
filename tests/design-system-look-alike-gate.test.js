@@ -1,8 +1,8 @@
 /**
  * A scoped `<style>` block outside the design system does not re-create a container or a kicker by
  * hand: the primitives `<Card>`, `<Well>` and `<Kicker>` draw them. A rule is compared with the base
- * commit as a site, so a finding already at base is carried and a new one fails unless a reasoned
- * marker excuses it; a file absent at base takes no marker.
+ * commit as a site: a carried finding counts until a reasoned marker excuses it, a new one fails
+ * unless a reasoned marker excuses it, and a file absent at base takes no marker.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -14,7 +14,9 @@ import {
   assertFloor,
   assertGateFindings,
   checkGate,
+  emptyMarkerFailure,
   designSystemPaths,
+  dropCarriedMarked,
   gateOver,
   gateRepo,
   styleCorpusOf,
@@ -205,6 +207,7 @@ const LOOK_ALIKE_GATE = {
     (readFile, files) => scanLookAlikes(readFile, files).findings
   ),
   newFileMarkers: false,
+  pair: dropCarriedMarked,
 };
 
 const tree = () => {
@@ -453,6 +456,25 @@ test('a marker excuses a look-alike new to a base file and never one in a new fi
     { head: marked(PROBE), count: 0 },
     { head: marked(added), count: 1, ids: WELL_KIND },
   ]);
+});
+
+test('a reasoned marker excuses a carried look-alike, an empty one and a new one do not', (t) => {
+  const carried = { ...BASE, [PROBE]: fileWith(rule('.x', ...WELL)) };
+  const compare = (text) => {
+    const repo = gateRepo(t, carried);
+    repo.write({ [PROBE]: text });
+    return repo.compare(LOOK_ALIKE_GATE);
+  };
+  const marked = compare(fileWith(MARKER, rule('.x', ...WELL)));
+  assert.deepEqual(marked.failures, []);
+  assert.equal(marked.shrank.length, 1);
+  const empty = compare(fileWith('/* ratchet-exempt(design-system): */', rule('.x', ...WELL)));
+  assert.equal(empty.failures.length, 1);
+  assert.ok(empty.failures.includes(emptyMarkerFailure(PROBE, 6)));
+  assert.equal(
+    compare(fileWith(MARKER, rule('.x', ...WELL), rule('.y', ...WELL))).failures.length,
+    1
+  );
 });
 
 test('a renamed file keeps its base, and a file below the rename similarity is new', (t) => {

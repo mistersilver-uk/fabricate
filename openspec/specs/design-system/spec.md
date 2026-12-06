@@ -3352,7 +3352,7 @@ A file is inside the design system when it is a member row of `scripts/lib/desig
 A container is named by its near neighbour instead when it has one: `<Button>`, `<Field>` or `<ListRow>` for a control (a pointer cursor, or a `height` or `min-height` of 26, 28, 30, 34, 38 or 44px), `<Empty>` for a dashed border, and a toned `<Well>` or `<Callout>` when its last border colour is a status family's `-border` or `-strong` and its last ground that family's `-soft`.
 A rule matching more than one takes the first of control, dashed and toned, and each still fails.
 It sits beside "The card draws one box and its callers only place it" and "A well is the one container level below a card", which define the boxes it protects.
-A finding new to base fails unless its rule carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright, with no marker accepted.
+A finding fails unless it is carried at base or its rule carries a reasoned `ratchet-exempt(design-system)` marker, which also excuses a carried finding and removes it from the count, and a file absent at base meets the gate outright, with no marker accepted.
 
 #### Scenario: A component hand-rolls a well
 
@@ -3378,7 +3378,7 @@ An ink token MAY fill a data mark, a graphical object measured at 3:1 against it
 The gate accepts an ink token in a ground property of a member row's file when every selector's final class ends in `-fill`, `-share`, `-mark`, `-line`, `-dot` or `-grip`.
 A ground token in an edge property draws a knockout edge, the gap between marks such as a band separator or a slider-thumb ring, and is a mismatch like any other: a carried site needs nothing, a new site in a file present at base takes a reasoned marker, and a file absent at base avoids the pattern.
 `tests/design-system-token-role-gate.test.js` compares every mapped declaration in the global sheet and every scoped block with the base commit.
-A mismatch new to base fails unless its site carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright.
+A mismatch fails unless it is carried at base or its site carries a reasoned `ratchet-exempt(design-system)` marker, which also excuses a carried mismatch and removes it from the count, and a file absent at base meets the gate outright.
 
 #### Scenario: Text is inked with a ground token
 

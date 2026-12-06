@@ -186,6 +186,28 @@ export function nativeSelectSites(templates) {
   return found;
 }
 
+const siteKeyOf = ({ file, id, site }) => `${file}\u{0}${id}\u{0}${site.text}`;
+
+/**
+ * A gate's `pair`: pair the sides so a reasoned marker on a head site the base also holds unmarked drops that site
+ * from the head: a decided exemption, so the base's count falls and the shrink is reported.
+ */
+export function dropCarriedMarked(baseEntries, headEntries) {
+  const owed = new Map();
+  for (const entry of baseEntries) {
+    if (entry.marker) continue;
+    const key = siteKeyOf(entry);
+    owed.set(key, (owed.get(key) ?? 0) + 1);
+  }
+  const head = headEntries.filter((entry) => {
+    const key = siteKeyOf(entry);
+    if (!entry.marker || !(owed.get(key) > 0)) return true;
+    owed.set(key, owed.get(key) - 1);
+    return false;
+  });
+  return { base: baseEntries, head };
+}
+
 /**
  * Compare one gate with the base commit over the whole corpus its measure reads. Each entry is a
  * site, which a reasoned marker excuses only when the site is new to base; a gate may override.
@@ -288,8 +310,8 @@ const entryOf = ({ line, ...site }) => ({ ...site, lines: [line] });
 
 /**
  * A gate over `corpora`, whose `find(readFile, files)` gives the offending `{ file, line, id,
- * value? }` sites of one side, kept on the gate as `find`; a reasoned marker at a site new to base
- * excuses it.
+ * value? }` sites of one side, kept on the gate as `find`; a reasoned marker at a site new to base excuses it,
+ * and a gate that passes {@link dropCarriedMarked} as `pair` also excuses a carried one.
  */
 export const gateOver = (corpora, find) => ({
   include: inAny(...corpora),

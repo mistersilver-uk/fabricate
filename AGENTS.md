@@ -163,6 +163,7 @@ The first three gates are ratchets, and every ratchet holds one rule: no new off
 A ratchet computes that baseline at test time, from `RATCHET_BASE` when it is set and otherwise from the merge base with `origin/main`, so no ledger, baseline or pinned total is checked in, and a shrink needs no edit: it passes and is reported as a `shrank` line.
 A legitimate exception carries a `ratchet-exempt(<family>): <reason>` marker at the site, in the file's own comment form, and a marker with an empty reason fails.
 Where a family's markers sit at single sites, a marker excuses only an offender new against the base, so marking one the base already had makes no room for another.
+The look-alike and token-role gates of the `design-system` family are the exception: a reasoned marker there also excuses a carried site, which then leaves the count.
 A PR whose stated purpose is condensation, extraction or pin conversion shows its reduction as `shrank` lines, and a reviewer treats one that reports none as `NEEDS_CHANGES`.
 The helper-duplicate gates are fixed rules with no exception, and the last two shapes have no gate and are caught in review.
 
