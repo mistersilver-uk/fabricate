@@ -21,7 +21,10 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -254,9 +257,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
 
   it('persists config edits and reveals regen + actor controls when stamina is enabled', async () => {
-    const actors = [
-      actor(),
-    ];
+    const actors = [actor()];
     const { services, calls } = makeServices(
       {
         stamina: { enabled: true, regen: { policy: 'overTime', unit: 'hours', amount: '2' } },
@@ -447,7 +448,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     target.remove();
   });
 
-    it('filters the character list by the search box', async () => {
+  it('filters the character list by the search box', async () => {
     const actors = [
       actor({ current: 1, max: 5, rolledMax: 5 }),
       actor({ actorId: 'a2', name: 'Borin', current: 2, max: 8, rolledMax: 8 }),
@@ -472,9 +473,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
   // ── The two stepper cells ──────────────────────────────────────────────────────
   it('clears the max override to null, never hands Current a null, and still steps from the keyboard', async () => {
-    const actors = [
-      actor({ max: 5, maxOverride: 5 }),
-    ];
+    const actors = [actor({ max: 5, maxOverride: 5 })];
     const { services, calls } = makeServices(
       { stamina: { enabled: true, regen: { policy: 'none' } }, nodes: { enabled: false } },
       actors

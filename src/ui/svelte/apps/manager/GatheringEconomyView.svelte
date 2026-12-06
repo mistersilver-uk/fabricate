@@ -426,81 +426,82 @@
               >
             </li>
             {#each pagedActors as actor (actor.actorId)}
-              <Well
-                class="manager-economy-actor-row"
-                role="listitem"
-                data-economy-actor-id={actor.actorId}
-                data-economy-actor-rolled={actor.rolled ? 'true' : 'false'}
-              >
-                <span class="manager-economy-actor-identity">
-                  <img
-                    class="manager-economy-actor-thumb"
-                    src={actor.img || 'icons/svg/mystery-man.svg'}
-                    alt=""
-                  />
-                  <span class="manager-economy-actor-name" title={actor.name}>{actor.name}</span>
-                </span>
-                <!-- Current is COSMETIC-ZERO: `saveAll` writes `Number(draftCurrent) || 0`, so
+              <li class="manager-economy-actor-item">
+                <Well
+                  class="manager-economy-actor-row"
+                  data-economy-actor-id={actor.actorId}
+                  data-economy-actor-rolled={actor.rolled ? 'true' : 'false'}
+                >
+                  <span class="manager-economy-actor-identity">
+                    <img
+                      class="manager-economy-actor-thumb"
+                      src={actor.img || 'icons/svg/mystery-man.svg'}
+                      alt=""
+                    />
+                    <span class="manager-economy-actor-name" title={actor.name}>{actor.name}</span>
+                  </span>
+                  <!-- Current is COSMETIC-ZERO: `saveAll` writes `Number(draftCurrent) || 0`, so
                      absence is not a value this field can persist. No `allowUnset`, and an
                      un-rolled row therefore reads `0` rather than blank. `Stepper` exposes no
                      bindable prop, so the explicit assignment mutates the `$state` actor proxy. -->
-                <Stepper
-                  value={actor.draftCurrent}
-                  min={0}
-                  step={1}
-                  fill
-                  density="comfortable"
-                  disabled={!actor.rolled}
-                  {...stepperLabels(
-                    `${text('FABRICATE.Admin.Manager.Economy.Current', 'Current')} — ${actor.name}`
-                  )}
-                  inputProps={{ 'data-economy-actor-current': '' }}
-                  onChange={(next) => (actor.draftCurrent = next)}
-                />
-                <!-- Max IS genuine absence: `saveAll` maps `'' | null` to a null override, meaning
+                  <Stepper
+                    value={actor.draftCurrent}
+                    min={0}
+                    step={1}
+                    fill
+                    density="comfortable"
+                    disabled={!actor.rolled}
+                    {...stepperLabels(
+                      `${text('FABRICATE.Admin.Manager.Economy.Current', 'Current')} — ${actor.name}`
+                    )}
+                    inputProps={{ 'data-economy-actor-current': '' }}
+                    onChange={(next) => (actor.draftCurrent = next)}
+                  />
+                  <!-- Max IS genuine absence: `saveAll` maps `'' | null` to a null override, meaning
                      "no override, use the rolled max" — which is why the placeholder shows that
                      rolled max per row. -->
-                <Stepper
-                  value={actor.draftMaxOverride}
-                  min={0}
-                  step={1}
-                  allowUnset
-                  fill
-                  density="comfortable"
-                  disabled={!actor.rolled || actor.maxReadOnly === true}
-                  placeholder={actor.rolledMax != null ? String(actor.rolledMax) : '—'}
-                  {...stepperLabels(
-                    `${text('FABRICATE.Admin.Manager.Economy.Max', 'Max (override)')} — ${actor.name}`
-                  )}
-                  inputProps={{ 'data-economy-actor-max': '' }}
-                  onChange={(next) => (actor.draftMaxOverride = next)}
-                />
-                {#if actor.rolled}
-                  <IconButton
-                    class="manager-economy-actor-roll"
-                    tooltip={text(
-                      'FABRICATE.Admin.Manager.Economy.ResetHint',
-                      'Re-roll this character’s pool from the max/start expressions'
+                  <Stepper
+                    value={actor.draftMaxOverride}
+                    min={0}
+                    step={1}
+                    allowUnset
+                    fill
+                    density="comfortable"
+                    disabled={!actor.rolled || actor.maxReadOnly === true}
+                    placeholder={actor.rolledMax != null ? String(actor.rolledMax) : '—'}
+                    {...stepperLabels(
+                      `${text('FABRICATE.Admin.Manager.Economy.Max', 'Max (override)')} — ${actor.name}`
                     )}
-                    ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Reset', 'Reset')} — ${actor.name}`}
-                    onclick={() => rollActor(actor)}
-                    data-economy-actor-roll=""
-                    icon="fas fa-arrows-rotate"
+                    inputProps={{ 'data-economy-actor-max': '' }}
+                    onChange={(next) => (actor.draftMaxOverride = next)}
                   />
-                {:else}
-                  <IconButton
-                    class="manager-economy-actor-roll is-roll-needed"
-                    tooltip={text(
-                      'FABRICATE.Admin.Manager.Economy.RollHint',
-                      'Roll this character’s pool from the max/start expressions'
-                    )}
-                    ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Roll', 'Roll')} — ${actor.name}`}
-                    onclick={() => rollActor(actor)}
-                    data-economy-actor-roll=""
-                    icon="fas fa-dice-d20"
-                  />
-                {/if}
-              </Well>
+                  {#if actor.rolled}
+                    <IconButton
+                      class="manager-economy-actor-roll"
+                      tooltip={text(
+                        'FABRICATE.Admin.Manager.Economy.ResetHint',
+                        'Re-roll this character’s pool from the max/start expressions'
+                      )}
+                      ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Reset', 'Reset')} — ${actor.name}`}
+                      onclick={() => rollActor(actor)}
+                      data-economy-actor-roll=""
+                      icon="fas fa-arrows-rotate"
+                    />
+                  {:else}
+                    <IconButton
+                      class="manager-economy-actor-roll is-roll-needed"
+                      tooltip={text(
+                        'FABRICATE.Admin.Manager.Economy.RollHint',
+                        'Roll this character’s pool from the max/start expressions'
+                      )}
+                      ariaLabel={`${text('FABRICATE.Admin.Manager.Economy.Roll', 'Roll')} — ${actor.name}`}
+                      onclick={() => rollActor(actor)}
+                      data-economy-actor-roll=""
+                      icon="fas fa-dice-d20"
+                    />
+                  {/if}
+                </Well>
+              </li>
             {/each}
           </ul>
           <Pagination
@@ -679,7 +680,7 @@
      where the table stopped identifying anybody while still technically not
      scrolling. */
   .manager-economy-actor-head,
-  .manager-economy-actor-list > :global(.manager-economy-actor-row) {
+  .manager-economy-actor-item > :global(.manager-economy-actor-row) {
     display: grid;
     grid-template-columns: minmax(140px, 1fr) 106px 106px 64px;
     align-items: center;
