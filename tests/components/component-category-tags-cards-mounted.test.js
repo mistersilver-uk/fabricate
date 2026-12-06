@@ -1,4 +1,4 @@
-/** The rules editor's Category and Tags cards report every pick to their host (issue 1522). */
+/** The rules editor's Category and Tags cards report every pick to their host. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 

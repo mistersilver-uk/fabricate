@@ -1,7 +1,7 @@
 /**
  * `Add from catalogue to {system}`.
- * So the criterion here is not "the dialog renders". It is the four claims a picker has to make
- * good on, each of which is unobservable from a rendered tree that nobody acts on: it offers the
+ * The suite pins the four claims a picker has to make good on, not "the dialog renders". Each of
+ * them is unobservable from a rendered tree that nobody acts on: it offers the
  * records this system does NOT hold, it adopts each ticked one through the composed write, it
  * does so SEQUENTIALLY behind one in-flight flag, and it leaves no selection behind.
  */
@@ -110,7 +110,7 @@ function recordingAdd({ gated = false, withSystem = false } = {}) {
   const gate = new Promise((resolve_) => {
     release = resolve_;
   });
-  // `withSystem` records the SECOND argument too (issue 1371 r17).
+  // `withSystem` records the second argument too.
   const label = (entityId, system) => (withSystem ? `${entityId}->${system}` : entityId);
   return {
     events,
@@ -142,7 +142,7 @@ async function open(props = {}) {
   return { closed, recorder };
 }
 
-describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
+describe('ComponentAddFromCatalogueDialog (mounted)', () => {
   before(async () => {
     await dialog.setup();
   });
@@ -157,8 +157,8 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('offers the catalogue records this system does NOT hold, and only those', async () => {
-    // `proto:6027`: `CAT.filter(c => !this.has(c.id, S.sysId))`. The filter is over the world
-    // corpus against THIS system's membership — not over what the list behind the dialog happens
+    // The reference filters with `CAT.filter(c => !this.has(c.id, S.sysId))`. The filter is over
+    // the world corpus against THIS system's membership — not over what the list behind the dialog happens
     // to be showing — so a record the system holds is absent however the list is filtered.
     await open();
     assert.ok(Boolean(panel()), 'the dialog renders');
@@ -190,7 +190,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('states each offered record’s SOURCE under its name, as the reference does', async () => {
-    // `proto:6027` maps each row's second line to `c.src`.
+    // The reference maps each row's second line to `c.src`.
     await open();
     const metaOf = (id) =>
       document.querySelector(`[data-component-add-from-catalogue-row="${id}"]`).textContent;
@@ -267,10 +267,9 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('the Apply is inert with nothing ticked, and reads the reference’s `Create rules` when it is not', async () => {
-    // issue 1371 r12-list. `proto:6052` is the modal builder's `applyLabel`.
-    // is the bare `Create rules` (`proto:3754` draws the label alone, no glyph). The shipped
-    // `+ Add {n} to {system}` restated two facts the dialog already draws — the count is the foot
-    // note (`proto:6053`, `{n} selected`) and the system is the title — so the action names the ACT.
+    // The reference's `applyLabel` is the bare `Create rules`, drawn alone with no glyph. A
+    // `+ Add {n} to {system}` label would restate two facts the dialog already draws — the count
+    // is the foot note (`{n} selected`) and the system is the title — so the action names the act.
     await open();
     assert.equal(applyButton().disabled, true, 'nothing ticked writes nothing');
     tick('coal');
@@ -285,7 +284,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('search narrows the offer without dropping a row the GM already ticked', async () => {
-    // The search is this dialog's one licensed departure from `proto:6027-6039`.
+    // The search is this dialog's one licensed departure from the reference.
     const { recorder } = await open();
     tick('coal');
     const search = document.querySelector('[data-component-add-from-catalogue-search]');
@@ -311,7 +310,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   it('names the GM’s own search when that is what emptied the offer', async () => {
     // An offer emptied by a SEARCH and an offer that was empty to begin with are different facts,
     // and only one of them is about the GM's own typing. The two offer-empty states are the case
-    // below, which the r9 Foundry review split apart.
+    // below.
     await open();
     const search = document.querySelector('[data-component-add-from-catalogue-search]');
     search.value = 'nothing matches this';
@@ -327,8 +326,8 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('the subtitle states what the seed DOES, rather than denying it', async () => {
-    // REVIEWER 1 (r9). The shipped subtitle read "Nothing is inherited from the catalogue.", and
-    // that is false at the write: `worldScopeActions.addToSystem` stamps `inherit: {}`, and
+    // A subtitle saying "Nothing is inherited from the catalogue." would be false at the write:
+    // `worldScopeActions.addToSystem` stamps `inherit: {}`, and
     // `isSectionInherited` reads an ABSENT `inherit.category` as TRUE — so a newly adopted record
     // inherits the one section this whole change turns on, and the adoption seed copies the
     // world identity besides. `ui-world-scope/spec.md`'s `## GM World Component Screens`
@@ -353,7 +352,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('Cancel dismisses and writes NOTHING, which is the half apply cannot prove', async () => {
-    // QE F1 (r9). The dismiss path was covered only through `apply`.
+    // The dismiss path is covered here, as `apply` cannot reach it.
     const recorder = refusingAdd([]);
     const { closed } = await open({ onAdd: recorder.onAdd });
     tick('coal');
@@ -364,12 +363,12 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('re-seeds itself on the open transition, so a cancelled tick cannot re-arm on another system', async () => {
-    // FOUNDRY 1 (r9). The root mounts this dialog UNCONDITIONALLY and passes `open` as a prop,
+    // The root mounts this dialog unconditionally and passes `open` as a prop,
     // and `Modal` gates only its chrome behind `{#if open}` — so the component instance,
-    // and with it `query`/`selectedIds`/`applying`, lives for the whole manager session. `apply`
-    // cleared the selection; `dismiss` cleared nothing. Tick two rows in Forge, Cancel, select
-    // Alchemy, reopen: both rows were still ticked and the primary read an ENABLED
-    // `Add 2 to Alchemy`, one click from writing rules into a system nobody chose them for.
+    // and with it `query`/`selectedIds`/`applying`, lives for the whole manager session. A
+    // dismiss must clear the selection too: tick two rows in Forge, Cancel, select
+    // Alchemy, reopen, and neither row may still be ticked or the primary armed, one click
+    // from writing rules into a system nobody chose them for.
     const { closed } = await open();
     tick('coal');
     tick('resin');
@@ -386,7 +385,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
     assert.deepEqual(pickedRowIds(), [], 'the reopened picker carries no tick from the last one');
     assert.match(countText(), /0 selected/);
     assert.equal(applyButton().disabled, true, 'and its Apply is inert rather than armed');
-    // The action no longer names the system (r12-list); the TITLE is where that fact is drawn.
+    // The action does not name the system; the title is where that fact is drawn.
     assert.match(
       panel().querySelector('h3').textContent,
       /Add from catalogue to Alchemy/,
@@ -412,7 +411,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('and it puts the caret inside the dialog, rather than leaving it on the button behind', async () => {
-    // FOUNDRY 2 (r9), the half that makes the route-survival defect reachable at all.
+    // The dialog survives a route change, so it has to take the caret on open.
     await open();
     await drainMicrotasks();
     const focused = document.activeElement;
@@ -423,12 +422,11 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('reports a refusal and carries on, instead of abandoning the run at the first one', async () => {
-    // REVIEWER 5 (r9). `ui-world-scope/spec.md` `## GM World Component Screens` requirement 6
+    // `ui-world-scope/spec.md` `## GM World Component Screens` requirement 6
     // states the rule for this exact composed write: the refusal is REPORTED rather than thrown,
     // the verb answers `false` and notifies, and a bulk apply continues through its remaining
-    // pairs. `WorldComponentCataloguePage.applyBulk` does that; this dialog returned at the first
-    // `false`, so a GM ticking eight rows and hitting one collision got one adoption, one
-    // notification and six rows silently skipped.
+    // pairs, as `WorldComponentCataloguePage.applyBulk` does. A GM ticking eight rows and
+    // hitting one collision gets seven adoptions and one notification, with no row silently skipped.
     const recorder = refusingAdd(['orphan']);
     const { closed } = await open({ onAdd: recorder.onAdd });
     tick('coal');
@@ -456,7 +454,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
     assert.match(countText(), /1 selected/);
   });
 
-  it('keeps focus on Apply through a refused run, so the trap still holds it (issue 2682)', async () => {
+  it('keeps focus on Apply through a refused run, so the trap still holds it', async () => {
     const recorder = recordingAdd({ gated: true });
     await open({ recorder });
     tick('coal');
@@ -523,7 +521,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('says which of the THREE empty states it is in', async () => {
-    // FOUNDRY 5 (r9). `EmptyAll` used to answer for two different worlds.
+    // `EmptyAll` must not answer for two different worlds.
     await open({ entries: [] });
     assert.match(
       document.querySelector('[data-component-add-from-catalogue-empty]').textContent,
@@ -552,9 +550,9 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
     );
   });
 
-  // ── issue 1371 r17 ──────────────────────────────────────────────────────────────────────
+  // ── Runs pinned to their system ────────────────────────────────────────────────────────────
   it('pins a run to the system it started against, and holds the re-seed until the run lands', async () => {
-    // FOUNDRY 1 (r13) and REVIEWER 3 (r13). `Modal` draws no backdrop.
+    // `Modal` draws no backdrop.
     const recorder = recordingAdd({ gated: true, withSystem: true });
     const { closed } = await open({ recorder });
     tick('orphan');
@@ -606,12 +604,12 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('wears the shared modal chrome rather than a hand-rolled overlay', async () => {
-    // The manager has ONE modal-dialog chrome (issue 877). A third implementation of "centred
+    // The manager has one modal-dialog chrome. A third implementation of "centred
     // panel with a title, a scrolling body and a footer rail" is what this assertion is against.
     await open();
     const root = panel();
     assert.ok(root.hasAttribute('data-manager-modal'), 'it IS the shared chrome');
-    // Maintainer rulings 2026-09-28: Modal draws one frame, the library's banded Modal.
+    // Modal draws one frame, the library's banded Modal.
     assert.ok(root.querySelector('.manager-modal-body [data-component-add-from-catalogue-search]'));
     assert.ok(
       document.querySelector('[data-manager-modal-close]').classList.contains('is-size-26'),
@@ -626,7 +624,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
     );
   });
 
-  it('traps focus: in on open at the search field, Tab wraps, Escape closes, focus returns (issue 2682)', async () => {
+  it('traps focus: in on open at the search field, Tab wraps, Escape closes, focus returns', async () => {
     await assertTrapsFocus({
       open: (onClose) => open({ onClose }),
       close: () => dialog.setProps({ open: false }),
@@ -637,7 +635,7 @@ describe('ComponentAddFromCatalogueDialog (mounted, issue 1371 M9)', () => {
   });
 
   it('closes once on Escape in the search field, claims the key and keeps it from the window', async () => {
-    // The dialog stops Escape at itself (issue 2658) and default-prevents it. happy-dom shows
+    // The dialog stops Escape at itself and default-prevents it. happy-dom shows
     // `defaultPrevented`; in Chromium that also keeps the search field from clearing.
     const { closed } = await open();
     const search = document.querySelector('[data-component-add-from-catalogue-search]');

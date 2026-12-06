@@ -1,4 +1,4 @@
-/** Every Component Rules validation row routes to the control that fixes it (issue 1522, P5). */
+/** Every Component Rules validation row routes to the control that fixes it. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -67,7 +67,7 @@ const FAILING = {
   salvageRouting: {
     mode: 'routed',
     salvage: salvage([KNOWN], { Success: 'grp-1' }),
-    // The routing overview names a select by its badge and connector (issue 2513).
+    // The routing overview names a select by its badge and connector.
     said: 'Component rules — Failure produces',
   },
   progressiveDc: {

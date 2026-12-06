@@ -1,5 +1,5 @@
 /**
- * Both salvage render sites in `ComponentEditView` draw the requirement row (issue 1516): the hooks
+ * Both salvage render sites in `ComponentEditView` draw the requirement row: the hooks
  * the retired rows carried, the Fixed | Rolled amount on a flat row, a stage's trailing DC and Edit,
  * the adder's raise-or-append rule, every control off while saving, and a typed formula surviving
  * save and remount through the real component save path. The dice double seeds the floor's maxima.
@@ -88,7 +88,7 @@ async function typeRolled(row, formula) {
   await settle();
 }
 
-describe('ComponentEditView salvage rows are the requirement row (issue 1516)', () => {
+describe('ComponentEditView salvage rows are the requirement row', () => {
   let previousRoll;
   before(async () => {
     await harness.setup();

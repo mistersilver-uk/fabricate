@@ -1,4 +1,4 @@
-/** Issue 651 — the salvage GM surface in `ComponentEditView`. */
+/** The salvage GM surface in `ComponentEditView`. */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -26,15 +26,15 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/ComponentEditView.svelte',
 });
 
-// ToggleCard mounted directly, to constrain the two props that exist ONLY for issue 658's
-// retrofit. Neither call site passes them today, so without this they would be unverified
+// ToggleCard mounted directly, to constrain the two props that exist only for the Overview
+// status-card retrofit. Neither call site passes them, so without this they would be unverified
 // forward-compatibility seams — present, but not proven to emit anything.
 const cardHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-toggle-card-',
   rawModules: [],
   compiledModules: [
-    // `ToggleCard` composes the shared switch (issue 1040).
+    // `ToggleCard` composes the shared switch.
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/ToggleCard.svelte',
   ],
@@ -93,7 +93,7 @@ function trackDirty(overrides = {}) {
   };
 }
 
-describe('ToggleCard — the issue-658 retrofit seams (D9)', () => {
+describe('ToggleCard — the Overview retrofit seams', () => {
   before(() => cardHarness.setup());
   after(() => cardHarness.teardown());
 
@@ -138,13 +138,13 @@ describe('ToggleCard — the issue-658 retrofit seams (D9)', () => {
     assert.deepEqual(
       [...sub.attributes].map((a) => a.name).sort(),
       ['class', 'id'],
-      'the sub-line carries only its class and the id the switch is described by (issue 2892)'
+      'the sub-line carries only its class and the id the switch is described by'
     );
     cardHarness.remount();
   });
 
   /*
-   * THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE STATUS CARD'S RENDERED ROOT (issue 1509).
+   * The one assertion in this repository that reads the status card's rendered root.
    */
   it('writes `fabricate-toggle-card` first on its root div, ahead of its own card class', async () => {
     const target = await mountCard({ variant: 'is-enabled' });
@@ -213,7 +213,7 @@ describe('ToggleCard — the issue-658 retrofit seams (D9)', () => {
   });
 });
 
-describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
+describe('ComponentEditView — salvage reorder permission', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -229,8 +229,8 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('Ruling A: salvage: null collapses the reorder chrome but keeps the group editor', async () => {
-    // `salvage: null` normalizes to disabled (decision 6), so the reorder card.
+  it('salvage: null collapses the reorder chrome but keeps the group editor', async () => {
+    // `salvage: null` normalizes to disabled, so the reorder card collapses.
     const target = await harness.mount(props({ component: { salvage: null } }));
     assert.equal(card(target), null, 'the reorder chrome collapses when salvage is off');
     assert.ok(
@@ -250,8 +250,8 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('F4: toggling the card makes the editor dirty (which is what enables Save)', async () => {
-    // THE F4 MUTATION: drop `allowPlayerResultReorder` from `salvageSignatureOf`'s
+  it('toggling the card makes the editor dirty (which is what enables Save)', async () => {
+    // The mutation this catches: drop `allowPlayerResultReorder` from `salvageSignatureOf`'s
     // allowlist. Persistence still works and the switch still flips — but nothing is
     // ever dirty, Save never enables, and the GM's toggle is silently discarded.
     const { dirtyEvents, props: mountProps } = trackDirty();
@@ -266,7 +266,7 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('F4: toggling BACK to the persisted value returns the editor to clean', async () => {
+  it('toggling BACK to the persisted value returns the editor to clean', async () => {
     // The signature is a real comparison against the persisted salvage.
     const { dirtyEvents, props: mountProps } = trackDirty();
     const target = await harness.mount(mountProps);
@@ -281,7 +281,7 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('F4: the staged updates.salvage carries the field', async () => {
+  it('the staged updates.salvage carries the field', async () => {
     const { drafts, props: mountProps } = trackDirty();
     const target = await harness.mount(mountProps);
 
@@ -311,10 +311,10 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     }
   });
 
-  // ── D9: the card must stay a byte-faithful extraction ────────────────────
+  // ── The card must stay a byte-faithful extraction ────────────────────
 
-  it('D9: the card reproduces the Overview status-card element tree', async () => {
-    // Issue 658 retrofits the Overview Enabled/Locked cards onto this component.
+  it('the card reproduces the Overview status-card element tree', async () => {
+    // The Overview Enabled/Locked cards are retrofitted onto this component.
     const target = await harness.mount(props());
     const node = card(target);
     assert.ok(node.classList.contains('manager-recipe-status-card'));
@@ -330,15 +330,15 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     );
   });
 
-  it('D9: an unset toggleTitle emits NO title attribute, not an empty one', async () => {
+  it('an unset toggleTitle emits NO title attribute, not an empty one', async () => {
     // The Overview Enabled card's tooltip is conditional (`... : undefined`).
     const target = await harness.mount(props());
     assert.equal(toggle(target).hasAttribute('title'), false);
   });
 
-  // ── D3's condition: ordinals + read-only difficulty badge ────────────────
+  // ── Ordinals and the read-only difficulty badge ────────────────
 
-  // The adder is the list's own footer, and reachable at zero (issue 1512). Both halves are
+  // The adder is the list's own footer, and reachable at zero. Both halves are
   // asserted, because a change satisfying only the first ships an empty state that says "add one"
   // with nothing to press — so the empty branch's control is CLICKED and its effect read.
   it('renders the stage adder as the list footer, and after the empty message at zero', async () => {
@@ -397,10 +397,10 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('D3: progressive salvage result rows render ordinals', async () => {
+  it('progressive salvage result rows render ordinals', async () => {
     // Without these the card governs a list whose order the GM cannot see.
     const target = await harness.mount(props());
-    // The badge is the shared ordered list's as of issue 1512, so it carries the list's hook.
+    // The badge is the shared ordered list's, so it carries the list's hook.
     const ordinals = [...target.querySelectorAll('[data-sortable-ordinal]')];
     assert.deepEqual(
       ordinals.map((node) => node.textContent.trim()),
@@ -410,7 +410,7 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('D3: progressive salvage result rows render a read-only difficulty badge', async () => {
+  it('progressive salvage result rows render a read-only difficulty badge', async () => {
     const target = await harness.mount(props());
     const badges = [...target.querySelectorAll('[data-salvage-result-difficulty]')];
     assert.deepEqual(
@@ -425,7 +425,7 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('D3: a result component with no difficulty reads "No difficulty", not 0', async () => {
+  it('a result component with no difficulty reads "No difficulty", not 0', async () => {
     const target = await harness.mount(
       props({
         component: {
@@ -445,7 +445,6 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
   });
 
   it('progressive salvage has NO quantity stepper — the engine forces quantity 1', async () => {
-    // This test was the exact REVERSE until issue 676.
     const target = await harness.mount(props());
     assert.ok(
       target.querySelector('[data-salvage-result-quantity]') === null,
@@ -454,7 +453,7 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  // ── THE READ-ONLY COMPLICATION LIST (issues 1286, 2445) ─────────────────────────────
+  // ── The read-only complication list ─────────────────────────────
 
   const COMPLICATION = Object.freeze({
     id: 'cx-1',
@@ -578,7 +577,7 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('1286: a stage row with no complications grows no wrapper state, so it is unchanged', async () => {
+  it('a stage row with no complications grows no wrapper state, so it is unchanged', async () => {
     // The constraint the attached band had to respect.
     const target = await harness.mount(complicatedProps());
     const plain = target.querySelector('[data-salvage-result="res-2"]');
@@ -588,8 +587,8 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
       0,
       'and draws no band at all'
     );
-    // ONE row anatomy for every row (issue 1512): the list's line and body are always present, and
-    // the `:has()` rules and the `display: contents` wrapper that bought that by hand are retired.
+    // One row anatomy for every row: the list's line and body are always present, and
+    // the row carries no `:has()` rules or `display: contents` wrapper.
     assert.ok(
       plain.querySelector('.fabricate-sortable-list-line'),
       'the line wraps its controls exactly as the banded row does'
@@ -706,8 +705,8 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
   });
 
   it('simple salvage KEEPS its quantity stepper — the count is real there', async () => {
-    // The other half of the ruling, and the reason the change above is a mode-scoped
-    // deletion rather than a global one: simple/routed award the whole authored group, so
+    // The other half of the contract: the quantity stepper removal is mode-scoped, not
+    // global, because simple/routed award the whole authored group, so
     // `quantity` is honoured end-to-end and must stay editable.
     const target = await harness.mount(props({ salvageResolutionMode: 'simple' }));
     assert.ok(
@@ -718,8 +717,8 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
   });
 
   it('a yield row names its component through the requirement row, showing image AND name', async () => {
-    // The native <select> could show a component's name but never its art (issue 676). Both
-    // salvage rows are the requirement row now (issue 1516), whose named pill carries both.
+    // A native <select> shows a component's name but never its art. Both
+    // salvage rows are the requirement row, whose named pill carries both.
     for (const mode of ['progressive', 'simple']) {
       const target = await harness.mount(props({ salvageResolutionMode: mode }));
       const field = target.querySelector('[data-salvage-result-component]');
@@ -748,14 +747,14 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
     harness.remount();
   });
 
-  it('D3: ordinals and badges are progressive-only', async () => {
+  it('ordinals and badges are progressive-only', async () => {
     const target = await harness.mount(props({ salvageResolutionMode: 'simple' }));
     assert.ok(target.querySelector('[data-salvage-result-ordinal]') === null);
     assert.ok(target.querySelector('[data-salvage-result-difficulty]') === null);
     harness.remount();
   });
 
-  // ── issue 764: the Simple-mode single-success-group cap ───────────────────
+  // ── The Simple-mode single-success-group cap ───────────────────
 
   it('Simple mode HIDES Add group at the one-success-group cap and shows the required hint', async () => {
     // RESULT_GROUPS carries one success group, so Simple mode is at its cap.
@@ -877,8 +876,8 @@ describe('ComponentEditView — salvage reorder permission (issue 651)', () => {
   });
 });
 
-/* Issue 772, acceptance 15 — the editor's essences section after the extraction. */
-describe('ComponentEditView — the extracted essence quantity card (issue 772)', () => {
+/* The editor's essences section, extracted into its own card. */
+describe('ComponentEditView — the extracted essence quantity card', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -912,7 +911,7 @@ describe('ComponentEditView — the extracted essence quantity card (issue 772)'
 
     // The identity half is still identity-FIRST, with the essence's own icon.
     assert.equal(fire.querySelector('.manager-component-essence-name').textContent, 'Fire');
-    // issue 1371 r18-colour (M29): the tile is the shared glyph-chip `Medallion`.
+    // The tile is the shared glyph-chip `Medallion`.
     assert.ok(fire.querySelector('[data-medallion="glyph"] i.fa-fire'));
 
     harness.remount();
@@ -970,7 +969,7 @@ describe('ComponentEditView — the extracted essence quantity card (issue 772)'
     harness.remount();
   });
 
-  // Issue 1036, criteria 2 and 18. The editor's grid is both the add-new offer and the
+  // The editor's grid is both the add-new offer and the
   // editing surface for what is already carried, and `essenceMapFromRows` rebuilds
   // `updates.essences` SOLELY from these rows — so the offer narrows and the DRAFT does not.
   const MIXED_ESSENCES = [
@@ -978,7 +977,7 @@ describe('ComponentEditView — the extracted essence quantity card (issue 772)'
     { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', enabled: true, quantity: 0 },
   ];
 
-  it('1036/18: a DISABLED essence this component does not carry is withheld from the grid', async () => {
+  it('a DISABLED essence this component does not carry is withheld from the grid', async () => {
     const target = await harness.mount(
       props({ showEssences: true, essenceOptions: MIXED_ESSENCES })
     );
@@ -991,7 +990,7 @@ describe('ComponentEditView — the extracted essence quantity card (issue 772)'
     harness.remount();
   });
 
-  it('1036/2: a DISABLED essence this component already carries stays editable and clearable', async () => {
+  it('a DISABLED essence this component already carries stays editable and clearable', async () => {
     const { drafts, props: mountProps } = trackDirty({
       showEssences: true,
       essenceOptions: [
@@ -1018,7 +1017,7 @@ describe('ComponentEditView — the extracted essence quantity card (issue 772)'
     harness.remount();
   });
 
-  it('1036/18: the essenceOptions PROP is not filtered — the SAVE payload keeps the disabled quantity', async () => {
+  it('the essenceOptions PROP is not filtered — the SAVE payload keeps the disabled quantity', async () => {
     const { drafts, props: mountProps } = trackDirty({
       showEssences: true,
       essenceOptions: [

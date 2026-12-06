@@ -1,5 +1,5 @@
 /**
- * The component editor's Starting counters card (issue 3088), mounted over the real route model and
+ * The component editor's Starting counters card, mounted over the real route model and
  * library section: each control writes the library at once, the cap is offered only per unit, the
  * four "Where it is used" tiles count the system's recipes, and nothing is drawn outside an
  * iterative system.
@@ -160,7 +160,7 @@ async function type(selector, value) {
   await settle();
 }
 
-describe('the component editor’s Starting counters card (issue 3088)', () => {
+describe('the component editor’s Starting counters card', () => {
   before(async () => {
     Card = await managerComponent(CARD);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));

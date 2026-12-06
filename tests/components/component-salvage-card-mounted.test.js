@@ -1,4 +1,4 @@
-/** The rules editor's Salvage card forwards every salvage edit to the view that owns it (issue 1522). */
+/** The rules editor's Salvage card forwards every salvage edit to the view that owns it. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -65,7 +65,7 @@ describe('ComponentSalvageCard', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
-  it('draws every result set and result when two of them share an id (issue 2713)', async () => {
+  it('draws every result set and result when two of them share an id', async () => {
     const twins = [
       { id: 'dup', name: 'One', results: [{ id: 'res', componentId: 'cmp-scrap', quantity: 1 }] },
       {
@@ -131,7 +131,7 @@ describe('ComponentSalvageCard', () => {
     harness.remount();
   });
 
-  // Issue 2513: the well is a routing overview, one neutral row per outcome.
+  // The well is a routing overview, one neutral row per outcome.
   it('marks outcomes routed to one set "shared · 2", and gives unrouted ones no shared marker', async () => {
     const markers = (target, name) =>
       [

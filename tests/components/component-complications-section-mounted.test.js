@@ -1,9 +1,9 @@
 /**
- * The Component Studio's COMPLICATIONS authoring section, mounted (issue 1286).
+ * The Component Studio's complications authoring section, mounted.
  * - the section's own VISIBILITY GATE (no progressive activity, no section);
  * - the sub-line, which must say a complication fires when the component is PRODUCED as a
  *   progressive stage, must disclose that a component being salvaged or spent is not
- *   covered (#1287), and must NOT mention player visibility of world data;
+ *   covered, and must not mention player visibility of world data;
  * - the `n/a` header pill being MUTED rather than the shipped `is-disabled` tone, which is
  *   joined to the warning family and would paint "Salvage · n/a" as a hazard;
  * - the TYPED body slot — an authoring row renders the generated trigger sentence, never an
@@ -12,7 +12,7 @@
  * - the comparator vocabulary being the SIX numeric operators, filtered off the shared
  *   prerequisite table;
  * - the disclosure being a real `<button>` that is not nested inside another one;
- * - the injected `random` mint, so no `Math.random()` literal enters new code (S2245).
+ * - the injected `random` mint, so no `Math.random()` literal enters new code.
  */
 
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ import {
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
-// The trigger clause and the dice-condition comparator are the shared `<Select>` since issue 1510,
+// The trigger clause and the dice-condition comparator are the shared `<Select>`,
 // so their option lists are read off a panel portaled onto the mount target.
 import {
   assertSelectHasResolvedName,
@@ -97,8 +97,8 @@ const harness = createMountedComponentHarness({
     'src/ui/model/complicationSummary.js',
     'src/ui/model/macroReference.js',
     'src/systems/characterPrerequisites.js',
-    // The ONE derivation of a `<Stepper>`'s three accessible names from its field label
-    // (issue 1050). The roll condition's comparand reaches it (issue 1286).
+    // The one derivation of a `<Stepper>`'s three accessible names from its field label;
+    // the roll condition's comparand reaches it.
     'src/ui/svelte/components/stepperLabels.js',
   ],
   compiledModules: [
@@ -108,7 +108,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    // The trigger clause and the dice-condition comparator render `Select.svelte` (issue 1510); an
+    // The trigger clause and the dice-condition comparator render `Select.svelte`; an
     // unregistered rendered component hangs its harness rather than failing it.
     'src/ui/svelte/components/Select.svelte',
     'src/ui/svelte/components/Field.svelte',
@@ -120,7 +120,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
-    // The roll condition's comparand is the shared signed-integer stepper (issue 1286).
+    // The roll condition's comparand is the shared signed-integer stepper.
     'src/ui/svelte/components/Stepper.svelte',
     sectionPath,
   ],
@@ -170,7 +170,7 @@ async function openFirstRow(target) {
   return disclosure;
 }
 
-describe('1286 ComponentComplicationsSection (mounted)', () => {
+describe('ComponentComplicationsSection (mounted)', () => {
   before(async () => {
     await harness.setup();
   });
@@ -190,7 +190,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     );
   });
 
-  it('draws the Runework complication and its trigger picker the way the View Lab cases step through it (issue 1865)', async () => {
+  it('draws the Runework complication and its trigger picker the way the View Lab cases step through it', async () => {
     const content = buildLabContent();
     const runework = () => content.systems.find((entry) => entry.id === 'lab-runework');
     const rwBar = () => runework().components.find((entry) => entry.id === 'rw-bar');
@@ -233,14 +233,14 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     );
   });
 
-  it('states that a complication fires on a PRODUCED stage, discloses #1287, and says nothing about player visibility of world data', async () => {
+  it('states that a complication fires on a PRODUCED stage, discloses the deferred source-component case, and says nothing about player visibility of world data', async () => {
     const { target } = await mountSection();
     const hint = target.querySelector('[data-complications-section] .manager-muted').textContent;
     assert.match(hint, /produced/i, 'the shipped model fires on production, not consumption');
     assert.match(
       hint,
       /itself salvaged or spent/i,
-      'the deferred source-component case (#1287) is disclosed rather than left implied'
+      'the deferred source-component case is disclosed rather than left implied'
     );
     assert.doesNotMatch(
       hint,
@@ -530,11 +530,9 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   });
 
   it('has no scoped rule left to check for the Add control, and the primitive states none', async () => {
-    // The Add control converted to `<Button>` (issue 1118). Its own
-    // `.fab-complications-add` scoped rule declared nothing the role and `fullWidth` did not
-    // already state, so it was retired rather than re-chained under `:global(...)` — the
-    // previous test in this file asserted its ABSENCE of a `margin` from source; now there is
-    // no rule at all to read. `Button.svelte` itself deliberately carries no scoped
+    // The Add control is a `<Button>`. It has no `.fab-complications-add` scoped rule: the role
+    // and `fullWidth` state everything such a rule would, so there is no rule to read a
+    // `margin` from. `Button.svelte` itself deliberately carries no scoped
     // `<style>` — a second source of truth for the control is the failure the primitive
     // exists to end — so this checks the two GLOBAL rules that give the control its geometry
     // instead: `is-dashed` and `is-full-width` neither one adds a `margin`, which is what
@@ -545,7 +543,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       'the retired class is gone from CSS and markup'
     );
     const globalCss = readStylesheet();
-    // Both selectors moved in issue 1502.
+    // The two selectors live in the global stylesheet.
     for (const selector of [
       '.fabricate-button.fabricate-button.fabricate-button.is-dashed',
       '.fabricate-button.fabricate-button.fabricate-button.is-full-width',
@@ -729,7 +727,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       /--fab-stepper-fill-height:\s*34px/,
       'the Stepper takes the row height from its layout context — 34px, the inputs beside it'
     );
-    // And the converted comparator uses the shared `toolbar` rung (issue 1510), which already
+    // And the converted comparator uses the shared `toolbar` rung, which already
     // stands at 34 — the row's shared height without a per-site override.
     assert.match(
       selectTagContaining(sectionSource, 'class="fab-complication-comparator"'),
@@ -907,7 +905,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     assert.equal(added.when.checkTrigger, null, 'the trigger clause is an ID, never a boolean');
   });
 
-  it('renders the Add control as a dashed, full-width Button (issue 1118)', async () => {
+  it('renders the Add control as a dashed, full-width Button', async () => {
     // Bound to the `data-complications-add` hook rather than any positional or class
     // selector, so a future markup reshuffle cannot silently retarget this at a neighbour.
     // `dashed` is the append-a-row verb at the foot of `.fab-complications-list`, and
@@ -1009,7 +1007,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     assert.ok(!subline(target), 'a macro that resolves draws no subline');
   });
 
-  describe('Relink on a missing macro (issue 2466)', () => {
+  describe('Relink on a missing macro', () => {
     const RELINK = '[data-item-drop-zone="complication-macro"] [data-item-drop-zone-relink]';
     const BROWSE = '[data-complication-macro-browse]';
     const RELINK_KEY = 'FABRICATE.Admin.Manager.Component.Complications.Macro.Relink';
@@ -1186,7 +1184,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   });
 });
 
-/** The HOST half (issue 1286). The section is a controlled component. */
+/** The host half. The section is a controlled component. */
 const editorHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-complications-editor-',
@@ -1211,7 +1209,7 @@ async function mountEditor(props = {}) {
   return { target, dirtyEvents, drafts };
 }
 
-describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)', () => {
+describe('ComponentComplicationsSection follows a renamed macro (mounted)', () => {
   const UUID = 'Macro.abc';
   const LISTED = [{ uuid: UUID, name: 'Old Name' }];
   let hooks;
@@ -1342,7 +1340,7 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
   });
 });
 
-describe('1286 ComponentEditView — the complications draft survives Save', () => {
+describe('ComponentEditView — the complications draft survives Save', () => {
   before(async () => {
     await editorHarness.setup();
   });
@@ -1418,7 +1416,7 @@ describe('1286 ComponentEditView — the complications draft survives Save', () 
       drafts.at(-1).updates.complications,
       [],
       'an authored [] normalizes to ABSENT, so omitting the field would make the deletion ' +
-        'unsaveable — the issue-651 shape of defect'
+        'unsaveable'
     );
   });
 
@@ -1439,7 +1437,7 @@ describe('1286 ComponentEditView — the complications draft survives Save', () 
 });
 
 /* THE SHARED ROW MUST NOT HARD-CODE ONE TYPE TREATMENT. */
-describe('1286 the complication row exposes its name treatment, and prose is not mono', () => {
+describe('the complication row exposes its name treatment, and prose is not mono', () => {
   it('states no face and no size on the shared name, only on its two emphases', () => {
     const base = blockIn(summaryRowSource, '.fab-complication-row-name');
     assert.doesNotMatch(
@@ -1463,7 +1461,7 @@ describe('1286 the complication row exposes its name treatment, and prose is not
   });
 
   // GUARD: the authoring accordion takes the default display treatment; the GM read-only list's
-  // own `is-display` is asserted on the mounted list (issue 2445).
+  // own `is-display` is asserted on the mounted list.
   it('GUARD: the authoring section passes no name treatment and takes the default', () => {
     assert.doesNotMatch(
       sectionSource,
