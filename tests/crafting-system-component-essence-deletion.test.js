@@ -743,8 +743,8 @@ test('a converted multi-step recipe left with no executable path is DISABLED', a
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
 
-  // `deleteItem` must read step ingredient sets as well as recipe-level ones, so this recipe
-  // is disabled.
+  // The component delete cascade must read step ingredient sets as well as recipe-level ones, so
+  // this recipe is disabled.
   await manager.deleteComponents('sys', ['iron']);
 
   const update = recipeManager.updateCalls.find((call) => call.recipeId === 'recipe-multistep-iron');

@@ -272,8 +272,8 @@ test('(c) failure-path: a failed check breaks the step-tier tool when breakTools
   const recipe = twoStepRecipe();
   const actorRef = { uuid: 'Actor.a1' };
   const ingot = new FakeItem('i1', { name: 'Ingot', parent: actorRef });
-  // Durable roles identity so the failed-check breakage path can select it:
-  // the tool's own `roles[sys].toolId`).
+  // Durable roles identity (the tool's own `roles[sys].toolId`) so the failed-check breakage
+  // path can select it.
   const hammer = new FakeItem('h1', {
     name: 'Hammer',
     flags: { fabricate: { roles: { 'sys-1': { toolId: 'tool-hammer' } } } },

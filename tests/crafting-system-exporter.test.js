@@ -390,12 +390,12 @@ test('validateImportData: accepts the legacy gatheringRegions key on read (pre-1
   assert.ok(result.errors.some(e => e.includes('gatheringRealms')), 'reports under the canonical realm name');
 });
 
-// 492 — schema v2 envelope + gathering authoring bundle
+// Schema v2 envelope + gathering authoring bundle
 
 test('buildExportPayload: writes the explicit schemaVersion + runtimeStateIncluded markers', () => {
   const payload = buildExportPayload(makeSystem(), [], '1.0.0');
-  // 6: the envelope carries the world-scope slices (`characterLibraries`, `travelConfig`,
-  // `currencyConfig`) alongside the world-scope entity slices.
+  // Schema version 6: the envelope carries `characterLibraries`, `travelConfig` and
+  // `currencyConfig` plus the three world-scope entity slices.
   assert.equal(payload.schemaVersion, 6);
   assert.ok(payload.currencyConfig && typeof payload.currencyConfig === 'object');
   assert.ok(payload.travelConfig && typeof payload.travelConfig === 'object');

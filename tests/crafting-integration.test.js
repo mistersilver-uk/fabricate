@@ -309,7 +309,7 @@ test('simple mode: validate, consume ingredients, create result item', async () 
 
 test('simple mode: a 1-unit dual-essence carrier funding two requirements is deleted exactly once', async () => {
   // The essence block contributes at most one plan entry per item key.
-  const systemId = 'sys-917-shared-essence';
+  const systemId = 'sys-shared-essence';
   const system = buildSystem({ id: systemId });
   system.features.essences = true;
   setupGame(system);
@@ -322,25 +322,25 @@ test('simple mode: a 1-unit dual-essence carrier funding two requirements is del
   const craftingActor = new FakeActor('Alchemist');
 
   const ingredientSet = IngredientSet.fromJSON({
-    id: 'set-917-shared',
+    id: 'set-shared-essence',
     ingredientGroups: [
       {
-        id: 'group-917-radiant',
+        id: 'group-radiant',
         options: [{ match: { type: 'essence', essenceId: 'radiant', amount: 2 }, quantity: 1 }],
       },
       {
-        id: 'group-917-shadow',
+        id: 'group-shadow',
         options: [{ match: { type: 'essence', essenceId: 'shadow', amount: 1 }, quantity: 1 }],
       },
     ],
   });
   const recipe = new Recipe({
-    id: 'recipe-917-shared',
+    id: 'recipe-shared-essence',
     name: 'Twilight Draught',
     craftingSystemId: systemId,
     ingredientSets: [ingredientSet.toJSON()],
     resultGroups: [
-      { id: 'rg-917', results: [{ id: 'result-917', componentId: 'comp-draught', quantity: 1 }] },
+      { id: 'rg-shared-essence', results: [{ id: 'result-shared-essence', componentId: 'comp-draught', quantity: 1 }] },
     ],
   });
 
@@ -349,7 +349,7 @@ test('simple mode: a 1-unit dual-essence carrier funding two requirements is del
   stubEngine(
     engine,
     { success: true, outcome: null, value: null, data: {} },
-    new FakeItem('result-917', 'Draught')
+    new FakeItem('result-shared-essence', 'Draught')
   );
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
@@ -360,20 +360,20 @@ test('simple mode: a 1-unit dual-essence carrier funding two requirements is del
 });
 
 test('simple mode: craft consumes the owned item whose managed component carries a required tag', async () => {
-  const systemId = 'sys-867-tag-consumption';
-  const matchingSource = 'Item.867-matching-source';
-  const nonMatchingSource = 'Item.867-nonmatching-source';
+  const systemId = 'sys-tag-consumption';
+  const matchingSource = 'Item.matching-source';
+  const nonMatchingSource = 'Item.nonmatching-source';
   const system = buildSystem({
     id: systemId,
     managedItems: [
       {
-        id: 'comp-867-matching',
+        id: 'comp-matching',
         registeredItemUuid: matchingSource,
         name: 'Herb',
         tags: ['plant'],
       },
       {
-        id: 'comp-867-nonmatching',
+        id: 'comp-nonmatching',
         registeredItemUuid: nonMatchingSource,
         name: 'Stone',
         tags: ['mineral'],
@@ -388,22 +388,22 @@ test('simple mode: craft consumes the owned item whose managed component carries
   const sourceActor = new FakeActor('TagCrafter', [nonMatching, matching]);
   const craftingActor = new FakeActor('TagCrafter');
   const ingredientSet = IngredientSet.fromJSON({
-    id: 'set-867-tags',
+    id: 'set-tags',
     ingredientGroups: [
       {
-        id: 'group-867-tags',
+        id: 'group-tags',
         name: 'Plant ingredient',
         options: [{ match: { type: 'tags', tags: ['plant'], tagMatch: 'any' }, quantity: 1 }],
       },
     ],
   });
   const recipe = new Recipe({
-    id: 'recipe-867-tags',
+    id: 'recipe-tags',
     name: 'Tagged Poultice',
     craftingSystemId: systemId,
     ingredientSets: [ingredientSet.toJSON()],
     resultGroups: [
-      { id: 'rg-867', results: [{ id: 'result-867', componentId: 'comp-result', quantity: 1 }] },
+      { id: 'rg-tag-consumption', results: [{ id: 'result-tag-consumption', componentId: 'comp-result', quantity: 1 }] },
     ],
   });
 
@@ -412,7 +412,7 @@ test('simple mode: craft consumes the owned item whose managed component carries
   stubEngine(
     engine,
     { success: true, outcome: null, value: null, data: {} },
-    new FakeItem('result-867', 'Poultice')
+    new FakeItem('result-tag-consumption', 'Poultice')
   );
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
@@ -1062,7 +1062,7 @@ test('routed check: a misconfiguration records step failure and never reports su
   const { system, recipe } = buildLegacyOutcomeRoutingFixture();
   setupGame(system);
 
-  const herb = new FakeItem('herb-mc2', 'Herb', 5);
+  const herb = new FakeItem('herb-misconfig', 'Herb', 5);
   const sourceActor = new FakeActor('BrewerMc2', [herb]);
   const craftingActor = new FakeActor('BrewerMc2');
 

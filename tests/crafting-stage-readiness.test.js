@@ -69,7 +69,7 @@ test('a stage armed before the start commit resolves through the control the pro
 
   assert.ok(fixture.stage.timeGate, 'the stage is gated');
   assert.equal(fixture.stage.preparedConsumption, undefined, 'and carries no start-phase receipt');
-  // The shape the reviewer reproduced: an enabled primary, no begin control, no reason.
+  // An enabled primary with no begin control and no reason.
   assert.equal(fixture.model.actions.execute, true);
   assert.equal(fixture.model.actions.atStageStart, false, 'no begin control renders at all');
   assert.equal(fixture.model.actions.disabledReason, null);
@@ -390,8 +390,8 @@ test('an allocation set on a just-advanced stage persists, and begin then spends
         },
       ])[0];
       await reachUnbegunStage(context, { ingredientSets: [set] });
-      // The stage a multi-step run ARRIVES in: `completeStepSuccess` wrote it no plan and no
-      // requirement snapshot, which is the state the maintainer hit.
+      // The stage a multi-step run arrives in: `completeStepSuccess` wrote it no plan and no
+      // requirement snapshot, the state of a just-advanced stage.
       const arrived = context.manager().getRun(context.actor, context.runId).steps[1];
       const carriers = context.sources.map((source, index) => historyItem(source, index));
       const model = context.project().activeRuns[0];
