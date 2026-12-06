@@ -22,7 +22,7 @@ A measurement taken on a branch is dated to that branch commit, which a squash m
 The design system's corpus is **this repository only** — every Fabricate-authored surface under `src/ui/`, and the Core prototypes that feed them.
 Measured at the commit that states this: the GM manager, the player app, the three canvas interactables windows (the interactable browser, the interactable config sheet and the interactables manager), the roll-prompt dialog and the interaction-prompt toast.
 The corpus is DERIVED rather than listed, and that distinction is what the earlier two-window sentence obscured: `collectStyleCorpus()` walks `['src','styles']` and no gate carries a directory list, so a window enters the corpus by existing.
-Its debt therefore meets the ratchets from its first commit, and “not yet in the design system” is never true of a file under `src/` — a new surface is either compliant or carries a `ratchet-exempt` reason at each offending site, never outside.
+Its debt therefore meets the ratchets from its first commit, and “not yet in the design system” is never true of a file under `src/` — a new surface is either compliant or carries a `ratchet-exempt` reason at each offending site, never outside, except that the look-alike and token-role gates accept no marker in a file absent at base.
 The Economy module and the premium Downtime companion are separate products and are explicitly OUT of corpus, because a signature count weighted by a codebase this repository does not govern cannot justify a primitive in it.
 A prototype whose implementation brief names a module other than Core is out of corpus, and a count derived from it MUST be re-derived before it is cited.
 
@@ -3342,6 +3342,41 @@ The Checks Studio's titled option groups, the manager rail's crafting-system car
 - **THEN** the well draws it as one plain line after its kicker, at 12px and weight 600 in `--fab-text`, neither a heading nor a live region
 - **AND** the well's `aria-describedby` points at that line while its name stays its `label` or the caller's `aria-label`
 - **AND** a well passed no `title` renders the markup it rendered before the prop
+
+### Requirement: A look-alike of a container or a kicker fails outside the design system
+
+A scoped `<style>` block in a `.svelte` file that is not a member row of `scripts/lib/designSystemPrimitives.json` MUST NOT re-create a container or a kicker by hand.
+A rule re-creates a container when it declares a visible border, the card's radius 11 or the well's radius 9, a ground that is not transparent and a non-zero padding together, and a kicker when it declares upper case, non-zero letter-spacing and a font size at or below 10px together.
+`tests/design-system-look-alike-gate.test.js` compares every such rule with the base commit and names the primitive to use: `<Card>` for a container at radius 11, `<Well>` for one at radius 9 whatever its ground, and `<Kicker>` for a kicker.
+It sits beside "The card draws one box and its callers only place it" and "A well is the one container level below a card", which define the boxes it protects.
+A finding new to base fails unless its rule carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright, with no marker accepted.
+
+#### Scenario: A component hand-rolls a well
+
+- **WHEN** a change adds a rule outside the design system with a border, radius, ground and padding
+- **THEN** the gate fails and names `<Card>` at radius 11 or `<Well>` at radius 9
+- **AND** `border: none` or a transparent ground does not count as re-creating it
+
+#### Scenario: A new component carries a marked look-alike
+
+- **WHEN** a file absent at base carries a look-alike under a reasoned marker
+- **THEN** the gate fails it as new
+
+### Requirement: A token is read only in its role
+
+A `--fab-*` token with a role MUST be read only by a property of that role.
+The roles are ground (`--fab-bg-*`, `--fab-surface*` and the `-soft` of the status families accent, success, info, warning, danger and purple), ink (`--fab-text*`, the `-text` of those families and `--fab-on-*`), edge (`--fab-border`, `--fab-border-strong`, the `-border` of those families and `--fab-control-outline`), space (`--fab-space-*`) and face (`--fab-font-*`).
+The properties with a role are ground (`background`, `background-color`), ink (`color`, `fill`, `stroke`, `caret-color`, `text-decoration-color`, `-webkit-text-fill-color`), edge (`border`, its side and logical forms and their `-color`, `outline`, `outline-color`, `column-rule`, `column-rule-color`), space (`padding*`, `margin*`, `gap`, `row-gap` and `column-gap`) and face (`font-family`).
+A property with no role, a custom-property declaration and an unroled token are not judged.
+`box-shadow` is held by `tests/components/design-system-debt-ratchets.test.js`, so an elevation token's property is not judged here.
+An edge token MAY ground a rule drawn 1px wide or tall, which is a hairline drawn as a fill.
+`tests/design-system-token-role-gate.test.js` compares every mapped declaration in the global sheet and every scoped block with the base commit.
+A mismatch new to base fails unless its site carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright.
+
+#### Scenario: Text is inked with a ground token
+
+- **WHEN** a change adds `color: var(--fab-bg-1)`
+- **THEN** the gate fails and names the token, its role and the property's role
 
 ### Requirement: The die tiles of a success-counting roll are one primitive
 
