@@ -61,7 +61,7 @@ test('a reached .svelte.js lands in the compiled runes bucket rather than the co
   );
 });
 
-// THE ACCEPTANCE CRITERION ITSELF, and its negative control.
+// The closure check itself, and its negative control.
 test('the derived compile list is closed over the root graph, and the check can still red', () => {
   const compiled = new Set(closure.components);
   assert.doesNotThrow(() => assertCompiledSvelteClosure(compiled, MANAGER_ROOT));

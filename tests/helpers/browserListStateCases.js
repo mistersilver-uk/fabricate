@@ -1,5 +1,5 @@
 /**
- * The manager browsers' crafting-system switch contract, as one parameterised run of cases
+ * The manager browsers' crafting-system switch contract, as one parameterised run of cases.
  * Six views share one sentinel over the lifted `systemId`, so the contract is
  * stated once and instantiated per view.
  *

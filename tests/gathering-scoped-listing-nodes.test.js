@@ -9,7 +9,7 @@ import { SETTING_KEYS } from '../src/config/settings.js';
 // task pool (50/50) rather than the shared one (98/99), and gates attemptability on it,
 // because the listing path carries the interactable ref the attempt path carries.
 
-const SYS = 'sys-2048';
+const SYS = 'sys-scoped-listing';
 const player = { id: 'user-1', isGM: false };
 const gm = { id: 'gm-1', isGM: true };
 const actor = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Gatherer', items: [] };

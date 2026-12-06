@@ -116,11 +116,7 @@ test('resolveForActor returns unresolved when the actor is in no enabled party',
   assert.equal(result.partyId, null);
 });
 
-// Toggle disabled: every resolver entry point fast-exits to unresolved-empty.
-
 const overrideParty = { id: 'p1', enabled: true, memberActorUuids: ['Actor.alice'], travelActorUuid: 'Actor.t1', currentRealmOverride: { mode: 'manual', realmIds: ['r1'] } };
-
-// The resolver does not fast-exit when a system's travel toggle is off, so no test asserts that.
 
 test('resolution does NOT depend on any crafting system toggle', () => {
   const service = makeService({ realms, parties: [overrideParty] });

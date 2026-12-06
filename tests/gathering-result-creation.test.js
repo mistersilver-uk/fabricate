@@ -32,7 +32,7 @@ const { createGatheringResultCreator } = await import('../src/gatheringResultCre
 const { seededRollClass, withRoll } = await import('./helpers/seededRoll.js');
 const { itemReceipt } = await import('../src/systems/runHistoryEvidence.js');
 
-const SYSTEM_ID = 'sys-780';
+const SYSTEM_ID = 'sys-gathered-award';
 
 // A component whose display item is a REGISTERED source Item — the case where a
 // mis-implementation could stamp `source.id` (a Foundry Item id) instead of the component id.

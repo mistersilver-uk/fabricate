@@ -225,8 +225,8 @@ function countingEvaluatorService() {
 }
 
 // These cases assert the COUNT of expression evaluations, not the resulting pool state: the state
-// was already correct before the fix (the math's seed branch consumed none of the pre-rolls), so
-// the wasted work is the only defect signal.
+// is correct either way (the math's seed branch consumes none of the pre-rolls), so the
+// evaluation count is the only signal.
 
 test('_respawnNode: a null-anchored expression pool pre-rolls nothing on its seeding tick', async () => {
   const { service, evaluations } = countingEvaluatorService();

@@ -49,9 +49,8 @@ export const UNKNOWN_PLACEHOLDER = 'Unknown';
 /**
  * A stand-in for Foundry's enricher, faithful to the behaviours write-time resolution depends on
  * and nothing more: `@UUID[ref]{Label}` and `@UUID[ref]` alike become a `content-link` anchor
- * whose text is
- * the REFERENCED DOCUMENT'S NAME when the ref resolves — that is the whole point of resolving
- * rather than flattening to whatever label was typed; - an unresolvable ref becomes
+ * whose text is the REFERENCED DOCUMENT'S NAME when the ref resolves — that is the whole point
+ * of resolving rather than flattening to whatever label was typed; - an unresolvable ref becomes
  * `a.content-link.broken` carrying the AUTHORED LABEL when one was supplied, and the localized
  * placeholder otherwise (core sets `data.name` from the match before it decides brokenness); - roll
  * expressions are left alone, because we pass `rolls: false`.

@@ -17,7 +17,7 @@ const ESSENCE_INSPECTOR = `${MANAGER}/essences/EssenceBrowserInspector.svelte`;
 const ESSENCE_VERBS_CASE = 'manager-essences-inspector-verbs';
 
 /**
- * The eight verbs the rail button draws: the file rendering each, its hook attribute and
+ * The inspector verb sites: for each verb, the file rendering it, its hook attribute and
  * value (`true` when bare), its role, the View Lab case measuring it and the selector naming it.
  */
 export const INSPECTOR_VERB_SITES = Object.freeze(

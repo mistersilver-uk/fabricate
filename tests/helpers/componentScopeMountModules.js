@@ -8,7 +8,7 @@ import {
 import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 
-/** THE COMPONENT SCOPE LEAVES, which three separate manifests used to spell out longhand. */
+/** The component scope leaves, shared by every manifest that mounts a component-scope tree. */
 export const COMPONENT_SCOPE_LEAF_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/scoped/componentScoped.js',
   'src/ui/svelte/apps/manager/scoped/componentCategoryFilter.js',

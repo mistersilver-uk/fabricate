@@ -90,7 +90,7 @@ test('a failed gathering outcome awards under a permitting policy, on BOTH halve
     assert.equal(calls.planned, 1, `${policy}: the PLAN half ran`);
     assert.equal(calls.created, 1, `${policy}: the COMMIT half ran`);
     // The plan's `createdResults` is what feeds the run record, the API response and the
-    // chat card. An empty list here beside a created item is the reporting hole AF4 names.
+    // chat card. An empty list here beside a created item would leave the award unreported.
     assert.equal(plan.createdResults.length, 1, `${policy}: and the award is REPORTED`);
   }
 });
@@ -164,7 +164,7 @@ test('a failed outcome carrying NO group does not award — the null outcome-nam
   assert.deepEqual(plan.createdResults, []);
 });
 
-test('a MISCONFIGURED outcome never participates — ROUTED_TIER_UNROUTED (CF10)', async () => {
+test('a MISCONFIGURED outcome never participates — ROUTED_TIER_UNROUTED', async () => {
   // Its status is `misconfigured`, not `failed`.
   const { plan, calls } = await runBothHalves(systemWith('always'), {
     status: 'misconfigured',

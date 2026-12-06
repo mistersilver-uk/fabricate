@@ -50,7 +50,7 @@ export const ESSENCE_WORLD_SHELL_MODULES = Object.freeze([
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
   'src/ui/svelte/components/ArmedDangerButton.svelte',
-  // The manager's icon-only push-button. Not mounted directly by anything here:
+  // The manager's icon-only push-button. Not mounted directly by anything here.
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/Medallion.svelte',
   ...PAGINATION_COMPILED_MODULES,
