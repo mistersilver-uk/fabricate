@@ -164,8 +164,8 @@ A disabled environment with no task source persists fine; enabling it (via the e
 This gates enable, not save.
 3a. **The enable gate carries no mode-blind guard.**
 It asks each mode its own question — manual for a non-empty `enabledTaskIds`, which is exactly what manual composes, and automatic through `environmentComposesRecord`, which is exactly what automatic composes.
-The two guards a mode-blind gate would need both fail permissively: one accepted a non-empty `enabledTaskIds` in automatic mode, which ignores that list, and the other accepted a non-empty `forcedTaskIds` in manual mode, which ignores that list.
-Closing them means the gate now refuses some environments it used to accept — an automatic environment whose only matching task is excluded no longer reports a task source — which is the point: it composes nothing.
+A mode-blind gate fails permissively in two ways: it accepts a non-empty `enabledTaskIds` in automatic mode, which ignores that list, and a non-empty `forcedTaskIds` in manual mode, which ignores that list.
+The gate refuses an automatic environment whose only matching task is excluded, because it composes nothing.
 4. If `selectionMode === "blind"`, the environment composes one or more hidden tasks from the system task library (`enabledTaskIds` in manual mode, or the automatic-mode biome match plus `forcedTaskIds`); there is no inline task definition.
 Non-GM listings expose a generic gather action unless a configured reveal state makes one or more tasks visible.
 5. `img` is an optional player-facing environment image independent of any linked scene.
