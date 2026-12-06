@@ -157,7 +157,7 @@ const ADDITIONAL_DICE_NOTES = Object.freeze({
   ],
 });
 
-/** The forced note by runner kind, then by the forced disposition (R5). */
+/** The forced note by runner kind, then by the forced disposition. */
 const FORCED_NOTES = Object.freeze({
   passFail: {
     success: [
@@ -451,7 +451,7 @@ function routedCard(facts, text) {
   return [title, countsDetail(facts, text), success];
 }
 
-/** A progressive card: what the value bought down the sandbox order (R8). */
+/** A progressive card: what the value bought down the sandbox order. */
 function progressiveCard({ award, result }, text) {
   if (!award) {
     // A forced success spends MAX_SAFE_INTEGER, which is every result rather than a number.
@@ -609,7 +609,7 @@ function fixedOverRows(facts, card, text) {
   return rows.filter(Boolean);
 }
 
-/** Every other evaluation lists one row, plus a tool row only when the roll breaks tools (R3). */
+/** Every other evaluation lists one row, plus a tool row only when the roll breaks tools. */
 function singleRow(facts, card, text) {
   const first = facts.success
     ? producedRow(card.title, text)
@@ -623,7 +623,7 @@ function singleRow(facts, card, text) {
   return [first, brokenToolsRow(facts, text)].filter(Boolean);
 }
 
-/** One row per awarded result, "Result 1", "Result 2"…, or that nothing was recovered (R8). */
+/** One row per awarded result, "Result 1", "Result 2"…, or that nothing was recovered. */
 function progressiveRows({ award }, text) {
   if (!award) return [];
   if (award.awarded.length === 0) {

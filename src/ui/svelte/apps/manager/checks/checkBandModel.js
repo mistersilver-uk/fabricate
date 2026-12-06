@@ -80,7 +80,7 @@ export function oddsRowTone(row, index, count, { progressive = false } = {}) {
 }
 
 /**
- * Whether a strip keeps its drag handles: only summed roll-over against a fixed DC (R2), judged by
+ * Whether a strip keeps its drag handles: only summed roll-over against a fixed DC, judged by
  * the evaluation the runtime grades with, so an inert count record keeps them.
  */
 export function bandsAreEditable(evaluation) {
