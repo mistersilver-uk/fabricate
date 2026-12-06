@@ -133,7 +133,7 @@ const ALLOWLIST = Object.freeze([
   [
     'a derived token is declared once on every root a palette is, :root included, so each ' +
       'resolves against its own palette. --fab-control-outline outlines an unchecked selection ' +
-      'control at 3:1 on its surface in every palette (issue 2047).',
+      'control at 3:1 on its surface in every palette.',
     { 'styles/fabricate.css': 1 },
   ],
   [
