@@ -1,5 +1,5 @@
 /**
- * The essence-definition and essence-quantity normalizers (issue 1713): free pure functions the
+ * The essence-definition and essence-quantity normalizers: free pure functions the
  * `CraftingSystemManager` delegates to, so a definition minted, imported or merged anywhere gets
  * one slug derivation. Internal to that aggregate — a private continuation of the `_normalizeSystem`
  * chokepoint, reached only through the manager's delegates and `./components.js`.
@@ -19,7 +19,7 @@ export function normalizeEssenceDefinitions(value) {
   return normalized;
 }
 
-/** The GM-authored per-essence colour (issue 917): a bare `--fab-tag-*` palette key, or null.
+/** The GM-authored per-essence colour: a bare `--fab-tag-*` palette key, or null.
  * There is deliberately NO `customColor` sibling, because a free hex cannot be guaranteed
  * legible against all seven themes. An unrecognized token renders as the theme accent. */
 function normalizeEssenceColorToken(value) {
@@ -29,7 +29,7 @@ function normalizeEssenceColorToken(value) {
   return token || null;
 }
 
-/** The GM-authored per-essence property macro (issue 1036). A SHAPE check, not a macro check:
+/** The GM-authored per-essence property macro. A shape check, not a macro check:
  * `_looksLikeDocumentUuid` must stay permissive because `parseUuid` still re-interprets legacy
  * four-segment compendium uuids, so a `/^Macro\./` tightening would reject a resolvable macro. */
 function normalizeEssencePropertyMacroUuid(value) {

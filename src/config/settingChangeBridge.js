@@ -17,9 +17,10 @@ const TOOL_SCOPE_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.TOOL_SCOP
 const WORLD_VOCABULARY_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.WORLD_VOCABULARY}`;
 
 /**
- * Realm data left the system record (issue 1282), so this leg announces `resolution-config`. Per
- * participating system, since `craftingDataChange` turns an unattributable leg into a broad
- * invalidation; a system with travel off gates nothing on location.
+ * Realm data lives in the world `travelConfig` setting, not the system record, so this leg
+ * announces `resolution-config`. Per participating system, since `craftingDataChange` turns an
+ * unattributable leg into a broad invalidation; a system with travel off gates nothing on
+ * location.
  */
 function travelParticipantScopes(craftingSystemManager) {
   const systems = craftingSystemManager?.getSystems?.() ?? [];
@@ -46,11 +47,11 @@ const CHARACTER_LIBRARY_DOMAINS = Object.freeze([
   INVALIDATION_DOMAINS.ACCESS_AND_KNOWLEDGE,
 ]);
 
-/** The domains each world SCOPE key announces (issue 1359, epic 1357). */
+/** The domains each world scope key announces. */
 const COMPONENT_SCOPE_DOMAINS = domainsForSystemFields(['components']);
 const ESSENCE_SCOPE_DOMAINS = domainsForSystemFields(['essenceDefinitions']);
 const TOOL_SCOPE_DOMAINS = domainsForSystemFields(['tools']);
-/** The domains a WORLD VOCABULARY edit announces (issue 1392, epic 1357, PR 7a). */
+/** The domains a world vocabulary edit announces. */
 const WORLD_VOCABULARY_DOMAINS = domainsForSystemFields([
   'componentCategories',
   'categories',
@@ -65,7 +66,7 @@ const namesCurrencyMaterial = (system) =>
     )
   );
 
-/** The invalidation scopes a world currency edit produces (issues 1278, 3014). */
+/** The invalidation scopes a world currency edit produces. */
 function currencyParticipantScopes(craftingSystemManager) {
   const systems = craftingSystemManager?.getSystems?.() ?? [];
   return arrayOrEmpty(systems)
@@ -78,7 +79,7 @@ function currencyParticipantScopes(craftingSystemManager) {
     }));
 }
 
-/** The invalidation scopes a manager's most recent replicated change produced (issue 1078 B1). */
+/** The invalidation scopes a manager's most recent replicated change produced. */
 function replicatedScopes(manager) {
   return typeof manager?.consumeReplicatedChangeScopes === 'function'
     ? manager.consumeReplicatedChangeScopes()
@@ -101,7 +102,6 @@ const WORLD_STORE_LEGS = Object.freeze([
     store: 'characterLibrariesStore',
     scopes: (manager) => everySystemScopes(manager, CHARACTER_LIBRARY_DOMAINS),
   },
-  // Issue 1359 (epic 1357).
   {
     key: COMPONENT_SCOPE_KEY,
     store: 'componentScopeStore',
@@ -117,7 +117,6 @@ const WORLD_STORE_LEGS = Object.freeze([
     store: 'toolScopeStore',
     scopes: (manager) => everySystemScopes(manager, TOOL_SCOPE_DOMAINS),
   },
-  // Issue 1392.
   {
     key: WORLD_VOCABULARY_KEY,
     store: 'worldVocabularyStore',
@@ -167,7 +166,6 @@ export function handleFabricateSettingChange(settingKey, targets = {}) {
     return true;
   }
   if (settingKey === PLAYER_CHARACTER_TYPES_KEY) {
-    // Issue 1024.
     callAll?.('fabricate.playerCharacterTypesChanged');
     return true;
   }

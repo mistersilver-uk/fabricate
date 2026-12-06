@@ -1,4 +1,4 @@
-/** The curated icon vocabulary as PUBLISHED data (issue 1269). */
+/** The curated icon vocabulary as published data. */
 
 import { getFoundryCuratedIconDefinitionsForMajor } from '../ui/svelte/util/essenceIcons.js';
 

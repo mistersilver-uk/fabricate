@@ -2,7 +2,7 @@
  * The single shared home for Fabricate's NAME-FALLBACK component matching: the last-resort tier,
  * reached only once every durable link and source reference has missed. One primitive parameterised
  * on case-sensitivity, so the four historical call sites keep their exact prior semantics. Name
- * matching is inherently unsafe and its removal is issue 540, so every hit routes through
+ * matching is a deprecated fallback, so every hit routes through
  * {@link reportNameOnlyMatch} to measure real reliance. The list-aware form reads
  * `definitionIndex.js`, which keeps the exact-name and case-folded maps SEPARATE on purpose.
  */
@@ -56,9 +56,9 @@ export function matchComponentByName(item, component, { caseSensitive = false, s
 }
 
 /**
- * Find the first component in `components` whose name matches the owned `item` by NAME, WITHOUT
+ * Find the first component in `components` whose name matches the owned `item` by name, without
  * emitting name-only telemetry — the pure list-aware primitive shared by {@link
- * findComponentByName} and the issue-600 owned-item re-stamp migration
+ * findComponentByName} and the owned-item re-stamp migration.
  */
 export function findComponentByNameSilently(item, components, { caseSensitive = false } = {}) {
   return findByName(getDefinitionIndex(components), item?.name, caseSensitive);

@@ -1,5 +1,5 @@
 /**
- * Retained indexes over one system's definition arrays (issue 1076), keyed on the array through a
+ * Retained indexes over one system's definition arrays, keyed on the array through a
  * `WeakMap` because ids are unique per system only. Array-order precedence is exact, including the
  * minimum position for source references. Staleness is `data-models` "Definition Index
  * Invalidation", enforced through {@link advanceDefinitionRevision}.
@@ -152,7 +152,7 @@ export function findByRecipeId(index, recipeId) {
 
 const _scopedUnions = new WeakMap();
 
-/** The memo for `resolveComponentScope` and its siblings (issue 1359, epic 1357). */
+/** The memo for `resolveComponentScope` and its siblings. */
 export function getScopedDefinitionUnion(worldCorpus, systemDefinitions, build) {
   // No stable identity to key on, so computed fresh rather than under a shared sentinel.
   if (!worldCorpus || typeof worldCorpus !== 'object' || !Array.isArray(systemDefinitions)) {
@@ -175,7 +175,7 @@ export function getScopedDefinitionUnion(worldCorpus, systemDefinitions, build) 
   return union;
 }
 
-/** For `recipeItemMembership.js`, backed by the retained index (issue 1155). */
+/** For `recipeItemMembership.js`, backed by the retained index. */
 export const indexedMembershipLookups = Object.freeze({
   byRecipeId: (definitions, recipeId) => findByRecipeId(getDefinitionIndex(definitions), recipeId),
 });

@@ -1,4 +1,4 @@
-/** The Check Name (issue 3210): the crafting routed check's optional display name, at most this many code points. */
+/** The Check Name: the crafting routed check's optional display name, in code points at most. */
 export const CHECK_NAME_MAX_LENGTH = 60;
 
 /**

@@ -1,9 +1,9 @@
 import { SETTING_KEYS } from './settings.js';
 
 /**
- * Whether `user` may ACT AS `actor` for gathering. The subject is the PASSED user and only the
- * passed user (issue 1288): this runs on the elected GM's client for a relayed blind start, so
- * `Actor#isOwner` is absent — it tests the AMBIENT user and short-circuits any GM to OWNER, which
+ * Whether `user` may act as `actor` for gathering. The subject is the passed user and only the
+ * passed user: this runs on the elected GM's client for a relayed blind start, so
+ * `Actor#isOwner` is absent — it tests the ambient user and short-circuits any GM to OWNER, which
  * would make the authorization inert exactly where it runs. A nullish user, a user ID STRING, and
  * an actor that cannot be asked (a compendium index entry) all fail CLOSED, the last one reported.
  */
@@ -40,7 +40,7 @@ export function isGatheringActorSelectableByUser(actor, user) {
 /**
  * Whether a `salvage:` key's id still names a held component. The id is `<systemId>:<componentId>`,
  * live while that system holds that component, whichever `:` splits the two, so an id containing
- * one is never pruned; the pre-766 bare `<componentId>` form is live while any system holds it.
+ * one is never pruned; the legacy bare `<componentId>` form is live while any system holds it.
  */
 function _isLiveSalvageOrderId(id, validSalvageComponentsBySystem) {
   for (

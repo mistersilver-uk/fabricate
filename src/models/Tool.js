@@ -172,7 +172,7 @@ export class Tool {
   validate() {
     const errors = [];
 
-    // Needs a `componentId` or its own source references, or it cannot be matched (issue 561).
+    // Needs a `componentId` or its own source references, or it cannot be matched.
     const hasSourceRefs = !!(this.registeredItemUuid || this.originItemUuid);
     if (!this.componentId && !hasSourceRefs) {
       errors.push('a tool requires either a componentId or its own source references');

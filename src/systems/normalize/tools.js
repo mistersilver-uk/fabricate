@@ -1,5 +1,5 @@
 /**
- * The system-owned library Tool normalizers (issue 1713): free pure functions the
+ * The system-owned library Tool normalizers: free pure functions the
  * `CraftingSystemManager` delegates to, so a Tool from any origin loads the same persisted shape.
  * Internal to that aggregate — a private continuation of the `_normalizeSystem` chokepoint, reached
  * only through the manager, so nothing else imports it.
@@ -17,17 +17,17 @@ const TOOL_BREAKAGE_MODES = new Set(TOOL_BREAKAGE_MODE_LIST);
 export function normalizeTool(tool = {}, { validPrerequisiteIds = null } = {}) {
   const normalizedTool = !tool || typeof tool !== 'object' ? {} : tool;
   const id = String(normalizedTool.id || foundry.utils.randomID());
-  // `label` is the PRE-EXISTING, user-authored display override — distinct from the
-  // `name`/`img` display snapshot below and NEVER written by snapshot capture,
-  // migration, or refresh (issue 561, R2-2). Preserved untouched here.
+  // `label` is the user-authored display override — distinct from the
+  // `name`/`img` display snapshot below and never written by snapshot capture,
+  // migration, or refresh. Preserved untouched here.
   const label = typeof normalizedTool.label === 'string' ? normalizedTool.label.trim() : '';
   const componentId =
     typeof normalizedTool.componentId === 'string' && normalizedTool.componentId.trim()
       ? normalizedTool.componentId.trim()
       : null;
-  // First-class tool source refs plus the `name`/`img` display snapshot (issue 561). Unknown-
-  // field stripping means these MUST be retained here and in the draft-path twin, or they are
-  // silently dropped. New-name-first, legacy-name-tolerant (issue 560).
+  // First-class tool source refs plus the `name`/`img` display snapshot. Unknown-
+  // field stripping means these must be retained here and in the draft-path twin, or they are
+  // silently dropped. New-name-first, legacy-name-tolerant.
   const originItemUuid =
     normalizedTool.originItemUuid ||
     normalizedTool.registeredItemUuid ||

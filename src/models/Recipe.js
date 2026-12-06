@@ -35,8 +35,8 @@ function isDefaultTeaser(teaser) {
 }
 
 /**
- * Serialized recipe fields the `Recipe` constructor rebuilds to EXACTLY this value when the key is
- * absent, so emitting them is pure payload weight (issue 1087).
+ * Serialized recipe fields the `Recipe` constructor rebuilds to exactly this value when the key is
+ * absent, so emitting them is pure payload weight.
  */
 export const RECIPE_OMITTED_WHEN_DEFAULT = {
   description: (value) => value === '',
@@ -144,7 +144,7 @@ export class Recipe {
       typeof data.minSuccessOutcomeId === 'string' && data.minSuccessOutcomeId.trim()
         ? data.minSuccessOutcomeId.trim()
         : null;
-    // Honoured only under the system's `bySubject` combination rule (issues 770, 1055).
+    // Honoured only under the system's `bySubject` combination rule.
     this.craftingModifier = this._normalizeCraftingModifier(data.craftingModifier);
     this.teaser = this._normalizeTeaser(data.teaser);
 
@@ -160,7 +160,7 @@ export class Recipe {
     this.importSource = this._normalizeImportSource(data.importSource);
   }
 
-  /** To `{ modifierIds } | null` (issues 770, 1055). */
+  /** To `{ modifierIds } | null`. */
   _normalizeCraftingModifier(craftingModifier) {
     if (!craftingModifier || typeof craftingModifier !== 'object') return null;
     // The authored-ness of the set is decided HERE, before any filtering.
@@ -234,7 +234,7 @@ export class Recipe {
   }
 
   _validate({ requireComplete = true, Roll, iterative = false } = {}) {
-    // Coded issues (issue 595): a stable `code` plus id-free params and a `location` phrase
+    // Coded issues: a stable `code` plus id-free params and a `location` phrase
     // (`Recipe` or `Step "<label>"`), so the UI localizes every failure without ids. An uncoded
     // string passes through as `{ code: null }`.
     const issues = [];
@@ -338,7 +338,7 @@ export class Recipe {
     }
   }
 
-  /** The authored `name`, else a 1-based position (issue 595). */
+  /** The authored `name`, else a 1-based position. */
   _entityLabel(entity, index) {
     const name = typeof entity?.name === 'string' ? entity.name.trim() : '';
     return name || String(index + 1);
@@ -346,7 +346,7 @@ export class Recipe {
 
   /**
    * One result-validation scope per step, or a single `Recipe` scope when there are none.
-   * `requireResults` marks the terminal scope, the only one that must award something (issue 1907).
+   * `requireResults` marks the terminal scope, the only one that must award something.
    */
   _resultContainers() {
     const { resultGroups, resultSelection } = this;
@@ -361,7 +361,7 @@ export class Recipe {
     }));
   }
 
-  /** Unique ids, non-empty contents and valid results, per `requireResults` (issue 1907). */
+  /** Unique ids, non-empty contents and valid results, per `requireResults`. */
   _validateResultGroups(
     resultGroups,
     location,
@@ -379,8 +379,8 @@ export class Recipe {
       }
       resultGroupIds.add(group.id);
       if (!Array.isArray(group.results) || group.results.length === 0) {
-        // Exempt: the alchemy Simple failure group (`role: 'failure'`, issue 554) and any group
-        // on a non-terminal step (issue 1907).
+        // Exempt: the alchemy Simple failure group (`role: 'failure'`) and any group
+        // on a non-terminal step.
         if (requireComplete && requireResults && group.role !== 'failure') {
           issues.push(
             buildRecipeActivationIssue('resultGroupEmpty', { location, group: groupLabel })
@@ -421,7 +421,7 @@ export class Recipe {
   ) {
     if (!requireComplete) return;
     const provider = resultSelection?.provider;
-    // Only a legacy provider routes by ResultGroup.name; no current mode has one (issue 554).
+    // Only a legacy provider routes by ResultGroup.name; no current mode has one.
     if (!['ingredientSet', 'check'].includes(provider)) return;
 
     // The shared keyword set, so the model and ResolutionModeService never drift.
@@ -552,7 +552,7 @@ export class Recipe {
 
   _normalizeResultSelection(resultSelection) {
     if (!resultSelection || typeof resultSelection !== 'object') return null;
-    // Retired per recipe (issue 554): no live mode carries a `resultSelection`, so this only
+    // No live mode carries a `resultSelection`, so this only
     // round-trips a legacy `ingredientSet` or `check` provider.
     const VALID_PROVIDERS = ['ingredientSet', 'check'];
     const provider = String(resultSelection.provider || '').trim();
@@ -638,7 +638,7 @@ export class Recipe {
     for (const unit of ['minutes', 'hours', 'days', 'months', 'years']) {
       const value = Number(timeRequirement?.[unit] || 0);
       if (!Number.isFinite(value) || value < 0) {
-        // `location` is a pre-composed, id-free context phrase (issue 595).
+        // `location` is a pre-composed, id-free context phrase.
         issues.push(buildRecipeActivationIssue('timeRequirementInvalid', { location, unit }));
       }
     }

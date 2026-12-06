@@ -1,5 +1,5 @@
 /**
- * A component's progressive complications (issue 1286), top-level beside `difficulty` since any
+ * A component's progressive complications, top-level beside `difficulty` since any
  * progressive activity fires them. Absence-preserving: an authored `[]` normalizes to absent.
  * `severity`, `visibility` (to `gmOnly`) and `match` clamp; operands stay verbatim for the
  * validator. Import-free, for `complicationPlan.js`.

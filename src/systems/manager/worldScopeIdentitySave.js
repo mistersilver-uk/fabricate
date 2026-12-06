@@ -1,4 +1,4 @@
-/** The registration half of `CraftingSystemManager.save` (issue 2554): before the systems are
+/** The registration half of `CraftingSystemManager.save`: before the systems are
  * written, every Essence and Tool row of every system the write serialises gains its world entity
  * and membership. Scope writes run `essenceScope` then `toolScope`, each read, planned and saved
  * with no `await` between; a failure removes only what this call registered. Contract:

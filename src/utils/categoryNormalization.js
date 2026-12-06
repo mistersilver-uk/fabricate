@@ -1,6 +1,6 @@
 /**
- * The category-name normaliser shared by the component and recipe vocabularies (issue 1663) — the
- * SHAPE only. It stores, reads, combines and shares no VALUES: every function takes the caller's
+ * The category-name normaliser shared by the component and recipe vocabularies — the
+ * shape only. It stores, reads, combines and shares no values: every function takes the caller's
  * array, so data-models requirement 6b ("the two vocabularies must not be merged, aliased, or
  * cross-populated") stays enforced by the call sites, and there is deliberately no `kind`
  * discriminator. Two load-bearing properties: the reserved `general` bucket is NEVER persisted,

@@ -1,7 +1,7 @@
 export const FABRICATE_FLAG_NAMESPACE = 'fabricate';
 
 /**
- * `flags.fabricate.fabricate.learnedRecipes`, spelled once for its several writers (issue 1289),
+ * `flags.fabricate.fabricate.learnedRecipes`, spelled once for its several writers,
  * since a typo at one writes a second flag that reads back empty forever. Never rename it: it
  * names data persisted in every world.
  */
@@ -131,7 +131,7 @@ export function markForcedDeletion(node, key) {
 }
 
 /**
- * The single-slot companion effect marker, `flags.fabricate.companionEffect` (issue 1954): the
+ * The single-slot companion effect marker, `flags.fabricate.companionEffect`: the
  * effect identity a companion reward write carries in the same update as its value.
  */
 export const COMPANION_EFFECT_MARKER_PARENT = `flags.${FABRICATE_FLAG_NAMESPACE}`;

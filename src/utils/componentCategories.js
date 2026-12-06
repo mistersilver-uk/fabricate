@@ -1,5 +1,5 @@
 /**
- * Component category vocabulary (issue 676), re-exported from the shared implementation (#1663).
+ * Component category vocabulary, re-exported from the shared implementation.
  */
 export {
   GENERAL_CATEGORY_NAME as GENERAL_COMPONENT_CATEGORY,

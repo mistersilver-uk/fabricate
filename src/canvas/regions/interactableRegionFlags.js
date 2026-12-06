@@ -12,7 +12,7 @@ import { numberOrNull } from './coercion.js';
 
 export const INTERACTABLE_BEHAVIOR_SUBTYPE = 'fabricate.interactable';
 
-// The unconfigured sentinels (issue 342). `sourceUuid` is deliberately NON-RESOLVABLE — three
+// The unconfigured sentinels. `sourceUuid` is deliberately non-resolvable — three
 // segments, so `parseInteractableSourceUuid` returns null for it.
 export const UNCONFIGURED_SOURCE_UUID = 'Fabricate.unconfigured.tool';
 export const UNCONFIGURED_SYSTEM_ID = 'unconfigured';
@@ -278,7 +278,7 @@ export function isInteractableRegionBehavior(behavior) {
 /**
  * The SINGLE authority for "not yet configured": an empty or sentinel `sourceUuid` or `systemId`,
  * or a missing type-appropriate id. Creation, activation, concealment and the config panel all
- * consult it, so they cannot drift (issue 342).
+ * consult it, so they cannot drift.
  */
 export function isUnconfiguredInteractable(system) {
   if (!system || typeof system !== 'object') return true;
@@ -380,7 +380,7 @@ function isInteractableVisualStampOnly(update) {
 /**
  * PURE. Does `doc` GENUINELY link to `behavior` — reverse flag present, behaviour is a
  * `fabricate.interactable`, forward `system.linkedVisual.uuid` names THIS document? Requirement 4
- * records why this is defence in depth rather than closure (issue 593).
+ * records why this is defence in depth rather than closure.
  */
 export function visualLinkRoundTrips(doc, behavior) {
   if (!readLinkedVisualRef(doc)) return false;
@@ -402,8 +402,8 @@ export function mayDeleteInteractableVisual(doc, behavior) {
   return visualLinkRoundTrips(doc, behavior);
 }
 
-// The only behaviour-update leaf paths a NON-GM socket sender may write: the interactable's own
-// scoped node pool, i.e. the issue-302 player-side decrement.
+// The only behaviour-update leaf paths a non-GM socket sender may write: the interactable's own
+// scoped node pool, i.e. the player-side decrement.
 const NON_GM_BEHAVIOR_UPDATE_ROOT = 'system.node';
 
 /**

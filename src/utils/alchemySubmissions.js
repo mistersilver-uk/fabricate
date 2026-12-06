@@ -3,12 +3,12 @@ import { readStackQuantity } from '../systems/itemStackQuantity.js';
 import { getItemMatchUuids, resolveComponentForItem } from './sourceUuid.js';
 
 /**
- * Resolve which single component a submitted alchemy item IS — the ONE canonical bucketing
+ * Resolve which single component a submitted alchemy item is — the canonical bucketing
  * function, shared by the palette, the collector and (through the `componentId` the collector
- * records) the engine, so the three can never disagree (issue 572). It is the strict TIER UNION of
- * the two ladders that had diverged, COMPOSED from the shared resolvers without mutating them:
+ * records) the engine, so the three can never disagree. It is the strict tier union of
+ * the two ladders, composed from the shared resolvers without mutating them:
  * {@link resolveComponentForItem} (durable flag, legacy scalar, then the raw source-reference
- * fall-through, which MUST NOT be weakened), a bare `registeredItemUuid`, then the name fallback.
+ * fall-through, which must not be weakened), a bare `registeredItemUuid`, then the name fallback.
  */
 export function resolveAlchemySubmissionComponent(item, components, systemId) {
   if (!item || typeof item !== 'object') return null;
@@ -57,9 +57,9 @@ export function resolveAlchemySubmissions(
     for (const item of items) {
       const component = resolveAlchemySubmissionComponent(item, components, systemId);
       if (!component?.id) continue;
-      // The `Math.trunc` stays HERE and is deliberately not folded into the shared accessor:
-      // expanding a stack into discrete submissions is a SUBMISSION rule ("one submission = one
-      // unit", `openspec/specs/resolution-modes/spec.md:397`), not a stack-reading rule.
+      // The `Math.trunc` stays here and is deliberately not folded into the shared accessor:
+      // expanding a stack into discrete submissions is a submission rule ("one submission = one
+      // unit", per the `resolution-modes` spec), not a stack-reading rule.
       const units = Math.max(1, Math.trunc(readStackQuantity(item)) || 1);
       const queue = available.get(component.id) ?? [];
       for (let unit = 0; unit < units; unit += 1) queue.push(item);

@@ -3,7 +3,7 @@ import { integerInRange } from './checkEvaluation.js';
 const MODES = Object.freeze(['off', 'keep', 'bonus']);
 
 /**
- * Produces the persisted advantage rule, a sibling of a check's `evaluation` (issue 2007). All six
+ * Produces the persisted advantage rule, a sibling of a check's `evaluation`. All six
  * keys are kept whatever the evaluation: summing reads the first four, counting the last two.
  * The defaults reproduce the pre-record roll for a plain first `1d20`, so no migration runs.
  */
