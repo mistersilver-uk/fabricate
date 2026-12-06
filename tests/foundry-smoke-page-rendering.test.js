@@ -1,5 +1,5 @@
 /**
- * The smoke's rendering readiness (issue 2192): a GM page that stops producing animation frames
+ * The smoke's rendering readiness: a GM page that stops producing animation frames
  * stalls every Playwright click, so the walk brings it back to the front before it acts.
  */
 import assert from 'node:assert/strict';

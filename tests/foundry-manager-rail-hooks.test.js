@@ -1,4 +1,4 @@
-/** The Foundry smoke harness and the manager rail, held in lockstep IN CI (issue 1362). */
+/** The Foundry smoke harness and the manager rail, held in lockstep IN CI. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -17,7 +17,7 @@ const harness = SMOKE_SOURCE;
 const RAIL_BUTTON_CLASS = 'manager-nav-button';
 const RAIL_ENTRIES = [...MANAGER_SYSTEM_RAIL_ENTRIES, ...MANAGER_WORLD_SCOPED_RAIL_ENTRIES];
 
-/** The item model the rail's rows are built from, ids and labels included (issue 1777). */
+/** The item model the rail's rows are built from, ids and labels included. */
 const RAIL_ITEM_MODEL = 'src/ui/svelte/apps/manager/managerNavItems.js';
 
 /** The components that RENDER the manager rail, and the model that authors its rows. */
@@ -127,7 +127,7 @@ test('every label in the membership loop is authored beside its own rail id', ()
 test('railSelector scopes to the manager window', () => {
   // A bare `#id` would match the same id in any other open Foundry application.
   assert.equal(railSelector('manager-nav-tags'), '.fabricate-manager #manager-nav-tags');
-  // Bounded to one module (issue 1692): a lazy `[\s\S]{0,120}?` scan over the whole
+  // Bounded to one module: a lazy `[\s\S]{0,120}?` scan over the whole
   // concatenated harness could otherwise be satisfied across two unrelated modules.
   assert.ok(withinOneModule(/railSelector[\s\S]{0,120}?from '[^']*managerRailEntries\.js'/));
 });

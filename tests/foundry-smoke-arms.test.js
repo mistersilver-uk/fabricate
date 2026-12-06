@@ -1,6 +1,5 @@
 /**
- * The V13 arm must stay ENV-ONLY, and the world fixture must stay a single source of truth (issue
- * #1088).
+ * The V13 arm must stay env-only, and the world fixture must stay a single source of truth.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

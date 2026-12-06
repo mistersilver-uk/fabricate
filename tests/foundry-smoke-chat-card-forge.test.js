@@ -1,5 +1,5 @@
 /**
- * The chat card forge seed (issue 3173): a throw at any of its creates rolls back everything it
+ * The chat card forge seed: a throw at any of its creates rolls back everything it
  * made, with every id it made already registered, and a batch reply short of a document fails.
  */
 import assert from 'node:assert/strict';

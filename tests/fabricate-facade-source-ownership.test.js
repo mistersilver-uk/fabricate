@@ -1,5 +1,5 @@
 /**
- * Component-source ownership for a non-GM player, driven through the real facade (issue 1032): a
+ * Component-source ownership for a non-GM player, driven through the real facade: a
  * stored source the player cannot select never reaches `craft()`, and an advance over a run whose
  * source they do not own is refused with the owner message instead of a Foundry permission throw.
  */

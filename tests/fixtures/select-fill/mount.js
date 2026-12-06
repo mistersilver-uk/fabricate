@@ -1,6 +1,6 @@
 /**
  * Published `Select`s with and without `fill` mounted through the real seam, for
- * `select-fill-rendered.test.js` (issue 2904). One target per case, each `width` px wide and of the
+ * `select-fill-rendered.test.js`. One target per case, each `width` px wide and of the
  * `display` it names, at each `size`: `fill` true in a flex and in a block target, and absent in a
  * flex target. `?host=window` draws them in a Fabricate window, else in a companion's shell under no
  * Fabricate root; `?dir=rtl` sets the shell's direction. A choice passes the value back through

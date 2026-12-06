@@ -1,5 +1,5 @@
 /**
- * The Foundry parity capture's verdict rules (issue 3187): the manifest that makes a capture run
+ * The Foundry parity capture's verdict rules: the manifest that makes a capture run
  * green, the replay rect guard, the secret scan, and the row table against the posted matrix.
  */
 import assert from 'node:assert/strict';
@@ -296,7 +296,7 @@ describe('the Crafting › Validation rows', () => {
   });
 });
 
-describe('the delete-in-use counter row (issue 3209)', () => {
+describe('the delete-in-use counter row', () => {
   const MANAGER = '#fabricate-crafting-system-manager';
   const ROW = '.fabricate-manager [data-iterative-counter="integrity"]';
   const LIST = '.application.dialog ul[data-iterative-delete-uses="counter"]';
@@ -342,7 +342,7 @@ describe('the delete-in-use counter row (issue 3209)', () => {
   });
 });
 
-describe('the duplicate-name counter row (issue 3209)', () => {
+describe('the duplicate-name counter row', () => {
   it('adds a second heat held per recipe from 0, as the prototype’s duplicate', async () => {
     const { ROWS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
     const { page, evaluated } = recordingPage({ '#fabricate-crafting-system-manager': 1 });
@@ -355,7 +355,7 @@ describe('the duplicate-name counter row (issue 3209)', () => {
   });
 });
 
-describe('the check rows on the relative capture check (issue 3210)', () => {
+describe('the check rows on the relative capture check', () => {
   const MANAGER = '#fabricate-crafting-system-manager';
   const TRIGGER = '.fabricate-manager [data-checks-preview-actor]';
   const SUMMARY = '.fabricate-manager [data-checks-preview-actor-summary]';

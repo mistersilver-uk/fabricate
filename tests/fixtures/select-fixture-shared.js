@@ -1,6 +1,6 @@
 /**
- * What the two `Select` Chromium fixtures (`player-select/mount.js`, issue 1511, and
- * `manager-select/mount.js`, issue 1510) share: the `game.i18n` stub backed by the REAL
+ * What the two `Select` Chromium fixtures (`player-select/mount.js` and
+ * `manager-select/mount.js`) share: the `game.i18n` stub backed by the REAL
  * `lang/en.json`, and the three caption SHAPES built around one bare `Select`.
  */
 

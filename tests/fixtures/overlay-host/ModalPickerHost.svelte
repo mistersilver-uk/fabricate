@@ -1,9 +1,8 @@
 <!--
   A test-only shared `Modal` whose body holds a control, an `IconPicker`, a `Select`, another control
   and a `SetPicker` over a list long enough to scroll, its last control, for the Tab and Escape
-  proof (issues 2598, 2676, 2677, 2699); `trapFocus` is forwarded, `footerPicker` adds a search-free
-  `SearchablePopover` with a footer as the last control (issue 2739), and `<body data-modal-closes>`
-  counts `onClose`.
+  proof; `trapFocus` is forwarded, `footerPicker` adds a search-free `SearchablePopover` with a
+  footer as the last control, and `<body data-modal-closes>` counts `onClose`.
 -->
 <script>
   import IconPicker from '../../../src/ui/svelte/components/IconPicker.svelte';
