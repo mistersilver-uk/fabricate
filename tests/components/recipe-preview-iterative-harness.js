@@ -12,10 +12,7 @@ import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterF
 import { createServices } from '../helpers/adminStoreServices.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
-import {
-  identityLocalize,
-  useShippedLocalization,
-} from '../helpers/manager/managerLocalization.js';
+import { useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { recordedRollDouble } from '../helpers/recordedRollParse.js';
 import { createLabRoll } from '../view-lab/foundry/labRoll.js';
 
@@ -216,8 +213,12 @@ export async function chooseCharacter(optionId) {
   );
 }
 
-/** Registers the suite's hooks once per file: load the tree, reset the world, assert no writes. */
-export function installPreviewSuite() {
+/**
+ * Registers the suite's hooks once per file: load the tree, reset the world, assert no writes.
+ * `useLocalization` installs the suite's localizer and returns its restore thunk.
+ */
+export function installPreviewSuite({ useLocalization = useShippedLocalization } = {}) {
+  let restoreLocalization = null;
   before(async () => {
     EditView = await managerComponent(EDIT_VIEW);
     ({ createPreviewController } = await managerModule(CONTROLLER));
@@ -225,7 +226,7 @@ export function installPreviewSuite() {
   });
   beforeEach(() => {
     WRITES.length = 0;
-    useShippedLocalization();
+    restoreLocalization = useLocalization();
     Object.assign(globalThis, { ChatMessage: { create: writing('ChatMessage.create') } });
     globalThis.game.actors = {
       contents: [BRENNA],
@@ -240,7 +241,8 @@ export function installPreviewSuite() {
     if (dom.mounted) unmount(dom.mounted);
     dom.mounted = null;
     dom.target?.remove();
-    globalThis.game.i18n.localize = identityLocalize;
+    restoreLocalization?.();
+    restoreLocalization = null;
     delete globalThis.game.actors;
     assert.deepEqual(written, [], 'the Preview wrote something');
   });

@@ -378,7 +378,7 @@ function recipeManagerFor(world) {
 }
 
 /** Installs the Foundry edge the engine and command service read, with a counter `randomID`. */
-function installGlobals(world) {
+function installGlobals(world, i18n) {
   const gm = { id: 'gm', isGM: true };
   const users = new Map([
     ['gm', gm],
@@ -403,7 +403,7 @@ function installGlobals(world) {
     users: { activeGM: gm, get: (id) => users.get(id) ?? null },
     socket: { emit: () => {} },
     settings: { get: () => undefined },
-    i18n: { localize: (key) => key, format: (key) => key },
+    i18n: i18n ?? { localize: (key) => key, format: (key) => key },
     time: { worldTime: 1000 },
     actors: [world.actor],
     fabricate: {
@@ -483,7 +483,6 @@ function installRoll(world) {
   }
   Object.assign(globalThis, { Roll });
 }
-
 /**
  * Builds the world. `rolls` scripts the edge die every start formula and effect draws; a checked
  * action's routed check totals `world.nextTotal`. `currency` enables currency, credited and spent
@@ -506,6 +505,7 @@ export function iterativeCommandWorld({
   purse = null,
   currencyUnits = null,
   rest = null,
+  i18n,
 } = {}) {
   const toolIds = tools.map((componentId) => `tool-${componentId}`);
   const system = forgeSystem({
@@ -547,7 +547,7 @@ export function iterativeCommandWorld({
     learnRecipeOnCraft: async () => {},
   };
   world.manager = new CraftingRunManager();
-  installGlobals(world);
+  installGlobals(world, i18n);
   installRoll(world);
   world.recipeManager = recipeManagerFor(world);
   world.engine = new CraftingEngine(

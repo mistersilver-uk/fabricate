@@ -24,6 +24,7 @@ import {
   assertNoTitledIconButton,
   settleRouteExit,
   compareStrings,
+  swapI18n,
 } from './manager-mounted-shared.js';
 
 const DOWNTIME_NAV_CENSUS_FILE = resolve(import.meta.dirname, 'manager-downtime-nav-census.js');
@@ -124,7 +125,6 @@ export function registerDowntimeCases() {
   it('opens the read-only World Downtime preview with accessible tabs and a secure CTA', async () => {
     const calls = [];
     const registry = createManagerExtensionsRegistry();
-    const originalLocalize = globalThis.game.i18n.localize;
     const localized = new Map([
       ['FABRICATE.Admin.Manager.World.Downtime.Tablist', 'Localized downtime sections'],
       ['FABRICATE.Admin.Manager.World.Downtime.Brand', 'Localized Fabricate Premium'],
@@ -138,7 +138,7 @@ export function registerDowntimeCases() {
         'Localized tracking tooltip',
       ],
     ]);
-    globalThis.game.i18n.localize = (key) => localized.get(key) ?? originalLocalize(key);
+    const restoreI18n = swapI18n({ localize: (key) => localized.get(key) ?? key });
     mountDowntimeManager(calls, {}, {}, { managerExtensions: registry });
 
     worldNavItem('downtime').click();
@@ -234,7 +234,7 @@ export function registerDowntimeCases() {
       [],
       'the Core preview and tab interactions call no store write seam'
     );
-    globalThis.game.i18n.localize = originalLocalize;
+    restoreI18n();
   });
 
   // The maintainer's own report was "all of the sub-tabs are missing".
