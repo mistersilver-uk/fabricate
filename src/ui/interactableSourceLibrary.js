@@ -45,9 +45,8 @@ export function listSystemTasks(deps, systemId) {
 }
 
 export function resolveToolName(tool, component) {
-  // `data-models` requirement 13: the missing rung printed the RAW TOOL ID for every
-  // item-sourced Tool, which carries `componentId: null` by construction (issue 1119). The id stays
-  // the last resort, because this surface has no localized fallback.
+  // An item-sourced Tool carries `componentId: null` by construction. The id is the last
+  // resort, because this surface has no localized fallback.
   return resolveToolDisplayName(tool, component, String(tool?.id ?? ''));
 }
 

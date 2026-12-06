@@ -1,6 +1,6 @@
 /**
- * The published component seam's prop kinds (issue 2451): each shipped kind's copier, the
- * `callback` and `aria` kinds' among them (issue 2452) and the `value` kind's (issue 2453), and the
+ * The published component seam's prop kinds: each shipped kind's copier, the
+ * `callback` and `aria` kinds' among them and the `value` kind's, and the
  * validated copy of the props one mount or update renders. Plain JS with no Svelte import, so the
  * seam and its tests read it without Svelte.
  * The contract is `openspec/specs/ui-extension-points/spec.md` § Published UI Components.
@@ -152,7 +152,7 @@ export function withoutMember(value, path) {
 
 /**
  * The only per-item members the seam passes from a published `data` value, each as `<Entry>.<key>`,
- * or as `<Entry>.<key>.<member>` for the items a member of each item holds (issue 2837). It names a
+ * or as `<Entry>.<key>.<member>` for the items a member of each item holds. It names a
  * key whose component draws a member the published form does not state, such as a `FillBar` share's
  * inline `color`, which no attribute spread carries and so no stripped row can name.
  */
@@ -208,8 +208,8 @@ export function onlyMembersAt(value, path, allowed) {
 /**
  * The values the seam withholds from a published `data` key, each as `<Entry>.<key>.<value>`: the
  * component draws them for Fabricate's own callers alone, so the seam passes `undefined` in their
- * place and the key draws its default (issue 2849); `Chip`'s unpublished tones too (issue 2858),
- * and `Typeahead`'s compact density (issue 2860).
+ * place and the key draws its default; `Chip`'s unpublished tones too,
+ * and `Typeahead`'s compact density.
  */
 export const WITHHELD_VALUES = Object.freeze([
   'SearchField.density.compact',
@@ -269,7 +269,7 @@ const isNonBlank = (value) => typeof value === 'string' && value.trim() !== '';
 
 /**
  * M9 for an empty `required` key, waived where it states `waivedBy` and each key that names holds
- * a non-blank string (issue 2858); where only some do, the fault names the first that does not.
+ * a non-blank string; where only some do, the fault names the first that does not.
  */
 function assertRequiredKey(entry, key, waivedBy, copy) {
   const missing = (waivedBy ?? []).filter((name) => !isNonBlank(copy[name]));
@@ -301,7 +301,7 @@ const NAME_KEYS = new Set(['ariaLabel', 'label', 'title', 'legend']);
 /**
  * Whether `key` is a `required` name key with no partner that states its own rule: not one a
  * `contains` key names, which M22 holds to the words, nor one a `waivedBy` or `waivedWhen` lets
- * go, which M9 already judges blank beside its waivers (issues 2858, 2882, 2924).
+ * go, which M9 already judges blank beside its waivers.
  */
 const isBareNameKey = (key, spec, named) =>
   NAME_KEYS.has(key) &&
@@ -310,7 +310,7 @@ const isBareNameKey = (key, spec, named) =>
   spec.waivedBy === undefined &&
   spec.waivedWhen === undefined;
 
-/** M9's refusal of a bare name key holding a blank string or a non-string (issue 2924). */
+/** M9's refusal of a bare name key holding a blank string or a non-string. */
 function assertBareName(entry, key, spec, named, value) {
   if (value === undefined || value === '' || !isBareNameKey(key, spec, named)) return;
   if (!isNonBlank(value)) throw refuse(`${entry.name} requires a non-blank string "${key}"`);
@@ -319,9 +319,9 @@ function assertBareName(entry, key, spec, named, value) {
 /**
  * M9 over a validated copy, in manifest order: a `required` key absent, `''` or, where a `contains`
  * key names it, whitespace alone, unless waived, or a `requiredWhen` one so while the data key it
- * names is truthy (issue 2452). A bare `required` name key (`ariaLabel`, `label`, `title`,
- * `legend`) also refuses a blank string and any non-string (issue 2924). A waived key holding a
- * blank string is dropped from the copy, so the component draws its waived form (issue 2858). A
+ * names is truthy. A bare `required` name key (`ariaLabel`, `label`, `title`,
+ * `legend`) also refuses a blank string and any non-string. A waived key holding a
+ * blank string is dropped from the copy, so the component draws its waived form. A
  * key whose `waivedWhen` names a key holding `true` is never refused as empty.
  */
 function assertRequired(entry, copy) {
@@ -367,10 +367,9 @@ function assertItemsHold(key, items, pairs) {
 /**
  * M22 over a validated copy, after M9: a key stating `contains` whose non-blank string does not
  * hold the text of the key it names, a number by its digits, as a name must hold its visible label
- * (WCAG 2.5.3), and an array item's member an `itemContains` pairs with another of that item
- * (issue 2856). A
- * `contains` key holding a blank string or any other kind of value is dropped from the copy first,
- * so it writes no name and the label stays the name (issue 2882); the drop runs after M9, so a
+ * (WCAG 2.5.3), and an array item's member an `itemContains` pairs with another of that item.
+ * A `contains` key holding a blank string or any other kind of value is dropped from the copy first,
+ * so it writes no name and the label stays the name; the drop runs after M9, so a
  * `contains` key is never `required`.
  */
 function assertContains(entry, copy) {

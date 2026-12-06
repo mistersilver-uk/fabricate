@@ -14,7 +14,7 @@ import {
   normalizeCharacterPrerequisite,
   normalizeCharacterPrerequisiteList,
 } from '../../../systems/characterPrerequisites.js';
-// THE ONE HOME OF "IS THIS SYSTEM-SCOPE ESSENCE WRITE AN OVERRIDE" (issue 1371 r19-store2).
+// The one home of the "is this system-scope essence write an override" decision.
 import { componentEssenceOverrideOn } from '../../../systems/componentEssenceOverride.js';
 import {
   buildExportPayload,
@@ -87,7 +87,7 @@ import {
 } from '../../../utils/failureResultPolicy.js';
 import { normalizeRoutedName } from '../../../utils/routedOutcomeKeywords.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
-// The two authority tokens, imported rather than re-spelled (issue 1374): the write path reads
+// The two authority tokens, imported rather than re-spelled: the write path reads
 // any third value as a CLEAR, so tokens, resolver and normalizer must share one set.
 import {
   seedToolRepairRequirements as _seedToolRepairRequirements,
@@ -102,7 +102,7 @@ import {
   layoutGraph,
 } from '../util/recipeGraphBuilder.js';
 
-// The GM browser projection (issue 1090). Row, card and inspector projection are pure modules;
+// The GM browser projection. Row, card and inspector projection are pure modules;
 // this store is the reactive wiring around them. Each is imported back under the module-private
 // name it had here, so the call sites below are unchanged.
 import {
@@ -175,7 +175,7 @@ const TASK_PROGRESSIVE_AWARD_MODES = new Set(['equal', 'partial', 'exceed']);
 const TASK_TIME_UNITS = ['minutes', 'hours', 'days', 'months', 'years'];
 const TASK_FAILURE_OUTCOME_MODES = new Set(['text', 'macro']);
 const GATHERING_CONFIG_SETTING = 'gatheringConfig';
-// The world setting the `1.34.0` equivalent-essence merge writes its map to (issue 1654), spelled
+// The world setting the `1.34.0` equivalent-essence merge writes its map to, spelled
 // out because this file does not import `src/config/settings.js`. Guarded by
 // `tests/essence-world-scope-screens.test.js`, which drives the store with a double keyed on it.
 const WORLD_ESSENCE_MERGE_MAP_SETTING = 'worldEssenceMergeMap';
@@ -276,7 +276,7 @@ function _buildManagedItemOptions(managedItems = []) {
     name: item.name,
     img: item.img || 'icons/svg/item-bag.svg',
     description: _plainTextDescription(item.description),
-    // Component category (issue 676) — the PER-COMPONENT field, a different projection from the
+    // Component category — the per-component field, a different projection from the
     // system-level `componentCategories` vocabulary. Normalization guarantees the key.
     category: item.category || 'general',
     ...(item.originItemUuid && { originItemUuid: item.originItemUuid }),
@@ -284,7 +284,7 @@ function _buildManagedItemOptions(managedItems = []) {
     ...(Object.prototype.hasOwnProperty.call(item, 'difficulty') && {
       difficulty: item.difficulty,
     }),
-    // The authored complication list for the two GM read-only complication lists (issue 1286),
+    // The authored complication list for the two GM read-only complication lists,
     // not `forecastComplications`: that filters to `visibility: 'visible'`, the player view, while
     // the authored default is `gmOnly`. Absence-preserving: a component with none carries no key.
     ...(Object.prototype.hasOwnProperty.call(item, 'complications') && {
@@ -462,7 +462,7 @@ const GATHERING_CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
 // overridable per modifier.
 const GATHERING_DROP_MODIFIER_MODES = new Set(['additive', 'multiplicative']);
 
-/** Normalize one modifier-library entry on the write path; the manager is the authority (issue 1117). */
+/** Normalize one modifier-library entry on the write path; the manager is the authority. */
 function _normalizeSystemModifier(entry = {}) {
   if (!entry || typeof entry !== 'object') return null;
   const id = entry.id ? String(entry.id) : '';
@@ -562,7 +562,7 @@ function _normalizeToolBreakage(input) {
     return { mode, breakageChance: Number.isFinite(raw) ? raw : 0 };
   }
   if (mode === 'immune') {
-    // An immune tool carries no breakage fields and never breaks (issue 419).
+    // An immune tool carries no breakage fields and never breaks.
     return { mode };
   }
   const threshold = Number(input?.threshold);
@@ -635,12 +635,12 @@ function _normalizeGatheringTask(task = {}, randomID = _fallbackRandomID) {
     // Preserve the resource-node config so authoring it on a task survives the save; the runtime
     // reads it back to seed per-env pools and canvas tokens snapshot it for per-token depletion.
     ...(normalizeNodeConfig(task.nodes) && { nodes: normalizeNodeConfig(task.nodes) }),
-    // This task's own check-modifier pick (issue 1095), consulted only under the `bySubject` rule
+    // This task's own check-modifier pick, consulted only under the `bySubject` rule
     // and attached ONLY when authored: an authored empty array is a real pick of zero, where an
     // absent one inherits `gatheringCraftingCheck.defaultModifierIds`.
     ...authoredCheckModifierIds(task.checkModifierIds),
-    // The task's text/macro failure feedback (issue 1098, CF8), through the shared attach its mirror
-    // uses. Emitted by NEITHER library rebuild before that issue, so an authored value was dropped.
+    // The task's text/macro failure feedback, through the shared attach its mirror
+    // uses, so an authored value is kept by both library rebuilds.
     ...authoredFailureOutcome(task.failureOutcome),
     // Optional per-task gathering DC override, replacing the system default at gather time; null
     // means use the default. Guarded explicitly because `Number(null)` is a spurious `0` override.
@@ -730,7 +730,7 @@ function _normalizeGatheringRules(rules = {}) {
     ? rawEventVisibility
     : DEFAULT_GATHERING_RULES.eventVisibility;
   // Generalized drop-modifier mode. Read the new key, then the legacy `characterModifierMode`
-  // (issue 324 never shipped — read-time compat, not a migration), then the default. Never
+  // (read-time compatibility only, not a migration), then the default. Never
   // emit the legacy key.
   const dropModifierMode = GATHERING_DROP_MODIFIER_MODES.has(rules?.dropModifierMode)
     ? rules.dropModifierMode
@@ -809,7 +809,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
           ? systemConfig.hazards
           : []
       ).map((event) => _normalizeGatheringEvent(event, randomID)),
-      // `characterModifiers` is deliberately absent (issue 1117): the library moved onto the crafting
+      // `characterModifiers` is deliberately absent: the library moved onto the crafting
       // system and is projected as `selectedSystem.modifiers`. This projection is an allowlist, so
       // omitting the key is what makes the old location invisible rather than merely stale.
       ...(systemConfig?.economy && { economy: _clonePlain(systemConfig.economy) }),
@@ -884,7 +884,7 @@ function _resolveVisibleTab(tabName, selectedSystem) {
   return 'systems';
 }
 
-/** The graph projection before anything has been queried (issue 1082). */
+/** The graph projection before anything has been queried. */
 function _emptyGraphData() {
   return { nodes: [], edges: [], width: 0, height: 0, bound: null };
 }
@@ -901,7 +901,7 @@ function _graphSearchMatches(index, lowerSearchTerm) {
   return matches;
 }
 
-// The WORLD character libraries projection (issue 1308), a top-level sibling for the reason the
+// The world character libraries projection, a top-level sibling for the reason the
 // currency projection is one.
 function _emptyCharacterLibrariesState() {
   return {
@@ -960,7 +960,7 @@ function _normalizeNullablePositiveInteger(value) {
 }
 
 /**
- * The result shape of `CraftingSystemManager.applyBulkEditToRecipes` (issue 1010), split by kind so
+ * The result shape of `CraftingSystemManager.applyBulkEditToRecipes`, split by kind so
  * {@link _normalizeBulkRecipeEditResult} stays a loop rather than eight near-identical coercions.
  */
 const BULK_RECIPE_EDIT_RESULT_COUNTS = Object.freeze([
@@ -1057,7 +1057,7 @@ function _sourceFieldsForEssenceSelection(system, sourceComponentId, sourceItemU
   };
 }
 
-/** Which recipes in the system require the essence, and therefore how many (issue 1036). */
+/** Which recipes in the system require the essence, and therefore how many. */
 function _essenceRecipeUsage(essenceId, recipes) {
   const ids = (Array.isArray(recipes) ? recipes : [])
     .filter((recipe) => recipeReferencesEssence(recipe, essenceId))
@@ -1068,8 +1068,8 @@ function _essenceRecipeUsage(essenceId, recipes) {
 
 /**
  * The world identity's colour per essence id, for the selected system's rows to draw. A read
- * overlay on the projection, not a change to the union: `ui-world-scope`
- * `## GM World Essence Screens` requirement 21 (issue 1371).
+ * overlay on the projection, not a change to the union: see `ui-world-scope`
+ * `## GM World Essence Screens`.
  */
 /** The essence ids the world catalogue holds; the bulk panel withholds its colour axis for them. */
 function _worldEssenceIds(worldScopeState) {
@@ -1138,7 +1138,7 @@ function _buildEssenceCards(essenceDefinitions, managedItems, managedItemOptions
       // than summing counts and cannot union what it is not given: without this key the sidebar
       // reported "0 recipes will be rewritten" for recipes it was about to rewrite.
       recipeUsageIds: recipeUsage.ids,
-      // Deleting an essence is WARNED, never BLOCKED (issue 1036). The cascade strips it from every
+      // Deleting an essence warns the GM and is never blocked. The cascade strips it from every
       // carrying component and rewrites every referencing recipe, so no `deleteBlocked` state remains.
       deleteRewritesRecipes: recipeUsageCount > 0,
     };
@@ -1147,7 +1147,7 @@ function _buildEssenceCards(essenceDefinitions, managedItems, managedItemOptions
 
 // Thin delegator to the shared Foundry-free plain-texter (`src/utils/plainTextDescription.js`),
 // kept as a named module function because source-contract tests may pin the name. The shared
-// helper flattens Foundry enricher directives (issue 800) before the HTML strip.
+// helper flattens Foundry enricher directives before the HTML strip.
 function _plainTextDescription(value) {
   return plainTextDescription(value);
 }
@@ -1174,7 +1174,7 @@ export function createAdminStore(services) {
   let externalRefreshScheduled = false;
   let destroyed = false;
 
-  // The retained producer/consumer index (issue 1082), keyed on the recipe revision token
+  // The retained producer/consumer index, keyed on the recipe revision token
   // `RecipeManager` mints. Every graph interaction that is not a definition change re-queries it
   // rather than rebuilding, and it holds exactly one system: switching replaces it.
   let graphIndexCache = null;
@@ -1198,7 +1198,7 @@ export function createAdminStore(services) {
     return index;
   }
 
-  /** The laid-out, bounded graph projection for the selected system (issue 1082). */
+  /** The laid-out, bounded graph projection for the selected system. */
   function _buildGraphData(selectedSystem, recipeManager) {
     const index = _graphIndexFor(selectedSystem, recipeManager);
     const searchTerm = (get(graphSearch) || '').toLowerCase().trim();
@@ -1213,7 +1213,7 @@ export function createAdminStore(services) {
   // `adminComponentRowProjection.js`. Cleared in `refresh()` on a resolved-system-id change.
   const itemCardCache = new Map();
   let itemCardCacheSystemId = '';
-  // Coalesces the per-card `onHydrated` callbacks of one page into ONE republish (issue 1081): a
+  // Coalesces the per-card `onHydrated` callbacks of one page into ONE republish: a
   // page hydrates 25 cards on 25 microtasks, and 25 republishes would re-run every reader 25 times.
   let itemCardRepublishScheduled = false;
   // The cards that reported a fill since the last republish, held by IDENTITY; only these get a
@@ -1229,18 +1229,18 @@ export function createAdminStore(services) {
     selectedSystem: null,
     itemCards: [],
     essenceCards: [],
-    // WHAT REQUIRES EACH TOOL in the selected system, keyed by tool id (issue 1373), for the Tool
+    // What requires each tool in the selected system, keyed by tool id, for the Tool
     // rules editor's `Required for` rail. An empty map is what a world with no selection publishes.
     toolRequiredFor: {},
     recipes: [],
     // The selected system's unfiltered `{ id, name, img }` roster, which no recipe search narrows.
     recipeRoster: [],
     recipeCategories: [],
-    // The recipe half of the Tags & Categories reference count, folded off the recipe MODELS
-    // (issue 1081): data, because deriving it walked the DETAIL tier on every nav-badge render.
+    // The recipe half of the Tags & Categories reference count, folded off the recipe models
+    // as data, so it is not derived by walking the detail tier on every nav-badge render.
     recipeTagPlaceholderCounts: {},
     showVisibilitySummary: false,
-    // The roster's count of recipes needing iterative setup (issue 3046).
+    // The roster's count of recipes needing iterative setup.
     iterativeSetupCount: 0,
     worldUsers: [],
     // EVERY world actor with its control set, which the recipe rail resolves granted ids over.
@@ -1264,7 +1264,7 @@ export function createAdminStore(services) {
       typeof services.getFoundrySystemId === 'function'
         ? String(services.getFoundrySystemId() || '')
         : '',
-    // The GM Knowledge surface projection (issue 785). A TOP-LEVEL sibling, deliberately NEVER hung
+    // The GM Knowledge surface projection. A top-level sibling, deliberately never hung
     // off `selectedSystem`: that would force a reference rebuild on every knowledge publish and let
     // a late phase-2 `refresh()` clobber freshly projected rows.
     knowledge: projectKnowledgeSnapshot(null, { active: false }),
@@ -1272,14 +1272,14 @@ export function createAdminStore(services) {
     ..._emptyTravelState(),
     ...emptyWorldCurrencyState(),
     ..._emptyCharacterLibrariesState(),
-    // The three world-scope entity corpora (issue 1362). Seeded EMPTY rather than absent so a world
+    // The three world-scope entity corpora. Seeded empty rather than absent so a world
     // screen mounted before the first publish reads a shape, and `seeded` reads all-false — an
-    // UNKNOWN corpus, never an empty one.
+    // unknown corpus, never an empty one.
     ..._emptyWorldScopeState(),
   });
 
   /**
-   * Republish `itemCards` after cards filled themselves in place (issue 1081), each swapped for a
+   * Republish `itemCards` after cards filled themselves in place, each swapped for a
    * FRESH object: this store publishes through a non-proxying `writable`, so Svelte compares by
    * `===` and a card whose identity did not move never reaches a render.
    */
@@ -1299,7 +1299,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * The `yes`/`no` pair of a delete confirm, in the shape `DialogV2.confirm` merges (issue 1154):
+   * The `yes`/`no` pair of a delete confirm, in the shape `DialogV2.confirm` merges:
    * it merges each over a default with `mergeObject`, which iterates `Object.keys(other)` — `[]` for
    * a function — so a bare `yes: () => true` configures nothing.
    */
@@ -1383,7 +1383,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Route-exit prompt for the world Tool entry editor (issue 1373), a third prompt rather than a
+   * Route-exit prompt for the world Tool entry editor, a third prompt rather than a
    * reuse of `confirmDiscardDirtyToolsDraft`, which answers a boolean with no Save at all.
    */
   function confirmDiscardDirtyToolEntryDraft() {
@@ -1404,7 +1404,7 @@ export function createAdminStore(services) {
     );
   }
 
-  /** Route-exit prompt for the GM Checks Studio (issue 1096). */
+  /** Route-exit prompt for the GM Checks Studio. */
   function confirmDiscardDirtyChecksDraft(activities = []) {
     return _confirmDiscardDirtyDraft(
       'FABRICATE.Admin.Manager.Checks.DiscardDirtyContent',
@@ -1422,8 +1422,8 @@ export function createAdminStore(services) {
 
   /**
    * Thin yes/no confirm for the recipe editor's destructive in-draft actions; the editor stages the
-   * result into its root-held draft. `confirmLabel` is required of every caller in practice (issue
-   * 1154): the routed actions are not all the same verb, and the dialog default is a generic Yes.
+   * result into its root-held draft. `confirmLabel` should be passed by every caller:
+   * the routed actions are not all the same verb, and the dialog default is a generic Yes.
    * `cancelLabel` renames the No button, as "Keep multi-step" does beside "Collapse to one step".
    */
   async function confirmRecipeAction({ title, content, confirmLabel, cancelLabel } = {}) {
@@ -1470,7 +1470,7 @@ export function createAdminStore(services) {
   // this section surfaces their errors inline and refreshes derived view state.
   const travel = _createTravelSection();
 
-  // --- Currency and Knowledge sections (issue 1708) ---
+  // --- Currency and Knowledge sections ---
   // Each owns its own state and returns the subset of the store API it implements; the store holds
   // only the returned object and wires the few call-ins the rest of it makes.
   const currency = createCurrencySection({ services, randomID: _randomID, refresh });
@@ -1533,7 +1533,7 @@ export function createAdminStore(services) {
 
     // Reads the shared gate helper off the system, not `enabled` through the realm store: the world
     // travel config carries no `enabled`, so a predicate reading it through `getRealmSettings()` would
-    // be permanently false and party overrides unreachable (issue 1282).
+    // be permanently false and party overrides unreachable.
     function canUsePartyRealmOverrides(systemId = get(selectedSystemId)) {
       const id = String(systemId || '');
       if (!id || id !== String(get(selectedSystemId) || '')) return false;
@@ -1569,7 +1569,7 @@ export function createAdminStore(services) {
       if (!selectedId && parties.length > 0) selectedId = parties[0].id;
       if (selectedId !== get(travelSelectedPartyId)) travelSelectedPartyId.set(selectedId);
 
-      // The WORLD's realm library (issue 1282). No system id: realms are geography, and World > Travel
+      // The world's realm library. No system id: realms are geography, and World > Travel
       // has to render them before any system opts in.
       const realms = realmStore?.list ? _clonePlain(realmStore.list() || []) : [];
       const realmById = new Map(realms.map((realm) => [realm.id, realm]));
@@ -1611,7 +1611,7 @@ export function createAdminStore(services) {
           realmIds: [],
           staleRealmIds: [],
         };
-        // One override per party since issue 1282 — realms are world geography, so a party is
+        // One override per party — realms are world geography, so a party is
         // in one place rather than one place per crafting system.
         const override = partyRealmOverridesAvailable ? (party.currentRealmOverride ?? null) : null;
         const overrideRealmIds = override?.mode === 'manual' ? (override.realmIds ?? []) : [];
@@ -1651,7 +1651,7 @@ export function createAdminStore(services) {
       });
 
       // Per-realm counts for the Realms tab header chips. EVERY environment in the world, not one
-      // system's (issue 1282) — the same rule `GatheringRealmStore._collectReferences` applies.
+      // system's — the same rule `GatheringRealmStore._collectReferences` applies.
       const realmEnvList = (() => {
         if (realms.length === 0) return [];
         const environmentStore = _getEnvironmentStore();
@@ -1919,8 +1919,8 @@ export function createAdminStore(services) {
           : [];
         return withSave((store) => store.setCurrentRealmOverride(partyId, nextIds));
       },
-      // --- Realm quick list (name/enabled only). None of these takes a crafting system id (issue
-      // 1282): the realm library is world scope, and a system-gated write would refuse the first realm.
+      // --- Realm quick list (name/enabled only). None of these takes a crafting system id:
+      // the realm library is world scope, and a system-gated write would refuse the first realm.
       async createRealmQuick(name) {
         const realmStore = getRealmStore();
         if (!realmStore) return false;
@@ -2021,7 +2021,7 @@ export function createAdminStore(services) {
         // The delete cascades into the world environment list, so the travel-section
         // `patch()` alone is not enough: without a re-read the Environments tab, the realm
         // membership editor and a clean draft all keep citing an id that names no realm,
-        // and the next environment save re-sends it (issue 1848). The delete has already
+        // and the next environment save re-sends it. The delete has already
         // succeeded, so a failing re-read is logged rather than reported as a failed delete.
         try {
           await refresh();
@@ -2037,7 +2037,7 @@ export function createAdminStore(services) {
       const environments = [];
       const parties = [];
       const environmentStore = _getEnvironmentStore();
-      // EVERY environment in the world (issue 1282), not the selected system's: the GM has to
+      // Every environment in the world, not the selected system's: the GM has to
       // see each one that names the place they are about to delete.
       const envList = typeof environmentStore?.list === 'function' ? environmentStore.list() : [];
       if (Array.isArray(envList)) {
@@ -2181,15 +2181,15 @@ export function createAdminStore(services) {
     return Array.isArray(updated?.tools) ? updated.tools : normalized;
   }
 
-  // --- Character prerequisites (issue 544) — system-owned pass/fail gates ------
+  // --- Character prerequisites — system-owned pass/fail gates ------
 
-  /** The world character-libraries store (issue 1308). */
+  /** The world character-libraries store. */
   function _characterLibrariesStore() {
     return services.getCharacterLibrariesStore?.() ?? null;
   }
 
   /**
-   * Confirm the removal of one world character-library entry (issue 1308): the only destructive
+   * Confirm the removal of one world character-library entry: the only destructive
    * edits on a page framed as settings for the selected system whose reach is the whole world.
    */
   async function _confirmLibraryEntryDelete(library, entryId, titleKey, contentKey) {
@@ -2262,7 +2262,7 @@ export function createAdminStore(services) {
     return true;
   }
 
-  /** Move one character prerequisite from `fromIndex` to `toIndex` (issue 768). */
+  /** Move one character prerequisite from `fromIndex` to `toIndex`. */
   async function reorderCharacterPrerequisite(fromIndex, toIndex) {
     const next = _reorderListByIndex(_characterPrerequisites(), fromIndex, toIndex);
     if (!next) return false;
@@ -2315,7 +2315,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Every managed component of `systemId`, raw and unfiltered (issue 2078). Neither `itemCards`
+   * Every managed component of `systemId`, raw and unfiltered. Neither `itemCards`
    * (search-filtered by the Components browser's own term) nor `selectedSystem.managedItemOptions`
    * (a summary allowlist) carries the persisted `salvage` sub-object the Checks Studio's
    * readiness needs, so this reads the manager's own raw system the way `managedItemOptionsFor`
@@ -2357,7 +2357,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * The cross-recipe ingredient-signature conflicts touching one recipe (issue 549) — the same
+   * The cross-recipe ingredient-signature conflicts touching one recipe — the same
    * question the enable path asks, one keystroke earlier, against the draft.
    */
   function getRecipeSignatureConflicts(recipeId, draftRecipe = null) {
@@ -2646,7 +2646,7 @@ export function createAdminStore(services) {
   let refreshTicket = 0;
 
   /**
-   * The learned-knowledge index, built once per refresh (issue 1132), because
+   * The learned-knowledge index, built once per refresh, because
    * `describeRecipeDelete` runs on a render path and must do no actor iteration of its own.
    */
   let learnedRecipeActorIndex = new Map();
@@ -2679,7 +2679,7 @@ export function createAdminStore(services) {
       return;
     }
 
-    // ONE world walk per refresh (issue 1132), before the phase-1 publish so the delete
+    // ONE world walk per refresh, before the phase-1 publish so the delete
     // describer has it on the very first render rather than after the async phase.
     learnedRecipeActorIndex = buildLearnedRecipeActorIndex(services.getWorldActors?.() || []);
     learnedRecipeIndexStale = false;
@@ -2710,10 +2710,10 @@ export function createAdminStore(services) {
       featureCount: Object.values(s.features || {}).filter((value) => value === true).length,
       componentCount: _getManagedItems(s).length,
       recipeCount: recipeManager.getRecipes({ craftingSystemId: s.id }).length,
-      // Whether this system participates in the world currency (issue 1278): a flat boolean, because this
+      // Whether this system participates in the world currency: a flat boolean, because this
       // allowlist carries no `requirements` and `requirements.currency.enabled` reads undefined.
       currencyEnabled: s?.requirements?.currency?.enabled === true,
-      // Whether this system authors its own tool break mode, and what it authored (issue 1373).
+      // Whether this system authors its own tool break mode, and what it authored.
       toolBreakage: {
         authority: typeof s?.toolBreakage?.authority === 'string' ? s.toolBreakage.authority : '',
       },
@@ -2731,7 +2731,7 @@ export function createAdminStore(services) {
     // Every world actor with its control set; the rail resolves granted ids over it, NOT the PCs.
     const accessCharacters = services.getAccessCharacterActors?.() || [];
 
-    // One world-corpus read per publish (issue 1374), shared by the projection and `worldScope`.
+    // One world-corpus read per publish, shared by the projection and `worldScope`.
     const worldScopeState = buildWorldScopeState();
 
     let selectedSystemData = null;
@@ -2766,15 +2766,15 @@ export function createAdminStore(services) {
           : null;
         return {
           ...def,
-          // The two persisted fields added in issue 1036, stated explicitly rather than left to the spread:
-          // this repo has repeatedly shipped a correct normalizer whose field was invisible because a
-          // hand-built projection did not name it (see `adminSystemInspectorProjection.js`).
+          // The two persisted essence fields `enabled` and `propertyMacroUuid`, stated explicitly
+          // rather than left to the spread: a correct normalizer's field is invisible when a
+          // hand-built projection does not name it (see `adminSystemInspectorProjection.js`).
           enabled: def.enabled !== false,
           propertyMacroUuid: def.propertyMacroUuid || null,
-          // THE DRAWN COLOUR FOLLOWS THE WORLD IDENTITY (issue 1371, ruling M29). See
+          // The drawn colour follows the world identity. See
           // `_worldEssenceColourById`: an authored catalogue colour wins, an unauthored one leaves the row's.
           colorToken: worldEssenceColourById.get(def.id) ?? def.colorToken ?? null,
-          // WHETHER THE WORLD CATALOGUE HOLDS IT (issue 1371). See `_worldEssenceIds`: what the essence
+          // Whether the world catalogue holds it. See `_worldEssenceIds`: what the essence
           // bulk panel withholds its colour axis on, stated here because the panel has no corpus to ask.
           worldDefined: worldEssenceIds.has(def.id),
           sourceComponentId,
@@ -2783,12 +2783,12 @@ export function createAdminStore(services) {
           associatedItemName: associatedItem?.name || null,
         };
       });
-      // The system-recipe cohort for this refresh, fetched once (issue 1081); three consumers used to
-      // fetch it independently. `_buildRecipeList` still derives category counts over this unfiltered
+      // The system-recipe cohort for this refresh, fetched once and shared by its
+      // consumers. `_buildRecipeList` derives category counts over this unfiltered
       // array and rows over the search-filtered subset, because the two cohorts genuinely differ.
       const systemRecipes = recipeManager.getRecipes({ craftingSystemId: selectedSystem.id }) || [];
 
-      // The usage counts read what the system resolves (issue 1371).
+      // The usage counts read what the system resolves.
       essenceCards = _buildEssenceCards(
         essenceDefinitions,
         componentsWithResolvedEssences(systemManager, selectedSystem.id, managedItems),
@@ -2797,7 +2797,7 @@ export function createAdminStore(services) {
       );
 
       // The world tool-breakage block, taken off the corpus this publish already projected and passed
-      // explicitly (issue 1374), so surfaces that gate on the authority stop re-defaulting the system's
+      // explicitly, so surfaces that gate on the authority stop re-defaulting the system's
       // own token. Threaded rather than probed through a lazy global read.
       selectedSystemData = _buildSelectedSystemViewData(
         selectedSystem,
@@ -2845,9 +2845,9 @@ export function createAdminStore(services) {
       accessCharacters,
       recipeSearchTerm: get(recipeSearch),
       itemSearchTerm: get(itemSearch),
-      // THE TOOL RULES EDITOR'S RAIL DATA (issue 1373). `actorOptions` is published from the MAIN
-      // refresh as well as from `travel.patch()`: the key was top level all along, but only World >
-      // Travel ever wrote it, so every other reader saw the empty default until a scene change fired.
+      // The tool rules editor's rail data. `actorOptions` is published from the main
+      // refresh as well as from `travel.patch()`, so a reader other than World > Travel does not see
+      // the empty default before a scene change.
       actorOptions: _actorOptions(),
       toolRequiredFor,
     }));
@@ -2867,16 +2867,16 @@ export function createAdminStore(services) {
         essenceDefinitionById,
         enrichToHtml: services?.enrichToHtml,
         cache: itemCardCache,
-        // A card fills itself IN PLACE when a view hydrates it (issue 1081), which Svelte cannot see:
+        // A card fills itself in place when a view hydrates it, which Svelte cannot see:
         // array and object are both unchanged by `===`. The scheduled republish hands out a new array
-        // AND a fresh object per filled card, which is what actually reaches every reading surface.
+        // and a fresh object per filled card, which is what actually reaches every reading surface.
         onHydrated: _scheduleItemCardRepublish,
       });
     }
 
     const environmentState = await environment.buildState(selectedSystem);
 
-    // Books & Scrolls library (issue 511): batch-resolve each recipe item's linked world item and
+    // Books & Scrolls library: batch-resolve each recipe item's linked world item and
     // derive its `recipes[]`/`learnedByCount` now the recipe list is built. Overwrites the phase-1
     // synchronous fallback so the phase-2 publish carries the enriched projection.
     if (selectedSystemData) {
@@ -2886,8 +2886,7 @@ export function createAdminStore(services) {
       selectedSystemData = {
         ...selectedSystemData,
         // The basis marker comes from `selectedSystem`, the raw manager system: the hand-built
-        // projection does not carry the field, so reading it there fails open to the legacy index
-        // (issue 1011).
+        // projection does not carry the field, so reading it there fails open to the legacy index.
         recipeItemDefinitions: await _enrichRecipeItemLibrary(
           selectedSystemData.recipeItemDefinitions,
           rosterRecipes,
@@ -2942,7 +2941,7 @@ export function createAdminStore(services) {
     iterative.scheduleActiveRunsRefresh();
   }
 
-  // The three world-scope entity corpora (issue 1362), read straight from their stores on every
+  // The three world-scope entity corpora, read straight from their stores on every
   // publish: cheap, honest when another GM edits the corpus, and with no per-system cache to
   // invalidate.
   function _allComponents() {
@@ -2950,9 +2949,9 @@ export function createAdminStore(services) {
     const all = [];
     for (const system of _allSystems()) {
       const components = Array.isArray(system?.components) ? system.components : [];
-      // RESOLVED PER SYSTEM (issue 1371). The world Essence Catalogue's `used by` figure counts
-      // components that CARRY the essence, and after an `essences` world-map edit the persisted row no
-      // longer says so. Resolution is per (component, system) pair, so it happens inside this loop.
+      // Resolved per system. The world Essence Catalogue's `used by` figure counts
+      // components that carry the essence, and after an `essences` world-map edit the persisted row does
+      // not say so. Resolution is per (component, system) pair, so it happens inside this loop.
       for (const component of componentsWithResolvedEssences(systemManager, system?.id, components))
         all.push(component);
     }
@@ -2973,7 +2972,7 @@ export function createAdminStore(services) {
    * both counters already exist for the selected system's cards.
    *
    * @param {object[]} [recipes] every recipe in the world; read here when the caller has none, so
-   *   the publish path can thread one `getRecipes({})` copy through both legs (issue 1392).
+   *   the publish path can thread one `getRecipes({})` copy through both legs.
    */
   function _worldEssenceUsage(recipes = _allRecipes()) {
     const components = _allComponents();
@@ -3029,10 +3028,10 @@ export function createAdminStore(services) {
   /**
    * How many recipes require each world Tool, per crafting system — a world-wide total would read
    * as "recipes in this system" and be a wrong number rather than a missing one. It carries the
-   * references too (issue 1373); gathering tasks reach `requiredBy`, not `recipeCount`.
+   * references too; gathering tasks reach `requiredBy`, not `recipeCount`.
    */
     /**
-     * One crafting system's recipe cohort, read at most once per refresh (issue 1371), which
+     * One crafting system's recipe cohort, read at most once per refresh, which
      * `adminStore.test.js` bounds. Per call of `buildWorldScopeState`, never a module memo.
      */
   function _recipeCohort(recipeManager, cache, systemId) {
@@ -3126,7 +3125,7 @@ export function createAdminStore(services) {
       }
       const groups = Array.isArray(holder?.resultGroups) ? holder.resultGroups : [];
       const results = [...groups.map((group) => group?.results), holder?.results].flat();
-      // A choice group produces each of its alternatives (issue 1773).
+      // A choice group produces each of its alternatives.
       for (const result of results.filter(Boolean).flatMap((r) => r.alternatives ?? [r])) {
         addOption(produced, result);
       }
@@ -3135,7 +3134,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * How much of the world references each world COMPONENT (issue 1371).
+   * How much of the world references each world component.
    *
    * The third leg of the seam the essence and tool legs already fill: `usage` is a
    * `buildWorldScopeState` argument the projection consumes and attaches per entity, and nothing
@@ -3245,18 +3244,18 @@ export function createAdminStore(services) {
     // the per-refresh fetch is a bounded budget. A per-call cache, never state — it lives and dies
     // inside one `buildWorldScopeState()` call, so it is a plain Map rather than anything reactive.
     const recipeCache = new Map();
-    // And one world-wide read, shared the same way (issue 1371): `_allRecipes()` is `getRecipes({})`,
+    // And one world-wide read, shared the same way: `_allRecipes()` is `getRecipes({})`,
     // the one read here that is not cohort-indexed, and both legs want the same snapshot. The
     // per-system cohorts stay separate reads, answered from `RecipeManager`'s own cohort index.
     const worldRecipes = _allRecipes();
     return _buildWorldScopeState({
       stores: _worldScopeStores(),
       systems: _allSystems(),
-      // Issue 1392: `## GM World Scoped Entity Routes` requirement 7 enumerates a projection's
+      // `## GM World Scoped Entity Routes` enumerates a projection's
       // registration but not its inputs, and nothing in `{stores, systems, usage}` answers a world-wide
       // recipe question. `_allRecipes()` is already invoked every publish, so this adds no corpus read.
       recipes: worldRecipes,
-      // Issue 1654: nothing in `{stores, systems, usage}` can answer which essence ids `1.34.0` retired,
+      // Nothing in `{stores, systems, usage}` can answer which essence ids `1.34.0` retired,
       // because the merge map is a world setting of its own. Without it `mintEssenceId` resolves against
       // the live roster alone and reissues a retired id; the reading lives in `worldScopeProjection.js`.
       essenceMergeMap: _worldEssenceMergeMap(),
@@ -3268,7 +3267,7 @@ export function createAdminStore(services) {
     });
   }
 
-  /** The published world tool corpus, or `null` when there is no store to read (issue 1373). */
+  /** The published world tool corpus, or `null` when there is no store to read. */
   function _worldToolCorpus() {
     try {
       return services.getToolScopeStore?.()?.corpus?.() ?? null;
@@ -3277,9 +3276,9 @@ export function createAdminStore(services) {
     }
   }
 
-  // Four legs, and the fourth is deliberately optional: the World Vocabulary's corpus arrives with
-  // PR 7 of epic 1357, and the same `services.getXScopeStore?.() ?? null` idiom answers `null` until
-  // the service is registered. `projectWorldVocabulary` then publishes `{available: false, total: 0}`.
+  // Four legs, and the fourth is deliberately optional: the same
+  // `services.getXScopeStore?.() ?? null` idiom answers `null` until the World Vocabulary's corpus
+  // service is registered. `projectWorldVocabulary` then publishes `{available: false, total: 0}`.
   function _worldScopeStores() {
     return {
       component: services.getComponentScopeStore?.() ?? null,
@@ -3327,7 +3326,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * What in one crafting system requires each Tool, by tool id (issue 1373), for the rules editor's
+   * What in one crafting system requires each Tool, by tool id, for the rules editor's
    * rail: `_worldToolUsage` counts recipe references and carries no names, and gathering tasks were
    * not counted at all. Both corpora are walked once per publish, for the selected system only.
    */
@@ -3354,7 +3353,7 @@ export function createAdminStore(services) {
     return byTool;
   }
 
-  // The world-scope write path (issue 1362), exposed on the store API and reachable by nothing in
+  // The world-scope write path, exposed on the store API and reachable by nothing in
   // `src/` yet — a deliberate, stated state rather than dead code.
   const worldScopeFamilies = createWorldScopeActions({
     getStores: {
@@ -3379,7 +3378,7 @@ export function createAdminStore(services) {
   /**
    * Join a world essence to one crafting system — the membership record AND the in-system record.
    * Membership alone writes a record the read union cannot draw, because it iterates the in-system
-   * array; it seeds identity only, and only when the row is absent (issue 1372).
+   * array; it seeds identity only, and only when the row is absent.
    */
   async function joinEssenceToSystem(entityId, systemId) {
     const target = typeof entityId === 'string' ? entityId.trim() : '';
@@ -3455,7 +3454,7 @@ export function createAdminStore(services) {
     return byId;
   }
 
-  // A system-scope essence write is an override (issue 1371).
+  // A system-scope essence write is an override.
   const _componentEssenceOverride = componentEssenceOverrideOn({
     getComponentScopeStore: () => services.getComponentScopeStore?.() ?? null,
     getCraftingSystemManager: () => services.getCraftingSystemManager?.() ?? null,
@@ -3490,7 +3489,7 @@ export function createAdminStore(services) {
   /**
    * Join a world component to one crafting system — the membership record AND the in-system one,
    * for the reason the essence join states. An existing row is never rewritten, and a refused seed
-   * rolls back only the membership record THIS call wrote (issue 1371).
+   * rolls back only the membership record this call wrote.
    */
   async function joinComponentToSystem(entityId, systemId) {
     const target = typeof entityId === 'string' ? entityId.trim() : '';
@@ -3509,14 +3508,14 @@ export function createAdminStore(services) {
     }
   }
 
-  /** Write one bulk edit to a set of components' rules in one crafting system (issue 1371). */
+  /** Write one bulk edit to a set of components' rules in one crafting system. */
   async function bulkEditComponentRules(systemId, componentIds, edit = {}) {
     const systemManager = services.getCraftingSystemManager?.();
     const system = typeof systemId === 'string' ? systemId.trim() : '';
     const ids = Array.from(componentIds || [], String).filter(Boolean);
     if (!systemManager || !system || ids.length === 0) return false;
     if (!edit || typeof edit !== 'object' || Object.keys(edit).length === 0) return false;
-    // THE SAME OVERRIDE RULE AS THE STUDIO'S OWN BULK EDIT (issue 1371 r19-store2). This verb
+    // The same override rule as the Studio's own bulk edit. This verb
     // writes the same rows through the same primitive with the system named by the caller, so it
     // cannot take a different view of what an essence write on an inheriting pair means.
     const { writable, refused, flipped } = await _componentEssenceOverride.cohortFor(
@@ -3533,7 +3532,7 @@ export function createAdminStore(services) {
       if (!result) return false;
       return { ...result, refused: refused.length };
     } catch (error) {
-      // The flip is rolled back (issue 1371): it is a durable, replicated world-setting write that
+      // The flip is rolled back: it is a durable, replicated world-setting write that
       // landed ahead of the values, so leaving it standing over a failed write would opt those pairs out
       // of every later world edit while the GM is told the write failed.
       await _componentEssenceOverride.rollback(system, flipped);
@@ -3546,7 +3545,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Write one staged edit to a cohort the override rule has split in two (issue 1371). The refused
+   * Write one staged edit to a cohort the override rule has split in two. The refused
    * pass runs FIRST, and that order is the invariant: the caller compensates a throw by rolling
    * every flipped switch back, which is correct only while the values have not landed.
    *
@@ -3572,7 +3571,7 @@ export function createAdminStore(services) {
     return { updated, componentIds };
   }
 
-  /** Republish after a component write that has already landed (issue 1371). */
+  /** Republish after a component write that has already landed. */
   async function _republishAfterWrite(what) {
     try {
       await refresh();
@@ -3581,7 +3580,7 @@ export function createAdminStore(services) {
     }
   }
 
-  /** The essence delete's component cascade is an override too (issue 1371). */
+  /** The essence delete's component cascade is an override too. */
   function _essenceDeleteCascade(systemId) {
     let flipped = [];
     return {
@@ -3600,7 +3599,7 @@ export function createAdminStore(services) {
     };
   }
 
-  /** The message a failed per-system rules bulk edit puts in front of the GM (issue 1371). */
+  /** The message a failed per-system rules bulk edit puts in front of the GM. */
   function _componentBulkEditFailureMessage(error, systemName) {
     return _componentMembershipFailureMessage(
       'FABRICATE.Admin.Manager.Component.BulkEditRulesFailed',
@@ -3652,8 +3651,8 @@ export function createAdminStore(services) {
 
   /**
    * Remove a world component from one crafting system — the membership record AND this system's
-   * in-system record (issue 1371). The in-system half is a DELETE, so it takes the delete cascade
-   * rather than a filtering `updateSystem`, and it goes FIRST: ordering is the compensation,
+   * in-system record. The in-system half is a delete, so it takes the delete cascade
+   * rather than a filtering `updateSystem`, and it goes first: ordering is the compensation,
    * because membership-gone-row-left is the ghost while row-gone-membership-left is inert.
    *
    * @returns {Promise<boolean>} whether anything changed, which is what `_republishingFamily` gates
@@ -3735,7 +3734,7 @@ export function createAdminStore(services) {
         ...worldScopeFamilies.component,
         addToSystem: joinComponentToSystem,
         removeFromSystem: partComponentFromSystem,
-        // The per-system rules write (issue 1371), composed here beside the join/part verbs because it is
+        // The per-system rules write, composed here beside the join/part verbs because it is
         // the same kind of verb: a world-scope instruction whose second half lives in
         // `CraftingSystemManager`. Wrapped like the rest, so one `refresh()` follows each landed batch.
         bulkEditRules: bulkEditComponentRules,
@@ -3750,7 +3749,7 @@ export function createAdminStore(services) {
 
   /**
    * The in-system Tool record adoption creates: the world entity's identity, and the one seeded
-   * section with no live parent (issue 1373). It copies no inherited section, because clause 1a
+   * section with no live parent. It copies no inherited section, because clause 1a
    * resolves those from the world default; `repairRequirements` is seeded because the resolver does
    * not read it through, and `enabled` is a veto over the merged rows rather than a value to copy.
    */
@@ -3771,9 +3770,9 @@ export function createAdminStore(services) {
 
   /**
    * Adopt a world Tool into a crafting system — both writes, because while `## CraftingSystem`
-   * requirement 36 holds the read union's row set is the in-system array's, so a membership-only
+   * holds that the read union's row set is the in-system array's, so a membership-only
    * adoption writes a record nothing can read. The membership write goes first, owning the
-   * already-a-member rule, and is removed again if the Tool record is refused (issue 1373).
+   * already-a-member rule, and is removed again if the Tool record is refused.
    */
   async function adoptWorldTool(entityId, systemId = get(selectedSystemId)) {
     const target = String(entityId ?? '').trim();
@@ -3814,7 +3813,7 @@ export function createAdminStore(services) {
     return true;
   }
 
-  // The exposed family, with tool adoption composed over it (issue 1373).
+  // The exposed family, with tool adoption composed over it.
   const worldScopeApi = {
     ...worldScope,
     tool: { ...worldScope.tool, addToSystem: adoptWorldTool },
@@ -3847,7 +3846,7 @@ export function createAdminStore(services) {
     graphSearch.set('');
   }
 
-  // Leaving a library's route clears that library's search (issue 1462): a term typed into the
+  // Leaving a library's route clears that library's search: a term typed into the
   // recipe or component library keeps filtering `viewState.recipes` / `viewState.itemCards` on
   // every screen that reads them, including ones rendering no search box for it.
   async function clearLibrarySearches() {
@@ -3885,7 +3884,7 @@ export function createAdminStore(services) {
     const name = _nextSystemName(systemManager);
     const description =
       'Configure categories, item tags, essences, and crafting behaviour for this system.';
-    // No `craftingCheck` seed (issue 1055): the combination rule that replaced the old authority level
+    // No `craftingCheck` seed: the combination rule that replaced the old authority level
     // already has a shared default (`addAll`), so a UI-only seed could only disagree with the manager
     // and the importer about what a new system starts as.
     const system = await systemManager.createSystem({ name, description });
@@ -3995,7 +3994,7 @@ export function createAdminStore(services) {
     return true;
   }
 
-  // Tool-breakage authority (issue 419), persisted as a system-level field: `toolSpecific` or
+  // Tool-breakage authority, persisted as a system-level field: `toolSpecific` or
   // `checkDriven`.
   async function setToolBreakageAuthority(authority) {
     const systemManager = services.getCraftingSystemManager();
@@ -4037,8 +4036,8 @@ export function createAdminStore(services) {
     );
     requirements[requirement] = requirements[requirement] || {};
     requirements[requirement].enabled = enabled;
-    // Currency is NOT re-normalized here any more (issue 1278): the system owns only the
-    // participation flag, and the ladder this used to normalize lives in the world config,
+    // Currency is not re-normalized here: the system owns only the
+    // participation flag, and the ladder lives in the world config,
     // which this write must not touch.
 
     await systemManager.updateSystem(sysId, { requirements });
@@ -4062,8 +4061,8 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Deleting a referenced recipe category is a DESTRUCTIVE record rewrite (issue
-  // 689): every recipe carrying it is reassigned to `general` before the category
+  // Deleting a referenced recipe category is a destructive record rewrite:
+  // every recipe carrying it is reassigned to `general` before the category
   // (and its icon) is dropped from the vocabulary. Nothing is left dangling.
   async function removeCategory(category) {
     if (isGeneralRecipeCategory(category)) return;
@@ -4103,7 +4102,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Component category management (issue 676).
+  // Component category management.
 
   async function addComponentCategory(value, icon) {
     if (!value || !value.trim()) return;
@@ -4123,7 +4122,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Cascade sibling of removeCategory (issue 689): reassign every component carrying
+  // Cascade sibling of removeCategory: reassign every component carrying
   // the deleted component category to `general`, then drop the category and its icon.
   async function removeComponentCategory(category) {
     if (isGeneralComponentCategory(category)) return;
@@ -4173,7 +4172,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Cascade delete (issue 689): strip the deleted tag from every component carrying it AND from
+  // Cascade delete: strip the deleted tag from every component carrying it AND from
   // every recipe tag-placeholder ingredient naming it before dropping it from the vocabulary.
   async function removeTag(tag) {
     const systemManager = services.getCraftingSystemManager();
@@ -4246,14 +4245,14 @@ export function createAdminStore(services) {
       icon: resolved.icon,
     };
 
-    // The authored colour (issue 917) is nullable BY DESIGN, so absence and null are
+    // The authored colour is nullable by design, so absence and null are
     // different instructions. Palette validation belongs to `CraftingSystemManager`.
     if (has('colorToken')) next.colorToken = updates.colorToken || null;
-    // The enabled state (issue 1036). Written from the editor's Enabled row; the library
+    // The enabled state. Written from the editor's Enabled row; the library
     // row toggle and the bulk Status axis go through `setEssenceEnabled` and
     // `applyEssenceBulkEdit` instead, which are ONE manager write each.
     if (has('enabled')) next.enabled = updates.enabled !== false;
-    // The essence-scoped property macro (issue 1036). Shape validation belongs to
+    // The essence-scoped property macro. Shape validation belongs to
     // `_normalizeEssenceDefinition`; whether the uuid resolves to a SCRIPT macro is
     // decided at the drop and reported by the editor's Validation tab.
     if (has('propertyMacroUuid')) next.propertyMacroUuid = updates.propertyMacroUuid || null;
@@ -4305,7 +4304,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Enable or disable one essence (issue 1036), routed through the manager's set-apply primitive so
+   * Enable or disable one essence, routed through the manager's set-apply primitive so
    * the row toggle and the bulk Status axis share one path and one
    * `_assertNoAlchemySignatureCollisions` check.
    */
@@ -4353,7 +4352,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Apply one staged bulk edit to a set of essences (issue 1036) through the manager's set-apply
+   * Apply one staged bulk edit to a set of essences through the manager's set-apply
    * primitive: one `craftingSystems` write and one refresh for the whole selection.
    */
   async function applyEssenceBulkEdit(essenceIds, edit = {}) {
@@ -4378,7 +4377,7 @@ export function createAdminStore(services) {
     }
   }
 
-  /** The localized copy the singular essence delete dialog reads (issue 1156). */
+  /** The localized copy the singular essence delete dialog reads. */
   function _essenceDeleteDialogContent(name, impact) {
     const components = Number(impact?.componentsAffected) || 0;
     const recipes = Number(impact?.recipeRewrites) || 0;
@@ -4428,7 +4427,7 @@ export function createAdminStore(services) {
     ];
   }
 
-  /** Delete one essence definition, after asking (issue 1036). */
+  /** Delete one essence definition, after asking. */
   async function deleteEssence(essenceId) {
     const context = _selectedSystemEssences();
     if (!context) return false;
@@ -4437,7 +4436,7 @@ export function createAdminStore(services) {
     const essence = existing.find((def) => def.id === essenceId);
     if (!essence) return false;
 
-    // The refusal is computed off what the system RESOLVES (issue 1371): this is the statement the GM
+    // The refusal is computed off what the system resolves: this is the statement the GM
     // decides on, and `deleteEssence` strips the essence from every carrying component, so one that
     // carries it only through the world map must be named or the dialog understates the cascade.
     const managedItems = componentsWithResolvedEssences(
@@ -4459,8 +4458,9 @@ export function createAdminStore(services) {
       title:
         services.localize?.('FABRICATE.Admin.Manager.Essence.DeleteConfirm.Title', { name }) ||
         `Delete ${name}?`,
-      // Content is issue 1156's builder, which omits zero-count consequences; the buttons are issue
-      // 1154's, so the affirmative names the action. The two are orthogonal.
+      // Content comes from `_essenceDeleteDialogContent`, which omits zero-count consequences; the
+      // buttons come from `_deleteConfirmButtons`, so the affirmative names the action.
+      // The two are orthogonal.
       content: `<p>${_essenceDeleteDialogContent(name, impact)}</p>`,
       ..._deleteConfirmButtons(),
     });
@@ -4478,7 +4478,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Delete a set of essence definitions (issue 1036) through the manager's batched primitive: one
+   * Delete a set of essence definitions through the manager's batched primitive: one
    * `craftingSystems` write and one `recipes` write for the whole set.
    */
   async function deleteEssences(essenceIds) {
@@ -4515,7 +4515,7 @@ export function createAdminStore(services) {
     };
   }
 
-  /** Abandon the essence draft the editor is holding (issue 1036). */
+  /** Abandon the essence draft the editor is holding. */
   async function cancelEssenceDraft() {
     await refresh();
     return true;
@@ -5154,13 +5154,13 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Read the selected system's one modifier library (issue 1117), or `null` when the system cannot
+   * Read the selected system's one modifier library, or `null` when the system cannot
    * be resolved. Every write below goes through `updateSystem`, which shallow-merges the top level,
    * so a `modifiers` write replaces the whole array and removing an entry persists with no `-=`
    * key. That is why these ops no longer touch the gathering config: the library is not there.
    */
     /**
-     * The world modifier library and the store that owns it (issue 1308). No crafting system is
+     * The world modifier library and the store that owns it. No crafting system is
      * consulted and none needs to be selected: the library is authored once for the world.
      */
   function _modifierContext() {
@@ -5229,7 +5229,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Move one modifier from `fromIndex` to `toIndex` (issue 768); array order is the persisted order.
+   * Move one modifier from `fromIndex` to `toIndex`; array order is the persisted order.
    */
   async function reorderModifier(fromIndex, toIndex) {
     const context = _modifierContext();
@@ -5266,8 +5266,8 @@ export function createAdminStore(services) {
     return { added: result.added, skipped: result.skipped, unsupported: false, foundrySystemId };
   }
 
-  // The default a freshly added reference points at. It reads the ONE library (issue 1117),
-  // which since issue 1308 is world scope, so it consults neither the gathering config nor a
+  // The default a freshly added reference points at. It reads the one library,
+  // which is world scope, so it consults neither the gathering config nor a
   // crafting system.
   function _firstCharacterModifierId() {
     return _modifierContext()?.library?.[0]?.id || '';
@@ -5629,8 +5629,8 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Live-persist a single failure-consumption policy flag (issue 712). Must spread BOTH the existing
-  // craftingCheck block AND its nested `consumption` sub-object, because `updateSystem`
+  // Live-persist a single failure-consumption policy flag. Must spread both the existing
+  // craftingCheck block and its nested `consumption` sub-object, because `updateSystem`
   // shallow-merges only the top level and the normalizer then re-defaults whatever was dropped.
   async function saveCraftingCheckConsumption(patch = {}) {
     const systemManager = services.getCraftingSystemManager();
@@ -5648,7 +5648,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Live-persist salvage's failure-consumption policy (issue 1098), the twin of
+  // Live-persist salvage's failure-consumption policy, the twin of
   // `saveCraftingCheckConsumption` and spreading both blocks for the reason it states. One of the
   // normalizer's defaults here is TRUE, so the loss would present as a silent inversion.
   async function saveSalvageCheckConsumption(patch = {}) {
@@ -5671,7 +5671,7 @@ export function createAdminStore(services) {
   }
 
   // Which system key each activity's check block is persisted under. The modifier LIBRARY is not in
-  // here: it is top-level and shared (issues 1095, 1117). Named for the block rather than one of its
+  // here: it is top-level and shared. Named for the block rather than one of its
   // fields because two savers key on it — the modifier selection and the failure-result policy.
   const CHECK_ACTIVITY_SYSTEM_KEYS = {
     crafting: 'craftingCheck',
@@ -5679,7 +5679,7 @@ export function createAdminStore(services) {
     gathering: 'gatheringCraftingCheck',
   };
 
-  /** Live-persist one activity's failure-result policy (issue 1098). */
+  /** Live-persist one activity's failure-result policy. */
   async function saveCheckFailureResultPolicy(activity, policy) {
     const activityKey = CHECK_ACTIVITY_SYSTEM_KEYS[activity];
     if (!activityKey) return;
@@ -5704,7 +5704,7 @@ export function createAdminStore(services) {
   const saveGatheringCheckFailureResultPolicy = (policy) =>
     saveCheckFailureResultPolicy('gathering', policy);
 
-  // Persist one activity's check-modifier SELECTION (issues 770, 1055, 1095, 1117).
+  // Persist one activity's check-modifier selection.
   async function saveCheckModifiers(activity, patch = {}) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
@@ -5806,7 +5806,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Live-apply a per-recipe-item caps patch (issue 511). The Books & Scrolls per-item page calls
+  // Live-apply a per-recipe-item caps patch. The Books & Scrolls per-item page calls
   // this with single-field patches and the manager merges the rest from the persisted definition,
   // so the surface stages no dirty draft.
   async function updateRecipeItemCaps(recipeItemId, capsPatch = {}) {
@@ -5817,7 +5817,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Set which books/scrolls a recipe belongs to from the recipe side (issue 511, many-to-many),
+  // Set which books/scrolls a recipe belongs to from the recipe side (many-to-many),
   // reconciling each definition's `recipeIds` so the recipe is a member of exactly `bookIds`. Writes
   // only the definitions that actually change, then refreshes.
   async function setRecipeBookMembership(recipeId, bookIds = []) {
@@ -5846,7 +5846,7 @@ export function createAdminStore(services) {
   }
 
   // Enable / disable a single recipe item from the Books & Scrolls library row or
-  // item-page toggle (issue 511). Persists only the `enabled` flag and refreshes;
+  // item-page toggle. Persists only the `enabled` flag and refreshes;
   // navigation to the per-item editor is the router's concern, not the store's.
   async function setRecipeItemEnabled(recipeItemId, enabled) {
     const systemManager = services.getCraftingSystemManager();
@@ -5858,7 +5858,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Persist the full recipe-item editor draft in one call (issue 511). The router owns the draft and
+  // Persist the full recipe-item editor draft in one call. The router owns the draft and
   // passes the complete snapshot; refreshes projections on success.
   async function saveRecipeItem(recipeItemId, patch = {}) {
     const systemManager = services.getCraftingSystemManager();
@@ -5875,7 +5875,7 @@ export function createAdminStore(services) {
     }
   }
 
-  // Delete a recipe-item definition after a confirm (issue 511, PR-B). Returns
+  // Delete a recipe-item definition after a confirm. Returns
   // false when cancelled or on error so the editor route can stay open.
   async function deleteRecipeItemDefinition(recipeItemId) {
     const systemManager = services.getCraftingSystemManager();
@@ -5943,7 +5943,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * What deleting this set of recipes would do (issue 1132) — the impact statement the bulk panel
+   * What deleting this set of recipes would do — the impact statement the bulk panel
    * renders before the GM arms the control, counted through `describeRecipeDeleteImpact`, the same
    * leaf the write executes through, so the stated numbers cannot drift from the performed ones.
    */
@@ -5983,7 +5983,7 @@ export function createAdminStore(services) {
 
   /**
    * The localized copy the singular delete dialog reads, from the same describer the bulk card
-   * reads (issue 1132).
+   * reads.
    */
   function _recipeDeleteDialogContent(name, impact) {
     const items = Number(impact?.recipeItemsAffected) || 0;
@@ -6063,7 +6063,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Delete a set of recipes (issue 1132) through the manager's batched primitive: at most one
+   * Delete a set of recipes through the manager's batched primitive: at most one
    * `recipes` write, at most one `craftingSystems` write and one actor-flag clean-up for the set.
    *
    * @returns {Promise<object>} the zero result on every no-write path, INCLUDING a failed write —
@@ -6162,8 +6162,8 @@ export function createAdminStore(services) {
     } catch (error) {
       console.error('Fabricate | Failed to toggle recipe enabled state:', error);
       // An enable/save failure is surfaced as a localized, id-free message:
-      // RecipeActivationError (enable, issue 550) or RecipePersistenceError (save,
-      // issue 595) each carry coded issues the localizer maps to lang copy.
+      // RecipeActivationError (enable) or RecipePersistenceError (save)
+      // each carry coded issues the localizer maps to lang copy.
       const message =
         localizeRecipeActivationError(error, services.localize) ||
         localizeRecipePersistenceError(error, services.localize) ||
@@ -6171,7 +6171,7 @@ export function createAdminStore(services) {
         'Failed to update recipe';
 
       // The sink is handed the one-line message and, for an activation error, the same refusal as a
-      // `{ title, detail }` pair (issue 1515), which the recipe library draws in a `<Notice>`. Every
+      // `{ title, detail }` pair, which the recipe library draws in a `<Notice>`. Every
       // other caller keeps taking the single string, so this is additive rather than a swap.
       if (typeof options?.onBlocked === 'function') {
         options.onBlocked(message, localizeRecipeActivationParts(error, services.localize));
@@ -6249,7 +6249,7 @@ export function createAdminStore(services) {
     if (Object.keys(updates).length === 0) return true;
 
     // This store derives the recipe-item fields onto every projected row and the editor saves a whole
-    // row, so this store also strips them on the way back out (issue 978): the projection's producer
+    // row, so this store also strips them on the way back out: the projection's producer
     // owns its write boundary. Stripping here rather than in the editor keeps the draft displaying them.
     const modelUpdates = withoutDerivedRecipeProjectionFields(updates);
     // A payload that was ONLY derived fields has nothing left to author.
@@ -6267,8 +6267,8 @@ export function createAdminStore(services) {
       return true;
     } catch (error) {
       console.error('Fabricate | Failed to update recipe:', error);
-      // A save that flips a recipe to enabled can fail activation (issue 550); an
-      // ordinary save can fail structural/reference validation (issue 595). Localize
+      // A save that flips a recipe to enabled can fail activation; an
+      // ordinary save can fail structural/reference validation. Localize
       // either rather than surfacing the raw, id-leaking aggregate.
       services.notify?.error?.(
         localizeRecipeActivationError(error, services.localize) ||
@@ -6335,16 +6335,16 @@ export function createAdminStore(services) {
     const gatheringEnvironments =
       typeof environmentStore?.list === 'function' ? environmentStore.list() : [];
     const gatheringConfig = services.getSetting?.(GATHERING_CONFIG_SETTING) || {};
-    // The world currency ladder rides along too (issue 1278). It is world scope, so unlike the
+    // The world currency ladder rides along too. It is world scope, so unlike the
     // gathering slice there is nothing on the system to fall back on: omit it and every currency cost
     // lands in the destination world as an unresolvable unit id.
     const currencyConfig = services.getCurrencyConfigStore?.()?.get?.() || {};
-    // And the world realm library (issue 1282), for the same reason.
+    // And the world realm library, for the same reason.
     const travelConfig = services.getGatheringRealmStore?.()?.get?.() || {};
-    // And the world character libraries (issue 1308), for the same reason and with the same
+    // And the world character libraries, for the same reason and with the same
     // consequence.
     const characterLibraries = services.getCharacterLibrariesStore?.()?.get?.() || {};
-    // And the three WORLD-SCOPE ENTITY settings (issue 1364), membership-filtered by the exporter
+    // And the three world-scope entity settings, membership-filtered by the exporter
     // to this system. Omitting one exports an empty world roster, empty world defaults and no
     // membership records, so the destination's world corpus learns nothing about the system.
     const componentScope = services.getComponentScopeStore?.()?.get?.() || {};
@@ -6371,20 +6371,20 @@ export function createAdminStore(services) {
 
   // Resolves to the post-import report content when an import ran to completion, and to `null`
   // otherwise (cancelled, failed, or an existing system skipped). The manager root renders it in
-  // `ImportReportModal` (issue 877).
+  // `ImportReportModal`.
   async function importSystem() {
     return (await services.renderSystemImportDialog()) ?? null;
   }
 
   // --- Item/Component management ---
 
-  /** The selected system's recipes, for the component delete-impact arithmetic (issue 1129). */
+  /** The selected system's recipes, for the component delete-impact arithmetic. */
   function _selectedSystemRecipes(sysId) {
     return services.getRecipeManager?.()?.getRecipes?.({ craftingSystemId: sysId }) || [];
   }
 
   /**
-   * What deleting this set of components would do, over the selected system's recipes (issue 1129).
+   * What deleting this set of components would do, over the selected system's recipes.
    */
   function describeComponentDelete(componentIds) {
     const sysId = get(selectedSystemId);
@@ -6410,16 +6410,14 @@ export function createAdminStore(services) {
     if (!item) return;
 
     // The singular dialog states the same arithmetic the bulk panel states, from the same
-    // describer — before issue 1129 it was hardcoded English that named no numbers at all
-    // and simply said "and remove it from recipes".
+    // describer.
     const name = String(item.name || '');
     const impact = describeComponentDelete([itemId]);
     const confirmed = await services.confirmDialog({
       title:
         services.localize?.('FABRICATE.Admin.Manager.Component.DeleteConfirm.Title', { name }) ||
         `Delete ${name}?`,
-      // As above: issue 1156's zero-omitting content, issue 1154's named affirmative
-      // button.
+      // As above: the zero-omitting content and the named affirmative button.
       content: `<p>${componentDeleteDialogContent(name, impact, {
         localize: services.localize,
         escape: _escapeHtml,
@@ -6433,7 +6431,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Delete a set of components (issue 1129) through the manager's batched primitive: one
+   * Delete a set of components through the manager's batched primitive: one
    * `craftingSystems` write and one `recipes` write for the whole set.
    */
   async function deleteComponents(componentIds) {
@@ -6476,7 +6474,7 @@ export function createAdminStore(services) {
     if (!updates || typeof updates !== 'object') return false;
     if (Object.keys(updates).length === 0) return true;
 
-    // A SYSTEM-SCOPE ESSENCE WRITE IS AN OVERRIDE (issue 1371 r19-store2). See
+    // A system-scope essence write is an override. See
     // `componentEssenceOverride`'s `updatesFor`: the flag moves first, an untouched restatement of
     // the editor's own baseline writes nothing, and a refused flag write refuses the save.
     const { staged, flipped } = await _componentEssenceOverride.updatesFor(
@@ -6491,7 +6489,7 @@ export function createAdminStore(services) {
     try {
       await systemManager.updateItem(sysId, itemId, staged);
     } catch (error) {
-      // The switch this call flipped goes back (round 6, finding 5): the values did not land, so
+      // The switch this call flipped goes back: the values did not land, so
       // leaving the pair overriding with its dormant map would silently take it out of every later
       // world edit's reach.
       await _componentEssenceOverride.rollback(sysId, flipped);
@@ -6499,7 +6497,7 @@ export function createAdminStore(services) {
       services.notify?.error?.(error?.message || 'Failed to update component');
       return false;
     }
-    // And the republish is outside the catch (issue 1371), which compensates on the precondition "the
+    // And the republish is outside the catch, which compensates on the precondition "the
     // values did not land": `refresh()` is a large projection walk that runs after they landed, so a
     // throw there used to roll the switch back over an override that is durably on disk.
     await _republishAfterWrite('a component update');
@@ -6507,7 +6505,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Apply one staged bulk edit to a set of components in the selected system (issue 772) through
+   * Apply one staged bulk edit to a set of components in the selected system through
    * the manager's set-apply primitive: one persist and one refresh for the whole selection.
    */
   async function applyComponentBulkEdit(componentIds, edit = {}) {
@@ -6518,7 +6516,7 @@ export function createAdminStore(services) {
     if (!edit || typeof edit !== 'object') return null;
     if (Object.keys(edit).length === 0) return null;
 
-    // A system-scope essence write is an override (issue 1371): every shadowed pair in the cohort has
+    // A system-scope essence write is an override: every shadowed pair in the cohort has
     // its switch flipped first, and a pair whose flag write is refused loses its essence axis and
     // keeps every other one rather than dropping out of the edit entirely.
     const { writable, refused, flipped } = await _componentEssenceOverride.cohortFor(
@@ -6543,7 +6541,7 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Apply one staged bulk edit to a set of recipes in the selected system (issue 1010): at most one
+   * Apply one staged bulk edit to a set of recipes in the selected system: at most one
    * `recipes` write, at most one `craftingSystems` write, and one refresh.
    */
   async function applyRecipeBulkEdit(recipeIds, edit = {}) {
@@ -6604,7 +6602,7 @@ export function createAdminStore(services) {
     externalRefreshScheduled = false;
     knowledge.deactivate();
     iterative.watchActiveRuns(false);
-    // The graph index retains the whole recipe corpus's component sets (issue 1082); a closed
+    // The graph index retains the whole recipe corpus's component sets; a closed
     // manager must not keep them alive alongside the knowledge snapshot.
     graphIndexCache = null;
   }
@@ -6698,9 +6696,8 @@ export function createAdminStore(services) {
     updateEssence,
     setEssenceEnabled,
     applyEssenceBulkEdit,
-    // Singular and plural share one verb (issue 1036): `removeEssence` is gone, not
-    // aliased. An alias would leave two names for one write in a file this size, and the
-    // rename is the point — `deleteEssence`/`deleteEssences` read as a pair.
+    // Singular and plural share one verb, so `deleteEssence` and `deleteEssences` read as a
+    // pair with no second name for the same write.
     deleteEssence,
     deleteEssences,
     cancelEssenceDraft,
@@ -6724,7 +6721,7 @@ export function createAdminStore(services) {
     deleteGatheringLibraryTool,
     validateGatheringLibraryTool,
     createToolDraft: tools.createToolDraft,
-    // The id minter, exposed (issue 1373): a world-scope create needs an id and `worldScopeActions`
+    // The id minter, exposed: a world-scope create needs an id and `worldScopeActions`
     // refuses to mint one, reading no Foundry global by design. A fourth hand-rolled copy of this
     // ladder in the root would reach the `Math.random()` rung SonarCloud fails as S2245.
     randomID: _randomID,
@@ -6867,7 +6864,7 @@ export function createAdminStore(services) {
     setMapRegionLink: travel.setMapRegionLink,
     deleteRealm: travel.deleteRealm,
     setGatheringRealmsEnabled,
-    // --- GM Knowledge surface (issue 785) ---
+    // --- GM Knowledge surface ---
     setKnowledgeActive: knowledge.setKnowledgeActive,
     refreshKnowledge: knowledge.refreshKnowledge,
     scheduleKnowledgeRefresh: knowledge.scheduleKnowledgeRefresh,
@@ -6878,7 +6875,7 @@ export function createAdminStore(services) {
     eraseLearnedRecipe: knowledge.eraseLearnedRecipe,
     resetActorSystemKnowledge: knowledge.resetActorSystemKnowledge,
     resetActorAllKnowledge: knowledge.resetActorAllKnowledge,
-    // World scope: components, essences and tools (issue 1362). The key set is part of the contract —
+    // World scope: components, essences and tools. The key set is part of the contract —
     // `setEnabled` is absent on `worldScope.component`, and `setWorldTags` / `setMutedTags` exist only
     // there. `tool.addToSystem` is `adoptWorldTool` rather than the raw world-scope write; see there.
     worldScope: worldScopeApi,

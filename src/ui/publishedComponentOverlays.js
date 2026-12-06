@@ -1,5 +1,5 @@
 /**
- * The overlay host chain of one published mount whose entry opens overlays (issue 2454). Each
+ * The overlay host chain of one published mount whose entry opens overlays. Each
  * overlay opening under `target` takes a `display: contents` container in the host the chain picks
  * at that moment, mounted on Fabricate's runtime so its delegated handlers run in any document;
  * `close` releases every container still held. The contract is
@@ -20,7 +20,7 @@ const KEEP = () => {};
 /**
  * The option while it is in the target's document, else the nearest overlay root unless a
  * top-layer element above one of `from` or the target lies between, else the standalone layer in
- * that top-layer element, else the one on `<body>` (issue 2884).
+ * that top-layer element, else the one on `<body>`.
  */
 function placeFor(target, option, from = []) {
   if (option?.isConnected && option.ownerDocument === target.ownerDocument) {

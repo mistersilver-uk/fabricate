@@ -1,12 +1,12 @@
 /**
- * The player shell's Foundry-facing service bag (issue 1906, Phase 4 of issue 1674).
+ * The player shell's Foundry-facing service bag.
  *
  * `createPlayerServices` is rebuilt on every `_buildServices()` call, so each window owns its own six
  * stores. The shell's instance state arrives as call-time accessors, because the station tool and
  * the interactable ref change on a re-show; every entry reads the world when it is called.
  */
 // Reused rather than re-authored, so the bulk salvage/destroy progress toast cannot drift from the
-// compendium import's (issue 859).
+// compendium import's.
 import { createDefaultProgressReporter } from '../systems/CompendiumImporter.js';
 import {
   authorityUnavailableAvailability,
@@ -24,9 +24,9 @@ import { createInventoryStore } from './svelte/stores/inventoryStore.svelte.js';
 import { createJournalStore } from './svelte/stores/journalStore.svelte.js';
 import { confirmDialog, isGameMaster, localize, notifyWarn } from './svelte/util/foundryBridge.js';
 
-/** Open run `runId` in the Journal, as a crafting outcome that left a reward to pick does
- *  (issue 1773). The Journal first switches, quietly, to `actorId` when it lists another actor
- *  (issue 3011), through the actor bar so the bar and the Journal agree. */
+/** Open run `runId` in the Journal, as a crafting outcome that left a reward to pick does.
+ *  The Journal first switches, quietly, to `actorId` when it lists another actor,
+ *  through the actor bar so the bar and the Journal agree. */
 function journalRunNavigator(services, selectTab) {
   const open = (runId) => {
     if (runId) services.journal?.select?.(runId, 'crafting');
@@ -42,7 +42,7 @@ function journalRunNavigator(services, selectTab) {
 }
 
 // componentId is a per-system id, so the system is carried with it: a station from system A must
-// not satisfy a system-B Tool sharing the string. The library Tool id is carried too (issue 1119),
+// not satisfy a system-B Tool sharing the string. The library Tool id is carried too,
 // since an item-sourced Tool has no componentId.
 function presentToolsFor(activeCanvasTool) {
   const { componentId, toolId, systemId } = activeCanvasTool ?? {};
@@ -55,7 +55,7 @@ function presentToolsFor(activeCanvasTool) {
 }
 
 // The station rides every crafting and gathering Journal command as that command's own payload;
-// nothing else carries it to the active GM (issues 2265, 2275).
+// nothing else carries it to the active GM.
 function withStationCommand(command, presentTools) {
   if (!presentTools || !['crafting', 'gathering'].includes(command?.runType)) return command;
   return { ...command, payload: { ...command.payload, presentTools } };
@@ -82,8 +82,8 @@ function gameForwardingServices() {
     // Learn one recipe from an owned recipe-item book (Inventory learn button).
     learnRecipeFromInventory: (opts = {}) =>
       game?.fabricate?.learnRecipeFromInventory?.(opts) ?? null,
-    // An ACTOR ID, never a uuid, so the facade's `_resolveCraftingSources` gate — the only
-    // ownership check on this path — is not bypassed (issue 675).
+    // An actor ID, never a uuid, so the facade's `_resolveCraftingSources` gate — the only
+    // ownership check on this path — is not bypassed.
     salvageComponent: (opts = {}) => game?.fabricate?.salvageComponent?.(opts) ?? null,
     salvageComponents: (opts = {}) => game?.fabricate?.salvageComponents?.(opts) ?? null,
     destroyComponents: (opts = {}) => game?.fabricate?.destroyComponents?.(opts) ?? null,
@@ -91,7 +91,7 @@ function gameForwardingServices() {
     // sentence cannot fit a button label, so the caller composes the full confirm copy.
     confirmDialog: (options) => confirmDialog(options),
     // FRESH per bulk run, never a shared singleton: a second run would otherwise update the
-    // first run's already-dismissed toast (issue 859).
+    // first run's already-dismissed toast.
     createProgressReporter: () => createDefaultProgressReporter(),
     listAlchemyForActor: (opts = {}) => game?.fabricate?.listAlchemyForActor?.(opts) ?? null,
     getSelectedAlchemySystemId: () => game?.fabricate?.getSelectedAlchemySystemId?.() ?? '',
@@ -141,7 +141,7 @@ function gameForwardingServices() {
       isGameMaster()
         ? projectRetainedClaim(game?.fabricate?.getJournalRunAuthorityAvailability?.()?.retained)
         : null,
-    // Active-GM manual dispositions of a retained claim (issue 1648) and of an uncertain legacy
+    // Active-GM manual dispositions of a retained claim and of an uncertain legacy
     // run. Each command refuses a non-active-GM caller, so these seams add no authorization.
     reconcileJournalRunAuthority: activeGmCommand('reconcileJournalRunAuthority'),
     reconcileUncertainJournalRun: activeGmCommand('reconcileUncertainJournalRun'),
@@ -182,14 +182,14 @@ export function createPlayerServices({ activeCanvasTool, scopedInteractableRef, 
       game?.fabricate?.listGatheringForActor?.({
         presentTools: presentTools(),
         // The same ref the attempt carries, so the listing shows and gates on the pool the attempt
-        // will decrement (issue 2048). Read per call, so a refresh follows a re-show or close.
+        // will decrement. Read per call, so a refresh follows a re-show or close.
         interactableRef: scopedInteractableRef(),
         ...opts,
       }) ?? null,
     startGatheringAttempt: (opts = {}) =>
       game?.fabricate?.startGatheringAttempt?.({
         presentTools: presentTools(),
-        // Inert when null, where the engine uses the environment scope instead (issue 302).
+        // Inert when null, where the engine uses the environment scope instead.
         interactableRef: scopedInteractableRef(),
         ...opts,
       }) ?? null,

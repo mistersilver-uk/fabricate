@@ -2,7 +2,7 @@ import { PLAYER_HOOKS } from '../config/hooks.js';
 import { createExtensionRegistry, requireNonEmptyString } from './extensionRegistry.js';
 
 // The player window's companion seam: the provider contract Core validates and the page-session
-// registry it publishes as `playerExtensions` (issue 1198). The companion-facing contract is
+// registry it publishes as `playerExtensions`. The companion-facing contract is
 // documented in `docs/api/index.md`; this module is where it is ENFORCED.
 
 // CHARSET validation, not id ENUMERATION: Core still never says which ids it will accept, only what
@@ -85,7 +85,7 @@ function validateProvider(provider) {
 }
 
 // Everything structural comes from the shared factory in `extensionRegistry.js`, which the Manager
-// registry is built from too (issue 1198); what stays here is player-specific.
+// registry is built from too; what stays here is player-specific.
 export function createPlayerExtensionsRegistry({
   reportError = console.error,
   emitHook = emitPlayerHook,

@@ -73,7 +73,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
 
   static DEFAULT_OPTIONS = {
     id: 'fabricate-interactable-config',
-    // `fabricate-app` is the shared PLAY-surface area class (issue 1520), adopted at the frame so
+    // `fabricate-app` is the shared play-surface area class, adopted at the frame so
     // this 480px-wide behaviour sheet takes the module's typography, colour and `color-scheme`.
     // NOT on the Svelte root: `resolveOverlayHost` needs a POSITIONED ancestor, and the frame is
     // the only one outside `.window-content`, which `.fabricate.fabricate-app .window-content`
@@ -217,7 +217,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       // --- Editable field writes (active-GM routed) -------------------------
       updateBehavior: (systemPatch) => writeBehavior(systemPatch),
 
-      // --- Source / identity configuration (issue 342) ----------------------
+      // --- Source / identity configuration ----------------------
       // The shared source enumeration the Interactable browser + Manage panel read
       // (`interactableSourceLibrary`), so the three surfaces can never drift.
       listSystems: () => listSystemOptions(this._sourceDeps()),
@@ -413,7 +413,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         this._refresh();
         return result;
       },
-      // --- Interactable-scoped resource node (issue 302) --------------------
+      // --- Interactable-scoped resource node --------------------
       // Toggle whether the interactable is linked to the gathering task (shares
       // the task's pool) or unlinked (its own independent pool); only a
       // gatheringTask may be unlinked.
@@ -472,7 +472,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const behavior = this._resolveBehavior();
         const region = behavior?.parent ?? null;
         if (!region) return;
-        // Provenance-aware deletion (issue 533): only a region Fabricate CREATED is
+        // Provenance-aware deletion: only a region Fabricate created is
         // deleted wholesale. A PROMOTED region (or one carrying foreign behaviours)
         // keeps its geometry + foreign behaviours — we remove only Fabricate's
         // behaviour. The confirm copy states which will happen.
@@ -532,7 +532,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
 
   /**
    * The shared source-enumeration dependency bag for `interactableSourceLibrary`
-   * (issue 342) — the SAME live `CraftingSystemManager` + persisted gathering
+   * — the same live `CraftingSystemManager` + persisted gathering
    * config the Interactable browser / Manage panel read, so the config panel's
    * source picker can never drift from them.
    *
