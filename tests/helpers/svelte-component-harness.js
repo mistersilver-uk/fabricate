@@ -132,7 +132,8 @@ export function assertClientSvelteReactivity() {
 
 /**
  * Install the minimal Foundry/DOM globals that mounted component tests rely on.
- * Call after `setupDOM()` so `document` exists. `i18n` replaces the default stub.
+ * Call after `setupDOM()` so `document` exists. `i18n` replaces the default stub, as a copy so a
+ * shared instance is never mutated. A file must not install these before the manager suite prepares.
  */
 export function installComponentTestGlobals({ i18n } = {}) {
   assertClientSvelteReactivity();
@@ -142,12 +143,11 @@ export function installComponentTestGlobals({ i18n } = {}) {
     'FABRICATE.App.Crafting.Detail.Duration': 'Duration',
     'FABRICATE.App.Crafting.Detail.TotalDuration': 'Total duration'
   };
-  globalThis.game = {
-    i18n: i18n ?? {
-      localize: (key) => labels[key] ?? key,
-      format: (key, data) => `${key}:${JSON.stringify(data)}`
-    }
+  const stub = {
+    localize: (key) => labels[key] ?? key,
+    format: (key, data) => `${key}:${JSON.stringify(data)}`
   };
+  globalThis.game = { i18n: { ...(i18n ?? stub) } };
 }
 
 /**

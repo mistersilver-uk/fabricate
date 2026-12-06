@@ -39,18 +39,28 @@ const GLOBALS = [
   'fromUuidSync',
   'ChatMessage',
   'Roll',
+  'Text',
+  'Comment',
 ];
 
-/** Run `body` and put the ambient globals the harness installs back as they were. */
-async function withGlobalsRestored(body) {
+/** Hold the ambient globals the harness installs, and return the thunk that puts them back. */
+function holdGlobals() {
   const held = GLOBALS.map((name) => [name, Object.hasOwn(globalThis, name), globalThis[name]]);
-  try {
-    return await body();
-  } finally {
+  return () => {
     for (const [name, present, value] of held) {
       if (present) globalThis[name] = value;
       else delete globalThis[name];
     }
+  };
+}
+
+/** Run `body` and put the ambient globals the harness installs back as they were. */
+async function withGlobalsRestored(body) {
+  const restore = holdGlobals();
+  try {
+    return await body();
+  } finally {
+    restore();
   }
 }
 
@@ -81,10 +91,11 @@ describe('installComponentTestGlobals', () => {
     withGlobalsRestored(() => {
       setupDOM();
       installComponentTestGlobals({ i18n: keyed });
-      assert.equal(globalThis.game.i18n, keyed);
       assert.equal(globalThis.game.i18n.localize(KEY), localized(KEY));
+      assert.equal(globalThis.game.i18n.format(DATA_KEY, { n: 2 }), localized(DATA_KEY, { n: 2 }));
+      assert.equal(globalThis.game.i18n.has(KEY), true);
       installComponentTestGlobals();
-      assert.notEqual(globalThis.game.i18n, keyed);
+      assert.notEqual(globalThis.game.i18n.localize(KEY), localized(KEY));
       assert.equal(globalThis.game.i18n.localize('not.a.key'), 'not.a.key');
       assert.equal(globalThis.game.i18n.has, undefined);
     }));
@@ -115,10 +126,13 @@ describe('the admin services doubles', () => {
 });
 
 describe('the iterative model worlds', () => {
+  let restoreGlobals;
   before(() => {
+    restoreGlobals = holdGlobals();
     installFoundryUtilsEnv();
     installWorkpieceEnv();
   });
+  after(() => restoreGlobals());
 
   it('preview renders the injected localizer into the model, and the lang-backed one by default', () => {
     const modelWith = (options) => {
@@ -132,7 +146,7 @@ describe('the iterative model worlds', () => {
       spy.keys.some((key) => injected.includes(localized(key))),
       'a keyed token reached the model'
     );
-    assert.deepEqual(localizedIn(modelWith()), []);
+    assert.deepEqual(localizedIn(modelWith({})), []);
   });
 
   it('workpieceListing renders the injected localizer into the run, and the lang-backed one by default', () => {
@@ -191,6 +205,17 @@ describe('the manager harness swaps', () => {
     assert.equal(Object.hasOwn(i18n, 'has'), false);
   });
 
+  it('a shared keyed instance survives settleBetweenTests unchanged', () =>
+    withGlobalsRestored(async () => {
+      const shared = createKeyedI18n();
+      const before = { ...shared };
+      installComponentTestGlobals({ i18n: shared });
+      await settleBetweenTests();
+      assert.deepEqual({ ...shared }, before);
+      assert.equal(shared.localize(KEY), localized(KEY));
+      assert.equal(Object.hasOwn(shared, 'has'), true);
+    }));
+
   it('the Action editor harness draws the injected text lookup, and the shipped one by default', async () => {
     const world = { library: { version: 2, counters: [], actions: [] }, routed: null, recipes: [] };
     const text = (key, fallback) => (keyed.has(key) ? keyed.localize(key) : fallback);
@@ -203,7 +228,7 @@ describe('the manager harness swaps', () => {
       return drawn;
     };
     assert.ok((await draw({ text })).length > 0, 'the editor drew a keyed token');
-    assert.deepEqual(await draw(), []);
+    assert.deepEqual(await draw({}), []);
   });
 });
 

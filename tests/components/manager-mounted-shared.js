@@ -18,12 +18,7 @@ import {
   compileManagerTree,
   importCompiledComponent,
 } from '../helpers/manager/managerCompile.js';
-import {
-  identityLocalize,
-  shippedString,
-  swapI18n,
-  useKeyedLocalization,
-} from '../helpers/manager/managerLocalization.js';
+import { identityLocalize, shippedString } from '../helpers/manager/managerLocalization.js';
 import { parseUuidDouble } from '../helpers/manager/parseUuidDouble.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -120,11 +115,15 @@ export async function managerModule(sourcePath) {
   return import(pathToFileURL(join(tempRoot, file)));
 }
 
-export { swapI18n, useKeyedLocalization };
+export { swapI18n, useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 
 /** Drop the compiled tree and the DOM, once, after every route module's cases have run. */
 export function disposeManagerSuite() {
-  rmSync(tempRoot, { recursive: true, force: true });
+  if (tempRoot) {
+    rmSync(tempRoot, { recursive: true, force: true });
+    tempRoot = undefined;
+  }
+  preparing = undefined;
   teardownDOM();
   delete globalThis.game;
   delete globalThis.foundry;

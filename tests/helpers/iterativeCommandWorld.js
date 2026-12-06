@@ -542,9 +542,7 @@ export function iterativeCommandWorld({
     guardCraftStart: () => ({ craftable: true }),
     evaluateRecipeAccess: () => ({ visible: true }),
     getVisibleRecipes: () => [{ recipe: world.recipe }],
-    applyRecipeItemUseOnCraft: async () => {
-      world.recipeUses += 1;
-    },
+    applyRecipeItemUseOnCraft: async () => void (world.recipeUses += 1),
     learnRecipeOnCraft: async () => {},
   };
   world.manager = new CraftingRunManager();
