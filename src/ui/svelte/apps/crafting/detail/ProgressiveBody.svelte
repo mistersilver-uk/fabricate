@@ -6,9 +6,9 @@
   on the right surfaces an in-flight run). Shared composition lives in
   RecipeBodyShell.
 
-  Its stage list is the shared `SortableList` (issue 2381), each row a `ProgressiveStageRow`
-  with the per-stage COMPLICATION BAND (issue 1286) mounted as its body in the `forecast`
-  tense, and only that tense. Crafting is FORECAST-ONLY, and that is a property
+  Its stage list is the shared `SortableList`, each row a `ProgressiveStageRow`
+  with the per-stage complication band mounted as its body in the `forecast`
+  tense, and only that tense. Crafting is forecast-only, and that is a property
   of crafting rather than an omission: the fired record is defined on the salvage RUN
   record and the immediate crafting path writes none, so there is nothing to mark and no
   crafting stage ever claims a complication fired. `CraftingListingBuilder`'s own
@@ -35,7 +35,7 @@
     rollResult = null,
     onChoose = null,
     onChooseOption = null,
-    // The ordered stage list (issue 651), already reconciled against the player's stored
+    // The ordered stage list, already reconciled against the player's stored
     // order by craftingStore. Ordering lives in the store, not here: this component
     // renders what it is given.
     progressiveStages = [],
@@ -43,7 +43,7 @@
     stageAnnouncement = '',
     onReorderStage = null,
     onReorderStageSettled = null,
-    // The requirement rail's interaction state (issue 917), spread straight onto
+    // The requirement rail's interaction state, spread straight onto
     // IoTable. One cohesive value rather than eight props threaded through four
     // bodies; `{}` renders a read-only rail with no chooser.
     rail = {},

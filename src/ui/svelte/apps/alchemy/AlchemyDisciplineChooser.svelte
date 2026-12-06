@@ -2,7 +2,7 @@
 <!--
   AlchemyDisciplineChooser — shown when more than one enabled alchemy discipline
   exists. A card per discipline (icon, name, "N known . M total", blurb, Enter), each
-  ListRow's card layout, the merged browse card (issue 1778): an action button with no
+  ListRow's card layout, the merged browse card: an action button with no
   pressed state, since choosing enters the discipline. On mount (i.e. when a Switch
   returns here) focus moves to the heading. "Discipline" is player-facing copy for
   an alchemy (crafting) system.
@@ -153,7 +153,7 @@
     }
   }
 
-  /* The card, its button, its hover and its ring are ListRow's card layout (issue 1778). */
+  /* The card, its button, its hover and its ring are ListRow's card layout. */
   .alchemy-chooser-card-count {
     font-size: 11px;
     letter-spacing: 0.02em;

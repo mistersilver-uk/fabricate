@@ -6,7 +6,7 @@
   store.craft for the same recipe — used to advance a progressive run or craft
   another). A visible/keyboard Back affordance returns to the shopping list. While
   `awardPending`, the outcome's reward still to pick is named, and `onOpenRun(runId)`
-  opens that run in the Journal (issue 1773).
+  opens that run in the Journal.
 -->
 <script>
   import Button from '../../components/Button.svelte';

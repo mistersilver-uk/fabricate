@@ -347,12 +347,12 @@ const ALLOWLIST = Object.freeze([
   ],
   [
     'ProgressiveStageRow is a new shared member at target, because the crafting and salvage ' +
-      "progressive bodies both render it as SortableList's row (issue 2381)",
+      "progressive bodies both render it as SortableList's row",
     { 'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': 1 },
   ],
   [
     'ProgressiveStageBand is a new shared member at target, because the crafting and salvage ' +
-      "progressive bodies both render it as SortableList's body (issue 2381)",
+      "progressive bodies both render it as SortableList's body",
     { 'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte': 1 },
   ],
   [

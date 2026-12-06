@@ -326,14 +326,14 @@
   // drop tables surfaced here; quietly re-fetch. Cross-client via the updateSetting
   // bridge (see subscribeCraftingDataChange).
   //
-  // Scoped to the FIVE invalidation domains the gathering listing depends on (issue 1078
-  // part B1). Three are its own content — system and realm names, component/tool definitions
+  // Scoped to the five invalidation domains the gathering listing depends on. Three are its own
+  // content — system and realm names, component/tool definitions
   // and access configuration — and two are there for something this view renders none of: the
-  // listing runs the SYSTEM-VALIDITY GATE, which hides a whole system's environments from a
+  // listing runs the system-validity gate, which hides a whole system's environments from a
   // non-GM viewer on a missing routed/progressive/alchemy check formula (`resolution-config`)
   // or an alchemy signature collision (`materials-and-yield`).
   //
-  // Taken from the DERIVED transpose rather than listed here, so this view and the player shell
+  // Taken from the derived transpose rather than listed here, so this view and the player shell
   // cannot disagree about what `gathering` consumes. `held-inventory` is deliberately absent:
   // the item subscription above is scoped to the SELECTED actor, which is narrower and correct,
   // and adding the domain would double-subscribe this view to every item change.
@@ -369,7 +369,7 @@
   }
 
   // Report whether weather / time-of-day are enabled for the active gathering
-  // system so the header bar can hide the chip for a disabled condition (issue 287).
+  // system so the header bar can hide the chip for a disabled condition.
   // The selected environment's flags drive it when one is selected. When none
   // is — every environment locked, or the empty/loading state — fall back to
   // the listing's environments (the engine sets these flags on every summary,

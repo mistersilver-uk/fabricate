@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  IterativeRecipeBody renders an iterative recipe's two faces (issue 3011). Before a workpiece
+  IterativeRecipeBody renders an iterative recipe's two faces. Before a workpiece
   exists it is the shared recipe body, with the requirement table and a goal strip of what the recipe
   succeeds on, fails on and produces, beneath a warning naming each recipe requirement the actor
-  fails (issue 3088). While the actor holds a workpiece of it, the body is one strip
+  fails. While the actor holds a workpiece of it, the body is one strip
   stating its step, its visible counters and its next session: the work itself is the Journal's, so
   the pane shows no material shortfall and no second start.
 -->
@@ -31,7 +31,7 @@
     craftability = null,
     onChoose = null,
     onChooseOption = null,
-    // The requirement rail's interaction state (issue 917), spread straight onto IoTable.
+    // The requirement rail's interaction state, spread straight onto IoTable.
     rail = {},
   } = $props();
 

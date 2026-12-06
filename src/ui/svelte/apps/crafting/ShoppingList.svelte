@@ -43,12 +43,12 @@
   // Missing ingredient components + missing essences, folded into one acquire list.
   // Only shortfalls appear (satisfied entries drop out entirely).
   //
-  // Every row's `key` is the one the AGGREGATOR stamped. It is not re-derived here (issue
-  // 1493): this list re-implemented the identity rule with a coarser one, so two entries
-  // the aggregator deliberately kept apart — a currency cost and a same-description item —
-  // collapsed onto one key, and Svelte answers a repeated `{#each}` key with
-  // `each_key_duplicate`, thrown in the production branch too. With no `<svelte:boundary>`
-  // anywhere under `src/`, that takes down the whole crafting app, not the row.
+  // Every row's `key` is the one the aggregator stamped. It is not re-derived here: a coarser
+  // identity rule would collapse two entries the aggregator deliberately kept apart — a
+  // currency cost and a same-description item — onto one key, and Svelte answers a repeated
+  // `{#each}` key with `each_key_duplicate`, thrown in the production branch too. With no
+  // `<svelte:boundary>` anywhere under `src/`, that takes down the whole crafting app, not
+  // the row.
   const acquireComponents = $derived(
     [
       ...ingredients.filter((ing) => ing?.satisfied !== true).map(ingredientRow),
@@ -72,10 +72,10 @@
       img: ing.img ?? null,
       isEssence: ing.isEssence === true,
       icon: ing.icon ?? null,
-      // A CURRENCY cost (issue 1493). `have`/`need` are carried for shape parity with
-      // every other row but MUST NOT be rendered for one: `have` is the evaluation's
-      // placeholder, so the shared ratio chip read "0 / 100 owned" in the danger tone
-      // for a player who simply cannot pay — asserting a coin balance nobody measured.
+      // A currency cost. `have`/`need` are carried for shape parity with every other row
+      // but must not be rendered for one: `have` is the evaluation's placeholder, so the
+      // shared ratio chip would read "0 / 100 owned" in the danger tone for a player who
+      // simply cannot pay — asserting a coin balance nobody measured.
       isCurrency: ing.isCurrency === true,
       have: ing.have ?? 0,
       need: ing.totalNeed ?? 0,
@@ -115,12 +115,12 @@
   );
 
   const plannedRecipes = $derived(queued.length);
-  // Counts the rows Fabricate can ASSERT a shortfall for, which is what the card's label
-  // ("Missing components") and its red `is-alert` tone both claim (issue 1493). The two
+  // Counts the rows Fabricate can assert a shortfall for, which is what the card's label
+  // ("Missing components") and its red `is-alert` tone both claim. The two
   // currency rows that carry no verdict are excluded: a cost blocked by the world's
   // currency setup is not something the player can go and acquire — nothing they buy
   // clears it — and a multi-craft aggregate whose affordability was never checked is not
-  // a shortfall anyone measured. Both still RENDER below, tone-warning and tone-neutral
+  // a shortfall anyone measured. Both still render below, tone-warning and tone-neutral
   // respectively, so the requirement is visible without being counted as the player's
   // debt. A genuinely unaffordable cost does count: that shortfall is real and measured.
   const missingComponentsCount = $derived(
@@ -138,13 +138,12 @@
   }
 
   // A currency row's NAME is already the whole cost ("100 gp"), so its chip never states a
-  // balance or a price — only which of THREE things is true of it (issue 1493). Decided by
+  // balance or a price — only which of three things is true of it. Decided by
   // the aggregator's own fields, never re-derived here.
   //
   //  1. the world's currency setup cannot resolve the cost at all. That is not the
-  //     player's fault and not an affordability shortfall, so it is a WARNING naming the
-  //     reason on hover — telling a solvent player "Can't afford" is the original defect
-  //     wearing a new voice;
+  //     player's fault and not an affordability shortfall, so it is a warning naming the
+  //     reason on hover — telling a solvent player "Can't afford" would be false;
   //  2. the queue spends this cost more than once. Only a SINGLE craft's affordability was
   //     ever checked, so the row states how many times the cost recurs and withholds the
   //     verdict entirely rather than inventing a red or a green;
@@ -234,18 +233,16 @@
 
   {#if isEmpty}
     <!--
-      THE PANE'S FILL IS THE CALLER'S, THE PANEL IS THE PRIMITIVE'S (issue 1514). Measured at
-      288.86x574.72, this is not a one-line note: it is a glyph over a centred sentence standing
-      in for the whole planner column, which is the same rendered SHAPE as the inventory
-      inspector's no-selection pane and takes the same answer. `EmptyState` is padding-driven and
-      declares no height, and its documented fill escape is `contextClass`, "whose rules live in
-      the global sheet" (`EmptyState.svelte:53-55`) — which would put `styles/fabricate.css` on
-      this change's path. So `.crafting-shopping-empty` survives as a caller-owned WRAPPER
-      declaring the fill and the centring and nothing else.
+      The pane's fill is the caller's, the panel is the primitive's. This is not a one-line
+      note: it is a glyph over a centred sentence standing in for the whole planner column,
+      which is the same rendered shape as the inventory inspector's no-selection pane and takes
+      the same answer. `EmptyState` is padding-driven and declares no height, and its documented
+      fill escape is `contextClass`, "whose rules live in the global sheet", which would put a
+      player-view fill in `styles/fabricate.css`. So `.crafting-shopping-empty` is a
+      caller-owned wrapper declaring the fill and the centring and nothing else.
 
-      The hook stays on the wrapper, which is the element it has always sat on, so it keeps
-      rendering `data-crafting-shopping-empty=""` rather than the `="true"` a bare hook on the
-      `<EmptyState>` tag renders.
+      The hook sits on the wrapper, so it renders `data-crafting-shopping-empty=""` rather than
+      the `="true"` a bare hook on the `<EmptyState>` tag renders.
     -->
     <div class="crafting-shopping-empty" data-crafting-shopping-empty>
       <EmptyState
@@ -455,7 +452,7 @@
     `css: 'injected'` emits these rules UNLAYERED, and an unlayered rule beats a layered
     one whatever the specificity. (The comment above `.manager-access-row` in
     `styles/fabricate.css` says a scoped override is unreliable against Foundry's `button`
-    rule — issue 511. `button.manager-chip` in `ChipFrame.svelte` is the shipped counter-example;
+    rule. `button.manager-chip` in `ChipFrame.svelte` is the shipped counter-example;
     moving this to the global sheet would also drag the whole theme screenshot scope in.)
 
     Named reasons for the non-obvious declarations:
@@ -502,10 +499,8 @@
      matches `.fabricate button:focus-visible` in `styles/fabricate.css` and the row
      gets two concentric accent rings, the outer one painting over its border. Scoped,
      this is (0,3,0) and beats that module rule at (0,2,1) — which is held at
-     single-class specificity for exactly this purpose, and stayed there when issue 1501
-     collapsed the `.fabricate-app` pair onto the module root, so this argument survives
-     the rename unchanged. The module rule's `:focus` half already covers the mouse case, so
-     `:focus-visible` alone is enough. */
+     single-class specificity for exactly this purpose. The module rule's `:focus` half already
+     covers the mouse case, so `:focus-visible` alone is enough. */
   .crafting-shopping-entry-main:focus-visible {
     outline: none;
   }

@@ -13,7 +13,7 @@ import { countFaceClauses } from '../manager/checks/countInsetModel.js';
 import { openRollPromptModal } from './rollPromptHost.js';
 import { rollPromptTarget } from './rollPromptTarget.js';
 
-// Legacy tokens on both versions (issue 1043): V14 maps them in Roll#toMessage, and core.messageMode is unregistered on V13, where reading it throws.
+// Legacy tokens on both versions: V14 maps them in Roll#toMessage, and core.messageMode is unregistered on V13, where reading it throws.
 const ROLL_MODES = [
   ['publicroll', 'RollModePublic', 'Public roll'],
   ['gmroll', 'RollModePrivate', 'Private GM roll'],
@@ -213,7 +213,7 @@ function countNeededText({ required }) {
 
 /**
  * The templates a count line and its note settle into as the player picks and types, and the
- * face clauses (issue 2006), which no pick or bonus moves, formatted once from the actual faces.
+ * face clauses, which no pick or bonus moves, formatted once from the actual faces.
  */
 function countLabels({ count, direction, comparison }) {
   const rule = (face) =>
@@ -379,7 +379,7 @@ function promptAction(action, label, note = '') {
 }
 
 /**
- * The footer, left to right (issue 2007): Disadvantage when offered, Roll and Advantage, each
+ * The footer, left to right: Disadvantage when offered, Roll and Advantage, each
  * outer action with the note its check's rule states. An empty offer is the single Roll.
  */
 export function promptActions(offer, labels) {
@@ -394,7 +394,7 @@ export function promptActions(offer, labels) {
   ];
 }
 
-/** A producer that names no offer keeps the one rule it had before issue 2007: keep, both ways. */
+/** A producer that names no offer gets the one rule: keep, both ways. */
 function viewOffer(data, allowAdvantage) {
   if (data.advantageOffer) return publicAdvantageOffer(data.advantageOffer);
   return allowAdvantage === true
@@ -572,7 +572,7 @@ export function buildSinglePromptData({
     dc: Number.isFinite(value) ? value : null,
     direction: under ? 'under' : 'over',
     ...(under && { targetBasis, toolBonus, circumstanceBonus, actorName: actorName || '' }),
-    // A character value is a target to name in either direction, never a DC (issue 2005).
+    // A character value is a target to name in either direction, never a DC.
     ...(targetSource === 'attribute' && Number.isFinite(value) && { targetSource }),
     comparison:
       comparison === undefined ? (thresholdMode === 'exceed' ? 'exceed' : 'meet') : comparison,
@@ -622,7 +622,7 @@ function withAdvantageOffer(data, offer) {
   return offer ? { ...data, advantageOffer: publicAdvantageOffer(offer) } : data;
 }
 
-/** A count prompt's allowlisted additional-dice offer and the actor it names (issue 2008). */
+/** A count prompt's allowlisted additional-dice offer and the actor it names. */
 function withAdditionalDiceOffer(data, offer, actorName) {
   const publicOffer = data.count ? publicAdditionalDiceOffer(offer) : null;
   return publicOffer
@@ -669,7 +669,7 @@ function bulkRowDice(row) {
 }
 
 /**
- * A batch's additional-dice offer (issue 2008), the rolls one choice covers and the one actor it
+ * A batch's additional-dice offer, the rolls one choice covers and the one actor it
  * names, each covered row keeping its own pool and reach; else the note that rows differ.
  */
 function withBulkAdditionalDice(data, { additionalDiceOffer, additionalDiceMixed, actorName }) {

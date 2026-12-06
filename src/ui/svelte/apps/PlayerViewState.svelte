@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  PlayerViewState — the ONE not-yet-ready chrome the five player views draw (issue 1514).
+  PlayerViewState — the one not-yet-ready chrome the five player views draw.
 
   Crafting, Alchemy, Gathering, Journal and Inventory each hand-rolled the same centred fill for
   their loading, error, no-actor and empty branches. Extract each `.<prefix>-view-state {` block,
@@ -49,18 +49,17 @@
   ── THIS FILE OWNS THE WRAPPER, AND THE FILL WITH IT ────────────────────────────────────────────
   The five blocks are `height: 100%` centred fills. `EmptyState`'s panel is padding-driven and
   declares no height, and its documented escape for a container that must fill is `contextClass`,
-  "whose rules live in the global sheet" (`EmptyState.svelte:53-55`) — which would put
-  `styles/fabricate.css` on this change's path, and the measurement that the player app's thumbs,
-  tiles and tracks are ALL in component-scoped blocks is what lets this work branch off `main` at
-  all. So the fill is declared here, in this file's own scoped block, and the primitives are nested
-  inside it.
+  "whose rules live in the global sheet" (documented on `EmptyState`) — which would put a
+  player-view fill in `styles/fabricate.css`, while the player app's thumbs, tiles and tracks all
+  live in component-scoped blocks. So the fill is declared here, in this file's own scoped block,
+  and the primitives are nested inside it.
 
   ── WHY THIS IS BANKED RATHER THAN REGISTERED ───────────────────────────────────────────────────
   It clears the two-caller membership bar five times over and is still not a primitive:
-  `spec.md:43` says "a candidate that decomposes entirely into existing members is a COMPOSITION
-  and MUST NOT enter the set", and this decomposes into `EmptyState` and `Notice` plus one line of
-  chrome. It cannot take a `notAPrimitive` row either — `tests/design-system-primitives.test.js`
-  caps a recorded non-member at one caller. So it stays an unregistered shared component, which
+  the design-system spec says "a candidate that decomposes entirely into existing members is a
+  COMPOSITION and MUST NOT enter the set", and this decomposes into `EmptyState` and `Notice`
+  plus one line of chrome. It cannot take a `notAPrimitive` row either —
+  `tests/design-system-primitives.test.js` caps a recorded non-member at one caller. So it stays an unregistered shared component, which
   `tests/design-system-primitives.test.js` holds against the base commit: the register's answer
   for a screen-region composition rather than a gap in it.
 
@@ -106,13 +105,13 @@
       <i class={branch.icon} aria-hidden="true"></i>
       <p>{branch.message}</p>
     {:else if branch.kind === 'error'}
-      <!-- `Notice`, NOT `Callout` (issue 1514). The routing rule in `library.html`'s `<Callout>` entry is
-           meaning first: a CALLOUT is documentation, always true and stays put; a NOTICE is
-           STATE — it just happened. A view that failed to load is state, and it is the same
+      <!-- `Notice`, not `Callout`. The routing rule in `library.html`'s `<Callout>` entry is
+           meaning first: a callout is documentation, always true and stays put; a notice is
+           state — it just happened. A view that failed to load is state, and it is the same
            reading `FabricateAppRoot` already applies to the companion fault strip two files
            over. The `role="status"` and `aria-live="polite"` a non-blocking notice carries are
-           what a load failure appearing without a focus change wants, and the callout this
-           replaces carried no role at all. -->
+           what a load failure appearing without a focus change wants, and a callout would carry
+           no role at all. -->
       <Notice tone="danger" icon={branch.icon} title={branch.message} />
     {:else}
       <EmptyState icon={branch.icon} title={branch.message} />

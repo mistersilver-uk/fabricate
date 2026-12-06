@@ -46,7 +46,7 @@
   // The listing bakes its status once, while the player's own choices re-evaluate craftability, so
   // a baked "available" yields to the live reading: `false` reads as missing materials, and
   // `null` claims nothing, neither readiness nor a shortfall.
-  // An iterative recipe's unmet prerequisites outrank a baked "available" (issue 3088).
+  // An iterative recipe's unmet prerequisites outrank a baked "available".
   const listedStatus = $derived.by(() => {
     const baked = String(recipe?.browseStatus ?? '');
     const unmet = recipe?.iterative?.requirements?.unmet?.length > 0;
@@ -62,7 +62,7 @@
     unconfirmed && canCraft === false ? CRAFTING_BROWSE_STATUS.MISSING_MATERIALS : listedStatus
   );
   // Pre-craft duration: the recipe's authored time requirement, surfaced read-only so a
-  // player can see how long a timed recipe takes BEFORE starting the craft (issue 846).
+  // player can see how long a timed recipe takes before starting the craft.
   // Reuse the manager's compact formatter so both surfaces render durations identically.
   // A zero/absent duration is an instant craft — the chip is omitted entirely rather than
   // labelled, so an instant recipe shows no misleading time.
@@ -184,24 +184,19 @@
     {/if}
 
     {#if calloutReasons.length > 0}
-      <!-- THE SHARED `Notice`, NON-BLOCKING (issue 1514). This well already carried
-           `role="status"`, and `Notice` is the only primitive that can keep it: `Callout` emits
-           `role="note"` or nothing (`Callout.svelte:131`) and cannot express a live status
-           region. Non-blocking is what KEEPS the role — and with it the polite live region the
-           role already implied, since `role="status"` carries an implicit `aria-live="polite"`
-           and `aria-atomic="true"`. The explicit attribute the primitive writes changes nothing
-           here; it is the role, present before and after, that announces. The tone is the one
-           this well already painted — the same
-           `--fab-warning-*` and `--fab-danger-*` triples, switched on the same `uncraftable`
-           reading — so the conversion moves the frame, not the meaning.
+      <!-- The shared `Notice`, non-blocking. This well is a `role="status"` region, and `Notice`
+           is the only primitive that can carry it: `Callout` emits `role="note"` or nothing and
+           cannot express a live status region. Non-blocking keeps the role — and with it the
+           polite live region, since `role="status"` carries an implicit `aria-live="polite"`
+           and `aria-atomic="true"`. The tone switches between `--fab-warning-*` and
+           `--fab-danger-*` on the `uncraftable` reading.
 
-           THE `<ul>` GOES, AND THE PRODUCER IS WHY. `Notice` takes `title` and `detail` as
-           STRINGS and has no children slot, so a bulleted list of N reasons has nowhere to go.
+           There is no `<ul>`: `Notice` takes `title` and `detail` as strings and has no children
+           slot, so a bulleted list of N reasons has nowhere to go.
            `CraftingListingBuilder._blockingReasons` returns `key ? [this.localize(key)] : []` —
-           AT MOST ONE reason, for every browse status there is — so the list this markup drew
-           has always been a one-item list wearing a `list-style: disc`. The first reason is the
-           title and any further one lands in `detail` rather than being dropped, which keeps a
-           future second reason visible instead of silent. -->
+           at most one reason, for every browse status there is. The first reason is the title
+           and any further one lands in `detail` rather than being dropped, which keeps a
+           second reason visible instead of silent. -->
       <Notice
         tone={uncraftable ? 'danger' : 'warning'}
         icon="fas fa-triangle-exclamation"

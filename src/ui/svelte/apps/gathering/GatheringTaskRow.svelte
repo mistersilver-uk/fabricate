@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  GatheringTaskRow draws one task of the center column as a selectable ListRow (issue 1778);
+  GatheringTaskRow draws one task of the center column as a selectable ListRow;
   selecting it drives the right-column inspector, which holds the detail and the Attempt. The 56px
   thumb leads, each blocking issue is a list-density `Chip`, the economy is meta, the description is the
   row's content and the success ChanceBar sits in the aside. A blocked row stays enabled, because
@@ -64,7 +64,7 @@
     return out;
   });
 
-  // The control's name is the visible name, then every state the row only draws (issue 1778):
+  // The control's name is the visible name, then every state the row only draws:
   // the callouts, the chance, and the lock, whose generic sentence closes it.
   const accessibleName = $derived(
     [
@@ -260,7 +260,7 @@
   }
 
   /* Clamped to two lines. The 1.5 line-height keeps the second line's descenders inside the clamp
-     box (issue 401), and the row's own padding supplies the whitespace below: a padding-bottom
+     box, and the row's own padding supplies the whitespace below: a padding-bottom
      here makes Chromium paint a sliver of the clamped-away third line. */
   .gathering-task-description {
     display: -webkit-box;

@@ -44,13 +44,12 @@
   /**
    * The widest an option panel in this window may open, in px.
    *
-   * AN OPTION LIST IS NEVER NARROWER THAN THE CONTROL IT DROPS FROM (issue 1520 review). A
-   * native `<select>`'s popup never is, and these controls replaced native `<select>`s; the
-   * shared select's `form` rung caps its panel at 340px, which was the primitive's own
-   * untouched band and is narrower than a full-width trigger in this 480px window - the
-   * published frame shows a 340px panel hanging under a 450px trigger.
+   * An option list is never narrower than the control it drops from. A native `<select>`'s
+   * popup never is; the shared select's `form` rung caps its panel at 340px, which is narrower
+   * than a full-width trigger in this 480px window, so a 340px panel would hang under a 450px
+   * trigger.
    *
-   * The number is this window's DECLARED WIDTH rather than the trigger's measured one, which
+   * The number is this window's declared width rather than the trigger's measured one, which
    * says the thing the cap is for: in this window the cap never binds, and the trigger's own
    * box decides. `iconPickerPopover` computes `clamp(max(triggerWidth, minWidth), minWidth,
    * maxWidth)` and floors `maxWidth` at the available viewport width, so raising it cannot
@@ -88,10 +87,10 @@
     return services?.resolveEnvironmentLabel?.() ?? null;
   });
 
-  // --- Identity / source configuration (issue 342) ----------------------------
+  // --- Identity / source configuration ----------------------------------------
   // An unconfigured interactable (born via the native "+ Add Behavior" path) is
   // inert until a GM picks its source here. The section also expands (collapsed by
-  // default) to RE-TARGET a configured interactable.
+  // default) to re-target a configured interactable.
   const unconfigured = $derived(view?.unconfigured === true);
 
   let identityOpen = $state(false);
@@ -118,7 +117,7 @@
     return services?.listSystems?.() ?? [];
   });
   // Same-named systems are indistinguishable in the picker; disambiguate colliding
-  // display names with a short id suffix (issue 346).
+  // display names with a short id suffix.
   const systemLabels = $derived(buildSystemLabelMap(systemOptions));
   const sourceOptions = $derived.by(() => {
     void tick;
@@ -134,11 +133,11 @@
 
   const canApplyIdentity = $derived(Boolean(selSystemId) && Boolean(selReferenceId));
 
-  // THE SHARED SELECT'S OPTION VOCABULARY (issue 1520). `Select` takes an `options` array
-  // rather than `<option>` children, so each list is built here from exactly the source the
-  // native `<select>` iterated. The leading empty-value row is KEPT rather than expressed as
-  // the component's `placeholder`, because it is a real selectable row today: a GM clears a
-  // chosen system, source or environment by picking it, and a placeholder is only ever shown.
+  // The shared select's option vocabulary. `Select` takes an `options` array rather than
+  // `<option>` children, so each list is built here. The leading empty-value row is kept rather
+  // than expressed as the component's `placeholder`, because it is a real selectable row: a GM
+  // clears a chosen system, source or environment by picking it, and a placeholder is only ever
+  // shown.
   const typeOptions = $derived([
     { value: 'tool', label: text('FABRICATE.Canvas.Interactable.Config.TypeTool', 'Tool station') },
     {
@@ -287,7 +286,7 @@
     { value: 'all', label: text('FABRICATE.Canvas.Interactable.Config.AudienceAll', 'Everyone') },
   ]);
 
-  // --- Interactable-scoped resource node (issue 302) --------------------------
+  // --- Interactable-scoped resource node --------------------------------------
   const isGatheringTask = $derived(view?.interactableType === 'gatheringTask');
   const taskNodeLink = $derived(view?.taskNodeLink ?? 'linked');
   const isUnlinked = $derived(taskNodeLink === 'unlinked');
@@ -373,7 +372,7 @@
       >
     </header>
 
-    <!-- Identity / source (issue 342). Prominent "Needs configuration" state while
+    <!-- Identity / source. Prominent "Needs configuration" state while
          unconfigured; collapsed re-target affordance once configured. -->
     <section class="fab-ic-section fab-ic-identity" data-interactable-identity-section>
       {#if unconfigured}
@@ -792,20 +791,16 @@
 
     <!-- Presentation toggles.
 
-         THE HIDDEN SWITCH IS THE SHARED ONE, and the reason is a contrast measurement rather
-         than tidiness (issue 1520 review). It was a raw `<input type="checkbox">` inside a
-         `<label>` that supplied flex layout and a font size and nothing else - no box, no
-         border, no `accent-color` - so the browser's own control drew it. Adopting the area
-         class put `color-scheme: dark` on this window, which is the accepted consequence
-         everywhere else and a regression HERE specifically: the UA checkbox went from the light
-         box that was plainly visible on a dark panel to a flat dark square on a dark panel,
-         decoded off the published frame at 1.15:1 against WCAG 2.2 SC 1.4.11's 3:1 for a
-         UI-component boundary. The shared switch paints its own track and knob from the theme
+         The hidden switch is the shared one, and the reason is a contrast measurement rather
+         than tidiness. A raw `<input type="checkbox">` with no box, border or `accent-color` is
+         drawn by the browser's own control, and under this window's `color-scheme: dark` that is
+         a flat dark square on a dark panel, measured at 1.15:1 against WCAG 2.2 SC 1.4.11's 3:1
+         for a UI-component boundary. The shared switch paints its own track and knob from the theme
          tokens, so it carries its own contrast on any surface.
 
          It is a switch rather than a checkbox for the routing reason as well: the library routes
          an immediately-applied binary state to the toggle, and this panel already renders that
-         primitive. Its `label` IS a state reading - "Hidden from players" describes the
+         primitive. Its `label` is a state reading - "Hidden from players" describes the
          interactable when the knob is on. -->
     <section class="fab-ic-section">
       <StatusToggle
@@ -837,7 +832,7 @@
       </Button>
     </section>
 
-    <!-- State toggle row: pressed buttons, not switches (issue 1520). Each label is the state it
+    <!-- State toggle row: pressed buttons, not switches. Each label is the state it
          asserts and never changes; `aria-pressed` is true while disabled and while locked; the
          Locked glyph follows the state, the Disabled ban dims while unpressed. Pinned by `interactable-config-state-toggles-mounted.test.js`. -->
     <section class="fab-ic-section fab-ic-actions">
@@ -865,21 +860,17 @@
 </div>
 
 <style>
-  /* WHAT SURVIVES IN THIS BLOCK, AND WHY (issue 1520).
+  /* This block holds the window's own layout: the scroll container, the section rhythm, the
+     facts grid and the two status readings. The control families — the button, the field, the
+     toggle, the type chip and the identity banner — are shared primitives that own their
+     appearance. That split is the design system's own rule: a primitive owns its appearance, a
+     caller owns where the primitive sits.
 
-     Every CONTROL family this panel used to draw itself - the button, the field, the toggle,
-     the type chip and the identity banner - is a shared primitive's now, so its rules left
-     with the markup that carried them. What is left is this window's own LAYOUT: the scroll
-     container, the section rhythm, the facts grid and the two status readings. That split is
-     the design system's own rule - a primitive owns its appearance, a caller owns where the
-     primitive sits - so the residue here is not a leftover to sweep later, it is the part a
-     primitive cannot own.
-
-     Four rules below reach a CHILD COMPONENT's element and are therefore `:global(...)`.
-     Svelte stamps its `svelte-<hash>` onto the elements THIS component writes and forwards a
+     Four rules below reach a child component's element and are therefore `:global(...)`.
+     Svelte stamps its `svelte-<hash>` onto the elements this component writes and forwards a
      `class` prop verbatim, so a scoped rule naming a primitive's class is emitted with the
      hash attached and matches nothing - silently, with `css.code` byte-identical and no
-     compiler warning. Each is anchored on a class this file DOES write, so the hash lands on
+     compiler warning. Each is anchored on a class this file writes, so the hash lands on
      the ancestor compound where it belongs. */
   .fabricate-interactable-config {
     display: flex;
@@ -1056,7 +1047,7 @@
   }
 
   /* The pressed state's accent, keyed on `aria-pressed` so the drawn and announced states cannot
-     drift (issue 1520). The border is the pressed signal; the fill is subtle. `:global(...)`
+     drift. The border is the pressed signal; the fill is subtle. `:global(...)`
      because the element is `Button`'s; the Disabled and Locked toggles are the only
      `.fabricate-button`s here carrying `aria-pressed`. */
   .fab-ic-actions :global(.fabricate-button[aria-pressed='true']) {

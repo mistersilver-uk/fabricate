@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ConsumptionPlanPanel states what a craft will spend BEFORE it is spent (issue
-  917): one row per planned item with the quantity that item contributes, plus a
+  ConsumptionPlanPanel states what a craft will spend before it is spent:
+  one row per planned item with the quantity that item contributes, plus a
   pending line naming the requirements still to choose.
 
   It renders the projection from `util/requirementSlots.js#buildConsumptionPlan`
@@ -93,11 +93,11 @@
             {/if}
           </span>
           <!--
-            A CURRENCY row states its whole cost in its NAME ("100 gp"), so it renders
-            neither span (issue 1493). Its `owned` is the evaluation's placeholder rather
+            A currency row states its whole cost in its name ("100 gp"), so it renders
+            neither span. Its `owned` is the evaluation's placeholder rather
             than a coin balance, and its `quantity` is the price in coin units — together
             they read "100 gp … You own 0 … ×100" for a player who may be carrying ten
-            times the price. The row itself stays: a currency cost IS spent by the craft.
+            times the price. The row itself stays: a currency cost is spent by the craft.
           -->
           {#if !row.isCurrency}
             <span class="consumption-plan-owned">

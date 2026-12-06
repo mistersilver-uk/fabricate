@@ -3,7 +3,7 @@
   IoTable is the recipe detail's material-economy region and the composition root for the
   requirement surface: the slot rail with its single open chooser (the group's alternatives as
   tiles, then its held-stack picker or the shared essence pool when it has either) and the
-  consumption-plan panel, followed by three `DataTable`s (issue 1782): the legacy set-level essences,
+  consumption-plan panel, followed by three `DataTable`s: the legacy set-level essences,
   the tools and the produced outputs, each bounded and unpaged.
 
   Legacy set-level `ingredientSet.essences` are threshold-only and never consumed, so they
@@ -161,7 +161,7 @@
 {#snippet outputCell(item, column)}
   {#if item.kind === 'group'}
     {#if column.key === 'name'}
-      <!-- A choice group (issue 1773): who chooses and how many, over its alternatives. -->
+      <!-- A choice group: who chooses and how many, over its alternatives. -->
       <Well label={item.name}>
         <ul class="crafting-io-outputs">
           {#each item.members as member, memberIndex (member.name + memberIndex)}

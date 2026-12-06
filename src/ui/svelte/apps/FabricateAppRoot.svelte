@@ -4,7 +4,7 @@
   full-height left navigation and the active tab's implemented consumer surface:
   Crafting, Gathering, Journal, Inventory, and the conditional Alchemy tab (five
   tabs when Alchemy is available, four otherwise), plus every tab contributed by a
-  registered player navigation provider (issue 1198).
+  registered player navigation provider.
 
   The active tab is owned by the host application (SvelteFabricateApp); nav
   clicks call `onSelectTab` and the host pushes the new tab back down via
@@ -134,7 +134,7 @@
   );
 
   // ---------------------------------------------------------------------------------------
-  // Companion surfaces (issue 1198)
+  // Companion surfaces
   // ---------------------------------------------------------------------------------------
 
   const activeRoute = $derived(parseRouteKey(activeTab));
@@ -364,7 +364,7 @@
   $effect(() => subscribeSceneChange(() => services?.journal?.load?.(true)));
   // The listing captures the run authority's availability as it builds, so a refusal captured
   // while a command held the execution claim outlives that claim in the rendered view. The
-  // authority announces the LIFT and this re-derives on it (issue 1648, M25).
+  // authority announces the lift and this re-derives on it.
   //
   // The hook is LOCAL — `Hooks.callAll` never crosses the socket. A remote client re-derives
   // because the core `deleteJournalEntryPage` hook fires its own refresh, which is correct only
@@ -382,12 +382,12 @@
       },
     })
   );
-  // Cross-client run refresh (issues 733 + 739): a run created/advanced/archived by
+  // Cross-client run refresh: a run created/advanced/archived by
   // another client (or the primary-GM world-time resume) writes the selected actor's
   // run flags. main.js drops the stale run-manager cache on the same updateActor hook,
   // so this quiet re-fetch reads the freshly-persisted runs without a full app reload.
   // Gated to each store's selected actor so unrelated actors' updates are ignored.
-  // The Crafting tab reads an iterative recipe's workpiece from those same runs (issue 3011).
+  // The Crafting tab reads an iterative recipe's workpiece from those same runs.
   $effect(() =>
     subscribeSelectedActorRunFlagChanges([
       [() => services?.journal?.load?.(true), () => services?.getSelectedActorId?.()],
@@ -407,18 +407,18 @@
     return Array.isArray(sources) && sources.some((id) => String(id) === String(actorId));
   }
 
-  // ONE reload per shared store, addressed by the store name the invalidation-domain taxonomy
-  // uses (issue 1078 part B1). Both shell subscriptions below route through this map from the
+  // One reload per shared store, addressed by the store name the invalidation-domain taxonomy
+  // uses. Both shell subscriptions below route through this map from the
   // shipped `DOMAIN_CONSUMERS` / `STORE_DOMAINS` constants rather than listing stores inline,
   // so a change to which stores consume a domain moves the shell with it.
   //
   // `craftingSources` rides with `crafting` and is deliberately NOT a taxonomy store: it holds
   // the selectable component-source ACTORS rather than a definition-derived read model, so it
-  // has no fact class to subscribe to. Keeping it here reloads it on exactly the changes it
-  // reloaded on before.
+  // has no fact class to subscribe to. Keeping it here reloads it on the changes that affect
+  // the actors it lists.
   //
-  // THE INVENTORY LISTING GOES THROUGH `reloadOnDocumentChange`, NEVER `load(true)`
-  // (issue 859). That store method IS the bulk-run suppression: item mutations arrive
+  // The inventory listing goes through `reloadOnDocumentChange`, never `load(true)`.
+  // That store method is the bulk-run suppression: item mutations arrive
   // one hook fire per document, and a bulk run's burst — each row taking a roll, a
   // message create, item CRUD and up to three flag writes — coalesces into nothing
   // inside the subscription's trailing debounce, so a direct load here rebuilds the
@@ -541,10 +541,10 @@
              which is what lets it report `surfaceTabChanged` at all — and is recreated when
              the user moves to a different companion's surface. -->
         {#if activeSurface && activeProviderFaulted}
-          <!-- THE SHARED `Notice`, BLOCKING (issue 1514). `blocking` is what keeps the
-               `role="alert"` this state has always carried; a non-blocking notice would demote
-               it to `status`. The wrapper below owns the `max-width` and the `margin` the
-               deleted rule declared, because the primitive forwards no class and no style. -->
+          <!-- The shared `Notice`, blocking. `blocking` keeps the `role="alert"` this state
+               carries; a non-blocking notice would demote it to `status`. The wrapper below
+               owns the `max-width` and the `margin`, because the primitive forwards no class
+               and no style. -->
           <div class="fabricate-app-extension-fault">
             <Notice
               blocking
@@ -651,19 +651,13 @@
      promotional: it names the provider that failed and says nothing about products,
      offers or subscriptions.
 
-     THE STRIP IS `components/Notice.svelte` NOW, AND ONE OF THE THREE REASONS IT WAS NOT
-     SURVIVED (issue 1514). This block used to refuse `manager/Callout.svelte` on three
-     grounds, and the refusal has to be restated rather than deleted, because two of the three
-     were about the tree at the time they were written and are false at HEAD. Its root being a
-     `<p>` that cannot contain a `<strong>` and a `<p>`: FALSE — `Callout.svelte:122,129-131`
-     renders a `<div role="note">` when it is given a title. Its tones being `info` and
-     `warning` only: FALSE — `Callout.svelte:105` lists six. The third reason is STILL TRUE and
-     is what decided this: a callout is a standing statement that stays put, whereas this is a
-     `role="alert"` error state announced when it replaces the companion's panel, and
-     `Callout.svelte:131` emits `role="note"` or nothing. `Notice` is the primitive that owns
-     that meaning, and `blocking` is the prop that keeps the role.
+     The strip is `components/Notice.svelte`, not `manager/Callout.svelte`. A callout is a
+     standing statement that stays put, whereas this is a `role="alert"` error state announced
+     when it replaces the companion's panel, and `Callout` emits `role="note"` or nothing.
+     `Notice` is the primitive that owns that meaning, and `blocking` is the prop that keeps
+     the role.
 
-     WHAT IS LEFT HERE IS LAYOUT. `max-width` because the copy is ~650px of text: full-bleed
+     What is left here is layout. `max-width` because the copy is ~650px of text: full-bleed
      across the ~1140px panel at the default window size it reads as a sparse band with a long
      empty tail. The margin separates it from the panel edge. The primitive forwards no class
      and no style, so both stay on this caller-owned wrapper; everything else the deleted rule

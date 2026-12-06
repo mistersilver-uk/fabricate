@@ -6,7 +6,7 @@
   carries gathering-only context (current weather + time-of-day) and is empty on
   other tabs.
 
-  The picker is `SearchablePopover` (issue 1475), whose panel is PORTALED into the player window's
+  The picker is `SearchablePopover`, whose panel is portaled into the player window's
   ApplicationV2 frame (`.fabricate-app`) and placed against its trigger by the primitive's own
   layout pass, so no popover rules live in this file. `tests/components/overlay-portal-host-position.test.js`
   measures that landing in a real browser, because the markup is identical whether the portal lands or not.
@@ -151,16 +151,13 @@
     }))
   );
 
-  // TWO reasons, and the PRIMITIVE routes between them now (issue 1373). This used to hold a
-  // `hasActors` ternary in each of the two strings below, which reimplemented at one call site
-  // the distinction `openspec/specs/design-system/spec.md` requires of every empty state —
-  // "distinguishes an unfiltered emptiness from a filtered one" — and reimplemented it on a
-  // proxy predicate. `hasActors` answers whether the SELECTABLE SET is empty; what the panel
-  // is actually in is decided by whether the SEARCH filtered a non-empty list to nothing, and
-  // the two agree here only because `actorOptions` is derived from `selectableActors`. Every
-  // other picker in the app had no such ternary at all and told a GM who typed `zzz` that
-  // nothing was defined. So the predicate moved onto `SearchablePopover` and this site keeps
-  // only its two SENTENCES, which are the part that is genuinely this surface's.
+  // Two reasons, and the primitive routes between them. The design-system spec
+  // (`openspec/specs/design-system/spec.md`) requires every empty state to distinguish an
+  // unfiltered emptiness from a filtered one. Whether the selectable set is empty is not the
+  // same question as whether a search filtered a non-empty list to nothing, so a `hasActors`
+  // check at this call site would answer the wrong one. `SearchablePopover` owns that
+  // predicate and this site supplies only its two sentences, which are specific to this
+  // surface.
   //
   // `emptyHint` is the zero-actor reason. It stays defensive rather than reachable: the
   // trigger is `disabled` with no actors, so the panel cannot be opened to read it.
@@ -309,8 +306,8 @@
     border-bottom: 1px solid var(--fab-border);
     background: var(--fab-bg-1);
     color: var(--fab-text);
-    /* No overflow:hidden. The picker panel no longer renders in place — it is portaled to
-       `.fabricate-app` (issue 1475) — but the bar's children still manage their own
+    /* No overflow:hidden. The picker panel does not render in place — it is portaled to
+       `.fabricate-app` — and the bar's children manage their own
        horizontal overflow via min-width:0 + ellipsis, and a clip here would cut the
        trigger's focus ring. */
   }

@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   StepRequirementsList renders an explicit multi-step (`simple`-mode) recipe's
-  per-step required materials as a static preview — NOT a live run tracker. Issue
-  765: a stepped recipe stores its ingredient sets on `steps[]`, so the browse
+  per-step required materials as a static preview — not a live run tracker. A
+  stepped recipe stores its ingredient sets on `steps[]`, so the browse
   detail body reads `recipe.steps` (projected by CraftingListingBuilder) and shows
   each step's materials in order.
 
@@ -24,11 +24,11 @@
 
   let {
     steps = [],
-    // The requirement rail's interaction state (issue 917). ONLY the step the engine
+    // The requirement rail's interaction state. Only the step the engine
     // would execute next receives it; every other step renders an inert preview,
     // because an allocation authored against a step the engine is not on would be
     // dropped engine-side anyway and the rail must not imply otherwise. Which step is
-    // INTERACTIVE and which step the recomputed craftability DESCRIBES are separate
+    // interactive and which step the recomputed craftability describes are separate
     // questions with separate answers, so they read separate ids below.
     rail = {},
     activeStepId = null,

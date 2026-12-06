@@ -33,7 +33,7 @@
 
   const listing = $derived(store?.listing ?? null);
   const hasActor = $derived(Boolean(listing?.selectedActorId));
-  // The cheap SUMMARY rows (issue 1075). The rich model for the selected recipe is
+  // The cheap summary rows. The rich model for the selected recipe is
   // hydrated separately by the store and read through `selectedRecipe` below.
   const summaries = $derived(Array.isArray(listing?.summaries) ? listing.summaries : []);
 
@@ -110,7 +110,7 @@
     );
   });
 
-  // Progressive stage list (issue 651). The ORDER is applied in the store, not here —
+  // Progressive stage list. The order is applied in the store, not here —
   // this view only threads getters down and routes callbacks back.
   const progressiveStages = $derived(store?.orderedProgressiveStages ?? []);
   const canReorderStages = $derived(selectedRecipe?.allowPlayerResultReorder !== false);
@@ -124,13 +124,12 @@
   const activeStepId = $derived(selectedRecipe?.activeStepId ?? null);
   const displayedStepId = $derived(selectedRecipe?.displayedStepId ?? null);
 
-  // The requirement rail is INTERACTIVE only for the step the engine would execute
-  // next, and only while that step's time gate is unarmed (issue 917). A later step's
+  // The requirement rail is interactive only for the step the engine would execute
+  // next, and only while that step's time gate is unarmed. A later step's
   // rail would drive a craft it does not describe — and the engine drops any
   // allocation naming the wrong step — while an armed gate means the inputs were
-  // already consumed and the finish path never re-resolves ingredients. Both fields
-  // are absent on a pre-917 listing, in which case they compare equal and the rail
-  // stays interactive, exactly as today.
+  // already consumed and the finish path never re-resolves ingredients. When both fields
+  // are absent they compare equal and the rail stays interactive.
   const railReadOnly = $derived(
     selectedRecipe?.activeStepTimeGateArmed === true || activeStepId !== displayedStepId
   );
@@ -153,7 +152,7 @@
   const rollResult = $derived(
     selectedRecipe?.id ? (store?.lastRollResult?.[selectedRecipe.id] ?? null) : null
   );
-  // An iterative recipe's outcome is the Journal's, so a start never shows a run summary (issue 3011).
+  // An iterative recipe's outcome is the Journal's, so a start never shows a run summary.
   const showRunSummary = $derived(
     Boolean(rollResult) &&
       dismissedRunFor !== selectedRecipe?.id &&
@@ -162,7 +161,7 @@
   // A crafting run belongs to the crafting actor, which the Journal switches to when it lists another.
   const openInJournal = (runId) =>
     services?.navigateToJournalRun?.(runId, services?.getSelectedCraftingActorId?.() || null);
-  // A reward the outcome left to pick, until this client settles it in the Journal (issue 1773).
+  // A reward the outcome left to pick, until this client settles it in the Journal.
   const awardPending = $derived(
     rollResult?.awardChoicePending === true &&
       services?.journal?.awardChoiceSettled?.(rollResult.runId) !== true

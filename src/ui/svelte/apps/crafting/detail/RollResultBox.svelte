@@ -19,7 +19,7 @@
 
   const success = $derived(result?.success !== false);
   const outcome = $derived(result?.outcome ?? result?.checkResult?.outcome ?? null);
-  // A pool reduced to zero rolled nothing, so it states no total rather than 0 (issue 2006).
+  // A pool reduced to zero rolled nothing, so it states no total rather than 0.
   const zeroPool = $derived(
     result?.check?.count?.zeroPool === true || result?.checkResult?.data?.zeroPool === true
   );

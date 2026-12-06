@@ -73,14 +73,12 @@
 </script>
 
 <!--
-  Both restricted-tier statements are `Callout` (issue 1514). Each is DOCUMENTATION in the
-  routing rule's sense — always true of this environment's tier, and still true a moment before
-  and after the player acts — which is what separates a callout from a notice. Neither carried a
-  role, and `Callout` adds `role="note"` only when it is given a title or actions, so the
-  accessible tree is unchanged. Both were BARE 12px muted paragraphs with no box of their own,
-  so this conversion GAINS the strip's edge, fill and inset; that is a published frame move, not
-  a preserved one, and it is what makes the two statements read as the same kind of thing as the
-  standing statements every other player surface now draws.
+  Both restricted-tier statements are `Callout`s. Each is documentation in the routing rule's
+  sense — always true of this environment's tier, and still true a moment before and after the
+  player acts — which is what separates a callout from a notice. They carry no role, because
+  `Callout` adds `role="note"` only when it is given a title or actions. The strip's edge, fill
+  and inset make the two statements read as the same kind of thing as the standing statements
+  every other player surface draws.
 -->
 {#if eventVisibility === 'dangerLevelOnly'}
   <Callout

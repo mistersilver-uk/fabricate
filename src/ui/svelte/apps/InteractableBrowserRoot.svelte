@@ -42,17 +42,15 @@
   /**
    * The widest an option panel in this window may open, in px.
    *
-   * AN OPTION LIST IS NEVER NARROWER THAN THE CONTROL IT DROPS FROM (issue 1520 review). This is
-   * the same statement the config panel and the Manage panel make, and it arrives here for the
-   * same reason it arrived there: the rule below gives the trigger the filter bar's width, which
-   * in this window is the whole column, and the shared select's `form` rung caps its PANEL at
-   * 340px - the primitive's own untouched band, from before any full-width caller existed. Left
-   * uncapped, the picker `interactables-browser-filtered` opens would publish a short panel under
-   * a wide trigger, which is the exact defect that frame was added to make visible.
+   * An option list is never narrower than the control it drops from. The config panel and the
+   * Manage panel make the same statement: the rule below gives the trigger the filter bar's
+   * width, which in this window is the whole column, and the shared select's `form` rung caps
+   * its panel at 340px. Left uncapped, the picker `interactables-browser-filtered` opens would
+   * publish a short panel under a wide trigger.
    *
-   * The number is this window's DECLARED WIDTH rather than the trigger's measured one, which says
-   * the thing the cap is for: in this window the cap never binds, and the trigger's own box
-   * decides. `iconPickerPopover` computes `clamp(max(triggerWidth, minWidth), minWidth, maxWidth)`
+   * The number is this window's declared width rather than the trigger's measured one, which
+   * says the thing the cap is for: in this window the cap never binds, and the trigger's own
+   * box decides. `iconPickerPopover` computes `clamp(max(triggerWidth, minWidth), minWidth, maxWidth)`
    * and floors `maxWidth` at the available viewport width, so raising it cannot push a panel off
    * screen.
    */
@@ -71,15 +69,14 @@
   );
 
   // Same-named systems are indistinguishable in the picker; build a label map that
-  // appends a short id disambiguator ONLY to colliding names (issue 346).
+  // appends a short id disambiguator only to colliding names.
   const systemLabels = $derived(buildSystemLabelMap(systems));
 
-  // THE SHARED SELECT'S OPTION VOCABULARY (issue 1520). `Select` takes an `options` array
-  // rather than `<option>` children, so the list is built here from exactly the source the
-  // native `<select>` iterated — including the disambiguated label, which is the whole reason
-  // this picker has a label map at all. There is NO leading empty row: the native control had
-  // none either, because `pickDefaultSystemId` guarantees a selection and "no system" is not a
-  // state this browser can show.
+  // The shared select's option vocabulary. `Select` takes an `options` array rather than
+  // `<option>` children, so the list is built here from the systems, including the
+  // disambiguated label, which is the whole reason this picker has a label map at all. There is
+  // no leading empty row, because `pickDefaultSystemId` guarantees a selection and "no system"
+  // is not a state this browser can show.
   const systemSelectOptions = $derived(
     systems.map((system) => ({ value: system.id, label: systemDisplayLabel(system, systemLabels) }))
   );
@@ -94,7 +91,7 @@
     return tasks.length > 0;
   }
 
-  // Selected system: default to a system that actually has sources (issue 346),
+  // Selected system: default to a system that actually has sources,
   // falling back to the first available; kept reactive on change.
   let selectedSystemId = $state('');
   $effect(() => {
@@ -126,9 +123,9 @@
 
   // The single `data-models` requirement-13 precedence: authored label, then the
   // registration snapshot, then the managed component, then the localized fallback.
-  // The snapshot rung is load-bearing — omitting it rendered "Unnamed tool" + the
+  // The snapshot rung is load-bearing — omitting it renders "Unnamed tool" + the
   // item-bag sentinel for every item-sourced Tool, which carries `componentId: null`
-  // by construction (issue 1119). The managed component is looked up through the
+  // by construction. The managed component is looked up through the
   // services bag (same `system.components` source ToolsBrowserView reads).
   function toolDisplayName(tool, component) {
     return resolveToolDisplayName(
@@ -216,11 +213,10 @@
     </p>
   </header>
 
-  <!-- THE CONTROL ROW IS THE SHARED FILTER BAR (issue 1520). `FilterBar` is a `<section>`
-       landmark, so it needs its own accessible name and the source contract gates that; the
-       browser had no filter-bar string, so `FABRICATE.Canvas.Browser.FiltersLabel` is added
-       beside the manager browsers' own `Filters` keys rather than borrowing the window title,
-       which would announce the same name twice. -->
+  <!-- The control row is the shared filter bar. `FilterBar` is a `<section>` landmark, so it
+       needs its own accessible name and the source contract gates that; the name comes from
+       `FABRICATE.Canvas.Browser.FiltersLabel`, beside the manager browsers' own `Filters` keys,
+       rather than borrowing the window title, which would announce the same name twice. -->
   <FilterBar
     class="fab-ib-controls"
     ariaLabel={text('FABRICATE.Canvas.Browser.FiltersLabel', 'Interactable browser filters')}
@@ -388,15 +384,13 @@
 </div>
 
 <style>
-  /* WHAT SURVIVES IN THIS BLOCK, AND WHY (issue 1520).
+  /* This block holds the window's own layout: the scroll column, the header rhythm, and the
+     list and its rows. The controls — the system picker, the search field, the filter row that
+     holds them, the four icon-only placement buttons, the tab strip and the empty notes — are
+     shared primitives that own their appearance.
 
-     The window's CONTROLS — the system picker, the search field, the filter row that holds
-     them, the four icon-only placement buttons, the tab strip and the empty notes — are shared
-     primitives' now, so their rules left with the markup that carried them. What is left is this
-     window's own LAYOUT: the scroll column, the header rhythm, and the list and its rows.
-
-     Two rules below reach a CHILD COMPONENT's element and are therefore `:global(...)`, each
-     anchored on `.fabricate-interactable-browser`, a class this file DOES write, so Svelte's
+     Two rules below reach a child component's element and are therefore `:global(...)`, each
+     anchored on `.fabricate-interactable-browser`, a class this file writes, so Svelte's
      `svelte-<hash>` lands on that ancestor rather than on the primitive's own element — where
      it would match nothing, silently, with `css.code` byte-identical and no compiler warning. */
   .fabricate-interactable-browser {
@@ -408,18 +402,17 @@
     overflow-y: auto;
   }
 
-  /* THE PICKER STATES ITS OWN WIDTH, for the reason `Select.svelte` records: the shared select
+  /* The picker states its own width, for the reason `Select.svelte` records: the shared select
      declares no `width` and no `min-width`, because "the trigger's box is the one thing this API
      does not address". A `<button>` hugs its content, so a system whose name is short would open
      as a chip beside a 260px search field. `.fabricate-select-field` is the class the labelled
      form's own `<Field>` emits.
 
-     IT IS TWO RULES, NOT ONE, AND THE SECOND IS THE ONE THAT ANSWERS THE ORIGINAL COMPLAINT
-     (issue 1520 review). The flex rule grows the FIELD - the `<label>` the shared form emits -
-     and stops there: the `<button>` inside it is still a content-width chip, so the published
-     frame showed a 144px trigger sitting under a 394px search pill in the same bar. The trigger
-     is what a GM sees and clicks, so it takes the field's width; the config panel already
-     states the same rule for the same reason. */
+     It is two rules, not one. The flex rule grows the field - the `<label>` the shared form
+     emits - and stops there: the `<button>` inside it is still a content-width chip, which
+     would sit as a narrow trigger under a wide search pill in the same bar. The trigger is what
+     a GM sees and clicks, so it takes the field's width; the config panel states the same rule
+     for the same reason. */
   .fabricate-interactable-browser :global(.fab-ib-controls .fabricate-select-field) {
     flex: 1 1 11rem;
     min-width: 0;
@@ -441,10 +434,10 @@
     font-size: 1.1rem;
   }
 
-  /* THE MUTED READINGS ARE INKED, NOT FADED (issue 1520). These rules dimmed their text with
-     `opacity`, which fades the WHOLE element — its border and its background with it — and
-     produces a different colour on every surface it is drawn over. `--fab-text-muted` is the
-     published recessive ink and is what the shared primitives this window now renders use. */
+  /* The muted readings are inked, not faded. `opacity` fades the whole element — its border and
+     its background with it — and produces a different colour on every surface it is drawn
+     over. `--fab-text-muted` is the published recessive ink and is what the shared primitives
+     this window renders use. */
   .fab-ib-hint {
     margin: 0;
     color: var(--fab-text-muted);

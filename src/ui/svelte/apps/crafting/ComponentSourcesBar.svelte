@@ -11,7 +11,7 @@
   shortcut. The required (non-removable) crafting actor renders with a lock badge,
   aria-disabled, and an "always included" aria suffix, and exposes no "×".
 
-  The picker is the shared `SetPicker` in its `choose` form (issue 1782), the session control
+  The picker is the shared `SetPicker` in its `choose` form, the session control
   `openspec/specs/design-system/spec.md` exempts from staging and bounding: it commits on choose,
   one `store.toggle` per choice, because the inventory view and the open recipe's rail and pool
   re-derive from the selection live. The portrait row above and the dashed `+` trigger stay this
@@ -87,16 +87,13 @@
           title={source.name}
           oncontextmenu={(event) => onAvatarContext(source, event)}
         >
-          <!-- THE SHARED `Avatar` (issue 1514). `shape` is not optional: the component defaults
-               to `round`, which draws a 999px person mark, and this well has always drawn a
-               rounded square. `alt=""` because the button's own `aria-label` already carries the
-               actor's name, so alt text would announce it twice. `name` is what makes the
-               no-artwork state INITIALS rather than the `fa-user` glyph this markup drew — a
-               content change, and the state no lab frame can draw because every lab actor
-               carries a portrait. The button's own edge came off in the same commit: two
-               concentric hairlines is what the conversion would otherwise render, and the
-               required actor's accent ring moved to an inset `outline` that paints over this
-               tile's own border rather than beside it. -->
+          <!-- The shared `Avatar`. `shape` is not optional: the component defaults to `round`,
+               which draws a 999px person mark, and this well draws a rounded square. `alt=""`
+               because the button's own `aria-label` already carries the actor's name, so alt
+               text would announce it twice. `name` is what makes the no-artwork state initials
+               rather than a glyph. The button draws no edge of its own, because that would
+               render two concentric hairlines, and the required actor's accent ring is an
+               inset `outline` that paints over this tile's own border rather than beside it. -->
           <Avatar
             art={hasImg(source) ? source.img : ''}
             name={source.name}
@@ -185,25 +182,23 @@
      The name is exposed via the avatar's title tooltip + aria-label, not an inline
      label that would reflow the row.
 
-     IT DIMS THE BUTTON NOW, NOT THE IMAGE (issue 1514). The `<img>` this rule used to name
-     is inside `Avatar` since the conversion, and a caller's scoped block cannot reach a child
-     component's element at all — so the dim moved OUT to the one element this file still owns.
-     Scoped to the REMOVABLE row by its own published hook rather than applied to every source:
-     the required actor renders no "×" to reveal, and dimming it would have been a hover state
-     invented for a control that is not there. Everything the filter now covers is the tile
-     itself; the "×" is a SIBLING of this button, so it stays at full brightness over it. */
+     It dims the button, not the image. The `<img>` is inside `Avatar`, and a caller's scoped
+     block cannot reach a child component's element at all, so the dim sits on the one element
+     this file owns. It is scoped to the removable row by its own published hook rather than
+     applied to every source: the required actor renders no "×" to reveal, and dimming it would
+     be a hover state for a control that is not there. Everything the filter covers is the tile
+     itself; the "×" is a sibling of this button, so it stays at full brightness over it. */
   .crafting-source[data-source-removable='true']:hover .crafting-source-avatar,
   .crafting-source[data-source-removable='true']:focus-within .crafting-source-avatar {
     filter: brightness(0.5);
   }
 
-  /* THE BUTTON IS A HIT TARGET NOW, NOT A TILE (issue 1514). It drew its own 1px
-     `var(--fab-border)` edge over an r8 `var(--fab-surface)` ground, and the nested `Avatar`
-     draws a 1px `var(--fab-border)` edge of its own that cannot be turned off — so keeping
-     both would render two concentric hairlines where the design draws one. The edge, the
-     ground and the corner all come off here and the tile owns them; `border-radius` stays
-     only to match the tile's own 9px, so no sliver of button shows outside its corner. The
-     box matches the tile's 32px, so the button and the portrait it wraps are one box. */
+  /* The button is a hit target, not a tile. The nested `Avatar` draws a 1px `var(--fab-border)`
+     edge of its own that cannot be turned off, so a button edge as well would render two
+     concentric hairlines where the design draws one. The edge, the ground and the corner are
+     the tile's; `border-radius` is here only to match the tile's own 9px, so no sliver of
+     button shows outside its corner. The box matches the tile's 32px, so the button and the
+     portrait it wraps are one box. */
   .crafting-source-avatar {
     box-sizing: border-box;
     position: relative;
@@ -232,25 +227,21 @@
     cursor: default;
   }
 
-  /* THE ROW DRAWS THE RING, BECAUSE THE BUTTON IS INSIDE A FILTER (issue 1514).
+  /* The row draws the focus ring, because the button is inside a filter.
 
-     The dim above is `filter: brightness(0.5)` on the BUTTON — it had to move there when the
-     `<img>` went inside `Avatar`, since a caller's scoped block cannot reach a child
-     component's element. A CSS `filter` renders its element as a group and dims everything the
-     group paints, the outline included: the accent ring measures 10.17:1 over `--fab-surface`
-     and 2.84:1 at half brightness, under the 3:1 SC 1.4.11 floor a focus indicator owes. This
-     is the only keyboard affordance on the row, and no View Lab case focuses it, so nothing
-     would have shown it.
+     The dim above is `filter: brightness(0.5)` on the button. A CSS `filter` renders its
+     element as a group and dims everything the group paints, the outline included: the accent
+     ring measures 10.17:1 over `--fab-surface` and 2.84:1 at half brightness, under the 3:1
+     SC 1.4.11 floor a focus indicator owes. This is the only keyboard affordance on the row.
 
-     The wrapper is OUTSIDE the filter, so its ring paints at full brightness over the
+     The wrapper is outside the filter, so its ring paints at full brightness over the
      undimmed row. `:has()` is what lets it draw on the child's state, and both elements are in
-     THIS template, so the compiler keeps the rule (`ShoppingList.svelte` records the boundary
+     this template, so the compiler keeps the rule (`ShoppingList.svelte` records the boundary
      it would prune across). The corner matches the tile's own 9px so the ring traces the
      portrait rather than a square around it.
 
-     `:not(:focus-visible)` on the filter was the other candidate and is refused: it would kill
-     the dim at exactly the moment the "×" becomes keyboard-reachable, which is the moment the
-     dim exists for. */
+     `:not(:focus-visible)` on the filter is not used: it would kill the dim at exactly the
+     moment the "×" becomes keyboard-reachable, which is the moment the dim exists for. */
   .crafting-source:has(.crafting-source-avatar:focus-visible) {
     outline: 2px solid var(--fab-accent);
     outline-offset: 2px;
