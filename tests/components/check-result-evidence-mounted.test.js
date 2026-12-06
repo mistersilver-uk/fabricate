@@ -144,7 +144,7 @@ describe('RollResultBox evidence rows', () => {
   it('keeps each award quantity outside any truncating label, so a long name never hides it', async () => {
     const name = 'An exceedingly long awarded component name that cannot fit one line';
     const root = await harness.mount({ result: { success: true, items: [{ name, qty: 3 }] } });
-    const award = root.querySelector('.crafting-roll-awards > li');
+    const award = root.querySelector('.crafting-roll-awards').firstElementChild;
     assert.ok(!award.classList.contains('is-truncated'), 'the chip does not clip its content');
     assert.ok(!award.querySelector('.manager-chip-label'), 'no single ellipsizing label');
     assert.ok(Boolean(award.querySelector('.crafting-roll-award-qty')), 'the quantity is drawn');

@@ -18,12 +18,5 @@
 </script>
 
 <li {...attrs}>
-  <ListRow
-    {...resolveCraftingArt(img)}
-    {name}
-    detail={note}
-    markSize={30}
-    {trailing}
-    truncateName
-  />
+  <ListRow {...resolveCraftingArt(img)} {name} detail={note} markSize={30} {trailing} />
 </li>
