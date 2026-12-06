@@ -63,7 +63,7 @@
     [SLOT_STATE.SHORT]: 'FABRICATE.App.Crafting.Slots.TileShort',
   };
 
-  // A currency slot's state is binary and it has no have/need ratio to announce (issue 1493),
+  // A currency slot's state is binary and it has no have/need ratio to announce,
   // so it takes its own whole keys rather than the ratio sentences above.
   const CURRENCY_LABEL_KEYS = {
     [SLOT_STATE.MET]: 'FABRICATE.App.Crafting.Slots.TileCurrencyMet',
@@ -282,7 +282,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* Warning, not danger (issue 1493): an unfinished currency setup is not the player's fault,
+  /* Warning, not danger: an unfinished currency setup is not the player's fault,
      and red on this surface already means "you cannot afford this". */
   .requirement-rail-issue {
     margin: 0;

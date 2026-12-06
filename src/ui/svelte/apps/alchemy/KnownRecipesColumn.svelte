@@ -98,8 +98,8 @@
     <!--
       The wrapper carries the grow, the panel carries everything else — the same split
       `.alchemy-inventory-empty` and `.gathering-env-empty` take, and for the same reason:
-      `EmptyState` is padding-driven and its only documented fill escape puts the module
-      stylesheet on this change's path (`EmptyState.svelte:53-55`).
+      `EmptyState` is padding-driven; its `fill` prop stretches the panel itself and `contextClass`
+      puts the rule in the global sheet, and neither centres the panel in a growing slot.
     -->
     <div class="alchemy-known-empty">
       <!--
@@ -169,17 +169,15 @@
   {/if}
 
   <!--
-    THE WELL IS THE PRIMITIVE'S, THE PLACEMENT IS THE CALLER'S (issue 1514). `Callout`
-    declares `margin: 0` and forwards no class, and this well's own rule carried two
-    properties that are the COLUMN's layout rather than the strip's geometry: `margin-top:
-    12px` separating it from the list above, and `flex: 0 0 auto` stopping the column's
-    flex from shrinking it. Both move to a wrapper; everything else the rule declared is
-    what the primitive now draws.
+    The well is the primitive's, the placement is the caller's. `Callout` declares `margin: 0`,
+    and a class it forwards would need `:global(...)` from this scoped block, so the wrapper
+    carries two properties that are the column's layout rather than the strip's geometry: `margin-
+    top: 12px` separating it from the list above,
+    and `flex: 0 0 auto` stopping the column's flex from shrinking it.
 
-    The count sentence becomes the `title` and the guidance the `text`, which is the split
-    `Callout` already models (`.manager-callout-title` over `.manager-callout-text`). It
-    used to be a `<b>` running inline into the sentence beside it, so the two sit on their
-    own lines now — recorded as an accepted frame move, not discovered later.
+    The count sentence is the `title` and the guidance the `text`, which is the split
+    `Callout` models (`.manager-callout-title` over `.manager-callout-text`), so the two sit
+    on their own lines.
   -->
   <div class="alchemy-known-footer-slot">
     <Callout
@@ -265,7 +263,7 @@
     flex: 1 1 auto;
   }
 
-  /* The row, its button, its selected edge and its ring are ListRow's (issue 1778). */
+  /* The row, its button, its selected edge and its ring are ListRow's. */
   .alchemy-recipe-sig {
     min-width: 0;
     font-size: 10px;

@@ -25,10 +25,10 @@
     onChoose = null,
     onChooseOption = null,
     onCraft = null,
-    // Opens a workpiece in the Journal (issue 3011): `(runId) => void`, the Continue primary's act.
+    // Opens a workpiece in the Journal: `(runId) => void`, the Continue primary's act.
     onContinue = null,
-    // Progressive stage list + player reorder (issue 651). The BODIES dispatcher below
-    // passes ONE identical prop set to all four bodies, so these must be declared and
+    // Progressive stage list + player reorder. The `BODIES` dispatcher below
+    // passes one identical prop set to all four bodies, so these must be declared and
     // forwarded here even though only ProgressiveBody reads them — the other three
     // ignore them. A prop that skips this dispatcher silently drops to its default and
     // the stage list never renders.
@@ -37,13 +37,13 @@
     stageAnnouncement = '',
     onReorderStage = null,
     onReorderStageSettled = null,
-    // Per-step requirement projection (issue 765). Like the progressive props above,
+    // Per-step requirement projection. Like the progressive props above,
     // this single prop set is passed to all four bodies; only SimpleRecipeBody reads
-    // it. It MUST be declared and forwarded here — a prop that skips this dispatcher
+    // it. It must be declared and forwarded here — a prop that skips this dispatcher
     // silently drops to its default and the step blocks never render.
     steps = [],
-    // Requirement rail interaction state (issue 917). Like the props above, this
-    // dispatcher hands ONE identical set to all four bodies; every body forwards it
+    // Requirement rail interaction state. Like the props above, this
+    // dispatcher hands one identical set to all four bodies; every body forwards it
     // to IoTable. A prop that skips this dispatcher silently drops to its default,
     // which renders an inert rail with no chooser.
     rail = {},
@@ -112,22 +112,22 @@
 
 {#if !recipe}
   <!--
-    THE PANE KEEPS ITS OWN WRAPPER, AND THE FILL IS WHY (issue 1514).
+    The pane keeps its own wrapper, and the fill is why.
 
-    This was the SIXTH caller of `PlayerViewState`, the composition the five player view ROOTS
-    draw. It is not a view root: it is the centre pane of the crafting view, and the two differ
-    in exactly the declaration that composition banks. Each of the five roots declared
+    This is not a caller of `PlayerViewState`, the composition the five player view roots
+    draw: it is the centre pane of the crafting view, and the two differ in exactly the
+    declaration that composition banks. Each of the five roots declares
     `background: var(--fab-surface)` itself, so the composition carries it; `.crafting-detail-empty`
-    declared no background at all and a `var(--fab-space-4)` inset instead. Routed through the
-    composition, this pane filled its column edge-to-edge with the OPAQUE surface, inside a
+    declares no background at all and a `var(--fab-space-4)` inset instead. Routed through the
+    composition, this pane would fill its column edge-to-edge with the opaque surface, inside a
     centre column that is `--fab-surface-soft` with a border and `overflow: hidden`
-    (`CraftingView.svelte`) — visibly darker than the right column beside it, in the same frame.
+    (`CraftingView.svelte`) — visibly darker than the right column beside it.
 
-    So it takes the caller-owned WRAPPER instead, which is the answer five other sites in this
-    change already take: the wrapper declares the fill, the centring and the inset its own
-    container needs, `EmptyState` draws the panel, and neither reaches into the other. A
-    `background` prop on the composition was the alternative and is refused — one caller is not
-    a variant, and the five roots want the fill they declare.
+    So it takes a caller-owned wrapper instead, as the planner, the alchemy columns and the
+    gathering environment list do: the wrapper
+    declares the fill, the centring and the inset its own container needs, `EmptyState` draws
+    the panel, and neither reaches into the other. A `background` prop on the composition is
+    not added — one caller is not a variant, and the five roots want the fill they declare.
   -->
   <div class="crafting-detail-empty" data-crafting-detail-state="empty">
     <EmptyState

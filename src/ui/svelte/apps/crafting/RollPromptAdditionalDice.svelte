@@ -1,5 +1,5 @@
 <!--
-  The roll prompt's additional-dice control (issue 2008, frame 31): the title, the resource and
+  The roll prompt's additional-dice control: the title, the resource and
   spend line, the shared `Stepper` at the row's end and the one message beneath, framed by the
   shared `<Well>`. A view with no lines (a batch whose rows pay differently) draws the title and
   its message alone.

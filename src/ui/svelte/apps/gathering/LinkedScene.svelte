@@ -11,18 +11,16 @@
   (scene.view(), the player-safe call). canView is derived from the scene's
   player permission.
 
-  TWO FAILURES ARE SURFACED RATHER THAN SWALLOWED (issue 1514), and they are kept
-  APART from each other and from the ordinary refusal:
+  Two failures are surfaced rather than swallowed, and they are kept apart from each other and
+  from the ordinary refusal:
 
-   - the uuid does not resolve. The `.catch` used to leave the cleared placeholder
-     standing, which renders a nameless card with a map glyph — indistinguishable
-     from a scene that simply has no name yet, and silent about the fact that the
-     GM's link is broken.
-   - the PERMISSION CHECK ITSELF throws. `playerCanView` returned the same `false`
-     for "you may not view this scene" and for "asking the question failed", so a
-     broken `testUserPermission` was reported to the player as the GM not having
-     activated the scene. It returns a three-outcome result now, and the third
-     outcome has its own sentence and its own hook.
+   - the uuid does not resolve. A cleared placeholder would render a nameless card with a map
+     glyph, indistinguishable from a scene that simply has no name yet, so the broken link has
+     its own sentence.
+   - the permission check itself throws. `playerCanView` returns a three-outcome result, so
+     "you may not view this scene" and "asking the question failed" are different outcomes,
+     and the failure has its own sentence and its own hook rather than being reported as the
+     GM not having activated the scene.
 -->
 <script>
   import { localize, viewScene } from '../../util/foundryBridge.js';
@@ -143,20 +141,17 @@
     </p>
   {:else if sceneUnresolved}
     <!--
-      THE BROKEN-LINK SENTENCE LIVES IN THE WAIT SLOT, NOT THE NAME SLOT (issue 1514).
+      The broken-link sentence lives in the wait slot, not the name slot.
 
-      It was first written into `.gathering-linked-scene-name`, which is
-      `overflow:hidden; text-overflow:ellipsis; white-space:nowrap` in about 165px — so a
-      70-character sentence rendered as "This linked scene coul…", and unlike the name branch
-      beside it the fault carried no `title`, which put the actionable half of the sentence
-      out of reach of mouse and keyboard alike. This slot WRAPS, so the whole sentence renders
-      and no tooltip has to stand in for it.
+      `.gathering-linked-scene-name` is `overflow:hidden; text-overflow:ellipsis;
+      white-space:nowrap` in about 165px, so a 70-character sentence there would clip to "This
+      linked scene coul…" with no `title` to carry the actionable half. The wait slot wraps,
+      so the whole sentence renders and no tooltip has to stand in for it.
 
-      IT IS ALSO A BRANCH OF THE SAME `{#if}` AS THE WAIT LINE, which is the second half of the
-      fix. `sceneUnresolved` leaves `canView` and `permissionUnknown` both false, so with the
-      fault in the copy column the `{:else}` below rendered TOO and the card read "This linked
-      scene coul… Wait until the GM activates the linked scene." — a broken link reported as a
-      scene the GM has not activated yet, which sends the player to the wrong action.
+      It is also a branch of the same `{#if}` as the wait line. `sceneUnresolved` leaves
+      `canView` and `permissionUnknown` both false, so a fault rendered beside the `{:else}`
+      would show the wait line too and report a broken link as a scene the GM has not activated
+      yet, which sends the player to the wrong action.
     -->
     <p class="gathering-linked-scene-wait is-fault" data-gathering-scene-unresolved>
       {localize('FABRICATE.App.Gathering.Detail.SceneUnresolved')}
@@ -230,14 +225,13 @@
     font-weight: 600;
   }
 
-  /* The two surfaced faults (issue 1514) take the danger ink and nothing else: each renders in
-     the slot the ordinary line for that branch already occupies, so neither adds a box.
+  /* The two surfaced faults take the danger ink and nothing else: each renders in the slot the
+     ordinary line for that branch occupies, so neither adds a box.
 
-     BOTH ARE IN THE WAIT SLOT, and that is the fix rather than an accident of grouping. The
-     unresolved sentence was first written into `.gathering-linked-scene-name` above, which is
-     `nowrap` with an ellipsis and no `title` on that branch — see the comment on the branch
-     itself. This slot wraps, so a fault sentence can grow the row by a line rather than being
-     clipped mid-word. */
+     Both are in the wait slot on purpose. `.gathering-linked-scene-name` above is `nowrap` with
+     an ellipsis and no `title` on that branch — see the comment on the branch itself. The wait
+     slot wraps, so a fault sentence can grow the row by a line rather than being clipped
+     mid-word. */
   .gathering-linked-scene-wait.is-fault {
     color: var(--fab-danger-text);
   }

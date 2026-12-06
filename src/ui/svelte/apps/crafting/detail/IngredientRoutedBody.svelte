@@ -18,15 +18,15 @@
     rollResult = null,
     onChoose = null,
     onChooseOption = null,
-    // The requirement rail's interaction state (issue 917), spread straight onto
+    // The requirement rail's interaction state, spread straight onto
     // IoTable. One cohesive value rather than eight props threaded through four
     // bodies; `{}` renders a read-only rail with no chooser.
     rail = {},
   } = $props();
 
   // The chosen ingredient set determines the output, so the "Produces" list follows the
-  // selected route's products. Every projected set resolves against the FIRST step, whose
-  // result group may legally be empty on a multi-step recipe (issue 1907), so there the
+  // selected route's products. Every projected set resolves against the first step, whose
+  // result group may legally be empty on a multi-step recipe, so there the
   // builder's terminal-step product is the headline instead. Keep the result's time/xp.
   const selectedSet = $derived(
     Array.isArray(recipe?.ingredientSets)

@@ -108,8 +108,8 @@
   const showUnknown = $derived(mode === 'untried');
   const showMissing = $derived(mode === 'assembling' && missing.length > 0);
 
-  // Brew status → tone + icon: the failed and interrupted states WARN, never success-green or a
-  // fizzle's danger; `brewing` (world time, issue 966) and `started` (Journal, issue 2574) INFORM.
+  // Brew status → tone + icon: the failed and interrupted states warn, never success-green or a
+  // fizzle's danger; `brewing` (world time) and `started` (Journal) inform.
   const WARNING = ['warning', 'fa-triangle-exclamation'];
   const BANNER_LOOKS = {
     success: ['success', 'fa-circle-check'],
@@ -196,7 +196,7 @@
   >
     {#if benchEmpty}
       <!--
-        The bench's own empty stays hand-drawn (issue 1514): `.alchemy-bench` is already the
+        The bench's own empty state is hand-drawn: `.alchemy-bench` is already the
         dashed drop zone, and every centring `EmptyState` variant draws a second box inside it.
       -->
       <div class="alchemy-bench-empty">
@@ -281,25 +281,22 @@
   </div>
 
   <!--
-    THE LIVE STATUS STRIP IS DEFERRED, and the reason is a measurement rather than a
-    preference (issue 1514; recorded on this primitive's row in `scripts/lib/designSystemPrimitives.json`).
+    The live status strip is hand-drawn rather than a shared primitive, because neither
+    primitive holds both halves of it (recorded on this primitive's row in
+    `scripts/lib/designSystemPrimitives.json`).
 
-    The plan routed it to a non-blocking `Notice`, "which is what preserves the `aria-live`
-    region". `Notice`'s tone set is `{danger, warning, info, success, accent}`
-    (`Notice.svelte:145`) and an unrecognised tone falls back to DANGER (`:157`). This strip
-    draws FIVE modes and the fifth is NEUTRAL: `.alchemy-status` alone paints
-    `--fab-surface-soft` / `--fab-border` / `--fab-text-muted`, and it is the RESTING state —
-    measured in the View Lab as the workbench's first frame, reading "Place components on the
-    bench to begin." Routing it to `Notice` would paint the empty bench's own instruction as
-    a red alert.
+    A non-blocking `Notice` would preserve the `aria-live` region, but its tone set is
+    `{danger, warning, info, success, accent}` and an unrecognised tone falls back to danger.
+    This strip draws five modes and the fifth is neutral: `.alchemy-status` alone paints
+    `--fab-surface-soft` / `--fab-border` / `--fab-text-muted`, and it is the resting state,
+    reading "Place components on the bench to begin." Routing it to `Notice` would paint the
+    empty bench's own instruction as a red alert.
 
-    `Callout` has all five tones, `neutral` among them, and cannot express the other half:
-    it emits `role="note"` or nothing (`Callout.svelte:131`) and no `aria-live`, so it would
-    silence the region this strip exists to announce through as the bench fills.
+    `Callout` has every tone this strip draws, `neutral` among them, and cannot express the other half: it
+    emits `role="note"` or nothing and no `aria-live`, so it would silence the region this
+    strip exists to announce through as the bench fills.
 
-    Neither primitive holds both halves, and the change that closes it is a `neutral` tone on
-    `Notice` — a primitive extension, in a file outside this phase's declared paths, which
-    "building a primitive is not a conversion issue's work" puts in another issue's hands.
+    Closing the gap takes a `neutral` tone on `Notice`, which is a primitive extension.
   -->
   <div class="alchemy-status alchemy-status-{mode}" data-alchemy-status={mode} aria-live="polite">
     <i class="fas {statusIcon}" aria-hidden="true"></i>
@@ -307,11 +304,10 @@
   </div>
 
   <!--
-    THE LABEL IS THE PRIMITIVE'S, THE 28px OF SEPARATION IS THE CALLER'S (issue 1514).
-    `Kicker` hard-declares `margin: 0` and forwards no class or style, and this rule's last
-    declaration was `margin: 18px 0 10px` — measured 18/10 in the View Lab. It is the only
-    thing standing between the status strip above and the result panel below, so it moves
-    to a wrapper rather than being deleted with the rule that carried it.
+    The label is the primitive's, the 28px of separation is the caller's. `Kicker`
+    hard-declares `margin: 0` and forwards no class or style, so the wrapper carries the
+    `margin: 18px 0 10px` that is the only thing standing between the status strip above and
+    the result panel below.
   -->
   <div class="alchemy-produces-slot">
     <Kicker as="p">{localize('FABRICATE.App.Alchemy.Produces')}</Kicker>
@@ -342,18 +338,20 @@
   {/if}
 
   <!--
-    THE STILL-NEEDED WELL IS DEFERRED, on content model (issue 1514; recorded on this primitive's row in `scripts/lib/designSystemPrimitives.json`). The plan routed it to `Callout`, and `Callout` has no children: its props
-    are `title` and `text` as STRINGS plus one `actions` snippet, and `.manager-callout-actions`
+    The still-needed well is hand-drawn, on content model (recorded on this primitive's row in
+    `scripts/lib/designSystemPrimitives.json`). `Callout` has no children: its content props are
+    `title` and `text` as strings, an `items` list of glyph-led points, and one `actions` snippet,
+    and `.manager-callout-actions`
     is `flex: none; display: inline-flex; align-items: center` — a non-wrapping trailing
     cluster. This well's body is `.alchemy-missing-rows`, a `flex-wrap: wrap` row of N chips
-    that today sits BENEATH its label. Through `actions` the chips would move beside the
+    that sits beneath its label. Through `actions` the chips would move beside the
     sentence and stop wrapping, so a third missing component would overflow the column;
     through `text` they would stop being chips at all. `Notice` is the same shape and refuses
     it for the same reason.
 
-    `.alchemy-missing-label` goes with it. Its ink is `var(--fab-info)`, and `Kicker`'s tones
-    are `default` (subtle) and `accent` (`Kicker.svelte:105`), so converting the label alone
-    would leave an info-toned well with a grey label inside it.
+    `.alchemy-missing-label` stays with it. Its ink is `var(--fab-info)`, and `Kicker`'s tones
+    are `default` (muted) and `accent`, so a `Kicker` label would leave an info-toned well
+    with a grey label inside it.
   -->
   {#if showMissing}
     <div class="alchemy-missing" data-alchemy-missing>
@@ -768,10 +766,10 @@
     padding-top: var(--fab-space-5);
   }
 
-  /* Stripped to the one property that is this caller's LAYOUT (issue 1505). The tint,
-     the edge, the radius, the padding, the gap and the type are the notice's geometry and
-     are now the primitive's; what is left is the separation between this banner and the
-     Brew button, which `.alchemy-brew-area` does not provide. */
+  /* The one property that is this caller's layout. The tint, the edge, the radius, the
+     padding, the gap and the type are the notice's geometry and belong to the primitive; this
+     rule is the separation between this banner and the Brew button, which `.alchemy-brew-area`
+     does not provide. */
   .alchemy-banner {
     margin-bottom: var(--fab-space-3);
   }

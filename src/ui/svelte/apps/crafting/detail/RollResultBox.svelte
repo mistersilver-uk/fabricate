@@ -19,7 +19,7 @@
 
   const success = $derived(result?.success !== false);
   const outcome = $derived(result?.outcome ?? result?.checkResult?.outcome ?? null);
-  // A pool reduced to zero rolled nothing, so it states no total rather than 0 (issue 2006).
+  // A pool reduced to zero rolled nothing, so it states no total rather than 0.
   const zeroPool = $derived(
     result?.check?.count?.zeroPool === true || result?.checkResult?.data?.zeroPool === true
   );
@@ -127,7 +127,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* The outcome sentence is set as frame 38's player result box sets it. */
+  /* The outcome sentence is set as the prototype's player result box sets it. */
   .crafting-roll-summary {
     font-size: 11px;
     line-height: 1.5;

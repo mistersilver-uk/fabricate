@@ -1,6 +1,6 @@
 <!--
   The roll prompt's footer: one row of Disadvantage / Roll / Advantage as the offer allows, or one
-  Roll, then the note saying why an action is disabled (issue 2008). The root is the modal footer's
+  Roll, then the note saying why an action is disabled. The root is the modal footer's
   one equal child, so the row's buttons share its width.
 
   Props:

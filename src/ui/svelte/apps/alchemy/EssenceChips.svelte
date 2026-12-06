@@ -8,11 +8,11 @@
 
   Each essence is `{ id, name, icon, quantity, colorToken }`; `icon` falls back to the
   shared default essence glyph (matching InventoryItemCard's inline fallback) when the
-  essence definition carries none, and `colorToken` (issue 917) is the GM-authored
+  essence definition carries none, and `colorToken` is the GM-authored
   `--fab-tag-*` key. An essence with no authored colour keeps the accent chip every
-  essence renders as today.
+  essence renders by default.
 
-  `limit` (issue 1778) keeps the strip to one line: past `limit` essences it draws the first
+  `limit` keeps the strip to one line: past `limit` essences it draws the first
   `limit` and one "+N" chip, which carries the rest's names and counts as its title and label.
 -->
 <script>

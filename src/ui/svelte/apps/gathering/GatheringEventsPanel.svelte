@@ -84,31 +84,26 @@
   </div>
 
   <!--
-    TWO SENTENCES, TWO ANSWERS, AND THE BRANCH IS WHAT SEPARATES THEM (issue 1514).
+    Two sentences, two answers, and the branch is what separates them.
 
-    `EventSafeHint` converts and `EventChanceHint` does NOT, and the deciding question is the
-    routing rule's own: is this a statement about the WORLD, or a caption for a CONTROL?
+    `EventSafeHint` is a `Callout` and `EventChanceHint` is not, and the deciding question is
+    the routing rule's own: is this a statement about the world, or a caption for a control?
     "No events can occur here" is true of this environment whether or not anything is drawn
     beside it, which is the standing statement `Callout` owns — and its twin renders the same
-    sentence in `GatheringTasksPanel` under the same tier, so the two are converted together
-    rather than drawn two ways. "Your chance of encountering an event while gathering here" is
+    sentence in `GatheringTasksPanel` under the same tier, so the two are drawn the same way.
+    "Your chance of encountering an event while gathering here" is
     a caption for the bar on the line directly above it: it documents a control, says nothing
     about the world, and reads as a label rather than as a strip. A caption is neither
-    primitive's, so it stays the bare 12px line it has always been and is RECORDED as the shape
-    the set does not name — in the ruled-out register the specification actually maintains,
-    which is the "ruled-out register is part of the specification" requirement in
-    `openspec/specs/design-system/spec.md` and section 15 of
-    `openspec/specs/design-system/library.html`. An earlier draft sent it to "the register
-    (issue 1519)"; that number is the geometry sweep's, a different programme, and no entry ever
-    landed anywhere. A deferral that lives only in a `why` string and a source comment is not
-    recorded at all, which is the whole point of the register having a home.
+    primitive's, so it stays the bare 12px line and is recorded as the shape the set does not
+    name, in the ruled-out register the specification maintains (the "ruled-out register is
+    part of the specification" requirement in `openspec/specs/design-system/spec.md` and
+    section 15 of `openspec/specs/design-system/library.html`).
 
-    THE MEASUREMENT, so the deferral is not re-litigated: converted, this line rendered
-    432.3x44.39 against the 432.3x15 its `<p>` draws — a +29.39px growth plus a 1px
-    `--fab-info-border` edge, an r11 corner, a `--fab-info-soft` fill and a 12px inset, all of
-    it around a caption for the 6px track above. `.gathering-detail-event-hint` therefore
-    survives in this file; its twin in `GatheringTasksPanel` does not, because both of that
-    file's sentences convert.
+    As a `Callout` this line would render 432.3x44.39 against the 432.3x15 its `<p>` draws — a
+    +29.39px growth plus a 1px `--fab-info-border` edge, a corner, a `--fab-info-soft` fill and
+    a 12px inset, all of it around a caption for the 6px track above.
+    `.gathering-detail-event-hint` therefore stays a plain `<p>`; both sentences in
+    `GatheringTasksPanel` are standing statements, so they are `Callout`s.
   -->
   {#if hasEvent}
     <ChanceBar value={eventChance} scale="event" />
@@ -189,7 +184,7 @@
     gap: var(--fab-space-2);
   }
 
-  /* The caption under the event chance bar. It survives the issue-1514 conversion because a
+  /* The caption under the event chance bar. It stays a plain `<p>` because a
      caption for a control is not a standing statement about the world — see the comment above
      the branch that renders it. */
   .gathering-detail-event-hint {

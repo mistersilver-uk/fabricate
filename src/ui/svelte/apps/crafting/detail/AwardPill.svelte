@@ -1,11 +1,11 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the Medallion member and two text runs, shared by the crafting detail's two award lists rather than offered as a vocabulary member -->
 <!--
-  AwardPill is one awarded output in the crafting detail (issue 1773): its art, or a currency or
+  AwardPill is one awarded output in the crafting detail: its art, or a currency or
   knowledge reward's glyph, its name, and its amount, which a reward states itself and an item
   reads as `×qty`. The detail's output list and the roll result render it, as `variant` `output`
   or `roll`, which sets the pill's size and keeps each host's classes; the outcome tiers draw the
-  shared ladder's rows (issue 1644).
+  shared ladder's rows.
 -->
 <script>
   import Medallion from '../../../components/Medallion.svelte';
@@ -60,7 +60,7 @@
   }
 
   /* Capped to the column so a long name ellipsizes instead of widening or wrapping the pill, so
-     every roll pill is the thumb's height (issue 687). */
+     every roll pill is the thumb's height. */
   .crafting-roll-award {
     max-width: 100%;
     display: inline-flex;

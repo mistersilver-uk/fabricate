@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   GatheringEventRow draws one environment event in the center column's Events tab as a selectable
-  ListRow (issue 1778); selecting it drives the right-column event inspector. Events are
+  ListRow; selecting it drives the right-column event inspector. Events are
   informational, so the row carries no Attempt: the 56px thumb leads, the danger (risk) level is
   a badge, the description is the row's content and the event ChanceBar sits in the aside.
 -->
@@ -38,7 +38,7 @@
   const dangerLabel = $derived(riskLabel(danger, localize));
   const dangerRiskClass = $derived(riskClass(danger));
 
-  // The control's name is the visible name, then every state the row only draws (issue 1778).
+  // The control's name is the visible name, then every state the row only draws.
   const accessibleName = $derived(
     [
       name,

@@ -2,8 +2,8 @@
 <!--
   The player window's companion mount host.
 
-  It owns ONE thing: the lifecycle of a registered player navigation provider's mount into a
-  Core-owned target (issue 1198). It does not own which provider is live, which tab is
+  It owns one thing: the lifecycle of a registered player navigation provider's mount into a
+  Core-owned target. It does not own which provider is live, which tab is
   active, or what happens after a fault — all three belong to `FabricateAppRoot`, which is
   the player window's single subscriber and the only component that can move the nav rail as
   well as the panel. This host takes `provider`, `surfaceId` and `tabId` as props for exactly
