@@ -1,5 +1,5 @@
-// A0 (#3212): pins RunDetail's header meta facts for every run that is not iterative, so the
-// header-meta extraction cannot move them. The fixture is captured from the pre-change header.
+// Pins RunDetail's header meta facts for every run that is not iterative, so the
+// header-meta extraction cannot move them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

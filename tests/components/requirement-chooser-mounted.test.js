@@ -1,4 +1,4 @@
-/** RequirementChooser: the shared player-side requirement chooser (issue 1518). */
+/** RequirementChooser: the shared player-side requirement chooser. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -436,7 +436,7 @@ describe('RequirementChooser mounted behavior', () => {
   });
 });
 
-// Issue 1773: the award face, a reward pick bounded by a ceiling.
+// The award face, a reward pick bounded by a ceiling.
 const AWARD = {
   key: 'award-pick',
   slotId: 'pick',
@@ -456,7 +456,7 @@ const AWARD = {
   ],
 };
 
-describe('RequirementChooser award face (issue 1773)', () => {
+describe('RequirementChooser award face', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);

@@ -1,4 +1,4 @@
-/** The rebuilt GM recipe library (issue 643) and its extracted inspector. */
+/** The GM recipe library and its extracted inspector. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLib
 import { itResolvesTheRecipesOwnImage } from '../helpers/recipeOwnImageCases.js';
 import { describeBrowserBulkSelection } from '../helpers/browserBulkSelectionCases.js';
 import { describeBrowserListState } from '../helpers/browserListStateCases.js';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -25,9 +25,8 @@ import {
   selectOptionLabels,
   selectTriggerText,
 } from '../helpers/select-control.js';
-// Issue 1506: the row and inspector states are chips, so the tone is the chip's own class.
+// The row and inspector states are chips, so the tone is the chip's own class.
 import { chipToneOf } from '../helpers/chipTone.js';
-// Issue 1515: the blocked-enable strip is a `<Notice>`.
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
@@ -59,21 +58,21 @@ const { installFoundryUtilsEnv } = await import('../helpers/foundryEnv.js');
 installFoundryUtilsEnv();
 
 const RECIPE_RAW_MODULES = [
-  // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+  // The one tone map the converted status pills read at a dynamic site.
   ...STATUS_TONE_RAW_MODULES,
-  // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+  // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
   ...SEARCHABLE_POPOVER_RAW_MODULES,
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/util/listReorderAnnouncement.js',
   'src/ui/svelte/util/craftingImageDefaults.js',
   'src/utils/recipeCategories.js',
-  // #1663: the ONE implementation behind both category shims; imports nothing.
+  // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
   // The lifted browse state's default page size, which the browse-list composable reads.
   'src/ui/model/managerBrowserViewState.js',
   'src/ui/model/recipeBrowserModel.js',
-  // The row's labelled pills, and the iterative pill rule the model reads with its closure (#3010).
+  // The row's labelled pills, and the iterative pill rule the model reads with its closure.
   'src/ui/svelte/apps/manager/recipes/recipeStatusPills.js',
   'src/ui/svelte/apps/manager/recipes/recipeBrowserLabels.js',
   'src/ui/model/iterativeRecipeIssues.js',
@@ -164,23 +163,23 @@ const RECIPE_RAW_MODULES = [
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
   // ... which names a reward row by its glyph and its unit's display name, and draws a choice
-  // group as one row of its alternatives (issue 1773).
+  // group as one row of its alternatives.
   'src/ui/presenters/resultKindGlyphs.js',
   'src/utils/choiceGroupShape.js',
   'src/systems/currencyProfile.js',
   'src/utils/randomId.js',
   'src/config/currencyPresets.js',
   'src/utils/objectPath.js',
-  // ... which names its check sort key from the system's evaluation (issue 2005) ...
+  // ... which names its check sort key from the system's evaluation ...
   ...CHECK_TARGET_RAW_MODULES,
-  // ... which since issue 1688 runs on the shared adapter-driven pipeline.
+  // ... which runs on the shared adapter-driven pipeline.
   'src/ui/model/entityBrowserModel.js',
-  // entityBrowserModel imports the shared category totals (issue 676).
+  // entityBrowserModel imports the shared category totals.
   'src/ui/model/browserGroupCounts.js',
-  // ... and, since issue 1036, the shared page-window model too. Same consequence.
+  // ... and the shared page-window model too. Same consequence.
   'src/ui/model/browserPagination.js',
-  // The pure bulk selection + staging model (issue 1010). Since issue 1706 the browser no
-  // longer imports it for the four selection helpers — those moved to the composable below.
+  // The pure bulk selection + staging model. The browser does not import it for the four
+  // selection helpers — those live in the composable below.
   'src/ui/model/recipeBulkEditModel.js',
   // Its shared leaf: those selection helpers live here and `recipeBulkEditModel.js`
   // re-exports them, so it is a STATIC import of that module. Naming only the model HANGS
@@ -190,10 +189,10 @@ const RECIPE_RAW_MODULES = [
 
 const RECIPE_PRIMITIVES = [
   ...PAGINATION_COMPILED_MODULES,
-  // Select's own compiled closure (issue 1504) is spread beside this list wherever it is used
+  // Select's own compiled closure is spread beside this list wherever it is used
   // (`...RECIPE_PRIMITIVES, ...SELECT_COMPILED_MODULES`), not folded in here — it covers the
-  // manager's ONE chip (issue 883) and shared no-state primitive (issue 785) too. Both
-  // harnesses below render them now that the browser's filter and check pills are `Chip`s, so
+  // manager's one chip and shared no-state primitive too. Both
+  // harnesses below render them because the browser's filter and check pills are `Chip`s, so
   // hoisting is required: the file-level guard in `mounted-harness-primitive-allowlist.test.js`
   // reads the WHOLE file, so naming a primitive in only one of two harnesses reads as covered.
   'src/ui/svelte/components/Medallion.svelte',
@@ -208,10 +207,10 @@ const browser = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-recipes-browser-',
   rawModules: RECIPE_RAW_MODULES,
-  // The selection wiring is a runes composable (issue 1706), so it is COMPILED rather than copied.
+  // The selection wiring is a runes composable, so it is compiled rather than copied.
   // The inspector harness below renders no selection at all, so it is named here rather than
   // hoisted into RECIPE_RAW_MODULES.
-  // The browse-list wiring is a second runes composable (issue 1716), reached through the view.
+  // The browse-list wiring is a second runes composable, reached through the view.
   runeModules: [
     'src/ui/svelte/apps/manager/bulkSelection.svelte.js',
     'src/ui/svelte/apps/manager/browserListState.svelte.js',
@@ -220,12 +219,12 @@ const browser = createMountedComponentHarness({
     ...RECIPE_PRIMITIVES,
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/SegmentedControl.svelte',
-    // The manager's ONE selection control and its ONE multi-select toolbar row (issue
-    // 1010). The inspector harness below does not render either, so they are named here
+    // The manager's one selection control and its one multi-select toolbar row. The
+    // inspector harness below does not render either, so they are named here
     // rather than hoisted into RECIPE_PRIMITIVES.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
-    // The blocked-enable strip is the shared `<Notice>` as of issue 1515. The inspector
+    // The blocked-enable strip is the shared `<Notice>`. The inspector
     // harness below renders none, so it is named here rather than hoisted; omitting it HANGS
     // this suite (`# cancelled`) rather than failing it.
     'src/ui/svelte/components/Notice.svelte',
@@ -296,7 +295,7 @@ function recipeGroupsOnPage(root) {
 
 /**
  * A multi-category library whose row NAMES are assigned round-robin across the
- * categories, so a global name sort (the pre-issue-801 paginate-then-group order)
+ * categories, so a global name sort (a paginate-then-group order)
  * SCATTERS each category across every page. Only category-major ordering makes a category
  * contiguous — so this fixture binds the view's grouped pipeline end to end.
  */
@@ -424,11 +423,11 @@ describe('RecipesBrowserView defaults (the smoke harness depends on these)', () 
   });
 });
 
-// Issue 801 — with grouping ON the recipe library is ordered category-major before
+// With grouping on, the recipe library is ordered category-major before
 // pagination, so a category larger than the page renders contiguously across the
 // boundary. The contiguity is bound in the util test through `buildRecipeBrowserModel`;
 // this confirms the same reaches the rendered mount.
-describe('RecipesBrowserView category-major grouped pagination (issue 801)', () => {
+describe('RecipesBrowserView category-major grouped pagination', () => {
   it('renders each category contiguously across a page boundary, N of M on both sides', async () => {
     // alchemy (6) · general (12, the boundary-spanning bucket, in its plain-alpha slot)
     // · smithing (4) = 22 rows.
@@ -471,7 +470,7 @@ describe('RecipesBrowserView category-major grouped pagination (issue 801)', () 
   });
 });
 
-// Issue 1010 — the recipe half of the manager's multi-select contract. The cases are the
+// The recipe half of the manager's multi-select contract. The cases are the
 // shared, parameterised run in `browserBulkSelectionCases.js`, instantiated here and in
 // `components-browser-view-mounted.test.js` alike: the two studios render the SAME
 // `BulkSelectionToolbar` over the SAME `bulkSelectionModel.js`, so a second hand-copied
@@ -607,7 +606,7 @@ describe('RecipesBrowserView filtering and sorting', () => {
   });
 });
 
-describe('RecipesBrowserView row readout (issue 643 §9)', () => {
+describe('RecipesBrowserView row readout', () => {
   const recipe = makeRecipe({ ingredientCount: 2, resultItemCount: 1, resultGroupCount: 3 });
 
   it('shows N in and N out in simple mode', async () => {
@@ -659,7 +658,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     );
   });
 
-  it('names a counting pill by its successes needed in the mono face, and sorts by the count (issue 2006)', async () => {
+  it('names a counting pill by its successes needed in the mono face, and sorts by the count', async () => {
     const root = await browser.mount({
       recipes: [
         makeRecipe({ id: 'r-three', name: 'Three', checkSummary: { kind: 'successes', dc: 3 } }),
@@ -685,7 +684,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     browser.remount();
   });
 
-  it('names a roll-under Target in the mono face, and a character value by its source (issue 2005)', async () => {
+  it('names a roll-under Target in the mono face, and a character value by its source', async () => {
     const target = await browser.mount({
       recipes: [makeRecipe({ checkSummary: { kind: 'target', dc: 12 } })]
     });
@@ -716,7 +715,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
       recipes: [],
       checkEvaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } }
     });
-    assert.ok(selectOptionLabels(empty, '[data-recipe-sort]').includes('Check target'), 'no rows (QE Q7)');
+    assert.ok(selectOptionLabels(empty, '[data-recipe-sort]').includes('Check target'), 'no rows');
     browser.remount();
 
     const roll = await browser.mount({ recipes: [makeRecipe({ checkSummary: { kind: 'dc', dc: 12 } })] });
@@ -724,7 +723,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     assert.ok(sortLabels.includes('Check DC') && !sortLabels.includes('Check target'), 'roll-high keeps DC');
   });
 
-  it('tones each check pill by what it states, so the sheet no longer paints it (issue 3043)', async () => {
+  it('tones each check pill by what it states, so the sheet does not paint it', async () => {
     const toneOfKind = async (kind) => {
       const root = await browser.mount({ recipes: [makeRecipe({ checkSummary: { kind, dc: 12 } })] });
       const pill = root.querySelector('[data-recipe-check]');
@@ -779,8 +778,8 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
   });
 });
 
-// Issue 1010 — the row's two AUTHORING-state pills read ONE predicate.
-describe('RecipesBrowserView authoring-state pills (issue 1010)', () => {
+// The row's two authoring-state pills read one predicate.
+describe('RecipesBrowserView authoring-state pills', () => {
   const pills = (root, id) =>
     [
       ...root.querySelectorAll(`[data-recipe-id="${id}"] .manager-recipe-name-row .manager-chip`)
@@ -814,8 +813,8 @@ describe('RecipesBrowserView authoring-state pills (issue 1010)', () => {
   });
 });
 
-// Issue 3010: an iterative system's row adds ONE iterative pill, read from the row's status.
-describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
+// An iterative system's row adds one iterative pill, read from the row's status.
+describe('RecipesBrowserView iterative status pills', () => {
   const pillsOf = (root, id) =>
     [
       ...root.querySelectorAll(`[data-recipe-id="${id}"] .manager-recipe-name-row .manager-chip`)
@@ -960,8 +959,8 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
   });
 });
 
-// Issue 3046: an iterative system's library says how many recipes still need setup.
-describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
+// An iterative system's library says how many recipes still need setup.
+describe('RecipesBrowserView iterative setup notice', () => {
   const NOTICE = '.manager-recipe-notice [data-iterative-setup-notice]';
   const DETAIL =
     "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren’t guessed, so a recipe can’t be crafted until you set it up.";
@@ -1053,8 +1052,8 @@ describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
   });
 });
 
-// Issue 3046 moved the sort and filter-chip copy into `recipeBrowserLabels.js`; the view reads it.
-describe('RecipesBrowserView sort and filter-chip labels (issue 3046)', () => {
+// The view reads the sort and filter-chip copy from `recipeBrowserLabels.js`.
+describe('RecipesBrowserView sort and filter-chip labels', () => {
   it('draws the setup notice in iterative alone, of every resolution mode', async () => {
     const drawn = [];
     for (const resolutionMode of RESOLUTION_MODES) {
@@ -1145,14 +1144,14 @@ describe('RecipesBrowserView lock and enable controls', () => {
       const row = root.querySelector(`[data-recipe-id="${id}"]`);
       const lock = row.querySelector('[data-recipe-lock]');
       assert.ok(lock, 'the lock control is present');
-      // Its hint, not its name, is the tooltip (issue 2541): what a lock does, in both states.
+      // Its hint, not its name, is the tooltip: what a lock does, in both states.
       assert.equal(
         lock.getAttribute('data-tooltip-text'),
         'Locked recipes stay visible to players, but only a GM can craft them.'
       );
       assert.ok(!lock.hasAttribute('title'), 'and no native title stacks a second');
       assert.ok(row.querySelector('.fabricate-toggle'), 'the enable toggle is present');
-      // Duplicate / Delete stay inspector-only (issue 643).
+      // Duplicate / Delete stay inspector-only.
       assert.ok(
         row.querySelector('.manager-action-group') === null,
         'the row carries no action group'
@@ -1166,7 +1165,7 @@ describe('RecipesBrowserView lock and enable controls', () => {
     assert.deepEqual(locks, [['r1', true], ['r2', false]], 'lock toggles both ways');
   });
 
-  // The row's Edit pencil is restored (issue 643).
+  // Each row carries one Edit pencil.
   it('renders a single Edit pencil per row that reports the recipe id', async () => {
     const edits = [];
     const root = await browser.mount({
@@ -1187,7 +1186,7 @@ describe('RecipesBrowserView lock and enable controls', () => {
   });
 });
 
-describe('RecipesBrowserView column header (issue 643)', () => {
+describe('RecipesBrowserView column header', () => {
   it('labels the row columns once, above the whole list', async () => {
     const root = await browser.mount({
       recipes: GROUPED,
@@ -1213,8 +1212,8 @@ describe('RecipesBrowserView column header (issue 643)', () => {
   });
 });
 
-// Issue 884 — the row medallion is the recipe's own icon.
-describe('RecipesBrowserView row medallion (issue 884)', () => {
+// The row medallion is the recipe's own icon.
+describe('RecipesBrowserView row medallion', () => {
   itResolvesTheRecipesOwnImage({
     harness: browser,
     mountProps: (imageOverrides) => ({ recipes: [makeRecipe({ id: 'r1', ...imageOverrides })] }),
@@ -1223,7 +1222,7 @@ describe('RecipesBrowserView row medallion (issue 884)', () => {
 });
 
 // The filter / sort / group / paginate view-state is lifted to the manager root so it
-// survives the edit round-trip (issue 643). The component reads and WRITES an external
+// survives the edit round-trip. The component reads and WRITES an external
 // `browserState` object when one is bound; the round-trip itself is proven end-to-end in
 // the mounted manager suite, but here we prove the seam: a bound object is mutated in
 // place (so the root sees the change) and seeds the controls (so a restored object
@@ -1268,7 +1267,7 @@ describe('RecipesBrowserView lifted browser state', () => {
     );
   });
 
-  // Issue 806 — the editor round-trip. Opening an editor UNMOUNTS this browser and
+  // The editor round-trip. Opening an editor UNMOUNTS this browser and
   // returning REMOUNTS it. The system-change reset must fire on a genuine SYSTEM SWITCH
   // only, not on a remount with the system unchanged. The sentinel therefore lives on the
   // persisted `browserState` (`ui.systemId`), not in component-local `$state` that resets
@@ -1441,10 +1440,10 @@ describe('RecipesBrowserView lifted browser state', () => {
     flushSync();
     assert.ok(!root.querySelector('[data-recipe-flash]'), 'the flash is dismissible');
 
-    // THE REFUSAL ARRIVES AS TWO PARTS WHEN THE STORE CAN BUILD THEM (issue 1515). An activation
+    // The refusal arrives as two parts when the store can build them. An activation
     // error carries a recipe name and coded issues, so `adminStore` hands the sink a
     // `{ title, detail }` pair beside the one-line string and the notice draws the name in its
-    // title and the reasons in its detail. Read from the primitive's OWN two elements rather than
+    // title and the reasons in its detail. Read from the primitive's own two elements rather than
     // from the strip's `textContent`, which cannot tell a split notice from an unsplit one.
     calls[0].options.onBlocked('Cannot enable recipe "Iron Sword": It has no result groups.', {
       title: 'Cannot enable recipe "Iron Sword"',
@@ -1502,7 +1501,7 @@ describe('RecipesBrowserView lifted browser state', () => {
   });
 });
 
-// The library inspector against brief §3.3.
+// The library inspector.
 const INSPECTOR_COMPONENTS = [
   { id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp' },
   { id: 'cmp-potion', name: 'Healing Potion', img: 'icons/potion.webp' }
@@ -1563,7 +1562,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
       [{ kind: 'dynamicSuccesses', dc: null }, 'Dynamic'],
     ]) {
       await inspector.setProps({ selectedRecipe: makeRecipe({ id: 'r1', checkSummary }) });
-      assert.equal(stat('check').textContent, text, 'issue 2005: no DC outside roll-high fixed');
+      assert.equal(stat('check').textContent, text, 'no DC outside roll-high fixed');
     }
     assert.ok(
       root.querySelector('[data-recipe-fact="structure"]') === null,
@@ -1780,7 +1779,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     assert.ok(root.querySelector('[data-recipe-produces-empty]') === null);
   });
 
-  // Issue 1773: a reward row names itself from the rosters the inspector is handed, with its
+  // A reward row names itself from the rosters the inspector is handed, with its
   // kind's glyph, never a raw recipe or unit id under a cube.
   it('names a currency and a knowledge reward by their own rosters and glyphs', async () => {
     const root = await inspector.mount({
@@ -1900,7 +1899,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
 
   it("says a locked, incomplete, disabled recipe can't be enabled", async () => {
     const root = await inspector.mount({
-      // `enableBlocked` is the projection field the pill now reads (issue 1010).
+      // `enableBlocked` is the projection field the pill reads.
       selectedRecipe: makeRecipe({
         id: 'r1',
         enabled: false,
@@ -1936,7 +1935,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     assert.ok(root.querySelector('[data-recipe-inspector]') === null);
   });
 
-  // Routed-by-ingredients pairing (issue 643): set-1 (Herb route) requires Mountain Herb
+  // Routed-by-ingredients pairing: set-1 (Herb route) requires Mountain Herb
   // and routes to grp-1 (produces Healing Potion); set-2 (Potion route) requires Healing
   // Potion and routes to grp-2 (produces Mountain Herb) — so a route's requirement and its
   // produce name each other's component, making the filtered lists unambiguous.
@@ -2268,7 +2267,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
   });
 
   it('multi-step: a step with NO result group at all keeps the danger note, not the neutral one', async () => {
-    // `stepMissingResultGroup` is unchanged by issue 1907: only a step that DECLARES a group may
+    // A step with no result group at all stays a danger: only a step that DECLARES a group may
     // award nothing. A shell step reading "it only advances the craft" would hide a real gap.
     const root = await inspector.mount({
       selectedRecipe: makeRecipe({
@@ -2397,7 +2396,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     assert.match(root.querySelector('.manager-recipe-flow-list').textContent, /Healing Potion/);
   });
 
-  // Issue 1773: a choice group is one Produces entry holding its alternatives, captioned with how
+  // A choice group is one Produces entry holding its alternatives, captioned with how
   // many it awards and who chooses.
   it('draws a result choice group as a box of its alternatives, captioned by its cell', async () => {
     const root = await inspector.mount({
@@ -2465,7 +2464,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     );
   });
 
-  // Issue 884 — the hero medallion is the recipe's own icon.
+  // The hero medallion is the recipe's own icon.
   itResolvesTheRecipesOwnImage({
     harness: inspector,
     mountProps: (imageOverrides) => ({

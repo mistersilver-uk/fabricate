@@ -1,5 +1,5 @@
 /**
- * Parity copy for the Tools and Results tabs (issue 3211, slice 4): a step's Tools block carries its
+ * Parity copy for the Tools and Results tabs: a step's Tools block carries its
  * "Tools" Kicker, a Produced when line leads with its end and not a "When" word, and the iterative
  * result-set adder reads "Result set" while keeping "Add result set" as its accessible name.
  */

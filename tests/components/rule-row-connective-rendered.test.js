@@ -1,5 +1,5 @@
 /**
- * Issue 3039 — a one-line `RuleRow` whose head says `connective` draws its title as a joining word,
+ * A one-line `RuleRow` whose head says `connective` draws its title as a joining word,
  * muted at weight 500 and 0.72rem, and a plain title stays the 600 heading; the library's one-line
  * unit draws the same type. Computed under the layered module sheet in Chromium.
  */

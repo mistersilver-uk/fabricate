@@ -47,7 +47,7 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-run-card-',
   rawModules: [
-    // Issue 1504/1506: the raw closure the shared `<Select>` reaches through
+    // The raw closure the shared `<Select>` reaches through
     // `SearchablePopover`, which the compiled `<Chip>` closure below arrives with.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
@@ -57,7 +57,7 @@ const harness = createMountedComponentHarness({
     'src/systems/foundryCalendar.js',
     'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
-    // Issue 3081: the Resting meta words its time, and the badge reads the supply.
+    // The Resting meta words its time, and the badge reads the supply.
     'src/ui/presenters/worldTimeLabel.js',
     'src/ui/presenters/iterative/iterativeSupply.js',
     'src/systems/iterative/sessionSupply.js',
@@ -79,11 +79,11 @@ const harness = createMountedComponentHarness({
     'src/systems/normalize/iterativeSessionSupply.js',
     'src/utils/scalars.js',
     'src/systems/runLifecycleState.js',
-    // Issue 1506: the run's status is a `<Chip>` now.
+    // The run's status is a `<Chip>`.
     ...STATUS_TONE_RAW_MODULES
   ],
   compiledModules: [
-    // Issue 1506: the journal's status pill retired into the shared chip.
+    // The journal's status pill is the shared chip, which arrives with the searchable popover.
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
     // The shared primitives this tree draws.
     ...PLAYER_APP_COMPILED_MODULES,
@@ -106,19 +106,18 @@ describe('RunCard mounted behavior', () => {
     assert.equal(card.getAttribute('data-run-type'), 'crafting');
     assert.equal(card.getAttribute('data-run-status'), 'waiting');
     assert.ok(card.textContent.includes('Healing Potion'), 'run name rendered');
-    // Issue 1506: the run status is the shared chip now. `data-run-status` is restated at the CALL
-    // SITE through the chip's rest spread, because it is the caller's fact rather than the
-    // primitive's — and the TONE is read off the class the chip itself emits, not off a second
+    // The run status is the shared chip. `data-run-status` is restated at the call
+    // site through the chip's rest spread, because it is the caller's fact rather than the
+    // primitive's — and the tone is read off the class the chip itself emits, not off a second
     // copy of the tone in a `data-*` attribute of its own.
     const chip = card.querySelector('.journal-run-status');
     assert.equal(chip.getAttribute('data-run-status'), 'waiting', 'chip carries the run status');
-    // Issue 1648, D-029: the WORD is `In progress`.
+    // The word is `In progress`.
     assert.ok(chip.textContent.includes('Status.inProgress'), 'chip renders the merged label');
     assert.equal(chipToneOf(chip), 'info', 'an unpaused active run wears the in-progress chip');
     assert.ok(chip.classList.contains('is-list'), 'the row pill takes the list density');
   });
 
-  // Issue 1648, D-029/M19. The maintainer's ruling.
   it('gives a waiting run and an in-progress run the one merged badge', async () => {
     const seen = [];
     for (const derivedStatus of ['waiting', 'inProgress']) {
@@ -163,7 +162,7 @@ describe('RunCard mounted behavior', () => {
     }
   });
 
-  // Issue 1648, M10. An Active row must say which of the player's runs is waiting on THEM.
+  // An Active row must say which of the player's runs is waiting on them.
   for (const [label, run, kind, tone] of [
     ['a choice', { awaitingChoice: true }, 'choice', 'accent'],
     ['materials', { actions: { disabledReason: 'selectionRequired' } }, 'materials', 'warning'],
@@ -179,7 +178,7 @@ describe('RunCard mounted behavior', () => {
     });
   }
 
-  // Issue 2745. A gathering row projected by the builder wears the same Needs tools signal a
+  // A gathering row projected by the builder wears the same Needs tools signal a
   // crafting stage does while its Tool is neither held nor supplied by a station.
   for (const [label, toolsMissing] of [['lacks', true], ['has', false]]) {
     it(`a ready gathering run that ${label} its Tool ${toolsMissing ? 'shows' : 'does not show'} Needs tools`, async () => {
@@ -206,10 +205,10 @@ describe('RunCard mounted behavior', () => {
     });
   }
 
-  // Issue 1648, U2. The one state that needs an irreversible click had no Active-row signal at
-  // all: a timed stage with every requirement met and its start untaken projects `inProgress`
-  // with no gate, no attention and no notice, so under the merged badge it reads exactly like a
-  // run counting down. In a list of six runs nobody could see which one was waiting for them.
+  // The one state that needs an irreversible click gets an Active-row signal: a timed stage with
+  // every requirement met and its start untaken projects `inProgress` with no gate, no
+  // attention and no notice, so under the merged badge it would read exactly like a run counting
+  // down. In a list of six runs the player must see which one is waiting for them.
   it('marks an Active row that is waiting for the player to begin it', async () => {
     const base = makeCraftingRun();
     const run = {
@@ -252,7 +251,7 @@ describe('RunCard mounted behavior', () => {
     assert.ok(countdown.textContent.includes('8m 20s'), 'countdown formats availableAt - now (1000 - 500 = 500s)');
     const progress = target.querySelector('[data-run-progress]');
     assert.equal(progress.getAttribute('data-run-progress'), '50', 'progress is 50% at the halfway point');
-    // Issue 1782: the wrapper carries no role; the bars are a named group of stage progress bars.
+    // The wrapper carries no role; the bars are a named group of stage progress bars.
     assert.ok(!progress.hasAttribute('role'), 'the wrapper is layout and a hook only');
     const group = progress.querySelector('[role="group"]');
     assert.equal(
@@ -276,11 +275,11 @@ describe('RunCard mounted behavior', () => {
     );
   });
 
-  // Issue 1648, M18. Between its stages a multi-step run holds no `timeGate`.
-  // timing block was suppressed on that predicate — so `Minor Elixir of Mending`, step 2 of 3,
-  // showed nothing where `Build Round Shield` showed a bar. Once both wear one badge (D-029)
-  // the bar is the ONLY thing left on the row separating a run counting down from one waiting
-  // on the player, so it has to survive. It reads completed stages over total, with the current
+  // Between its stages a multi-step run holds no `timeGate`, and the timing block must not be
+  // suppressed on that predicate: `Minor Elixir of Mending`, step 2 of 3, would show nothing
+  // where `Build Round Shield` shows a bar. Both wear one badge, so the bar is the only thing
+  // left on the row separating a run counting down from one waiting on the player, so it has
+  // to survive. It reads completed stages over total, with the current
   // stage at zero, because that is how far through the run actually is.
   it('keeps a progress reading on a multi-step run between its stages', async () => {
     const base = makeCraftingRun();
@@ -298,8 +297,8 @@ describe('RunCard mounted behavior', () => {
     const target = await harness.mount({ run, now: 0 });
     const progress = target.querySelector('[data-run-progress]');
     assert.ok(progress, 'the bar survives a stage with no clock');
-    // Issue 1648, UX2-5: the hook states what the tracks draw, completed stages over total. Each
-    // track is its own progress bar since issue 1782, so the reading is per stage as well.
+    // The hook states what the tracks draw, completed stages over total. Each
+    // track is its own progress bar, so the reading is per stage as well.
     assert.equal(progress.getAttribute('data-run-progress'), '50', 'one of two stages is complete');
     const tracks = [...target.querySelectorAll('[data-stage-bars-stage]')];
     assert.equal(tracks.length, 2, 'one track per authored stage');
@@ -328,7 +327,7 @@ describe('RunCard mounted behavior', () => {
     assert.ok(!target.querySelector('.journal-run-card-timing'));
   });
 
-  // Issue 1648, UX2-6. M18 asked for the rail BETWEEN the stages of a multi-step run.
+  // The rail draws between the stages of a multi-step run, not for an unstarted single-stage run.
   it('draws no stage rail for an unstarted SINGLE-stage run', async () => {
     const base = makeCraftingRun();
     const target = await harness.mount({
@@ -373,7 +372,7 @@ describe('RunCard mounted behavior', () => {
     }
   });
 
-  // Issue 1644: the projection's `completesAsTimePasses` is the world-time scan's own eligibility,
+  // The projection's `completesAsTimePasses` is the world-time scan's own eligibility,
   // so the card draws exactly what it is given and invents no rule of its own.
   it('draws the named bolt before the status chip only for a run that finishes its stage as time passes', async () => {
     const boltKey = 'FABRICATE.App.Journal.WorldClock.FinishesStageAsTimePasses';
@@ -393,7 +392,7 @@ describe('RunCard mounted behavior', () => {
     }
   });
 
-  // Issue 1778: the card is ListRow's one button, named by the run, then each state it draws.
+  // The card is ListRow's one button, named by the run, then each state it draws.
   it('names the card by the run and the states it draws, and describes its context and timing', async () => {
     const run = {
       ...makeCraftingRun(),
@@ -444,7 +443,7 @@ describe('RunCard mounted behavior', () => {
   });
 });
 
-// Issue 3011, D-12: the lab's real `workpiece` runs, as the real builder lists them.
+// The lab's real `workpiece` runs, as the real builder lists them.
 describe('RunCard for an iterative workpiece', () => {
   before(async () => {
     await harness.setup();
@@ -588,7 +587,7 @@ describe('RunCard for an iterative workpiece', () => {
     assert.equal(runAttentionPresentation(byId('iw-run-longsword')), null);
   });
 
-  // Issue 3196: an archived run has no step index; its rail marks the step it ended on.
+  // An archived run has no step index; its rail marks the step it ended on.
   for (const [derivedStatus, statuses, marked, percent] of [
     ['failed', ['failed', 'pending'], 0, '0'],
     ['failed', ['succeeded', 'failed', 'pending'], 1, '33'],

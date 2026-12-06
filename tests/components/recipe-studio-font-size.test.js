@@ -1,4 +1,4 @@
-/* Recipe Studio font-size gate (issue 643). */
+/* Recipe Studio font-size gate. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -25,14 +25,10 @@ const FIXTURE = `
         </div>
         </div>
         <div class="manager-header-actions" role="group" aria-label="Actions">
-          <!-- Carries the shipped Back button's class list (issue 1118), the root alone since
-               issue 2540.
-               The number below does not move: the container's own 0.72rem rule stated what the
-               primitive states, and issue 2540 deleted it once the tripled root always beat it,
-               so this fixture proves the rule the product matches. The resting
-               BORDER moved too: .manager-header-actions .fabricate-button.is-ghost was retired
-               as a role paint restated in a container, and the primitive's is-ghost companion
-               states the same colours. -->
+          <!-- Carries the shipped Back button's class list, the root alone.
+               The number below does not move: the primitive states the size itself, so the
+               fixture proves the rule the product matches. The resting border comes from the
+               primitive's is-ghost companion, not from a role paint restated in a container. -->
           <button class="fabricate-button is-size-38 is-ghost" data-m="header-button"><span>Back</span></button>
         </div></header>
         <div class="fabricate-tabs manager-editor-tabs">
@@ -48,13 +44,12 @@ const FIXTURE = `
           <span class="manager-nav-count" data-m="nav-count">105</span>
         </div></div>
         <div class="fabricate-set-card-adder">
-          <!-- Carries the shipped control's class list (issue 1118; the root alone since issue 2540), and
-               see the expected value below: this is the one row in this file that changed
-               size. -->
+          <!-- Carries the shipped control's class list (the root alone), and see the expected
+               value below: this is the one row in this file that changed size. -->
           <button class="fabricate-button is-dashed" data-m="dashed-add"><span>Ingredient</span></button>
         </div>
         <p class="manager-muted" data-m="muted">The components, tags and essences this recipe consumes.</p>
-        <!-- A flat result row names its component in the requirement row's subject cell (issue 1516),
+        <!-- A flat result row names its component in the requirement row's subject cell,
              as an ingredient row does, so its name reads at the cell's own size. -->
         <div class="manager-recipe-ingredient-option-row is-component is-result">
           <span class="manager-recipe-option-lead is-component" data-m="option-lead"><i class="fa-solid fa-cube"></i></span>
@@ -69,9 +64,9 @@ const FIXTURE = `
             <button type="button" class="manager-recipe-option-remove"><i class="fas fa-xmark" data-m="option-remove-glyph"></i></button>
           </div>
         </div>
-        <!-- The progressive stage row (issue 676). It is the SAME surface as the
+        <!-- The progressive stage row. It is the same surface as the
              progressive salvage stage row, drawn by the one ProgressiveStageList under one
-             class family (issue 2511), so these roles are pinned to the numbers
+             class family, so these roles are pinned to the numbers
              component-studio-font-size.js already commits for the salvage row — the design
              source, not read off this markup. If the two ever disagree, the sharing has broken. -->
         <div class="fabricate-sortable-list">
@@ -97,12 +92,10 @@ const FIXTURE = `
           </div>
          </div>
         </div>
-        <!-- The Validation tab's aggregate header (issue 676), rehomed from the deleted
-             context rail. Pinned to the rail's OWN committed values — the design source —
-             not read off the rehomed markup: a gate authored from the implementation
-             enshrines the implementation. Only the rail's LAYOUT changed here (a 300px
-             column became a ~1060px tab), never its type. -->
-        <!-- THE SURFACE'S OWN ROOT ELEMENT, and the five pins below need it (issue 1509). The
+        <!-- The Validation tab's aggregate header. Pinned to the committed values of the design
+             source, not read off this markup: a gate authored from the implementation
+             enshrines the implementation. -->
+        <!-- The surface's own root element, and the five pins below need it. The
              family is anchored on fabricate-validation rather than on .fabricate-manager, and
              in production that class sits on the section element EditorValidationSurface
              writes, with the summary row as a DESCENDANT. So this copy reproduces the root
@@ -143,7 +136,7 @@ const FIXTURE = `
       </div>
 
       <!--
-        The recipe BROWSER (issue 1010). Its multi-select toolbar row and its bulk edit
+        The recipe browser. Its multi-select toolbar row and its bulk edit
         panel render through the SAME shared primitives the Component Studio's gate already
         commits numbers for, so every value below is that gate's number rather than a fresh
         reading: the two studios share the rules, so they must share the sizes, and a
@@ -175,10 +168,9 @@ const FIXTURE = `
         </section>
         <!--
           The BULK EDIT panel. It REPLACES the recipe browser inspector in the same rail
-          while the selection is non-empty, so the swap must not re-type the rail. It owned
-          no scoped CSS of its own while every axis was a chrome primitive; the book
-          axis's picker, pick card and staged list (issue 1010) are its own surfaces, so it
-          now appears in the scoped-component pairing below like any other.
+          while the selection is non-empty, so the swap must not re-type the rail. It carries
+          scoped CSS for the book axis's picker, pick card and staged list, which are its own
+          surfaces, so it appears in the scoped-component pairing below like any other.
         -->
         <section class="fab-bulk-edit-panel" data-recipe-bulk-panel>
           <header class="fab-bulk-edit-header">
@@ -194,7 +186,7 @@ const FIXTURE = `
           </div>
           <p class="fab-bulk-edit-label" data-m="bulk-label">Category</p>
           <!--
-            THE BULK EDIT AXIS, no longer a native select (issue 1504). What is written here is
+            The bulk edit axis is a Select, not a native select. What is written here is
             the converted control's own markup: Select's picker ROOT with the trigger nested
             inside it, because the root is where .fabricate-select lands and the three rungs are
             declared as .fabricate-select .fabricate-select-trigger-RUNG. A trigger-only fixture
@@ -232,8 +224,8 @@ const FIXTURE = `
             <span class="fab-bulk-edit-hint" data-m="bulk-hint">2 changes staged</span>
           </div>
           <!--
-            The book axis is a SEARCH AND PICK control (issue 1010), so three surfaces
-            carry type here where the retired chip run carried one: the picker's two-line
+            The book axis is a search-and-pick control, so three surfaces
+            carry type here: the picker's two-line
             option row, the pick card that replaces the trigger, and the staged list that
             accumulates below it. All three are new roles the Component Studio's panel does
             not render, so none of them has a committed number there.
@@ -270,16 +262,13 @@ const FIXTURE = `
               <button type="button" class="fab-bulk-book-unstage"><i class="fas fa-xmark"></i></button>
             </li>
           </ul>
-          <!-- Apply is wrapped in its sticky dock (issue 1015). The wrapper is part of the
+          <!-- Apply is wrapped in its sticky dock. The wrapper is part of the
                shipped markup, so it is mirrored here: a fixture that kept Apply as a direct
-               child of the panel would go on measuring a box the product no longer renders. -->
+               child of the panel would measure a box the product does not render. -->
           <div class="fab-bulk-edit-dock">
-            <!-- Carrying the primitive's class list since issue 1118 converted BulkEditPanelShell.
-                 The marking and the re-chain landed in ONE commit, and had to: while the
-                 scoped .fab-bulk-edit-apply rule was (0,2,0), the primitive's (0,3,0) control
-                 would have handed this box 34px/0.72rem while the shipped control had not
-                 moved. That rule now names .fabricate-button.fabricate-button and compiles to
-                 (0,4,0), so the box is the same box it always was. -->
+            <!-- Carries the primitive's class list. The scoped .fab-bulk-edit-apply rule names
+                 .fabricate-button.fabricate-button and compiles to (0,4,0), above the primitive's
+                 (0,3,0) control, which would otherwise hand this box 34px/0.72rem. -->
             <button type="button" class="fabricate-button fab-bulk-edit-apply" data-m="bulk-apply"><i class="fas fa-check-double"></i><span>Apply to 3 recipes</span></button>
           </div>
         </section>
@@ -287,7 +276,7 @@ const FIXTURE = `
     </section>
   </div>`;
 
-// The chip owns its appearance in `Chip.svelte`'s scoped block (issue 883).
+// The chip owns its appearance in `Chip.svelte`'s scoped block.
 const SCOPED_COMPONENTS = [
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/Callout.svelte',
@@ -297,7 +286,7 @@ const SCOPED_COMPONENTS = [
   'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
   'src/ui/svelte/apps/manager/InspectorPanel.svelte',
   'src/ui/svelte/apps/manager/BulkEditSection.svelte',
-  // `BulkEditSelect.svelte` is NOT here any more (issue 1504).
+  // `BulkEditSelect.svelte` is not listed here.
   'src/ui/svelte/apps/manager/recipes/RecipeBulkEditPanel.svelte',
 ].map((componentPath) => scopedComponentCss(resolve(repoRoot, componentPath)));
 
@@ -325,59 +314,51 @@ function page() {
 
 // px at the 16px root: rem * 16.
 const EXPECTED = {
-  title: 22, // 1.375rem — the page header specimen's title (issue 2257 D2)
+  title: 22, // 1.375rem — the page header specimen's title
   subtitle: 12,
   'header-button': 11.52, // 0.72rem
   'tab-label': 12.5,
   'tab-count': 10.5,
-  'tab-badge': 10, // Chip's inspector density (issue 2464)
+  'tab-badge': 10, // Chip's inspector density
   'nav-label': 12.5, // the labelled row's 12.5px rung (bleed fix: was inheriting 14)
   'nav-count': 10, // 0.625rem
-  // 11px, NOT the 0.7rem (11.2px) this row committed before issue 1118 — a real change, and
-  // the one number in this file that moved. It used to come from a CONTAINER rule,
-  // `.manager-recipe-ingredient-set-add .fabricate-button`, which existed because the dashed
-  // adds "inherit the ambient ~1rem" and so each recipe container had to state a size for
-  // them. That group is RETIRED: the `is-dashed` role states 11px itself now, on every screen
-  // and for the `SearchablePopover` triggers among them, so the bleed it defended against
-  // cannot happen. Keeping it would have left this button at 11.2px and the popover trigger in
-  // the same row at 11px — two treatments for one verb, in one row, which is the defect the
-  // reconciliation exists to remove.
+  // 11px. The `is-dashed` role states 11px itself on every screen, `SearchablePopover` triggers
+  // among them, so no container rule has to state a size for dashed adds that would otherwise
+  // inherit the ambient ~1rem. The button and the popover trigger in the same row therefore
+  // share one treatment, not two for one verb.
   'dashed-add': 11,
   muted: 10.24, // 0.64rem — recipe-view-scoped
-  // ── The FLAT result row's name (issue 1516): the requirement row's pill, at the same size as
+  // ── The flat result row's name: the requirement row's pill, at the same size as
   // a stage row's name below. If these ever diverge, the sharing broke.
-  // The requirement row's PLATE (issue 1373, maintainer round 5). It was a 30px tinted tile
-  // whose glyph read at 0.82rem; `proto:2247` and premium's `RewardRow` both draw a neutral
-  // 28px tile at 12px carrying the kind's tinted glyph, so the tile shrank by a rung and its
-  // mark with it. It no longer shares a number with the pickers below, and that is the change
-  // rather than a drift: a plate is a MARK and a picker trigger is a control naming a thing.
+  // The requirement row's plate is a neutral 28px tile at 12px carrying the kind's tinted glyph,
+  // as the prototype and premium's `RewardRow` both draw it. It does not share a number with the
+  // pickers below: a plate is a mark and a picker trigger is a control naming a thing.
   'option-lead': 12, // 0.75rem — the neutral plate's type-tinted glyph
   'flat-picker-name': 11.52, // 0.72rem — the requirement row pill's name
-  'or-trigger': 11, // the specimen dashed button's 11px (ruled 2026-10-18, issue 2515)
-  'option-remove-glyph': 9, // the remove's explicit 9px glyph, not Foundry's 14 (same ruling)
-  // ── The progressive stage row (issue 676). Every number below is the one the salvage
+  'or-trigger': 11, // the specimen dashed button's 11px
+  'option-remove-glyph': 9, // the remove's explicit 9px glyph, not Foundry's 14
+  // ── The progressive stage row. Every number below is the one the salvage
   // stage row already commits in component-studio-font-size.test.js: the two rows are
   // the same surface and SHARE their CSS rules, so a divergence here means the sharing
   // broke, not that this row wants its own scale.
-  'stage-grip': 14, // 14px — the shared ordered list's grip glyph, at the specimen's figure (issue 1512)
+  'stage-grip': 14, // 14px — the shared ordered list's grip glyph, at the specimen's figure
   'stage-ordinal': 10, // 10px mono — the list's ordinal badge, at the specimen's figure
   'stage-picker-name': 11.52, // 0.72rem — the same pill on a stage row
   'stage-dc': 13, // 0.8125rem mono 700 — shared read-only DC
   'stage-edit': 13, // 0.8125rem — deliberately identical to stage-dc, as on salvage
   'stage-move': 9, // 9px — the list's rocker chevron glyph
-  // ── The Validation tab's aggregate header (issue 676). Every value is the one the
-  // deleted RecipeContextRail committed for the same roles; the rehome changed the
-  // layout, not the type scale.
+  // ── The Validation tab's aggregate header. Every value is the design source's committed
+  // number for the same role, not one read off the implementation.
   'summary-medallion': 21.6, // 1.35rem — the 52px status medallion's glyph
   'summary-title': 15, // 0.9375rem serif 600
-  // The validation row's title and its detail, at the specimen's 12px and 10.5px (issue 3037). The
+  // The validation row's title and its detail, at the specimen's 12px and 10.5px. The
   // detail row also carries `.manager-muted`, so it proves the nested rule beats the recipe-edit scope.
   'val-title': 12, // 0.75rem 600
   'val-detail': 10.5, // 0.656rem
   'summary-sub': 11.52, // 0.72rem
   'count-label': 12.48, // 0.78rem — the count row
   'count-value': 12.48, // 0.78rem mono 700 — inherits the count row's size
-  // ── The browser's multi-select row (issue 1010). One scale for the whole row: the box's
+  // ── The browser's multi-select row. One scale for the whole row: the box's
   // caption, the count readout and the two text actions are peers, and a row that sized
   // them differently would read as three registers stacked in one bar. Every number here
   // is the one component-studio-font-size.test.js already commits for the SAME shared
@@ -397,8 +378,7 @@ const EXPECTED = {
   'bulk-label': 9.28, // 0.58rem — the section micro-label
   'bulk-hint': 9.28, // 0.58rem — the INLINE aside, on its label's baseline
   'bulk-subhint': 9.92, // 0.62rem — a STANDING SENTENCE, a step up from the inline hint
-  // 12.5px, the shared `<Select>` `form` rung, and a REAL change (issue 1504). It was 11.52 —
-  // the manager control-text scale the retired native `<select>` took from its own scoped block.
+  // 12.5px, the shared `<Select>` `form` rung, not the manager control-text scale (11.52).
   // The staged axis is a FORM control in a 300px rail of full-width fields, and the shared
   // primitive's form rung is 38px / radius 9 / 12.5px / weight 500. The literal is written here
   // because the rung is: the family may not read `--fab-manager-recipe-control-font`, which is
@@ -407,27 +387,22 @@ const EXPECTED = {
   // ── The two roles the recipe panel adds to that chrome. Both are shipped primitives the
   // Component Studio's panel does not render, so neither has a committed number there.
   //
-  // THE SEGMENTS STAY AT 11.52, AND THE EQUALITY THAT JUSTIFIED THEM IS NOW A DIVERGENCE
-  // (issue 1504). This comment used to read "the segment reads at the SAME control-text scale
-  // as the select it sits under, which is the point of a full-width track: the axis reads as
-  // one control, not two registers" — and that reason is spent, because the select above it
-  // moved and these did not. The divergence is deliberate rather than a leftover: the staged
-  // axis is now a FORM control drawn by a shared primitive whose form rung states its own type,
+  // The segments stay at 11.52, a different number from the select above them.
+  // The divergence is deliberate rather than a leftover: the staged
+  // axis is a form control drawn by a shared primitive whose form rung states its own type,
   // while `SegmentedControl.svelte` writes an independent `font-size: 0.72rem` on the manager's
   // control-text scale and `RecipeBulkEditPanel.svelte` renders two of these tracks directly
   // beneath the converted select. Equalising them would mean either dragging the shared rung
-  // down to one caller's neighbour or re-typing a primitive nine other surfaces render. Issue
-  // 2257 ruled on the Select that the 34px `toolbar` rung is kept (D8), so the ORDERING is
-  // asserted below rather than only described here, and a later edit cannot quietly put them
+  // down to one caller's neighbour or re-typing a primitive nine other surfaces render.
+  // The Select keeps its 34px `toolbar` rung, so the ordering is asserted below rather than only
+  // described here, and a later edit cannot quietly put them
   // back on one number and call it tidying.
   'bulk-segment-label': 11.52, // 0.72rem — SegmentedControl's own, not the select's
-  // 11.5px, the design system's own callout specimen, and a REAL change (issue 1505). It was
-  // 11.2 — the 0.7rem the shared strip carried while it drew the "taller treatment". The
-  // component converged onto `library.html`'s `.k-callout` specimen, whose body is 11.5px / 1.6 / `--fab-text-muted`
+  // 11.5px, the design system's own callout specimen. The component follows `library.html`'s
+  // `.k-callout` specimen, whose body is 11.5px / 1.6 / `--fab-text-muted`
   // over the surface fill, so the literal is written here because the specimen writes one.
   'bulk-callout': 11.5,
-  // ── The book axis's search-and-pick control (issue 1010), which replaced the tri-state
-  // chip run this gate used to pin at the one chip scale. Three surfaces, three registers,
+  // ── The book axis's search-and-pick control. Three surfaces, three registers,
   // and the ordering between them is the design: the picked book's NAME is the loudest
   // thing in the section (it is the subject), its membership sentence reads at the panel's
   // standing-sentence scale, and a staged row is quieter than the card that produced it
@@ -473,11 +448,11 @@ test('recipe studio font-sizes match the prototype scale under real Foundry core
     assert.equal(measured['bleed-baseline'], 14, 'bare <input> inherits the Foundry 14px app base');
     assert.notEqual(measured['nav-label'], 14, 'nav label must not bleed to the Foundry base');
 
-    // And every OTHER role, generally (issue 1010). This is what turns a stale fixture
+    // And every other role, generally. This is what turns a stale fixture
     // class or an unpaired scoped component into a failure rather than a plausible-looking
     // number: a rule that stopped applying lands the role on Foundry's app base.
     // The grip is the one studio role whose declared figure IS 14px: the specimen draws its
-    // grip at 14 and the list's rocker and ordinal ship in px (issue 1512), so the guard cannot
+    // grip at 14 and the list's rocker and ordinal ship in px, so the guard cannot
     // tell the rule from the base here and the pin above carries it instead.
     for (const [role, px] of Object.entries(measured)) {
       if (role === 'bleed-baseline' || role === 'stage-grip') continue;
@@ -488,28 +463,26 @@ test('recipe studio font-sizes match the prototype scale under real Foundry core
       );
     }
 
-    // The flat and stage result rows name their component through one pill (issue 1516).
+    // The flat and stage result rows name their component through one pill.
     assert.equal(
       measured['flat-picker-name'],
       measured['stage-picker-name'],
       'the flat and progressive result names share a rule, so they share a size'
     );
 
-    // The bulk panel's staged select and the segmented track beneath it are DELIBERATELY
-    // UNEQUAL (issue 1504), which is the opposite polarity of the pair above and is written in
+    // The bulk panel's staged select and the segmented track beneath it are deliberately
+    // unequal, which is the opposite polarity of the pair above and is written in
     // the same shape for that reason. Both roles are already constant-pinned in `EXPECTED` and
     // checked by the loop, so a move of either number already reds; what this adds is the
-    // ORDER and its reason. Before this change the two were equal, and the comment beside
-    // `bulk-segment-label` justified the segment's number BY that equality — so re-flattening
-    // them is exactly the edit a later author would make while believing they were restoring an
-    // invariant. This is what tells them they are not.
+    // order and its reason. Re-flattening them is exactly the edit a later author would make
+    // while believing they were restoring an invariant. This is what tells them they are not.
     assert.ok(
       measured['bulk-select'] > measured['bulk-segment-label'],
       'the staged select must read LARGER than the segmented track beneath it: the select is a ' +
         "shared <Select> on the form rung's own 12.5px, while the segments keep " +
         'SegmentedControl’s independent 0.72rem on the manager control-text scale. Equal ' +
         'numbers here mean one of the two was dragged onto the other — see the note beside ' +
-        '`bulk-segment-label`. Issue 2257 ruled that `Select` keeps its rungs, the 34px ' +
+        '`bulk-segment-label`. `Select` keeps its rungs, the 34px ' +
         '`toolbar` rung included, so neither is collapsed onto the other. Measured: select ' +
         `${measured['bulk-select']}px, segment ` +
         `${measured['bulk-segment-label']}px.`

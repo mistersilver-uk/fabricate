@@ -1,5 +1,5 @@
 /**
- * `RecipeRoutingCard` (issue 2513): set and tier re-points through the scope writers, the no-op
+ * `RecipeRoutingCard`: set and tier re-points through the scope writers, the no-op
  * on an explicit target, the adders, gap, policy and below-minimum rows, the forced-failure hint,
  * the fallback note, the borrowed scope, and one overview per step.
  */
