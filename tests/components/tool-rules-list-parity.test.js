@@ -590,10 +590,10 @@ test('hovering an already-selected Tool row does not repaint it', async () => {
 });
 
 test('a chosen row is filled whether or not this system has adopted it', async () => {
-  // The layer trap. `styles/fabricate.css`
-  // is imported at `layer(modules)` and a component's `css: 'injected'` block is UNLAYERED, so
-  // an unlayered declaration beats a layered one at ANY specificity. `ToolsBrowserView`'s own
-  // block declared `.manager-tools-row.is-unadopted { background: transparent }`, which
+  // A layer trap: `styles/fabricate.css` is imported at `layer(modules)` and a component's
+  // `css: 'injected'` block is UNLAYERED, so an unlayered declaration beats a layered one at ANY
+  // specificity. `ToolsBrowserView`'s own block declared
+  // `.manager-tools-row.is-unadopted { background: transparent }`, which
   // discarded the sheet's layered `article.is-selected { background: var(--fab-surface-active) }`
   // — and did NOT discard `border-color`, which `.is-unadopted` never declares. A selected
   // unadopted row therefore drew an accent EDGE with no FILL: degraded selection feedback on

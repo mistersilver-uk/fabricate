@@ -522,7 +522,7 @@ describe('world Tools Catalogue', () => {
       input.click();
     }
 
-    // Rows selected, the toolbar counting them.
+    // With rows selected, the toolbar counts them.
     it('swaps the inspector to the bulk panel, and the two counts agree', async () => {
       const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
       await harness.setProps({});

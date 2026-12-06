@@ -402,7 +402,7 @@ describe('world modifiers list ergonomics (mounted)', () => {
   });
 });
 
-// ── Modifier editor treatment and layout ──────────────────────────────────────────────────────────
+// ── Modifier editor treatment and layout ──────────────────────────────────────────────────
 // Treatment and layout of the card, which can be checked only on screen.
 describe('modifier editor treatment and layout (mounted)', () => {
   const BOUNDED = Object.freeze([

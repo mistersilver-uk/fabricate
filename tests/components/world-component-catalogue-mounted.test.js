@@ -948,7 +948,7 @@ describe('world Component Catalogue', () => {
     });
 
     it('distinguishes the two tag DIRECTIONS, which shared one grey', async () => {
-      // The stager is a three-state control cycled by clicking: unstaged.
+      // The stager is a three-state control cycled by clicking: unstaged, add, remove.
       const { target } = await selectedCatalogue();
 
       const row = () =>
@@ -1227,7 +1227,7 @@ describe('world Component Catalogue', () => {
     }
 
     it('offers the armed bulk delete, and writes only from its confirmed state', async () => {
-      // The most destructive verb in the product.
+      // The armed delete is the most destructive verb in the product.
       const { target, calls } = await mixedSelection();
       const danger = () => dangerControl(target);
       assert.ok(Boolean(danger()), 'the danger leg is drawn');
@@ -2649,9 +2649,9 @@ describe('world Component Catalogue', () => {
   });
   // ── THE CATALOGUE OPENS WITH ITS FIRST ROW INSPECTED ───────────────────────────────────────
   // The catalogue auto-selects the first component when it is opened. This is the WORLD half;
-  // the system rules list is
-  // `ComponentsBrowserView`'s. It is an opt-in on the shared shell and frame (`autoSelectFirst`,
-  // default OFF, so the essence and tool catalogues are byte-identical) and this page wires it.
+  // the system rules list is `ComponentsBrowserView`'s. It is an opt-in on the shared shell and
+  // frame (`autoSelectFirst`, default OFF, so the essence and tool catalogues are byte-identical)
+  // and this page wires it.
   describe('the catalogue opens with its first row inspected', () => {
     async function mountOpen(props = {}) {
       return harness.mount({

@@ -793,7 +793,7 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
       insetPager,
       pagerButton,
     } = bulkGeometry;
-    // SYSTEM ROWS: `7px 9px` padding around a 15px box is a 33px row — the 30 rung.
+    // SYSTEM ROWS: a 15px box in a row on the 30 rung.
     assert.equal(Math.round(systemRow.height), 30, 'a system row is on the 30px rung');
     assert.ok(Boolean(systemBox), 'and carries the reference`s box');
     assert.equal(Math.round(systemBox.width), 16, 'the box is 16px wide');

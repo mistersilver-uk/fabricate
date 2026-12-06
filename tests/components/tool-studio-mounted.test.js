@@ -1051,8 +1051,8 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('draws a null maxUses as Unlimited uses on every surface of the editor', async () => {
     // `breakage: { mode: "limitedUses", maxUses: null }` is a valid saved state: the model
-    // documents the null as UNLIMITED, the runtime short-circuits on it, `normalizeBreakage` reads
-    // the legacy `mode: "immune"` forward onto it, and `Tool#validate` accepts it. Every READING
+    // treats the null as UNLIMITED (the break check skips it), `normalizeBreakage` reads the
+    // legacy `mode: "immune"` forward onto it, and `Tool#validate` accepts it. Every READING
     // surface says `Unlimited uses`, so the editor must too: the radio group selects an
     // `unlimited` option for the state rather than falling to `Limited uses`, and no stepper
     // prints `tool.breakage.maxUses ?? 1` as `1`. Otherwise the pane and the rail state DIFFERENT
@@ -1904,7 +1904,7 @@ describe('Tool Studio editor (mounted)', () => {
         row.querySelector('.manager-modifier-readonly-expression').textContent.trim()
       ),
       ['@prof', '@abilities.int.mod', '1d4'],
-      'and its expression, in the row’s own mono cell '
+      'and its expression, in the row’s own mono cell'
     );
     assert.deepEqual(
       rows.map((row) => row.querySelector('input[type="radio"]').checked),
