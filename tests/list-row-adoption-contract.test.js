@@ -15,10 +15,7 @@ import { attributeNamed, parsedTemplates, walkElements } from './helpers/svelteT
 const LIST_ROW = 'src/ui/svelte/components/ListRow.svelte';
 
 /** Player templates with an element carrying `role="button"` (not prose). */
-const ROLE_BUTTON_SITES = Object.freeze([
-  'src/ui/svelte/apps/alchemy/Workbench.svelte',
-  'src/ui/svelte/components/LogList.svelte',
-]);
+const ROLE_BUTTON_SITES = Object.freeze(['src/ui/svelte/components/LogList.svelte']);
 
 /** Player app templates writing an `aria-pressed`, or handing one to a primitive. */
 const OWN_PRESSED_SITES = Object.freeze([

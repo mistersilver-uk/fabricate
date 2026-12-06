@@ -74,14 +74,17 @@ const STAGED = `<ul class="fab-bulk-book-staged"><li class="fab-bulk-book-staged
   <button type="button" class="fab-bulk-book-unstage fab-hit-area" aria-label="Unstage">${GLYPH}</button>
   </li></ul>`;
 
-/** Two bench chips side by side, so each remove's target can be held inside its OWN chip. */
+/**
+ * Two bench chips side by side, so each remove's target can be held inside its OWN chip: each chip
+ * is ListRow's card markup, its removes in the row's trailing slot beside the native button.
+ */
 const BENCH_CHIP = `<div class="alchemy-bench-grid">${['Emberroot', 'Frostcap']
   .map(
-    (name) => `<div class="alchemy-chip" role="button" tabindex="0">
-  <button type="button" class="alchemy-chip-remove-one fab-hit-area" aria-label="Remove one">${GLYPH}</button>
-  <button type="button" class="alchemy-chip-remove fab-hit-area" aria-label="Remove all">${GLYPH}</button>
-  <span style="display:block;width:38px;height:38px"></span>
-  <div class="alchemy-chip-name">${name}</div><span class="alchemy-chip-qty">×2</span>
+    (name) => `<div class="fabricate-list-row alchemy-chip is-form is-card" data-list-row="dense">
+  <button type="button" class="fabricate-list-row-open" aria-label="${name}"><span style="display:block;width:38px;height:38px"></span>
+  <span class="fabricate-list-row-body"><span class="fabricate-list-row-head"><span class="fabricate-list-row-name">${name}</span></span></span><span class="fabricate-list-row-quantity">×2</span></button>
+  <span class="fabricate-list-row-trailing"><button type="button" class="alchemy-chip-remove-one fab-hit-area" aria-label="Remove one">${GLYPH}</button>
+  <button type="button" class="alchemy-chip-remove fab-hit-area" aria-label="Remove all">${GLYPH}</button></span>
   </div>`
   )
   .join('')}</div>`;

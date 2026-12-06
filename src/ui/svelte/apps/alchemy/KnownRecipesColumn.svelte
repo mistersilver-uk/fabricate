@@ -15,6 +15,7 @@
 <script>
   import Callout from '../../components/Callout.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import Button from '../../components/Button.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import ListRow from '../../components/ListRow.svelte';
@@ -68,7 +69,7 @@
   }
 </script>
 
-<div class="alchemy-known">
+<InspectorCard class="alchemy-known">
   {#if activeSystemName || canSwitch}
     <div class="alchemy-known-system">
       <span class="alchemy-known-system-name">{activeSystemName}</span>
@@ -188,18 +189,15 @@
       data-alchemy-undiscovered
     />
   </div>
-</div>
+</InspectorCard>
 
 <style>
-  .alchemy-known {
+  /* The card draws the box; this rule only places it as the column's flex stack. */
+  :global(.fabricate-card.alchemy-known) {
     display: flex;
     flex-direction: column;
     min-height: 0;
     height: 100%;
-    padding: var(--fab-space-4);
-    background: var(--fab-surface-soft);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
   }
 
   .alchemy-known-head {
@@ -242,7 +240,7 @@
   }
 
   /* The field's family basis is a toolbar width, which in this column would be its height. */
-  .alchemy-known > :global(.alchemy-known-search) {
+  :global(.alchemy-known > .alchemy-known-search) {
     flex: none;
     min-width: 0;
     margin-bottom: var(--fab-space-3);

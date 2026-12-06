@@ -28,6 +28,10 @@ export const LIST_ROW_ADOPTERS = Object.freeze([
     frame: 'player-alchemy-workbench',
   }),
   Object.freeze({
+    file: 'src/ui/svelte/apps/alchemy/Workbench.svelte',
+    frame: 'player-alchemy-workbench',
+  }),
+  Object.freeze({
     file: 'src/ui/svelte/apps/alchemy/AlchemyDisciplineChooser.svelte',
     frame: 'player-alchemy-chooser',
   }),

@@ -466,23 +466,20 @@ describe('Workbench primitive adoption', () => {
     );
   });
 
-  it('leaves the live status strip hand-rolled, because its RESTING tone is one no notice paints', async () => {
-    const target = await harness.mount({ mode: 'empty', benchEmpty: true });
-    const strip = target.querySelector('[data-alchemy-status]');
-    assert.ok(Boolean(strip), 'the strip still reports the bench state');
-    assert.equal(strip.getAttribute('aria-live'), 'polite', 'and still announces it');
-    assert.ok(
-      !strip.classList.contains('fab-notice'),
-      'a `Notice` has no neutral tone and falls back to DANGER, which would paint the empty ' +
-        "bench's own instruction as an alert — see the markup comment"
-    );
-    assert.ok(
-      strip.classList.contains('alchemy-status-empty'),
-      'the neutral resting mode is the class this strip keeps for exactly that reason'
-    );
+  it('draws the live status strip as a callout, neutral at rest and toned by mode', async () => {
+    const tones = [];
+    for (const mode of ['empty', 'assembling', 'ready', 'untried', 'no-reaction']) {
+      harness.remount();
+      const target = await harness.mount({ mode, benchEmpty: mode === 'empty', benchChips: BENCH });
+      const strip = target.querySelector('[data-alchemy-status]');
+      assert.ok(strip.classList.contains('manager-callout'), `${mode}: the strip is the callout`);
+      assert.equal(strip.getAttribute('aria-live'), 'polite', `${mode}: and still announces`);
+      tones.push(strip.getAttribute('data-callout-tone'));
+    }
+    assert.deepEqual(tones, ['neutral', 'info', 'success', 'warning', 'danger']);
   });
 
-  it('leaves the still-needed well hand-rolled, because its body is a wrapping chip row', async () => {
+  it('draws the still-needed list as an info well named by its kicker, chips beneath', async () => {
     const target = await harness.mount({
       mode: 'assembling',
       benchEmpty: false,
@@ -490,16 +487,62 @@ describe('Workbench primitive adoption', () => {
       missing: MISSING
     });
     const well = target.querySelector('[data-alchemy-missing]');
-    assert.ok(Boolean(well), 'the assembling bench lists what is still needed');
-    assert.ok(
-      !well.classList.contains('manager-callout'),
-      '`Callout` takes `title` and `text` as strings and one non-wrapping `actions` cluster, ' +
-        'none of which can hold this row — see the markup comment'
-    );
-    assert.equal(
-      well.querySelectorAll('.alchemy-missing-chip').length,
-      MISSING.length,
-      'and the chips it could not hold are still chips'
-    );
+    assert.ok(well.classList.contains('fab-well') && well.classList.contains('is-tone-info'));
+    assert.equal(well.getAttribute('role'), 'group', 'the label names the well as a group');
+    assert.ok(Boolean(well.getAttribute('aria-label')), 'with an accessible name');
+    assert.ok(Boolean(well.querySelector(':scope > .fab-well-label .fab-kicker')), 'kicker head');
+    assert.equal(well.querySelectorAll('.alchemy-missing-chip').length, MISSING.length);
+  });
+
+  it('draws the result as a toned well and the unknown outcome as a warning callout', async () => {
+    const ready = await harness.mount({
+      mode: 'ready',
+      benchEmpty: false,
+      benchChips: BENCH,
+      result: RESULT
+    });
+    const readyWell = ready.querySelector('[data-alchemy-result]');
+    assert.ok(readyWell.classList.contains('fab-well') && readyWell.classList.contains('is-tone-success'));
+    harness.remount();
+    const assembling = await harness.mount({
+      mode: 'assembling',
+      benchEmpty: false,
+      benchChips: BENCH,
+      result: RESULT
+    });
+    assert.ok(assembling.querySelector('[data-alchemy-result]').classList.contains('is-tone-accent'));
+    harness.remount();
+    const untried = await harness.mount({ mode: 'untried', benchEmpty: false, benchChips: BENCH });
+    const unknown = untried.querySelector('[data-alchemy-unknown]');
+    assert.ok(unknown.classList.contains('manager-callout'));
+    assert.equal(unknown.getAttribute('data-callout-tone'), 'warning');
+  });
+
+  it('draws the workbench as a card and the bench as the empty panel or a well', async () => {
+    const empty = await harness.mount({ mode: 'empty', benchEmpty: true });
+    assert.ok(Boolean(empty.querySelector('.fabricate-card.alchemy-workbench')), 'the card');
+    const zone = empty.querySelector('[data-alchemy-dropzone]');
+    assert.ok(Boolean(zone.querySelector(':scope > .manager-empty')), 'empty: the no-state panel');
+    assert.ok(!zone.querySelector('.fab-well'), 'and no well');
+    harness.remount();
+    const filled = await harness.mount({ mode: 'untried', benchEmpty: false, benchChips: BENCH });
+    const filledZone = filled.querySelector('[data-alchemy-dropzone]');
+    assert.ok(Boolean(filledZone.querySelector(':scope > .fab-well')), 'filled: the well');
+    assert.ok(!filledZone.querySelector('.manager-empty'), 'and no empty panel');
+  });
+
+  it('draws each bench chip as a ListRow card whose removes sit beside its button', async () => {
+    const target = await harness.mount({ mode: 'untried', benchEmpty: false, benchChips: BENCH });
+    const control = target.querySelector('[data-alchemy-chip="emberroot"]');
+    assert.equal(control.tagName.toLowerCase(), 'button', 'the chip is a native button');
+    assert.ok(!control.hasAttribute('role'), 'no role override');
+    assert.ok(Boolean(control.getAttribute('aria-label')), 'it keeps its accessible name');
+    const row = control.closest('.fabricate-list-row');
+    assert.ok(row.classList.contains('is-card') && row.classList.contains('alchemy-chip'));
+    for (const hook of ['data-alchemy-chip-remove-one', 'data-alchemy-chip-remove']) {
+      const remove = row.querySelector(`[${hook}]`);
+      assert.ok(Boolean(remove), `${hook} renders in the card`);
+      assert.ok(!control.contains(remove), `${hook} is not nested in the chip's button`);
+    }
   });
 });
