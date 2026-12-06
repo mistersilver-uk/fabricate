@@ -16,10 +16,10 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-map-link-picker-',
   rawModules: [...SEARCHABLE_POPOVER_RAW_MODULES, 'src/ui/svelte/apps/manager/recordPickerOptions.js'],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
+    // The manager's one chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The shared no-state primitive (issue 785). A `.svelte` the tree renders but the
+    // The shared no-state primitive. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/Button.svelte',

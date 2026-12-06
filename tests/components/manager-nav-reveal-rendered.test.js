@@ -1,5 +1,5 @@
 /**
- * Issue 3030: the manager nav reveals its active row, within the nav only, at every width. The
+ * The manager nav reveals its active row, within the nav only, at every width. The
  * real rows mount in a side-rail layout with the active row below the fold; mounting, or moving the
  * active row, brings it inside the nav's rect without scrolling the page, and a row already in
  * view leaves `scrollTop` alone.
@@ -11,7 +11,7 @@ import { createViteFixtureServer } from '../helpers/vite-fixture-server.js';
 
 const WIDTHS = [1000, 1280];
 
-describe('the nav reveals its active row (issue 3030)', () => {
+describe('the nav reveals its active row', () => {
   const fixtureServer = createViteFixtureServer({ styleMountPrefix: '/@nav-reveal-styles/' });
 
   before(async () => {

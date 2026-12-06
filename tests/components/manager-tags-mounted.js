@@ -1,7 +1,7 @@
 /**
  * The Tags & Categories route: three vocabularies on one screen, their icons, counters and
- * cascade-safe delete. Since issue 1915 there are no tabs, so every locator below is scoped to
- * its own `[data-vocabulary-panel]` - an unscoped one now matches the first of three panels.
+ * cascade-safe delete. There are no tabs, so every locator below is scoped to its own
+ * `[data-vocabulary-panel]` - an unscoped one matches the first of three panels.
  */
 
 import { afterEach, before, describe, it } from 'node:test';
@@ -65,7 +65,7 @@ export function registerTagsCases() {
   });
 
 
-  it('routes to the tags and categories screen with live validation, icons, and cascade-safe inline delete (issue 689)', async () => {
+  it('routes to the tags and categories screen with live validation, icons, and cascade-safe inline delete', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -86,7 +86,7 @@ export function registerTagsCases() {
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'tags');
-    // The three vocabularies mount SIMULTANEOUSLY since issue 1915; none is behind a tab.
+    // The three vocabularies mount simultaneously; none is behind a tab.
     assert.ok(panelFor('recipeCategories'));
     assert.ok(panelFor('componentCategories'));
     assert.ok(panelFor('componentTags'));
@@ -103,12 +103,12 @@ export function registerTagsCases() {
       'the row icon renders the shared IconPicker trigger'
     );
 
-    // Item 5 of issue 878: the view renders NO page header of its own.
+    // The view renders no page header of its own.
     assert.ok(
       target.querySelector('.manager-tags-categories .manager-section-header') === null,
       'the tags route must not render a second page header'
     );
-    // Issue 1915: the strip is RETIRED, roles and classes together, and each panel carries its
+    // There is no tab strip, roles and classes together; each panel carries its
     // own head and sort control instead.
     assert.equal(
       target.querySelectorAll('[data-vocabulary-tab], .manager-vocabulary-tabs').length,
@@ -126,7 +126,7 @@ export function registerTagsCases() {
       );
     }
 
-    // Issue 1915: the inspector rail is RETIRED, so the whole route runs without an aside and
+    // There is no inspector rail, so the whole route runs without an aside and
     // nothing on screen states a total across the three vocabularies.
     assert.equal(
       target.querySelectorAll('[data-tags-evidence], [data-tags-category-fact]').length,
@@ -154,7 +154,7 @@ export function registerTagsCases() {
     );
 
     // A valid add shows a success hint and delegates. The icon field is the shared
-    // IconPicker now (issue 878), and an UNTOUCHED one stays empty so the row still
+    // IconPicker, and an untouched one stays empty so the row still
     // falls back to the default folder glyph — the picked-icon path is its own test.
     setInputValue(categoryInput, 'Elixirs');
     await tick();
@@ -207,7 +207,7 @@ export function registerTagsCases() {
 
     // The tag panel lowercases as you type and delegates the normalized value.
     assert.ok(panelFor('componentTags').querySelector('[data-tag-id="ore"]'), 'it lists item tags');
-    // Tag rows carry a fixed, non-editable decorative accent tile (issue 689 fidelity):
+    // Tag rows carry a fixed, non-editable decorative accent tile:
     const tagIconTile = panelFor('componentTags').querySelector(
       '[data-tag-id="ore"] .manager-vocabulary-icon.is-decorative'
     );
@@ -251,8 +251,8 @@ export function registerTagsCases() {
     );
   });
 
-  it('manages COMPONENT categories as an independent panel, distinct from recipe categories (issue 676, 689)', async () => {
-    // The three vocabularies are panels on one screen (issues 689, 1915).
+  it('manages COMPONENT categories as an independent panel, distinct from recipe categories', async () => {
+    // The three vocabularies are panels on one screen.
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -341,7 +341,7 @@ export function registerTagsCases() {
     );
   });
 
-  it('counts the reserved General bucket in the rail badge, the entry chip and the rows alike (issue 878)', async () => {
+  it('counts the reserved General bucket in the rail badge, the entry chip and the rows alike', async () => {
     // Three counters used to disagree on one screen.
     await openTagsScreen();
 
@@ -378,7 +378,7 @@ export function registerTagsCases() {
     );
   });
 
-  it('leaves General out of the list until the first custom category exists, and explains it in the empty state (issue 878)', async () => {
+  it('leaves General out of the list until the first custom category exists, and explains it in the empty state', async () => {
     // With no GM-defined categories the reserved row was the only thing in the list.
     await openTagsScreen([], {
       selectedSystemOverrides: { categories: [], componentCategories: [] },
@@ -448,7 +448,7 @@ export function registerTagsCases() {
     flushSync();
   }
 
-  it('picks a per-category icon from the searchable popover and delegates it to the store (issue 878)', async () => {
+  it('picks a per-category icon from the searchable popover and delegates it to the store', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -480,7 +480,7 @@ export function registerTagsCases() {
     );
   });
 
-  // The component vocabulary has its own icon seam (issue 676): the two tabs must not write
+  // The component vocabulary has its own icon seam: the two tabs must not write
   // through one another's store action.
   it('commits a component-category icon through the component seam alone', async () => {
     const calls = [];
@@ -499,7 +499,7 @@ export function registerTagsCases() {
     );
   });
 
-  it('adds a category with an icon chosen from the same searchable popover (issue 878)', async () => {
+  it('adds a category with an icon chosen from the same searchable popover', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -557,7 +557,7 @@ export function registerTagsCases() {
     );
   });
 
-  it('keeps tags and categories add inputs when store add callbacks fail (issue 689)', async () => {
+  it('keeps tags and categories add inputs when store add callbacks fail', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -604,8 +604,8 @@ export function registerTagsCases() {
     assert.ok(target.textContent.includes('Tag could not be added.'));
   });
 
-  // ── Case-only duplicates collapse to one row rather than crashing the list (issue 1397) ──
-  describe('two entries differing only in case (issue 1397)', () => {
+  // ── Case-only duplicates collapse to one row rather than crashing the list ──
+  describe('two entries differing only in case', () => {
     /** Every row id one panel renders, in document order. */
     const rowIds = (kind, rowAttr) =>
       [...panelFor(kind).querySelectorAll(`[${rowAttr}]`)].map((row) =>
@@ -619,8 +619,8 @@ export function registerTagsCases() {
         .textContent.trim();
 
     it('renders one row per normalized key across all three vocabularies', async () => {
-      // Before issue 1397 each pair minted two rows under one `id`, and Svelte's keyed `{#each}`
-      // threw `each_key_duplicate` while the screen was rendering - so the whole route died.
+      // Without the collapse each pair would mint two rows under one `id`, and Svelte's keyed
+      // `{#each}` would throw `each_key_duplicate` while the screen rendered, killing the route.
       await openTagsScreen([], {
         selectedSystemOverrides: {
           categories: ['Potions', 'potions'],
@@ -646,7 +646,7 @@ export function registerTagsCases() {
 
     it('discloses the spellings behind a collapsed row, and nothing behind a single one', async () => {
       // The one disclosure the collapse has: pointer-only, so it reaches neither the keyboard nor
-      // a screen reader, and it is the reason the storage half is still issue 1411's to reconcile.
+      // a screen reader.
       await openTagsScreen([], {
         selectedSystemOverrides: {
           categories: ['Potions', 'potions'],
@@ -733,8 +733,8 @@ export function registerTagsCases() {
     });
   });
 
-  // ── The nav badge reads the pre-counted tag placeholders (issue 1081) ────────────────
-  describe('the Tags & Categories badge reads pre-counted placeholders (issue 1081)', () => {
+  // ── The nav badge reads the pre-counted tag placeholders ────────────────
+  describe('the Tags & Categories badge reads pre-counted placeholders', () => {
     /** A projected recipe row whose detail-tier fields are COUNTING getters. */
     function countingRecipeRow(reads) {
       const ingredientSets = [

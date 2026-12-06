@@ -1,4 +1,4 @@
-/** A MEDALLION THAT CARRIES ART SAYS WHAT THE ART IS FOR (issue 1506). */
+/** A medallion that carries art says what the art is for. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -13,25 +13,7 @@ const DEPRECATED_ALIAS = 'src';
 const ART_RESOLVER = 'resolveCraftingArt(';
 
 /** EVERY MEDALLION RENDER SITE IN `src/`, PINNED, so no clause below can pass over nothing. */
-// #1648: RunDetail -1, StepDetails -2, ChoiceOptionList +1. #2080: the simulator's number tile and
-// its result-card icon +2. #2006: the count face tile -1, now the shared DiceTiles' own tile.
-// #1518: the recipe, inventory and run identity tiles -3, PlayerDetailHeader's one tile +1; the
-// retired RequirementTile's two -2, its slots now the shared SlotTile's one site; the option
-// selector's option tiles -2, now the chooser's alternatives. Issue 1773: the output, outcome-tier
-// and roll-result award pills -3, now the shared AwardPill's one site. Issue 1782: the recipe-item
-// contents tab's linked-recipe row -1, its members now `SetPicker` tokens. Issue 1644: the crafting
-// pool's carrier tile -1, now the shared EssencePool's source tile; the routed salvage result
-// pill -1, now the shared ladder's `ListRow`; the gathering drop row's tile -1, its drops now the
-// shared YieldScale's rows; the held-stack picker's tile -1, its stacks now the shared
-// ChoiceOptionList's one site. Issue 1778: ListRow's mark +3, one literal tag per art rung (22,
-// 26, 30, 38); RunCard's tile -1, now that row's 30px mark; the ingredient routes' product tile -1,
-// now the dense row's 22px mark; the alchemy known-recipe and discipline card tiles -2, now that
-// row's 38px mark. Issue 2321: the inventory inspector's cross-reference tiles -6, now
-// `XrefList`'s rows. Issue 2381: the player progressive stage row's art +2, one per branch (22 inline, 30 stacked), replacing the raw `<img>` tile
-// its retired list drew. Issue 2466: the link field's 38px chip +1. Issue 2467: the option card's
-// 30px chip +1. Issue 2850: the list row's 28px and 34px rungs +2. The count is every
-// `<Medallion` opening tag in `src/`; a branched pair is two. Issue 3009: the Crafting Action editor's
-// header chip +1, a glyph with no art.
+// The count is every `<Medallion` opening tag in `src/`; a branched pair is two.
 const MEDALLION_SITES = 75;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
@@ -66,7 +48,7 @@ function bindsArt(tag) {
   return names(tag, ART) || names(tag, DEPRECATED_ALIAS) || tag.includes(ART_RESOLVER);
 }
 
-describe('1506 the medallion art contract — its domain', () => {
+describe('the medallion art contract — its domain', () => {
   it('is every render site in `src/`, counted so the clauses below cannot be vacuous', () => {
     assert.equal(
       TAGS.length,
@@ -83,7 +65,7 @@ describe('1506 the medallion art contract — its domain', () => {
   });
 });
 
-describe('1506 the medallion art contract — `alt` is a decision, not a default', () => {
+describe('the medallion art contract — `alt` is a decision, not a default', () => {
   it('is named at every call site that passes artwork, in either spelling', () => {
     const silent = TAGS.filter(({ tag }) => bindsArt(tag) && !names(tag, 'alt')).map(
       ({ path, tag }) => `${path}: ${tag.replaceAll(/\s+/g, ' ')}`
