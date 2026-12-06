@@ -1,4 +1,4 @@
-/** The coverage gate over the design system's two halves (issue 1116). */
+/** The coverage gate over the design system's two halves. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -69,7 +69,7 @@ test('the corpus every property below quantifies over is alive', () => {
 });
 
 test('the library has the exact structure the parser assumes', (t) => {
-  // Each count is the base's plus this diff's own additions and removals (issue 1495), so an edit
+  // Each count is the base's plus this diff's own additions and removals, so an edit
   // is accepted by the diff that shows it rather than by a literal two PRs both rewrite.
   assert.equal(
     library.headingCount,
@@ -208,7 +208,7 @@ test('every manifest library name resolves to a library entry', () => {
 });
 
 /**
- * The library entries with no shipped implementation (issue 1505), re-derived from the array: an
+ * The library entries with no shipped implementation, re-derived from the array: an
  * entry leaves it when its primitive ships or is merged, and the check below fails until it does.
  */
 const SPECIFIED_ONLY = [];
@@ -433,9 +433,8 @@ const SCOPES = ['shared', 'manager-only'];
 const MANAGER_DIRECTORY = 'src/ui/svelte/apps/manager/';
 
 /**
- * The rows whose family this programme has RE-ROOTED at a class the primitive itself emits, and
- * which therefore owe both a `shared` scope and an entry in the gate that proves the rooting (issue
- * 1502).
+ * The rows whose family is RE-ROOTED at a class the primitive itself emits, and
+ * which therefore owe both a `shared` scope and an entry in the gate that proves the rooting.
  */
 const RE_ROOTED_ROWS = [
   'src/ui/svelte/components/Button.svelte',
@@ -659,11 +658,11 @@ test('every entry recorded as specified-but-unbuilt is declared a target', () =>
 });
 
 /**
- * Names issue 1782 built, which must read `shipped` in the library. The status clause above reads
- * member rows only and the target ratchet fails only on additions, so a non-member such as
+ * Names built as components, which must read `shipped` in the library. The status clause above
+ * reads member rows only and the target ratchet fails only on additions, so a non-member such as
  * `StageBars` left at `target` would pass both.
  */
-const BUILT_BY_1782 = [
+const BUILT_SHIPPED_NAMES = [
   'Meter',
   'BandedBar',
   'StageBars',
@@ -674,48 +673,48 @@ const BUILT_BY_1782 = [
   'Rail',
   'LogList',
   'DataTable',
-  // Restyled to the specimen rather than built, by maintainer ruling 2 (2026-09-19).
+  // Restyled to the specimen rather than built.
   'Search',
   // Born shipped, never `target`: the one shared type-to-search control the maintainer named.
   'Typeahead',
 ];
 
-/** Names issue 1782 merged away, which must be no entry and must be on the ruled-out register. */
-const DELETED_BY_1782 = ['ValidationList'];
+/** Names merged away, which must be no entry and must be on the ruled-out register. */
+const DELETED_NAMES = ['ValidationList'];
 
-/** Names issue 1777 merged away (decision E2), held to the same register as issue 1782's. */
-const MERGED_BY_1777 = ['AppRail'];
+/** Names merged into another primitive, held to the same register as the deleted names. */
+const MERGED_RAIL_NAMES = ['AppRail'];
 
-/** Names issue 1778 merged away (decision D2): a browse card is ListRow's card layout. */
-const MERGED_BY_1778 = ['BrowseCard'];
+/** Names merged away: a browse card is ListRow's card layout. */
+const MERGED_CARD_NAMES = ['BrowseCard'];
 
-test('XrefList, which issue 2321 built, reads shipped in the library', () => {
+test('XrefList reads shipped in the library', () => {
   // A non-member row: the status clause above reads member rows only, so this one is pinned here.
   assert.equal(PER_NAME_STATUS.get('XrefList'), 'shipped');
 });
 
-test('ViewToggle, which issue 2412 built, reads shipped in the library', () => {
+test('ViewToggle reads shipped in the library', () => {
   // A non-member row, pinned here for the reason XrefList's is.
   assert.equal(PER_NAME_STATUS.get('ViewToggle'), 'shipped');
 });
 
-test('AppTitleBar, which issue 2420 built, reads shipped in the library', () => {
+test('AppTitleBar reads shipped in the library', () => {
   // A non-member row: the status clause above reads member rows only, so this one is pinned here.
   assert.equal(PER_NAME_STATUS.get('AppTitleBar'), 'shipped');
 });
 
-test('TierTrack, which issue 2424 built, reads shipped in the library', () => {
+test('TierTrack reads shipped in the library', () => {
   // A non-member row, pinned here for the reason XrefList's is.
   assert.equal(PER_NAME_STATUS.get('TierTrack'), 'shipped');
 });
 
-test('IconButton, which issue 2541 published, reads shipped in the library', () => {
+test('IconButton reads shipped in the library', () => {
   // A member row the status clause already reads; pinned so its block cannot slip back to target.
   assert.equal(PER_NAME_STATUS.get('IconButton'), 'shipped');
 });
 
-test('every name issue 1782 built reads shipped in the library', () => {
-  for (const name of BUILT_BY_1782) {
+test('every built name reads shipped in the library', () => {
+  for (const name of BUILT_SHIPPED_NAMES) {
     assert.equal(
       PER_NAME_STATUS.get(name),
       'shipped',
@@ -725,8 +724,8 @@ test('every name issue 1782 built reads shipped in the library', () => {
   }
 });
 
-test('every name issue 1782, 1777 or 1778 merged away is no entry and is recorded as ruled out', () => {
-  for (const name of [...DELETED_BY_1782, ...MERGED_BY_1777, ...MERGED_BY_1778]) {
+test('every merged-away name is no entry and is recorded as ruled out', () => {
+  for (const name of [...DELETED_NAMES, ...MERGED_RAIL_NAMES, ...MERGED_CARD_NAMES]) {
     assert.ok(!library.names.includes(name), `${name} was merged and still heads an entry`);
     const entry = RULED_OUT.find((row) => primitiveNamesIn(row.name).includes(name));
     assert.ok(entry, `${name} was merged and the register omits it`);
@@ -824,15 +823,15 @@ test('a divergent entry states why the component stays different', () => {
  * Shipped manifest rows without a named library specimen.
  */
 const UNDOCUMENTED_ROWS = [
-  // `components/ActionMenu` left at issue 1516, when it claimed `<Menu>`.
+  // `components/ActionMenu` is absent: it claims `<Menu>`.
   'src/ui/svelte/apps/ActorSelectTopBar.svelte',
   'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
-  // Issue 2005's executed check evidence rows: no specimen names a key-and-value evidence list.
+  // The executed check evidence rows: no specimen names a key-and-value evidence list.
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
-  // Issue 2381's player stage row and band, drawn by `<SortableList>`'s player unit.
+  // The player stage row and band, drawn by `<SortableList>`'s player unit.
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
-  // Issue 3013's iterative action card, attempt table and attempt ledger, shared by the Journal's
+  // The iterative action card, attempt table and attempt ledger, shared by the Journal's
   // Workpiece view and the recipe editor's Preview.
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
@@ -842,43 +841,43 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
   'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
-  // Issue 1521's one rename field for the party card and the realm inspector.
+  // The one rename field for the party card and the realm inspector.
   'src/ui/svelte/apps/manager/InlineRenameField.svelte',
   'src/ui/svelte/apps/manager/InlineVocabularyAdd.svelte',
-  // The world modifier library's entry row (issue 1373, maintainer round 4).
+  // The world modifier library's entry row.
   'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
-  // Issue 2511's single-caller stage body; `<SortableList>`'s read-only unit specifies its parent.
+  // The single-caller stage body; `<SortableList>`'s read-only unit specifies its parent.
   'src/ui/svelte/apps/manager/StageComplicationList.svelte',
   'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
-  // Promoted at issue 1392 and the ORDINARY kind of growth: a member of the set that no
+  // The ordinary kind of growth: a member of the set that no
   // `library.html` specimen names.
   'src/ui/svelte/apps/manager/VocabularyPanel.svelte',
-  // Issue 1915's shared vocabulary shell and its per-panel card. No `library.html` specimen names
+  // The shared vocabulary shell and its per-panel card. No `library.html` specimen names
   // a page-level vocabulary layout, and each is a COMPOSITION over entries that do exist.
   'src/ui/svelte/apps/manager/VocabularyShell.svelte',
   'src/ui/svelte/apps/manager/VocabularyShellPanel.svelte',
-  // Issue 2005's Preview-as picker and the check overrides' Player sees block: no specimen names a
+  // The Preview-as picker and the check overrides' Player sees block: no specimen names a
   // character picker or a player-view line, and each composes entries that do exist.
   'src/ui/svelte/apps/manager/checks/CheckCharacterValueField.svelte',
-  // Issue 2008's option group: a titled `<Well>` composition, which no specimen names.
+  // The option group: a titled `<Well>` composition, which no specimen names.
   'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte',
   'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
   'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
-  // Issue 1481's essence quantity card: a tile, a name and a `Stepper`, which no specimen names.
+  // The essence quantity card: a tile, a name and a `Stepper`, which no specimen names.
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
   'src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte',
   'src/ui/svelte/apps/manager/environment/CompositionList.svelte',
-  // Issue 1707's gathering modifier panel: no specimen names a condition-and-character editor.
+  // The gathering modifier panel: no specimen names a condition-and-character editor.
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
   'src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte',
-  // Issue 1648 reuses these domain authoring compositions across crafting and gathering.
-  // The manifest records their new shared membership and why no generic library entry applies.
+  // These domain authoring compositions are reused across crafting and gathering.
+  // The manifest records their shared membership and why no generic library entry applies.
   'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
   'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'src/ui/svelte/components/ChanceSlider.svelte',
-  // Issue 2510: ChoiceGroupAwardHeader and the four PickerRow* parts below each have one caller.
-  // Issue 2317: `Chip`'s root frame, one caller; `<Chip>` specifies its parent.
+  // ChoiceGroupAwardHeader and the four PickerRow* parts below each have one caller.
+  // `Chip`'s root frame, one caller; `<Chip>` specifies its parent.
   'src/ui/svelte/components/ChipFrame.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
   'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
@@ -890,7 +889,7 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
-  // Issue 2431: the range bar's single-caller marker; `<RangeBar>` specifies its parent.
+  // The range bar's single-caller marker; `<RangeBar>` specifies its parent.
   'src/ui/svelte/components/RangeBarMarker.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
 ];
@@ -930,9 +929,9 @@ test('every component in the primitive directory carries a manifest row', () => 
 });
 
 /**
- * Primitives the library CITES normatively without giving them an entry. Empty since issue 2467
- * struck the last such citation: the option cards entry states a disabled option's reason as its
- * own `disabledOptions`, so no name is cited without a heading. Appending here is the cheapest
+ * Primitives the library CITES normatively without giving them an entry. Empty: the option
+ * cards entry states a disabled option's reason as its own `disabledOptions`, so no name is
+ * cited without a heading. Appending here is the cheapest
  * repair available to the next author, which is why the length pin below runs first.
  */
 const CITED_WITHOUT_ENTRY = [];
@@ -1049,7 +1048,7 @@ test('every spec.md citation names a design-system requirement that still exists
         requirements.has(heading),
         `${label} cites ${JSON.stringify(heading)}, which is no "### Requirement:" heading in ` +
           `\`openspec/specs/${CITED_CAPABILITY}/spec.md\`. A reader following the citation finds ` +
-          'nothing, which is the defect this change was opened to close.'
+          'nothing, which is the defect this guard exists to catch.'
       );
     }
   }
@@ -1224,8 +1223,8 @@ function withoutGuardedRuleClaims(why) {
 }
 
 test('no manifest row states a rule count outside the notation the properties above re-derive', () => {
-  // Issue 1556: a count spelled any other way ("of its 84 family selectors, 67 are now compounds")
-  // is read by no property, so it drifted and two such claims were overstated at review.
+  // A count spelled any other way ("of its 84 family selectors, 67 are now compounds")
+  // is read by no property, so it could drift unnoticed.
   assert.deepEqual(
     withoutGuardedRuleClaims('64 `.a-*` rules in `styles/fabricate.css`; 3 scoped rules').match(
       RULE_COUNT_PROSE

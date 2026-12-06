@@ -1,4 +1,4 @@
-/** The demo capture writes only into a directory it owns, and replaces only its own files (2571). */
+/** The demo capture writes only into a directory it owns, and replaces only its own files. */
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

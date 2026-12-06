@@ -1,6 +1,6 @@
 /**
- * `getCurrencyRequirementConfig` composing its two scopes (issue 1278) — and specifically the
- * degenerate half, which is the ONE new failure mode the relocation introduces.
+ * `getCurrencyRequirementConfig` composing its two scopes — and specifically the
+ * degenerate half, which is the ONE failure mode composing two scopes introduces.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -122,8 +122,8 @@ describe('the two-scope composition when both halves are present', () => {
 });
 
 /**
- * The refusal carries its REASON (issue 1493). The defect: a world whose currency cannot be
- * resolved refused the option silently.
+ * The refusal carries its REASON: a world whose currency cannot be resolved does not refuse the
+ * option silently.
  */
 describe('the refusal reason for a VALID ladder with no usable coin spender', () => {
   const VALID_INVENTORY_WORLD = makeWorldCurrencyConfig({ spendStrategy: 'actorInventory' });
@@ -219,8 +219,8 @@ describe('the refusal reason for a VALID ladder with no usable coin spender', ()
   });
 });
 
-/** The joined error list is CAPPED (issue 1493 follow-up). */
-describe('the joined profile-error list caps its listed faults (issue 1493)', () => {
+/** The joined error list is CAPPED. */
+describe('the joined profile-error list caps its listed faults', () => {
   function unitsMissingActorPath(n) {
     return Array.from({ length: n }, (_, i) => ({
       id: `gp${i}`,
@@ -268,14 +268,14 @@ describe('the joined profile-error list caps its listed faults (issue 1493)', ()
 });
 
 /**
- * A player-facing currency refusal reads consistently regardless of cause (issue 1493 follow-up),
- * and `checkCurrencySpends`'s two refusal branches now diverge on HOW, following a reachability
- * finding traced for issue 1493's round-2 follow-up:. The `spenderUnavailableReason` branch is a
- * real production path — a valid profile whose spender turns out to be unusable is not detected
- * until here — and `spenderUnavailableReason` is always a single short sentence (never a joined
- * validator list), so it still carries {@link withCurrencySetupDirective}'s "ask your GM" suffix.
+ * A player-facing currency refusal reads consistently regardless of cause, and
+ * `checkCurrencySpends`'s two refusal branches diverge on HOW. The `spenderUnavailableReason`
+ * branch is a real production path — a valid profile whose spender turns out to be unusable is
+ * not detected until here — and `spenderUnavailableReason` is always a single short sentence
+ * (never a joined validator list), so it still carries {@link withCurrencySetupDirective}'s
+ * "ask your GM" suffix.
  */
-describe('the player-facing currency setup directive (issue 1493)', () => {
+describe('the player-facing currency setup directive', () => {
   const DIRECTIVE = /Ask your GM to finish the world's currency setup \(Crafting Systems/;
   const SPENDS = [{ unit: 'gp', amount: 1 }];
 

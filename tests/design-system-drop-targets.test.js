@@ -1,4 +1,4 @@
-// One drop behaviour (issue 1675): every drop target that is not a list reorder goes through
+// One drop behaviour: every drop target that is not a list reorder goes through
 // `ItemDropZone` or the `dragDrop` action, so a raw `ondrop`/`ondragover` attribute in a template
 // is a hand-rolled copy of the bookkeeping the action owns. Read off the PARSED template, not the
 // source text, so a comment or a string naming the attribute is not a hit.
@@ -33,7 +33,7 @@ function rawDropAttributes(templates) {
   return found;
 }
 
-describe('drop targets (issue 1675)', () => {
+describe('drop targets', () => {
   const templates = parsedTemplates();
   const found = rawDropAttributes(templates);
 

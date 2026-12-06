@@ -1,5 +1,5 @@
 /**
- * The `balance` currency macro key (issue 1342, Phase 3). The rest of the suite is mirror-guarding.
+ * The `balance` currency macro key. The rest of the suite is mirror-guarding.
  */
 
 import assert from 'node:assert/strict';
@@ -249,8 +249,8 @@ describe('the pooled outcome tokens', () => {
     for (const token of POOLED_CURRENCY_TOKENS) assert.equal(COMPANION_OUTCOMES[token], token);
   });
 
-  // The forward reference is retired: the contract declares all three beside the pooled members
-  // that answer them (issue 1342); a local pooled-outcome block is two vocabularies for one fact.
+  // The contract declares all three beside the pooled members that answer them; a local
+  // pooled-outcome block is two vocabularies for one fact.
   defineStructureContract(
     'the pooled currency pair answers them through the contract, with no second vocabulary',
     'src/systems/currencyAffordance.js',
