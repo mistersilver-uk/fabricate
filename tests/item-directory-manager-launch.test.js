@@ -1,6 +1,6 @@
 /**
  * HOW THE MODULE ENTRY LAUNCHES THE DEFERRED GM MANAGER, and what happens when the deferred open
- * fails (issues 150 and 1565), driven through the published builders and a real boot.
+ * fails, driven through the published builders and a real boot.
  */
 import assert from 'node:assert/strict';
 import test, { describe, it } from 'node:test';

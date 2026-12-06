@@ -1,5 +1,5 @@
 /**
- * Revisioned inventory / knowledge snapshot reads (issue 1077, under #1070). 1. **The recipe-item
+ * Revisioned inventory / knowledge snapshot reads. 1. **The recipe-item
  * prefilter cannot change an answer.** It is a SUPERSET filter, so the only way it can be wrong is
  * by dropping an item some recipe's own matcher would have accepted.
  */
@@ -166,7 +166,7 @@ describe('the recipe-item prefilter preserves visibility answers', () => {
       .map((entry) => entry.recipe.id);
 
     // The same pass with the snapshot suppressed: `_passSnapshot` is the ONLY thing the
-    // optimisation adds, so neutralising it reproduces the pre-1077 walk exactly.
+    // optimisation adds, so neutralising it reproduces the unoptimised walk exactly.
     const plain = makeService(world);
     plain._passSnapshot = () => null;
     const withoutSnapshot = plain
@@ -416,7 +416,7 @@ describe('the retained member-book lookup honours the revision clause', () => {
 
 describe('the availability projection is indexed and optimistic', () => {
   // `comp-wood` carries its tags on the COMPONENT definition, which is where Fabricate authors them
-  // — nothing in production stamps `flags.fabricate.tags` onto an owned item (issue 857).
+  // — nothing in production stamps `flags.fabricate.tags` onto an owned item.
   const components = [
     { id: 'comp-iron', name: 'Iron', essences: { earth: 2 } },
     { id: 'comp-wood', name: 'Wood', essences: {}, tags: ['plank'] },
@@ -599,7 +599,7 @@ describe('the availability projection is indexed and optimistic', () => {
     ingredientSets: [{ ingredientGroups: [{ options: [essenceOption(essenceId, amount)] }] }],
   });
 
-  it('holds an essence option to the held essence total, a definitive no (issue 2318)', () => {
+  it('holds an essence option to the held essence total, a definitive no', () => {
     const tallies = talliesFor([makeItem({ uuid: 'i1', name: 'Iron', quantity: 2 })]);
     assert.equal(projectRecipeAvailability(tallies, essenceRecipe('earth', 4)).available, true);
     assert.equal(projectRecipeAvailability(tallies, essenceRecipe('earth', 5)).available, false);

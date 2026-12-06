@@ -1,5 +1,5 @@
 /**
- * Every mutation site attributes its invalidation domains (issue 1078 part B1, task A2). Why this
+ * Every mutation site attributes its invalidation domains. Why this
  * is a COUNTING guard rather than a pinned list
  */
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ const read = (path) => readFileSync(resolve(repoRoot, path), 'utf8');
 const systemManagerSource = read('src/systems/CraftingSystemManager.js');
 const recipeManagerSource = read('src/systems/RecipeManager.js');
 
-/** The `manager/` cluster modules (issue 1923), read once by path; `SAVING_MODULES` persist through
+/** The `manager/` cluster modules, read once by path; `SAVING_MODULES` persist through
  * `io.saveSystems(`, the manager's `save()`, and each must contribute at least one site. */
 const MANAGER_MODULE_DIR = 'src/systems/manager';
 const SAVING_MODULES = Object.freeze([

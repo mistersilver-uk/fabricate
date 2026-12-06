@@ -12,7 +12,7 @@ import {
   salvageSystem,
 } from './helpers/inventoryCollapseFixtures.js';
 
-// Regression coverage for issue 538: a single owned item that carries a durable
+// Regression coverage: a single owned item that carries a durable
 // component identity (a `roles[systemId].componentId` claim, or the legacy flat
 // `componentId` scalar) must NOT also loosely name-match same-named components in
 // OTHER crafting systems — that name-fallback cross-match projected the one item as a
@@ -46,7 +46,7 @@ function smithsToolsSystem(systemId) {
   };
 }
 
-describe('InventoryListingBuilder — cross-system name-fallback duplicates (issue 538)', () => {
+describe('InventoryListingBuilder — cross-system name-fallback duplicates', () => {
   it('projects a durably-flagged owned item ONCE, in its flagged system only', () => {
     const systems = [
       smithsToolsSystem(SYSTEM_A),
@@ -72,7 +72,7 @@ describe('InventoryListingBuilder — cross-system name-fallback duplicates (iss
     assert.equal(listing.counts.components, 1);
   });
 
-  it('still name-matches an UNFLAGGED item (pre-identity compatibility path, issue 540)', () => {
+  it('still name-matches an UNFLAGGED item (pre-identity compatibility path)', () => {
     // No identity flag at all → the legacy name fallback still applies within a system.
     const systems = [smithsToolsSystem(SYSTEM_A)];
     const builder = makeBuilder(systems);
@@ -86,7 +86,7 @@ describe('InventoryListingBuilder — cross-system name-fallback duplicates (iss
   });
 });
 
-describe('findMatchingComponent — identity flag suppresses cross-system name match (issue 538)', () => {
+describe('findMatchingComponent — identity flag suppresses cross-system name match', () => {
   it('returns null in a foreign system for an item flagged via the roles map', () => {
     const foreign = componentSet(SYSTEM_B, [
       component(`${SYSTEM_B}-smiths-tools`, { name: "Smith's Tools" }),
@@ -145,7 +145,7 @@ function componentRows(listing) {
   return listing.rows.filter((row) => !row.isEssenceSource && !row.isRecipeItem);
 }
 
-describe('InventoryListingBuilder — one card per unified physical stack (issue 766)', () => {
+describe('InventoryListingBuilder — one card per unified physical stack', () => {
   it('counts a stack flagged into two systems ONCE (quantity-once, never N×)', () => {
     const systems = [
       salvageSystem(SYS_A, [salvageComponent('cA', 'Air Shard')]),
