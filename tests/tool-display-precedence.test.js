@@ -1,7 +1,7 @@
 /**
  * Pins the canonical Tool display precedence (`openspec/specs/data-models/spec.md` `## Tool`
  * requirement 13) against the shared table in `tests/helpers/toolDisplayPrecedenceCases.js`. This
- * file covers the reference implementation, `toolStudio.js` (issue 976).
+ * file covers the reference implementation, `toolStudio.js`.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,8 +98,7 @@ test('flattenToolForRecipeLibrary mirrors the recipeToolsLibrary derivation', ()
   assert.equal(orphanFlattened.componentImg, '');
 });
 
-// Issue 1119 — the surfaces issue 976 did not enumerate. 976 pinned three MANAGER surfaces against
-// the table above.
+// These cases cover the surfaces beyond the three MANAGER surfaces pinned against the table above.
 
 const { resolveToolDisplayName, resolveToolDisplayImage, resolveToolDescription } =
   await import('../src/models/toolDisplay.js');
@@ -131,7 +130,7 @@ test('src/models/toolDisplay is the chokepoint and satisfies the whole table', a
 test('interactableSourceLibrary.resolveToolName follows the same precedence', () => {
   for (const testCase of TOOL_DISPLAY_PRECEDENCE_CASES) {
     // This surface has no localized fallback: its last resort is the raw tool id, which is
-    // exactly what it printed for EVERY item-sourced tool before issue 1119.
+    // exactly what it prints for EVERY item-sourced tool.
     const expected =
       testCase.expectedName === null ? String(testCase.tool.id) : testCase.expectedName;
     assert.equal(

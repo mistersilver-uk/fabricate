@@ -1,5 +1,5 @@
 /**
- * The Foundry-free world a scale fixture is measured in (issue 1071). `installFoundryEnv()` must
+ * The Foundry-free world a scale fixture is measured in. `installFoundryEnv()` must
  * run before the module graph under measurement is evaluated, and a static `import` is hoisted
  * above every statement in the importing module.
  */
@@ -70,10 +70,10 @@ export async function loadBenchmarkModules() {
     import('../../../src/ui/model/browserPagination.js'),
     import('../../../src/ui/svelte/util/recipeGraphBuilder.js'),
     import('../../../src/ui/svelte/stores/adminRecipeRowProjection.js'),
-    // The world-scope entity stores (issue 1359).
+    // The world-scope entity stores.
     import('../../../src/systems/worldScopeStores.js'),
-    // The shared read seam (issue 1370). The other spelling of the manager's three read
-    // unions, and the one every reader holding a system RECORD rather than a manager uses.
+    // The shared read seam. The other spelling of the manager's three read
+    // unions, and the one every reader holding a system record rather than a manager uses.
     import('../../../src/systems/scopedEntityReads.js'),
   ]);
 
@@ -91,7 +91,7 @@ export async function loadBenchmarkModules() {
     ResolutionModeService: resolutionModeModule.ResolutionModeService,
     SignatureValidator: signatureValidatorModule.SignatureValidator,
     CraftingEngine: craftingEngineModule.CraftingEngine,
-    // The bulk destroy service, for the component-library axis's bulk-run case (issue 1202).
+    // The bulk destroy service, for the component-library axis's bulk-run case.
     BulkDestroyService: bulkDestroyModule.BulkDestroyService,
     Recipe: recipeModule.Recipe,
     IngredientSet: ingredientSetModule.IngredientSet,
@@ -106,13 +106,13 @@ export async function loadBenchmarkModules() {
     pagination: paginationModule,
     graph: graphModule,
     // The GM recipe-browser row projection. A pure leaf under `stores/` with no `.svelte`
-    // import, extracted by issue 1090 precisely so a benchmark can call it directly.
+    // import, so a benchmark can call it directly.
     recipeRowProjection: recipeRowProjectionModule,
     signatureCounters: {
       read: signatureValidatorModule.readSignatureCounters,
       reset: signatureValidatorModule.resetSignatureCounters,
     },
-    // The VISIBILITY-phase counters (issue 1228): how many held documents the per-recipe
+    // The visibility-phase counters: how many held documents the per-recipe
     // recipe-item matcher was offered across a pass.
     visibilityCounters: {
       read: visibilityModule.readVisibilityCounters,
@@ -185,7 +185,7 @@ export function createBenchWorld({
     recipeManager,
     craftingSystemManager,
     undefined,
-    // The per-pass inventory snapshot's component resolver (issue 1228), wired exactly as `main.js`
+    // The per-pass inventory snapshot's component resolver, wired exactly as `main.js`
     // wires it.
     modules.essenceResolver.findMatchingComponent
   );
@@ -199,7 +199,7 @@ export function createBenchWorld({
     craftingSystemManager,
     localize: (key) => key,
     nowWorldTime: () => 0,
-    // The summary phase's held-quantity tallies (issue 1075) resolve item identity through the SAME
+    // The summary phase's held-quantity tallies resolve item identity through the same
     // full resolver `main.js` wires and `InventoryListingBuilder` already uses.
     resolveComponentForItem: modules.essenceResolver.findMatchingComponent,
   });
@@ -216,7 +216,7 @@ export function createBenchWorld({
     signatureValidator,
     recipeVisibility,
     localize: (key) => key,
-    // Same as above (issue 1228): a snapshot collaborator the workbench never calls itself.
+    // Same as above: a snapshot collaborator the workbench never calls itself.
     resolveComponentForItem: modules.essenceResolver.findMatchingComponent,
   });
   const craftingEngine = new modules.CraftingEngine(recipeManager);
@@ -272,10 +272,10 @@ export function useHydratedRecipes(world, recipes) {
  *
  * Existing byte-valued cases live only in `simple-corpus`, which the runner visits first, so
  * they are deterministic by accident of ordering rather than by construction. ADR 0001 records
- * the same hazard against `recipeManager.save` and reports it to issue 1071. Any case that
+ * the same hazard against `recipeManager.save`. Any case that
  * commits bytes from a profile the runner does not visit first MUST wrap its hydration in this,
  * and this helper deliberately does not touch the existing cases: re-recording their committed
- * counts to buy determinism they already have in practice is issue 1071's call, not a
+ * counts to buy determinism they already have in practice is a separate decision, not a
  * side effect of adding a measurement.
  *
  * **`work` must be synchronous.** The ambient id source is restored in a `finally`, which runs

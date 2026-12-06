@@ -11,6 +11,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { createActionsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
 import { actionIssueCounts } from '../../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
+import { installKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
 import {
   chooseSelectOption,
   selectOptionValues,
@@ -22,7 +23,8 @@ import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.
 const VIEW = 'src/ui/svelte/apps/manager/iterative/ActionsBrowserView.svelte';
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
-const COUNTERS = [counter('heat', 'Heat'), counter('temper', 'Temper')];
+const HEAT = 'Heat';
+const COUNTERS = [counter('heat', HEAT), counter('temper', 'Temper')];
 const ACTIONS = [
   action('stoke', 'Stoke the forge', {
     description: 'Feed the fire.',
@@ -57,6 +59,14 @@ function liftedState() {
   );
 }
 
+const IT = 'FABRICATE.Admin.Manager.Iterative';
+const itText = (name, data = {}) => rendered(`${IT}.${name}`, data);
+const countOf = (shown, total) => itText('ActionsCount', { shown, total });
+/** The `items` a chip's `#list` token carries, each a nested keyed token. */
+const listItems = (chip) => localizedIn(chip).find(({ key }) => key === '#list').data.items;
+const material = (component, quantity) => itText('MaterialChip', { component, quantity });
+const say = (key) => game.i18n.localize(key);
+
 let View;
 let mounted;
 let target;
@@ -73,6 +83,7 @@ function mountView(props = {}) {
       actions: ACTIONS,
       counters: COUNTERS,
       blocking: new Map(),
+      text: say,
       browserState: liftedState(),
       onOpen: (id) => {
         calls.opened.push(id);
@@ -102,8 +113,10 @@ async function press(key) {
 }
 
 describe('the Actions browser', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -114,7 +127,10 @@ describe('the Actions browser', () => {
     await new Promise((resolve) => setImmediate(resolve));
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('lists each action with its cost, check state and effect count, and opens one', async () => {
     mountView();
@@ -124,7 +140,10 @@ describe('the Actions browser', () => {
       [...strike.querySelectorAll(':scope [data-iterative-action-costs] .manager-chip')].map(
         (chip) => chip.textContent.trim()
       ),
-      ['Heat −1', 'missing −2']
+      [
+        itText('CostChip', { counter: HEAT, amount: 1 }),
+        itText('CostChip', { counter: 'missing', amount: 2 }),
+      ]
     );
     assert.equal(
       strike.querySelector('[data-iterative-action-check]').dataset.iterativeActionCheck,
@@ -132,7 +151,7 @@ describe('the Actions browser', () => {
     );
     assert.equal(
       strike.querySelector('[data-iterative-action-effects]').textContent.trim(),
-      '2 effects'
+      itText('Effects', { count: 2 })
     );
     const stoke = target.querySelector('[data-iterative-action="stoke"]');
     assert.equal(
@@ -141,16 +160,16 @@ describe('the Actions browser', () => {
     );
     assert.equal(
       stoke.querySelector('[data-iterative-action-effects]').textContent.trim(),
-      '1 effect'
+      itText('EffectsOne')
     );
     assert.ok(
       target
         .querySelector('[data-iterative-action="polish"]')
-        .textContent.includes('No description')
+        .textContent.includes(rendered('FABRICATE.Admin.Manager.NoDescription'))
     );
     assert.equal(
       target.querySelector('[data-iterative-actions-count]').textContent.trim(),
-      '4 of 4'
+      countOf(ACTIONS.length, ACTIONS.length)
     );
     strike.querySelector('.fabricate-list-row-open').click();
     assert.deepEqual(calls.opened, ['strike']);
@@ -188,7 +207,7 @@ describe('the Actions browser', () => {
     mountView({ actions: [], counters: [] });
     const empty = target.querySelector('[data-iterative-actions-empty="no-counters"]');
     assert.ok(Boolean(empty));
-    assert.ok(empty.textContent.includes('this system has none. Add counters first.'));
+    assert.ok(empty.textContent.includes(itText('NewActionNoCounters')));
     assert.ok(!empty.querySelector('button'), 'nothing to press until a counter exists');
     assert.ok(
       !target.querySelector('[data-iterative-footer-new-action]'),
@@ -200,11 +219,7 @@ describe('the Actions browser', () => {
     mountView({ actions: [] });
     const empty = target.querySelector('[data-iterative-actions-empty="no-actions"]');
     assert.ok(Boolean(empty));
-    assert.ok(
-      empty.textContent.includes(
-        'What each action costs, whether it rolls the check, and what it changes.'
-      )
-    );
+    assert.ok(empty.textContent.includes(itText('ActionsEmptyHint')));
     const button = target.querySelector('[data-iterative-empty-new-action]');
     assert.equal(button.disabled, false);
     button.click();
@@ -228,7 +243,7 @@ describe('the Actions browser', () => {
     assert.deepEqual(rowIds(), ['quench']);
     assert.equal(
       target.querySelector('[data-iterative-actions-count]').textContent.trim(),
-      '1 of 4'
+      countOf(1, ACTIONS.length)
     );
   });
 
@@ -315,7 +330,7 @@ describe('the Actions browser', () => {
       lifted.category = 'Ghost';
       mountView({ actions: FOLDED, browserState: lifted });
       assert.equal(rowIds().length, FOLDED.length);
-      assert.equal(selectTriggerText(target, CATEGORY), 'All categories');
+      assert.equal(selectTriggerText(target, CATEGORY), itText('CategoryAll'));
     });
   });
 
@@ -337,7 +352,7 @@ describe('the Actions browser', () => {
     assert.deepEqual(rowIds(), ['stoke'], 'the description "Feed the fire." matches');
     assert.equal(
       target.querySelector('[data-iterative-actions-count]').textContent.trim(),
-      '1 of 4'
+      countOf(1, ACTIONS.length)
     );
     await press('noCheck');
     assert.deepEqual(rowIds(), ['stoke'], 'the search combines with a toggle');
@@ -348,15 +363,18 @@ describe('the Actions browser', () => {
     const chip = target.querySelector(
       ':scope [data-iterative-action="strike"] [data-iterative-blocking-chip]'
     );
-    assert.equal(chip.textContent.trim(), '2 blocking');
+    assert.equal(chip.textContent.trim(), itText('StatusBlocking', { count: 2 }));
     assert.ok(
       !target.querySelector(':scope [data-iterative-action="stoke"] [data-iterative-blocking-chip]')
     );
-    assert.ok(
+    assert.equal(
       target
         .querySelector(':scope [data-iterative-action="strike"] .fabricate-list-row-open')
-        .getAttribute('aria-label')
-        .includes('2 blocking')
+        .getAttribute('aria-label'),
+      itText('OpenActionBlocking', {
+        name: ACTIONS[1].label,
+        blocking: itText('StatusBlocking', { count: 2 }),
+      })
     );
   });
 
@@ -450,7 +468,9 @@ describe('the Actions browser', () => {
 
   it('lists each material as one chip after the costs, and None only with neither', async () => {
     mountView(MATERIAL_PROPS);
-    assert.deepEqual(chipsOf('stoke'), ['Coal ×1 or Charcoal ×2', '5 gp']);
+    const [fuel, fee] = chipsOf('stoke');
+    assert.deepEqual(listItems(fuel), [material('Coal', 1), material('Charcoal', 2)]);
+    assert.deepEqual(listItems(fee), ['5 gp']);
     assert.deepEqual(
       [
         ...target.querySelectorAll(
@@ -459,9 +479,13 @@ describe('the Actions browser', () => {
       ].map((chip) => chip.dataset.iterativeActionMaterials),
       ['fuel', 'fee']
     );
-    assert.deepEqual(chipsOf('strike'), ['Heat −1', 'Coal ×3'], 'an unnamed option is left out');
-    assert.deepEqual(chipsOf('normalise'), ['gone ×1'], 'a missing component reads as its id');
-    assert.deepEqual(chipsOf('polish'), ['None']);
+    const [heat, coal] = chipsOf('strike');
+    assert.equal(heat, itText('CostChip', { counter: HEAT, amount: 1 }));
+    assert.deepEqual(listItems(coal), [material('Coal', 3)], 'an unnamed option is left out');
+    assert.equal(chipsOf('strike').length, 2);
+    const [gone] = chipsOf('normalise');
+    assert.deepEqual(listItems(gone), [material('gone', 1)], 'a missing component reads as its id');
+    assert.deepEqual(chipsOf('polish'), [itText('CostsNone')]);
   });
 
   it('reads an option with no quantity as one, and joins three options with “or”', async () => {
@@ -475,7 +499,16 @@ describe('the Actions browser', () => {
       actions: [action('mix', 'Mix', { materials: [{ id: 'm', options }] })],
     });
     const [chip, ...rest] = chipsOf('mix');
-    assert.match(chip, /^Coal ×1, Charcoal ×2,? or 5 gp$/);
+    assert.deepEqual(localizedIn(chip), [
+      {
+        key: '#list',
+        data: {
+          items: [material('Coal', 1), material('Charcoal', 2), '5 gp'],
+          style: 'long',
+          type: 'disjunction',
+        },
+      },
+    ]);
     assert.equal(rest.length, 0, 'one chip for the one material');
   });
 

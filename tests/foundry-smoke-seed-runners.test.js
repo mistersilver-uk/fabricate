@@ -1,5 +1,5 @@
 /**
- * Each phase E runner whose forge seed rolls back (issue 3173) hands that seed a real cleanup
+ * Each phase E runner whose forge seed rolls back hands that seed a real cleanup
  * register: a seed failing at its last create leaves the forge's system, items and recipes in the
  * walk's cleanup for Phase F, and the runner reports its seed step failed.
  */

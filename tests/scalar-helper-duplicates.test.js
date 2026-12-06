@@ -1,6 +1,6 @@
 /**
  * Every name `src/utils/scalars.js` owns is declared only there, no retired name anywhere, and each
- * iterative helper issue 3169 merged keeps its single home with no same-named redeclaration.
+ * merged iterative helper keeps its single home with no same-named redeclaration.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ const RECIPE_PATCH = 'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecip
 const EXPRESSION = 'src/systems/iterative/expression.js';
 const REST = 'src/ui/presenters/iterative/iterativeRest.js';
 
-/** The iterative helpers merged to one home (issue 3169); a second name is a different rule. */
+/** The iterative helpers merged to one home; a second name is a different rule. */
 const SINGLE_HOMES = {
   normalizeRevision: [RUN_LIFECYCLE],
   isTerminalRunStatus: [RUN_LIFECYCLE],
@@ -101,7 +101,7 @@ function offendersOf(declarations, allowed) {
   return offenders;
 }
 
-/** Every `src/` file as `[file, ast]`; `.svelte` is in scope, because a component copy is a copy (issue 1050). */
+/** Every `src/` file as `[file, ast]`; `.svelte` is in scope, since a component copy is a copy. */
 const sourceAsts = () => sourceAstEntriesUnder('src');
 
 /** Every function declaration of `names` under `src/`, as `name -> ['file:line', …]`. */
@@ -249,7 +249,7 @@ test('the retired helper names have no declaration left', () => {
 });
 
 test('deprecate is declared in exactly one bootstrap module', () => {
-  // The ten deprecated public names latch on one module-scope `Set` (issue 1715). A second
+  // The ten deprecated public names latch on one module-scope `Set`. A second
   // declaration partitions them across two latches, which the boot contract's shared-latch probe
   // can only see for a name reachable through both surfaces.
   const sites = declarationsOf(['deprecate']).get('deprecate') ?? [];
@@ -301,7 +301,7 @@ test('each merged iterative helper keeps its one home, with no same-named redecl
   assert.deepEqual(
     offendersOf(declarationsOf(Object.keys(SINGLE_HOMES)), SINGLE_HOMES),
     [],
-    'import the merged helper from its home rather than declaring it again (issue 3169)'
+    'import the merged helper from its home rather than declaring it again'
   );
 });
 

@@ -1,5 +1,5 @@
 /**
- * Issue 1645: the crafting award path resolves a rolled amount ONCE per result and awards the
+ * The crafting award path resolves a rolled amount once per result and awards the
  * integer it rolled — including zero, which creates nothing and is still reported.
  */
 import assert from 'node:assert/strict';
@@ -90,7 +90,7 @@ const engine = () => new CraftingEngine({ canCraft: () => ({ canCraft: false }) 
 const record = (awards) => awards.map(({ roll, rolled, name, img, ...rest }) => rest);
 const resultRow = (id, quantityFormula) => ({ id, componentId: COMPONENT.id, quantity: 1, quantityFormula });
 
-test('1645: the crafted stack is the seeded roll total, rolled once against the crafter', async () => {
+test('the crafted stack is the seeded roll total, rolled once against the crafter', async () => {
   await withSeededRoll({ totals: { '1d4+1': 4 } }, async ({ calls }) => {
     const actor = capturingActor();
     const { items } = await engine()._createResultItems(
@@ -113,7 +113,7 @@ test('1645: the crafted stack is the seeded roll total, rolled once against the 
   });
 });
 
-test('1645: a result rolling to zero creates no item and is still reported', async () => {
+test('a result rolling to zero creates no item and is still reported', async () => {
   await withSeededRoll({ totals: { '1d4-8': -3, '1d4+1': 2 } }, async ({ calls }) => {
     const actor = capturingActor();
     const { items } = await engine()._createResultItems(
@@ -142,7 +142,7 @@ test('1645: a result rolling to zero creates no item and is still reported', asy
   });
 });
 
-test('1645: a fixed result still awards its authored quantity and rolls nothing', async () => {
+test('a fixed result still awards its authored quantity and rolls nothing', async () => {
   await withSeededRoll({}, async ({ calls }) => {
     const actor = capturingActor();
     const { items } = await engine()._createResultItems(
@@ -159,7 +159,7 @@ test('1645: a fixed result still awards its authored quantity and rolls nothing'
   });
 });
 
-test('1645: a progressive salvage award forces one and drops the formula before the resolver', () => {
+test('a progressive salvage award forces one and drops the formula before the resolver', () => {
   const component = {
     salvage: {
       allowPlayerResultReorder: false,
@@ -181,7 +181,7 @@ test('1645: a progressive salvage award forces one and drops the formula before 
   }
 });
 
-test('1645: the award receipt records the roll, and a fixed award records no key at all', async () => {
+test('the award receipt records the roll, and a fixed award records no key at all', async () => {
   await withSeededRoll({ totals: { '1d4+1': 4 } }, async () => {
     const actor = capturingActor();
     const { items } = await engine()._createResultItems(
@@ -209,7 +209,7 @@ test('1645: the award receipt records the roll, and a fixed award records no key
   });
 });
 
-test('1645: the awarded array carries the live rolls the chat message needs', async () => {
+test('the awarded array carries the live rolls the chat message needs', async () => {
   await withSeededRoll({ totals: { '1d4-8': -3 } }, async () => {
     const { items, ...returned } = await engine()._createResultItems(
       capturingActor(),
@@ -228,7 +228,7 @@ test('1645: the awarded array carries the live rolls the chat message needs', as
   });
 });
 
-test('1645: an item receipt keeps a well-formed roll and drops a malformed one', () => {
+test('an item receipt keeps a well-formed roll and drops a malformed one', () => {
   const receipt = itemReceipt({
     actorUuid: 'Actor.a',
     itemUuid: 'Actor.a.Item.i',

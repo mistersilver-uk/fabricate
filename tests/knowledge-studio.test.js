@@ -1,4 +1,4 @@
-/** Knowledge surface pure projection (issue 785). */
+/** Knowledge surface pure projection. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -320,7 +320,7 @@ describe('knowledgeStudio snapshot projection', () => {
     assert.equal(projected.defaultTab, KNOWLEDGE_TAB_LEARNED_RECIPES);
   });
 
-  it('carries the loading and error keys on both return shapes (issue 1969)', () => {
+  it('carries the loading and error keys on both return shapes', () => {
     const empty = projectKnowledgeSnapshot(null, { active: true });
     assert.equal(empty.loading, false);
     assert.equal(empty.error, false);

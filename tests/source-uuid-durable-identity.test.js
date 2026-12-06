@@ -1,7 +1,6 @@
 /**
- * Issue 561 — focused unit coverage for `itemIsToolByDurableIdentity`, the narrow durable-identity
- * predicate that gates destructive/consumptive TOOL selection (superseding the component-scoped
- * #557 gate).
+ * Focused unit coverage for `itemIsToolByDurableIdentity`, the narrow durable-identity predicate
+ * that gates destructive/consumptive TOOL selection.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,7 +51,7 @@ test('sibling-exclusivity: an item claiming tX does not match sibling tY', () =>
 
 test('a legacy scalar componentId flag is NEVER a tool identity (tools have no legacy scalar)', () => {
   // A tool's durable identity is roles[sys].toolId only; a stray legacy `componentId` scalar
-  // must not be read as a spurious tool id (legacyScalarKey: null, D-F2).
+  // must not be read as a spurious tool id (legacyScalarKey: null).
   assert.equal(isTX(roleItem({ componentId: 'tX' })), false);
 });
 

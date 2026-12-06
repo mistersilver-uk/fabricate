@@ -1,5 +1,5 @@
 /**
- * What a recipe's result rows offer (issue 1773): `component` always, `currency` only while the
+ * What a recipe's result rows offer: `component` always, `currency` only while the
  * system takes part in currency and the world has units, `knowledge` only while learning is
  * observable, and the observability reading the manager uses is the service's own.
  */

@@ -1,5 +1,5 @@
 /**
- * Issue 2554: every Essence and Tool row a crafting system holds gains one world entity and one
+ * Every Essence and Tool row a crafting system holds gains one world entity and one
  * membership at the `CraftingSystemManager.save` chokepoint, asserted on the PERSISTED settings.
  * The world is at `migrationVersion` `1.36.0`, the first version that registers.
  */

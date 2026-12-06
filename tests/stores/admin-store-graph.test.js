@@ -1,4 +1,4 @@
-/** Tests for adminStore graph integration (T-057) Uses node:test + node:assert/strict */
+/** Tests for adminStore graph integration. Uses node:test + node:assert/strict */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
@@ -47,8 +47,8 @@ function makeRecipe(id, name, inputComponentIds = [], outputComponentIds = []) {
 }
 
 function createMockServices(recipes = [], system = null) {
-  // A revision-token-minting recipe manager (issue 1076's contract), plus a call counter so a test
-  // can assert that the graph index was NOT rebuilt.
+  // A revision-token-minting recipe manager (the revision-token contract), plus a call counter so
+  // a test can assert that the graph index was NOT rebuilt.
   let recipeRevision = 1;
   const mockRecipeManager = {
     corpusReads: 0,
@@ -142,9 +142,9 @@ describe('adminStore — graph integration', () => {
   });
 });
 
-// Bounding and index retention — issue 1082
+// Bounding and index retention
 
-describe('adminStore — bounded graph and retained index (issue 1082)', () => {
+describe('adminStore — bounded graph and retained index', () => {
   function makeCorpus(count) {
     const recipes = [];
     for (let index = 0; index < count; index++) {

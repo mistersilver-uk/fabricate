@@ -21,7 +21,7 @@ import {
   normalizeVocabularyKey,
 } from '../src/ui/model/vocabularyUsage.js';
 
-describe('categoryIcons (issue 689)', () => {
+describe('categoryIcons', () => {
   it('normalizes a Font Awesome class string and rejects markup', () => {
     assert.equal(normalizeCategoryIcon('  fas fa-flask  '), 'fas fa-flask');
     assert.equal(normalizeCategoryIcon('<i>x</i>'), '');
@@ -52,7 +52,7 @@ describe('categoryIcons (issue 689)', () => {
   });
 });
 
-describe('vocabularyCascade (issue 689)', () => {
+describe('vocabularyCascade', () => {
   it('reassigns only the recipes carrying the deleted recipe category to general', () => {
     const recipes = [
       { id: 'r1', category: 'Potions' },
@@ -153,7 +153,7 @@ describe('vocabularyCascade (issue 689)', () => {
   });
 });
 
-describe('vocabularyUsage (issue 689)', () => {
+describe('vocabularyUsage', () => {
   it('counts a tag from a recipe tag-placeholder ingredient, not only components', () => {
     const tagUsage = new Map();
     const recipe = {
@@ -206,7 +206,7 @@ describe('vocabularyUsage (issue 689)', () => {
   });
 });
 
-describe('the system vocabulary row key and its de-duplication (issue 1397)', () => {
+describe('the system vocabulary row key and its de-duplication', () => {
   /** The visible names one call yields, which is what the row list draws. */
   const names = (entries, options) =>
     dedupeVocabularyEntries(entries, options).map((entry) => entry.name);

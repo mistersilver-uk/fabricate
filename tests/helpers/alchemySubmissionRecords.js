@@ -1,8 +1,8 @@
 /**
  * Test helper: build the `{ item, componentId }` submission records that the alchemy engine seams
- * (`craftAlchemy` / `_matchAlchemySignature` / `_submittedComponentMultiset`) consume after issue
- * 572. Bucketing happens exactly once — at the collector — so the engine no longer resolves
- * identity itself; these unit/integration tests build the records through the SAME production
+ * (`craftAlchemy` / `_matchAlchemySignature` / `_submittedComponentMultiset`) consume.
+ * Bucketing happens exactly once — at the collector — so the engine does not resolve
+ * identity itself; these unit/integration tests build the records through the same production
  * resolver (`resolveAlchemySubmissionComponent`) the collector and palette use, so they still
  * exercise resolution + matching together rather than hand-supplying a bucket id.
  */

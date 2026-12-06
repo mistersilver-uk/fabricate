@@ -1,4 +1,4 @@
-/** The throwaway-repository harness the forward-port's EXECUTED tests run against (issue 1418). */
+/** The throwaway-repository harness the forward-port's executed tests run against. */
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

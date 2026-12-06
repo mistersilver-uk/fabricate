@@ -1,5 +1,5 @@
 /**
- * The `1.34.0` equivalent world essence merge transform (issue 1654). The write half only: what
+ * The `1.34.0` equivalent world essence merge transform. The write half only: what
  * `mergeEquivalentWorldEssences` does to a corpus once `buildWorldEssenceEquivalence` has decided.
  */
 
@@ -11,7 +11,7 @@ import { MigrationRunner } from '../src/migration/MigrationRunner.js';
 
 import { buildEssenceMergeCorpus, malformedCorpus } from './helpers/worldScopeCorpus.js';
 
-/** A `crypto.randomUUID()`-shaped id, which is what the retired system-side essence create minted. */
+/** A `crypto.randomUUID()`-shaped id, which is what the system-side essence create minted. */
 const MINTED = 'kTz9QpLm2xR4vB1a';
 
 /** An explicit string comparator, so a sort's order is stated rather than defaulted. */
@@ -567,7 +567,7 @@ test('the pass is IDEMPOTENT: a second run changes nothing and answers the origi
 });
 
 test('a torn re-run rewrites from the PERSISTED map, which a re-derivation could not answer', () => {
-  // The tear the map exists for: `craftingSystems` landed and no longer carries the retired id, so
+  // The tear the map exists for: `craftingSystems` landed without the loser id, so
   // a map re-derived from the corpus would be empty while the component map still holds it.
   const first = mergeEquivalentWorldEssences(payloadOf(twoIrons()));
   const torn = {

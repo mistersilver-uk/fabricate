@@ -1,4 +1,4 @@
-/** End-to-end acceptance for the `1.34.0` equivalent world essence merge (issue 1654). */
+/** End-to-end acceptance for the `1.34.0` equivalent world essence merge. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -21,8 +21,8 @@ installFoundryStubs();
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
 /**
- * Three `crypto.randomUUID()`-shaped ids, which is what the system-side essence create minted before
- * issue 2554 removed it, and therefore the commonest thing this pass retires.
+ * Three `crypto.randomUUID()`-shaped ids, the shape the system-side essence create minted, and
+ * therefore the commonest thing this pass retires.
  */
 const MINTED_B = 'ktz9qplm2xr4vb1a';
 const MINTED_C = 'w7yh2ndfs0jq6xe3';
@@ -276,7 +276,7 @@ function runScenario(row) {
   // 3. The membership map — one record per system on the survivor, none dropped.
   assert.deepEqual(membershipIndex(result.essenceScope), row.members, `${where}: membership`);
 
-  // 4. Requirement 8, over every record this pass re-pointed: a section it was inheriting is now
+  // 4. Requirement 8, over every record this pass re-pointed: a section it was inheriting is
   //    an explicit override, because its world parent moved and the loser's default is gone.
   for (const record of Object.values(result.essenceScope.membership)) {
     if (!(record.systemId in (result.worldEssenceMergeMap?.systems ?? {}))) continue;
@@ -296,7 +296,7 @@ function runScenario(row) {
     }
   }
 
-  // 6. The differential — the criterion the unit suites cannot state.
+  // 6. The differential, which the unit suites cannot state.
   assert.deepEqual(
     behaviourDifferences(before, corpusOf(result), remap),
     row.behaviourDifferences ?? [],
@@ -433,7 +433,7 @@ function convergingReferences() {
 
 /**
  * Scenario 6's payload-ready corpus: a world already through `1.30.0`, produced by running the
- * shipped `1.30.0` pass over a raw pre-migration corpus rather than by hand (issue 1654).
+ * shipped `1.30.0` pass over a raw pre-migration corpus rather than by hand.
  */
 function chainedThroughOneThirty() {
   const raw = buildRawCorpus({
@@ -822,7 +822,7 @@ const SCENARIOS = [
 ];
 
 for (const row of SCENARIOS) {
-  test(`acceptance ${row.name}`, () => runScenario(row));
+  test(row.name, () => runScenario(row));
 }
 
 // Scenario 5's destructive regression, with its negative control
@@ -916,7 +916,7 @@ function assertTearRecovery({ before, result }) {
 
 // Scenario 6(i) — the chain, and what deep-equality there actually proves
 
-test('acceptance 6: the `1.30.0`-then-`1.34.0` chain equals `1.34.0` alone on a persisted world', () => {
+test('the `1.30.0`-then-`1.34.0` chain equals `1.34.0` alone on a persisted world', () => {
   // `1.34.0`'s answer is a function of the persisted state alone.
   const chained = chainedThroughOneThirty();
   const armA = mergeEquivalentWorldEssences(payloadOf(chained));
@@ -1222,7 +1222,7 @@ test('requirement 8 freezes the MEMBERSHIP RECORD **and** the IN-SYSTEM ROW, so 
 test('an ALREADY-OVERRIDING record is untouched at BOTH scopes, which bounds the in-system write', () => {
   // The bound, and it is the whole of why writing an authored in-system row is admissible here:
   // every record `1.30.0` wrote through `buildMembershipRecord` is fully overriding, so the only
-  // world exposed to either half of requirement 8 is one whose GM has since flipped a switch to
+  // world exposed to either half of requirement 8 is one whose GM flipped a switch to
   // inheriting. A world that merely upgraded is byte-identical through the union.
   const overriding = buildEssenceMergeCorpus({
     systems: [

@@ -1,5 +1,5 @@
 /**
- * The identity-PROVENANCE oracle for a crafting-definition corpus (issues 1080, 1233, 1261). The
+ * The identity-provenance oracle for a crafting-definition corpus. The
  * distinction that has to be made is **authored identity versus hydrate-minted identity**, and
  * since the two share a shape it cannot be made by shape.
  */
@@ -303,7 +303,7 @@ export function canonicalizeDefinitionCorpus(records, options = {}) {
 }
 
 /**
- * The comparison the acceptance criterion is stated in: the canonical form as JSON.
+ * The comparison the corpus is held to: the canonical form as JSON.
  *
  * @param {object} [options] See {@link canonicalizeDefinitionCorpus}.
  */

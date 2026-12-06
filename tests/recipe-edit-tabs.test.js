@@ -1,6 +1,7 @@
 /**
- * The recipe editor's tab ids (issues 3013, 3088): every visibility mode crossed with the iterative
- * Requirements and Preview tabs, in strip order, so a deep link to a tab the strip does not draw falls back to Overview.
+ * The recipe editor's tab ids: every visibility mode crossed with the iterative Requirements and
+ * Preview tabs, in strip order, so a deep link to a tab the strip does not draw falls back to
+ * Overview.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

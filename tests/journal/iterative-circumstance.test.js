@@ -1,7 +1,7 @@
 /**
- * The Workpiece's circumstance banner (issue 3090, D-5): each state's reading over the lab's
+ * The Workpiece's circumstance banner: each state's reading over the lab's
  * `circumstance-*` runs, drawn only while the run's circumstances are on with one listed, its ended,
- * resting and due states as its title with no badge (issue 3212), and the follower the step skips
+ * resting and due states as its title with no badge, and the follower the step skips
  * never named.
  */
 import assert from 'node:assert/strict';
@@ -163,7 +163,7 @@ describe('the banner is drawn only while circumstances are on with one listed', 
   });
 });
 
-describe('the statuses row beside an ended step’s banner (issue 3212)', () => {
+describe('the statuses row beside an ended step’s banner', () => {
   const ended = (iterative, mutate = () => {}) =>
     workpieceModel('iterative-circumstance-ended', { iterative, mutate }).iterative;
 

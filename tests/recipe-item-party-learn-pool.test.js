@@ -1,4 +1,4 @@
-/** Unit tests for the default world-setting-backed party learn pool (issue 773). */
+/** Unit tests for the default world-setting-backed party learn pool. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ function installGame({ isGM = true, initial = {} } = {}) {
   };
 }
 
-test('773 pool.decrement (GM) decrements the key and floors at 0', async () => {
+test('pool.decrement (GM) decrements the key and floors at 0', async () => {
   const gameState = installGame({ isGM: true, initial: { 'system-1::book': 2 } });
   const pool = createDefaultPartyLearnPool();
 
@@ -44,7 +44,7 @@ test('773 pool.decrement (GM) decrements the key and floors at 0', async () => {
   assert.equal(gameState.read()['system-1::book'], 0);
 });
 
-test('773 pool.decrement (non-GM) degrades safely without mutating the shared budget', async () => {
+test('pool.decrement (non-GM) degrades safely without mutating the shared budget', async () => {
   const gameState = installGame({ isGM: false, initial: { 'system-1::book': 2 } });
   const pool = createDefaultPartyLearnPool();
 
@@ -52,7 +52,7 @@ test('773 pool.decrement (non-GM) degrades safely without mutating the shared bu
   assert.equal(gameState.read()['system-1::book'], 2, 'a non-GM never mutates the shared budget');
 });
 
-test('773 pool.decrement is symmetric with increment across a round-trip', async () => {
+test('pool.decrement is symmetric with increment across a round-trip', async () => {
   installGame({ isGM: true, initial: {} });
   const pool = createDefaultPartyLearnPool();
 

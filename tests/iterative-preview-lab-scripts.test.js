@@ -1,5 +1,5 @@
 /**
- * The recipe editor Preview's press scripts (issue 3013): each View Lab press case's script,
+ * The recipe editor Preview's press scripts: each View Lab press case's script,
  * replayed over the lab's Preview world through the dry run's own functions, reaches the state its
  * frame is named for, under any seed, within 8 presses. A press with an outcome is taken in Choose
  * mode, at that tier of its own action's plan; a Roll-mode press rolls Foundry's dice, so a script holding one is only checked to name
@@ -94,7 +94,7 @@ const EXPECTED = Object.freeze({
   'step-done': (dry) => {
     assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 0, 'success']);
   },
-  // Issue 3081: the step that ends rests in the terms, and the dry run ends it without waiting.
+  // The step that ends rests in the terms, and the dry run ends it without waiting.
   'rest-end': (dry) => {
     assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 0, 'success']);
     assert.equal(dry.terms.recipe.steps[0].iterative.rest.label, 'Tempering');
@@ -111,7 +111,7 @@ const EXPECTED = Object.freeze({
     assert.equal(dry.stepIndex, dryRunStepCount(dry) - 1, 'on the last step');
     assert.equal(dry.produced.at(-1).group.id, 'iw-edge-fine');
   },
-  // Issue 3020: the edge step ends on its fine group, which links a macro in the three macro states.
+  // The edge step ends on its fine group, which links a macro in the three macro states.
   ...Object.fromEntries(
     ['macro', 'macro-off', 'macro-missing', 'macro-many'].map((row) => [
       row,
@@ -122,7 +122,7 @@ const EXPECTED = Object.freeze({
     ])
   ),
   failed: (dry) => assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'failure']),
-  // Issue 3184: Molten is carried at 1, runs out in step 2's session, and still names the end.
+  // Molten is carried at 1, runs out in step 2's session, and still names the end.
   'failed-carried': (dry) => {
     assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 1, 'failure']);
     const carried = dry.steps[0].iterative.statuses;
@@ -134,7 +134,7 @@ const EXPECTED = Object.freeze({
     assert.deepEqual(dry.state.statuses, [], 'the countdown has removed it');
   },
   narrow: (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['running', 1]),
-  // Issue 3089: each stoke applies Roaring, and every session then cools the piece.
+  // Each stoke applies Roaring, and every session then cools the piece.
   statuses: (dry) => {
     assert.equal(dry.phase, 'running');
     assert.deepEqual(
@@ -149,7 +149,7 @@ const EXPECTED = Object.freeze({
       'every session moves'
     );
   },
-  // Issue 3090: each session names the circumstance it was worked in, starting Normal.
+  // Each session names the circumstance it was worked in, starting Normal.
   'circumstance-log': (dry) => {
     assert.equal(dry.phase, 'running');
     const worked = dry.state.log.map((entry) => entry.circumstance?.id);
@@ -167,9 +167,9 @@ const EXPECTED = Object.freeze({
     const row = { materialId: 'fuel', optionId: 'coal', match: coal, quantity: 1 };
     assert.deepEqual(used, [row, row], 'each stoke uses up fuel’s first option');
   },
-  // Issue 3088: step 2 is ready after step 1, its requirements treated as met in the case's clicks.
+  // Step 2 is ready after step 1, its requirements treated as met in the case's clicks.
   'requirements-later-step': (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['ready', 1]),
-  // Issue 3088: Bellows adds 1 to Stoke's heat gain, and the entry records it.
+  // Bellows adds 1 to Stoke's heat gain, and the entry records it.
   modifier: (dry) => {
     assert.equal(dry.phase, 'running');
     assert.deepEqual(

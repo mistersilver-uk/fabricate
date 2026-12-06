@@ -1,4 +1,4 @@
-/** The shared faithful-write engine behind the merge-faithful actor doubles (issue 2051). */
+/** The shared faithful-write engine behind the merge-faithful actor doubles. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

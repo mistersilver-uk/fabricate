@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2656). It mounts one `Modal` through the
+  A View Lab specimen, not a Fabricate surface. It mounts one `Modal` through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, with the wiring
   `publishedModalSpecimen.js` states: a published `Button` opener, a paragraph in the body slot and
   a published "Done" `Button` in the footer slot. Every word is a companion's final text, so none

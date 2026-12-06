@@ -1,9 +1,9 @@
 /**
- * Issue 1773 PR1, V&A 5: every reward the world cannot honour is refused before anything is
- * consumed, through the real `craft()` (whose one gate precedes `commitCraft` and both failure
- * paths) and the versioned start, against a crafter who holds the ingredient. The control world
+ * Every reward the world cannot honour is refused before anything is consumed, through the real
+ * `craft()` (whose one gate precedes `commitCraft` and both failure paths) and the versioned
+ * start, against a crafter who holds the ingredient. The control world
  * consumes and credits, so the unchanged inventory each refusal asserts is one that could move.
- * Issue 1773 PR3 adds the choice group's refusals: a player chooser, and a group formula.
+ * The choice group adds two refusals: a player chooser, and a group formula.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -183,7 +183,7 @@ function strategyWorld(spendStrategy, inventorySpender) {
 
 const { Roll } = rollDataRollClass();
 
-test('1773 V&A 5 control: an honoured reward consumes the ingredient, credits and grants', async () => {
+test('control: an honoured reward consumes the ingredient, credits and grants', async () => {
   await withRoll(Roll, async () => {
     const world = rewardWorld();
     const result = await world.craftWith(world.crafter, [world.sourceActor]);
@@ -198,7 +198,7 @@ test('1773 V&A 5 control: an honoured reward consumes the ingredient, credits an
   });
 });
 
-test('1773 V&A 5 control: a rolled group credits the member its selection roll draws', async () => {
+test('control: a rolled group credits the member its selection roll draws', async () => {
   await withRoll(Roll, async () => {
     const world = rewardWorld({ results: [rolledCoins()] });
     const result = await world.craftWith(world.crafter, [world.sourceActor]);
@@ -217,7 +217,7 @@ const PLAYER_CHOOSER_WORLDS = Object.freeze({
 });
 
 for (const [where, build] of Object.entries(PLAYER_CHOOSER_WORLDS)) {
-  test(`1773 V&A 18: a player-chooser group in ${where} is refused unversioned and admitted versioned`, async () => {
+  test(`a player-chooser group in ${where} is refused unversioned and admitted versioned`, async () => {
     await withRoll(Roll, async () => {
       const world = build();
       const result = await world.craftWith(world.crafter, [world.sourceActor]);
@@ -238,7 +238,7 @@ for (const [where, build] of Object.entries(PLAYER_CHOOSER_WORLDS)) {
 }
 
 for (const { name, world: build, reason } of REFUSALS) {
-  test(`1773 V&A 5: ${name} is refused before anything is consumed, on both entrances`, async () => {
+  test(`${name} is refused before anything is consumed, on both entrances`, async () => {
     await withRoll(Roll, async () => {
       const world = build();
       const result = await world.craftWith(world.crafter, [world.sourceActor]);

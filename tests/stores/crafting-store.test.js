@@ -41,7 +41,7 @@ function makeServices(overrides = {}) {
       calls.listCraftingForActor.push(opts);
       return overrides.listing ?? { summaries: [] };
     },
-    // The DETAIL phase seam (issue 1075). COUNTED, because the memo and its per-load wipe are
+    // The DETAIL phase seam. COUNTED, because the memo and its per-load wipe are
     // behaviour no returned value can show: a store that re-hydrated on every derive, or one that
     // never invalidated after a craft, answers the same object either way.
     hydrateCraftingRecipe: (opts = {}) => {
@@ -86,7 +86,7 @@ function makeServices(overrides = {}) {
   return { services, calls };
 }
 
-/** The rich models the hydration seam answers with, keyed by recipe id (issue 1075). */
+/** The rich models the hydration seam answers with, keyed by recipe id. */
 const HYDRATED = new Map();
 
 /** A fixture model that is BOTH the browse summary and the hydrated detail for one recipe. */
@@ -107,7 +107,7 @@ function recipe(id, name, extra = {}) {
  * alongside the compiler (the caller owns `compiler.cleanup()`).
  *
  * `loadWithClosure`, not `load` plus a hand list: an omission in such a list is reported as
- * `cancelled` with `fail 0` rather than as a failure (issue 1695).
+ * `cancelled` with `fail 0` rather than as a failure.
  */
 async function setupCraftingStoreCompiler(prefix) {
   const compiler = createSvelteModuleCompiler(prefix);
@@ -491,7 +491,7 @@ describe('craftingStore', () => {
     assert.equal(wood.satisfied, false);
   });
 
-  // Issue 1493. Currency affordability is bound to the crafting ACTOR, so an aggregation that
+  // Currency affordability is bound to the crafting ACTOR, so an aggregation that
   // supplies none reports every currency requirement as missing however rich the player is.
   function makeActorEchoingManager() {
     return {
@@ -570,8 +570,8 @@ describe('craftingStore', () => {
     assert.deepEqual(store.shoppingEntries, []);
   });
 
-  // Issue 2273: the app re-loads when the active canvas station changes, and the Tool consult
-  // behind the list answers differently; an unchanged queue must not keep the old answer.
+  // The app re-loads when the active canvas station changes, and the Tool consult behind the
+  // list answers differently; an unchanged queue must not keep a stale answer.
   it('re-evaluates the shopping list on every load pass', async () => {
     let stationActive = false;
     const recipeManager = {
@@ -626,8 +626,8 @@ describe('craftingStore', () => {
     assert.equal(calls.listCraftingForActor.length, 0, 'failed craft does not refetch');
   });
 
-  // ── Issue 1648: the versioned-run authority refuses with `{success:false, reason}`
-  // and NO `message`, so `notify(result.message)` displayed the literal "undefined".
+  // ── The versioned-run authority refuses with `{success:false, reason}` and NO `message`,
+  // so `notify(result.message)` would display the literal "undefined".
   it('words a reason-only authority refusal instead of notifying undefined', async () => {
     const craftRecipe = async () => ({ success: false, reason: 'ledger-missing' });
     const { services, calls } = makeServices({ craftRecipe });
@@ -699,9 +699,9 @@ describe('craftingStore', () => {
     );
   });
 
-  // Issue 1648: a failed CHECK is an OUTCOME, not a refusal. The maintainer's instant craft failed
-  // its check; the chat card correctly reported "Crafting Failed · ROLL 4 · CONSUMED ON FAILURE:
-  // Sand, Mason's Tools" while the toast said "Something went wrong while crafting.
+  // A failed CHECK is an OUTCOME, not a refusal. The chat card reports "Crafting Failed · ROLL 4 ·
+  // CONSUMED ON FAILURE: Sand, Mason's Tools", so the toast must not say "Something went wrong
+  // while crafting."
   describe('a resolved failed check', () => {
     // The shape `executePublicCraft` -> `executeCommand` -> `serializedOperationResult`
     // returns for a versioned stage whose check failed. Verbatim: no `message`, no `reason`.
@@ -859,7 +859,7 @@ describe('craftingStore', () => {
     assert.equal(store.worldTimeTick, 1);
   });
 
-  // ── Issue 552: per-group ingredient option overrides ──────────────────────
+  // ── Per-group ingredient option overrides ──────────────────────
   function optionListing() {
     return {
       summaries: [
@@ -893,8 +893,8 @@ describe('craftingStore', () => {
       recipeId: 'r1',
       setId: 'r1-set',
       optionOverrides: { g1: { optionIndex: 1, heldItemId: null } },
-      // Issue 917: the re-evaluate is now scoped and carries the essence funding. A NULL allocation
-      // and a null step id are byte-for-byte today's behaviour (the facade treats both as absent).
+      // The re-evaluate is scoped and carries the essence funding. A NULL allocation and a null
+      // step id mean no funding and no step (the facade treats both as absent).
       essenceAllocation: null,
       stepId: null,
       actorId: 'hero',
@@ -965,7 +965,7 @@ describe('craftingStore', () => {
     assert.equal(store.selectedCraftability.marker, 'baked', 'clearing the last override restores baked');
   });
 
-  // Progressive stage order (issue 651). The ordering COMPOSITION lives here, not in the mounted
+  // Progressive stage order. The ordering COMPOSITION lives here, not in the mounted
   // component: craftingStore is in neither harness list, so a mounted ProgressiveBody test can only
   // prove presentation-given-props and cannot reach this at all.
 
@@ -1086,7 +1086,7 @@ describe('craftingStore', () => {
     assert.equal(writes.length, 0, 'and nothing is written');
   });
 
-  it('D7: DEBOUNCE — N intermediate moves commit ONCE on settle', async () => {
+  it('DEBOUNCE — N intermediate moves commit ONCE on settle', async () => {
     // Every commit is a replicated document write under `scope: user`; a drag emits a
     // move per hovered row. Mutation: await the write per move instead of debouncing.
     const { services, writes } = makeOrderServices();
@@ -1106,7 +1106,7 @@ describe('craftingStore', () => {
     assert.equal(writes[0].key, 'recipe:r1');
   });
 
-  it('D7: flushProgressiveOrder commits immediately (drop/settle) without waiting', async () => {
+  it('flushProgressiveOrder commits immediately (drop/settle) without waiting', async () => {
     const { services, writes } = makeOrderServices();
     const store = createCraftingStore({ services });
     await store.load();
@@ -1121,9 +1121,9 @@ describe('craftingStore', () => {
   });
 
   it('commits the moved order under the recipe selected when the debounce was ARMED', async () => {
-    // Issue 1695: crafting re-derived the key at flush, so a recipe selection inside the 400 ms
-    // window wrote the moved order under the NEWLY selected recipe's key — user-visible on reload
-    // as recipe B rendering recipe A's order. Salvage was already fixed this way by issue 859.
+    // The key is fixed when the debounce is armed, not re-derived at flush: a recipe selection
+    // inside the 400 ms window must not write the moved order under the NEWLY selected recipe's
+    // key, which on reload would show as recipe B rendering recipe A's order.
     const { services, writes } = makeOrderServices();
     services.listCraftingForActor = async () => ({
       summaries: [
@@ -1149,7 +1149,7 @@ describe('craftingStore', () => {
     assert.deepEqual(writes, [{ key: 'recipe:ordered-a', order: ['s3', 's1', 's2'] }]);
   });
 
-  it('D7a: a REJECTED write reverts the rows AND announces the revert', async () => {
+  it('a REJECTED write reverts the rows AND announces the revert', async () => {
     // The failure this pins: with an optimistic write the row has already moved and the live region
     // has already announced the new position.
     const { services } = makeOrderServices({
@@ -1190,7 +1190,7 @@ describe('craftingStore', () => {
     );
   });
 
-  it('D7a: a move between two rejected writes clears the revert, so the second is spoken', async () => {
+  it('a move between two rejected writes clears the revert, so the second is spoken', async () => {
     const { services } = makeOrderServices({
       setImpl: () => Promise.reject(new Error('setting rejected')),
     });
@@ -1211,7 +1211,7 @@ describe('craftingStore', () => {
     assert.equal(store.orderAnnouncement, revert, 'so the second rejection is a new sentence');
   });
 
-  it('D7a: a rejected FIRST-EVER write drops the key rather than stranding it', async () => {
+  it('a rejected FIRST-EVER write drops the key rather than stranding it', async () => {
     const { services } = makeOrderServices({
       setImpl: () => {
         throw new Error('setting rejected');
@@ -1233,7 +1233,7 @@ describe('craftingStore', () => {
     );
   });
 
-  it('D7a: a SUCCESSFUL write becomes the new revert target', async () => {
+  it('a SUCCESSFUL write becomes the new revert target', async () => {
     let fail = false;
     const { services } = makeOrderServices({
       setImpl: () => {
@@ -1459,7 +1459,7 @@ describe('craftingStore', () => {
   });
 });
 
-// The detail-hydration mechanism (issue 1075)
+// The detail-hydration mechanism
 
 describe('craftingStore detail hydration', () => {
   let compiler;
@@ -1645,7 +1645,7 @@ describe('craftingStore detail hydration', () => {
   });
 });
 
-describe('craftingStore check evidence (issue 2005)', () => {
+describe('craftingStore check evidence', () => {
   let compiler;
   let createCraftingStore;
 
@@ -1654,7 +1654,7 @@ describe('craftingStore check evidence (issue 2005)', () => {
   });
   after(() => compiler.cleanup());
 
-  it('records the executed projection, and a check that cannot roll clears it (Q10)', async () => {
+  it('records the executed projection, and a check that cannot roll clears it', async () => {
     const check = { evidence: { total: 9, target: 14 } };
     const replies = [
       { success: true, results: [], check },
@@ -1673,7 +1673,7 @@ describe('craftingStore check evidence (issue 2005)', () => {
     assert.deepEqual(calls.notify, ['The check cannot roll.'], 'the refusal is what is shown');
   });
 
-  it('clears the last result for a misconfigured check too (QE8 R5)', async () => {
+  it('clears the last result for a misconfigured check too', async () => {
     const replies = [
       { success: true, results: [], check: { evidence: { total: 9, target: 14 } } },
       { success: false, misconfigured: true, message: 'The check is misconfigured.' },
@@ -1703,7 +1703,7 @@ describe('craftingStore check evidence (issue 2005)', () => {
   });
 });
 
-describe('craftingStore additional-dice notices (issue 2008)', () => {
+describe('craftingStore additional-dice notices', () => {
   let compiler;
   let createCraftingStore;
 

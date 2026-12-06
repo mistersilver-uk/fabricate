@@ -1,5 +1,5 @@
 /**
- * The Overview section shell assertions (issue 3044). Every Overview section is one `InspectorCard`:
+ * The Overview section shell assertions. Every Overview section is one `InspectorCard`:
  * a `section.fabricate-card` that holds no card, under a head whose title and note the card draws
  * itself. The mounted suites share this one check so each shell is pinned the same way.
  */

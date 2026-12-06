@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2601). It mounts six `Callout`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts six `Callout`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, one per section and one per
   published tone: a neutral standing rule drawn from `text` alone, an `info` note with a title, an
   `accent` and a `success` note from `text` alone, a `warning` note whose items list two points, and

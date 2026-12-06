@@ -1,6 +1,5 @@
 /**
- * Mount the REAL converted manager settings/tab controls, and the three caption SHAPES, for issue
- * 1510.
+ * Mount the real converted manager settings/tab controls, and the three caption shapes.
  */
 import { mount } from 'svelte';
 
@@ -110,14 +109,14 @@ function economyServices(unit) {
 }
 
 // Two tiers of very different label lengths, so the overview cells can be measured on a short
-// value and a long one (issue 1510). `Default DC` is the blank row both lists open with.
+// value and a long one. `Default DC` is the blank row both lists open with.
 const RECIPE_CHECK_TIERS = [
   { id: 'tier-easy', name: 'Easy', dc: 8 },
   { id: 'tier-legendary', name: 'Legendary craftsmanship', dc: 28 },
 ];
 
 // Label lengths that differ sharply, so the overview's three pickers measure on a short value and
-// a long one (issue 1510).
+// a long one.
 const OVERVIEW_REALMS = [
   { id: 'verdant', name: 'Verdant' },
   { id: 'ashfall', name: 'The Ashfall Marches' },
@@ -138,7 +137,7 @@ const PREVIEW_ACTORS = [
   { uuid: 'Actor.wagon', name: 'The Ashfall Wagon of the Long Road' },
 ];
 
-// The three browse toolbars' fixture data (issue 1510). Every vocabulary is kept inside the range
+// The three browse toolbars' fixture data. Every vocabulary is kept inside the range
 // the conversion measured in the product — the widest filter label in the manager's browse bars is
 // 92px — because the shared 144px trigger floor is what pins these controls, and a label wider than
 // the floor is a control that grows with the GM's choice whatever the floor says.
@@ -189,7 +188,7 @@ const RECIPE_ITEMS = [
   },
 ];
 
-// The environments browser's fixture data (issue 1510): two environments whose biomes seed the
+// The environments browser's fixture data: two environments whose biomes seed the
 // biome filter, and a time-of-day vocabulary whose labels differ sharply in length, so the
 // conditions card's current-value picker is measured on a short value and a long one.
 const BROWSE_ENVIRONMENTS = [
@@ -237,7 +236,7 @@ function environmentsSettings() {
   });
 }
 
-// The gathering task and event libraries (issue 1510): one system whose authored biome vocabulary
+// The gathering task and event libraries: one system whose authored biome vocabulary
 // seeds both biome filters, and records whose biomes and danger tags every other filter can narrow.
 const GATHERING_CONFIG = {
   systems: {
@@ -265,7 +264,7 @@ const GATHERING_RECORDS = [
   },
 ];
 
-// The recipe, component and essence libraries' toolbars (issue 1510). `Weaponsmithing (7)` is the
+// The recipe, component and essence libraries' toolbars. `Weaponsmithing (7)` is the
 // longest recipe category label measured in the product, and the component essence list opens on
 // `Carries any essence`, the tightest panel of the conversion. `LONG_CATEGORY_COMPONENT` is longer
 // than the 180px the bare filter root is capped at, so the trigger is held to the cap and
@@ -317,7 +316,7 @@ function componentsBrowser(itemCards) {
   });
 }
 
-// The Tool library's sort (issue 1510), whose longest key, `In this system`, is what the call
+// The Tool library's sort, whose longest key, `In this system`, is what the call
 // site's panel floor is sized for.
 const LIBRARY_TOOLS = [
   { id: 'tool-anvil', label: 'Anvil', enabled: true, breakage: { mode: 'unlimited' } },
@@ -456,7 +455,7 @@ const SUBJECTS = {
       target: mountPoint,
       props: { services: economyServices(startValue || 'hours'), systemId: 'sys' },
     }),
-  // The recipe studio's four converted cells (issue 1510). `bySubject` with a non-empty modifier
+  // The recipe studio's four converted cells. `bySubject` with a non-empty modifier
   // catalogue is the one rule under which the eligible-set cell renders at all.
   'recipe-overview': () =>
     mount(RecipeOverviewTab, {

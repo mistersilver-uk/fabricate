@@ -300,7 +300,7 @@ test('admin gathering task validation reads only the selected result source', as
   assert.ok(duplicateFailure.resultErrors.some(error => error.includes('failure tier "Miss"')));
 });
 
-test('1522: the store files a blank name apart from the result errors, and the editor routes on that field', async () => {
+test('the store files a blank name apart from the result errors, and the editor routes on that field', async () => {
   const system = makeSystem({
     features: { gathering: true },
     gatheringCraftingCheck: {
@@ -345,7 +345,7 @@ test('1522: the store files a blank name apart from the result errors, and the e
   assert.match(routedError, /check tier "Rich Vein" requires exactly one matching result group/);
 });
 
-test('1522: the editor blocks exactly when the store refuses Save', async () => {
+test('the editor blocks exactly when the store refuses Save', async () => {
   const store = createAdminStore(createServices(makeSystem({ features: { gathering: true } })));
   await store.selectSystem('sys1');
   const ore = { id: 'ore', componentId: 'ore', quantity: 1 };
@@ -409,7 +409,7 @@ test('admin gathering task validation rejects invalid active results before pers
   assert.equal(writeCount, 0, 'an invalid active result never reaches persistence');
 });
 
-test('1645: an imported rolled gathering amount is validated against the same rollability floor', async () => {
+test('an imported rolled gathering amount is validated against the same rollability floor', async () => {
   const { seededRollClass } = await import('./helpers/seededRoll.js');
   const { Roll } = seededRollClass({ maxima: { '1d4+1': 5, '1d4 - 10': -6 }, unparsable: ['1d4]'] });
   const previous = globalThis.Roll;

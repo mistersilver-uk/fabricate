@@ -1,4 +1,4 @@
-/** The lab's Choking dust macro seeds, each behind its own query flag (issues 2446, 2466). */
+/** The lab's Choking dust macro seeds, each behind its own query flag. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

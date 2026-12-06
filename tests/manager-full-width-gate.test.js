@@ -1,6 +1,5 @@
 /**
- * The full-width decision, asserted as ONE thing in two files (issue 1362, epic 1357). IT MUST FAIL
- * LOUD
+ * The full-width decision, asserted as one thing in two files. It must fail loudly.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +7,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 // The parsers, the anchor and the aside assertion are SHARED with the two recipe-edit suites
-// through this helper (issue 1362 review S4).
+// through this helper.
 import { readStylesheet } from '../scripts/lib/stylesheetSource.js';
 
 import {
@@ -148,7 +147,7 @@ test('the aside chain is BUILT from the set rather than restating it', () => {
   // The twelve-clause chain this replaced is how the two halves drifted twice. A restated
   // condition would satisfy every assertion above and still render the wrong strip.
   assertAsideBuiltFromSet(rootSource);
-  // Needles from the RETIRED chain specifically, not fragments that also occur in the
+  // Needles from the restated aside chain specifically, not fragments that also occur in the
   // header-actions chain a few hundred lines above: a needle that matched both would have
   // failed on a correct conversion, which is how a guard gets loosened until it proves nothing.
   for (const dead of [
@@ -165,7 +164,7 @@ test('the aside chain is BUILT from the set rather than restating it', () => {
 });
 
 test('every entry\'s PREDICATE answers for its own id', () => {
-  // THE FIELD THAT SHIPS THE DEFECT, and the one this gate could not see (issue 1362 review M1).
+  // A wrong predicate would render the wrong strip, so the gate checks each one directly.
   assertPredicatesMatchTheirIds(rootSource);
 });
 

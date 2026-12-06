@@ -1,6 +1,6 @@
 /**
  * The lab's iterative step-end settlement against the engine's: scripted presses through
- * `applyAttempt` and through the real `takeAction` command, compared after every press (issue 3170).
+ * `applyAttempt` and through the real `takeAction` command, compared after every press.
  * Awards are not compared, because the lab never awards; `latchToolBreak` and `toolBreakOwed` are
  * out of scope, because the routed check has no triggers; a rest ending is not modelled by the lab.
  */

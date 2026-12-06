@@ -19,7 +19,7 @@ function system(overrides = {}) {
     enabled: true,
     features: { gathering: true },
     components: [],
-    // PARTICIPATION only (issue 1282). The realm library, the reveal mode and the modifier
+    // Participation only. The realm library, the reveal mode and the modifier
     // visibility are world scope now and live in the harness's travel store below.
     gatheringRealmSettings: { enabled: true },
     ...overrides
@@ -375,8 +375,8 @@ test('listing.realmContext: a secret undiscovered current realm is redacted (no 
   assert.equal(serialized.includes('r-secret'), false, 'no secret id leak');
 });
 
-test('listing.realmContext: more than one participating system is NO LONGER ambiguous', async () => {
-  // THIS TEST WAS INVERTED BY ISSUE 1282, deliberately.
+test('listing.realmContext: more than one participating system is not ambiguous', async () => {
+  // Realms are world scope, so a second participating system adds no ambiguity.
   const systemB = system({ id: 'system-b' });
   const engine = makeEngine({
     environments: [

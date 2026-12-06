@@ -1,4 +1,4 @@
-/** The pure Action Materials choice (issue 3014, D-2): defaults, precedence, `used` and the set. */
+/** The pure Action Materials choice: defaults, precedence, `used` and the set. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

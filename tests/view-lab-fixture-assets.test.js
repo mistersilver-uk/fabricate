@@ -1,7 +1,6 @@
 /**
- * Every asset path the lab world names must RESOLVE in the harvested Foundry chrome. The gap this
- * closes, in the words of the fixture that paid for it: `labContent.js` once carried
- * `icons/commodities/tree/…`, a path Foundry does not serve (issue 1371).
+ * Every asset path the lab world names must RESOLVE in the harvested Foundry chrome, so a path
+ * Foundry does not serve, such as `icons/commodities/tree/…`, fails here.
  */
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -77,7 +76,7 @@ test('every lab asset path resolves in the harvested chrome', { skip }, async (s
     assert.deepEqual(unresolved(paths), [], 'an actor portrait 404s in the browser too');
   });
 
-  await subtests.test('the demo world names only core icons the cache holds (issue 2571)', () => {
+  await subtests.test('the demo world names only core icons the cache holds', () => {
     const demo = buildDemoContent();
     const paths = assetPaths([demo, buildCastActors(demo, DEMO_ACTORS)]);
     assert.ok(paths.size >= 23, `expected the demo world to name its icons, found ${paths.size}`);

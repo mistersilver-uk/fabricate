@@ -1,5 +1,5 @@
 /**
- * The world-scope model (issue 1721): the world corpus, the entry editors and the drop writes. The
+ * The world-scope model: the world corpus, the entry editors and the drop writes. The
  * view state, the route and the parser sit in a `SvelteMap` behind their thunks, as the shell's
  * `$derived` values and `foundry.utils` do, so a change after construction reaches every read.
  */

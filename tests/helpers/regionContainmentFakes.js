@@ -1,5 +1,5 @@
 /**
- * Shared fakes for the token->region containment seam (issue 999). `rectRegion` always carries a
+ * Shared fakes for the token->region containment seam. `rectRegion` always carries a
  * `uuid` AND `flags.fabricate.environmentId`.
  */
 
@@ -17,7 +17,7 @@
  * because an unset `bottom` normalizes to `-Infinity` and neither value compares true against
  * `-Infinity` or `Infinity`. An elevation of exactly `-Infinity` is NOT rejected the same way,
  * because `#testElevation`'s flat-region escape (`elevation === bottom`) admits it.
- * `undefined`/`NaN` is exactly what the real defect submits (issue 999). Present ⇒ only a finite
+ * `undefined`/`NaN` is exactly what the real defect submits. Present ⇒ only a finite
  * elevation inside the band is admitted (see {@link admitsElevation}), and `top` here is INCLUSIVE,
  * unconditionally. That matches Foundry V13.351, where `top` is always inclusive and there is no
  * `topInclusive` field at all, but diverges from Foundry V14.365, where `top` is exclusive unless

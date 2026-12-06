@@ -1,4 +1,7 @@
-/** The circumstance advance and step-start circumstance (`resolution-modes` § Iterative Circumstances, issue 3017). */
+/**
+ * The circumstance advance and step-start circumstance (`resolution-modes` § Iterative
+ * Circumstances).
+ */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

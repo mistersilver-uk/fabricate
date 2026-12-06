@@ -1,5 +1,5 @@
 /**
- * Issue 1226 — the **Valid Id Basis** gate on the MUTATION-TIME door
+ * The **Valid Id Basis** gate on the MUTATION-TIME door
  * (`openspec/specs/data-models/spec.md` § Valid Id Basis).
  */
 
@@ -134,7 +134,7 @@ test('the OPEN direction — a whole corpus still runs both corpus-derived sweep
 test('an omitted sweep still prunes what the caller REMOVED — the gate leaks nothing', async () => {
   // The third direction. Gating alone would trade a data-loss defect for an orphaned-flag leak that
   // nothing detects, because the flags a deletion orphans are the entire reason this cleanup path
-  // exists (issue 1261).
+  // exists.
   const removed = ['r-also-gone', 'r-doomed'];
   const targeted = [];
   const swept = [];
@@ -464,7 +464,7 @@ function makeSystemFixture() {
 
 test('the preference sweep KEEPS the live salvage key while dropping the stale one', async () => {
   // The open direction: the sweep is handed the per-system component ids, so it keeps the live
-  // key instead of pruning against a basis of nothing (issue 1261).
+  // key instead of pruning against a basis of nothing.
   const fixture = makeSystemFixture();
   try {
     await fixture.manager._cleanupCraftingPreferences();
@@ -479,7 +479,7 @@ test('the preference sweep KEEPS the live salvage key while dropping the stale o
 
 test('the preference pass is omitted when the COMPONENT basis alone is incomplete', () => {
   // The union declaration doing its job, asserted at the BUILDER seam because no production
-  // seam can produce an incomplete basis after issue 1261. This pass rewrites ONE map keyed
+  // seam can produce an incomplete basis. This pass rewrites one map keyed
   // by both `recipe:` and `salvage:` scopes, so an incomplete component basis must stop the
   // whole thing rather than let the recipe half proceed and take every `salvage:` key with
   // it — which is why it is declared on the UNION and must not be decomposed.
@@ -492,8 +492,7 @@ test('the preference pass is omitted when the COMPONENT basis alone is incomplet
 
   const emitted = buildStartupPassList({
     candidates,
-    // `componentIdentityRemap` is supplied TRUE so this arm isolates the `components: false` case
-    // (issue 1363).
+    // `componentIdentityRemap` is supplied TRUE so this arm isolates the `components: false` case.
     basis: { ...WHOLE_CORPUS_ID_BASIS, components: false, componentIdentityRemap: true },
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
     onOmit: (omission) => omissions.push(omission),
@@ -514,8 +513,8 @@ test('the preference pass is omitted when the COMPONENT basis alone is incomplet
 });
 
 test('the preference pass is omitted when component ids are COMPLETE but not CURRENT', () => {
-  // The second, independent reason to withhold the same pass (issue 1363): the `1.30.0` migration
-  // MOVES component ids, and the pass that repairs every actor-side reference to them runs later.
+  // The second, independent reason to withhold the same pass: the `1.30.0` migration
+  // moves component ids, and the pass that repairs every actor-side reference to them runs later.
   const omissions = [];
   const emitted = buildStartupPassList({
     candidates: [

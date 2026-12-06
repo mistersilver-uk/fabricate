@@ -12,7 +12,7 @@ import {
   seedCharacterModifierPresets
 } from '../src/config/gatheringCharacterModifierPresets.js';
 
-// ISSUE 1117 — THE LIBRARY MOVED, SO THIS SUITE MOVED WITH IT.
+// The modifier library lives on the crafting system, so this suite builds it there.
 
 function makeService(config = {}, options = {}) {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
@@ -98,7 +98,7 @@ test('a library left in the gathering config resolves NOTHING', async () => {
   assert.equal(result.diagnostics[0].code, 'MISSING_CHARACTER_MODIFIER');
 });
 
-// The preset bundles are unchanged (issue 1308).
+// The preset bundles are unchanged.
 test('seeded presets survive the library normalizer, edits and all', () => {
   const presets = getCharacterModifierPresetsForFoundrySystem('dnd5e');
   const seeded = seedCharacterModifierPresets({ presets }).next;
@@ -111,8 +111,8 @@ test('seeded presets survive the library normalizer, edits and all', () => {
   assert.equal(strength.isRollExpression, false);
 });
 
-// Nothing is auto-seeded, and since issue 1308 a crafting system carries no library key at all: the
-// world store owns it, so the system's own copy is SHED rather than emitted empty.
+// Nothing is auto-seeded, and a crafting system carries no library key at all: the
+// world store owns it, so the system's own copy is shed rather than emitted empty.
 test('a new system carries no library key and nothing is auto-seeded', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   assert.equal(manager._normalizeSystem({ id: 'sys', name: 'S' }).modifiers, undefined);

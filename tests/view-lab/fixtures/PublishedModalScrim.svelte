@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2859). It mounts two open `Modal`s through
+  A View Lab specimen, not a Fabricate surface. It mounts two open `Modal`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, each over a busy pane
   of the companion's own that is also its `overlayHost`: the first with `scrim` `'none'`, for
   comparison, and the second with `'dim'`. Each pane sets `contain: layout`, so it is the box its

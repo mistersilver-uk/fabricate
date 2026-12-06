@@ -1,8 +1,8 @@
 /**
- * The success-counting Checks Studio states (issue 2004) and the roll-under recipe states (issue
- * 2005), each written onto Karrun Forgecraft's crafting, salvage and gathering checks before the
- * runtime boots, so the real normalizer reads them. Issue 2006's authoring cases start from these
- * pools and drive the rest through the Studio's own controls.
+ * The success-counting Checks Studio states and the roll-under recipe states, each written
+ * onto Karrun Forgecraft's crafting, salvage and gathering checks before the runtime boots, so
+ * the real normalizer reads them. The authoring cases start from these pools and drive the rest
+ * through the Studio's own controls.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { LAB_MACRO_UUIDS } from './labMacros.js';
@@ -23,8 +23,8 @@ const KNACK = Object.freeze({
 });
 
 /**
- * Frames 06, 07 and 13: Idrin's six d10s at 8 or better, the salvage two d20s at or under 13, and
- * gathering's six d10s routed Ruined to Masterwork.
+ * Idrin's six d10s at 8 or better, the salvage two d20s at or under 13, and gathering's six d10s
+ * routed Ruined to Masterwork.
  */
 const DICE_POOL = {
   resolutionMode: 'simple',
@@ -73,8 +73,8 @@ const DICE_POOL = {
 };
 
 /**
- * Frames 09, 40 and 41: a progressive pool, a salvage pool of no dice, and a gathering pool that
- * can never qualify while every face cancels, a deterministic botch.
+ * A progressive pool, a salvage pool of no dice, and a gathering pool that can never qualify
+ * while every face cancels, a deterministic botch.
  */
 const DICE_POOL_EXTENDED = {
   resolutionMode: 'progressive',
@@ -106,7 +106,7 @@ const DICE_POOL_EXTENDED = {
 };
 
 /**
- * Issue 2008: the pool's additional dice, paid from a stored Momentum, with a read macro linked
+ * The pool's additional dice, paid from a stored Momentum, with a read macro linked
  * for when the source switches to macros.
  */
 const MOMENTUM_DICE = Object.freeze({
@@ -119,9 +119,9 @@ const MOMENTUM_DICE = Object.freeze({
 });
 
 /**
- * Frames 07, 08, 16 and 17: two d20s against four recipe tiers, one needing more successes than
- * the base pool and one more than additional dice can add, a threshold that rolls dice and a pool
- * that does. Idrin holds 2 Momentum, Brenna's is set by an active effect and Vosk has none.
+ * Two d20s against four recipe tiers, one needing more successes than the base pool and one more
+ * than additional dice can add, a threshold that rolls dice and a pool that does. Idrin holds 2
+ * Momentum, Brenna's is set by an active effect and Vosk has none.
  */
 const DICE_POOL_FAULTS = {
   resolutionMode: 'simple',
@@ -148,7 +148,7 @@ const DICE_POOL_FAULTS = {
     },
   },
   salvage: count('under', { die: 20, base: '2', threshold: '1d4 + 6', required: 1 }),
-  // Frame 16's two issue 2006 faults: an explosion from a face nobody chose, and a kept trigger
+  // Two faults: an explosion from a face nobody chose, and a kept trigger
   // reading dice group 1, which the pool's one group never rolls.
   gathering: {
     evaluation: count('over', {
@@ -182,7 +182,7 @@ const DICE_POOL_FAULTS = {
   },
 };
 
-/** Frame 07's macro pair: the read macro is a script, the spend macro a chat macro (issue 2008). */
+/** The macro pair: the read macro is a script, the spend macro a chat macro. */
 const DICE_POOL_FAULTS_MACRO = {
   ...DICE_POOL_FAULTS,
   crafting: {
@@ -201,7 +201,7 @@ const DICE_POOL_FAULTS_MACRO = {
 };
 
 /*
- * Issue 2005 (T6): the crafting check graded roll-under against a fixed target or a character
+ * The crafting check graded roll-under against a fixed target or a character
  * value, for the recipe screens' Check tier select and check pill. The tiers keep Smithing's ids.
  */
 const sumUnder = (target) => ({ product: 'sum', direction: 'under', target });
@@ -242,7 +242,7 @@ const ROLL_UNDER_MULTIPLY = rollUnder(
   ]
 );
 /**
- * The worst realistic roll-section pile-up (issue 2082): a threshold that rolls dice, a cancel face
+ * The worst realistic roll-section pile-up: a threshold that rolls dice, a cancel face
  * off the die, an explosion on every face and a recipe tier with no successes needed.
  */
 const DICE_POOL_PILEUP = {
@@ -266,7 +266,7 @@ const DICE_POOL_PILEUP = {
 };
 
 /**
- * Frame 21 (issue 2006): summing checks whose free-text formulas count successes. Crafting's
+ * Summing checks whose free-text formulas count successes. Crafting's
  * `2d20cs<=@skills.survival.value` against a fixed DC with tier DCs 1, 2 and 3 converts; salvage's
  * `6d10cs>=8df<=8` cancels on faces that also qualify, so it only warns.
  */
@@ -289,7 +289,7 @@ const DICE_POOL_FREETEXT = {
   salvageFormula: '6d10cs>=8df<=8',
 };
 
-/** A trigger forcing `outcome`, by default on every roll (issue 2080). */
+/** A trigger forcing `outcome`, by default on every roll. */
 const EVERY_ROLL = Object.freeze({ type: 'rollTotal', operator: '>=', value: -1000 });
 const forceOn = (id, outcome, condition = EVERY_ROLL) => ({
   id,
@@ -299,7 +299,7 @@ const forceOn = (id, outcome, condition = EVERY_ROLL) => ({
   tierStep: { mode: 'none', steps: 1, tierId: null },
 });
 
-/** Frame 13 with a trigger forcing gathering's routed count to its worst failing tier. */
+/** The gathering check, with a trigger forcing its routed count to its worst failing tier. */
 const DICE_POOL_FORCED = {
   ...DICE_POOL,
   gathering: {
@@ -308,7 +308,7 @@ const DICE_POOL_FORCED = {
   },
 };
 
-/** Frame 40's botch, rescued by a trigger forcing success on a net below zero (ruling 3). */
+/** A botch, rescued by a trigger forcing success on a net below zero. */
 const DICE_POOL_RESCUED = {
   ...DICE_POOL_EXTENDED,
   gathering: {
@@ -356,8 +356,8 @@ const GATHERING_OVER = {
 };
 
 /**
- * A summed gathering check routed Found to Missed against a literal character-value target (issue
- * 2087): the attribute expression is a bare `14`, so it resolves the same for every actor, and the
+ * A summed gathering check routed Found to Missed against a literal character-value target: the
+ * attribute expression is a bare `14`, so it resolves the same for every actor, and the
  * `-2` base adjustment lowers it to 12. Both tiers' thresholds (7 and 12) sit under the lab's
  * deterministic first roll of 20, so it clamps to the worst tier, Missed, whose own threshold is
  * the anchor unadjusted by a tier offset (`dc: 0`) — exactly the literal-14-minus-2 target; the
@@ -379,7 +379,7 @@ const GATHERING_UNDER_ADD = {
 };
 
 /**
- * Issue 2006's recipe screens: frame 06's pool needing three successes, with Smithing's own tier
+ * The recipe screens: a pool needing three successes, with Smithing's own tier
  * ids needing one and five, and two recipes on those tiers, so the recipe pills differ and sort.
  */
 const DICE_POOL_RECIPES = {

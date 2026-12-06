@@ -1,7 +1,6 @@
 /**
  * The startup migration pass's corpus WRITEBACK: its order, its containment, and its
- * order-independence. Successor to `migration-runner-recipe-corpus.test.js` (issue 1242), which
- * paired each of these with an arrangement-aware arm.
+ * order-independence.
  */
 
 import { resolve } from 'node:path';

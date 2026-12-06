@@ -1,5 +1,5 @@
 /**
- * The modifier expression suggestions (issue 1096): the terms offered are derived from the active
+ * The modifier expression suggestions: the terms offered are derived from the active
  * world. How a pressed term joins an expression is the expression field's, pinned by
  * `tests/components/expr-input-mounted.test.js`.
  */

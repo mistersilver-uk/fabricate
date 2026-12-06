@@ -1,6 +1,6 @@
 /**
  * A case's step selector may address a fixture record by id, and nothing else checks that the id is
- * still in the lab world (issue 1632). A selector that matches nothing does not degrade one frame:
+ * still in the lab world. A selector that matches nothing does not degrade one frame:
  * one failed case aborts the whole capture and publishes nothing for the run. So the ids are
  * resolved here, against the world the lab builds, and a drift fails this test instead.
  */
@@ -30,8 +30,8 @@ function withIronworksRecipes(state = 'authoring') {
 }
 
 /**
- * The recipes a frame reaches once `query.iterative` names the `workpiece` state (issue 3011), and
- * the Preview's recipes over it (issue 3013).
+ * The recipes a frame reaches once `query.iterative` names the `workpiece` state, and
+ * the Preview's recipes over it.
  */
 function withWorkpieceRecipes(recipeState = null) {
   const seeded = buildLabContent();
@@ -51,7 +51,7 @@ const COLLECTION_BY_ATTRIBUTE = Object.freeze({
   'data-environment-id': ids(content.environments),
   'data-recipe-edit': SEEDED_RECIPE_IDS,
   'data-recipe-select': ids(content.recipes),
-  // The library rows a frame lists once it authors the Ironworks recipes too (issue 3010).
+  // The library rows a frame lists once it authors the Ironworks recipes too.
   'data-recipe-id': SEEDED_RECIPE_IDS,
   'data-books-scrolls-edit': ids(content.recipeItems),
   'data-books-scrolls-select': ids(content.recipeItems),
@@ -114,7 +114,7 @@ test('every fixture id a case selector names is in the lab world', () => {
   assert.deepEqual(
     drifted(VIEW_LAB_CASES),
     [],
-    'these selectors address a record the lab world no longer builds, so the case fails and the ' +
+    'these selectors address a record the lab world does not build, so the case fails and the ' +
       'whole capture aborts'
   );
 });

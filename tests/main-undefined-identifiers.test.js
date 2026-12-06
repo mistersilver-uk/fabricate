@@ -1,4 +1,4 @@
-/** UNDEFINED IDENTIFIERS ANYWHERE IN `src/` (issue 1370), which `npm run lint` fails at any count. */
+/** UNDEFINED IDENTIFIERS ANYWHERE IN `src/`, which `npm run lint` fails at any count. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

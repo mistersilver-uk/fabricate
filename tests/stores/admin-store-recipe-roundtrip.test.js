@@ -1,5 +1,5 @@
 /**
- * THE named-field round-trip test (issue 643 §2b F2). The assertion is byte-for-byte: the persisted
+ * THE named-field round-trip test. The assertion is byte-for-byte: the persisted
  * JSON after "load, edit an unrelated field, save" must equal the original with ONLY that field
  * changed.
  */
@@ -44,7 +44,7 @@ const SILENT_RECIPE = Object.freeze({
   // 4. The legacy routing map: validated on save, not read by the live routing path.
   outcomeRouting: { success: 'grp-success' },
 
-  // 4b. Single-step duration (issue 845).
+  // 4b. Single-step duration.
   timeRequirement: { minutes: 0, hours: 2, days: 3, months: 0, years: 0 },
 
   ingredientSets: [
@@ -257,7 +257,7 @@ function patchRecipeDraft(draft, patch) {
   return { ...draft, ...patch };
 }
 
-describe('the named-field round trip (issue 643 §2b F2)', () => {
+describe('the named-field round trip', () => {
   let recipeManager;
   let store;
   let originalGame;
@@ -448,8 +448,8 @@ describe('the named-field round trip (issue 643 §2b F2)', () => {
     );
   });
 
-  // The single-step DURATION display guard (issue 845).
-  it('projects the single-step recipe timeRequirement so the Overview Duration steppers seed (issue 845)', () => {
+  // The single-step DURATION display guard.
+  it('projects the single-step recipe timeRequirement so the Overview Duration steppers seed', () => {
     const row = projectedRow();
     assert.ok(row, 'the recipe is projected into the browser list');
     assert.deepEqual(

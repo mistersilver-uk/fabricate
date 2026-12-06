@@ -1,6 +1,6 @@
 /**
- * Issue 901 — a blind gathering run's identity must not be persisted on the player-readable,
- * player-WRITABLE actor flag.
+ * A blind gathering run's identity must not be persisted on the player-readable,
+ * player-writable actor flag.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -89,7 +89,7 @@ test('the drawn task and its start-time snapshot are recorded in the GM-owned wo
   });
 });
 
-// Decision 3 — the task is chosen up front and the run resolves against the
+// The task is chosen up front and the run resolves against the
 // environment as it was then, not as it stands at maturity.
 test('a matured blind run resolves against its start-time snapshot even after the task is deleted', async () => {
   const world = makeBlindWorld();
@@ -120,7 +120,7 @@ test('a blind run whose secret record is gone is cancelled rather than resolved 
   assert.equal(world.nodePool('task-silver'), null, 'a cancelled run consumes no node');
 });
 
-// Decision 4 — the node is reserved at start, provisionally.
+// The node is reserved at start, provisionally.
 test('a blind start reserves a node without decrementing the real pool, and converts it at maturity', async () => {
   const world = makeBlindWorld({ tasks: [blindLibraryTask({ nodeMax: 2 })] });
 
@@ -189,7 +189,7 @@ test('a cancelled blind run releases its reservation without the pool having mov
   assert.equal(world.nodePool('task-silver'), null, 'and the real pool never moved');
 });
 
-// Decision 1 — one active blind run per blind environment.
+// One active blind run per blind environment.
 test('a second blind attempt in the same environment is a duplicate, but another blind environment is not', async () => {
   const world = makeBlindWorld({
     tasks: [blindLibraryTask({ nodeMax: null })],
@@ -209,7 +209,7 @@ test('a second blind attempt in the same environment is a duplicate, but another
   assert.equal(world.runManager.getActiveRuns(world.actor).length, 2);
 });
 
-// Decision 2 — the GM must see the resolved task, marked as secret.
+// The GM must see the resolved task, marked as secret.
 test('the GM listing previews the real task behind a blind run and the player listing does not', async () => {
   const world = makeBlindWorld();
   await world.start();
@@ -310,8 +310,8 @@ test('a blind environment with no timed task is resolved locally and is not rout
   assert.notEqual(result.state, 'relayed');
 });
 
-// Back-compat — runs written before this change carry their own identity.
-test('a waiting run written before this change resolves from its own task id and snapshot', async () => {
+// Back-compat — legacy runs carry their own identity.
+test('a legacy waiting run resolves from its own task id and snapshot', async () => {
   const world = makeBlindWorld();
   // The node this run already consumed when it was started under the old code:
   // an `onStart` task decrements the pool up front.
@@ -323,7 +323,7 @@ test('a waiting run written before this change resolves from its own task id and
     respawn: { policy: 'manual' },
   });
   const task = world.composedTask('task-silver');
-  // The pre-901 shape: the real task id on the flag plus its own runtime snapshot,
+  // The legacy shape: the real task id on the flag plus its own runtime snapshot,
   // and no blind-store record at all.
   await world.runManager.createWaitingRun(
     world.actor,
@@ -348,8 +348,8 @@ test('a waiting run written before this change resolves from its own task id and
 });
 
 /**
- * The receipt and linkage fields as a disclosure channel (issue 1648, acceptance 8). Issue 1648
- * adds `resultRowId` to evaluated rows and actual refs and `sourceItemUuid` to receipts.
+ * The receipt and linkage fields as a disclosure channel. Evaluated rows and actual refs
+ * carry `resultRowId`, and receipts carry `sourceItemUuid`.
  */
 
 const SECRET_SOURCE_UUID = 'Compendium.secrets.lodes.Item.moonsilver';
@@ -467,9 +467,8 @@ test('a THROWING blind-secret source is never consulted for a protected viewer',
 });
 
 /**
- * D-027 — the reveal policy governs a blind task's identity in history, and only it. Maintainer
- * ruling, verbatim: "No, only if the reveal policy reveals the task name instead of keeping it
- * hidden.
+ * The reveal policy governs a blind task's identity in history, and only it: the identity shows
+ * only if the reveal policy reveals the task name instead of keeping it hidden.
  */
 function ownedByPlayer() {
   return new GatheringDocumentActor('Gatherer', { ownerIds: [BLIND_PLAYER.id] });

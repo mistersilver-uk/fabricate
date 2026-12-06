@@ -1,5 +1,5 @@
 /**
- * Issue 1036 — the admin store's essence surface: the projections the redesigned library reads, and
+ * The admin store's essence surface: the projections the redesigned library reads, and
  * the six write exports it drives.
  */
 
@@ -81,9 +81,9 @@ function cardFor(store, id) {
   return cardsOf(store).find((card) => card.id === id);
 }
 
-// Criterion 13 (store half) — both new persisted fields reach the UI
+// Both persisted fields reach the UI (store half)
 
-test('1036/13: a FALSE `enabled` survives the selectedSystem projection', async () => {
+test('a FALSE `enabled` survives the selectedSystem projection', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', enabled: false })],
   });
@@ -97,7 +97,7 @@ test('1036/13: a FALSE `enabled` survives the selectedSystem projection', async 
   assert.equal(projected.enabled, false, '`selectedSystem` carries the disabled state');
 });
 
-test('1036/13: a NON-NULL propertyMacroUuid survives the selectedSystem projection', async () => {
+test('a NON-NULL propertyMacroUuid survives the selectedSystem projection', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', propertyMacroUuid: 'Macro.heat' })],
   });
@@ -111,7 +111,7 @@ test('1036/13: a NON-NULL propertyMacroUuid survives the selectedSystem projecti
   assert.equal(projected.propertyMacroUuid, 'Macro.heat');
 });
 
-test('1036/13: an essence CARD carries both fields and folds enabled to a real boolean', async () => {
+test('an essence CARD carries both fields and folds enabled to a real boolean', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       makeEssence({ id: 'fire', enabled: false, propertyMacroUuid: 'Macro.heat' }),
@@ -131,7 +131,7 @@ test('1036/13: an essence CARD carries both fields and folds enabled to a real b
   assert.equal(cardFor(store, 'water').propertyMacroUuid, null);
 });
 
-test('1036: the capability facts are derived, not invented', async () => {
+test('the capability facts are derived, not invented', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       makeEssence({ id: 'fire', propertyMacroUuid: 'Macro.heat', sourceComponentId: 'c1' }),
@@ -155,9 +155,9 @@ test('1036: the capability facts are derived, not invented', async () => {
   assert.equal(cardFor(store, 'water').hasEffectTransfer, false);
 });
 
-// Criterion 23 — recipeUsageCount across BOTH branches the shared walk covers
+// recipeUsageCount across BOTH branches the shared walk covers
 
-test('1036/23: recipeUsageCount counts BOTH the legacy set map and a step ingredient option', async () => {
+test('recipeUsageCount counts BOTH the legacy set map and a step ingredient option', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire' }), makeEssence({ id: 'water', name: 'Water' })],
     recipes: [
@@ -178,7 +178,7 @@ test('1036/23: recipeUsageCount counts BOTH the legacy set map and a step ingred
   );
 });
 
-test('1036/17: the card carries the recipe IDENTITIES the delete-impact union needs', async () => {
+test('the card carries the recipe IDENTITIES the delete-impact union needs', async () => {
   // The MISSING PRODUCER. `describeEssenceDeleteImpact` unions carrier identities rather
   // than summing counts — the cascade rewrites a shared recipe once for the whole
   // selection — and it cannot union what it is not given: a row supplying no
@@ -212,7 +212,7 @@ test('1036/17: the card carries the recipe IDENTITIES the delete-impact union ne
   );
 });
 
-test('1036/17: the delete-impact statement reports a NON-ZERO carrier count on STORE-BUILT rows', async () => {
+test('the delete-impact statement reports a NON-ZERO carrier count on STORE-BUILT rows', async () => {
   // Store-built rows carry the `componentUsageItems` and `recipeUsageIds` the impact union reads.
   const harness = makeEssenceStoreHarness({
     essences: [
@@ -244,7 +244,7 @@ test('1036/17: the delete-impact statement reports a NON-ZERO carrier count on S
   assert.equal(impact.recipeRewrites, 1, 'the air recipe is rewritten');
 });
 
-test('1036: a recipe reference is reported through its OWN key, never as a block', async () => {
+test('a recipe reference is reported through its OWN key, never as a block', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire' })],
     components: [{ id: 'c1', name: 'Ember', essences: {} }],
@@ -266,14 +266,13 @@ test('1036: a recipe reference is reported through its OWN key, never as a block
   );
 });
 
-// `duplicateEssence` is RETIRED (issue 1372, maintainer parity round 8). It wrote a second
-// `system.essenceDefinitions` entry with a fresh id and a `(copy)` name — a SYSTEM-owned essence
-// carrying its own name, icon and colour, minted from the rail whose own banner says name, icon and
-// colour come from the Essence Catalogue and are shared by every system.
+// `duplicateEssence` is absent from the store: a duplicate would be a SYSTEM-owned essence carrying
+// its own name, icon and colour, minted from the rail whose own banner says name, icon and colour
+// come from the Essence Catalogue and are shared by every system.
 
-// `addEssence` is retired too (issue 2554): an essence is created only in the World Essence
+// `addEssence` is absent too: an essence is created only in the World Essence
 // Catalogue, which registers its world identity.
-test('1372/2554: the store publishes no essence duplicate or system-side create verb', async () => {
+test('the store publishes no essence duplicate or system-side create verb', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' })],
   });
@@ -288,17 +287,17 @@ test('1372/2554: the store publishes no essence duplicate or system-side create 
   assert.equal(store.addEssence, undefined, 'and neither is a system-side create');
 });
 
-// `worldScope.essence.addToSystem` WRITES BOTH HALVES (issue 1372, maintainer parity round 8). The
+// `worldScope.essence.addToSystem` WRITES BOTH HALVES. The
 // generic world-scope write family writes exactly one thing: a membership row in the world-scope
 // payload.
 
 /**
- * THE STORE FAKE IS SHARED (issue 1371, round 3). This suite's copy and the component suite's were
+ * THE STORE FAKE IS SHARED. This suite's copy and the component suite's were
  * byte-identical; the shape belongs to the scope store rather than to either family.
  */
 const makeEssenceScopeStore = makeWorldScopeStoreFake;
 
-test('1372: joining a world essence to a system writes the in-system record too', async () => {
+test('joining a world essence to a system writes the in-system record too', async () => {
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire', name: 'Fire' })] });
   const scope = makeEssenceScopeStore([
     { id: 'aether', name: 'Aether', icon: 'fas fa-atom', colorToken: 'lavender', description: 'Thin' },
@@ -335,13 +334,13 @@ test('1372: joining a world essence to a system writes the in-system record too'
   );
 });
 
-// `worldScope.essence.removeFromSystem` WRITES BOTH HALVES TOO (issue 1372). The reference's copy
+// `worldScope.essence.removeFromSystem` WRITES BOTH HALVES TOO. The reference's copy
 // for Remove says it takes this system's rules: "Components here keep the values, but nothing
-// resolves on craft until the essence is added back." Deleting only the membership record left the
-// in-system row standing, so the essence went on resolving on every craft and the second clause was
-// false.
+// resolves on craft until the essence is added back." Deleting only the membership record would
+// leave the in-system row standing, so the essence would go on resolving on every craft and the
+// second clause would be false.
 
-test('1372: removing a world essence from a system deletes the in-system record too', async () => {
+test('removing a world essence from a system deletes the in-system record too', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' }), makeEssence({ id: 'ice', name: 'Ice' })],
   });
@@ -371,7 +370,7 @@ test('1372: removing a world essence from a system deletes the in-system record 
   );
 });
 
-test('1372: removing an essence a system does not hold writes nothing', async () => {
+test('removing an essence a system does not hold writes nothing', async () => {
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire', name: 'Fire' })] });
   const scope = makeEssenceScopeStore([{ id: 'aether', name: 'Aether' }]);
   harness.services.getEssenceScopeStore = () => scope.store;
@@ -382,11 +381,11 @@ test('1372: removing an essence a system does not hold writes nothing', async ()
   assert.deepEqual(harness.writes, [], 'no membership record and no in-system row: nothing to do');
 });
 
-// EVERY world-scope write REPUBLISHES (issue 1372). `buildWorldScopeState()` is read ONCE PER
-// PUBLISH, so an action that persisted through its own store and did not refresh left the screen
+// EVERY world-scope write REPUBLISHES. `buildWorldScopeState()` is read ONCE PER PUBLISH, so an
+// action that persisted through its own store and did not refresh would leave the screen
 // rendering the state before the click.
 
-test('1372: flipping an inherit switch re-flows the published world-scope projection', async () => {
+test('flipping an inherit switch re-flows the published world-scope projection', async () => {
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire', name: 'Fire' })] });
   const scope = makeEssenceScopeStore([{ id: 'fire', name: 'Fire' }]);
   scope.payload.membership = {
@@ -410,7 +409,7 @@ test('1372: flipping an inherit switch re-flows the published world-scope projec
   );
 });
 
-test('1372: a world-scope write that is REFUSED does not republish', async () => {
+test('a world-scope write that is REFUSED does not republish', async () => {
   // Gated on the return value every action already answers honestly: `false` means the write was
   // abandoned, so a refresh would be a whole re-projection for nothing.
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire', name: 'Fire' })] });
@@ -427,7 +426,7 @@ test('1372: a world-scope write that is REFUSED does not republish', async () =>
   assert.equal(get(store.viewState), before, 'the same published object: nothing was re-projected');
 });
 
-test('1372: re-joining an essence the system already holds writes no in-system record', async () => {
+test('re-joining an essence the system already holds writes no in-system record', async () => {
   // Overwriting would be a DESTRUCTIVE read of "Add": the GM is re-adding a membership record to
   // an essence this system already has, and its authored behaviour is not the world's to replace.
   const harness = makeEssenceStoreHarness({
@@ -450,7 +449,7 @@ test('1372: re-joining an essence the system already holds writes no in-system r
   assert.equal(kept.propertyMacroUuid, 'Macro.heat');
 });
 
-test('1372: joining an essence the world roster does not hold writes nothing', async () => {
+test('joining an essence the world roster does not hold writes nothing', async () => {
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire' })] });
   const scope = makeEssenceScopeStore([]);
   harness.services.getEssenceScopeStore = () => scope.store;
@@ -464,9 +463,9 @@ test('1372: joining an essence the world roster does not hold writes nothing', a
   assert.deepEqual(scope.payload.membership, {});
 });
 
-// Criterion 23 — deleteEssence's boolean return
+// deleteEssence's boolean return
 
-test('1036/23: deleteEssence returns TRUE only when it actually deleted', async () => {
+test('deleteEssence returns TRUE only when it actually deleted', async () => {
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire' })] });
   const store = await openStore(harness);
 
@@ -474,7 +473,7 @@ test('1036/23: deleteEssence returns TRUE only when it actually deleted', async 
   assert.equal(harness.system.essenceDefinitions.length, 0);
 });
 
-test('1036/23: deleteEssence returns FALSE for a declined confirm, and writes nothing', async () => {
+test('deleteEssence returns FALSE for a declined confirm, and writes nothing', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire' })],
     confirm: false,
@@ -487,7 +486,7 @@ test('1036/23: deleteEssence returns FALSE for a declined confirm, and writes no
   assert.equal(harness.system.essenceDefinitions.length, 1);
 });
 
-test('1036/23: deleteEssence returns FALSE for an unknown id but DELETES an in-use essence', async () => {
+test('deleteEssence returns FALSE for an unknown id but DELETES an in-use essence', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire' })],
     components: [{ id: 'c1', name: 'Ember', essences: { fire: 2 } }],
@@ -495,12 +494,12 @@ test('1036/23: deleteEssence returns FALSE for an unknown id but DELETES an in-u
   const store = await openStore(harness);
 
   assert.equal(await store.deleteEssence('nope'), false, 'an unknown id is not a success');
-  // The delete is WARNED, not BLOCKED (maintainer round): component usage no longer refuses it.
+  // The delete is WARNED, not BLOCKED: component usage does not refuse it.
   assert.equal(await store.deleteEssence('fire'), true, 'a carried essence deletes');
   assert.equal(harness.system.essenceDefinitions.length, 0, 'the definition is gone');
 });
 
-test('1036: deleteEssence hands the cascade impact counts to the confirm dialog', async () => {
+test('deleteEssence hands the cascade impact counts to the confirm dialog', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' })],
     components: [
@@ -529,10 +528,10 @@ test('1036: deleteEssence hands the cascade impact counts to the confirm dialog'
   );
 });
 
-// Issue 1156 — the singular delete dialog omits a stated-zero consequence, per consequence, the
-// essence sibling of the recipe dialog's #1152 fix.
+// The singular delete dialog omits a stated-zero consequence, per consequence, as the recipe
+// dialog does.
 
-test('1156: deleteEssence selects the plain branch when neither consequence is non-zero', async () => {
+test('deleteEssence selects the plain branch when neither consequence is non-zero', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' })],
   });
@@ -554,7 +553,7 @@ test('1156: deleteEssence selects the plain branch when neither consequence is n
   );
 });
 
-test('1156: deleteEssence selects the components-only branch when only components carry it', async () => {
+test('deleteEssence selects the components-only branch when only components carry it', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' })],
     components: [{ id: 'c1', name: 'Ember', essences: { fire: 2 } }],
@@ -570,7 +569,7 @@ test('1156: deleteEssence selects the components-only branch when only component
   assert.deepEqual(call.data, { name: 'Fire', components: 1, recipes: 0 });
 });
 
-test('1156: deleteEssence selects the recipes-only branch when recipes require it', async () => {
+test('deleteEssence selects the recipes-only branch when recipes require it', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' })],
     recipes: [recipeWithSetEssence('r1', 'fire'), recipeWithSetEssence('r2', 'fire')],
@@ -589,7 +588,7 @@ test('1156: deleteEssence selects the recipes-only branch when recipes require i
 // TWO recipes above and ONE here, deliberately: the plural key and its `...One` sibling are
 // different strings, so a fixture that only ever holds one would leave the plural branch
 // asserted by nothing at this level.
-test('1156: deleteEssence selects the singular recipes-only branch at exactly one', async () => {
+test('deleteEssence selects the singular recipes-only branch at exactly one', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire' })],
     recipes: [recipeWithSetEssence('r1', 'fire')],
@@ -607,7 +606,7 @@ test('1156: deleteEssence selects the singular recipes-only branch at exactly on
 
 // deleteEssences — the set delete deletes every member; usage never blocks it
 
-test('1036: deleteEssences deletes EVERY selected essence, carried or not', async () => {
+test('deleteEssences deletes EVERY selected essence, carried or not', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       makeEssence({ id: 'fire', name: 'Fire' }),
@@ -627,7 +626,7 @@ test('1036: deleteEssences deletes EVERY selected essence, carried or not', asyn
   );
 });
 
-test('1036: deleteEssences issues ONE batched manager write for the whole set', async () => {
+test('deleteEssences issues ONE batched manager write for the whole set', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       makeEssence({ id: 'fire', name: 'Fire' }),
@@ -646,8 +645,8 @@ test('1036: deleteEssences issues ONE batched manager write for the whole set', 
   assert.deepEqual(deleteWrites[0].essenceIds, ['fire', 'water']);
 });
 
-// Issue 1144 — the toast's disable count does not exist unless the store passes it through BY NAME.
-test('1144: deleteEssences passes recipesDisabled through from the manager by name', async () => {
+// The toast's disable count does not exist unless the store passes it through BY NAME.
+test('deleteEssences passes recipesDisabled through from the manager by name', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       makeEssence({ id: 'fire', name: 'Fire' }),
@@ -669,7 +668,7 @@ test('1144: deleteEssences passes recipesDisabled through from the manager by na
 
 // setEssenceEnabled — one manager write, and the invalidated-recipe report
 
-test('1036: setEssenceEnabled routes ONE set-apply write and reports invalidated recipes', async () => {
+test('setEssenceEnabled routes ONE set-apply write and reports invalidated recipes', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire' })],
     recipes: [
@@ -695,7 +694,7 @@ test('1036: setEssenceEnabled routes ONE set-apply write and reports invalidated
   assert.equal(harness.system.essenceDefinitions[0].enabled, false);
 });
 
-test('1036: re-enabling reports nothing invalidated and does not touch recipe state', async () => {
+test('re-enabling reports nothing invalidated and does not touch recipe state', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', enabled: false })],
     recipes: [recipeWithSetEssence('r1', 'fire')],
@@ -711,7 +710,7 @@ test('1036: re-enabling reports nothing invalidated and does not touch recipe st
 
 // applyEssenceBulkEdit — presence, never truthiness
 
-test('1036: applyEssenceBulkEdit forwards a falsy-but-real edit VERBATIM', async () => {
+test('applyEssenceBulkEdit forwards a falsy-but-real edit VERBATIM', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', colorToken: 'rose' })],
   });
@@ -730,7 +729,7 @@ test('1036: applyEssenceBulkEdit forwards a falsy-but-real edit VERBATIM', async
   assert.equal(harness.system.essenceDefinitions[0].enabled, false);
 });
 
-test('1036: applyEssenceBulkEdit writes nothing for an empty edit or an empty selection', async () => {
+test('applyEssenceBulkEdit writes nothing for an empty edit or an empty selection', async () => {
   const harness = makeEssenceStoreHarness({ essences: [makeEssence({ id: 'fire' })] });
   const store = await openStore(harness);
   harness.writes.length = 0;
@@ -743,7 +742,7 @@ test('1036: applyEssenceBulkEdit writes nothing for an empty edit or an empty se
 
 // cancelEssenceDraft — the half worth naming is that it WRITES NOTHING
 
-test('1036/23: cancelEssenceDraft republishes the persisted state and issues no write', async () => {
+test('cancelEssenceDraft republishes the persisted state and issues no write', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', enabled: false })],
   });
@@ -759,7 +758,7 @@ test('1036/23: cancelEssenceDraft republishes the persisted state and issues no 
 
 // updateEssence — the new fields follow the same presence semantics as colorToken
 
-test('1036: updateEssence writes `enabled` and `propertyMacroUuid` only when PRESENT', async () => {
+test('updateEssence writes `enabled` and `propertyMacroUuid` only when PRESENT', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', enabled: false, propertyMacroUuid: 'Macro.heat' })],
   });

@@ -1,4 +1,4 @@
-/** Shared essence builders and the Foundry-ish engine harness for the issue-1036 essence suites. */
+/** Shared essence builders and the Foundry-ish engine harness for the essence suites. */
 import { createServices } from './adminStoreServices.js';
 
 /** One essence definition in the exact shape `_normalizeEssenceDefinition` emits. */
@@ -162,8 +162,8 @@ export function makeOwnedStack(name, quantity = 1) {
 }
 
 /**
- * A `createAdminStore` services stub whose crafting-system manager implements the FOUR essence
- * write primitives the store's new exports route through (issue 1036).
+ * A `createAdminStore` services stub whose crafting-system manager implements the four essence
+ * write primitives the store's exports route through.
  */
 export function makeEssenceStoreHarness(options = {}) {
   const writes = [];

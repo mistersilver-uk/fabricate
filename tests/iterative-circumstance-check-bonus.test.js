@@ -1,4 +1,7 @@
-/** The circumstance check bonus and the describe leg's revision pin (`resolution-modes` § Iterative Circumstances, issue 3017). */
+/**
+ * The circumstance check bonus and the describe leg's revision pin (`resolution-modes` §
+ * Iterative Circumstances).
+ */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

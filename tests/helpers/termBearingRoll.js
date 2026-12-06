@@ -1,5 +1,5 @@
 /**
- * The shared term-bearing `Roll` double (issue 2007). Construction REPLAYS the terms recorded from
+ * The shared term-bearing `Roll` double. Construction replays the terms recorded from
  * real Foundry (`RECORDED_ROLL_TERMS`) when the formula and its `@` data match a recording, and
  * otherwise parses with the View Lab's parser, which `tests/roll-terms-recording.test.js` pins to
  * every recording. `formula` is live from the terms and `_formula` is cached, so a test reads the

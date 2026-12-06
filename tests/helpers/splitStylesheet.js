@@ -1,5 +1,5 @@
 /**
- * Fixture checkouts holding the module sheet split into partials (issue 1711), as the
+ * Fixture checkouts holding the module sheet split into partials, as the
  * `{ repo-relative path: text }` maps the temp-repo and temp-tree tests write.
  */
 

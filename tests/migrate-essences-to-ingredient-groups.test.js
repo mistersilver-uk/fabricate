@@ -1,5 +1,5 @@
 /**
- * Tests for the 1.17.0 migration (issue 649): supersede the per-set `IngredientSet.essences` map
+ * Tests for the 1.17.0 migration: supersede the per-set `IngredientSet.essences` map
  * with first-class single-option essence GROUPS, and reconcile the alchemy signature collisions
  * folding essences into signature-bearing groups can introduce.
  */
@@ -52,7 +52,7 @@ test('rewrites each positive per-set essence into a single-option essence group 
   assert.deepEqual(byEssence, { fire: 2, water: 1 }, 'amounts preserved (AND semantics)');
 });
 
-test('mints essence group ids on an insecure origin (issue 3032)', async () => {
+test('mints essence group ids on an insecure origin', async () => {
   const data = {
     recipes: [recipe('r1', { ingredientSets: [{ id: 's-1', essences: { fire: 2, water: 1 } }] })],
   };
@@ -137,7 +137,7 @@ test('reads and returns the recipes payload — data.systems carries no ingredie
 // --- Post-migration alchemy-collision reconciliation (§3a) ------------------
 
 test('disables BOTH colliding recipes after folding essences into signature-bearing groups', () => {
-  // Inseparable case (issue 774): A requires {C}; B requires fire essence only, where C is the SOLE
+  // Inseparable case: A requires {C}; B requires fire essence only, where C is the sole
   // fire carrier.
   const components = [
     { id: 'C', name: 'Cinder', tags: [], essences: { fire: 1 } },

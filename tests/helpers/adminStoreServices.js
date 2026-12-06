@@ -1,4 +1,4 @@
-/** Shared `createAdminStore` test fixtures (issue 785). */
+/** Shared `createAdminStore` test fixtures. */
 
 // Sonar flags `Math.random()` as S2245 (a MAJOR vulnerability) even in test code, and a single
 // new-code finding above rating A fails the quality gate.
@@ -109,9 +109,12 @@ function dialogAccessors({ confirmations, localizations, notifications, confirm 
  * The shared services double. `updateRecipe`, `settings`, `systemWrites` and `dialogCapture` are
  * consumed here and reach the managers; every other `overrides` key lands on the services object
  * only, so a suite that needs a different manager passes `overrides.getCraftingSystemManager`.
+ * `i18n` supplies the services' `localize` in place of the identity.
  */
 export function createServices(system, recipes = [], capture = [], overrides = {}) {
-  const { updateRecipe, settings, systemWrites, dialogCapture, ...serviceOverrides } = overrides;
+  const { updateRecipe, settings, systemWrites, dialogCapture, i18n, ...serviceOverrides } =
+    overrides;
+  const serviceLocalize = i18n?.localize;
   const systems = [system];
   const systemManager = {
     getSystems: () => systems,
@@ -145,12 +148,12 @@ export function createServices(system, recipes = [], capture = [], overrides = {
     getScriptMacros: () => [],
     getSceneOptions: () => [],
     getWorldUsers: () => [],
-    // The raw actor DOCUMENTS the store builds its learned-knowledge index from (issue 1132).
+    // The raw actor documents the store builds its learned-knowledge index from.
     getWorldActors: () => {
       const raw = globalThis.game?.actors;
       return Array.isArray(raw?.contents) ? raw.contents : Array.isArray(raw) ? raw : [];
     },
-    localize: (key) => key,
+    localize: serviceLocalize ?? ((key) => key),
     notify: { info: () => {}, warn: () => {}, error: () => {} },
     ...(dialogCapture ? dialogAccessors(dialogCapture) : {}),
     ...serviceOverrides,
@@ -165,7 +168,7 @@ export function createServices(system, recipes = [], capture = [], overrides = {
  */
 /**
  * `isOwner` defaults to TRUE because these fixtures model a GM session, which is the only session
- * the manager runs in (issue 970).
+ * the manager runs in.
  */
 export function makeFlaggedActor({
   id,

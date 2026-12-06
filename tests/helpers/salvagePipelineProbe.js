@@ -1,5 +1,5 @@
 /** One salvage world and one flat, ordered effect journal over a real `CraftingEngine.salvage()`
- * driven against the real `SalvageRunManager` (issue 1714). The documents, the headless Foundry
+ * driven against the real `SalvageRunManager`. The documents, the headless Foundry
  * edge and the recording run-manager proxy are `craftPipelineProbe`'s, so no second world factory
  * exists; only the salvage-shaped catalogue, tools and run seams are declared here. */
 import { BulkSalvageService } from '../../src/systems/BulkSalvageService.js';
@@ -316,7 +316,7 @@ export function salvageRunProbe(spec = {}) {
   }
 
   const record = (result) => {
-    // The display projection (issue 2005) is pinned by the evidence suites, not this effect journal.
+    // The display projection is pinned by the evidence suites, not this effect journal.
     const { check: _check, ...returned } = result;
     // Key presence is journalled as is: an absent `salvageRun` must not read as `null`.
     journal.push(

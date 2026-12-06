@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Typeahead` (issue 2860): the
+ * The module sheet and every component style against the published `Typeahead`: the
  * selectors that name its four roots, the field's `fabricate-typeahead`, the column the data form
  * draws it in, the list and its rows, which of them a published typeahead can match, and that each
  * draws alike under any ancestor. Its field is the published `SearchField`'s shell, whose own

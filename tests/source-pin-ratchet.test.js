@@ -1,8 +1,7 @@
 /**
- * Bounds the source-text pin sites per test file (issue 1658) against the base commit: a file may
- * not pin more than it did there. Text followed across imports (issue 1933) makes the whole
- * `tests/**` corpus one measurement. Every non-test module that reads files is listed with a
- * reviewed kind, and no helper may become `legacy-scan`.
+ * Bounds the source-text pin sites per test file against the base commit, following text across
+ * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with
+ * a reviewed kind, and no helper may become `legacy-scan`.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -97,6 +96,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/iterativePreviewWorld.js': 'fixture',
   'tests/helpers/labFixtureLiterals.js': 'ast',
   'tests/helpers/langBackedI18n.js': 'fixture',
+  'tests/helpers/localizedCopy.js': 'fixture',
   'tests/helpers/logicalStylesheet.js': 'corpus',
   'tests/helpers/manager/managerCompile.js': 'fixture',
   'tests/helpers/manager/managerLocalization.js': 'fixture',
@@ -460,7 +460,7 @@ const READ_TEXT = [
   "export const SOURCE = readFileSync('src/a.js', 'utf8');",
 ];
 
-/** Text crossing a module boundary, one row per export and import form (issue 1933). */
+/** Text crossing a module boundary, one row per export and import form. */
 const CORPUS_PROBES = Object.freeze([
   {
     name: 'an exported source const is a source in the module that imports it',

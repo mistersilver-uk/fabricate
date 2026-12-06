@@ -1,4 +1,4 @@
-/** The canonical item stack-quantity accessor (issue 1024, #853 proposal 1). */
+/** The canonical item stack-quantity accessor. */
 
 import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,9 +63,7 @@ function itemAt(path, value) {
   return item;
 }
 
-// Criterion 8 — the three read semantics, table-driven over the awkward inputs. Consolidating four
-// hand-rolled readers onto three shared ones changed behaviour at six classes of stored value, all
-// of them inputs no healthy system produces.
+// The three read semantics, table-driven over the awkward inputs.
 
 const ABSENT = Symbol('absent');
 
@@ -79,11 +77,10 @@ const READ_CASES = [
   { label: 'null', stored: null, read: 1, stored1: 1, stored0: 0, has: false },
   { label: 'NaN', stored: Number.NaN, read: 1, stored1: 1, stored0: 0, has: true },
   { label: 'fractional 2.5', stored: 2.5, read: 2.5, stored1: 2.5, stored0: 2.5, has: true },
-  // Delta 6. `essenceResolver` clamped this to 1 before the routing change and now keeps
-  // it, so a component storing half a unit multiplies essences by 0.5 rather than by 1.
+  // A component storing half a unit multiplies essences by 0.5 rather than by 1.
   { label: 'fractional 0.5', stored: 0.5, read: 0.5, stored1: 0.5, stored0: 0.5, has: true },
-  // Delta 2. `Number(Infinity) || 1` is `Infinity`, so `selectedQuantityItems` did
-  // `remaining -= Infinity` and terminated after a single item. It now reads as 1.
+  // An infinite stored value reads as 1: `Number(Infinity) || 1` is `Infinity`, and
+  // `remaining -= Infinity` would end a drain after a single item.
   {
     label: 'Infinity',
     stored: Number.POSITIVE_INFINITY,
@@ -92,8 +89,8 @@ const READ_CASES = [
     stored0: 0,
     has: true,
   },
-  // Delta 1. Not in the criterion's list, but the ONE place the three consolidated
-  // helpers disagreed before this change, so it is pinned rather than left to chance.
+  // A negative stored value is the one place the three helpers disagree, so it is pinned
+  // rather than left to chance.
   { label: 'negative', stored: -3, read: 1, stored1: -3, stored0: -3, has: true },
   { label: 'non-numeric text', stored: 'many', read: 1, stored1: 1, stored0: 0, has: true },
 ];
@@ -130,9 +127,9 @@ describe('the three read semantics, over every awkward stored value', () => {
   });
 });
 
-// Criterion 8, second half — the per-site mapping table, checked against LIVE SOURCE.
+// The per-site mapping table, checked against live source.
 
-/** Every accessor the table polices (issue 1342). */
+/** Every accessor the table polices. */
 const ACCESSORS = Object.freeze([
   'hasStackQuantity',
   'readStackQuantity',
@@ -194,13 +191,12 @@ const SITE_MAPPING = [
     file: 'src/systems/salvagePipeline.js',
     accessor: 'readStackQuantity',
     sites: 2,
-    // Neither is a delete-on-underrun site any more: the salvage consume's capacity read moved to
-    // `pooledAllocation.planFirstFitDrain` (issue 1342) and took its delete site with it, one row
-    // below.
+    // Neither is a delete-on-underrun site: the salvage consume's capacity read lives in
+    // `pooledAllocation.planFirstFitDrain`, one row below.
     anchors: ['remaining -= readStackQuantity(item)', 'sum + readStackQuantity(item)'],
   },
   {
-    site: 'pooledAllocation.planFirstFitDrain capacity read (was _consumeComponentItems)',
+    site: 'pooledAllocation.planFirstFitDrain capacity read',
     file: 'src/systems/pooledAllocation.js',
     accessor: 'readStackQuantity',
     sites: 1,
@@ -213,7 +209,7 @@ const SITE_MAPPING = [
     anchors: ['hasStackQuantity(itemData) || !sourceItem'],
   },
   {
-    site: 'CraftingEngine versioned alchemy validation (#1648)',
+    site: 'CraftingEngine versioned alchemy validation',
     file: 'src/systems/CraftingEngine.js',
     accessor: 'readStoredStackQuantity',
     sites: 1,
@@ -225,14 +221,14 @@ const SITE_MAPPING = [
     // rather than the stored one: the consumption plan counted this document with
     // `readStackQuantity`, so a stack stored at `0` was planned as one unit and must settle as one
     // unit.
-    site: 'runHistoryEvidence.confirmItemConsumption whole-document delete delta (#1648)',
+    site: 'runHistoryEvidence.confirmItemConsumption whole-document delete delta',
     file: 'src/systems/runHistoryEvidence.js',
     accessor: 'readStackQuantity',
     sites: 1,
     anchors: ['const whole = readStackQuantity(planned._source ?? planned, path);'],
   },
   {
-    site: 'runHistoryEvidence.confirmItemConsumption shared decrement write (#1648)',
+    site: 'runHistoryEvidence.confirmItemConsumption shared decrement write',
     file: 'src/systems/runHistoryEvidence.js',
     accessor: 'updateStackQuantity',
     sites: 1,
@@ -240,7 +236,7 @@ const SITE_MAPPING = [
     anchors: ['updateStackQuantity(item, before - quantity, path, { throwOnRefusal: true })'],
   },
   {
-    site: 'RunJournalBuilder candidate held quantity (#1648)',
+    site: 'RunJournalBuilder candidate held quantity',
     file: 'src/ui/presenters/RunJournalBuilder.js',
     accessor: 'readStackQuantity',
     sites: 1,
@@ -270,7 +266,7 @@ const SITE_MAPPING = [
     sites: 1,
   },
   {
-    // The snapshot's per-system tallies (issue 1077).
+    // The snapshot's per-system tallies.
     site: 'inventorySnapshot component/tag tallies',
     file: 'src/systems/inventorySnapshot.js',
     accessor: 'readStackQuantity',
@@ -285,7 +281,7 @@ const SITE_MAPPING = [
     sites: 1,
   },
   {
-    // A brew's start refuses a submission claiming more units than the stack stores (issue 2574).
+    // A brew's start refuses a submission claiming more units than the stack stores.
     site: 'alchemyStartSelection stale-submission guard',
     file: 'src/systems/alchemyStartSelection.js',
     accessor: 'readStoredStackQuantity',
@@ -385,7 +381,7 @@ const SITE_MAPPING = [
     anchors: ['readStoredStackQuantity(target, { absentDefault: null, path: quantityPath })'],
   },
   {
-    // The effect-path landing proof on a CREATED item's `_source` (issue 1954): absent reads as
+    // The effect-path landing proof on a CREATED item's `_source`: absent reads as
     // one, exactly as the payload check above admits a source item with no count field.
     site: 'companionComponentAward created-item landing proof',
     file: 'src/systems/companionComponentAward.js',
@@ -397,7 +393,7 @@ const SITE_MAPPING = [
     ],
   },
   {
-    // The update PAYLOAD, so the effect path can carry its marker in the same write (issue 1954).
+    // The update PAYLOAD, so the effect path can carry its marker in the same write.
     site: 'companionComponentAward stack write',
     file: 'src/systems/companionComponentAward.js',
     accessor: 'stackQuantityUpdate',
@@ -405,7 +401,7 @@ const SITE_MAPPING = [
     anchors: ['stackQuantityUpdate(target, before + quantity, quantityPath)'],
   },
   {
-    // The pooled holdings READ counts what a party is carrying (issue 1342), and it must count it
+    // The pooled holdings READ counts what a party is carrying, and it must count it
     // with the reader the pooled CONSUME's first-fit drain spends: `pooledAllocation.js` uses
     // `readStackQuantity` and states that the choice is not a parameter.
     site: 'companionPooledHoldings pooled component count',
@@ -415,7 +411,7 @@ const SITE_MAPPING = [
   },
   {
     // The pooled holdings consume batches its writes per actor, so it needs the update PAYLOAD
-    // rather than the live-document writer every other decrement site uses (issue 1342).
+    // rather than the live-document writer every other decrement site uses.
     site: 'companionPooledConsumption batched reduction and its rollback',
     file: 'src/systems/companionPooledConsumption.js',
     accessor: 'stackQuantityUpdate',
@@ -564,8 +560,8 @@ describe('the per-site accessor mapping', () => {
     // `gatheringResultCreation` is the odd one out and is deliberately NOT consolidated
     // onto `createOrStackComponentItem`, which defaults an absent field to 1. Flipping
     // that 0 to a 1 inflates every gathered stack by one on the very first award onto an
-    // existing item, and it is the drift a reviewer used to prove the earlier table
-    // discovered nothing — so it is asserted against SOURCE, not against the table.
+    // existing item, and it is a drift the table does not discover — so it is asserted against
+    // SOURCE, not against the table.
     assert.deepEqual(
       [...countAbsentDefaults(0).entries()],
       [['src/gatheringResultCreation.js', 1]],
@@ -579,7 +575,7 @@ describe('the per-site accessor mapping', () => {
       nullDefault.map((entry) => entry.site),
       ['runHistoryEvidence.sourceItemQuantity stored source read', 'companionComponentAward stack-target base read']
     );
-    // Sorted, like its sibling below (issue 1648).
+    // Sorted, like its sibling below.
     assert.deepEqual(
       asSortedPairs(countAbsentDefaults(null)),
       asSortedPairs(
@@ -606,8 +602,8 @@ describe('the per-site accessor mapping', () => {
     // filter reads as a check while actually depending on prose nobody validates.
     const total = SITE_MAPPING.reduce((sum, entry) => sum + (entry.deleteSites ?? 0), 0);
     // The failure message names the rows the count is made of rather than restating a list of
-    // site labels in prose: the labels drifted once already, and a stale one in an assertion
-    // message reads as a fact about the codebase while depending on nothing.
+    // site labels in prose: a stale label in an assertion message reads as a fact about the
+    // codebase while depending on nothing.
     const contributors = SITE_MAPPING.filter((entry) => (entry.deleteSites ?? 0) > 0).map(
       (entry) => `${entry.site} (${entry.deleteSites})`
     );
@@ -627,7 +623,7 @@ describe('the per-site accessor mapping', () => {
   });
 });
 
-// Criterion 9 — configure and normalize never throw and never store a falsy path.
+// Configure and normalize never throw and never store a falsy path.
 
 describe('normalizeStackQuantityPath', () => {
   it('rejects every unusable value without throwing', () => {
@@ -700,7 +696,7 @@ describe('the per-system preset table', () => {
   });
 });
 
-// Criterion 7 — a >= 3-segment path round-trips; a `.value` leaf preserves siblings; an
+// A >= 3-segment path round-trips; a `.value` leaf preserves siblings; an
 // object-valued parent write is refused.
 
 describe('a >= 3-segment configured path', () => {
@@ -785,7 +781,7 @@ describe('the write helpers on a healthy path', () => {
   });
 });
 
-// Criterion 10 — the probe, including the `_source` verdict.
+// The probe, including the `_source` verdict.
 
 /** An item whose PREPARED data and `_source` are genuinely distinct objects. */
 function itemWithSource({ prepared, source }) {
@@ -1117,10 +1113,10 @@ describe('the item stack-quantity path setting', () => {
   });
 });
 
-// Criterion 10's wiring half: `applyItemStackQuantityPathSetting` is the edge both the ready pass
+// The wiring half: `applyItemStackQuantityPathSetting` is the edge both the ready pass
 // and the shared setting listener call. The ORDERING half — registerSettings, then the path, then
 // the migration pass — is pinned by the composition log in
-// `tests/bootstrap/fabricate-boot-contract.test.js` (issue 1715), which also holds
+// `tests/bootstrap/fabricate-boot-contract.test.js`, which also holds
 // `createSetting` and `updateSetting` to one listener.
 
 describe('the hooks edge configures the stored path, then probes it', () => {
@@ -1177,8 +1173,8 @@ describe('the hooks edge configures the stored path, then probes it', () => {
   });
 
   it('RE-CONFIGURES before it probes', () => {
-    // Otherwise a GM editing the path mid-session is told about the NEW path while every read and
-    // write continues on the OLD one until reload. Healthy at the new path: nothing to report.
+    // Otherwise a GM editing the path mid-session is told about the new path while every read and
+    // write continues on the previous one until reload. Healthy at the new path: nothing to report.
     const { path, warned } = applyInWorld({ stored: 'system.qtd', items: heldAt('system.qtd') });
     assert.equal(path, 'system.qtd');
     assert.deepEqual(warned, [], 'the probe read the path just configured');
@@ -1286,7 +1282,7 @@ for (const [name, own, other] of [
   );
 }
 
-// A GUARD REFUSAL IS NOT A LOST ACKNOWLEDGEMENT (#1648 A4).
+// A guard refusal is not a lost acknowledgement.
 
 describe('a refused write is distinguishable from an unacknowledged one', () => {
   // The divergence is modelled EXPLICITLY, and it is what makes the guard reachable from an
@@ -1369,7 +1365,7 @@ describe('a refused write is distinguishable from an unacknowledged one', () => 
   });
 });
 
-// AN ACKNOWLEDGED SHORT WRITE IS NOT A COMPLETE ONE (#1648 Q-M1).
+// An acknowledged short write is not a complete one.
 
 describe('an acknowledged write that landed short still demands reconciliation', () => {
   /** A document that acknowledges its own update but only moves the stack by `moved`. */

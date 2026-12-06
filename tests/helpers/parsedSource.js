@@ -1,5 +1,5 @@
 /**
- * The one read seam a structure contract may use (issue 1691). It returns ASTs and never source
+ * The one read seam a structure contract may use. It returns ASTs and never source
  * text, so a converted pin cannot become `text.includes(…)` again, and
  * `JSON.stringify(ast).includes` is forbidden as the one text route an AST return leaves open.
  * `tests/svelte-structure-contract.test.js` pins those two sentences.

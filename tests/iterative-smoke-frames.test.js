@@ -1,5 +1,5 @@
 /**
- * The iterative smoke walk's thirteen frames (issue 3046, packet B4) as one registration: the
+ * The iterative smoke walk's thirteen frames as one registration: the
  * capture map orders them as the harness takes them, the evidence recipes reach each from the
  * sources that draw it, the lab cases pair with them, and the seeds the walk leaves are swept.
  */

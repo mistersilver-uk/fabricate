@@ -228,7 +228,7 @@ test('runner: surfaces the GM-notice system names and never persists the transie
     assert.equal(json.includes('_unifiedRegionSystems'), false);
   }
 
-  // The data transform was actually persisted (issue 1282).
+  // The data transform was actually persisted.
   const savedSystems = settings.store.get('craftingSystems');
   assert.equal(savedSystems[0].gatheringRealms, undefined);
   assert.equal(settings.store.get('travelConfig').realms[0].id, 'north');

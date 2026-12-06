@@ -7,7 +7,7 @@ import {
 } from '../src/systems/GatheringRealmStore.js';
 
 /**
- * The realm store is WORLD scope since issue 1282: it persists the `travelConfig` setting rather
+ * The realm store is world scope: it persists the `travelConfig` setting rather
  * than writing realms onto a crafting system through `updateSystem`.
  */
 function makeStore(seed = null, { warn = () => {} } = {}) {
@@ -62,7 +62,7 @@ test('reorder moves the named realms and keeps the rest in place', async () => {
 });
 
 /**
- * The environments a realm delete has to repair (issue 1848). Two crafting systems cite the
+ * The environments a realm delete has to repair. Two crafting systems cite the
  * same world realm, one by inclusion and one by exclusion, and each also cites a realm that
  * survives — so a cascade that dropped the whole list rather than the one id would show.
  */

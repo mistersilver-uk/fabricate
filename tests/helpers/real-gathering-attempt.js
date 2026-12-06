@@ -1,4 +1,4 @@
-/** The REAL gathering writer chain, as one call (issue 1648, TP14-B). */
+/** The real gathering writer chain, as one call. */
 
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
@@ -103,7 +103,7 @@ function recordRunManagerCalls(runManager, calls, stageJournal) {
 /**
  * Wire the production engine to its real collaborators, doubling only the world around it.
  *
- * `engine._terminalStart` is wrapped to append a `respond` stage marker (issue 1700's stage-9),
+ * `engine._terminalStart` is wrapped to append a `respond` stage marker,
  * and `blindRunStore` is a minimal double — not {@link GatheringBlindRunStore}'s real
  * reservation-count semantics, only enough to prove when a run's provisional claim is released
  * relative to commit and respond, via a `reservation-released` marker.

@@ -1,6 +1,6 @@
 /**
  * The full-width decision — "the aside is suppressed AND the column is released" — read out of the
- * two files that express it, and asked either of ONE route or of the WHOLE set (issue 1362).
+ * two files that express it, and asked either of one route or of the whole set.
  */
 import assert from 'node:assert/strict';
 
@@ -142,8 +142,8 @@ export function parseFullWidthViews(rootSource) {
  * predicate each must carry.
  */
 export const NON_TOKEN_PREDICATES = Object.freeze({
-  // A FAMILY, not a token: `checks` became four child routes plus a retained redirect (issue
-  // 1096), which is why the stylesheet matches it by prefix and this predicate delegates.
+  // A family, not a token: `checks` is four child routes plus a retained redirect, which is why
+  // the stylesheet matches it by prefix and this predicate delegates.
   checks: '(view) => isChecksView(view)',
   // A FAMILY too: the Counters, Actions and action editor routes share the `iterative` prefix.
   iterative: '(view) => isIterativeView(view)',

@@ -1,4 +1,4 @@
-/** The public-shape pin the four player-store suites share (issue 1673). */
+/** The public-shape pin the four player-store suites share. */
 import { byCodePoint } from './codePointOrder.js';
 
 /** Every member's kind, read through its descriptor so no getter is invoked. */

@@ -1,7 +1,7 @@
 /**
- * The module sheet and every component style against the published `Well` (issue 2601): five
+ * The module sheet and every component style against the published `Well`: five
  * selectors name its root class, the well's own rule that fills it `--fab-bg-2` inside Fabricate's
- * modal, which the Well group states, and its four toned-label inks (issue 2854), so beyond those a
+ * modal, which the Well group states, and its four toned-label inks, so beyond those a
  * published well draws the same in every Fabricate window.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits.
  */

@@ -1,6 +1,6 @@
 /**
  * A salvage result's fixed-or-rolled amount through the real `createAdminStore` and the real
- * `CraftingSystemManager.updateItem` (issue 1516). Each edit is the payload the salvage row
+ * `CraftingSystemManager.updateItem`. Each edit is the payload the salvage row
  * forwards, merged by the row's own adapter (`fromValue`), and sent as the whole `salvage` object
  * the component editor sends. The dice double seeds the floor's maxima and the award's totals.
  */

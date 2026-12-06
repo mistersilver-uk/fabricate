@@ -1,5 +1,5 @@
 /**
- * The rules of the shared-primitive API convention gate (issue 1507), stated over sources handed
+ * The rules of the shared-primitive API convention gate, stated over sources handed
  * in, so the gate and its mutation controls run the same code. The convention's wording is the
  * five-rules block of `openspec/specs/design-system/library.html`; this rules on prop names only.
  */
@@ -59,7 +59,7 @@ export const BANNED_NAMES = Object.freeze([
 export const REGISTER_ONLY_NAMES = Object.freeze(['compact', 'onChoose']);
 
 /**
- * The closed register of primitives whose `role` prop is a verb role (issue 2541). An ARIA `role`
+ * The closed register of primitives whose `role` prop is a verb role. An ARIA `role`
  * reaches any other primitive's root through `...rest`, so a declared `role` elsewhere is a fault.
  */
 export const VERB_ROLE_PRIMITIVES = Object.freeze(['Button', 'IconButton']);
@@ -73,7 +73,7 @@ export const RETIRED_BY_COMPONENT = Object.freeze({
   FillBar: Object.freeze(['size']),
   Pagination: Object.freeze(['label']),
   RowDisclosure: Object.freeze(['label']),
-  // Issue 1782: the field is 38 by default and `density` names its one exception.
+  // The field is 38 by default and `density` names its one exception.
   SearchField: Object.freeze(['size']),
   SelectionCheckbox: Object.freeze(['size']),
 });

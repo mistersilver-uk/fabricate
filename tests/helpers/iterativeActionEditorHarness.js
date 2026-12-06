@@ -1,6 +1,6 @@
 /**
  * The Crafting Action editor mounted over the real route model and library section, as the
- * editor's suites drive it (issues 3009, 3070): one harness per suite, `open(id, options)` per test.
+ * editor's suites drive it: one harness per suite, `open(id, options)` per test.
  * `library`, `routed` and `recipes` default per harness; `system` merges extra fields into the
  * projected system and `worldCurrency` stands for the shell's view state's.
  */
@@ -20,7 +20,7 @@ import { shippedString } from './manager/managerLocalization.js';
 const VIEW = 'src/ui/svelte/apps/manager/iterative/ActionEditorView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
 // The shipped string where `lang/en.json` has one: a rule's words are keys with no inline fallback.
-const text = (key, fallback) => {
+const shippedText = (key, fallback) => {
   const shipped = shippedString(key);
   return shipped === key ? fallback : shipped;
 };
@@ -32,7 +32,7 @@ export const settle = async () => {
 };
 
 /** `runs` are the active runs the services report, watched as the mounted header watches them. */
-function makeRoute(createRoute, defaults, options) {
+function makeRoute(createRoute, defaults, options, text) {
   const { library, routed, recipes, answer = true, runs = null } = { ...defaults, ...options };
   const { system = {}, worldCurrency = null, prerequisiteLibrary = null } = options;
   const calls = { updates: [], views: [], dialogs: [] };
@@ -87,7 +87,8 @@ function makeRoute(createRoute, defaults, options) {
   return { route, calls, live };
 }
 
-export function createActionEditorHarness(defaults) {
+/** `text(key, fallback)` is the lookup the route and the view read their words through. */
+export function createActionEditorHarness(defaults, { text = shippedText } = {}) {
   let View;
   let createRoute;
   let mounted = null;
@@ -110,9 +111,9 @@ export function createActionEditorHarness(defaults) {
       View = await managerComponent(VIEW);
       ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
     },
-    route: (options = {}) => makeRoute(createRoute, defaults, options),
+    route: (options = {}) => makeRoute(createRoute, defaults, options, text),
     async open(id, options = {}) {
-      ctx = makeRoute(createRoute, defaults, options);
+      ctx = makeRoute(createRoute, defaults, options, text);
       if (id) ctx.route.openAction(id);
       else ctx.route.startNewAction();
       target = document.createElement('div');

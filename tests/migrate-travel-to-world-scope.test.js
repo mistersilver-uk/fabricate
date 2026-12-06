@@ -1,5 +1,5 @@
 /**
- * Migration 1.27.0 — `migrateTravelToWorldScope` (issue 1282). Reference preservation.**
+ * Migration 1.27.0 — `migrateTravelToWorldScope`. Reference preservation.
  * Environments (`includedRealmIds` / `excludedRealmIds`), party overrides and actor discovery flags
  * all cite realms by ID.
  */

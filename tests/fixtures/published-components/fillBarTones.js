@@ -1,4 +1,4 @@
-/** The tones `FillBar` publishes for a fill or a share, and `Meter` for a segment (issue 2789). */
+/** The tones `FillBar` publishes for a fill or a share, and `Meter` for a segment. */
 export const SEMANTIC_TONES = Object.freeze([
   'success',
   'warning',

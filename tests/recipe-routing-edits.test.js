@@ -1,5 +1,5 @@
 /**
- * The recipe editor's routing and result-set edits (issues 2511, 2512, 2513): the scope a write
+ * The recipe editor's routing and result-set edits: the scope a write
  * lands on, the collapsed results projection, the scope writes, and the set, tier, group and
  * alchemy-slot writes.
  */

@@ -14,7 +14,7 @@ import {
   setupRunManagerGlobals as setupGlobals,
 } from './helpers/run-manager-fakes.js';
 
-// Issue 739 (read side): the run managers cache an actor's runs in memory and never learn about a
+// Read side: the run managers cache an actor's runs in memory and never learn about a
 // write another client (or the primary-GM world-time resume) makes to the actor's run flags.
 
 function stepRecipe(id) {
@@ -158,7 +158,7 @@ test('runContainersChanged: matches the doubly-nested crafting/salvage and singl
   assert.deepEqual(runContainersChanged(hpTick, has), []);
 });
 
-// Update-operator spellings (issue 1654). An update operator is part of the last path segment, so a
+// Update-operator spellings. An update operator is part of the last path segment, so a
 // write using one arrives under a different key: the `1.34.0` remap force-replaces each run
 // container (`==<container>`), and a V13 container-level deletion arrives as `-=<container>`.
 
@@ -355,7 +355,7 @@ test('the updateActor hook logs a rest scan that rejects instead of leaving it u
   }
 });
 
-// Issue 3081: the manager re-reads its run memo and the Sessions roster on a Session Supply write.
+// The manager re-reads its run memo and the Sessions roster on a Session Supply write.
 const at = (path, value) => {
   const diff = {};
   let node = diff;

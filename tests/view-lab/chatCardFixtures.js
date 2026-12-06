@@ -1,5 +1,5 @@
 /**
- * Issue 2153's two chat-card states, each forced by authoring rather than by seed: a gathering
+ * The two chat-card states, each forced by authoring rather than by seed: a gathering
  * event every attempt draws, and a complication whose macro Fabricate refuses to run.
  */
 import { LAB_MACRO_UUIDS } from './world/labMacros.js';

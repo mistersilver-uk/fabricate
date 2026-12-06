@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's liveness (issue 1487): `inject.js` `resolveSlots` stands each name up by its
+ * The Primitive Lab's liveness: `inject.js` `resolveSlots` stands each name up by its
  * per-name status, so every name the library declares is exactly one of replace, beside or drawing.
  */
 import assert from 'node:assert/strict';

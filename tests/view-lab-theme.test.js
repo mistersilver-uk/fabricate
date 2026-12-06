@@ -1,5 +1,5 @@
 /**
- * A View Lab case can render under any Fabricate palette (issue 2151): the case's `theme` reaches
+ * A View Lab case can render under any Fabricate palette: the case's `theme` reaches
  * the page as a query flag, the page applies it through `applyFabricateTheme`, and an unknown id
  * fails instead of rendering the default palette under a themed name.
  */
@@ -20,16 +20,16 @@ import { setupDOM, teardownDOM } from './helpers/svelte-dom.js';
 import { installLabTheme, readLabTheme } from './view-lab/labTheme.js';
 
 const VARIANTS = Object.freeze({
-  // Issue 2445: a stage's read-only complication rows on its `--fab-bg-1` card, parted by the border.
+  // A stage's read-only complication rows on its `--fab-bg-1` card, parted by the border.
   'manager-component-edit-salvage-stages-narrow-hearth-herb':
     'manager-component-edit-salvage-stages-narrow',
-  // Issue 2416: the tint swatch's keyboard cursor on the palette with its weakest contrast.
+  // The tint swatch's keyboard cursor on the palette with its weakest contrast.
   'manager-gathering-biome-colour-popover-cursor-hearth-herb':
     'manager-gathering-biome-colour-popover-cursor',
   'manager-gathering-biome-colour-popover-cursor-selected-hearth-herb':
     'manager-gathering-biome-colour-popover-cursor-selected',
   'manager-gathering-task-editor-normal-hearth-herb': 'manager-gathering-task-editor-normal',
-  // Issue 2841: the companion forms specimens, where muted ink and two tints fall short.
+  // The companion forms specimens, where muted ink and two tints fall short.
   ...Object.fromEntries(
     ['specimen', 'accent-focus', 'urgent-focus'].flatMap((form) =>
       ['foundry-native', 'hearth-herb'].map((theme) => [
@@ -38,8 +38,8 @@ const VARIANTS = Object.freeze({
       ])
     )
   ),
-  // Issues 2890 and 2898: the confirm role and the tinted cards, where the success ink and the danger
-  // and muted labels read weakest.
+  // The confirm role and the tinted cards, where the success ink and the danger and muted labels
+  // read weakest.
   ...Object.fromEntries(
     ['specimen', 'confirm-focus'].flatMap((form) =>
       ['foundry-native', 'hearth-herb'].map((theme) => [
@@ -48,20 +48,20 @@ const VARIANTS = Object.freeze({
       ])
     )
   ),
-  // Issue 2860: the published typeahead's open list, on Foundry's own palette and a light one.
+  // The published typeahead's open list, on Foundry's own palette and a light one.
   'manager-published-typeahead-specimen-foundry-native': 'manager-published-typeahead-specimen',
   'manager-published-typeahead-specimen-hearth-herb': 'manager-published-typeahead-specimen',
-  // Issue 2861: the published popover's two nudges, on the palette whose panel edge reads lowest
+  // The published popover's two nudges, on the palette whose panel edge reads lowest
   // and on a second.
   'manager-published-popover-specimen-foundry-native': 'manager-published-popover-specimen',
   'manager-published-popover-specimen-hearth-herb': 'manager-published-popover-specimen',
-  // Issue 2901: the published swatch strips, on the palette whose checked ring reads lowest on a
+  // The published swatch strips, on the palette whose checked ring reads lowest on a
   // tint and on a light one.
   'manager-published-tint-swatches-specimen-foundry-native':
     'manager-published-tint-swatches-specimen',
   'manager-published-tint-swatches-specimen-hearth-herb':
     'manager-published-tint-swatches-specimen',
-  // Issues 2837 and 2863: the published thin tracks and neutral band on the palettes where their
+  // The published thin tracks and neutral band on the palettes where their
   // inks and track read weakest.
   'manager-published-fill-bar-bands-specimen-foundry-native':
     'manager-published-fill-bar-bands-specimen',
@@ -71,15 +71,15 @@ const VARIANTS = Object.freeze({
     'manager-published-stage-bars-forms-specimen',
   'manager-published-stage-bars-forms-specimen-hearth-herb':
     'manager-published-stage-bars-forms-specimen',
-  // Issue 2859: the published dialog's scrim, on the palette whose dim brings a --fab-bg-2 ground
+  // The published dialog's scrim, on the palette whose dim brings a --fab-bg-2 ground
   // nearest the dialog's surface, on a second, and on the one whose overlay is not its --fab-bg-0.
   'manager-published-modal-scrim-specimen-foundry-native': 'manager-published-modal-scrim-specimen',
   'manager-published-modal-scrim-specimen-hearth-herb': 'manager-published-modal-scrim-specimen',
   'manager-published-modal-scrim-specimen-mythwright': 'manager-published-modal-scrim-specimen',
-  // Issue 2862: the published disclosure's edge, chevron and ring on two more palettes.
+  // The published disclosure's edge, chevron and ring on two more palettes.
   'manager-published-disclosure-specimen-foundry-native': 'manager-published-disclosure-specimen',
   'manager-published-disclosure-specimen-hearth-herb': 'manager-published-disclosure-specimen',
-  // Issue 2836: the published checkbox's edges and fills on three more palettes.
+  // The published checkbox's edges and fills on three more palettes.
   'manager-published-selection-checkbox-specimen-foundry-native':
     'manager-published-selection-checkbox-specimen',
   'manager-published-selection-checkbox-specimen-hearth-herb':
@@ -89,7 +89,7 @@ const VARIANTS = Object.freeze({
   'manager-recipe-edit-results-rolled-hearth-herb': 'manager-recipe-edit-results-rolled',
   'manager-tool-prerequisites-selected-1280x720-hearth-herb':
     'manager-tool-prerequisites-selected-1280x720',
-  // Issue 1773: the award face, its disabled tile and its reason under another palette.
+  // The award face, its disabled tile and its reason under another palette.
   'player-journal-award-choice-hearth-herb': 'player-journal-award-choice',
 });
 

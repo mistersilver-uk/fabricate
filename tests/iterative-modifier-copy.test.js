@@ -1,5 +1,5 @@
 /**
- * The Modifier row's "From" picker reads (issue 3169): the popover id of a stored `from`, the
+ * The Modifier row's "From" picker reads: the popover id of a stored `from`, the
  * `from` an id writes, the grouped options with a stored one the library lacks kept, and the
  * trigger's label.
  */

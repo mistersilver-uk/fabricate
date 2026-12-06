@@ -1,5 +1,5 @@
 /**
- * The hero-demo world (issue 2571): one mountain hold with a forge routed by its check and a still
+ * The hero-demo world: one mountain hold with a forge routed by its check and a still
  * that brews by essence. Every image is a Foundry core icon; nothing here feeds a View Lab case.
  */
 import {

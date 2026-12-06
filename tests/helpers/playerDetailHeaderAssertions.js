@@ -26,7 +26,7 @@ export const primaryButtons = (root) => {
 /**
  * Assert `pane` leads with one identity row carrying one `h2` and a Medallion on the art ladder's 38, that the row holds
  * exactly `primaries` primary buttons, and that the pane draws none beyond it. `outside` is for
- * the journal's run action bar beside the row, whose primary issue 1644 owns.
+ * the journal's run action bar beside the row, which owns its own primary.
  *
  * @returns {Element} The identity row.
  */

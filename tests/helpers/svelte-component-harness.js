@@ -114,7 +114,7 @@ export function assertClientSvelteReactivity() {
   const browserTarget = JSON.parse(readFileSync(packagePath, 'utf8')).exports?.['./reactivity']?.browser;
   if (!browserTarget) {
     throw new Error(
-      "The installed Svelte no longer declares a 'browser' condition for 'svelte/reactivity'; "
+      "The installed Svelte does not declare a 'browser' condition for 'svelte/reactivity'; "
         + 'the vacuous-pass guard in tests/helpers/svelte-component-harness.js needs updating.'
     );
   }
@@ -132,9 +132,10 @@ export function assertClientSvelteReactivity() {
 
 /**
  * Install the minimal Foundry/DOM globals that mounted component tests rely on.
- * Call after `setupDOM()` so `document` exists.
+ * Call after `setupDOM()` so `document` exists. `i18n` replaces the default stub, as a copy so a
+ * shared instance is never mutated. A file must not install these before the manager suite prepares.
  */
-export function installComponentTestGlobals() {
+export function installComponentTestGlobals({ i18n } = {}) {
   assertClientSvelteReactivity();
   globalThis.Text = document.createTextNode('').constructor;
   globalThis.Comment = document.createComment('').constructor;
@@ -142,12 +143,11 @@ export function installComponentTestGlobals() {
     'FABRICATE.App.Crafting.Detail.Duration': 'Duration',
     'FABRICATE.App.Crafting.Detail.TotalDuration': 'Total duration'
   };
-  globalThis.game = {
-    i18n: {
-      localize: (key) => labels[key] ?? key,
-      format: (key, data) => `${key}:${JSON.stringify(data)}`
-    }
+  const stub = {
+    localize: (key) => labels[key] ?? key,
+    format: (key, data) => `${key}:${JSON.stringify(data)}`
   };
+  globalThis.game = { i18n: { ...(i18n ?? stub) } };
 }
 
 /**
@@ -156,7 +156,7 @@ export function installComponentTestGlobals() {
  */
 export function createSvelteCompiler(repoRoot, getTempRoot) {
   function writeCompiledSvelte(sourcePath) {
-    // A suite compiling a component gets the modules it implies beside it (issues 2868, 2317).
+    // A suite compiling a component gets the modules it implies beside it.
     for (const implied of impliedModules([sourcePath], [], () => true)) {
       if (implied.endsWith('.svelte.js')) writeCompiledModule(implied);
       else if (implied.endsWith('.js')) writeRawModule(implied);
@@ -193,10 +193,10 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
 // mounted test. Shared so picker test files do not each repeat the dependency list verbatim.
 export const SEARCHABLE_POPOVER_RAW_MODULES = Object.freeze([
   ...FOUNDRY_BRIDGE_RAW_MODULES,
-  // The listbox cursor's arithmetic (issue 1503).
+  // The listbox cursor's arithmetic.
   'src/ui/svelte/util/listboxNavigation.js',
   'src/ui/svelte/util/pickerOptionModel.js',
-  // The app root's localizer context, which localizes the picker's own copy (issue 2454).
+  // The app root's localizer context, which localizes the picker's own copy.
   'src/ui/svelte/util/appLocalizer.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
   'src/ui/svelte/util/iconPickerPopover.js',
@@ -215,7 +215,7 @@ export const TYPEAHEAD_RUNE_MODULES = Object.freeze([
 ]);
 
 // The compiled `.svelte` modules `SearchablePopover` ITSELF needs when it is the component under
-// test — the three primitives it renders, plus itself (issue 1371).
+// test — the three primitives it renders, plus itself.
 export const SEARCHABLE_POPOVER_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
@@ -224,8 +224,8 @@ export const SEARCHABLE_POPOVER_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/SearchablePopoverPanel.svelte'
 ]);
 
-// THE APP'S ONE SELECT, plus `Field` (its labelled-form wrapper) and the popover closure above —
-// the whole compiled graph a `<Select>` composes (issue 1504).
+// The app's one Select, plus `Field` (its labelled-form wrapper) and the popover closure above —
+// the whole compiled graph a `<Select>` composes.
 export const SELECT_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Select.svelte',
   'src/ui/svelte/components/Field.svelte',
@@ -243,7 +243,7 @@ export const PAGINATION_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Pagination.svelte'
 ]);
 
-// The requirement row's `or…` kind menu (issue 1516): `PickerRow` imports it whether or not a
+// The requirement row's `or…` kind menu: `PickerRow` imports it whether or not a
 // caller passes `allowAny`, so every tree that compiles the row compiles these too.
 export const KIND_MENU_RAW_MODULES = Object.freeze(['src/ui/svelte/util/actionMenuLayout.js']);
 export const KIND_MENU_COMPILED_MODULES = Object.freeze([
@@ -253,14 +253,14 @@ export const KIND_MENU_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/PickerRowKindMenu.svelte'
 ]);
 
-// The result rows beyond `<Select>` (issue 1516): the requirement row, its amount slot, its kind
+// The result rows beyond `<Select>`: the requirement row, its amount slot, its kind
 // menu and the amount floor their callers read. A tree rendering result or salvage rows spreads
 // both lists, which restate the kind menu's paths: the harness guard follows one spread level.
 export const RESULT_ROW_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/actionMenuLayout.js',
-  // The expression field's reading and its announcement (issue 2465).
+  // The expression field's reading and its announcement.
   'src/ui/svelte/util/announceAfterFocus.js',
-  // Issue 1521: the card and the requirement row localize through `localizeOr`.
+  // The card and the requirement row localize through `localizeOr`.
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/svelte/components/resultRows.js',
@@ -272,7 +272,7 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   'src/utils/choiceGroupShape.js',
   'src/models/reconstructibleDefaults.js',
   'src/utils/rollFormulaRollability.js',
-  // Issue 1773: a recipe result renders through the result-side `ChoiceGroup`, whose edits and
+  // A recipe result renders through the result-side `ChoiceGroup`, whose edits and
   // essence offer (read by its ingredient form) it imports.
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/model/essenceValidation.js',
@@ -281,7 +281,7 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
-  // Issue 2511: the shared draft-id mint and pending focus the card and the group read.
+  // The shared draft-id mint and pending focus the card and the group read.
   'src/ui/svelte/util/draftId.js',
   'src/utils/randomId.js',
   'src/ui/svelte/util/pendingFocus.js'
@@ -301,7 +301,7 @@ export const RESULT_ROW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Field.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
   'src/ui/svelte/components/PickerRow.svelte',
-  // Issue 1773: a recipe result set's one adder, the shared kind adder since issue 2367.
+  // A recipe result set's one adder, the shared kind adder.
   'src/ui/svelte/components/Button.svelte',
   'src/ui/svelte/components/KindAdder.svelte',
   // …and its choice group, with the award header, the range cell and the progressive statement.
@@ -311,7 +311,7 @@ export const RESULT_ROW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/ChoiceGroup.svelte'
 ]);
 
-// Issue 1773: what `ChoiceGroup`'s result-side form adds to every tree compiling the group — its
+// What `ChoiceGroup`'s result-side form adds to every tree compiling the group — its
 // award header and range cell, the edits they write and the amount floor they read. Restated as
 // literals, because the harness guard follows a nested spread one level only.
 export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
@@ -350,14 +350,14 @@ export const CHOICE_GROUP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte'
 ]);
 
-// THE ONE TONE MAP the retired status pill's call sites read (issue 1506). THE QUANTITY READINGS
-// RIDE WITH IT (issue 1506).
+// The one tone map the status chip's call sites read, with the quantity readings that ride
+// with it.
 export const STATUS_TONE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/statusChipTone.js',
   'src/ui/svelte/util/craftingQuantityReading.js'
 ]);
 
-// THE MARKS AND NOTICES the design-system pass of issue 1505 closed, as ONE closure.
+// The design-system marks and notices, as one closure.
 export const MARKS_AND_NOTICES_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/StatBox.svelte',
@@ -366,7 +366,7 @@ export const MARKS_AND_NOTICES_COMPILED_MODULES = Object.freeze([
 ]);
 
 // The crafting check card's whole compiled closure: its strip, the strip's kicker and chip, and the
-// danger notice beneath it (issue 1521).
+// danger notice beneath it.
 export const CHECK_CARD_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/Chip.svelte',
@@ -375,7 +375,7 @@ export const CHECK_CARD_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte',
 ]);
 
-// THE SHARED PRIMITIVES THE PLAYER WINDOW'S TREES RENDER, as ONE closure (issue 1514).
+// The shared primitives the player window's trees render, as one closure.
 export const PLAYER_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
@@ -387,37 +387,37 @@ export const PLAYER_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/Medallion.svelte',
   'src/ui/svelte/components/Notice.svelte',
-  // The identity row every player detail pane leads with (issue 1518), and the primary it draws.
+  // The identity row every player detail pane leads with, and the primary it draws.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
   'src/ui/svelte/components/Button.svelte',
-  // The search field, card box and switch the player controls converted onto (issue 1518), and
-  // the `Field` its labelled form renders (issue 1782).
+  // The search field, card box and switch the player controls converted onto, and
+  // the `Field` its labelled form renders.
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/Field.svelte',
   'src/ui/svelte/components/InspectorCard.svelte',
   'src/ui/svelte/components/StatusToggle.svelte',
-  // The requirement chooser the crafting rail renders (issue 1518), the tile it draws and its well.
+  // The requirement chooser the crafting rail renders, the tile it draws and its well.
   'src/ui/svelte/components/RequirementChooser.svelte',
   'src/ui/svelte/components/SlotTile.svelte',
   'src/ui/svelte/components/Well.svelte',
-  // The strip of current values the stamina pool and the check card draw (issue 1521), and its chip.
+  // The strip of current values the stamina pool and the check card draw, and its chip.
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/Chip.svelte',
-  // The rail's icon variant (issue 1777), and the labelled rows part it imports.
+  // The rail's icon variant, and the labelled rows part it imports.
   'src/ui/svelte/components/NavSidebar.svelte',
   'src/ui/svelte/components/NavSidebarRows.svelte',
-  // The row the Journal's Active list draws each run through (issue 1778).
+  // The row the Journal's Active list draws each run through.
   'src/ui/svelte/components/ListRow.svelte',
 ]);
 
-// The routed ladder's raw closure (issue 2257): its yield mark's art resolution and glyph tint.
+// The routed ladder's raw closure: its yield mark's art resolution and glyph tint.
 export const OUTCOME_LADDER_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/craftingArtResolution.js',
   'src/ui/svelte/util/craftingImageDefaults.js',
   'src/ui/svelte/util/essenceTint.js',
 ]);
 
-// The iterative attempt store (issue 3011) and the presenters it words its notices with, which the
+// The iterative attempt store and the presenters it words its notices with, which the
 // journal store imports. The supply modules are the store's own closure, not only the view's.
 export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
@@ -436,7 +436,7 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeVerdict.js',
 ]);
 
-// An Iterative Attempt's preflight and what it judges (issue 3088): Character Prerequisites, Action
+// An Iterative Attempt's preflight and what it judges: Character Prerequisites, Action
 // Adjustments and the expression, every-session and status phases they read.
 export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/preflightAttempt.js',
@@ -451,12 +451,12 @@ export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
   'src/systems/expressionReader.js',
 ]);
 
-// The Workpiece view an active iterative run's detail draws (issue 3011): its own parts, a closed
-// run's record, the moved crafting yield preview, the primitives they render and their helpers.
+// The Workpiece view an active iterative run's detail draws: its own parts, a closed
+// run's record, the crafting yield preview, the primitives they render and their helpers.
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
   ...ITERATIVE_PREFLIGHT_RAW_MODULES,
-  // The route ladder's rows (issue 3013), and what they read.
+  // The route ladder's rows, and what they read.
   'src/models/iterativeStepConfig.js',
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/checkEvaluation.js',
@@ -481,9 +481,9 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeSupply.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
-  // The statuses row's chips and the status sentences (issue 3089).
+  // The statuses row's chips and the status sentences.
   'src/ui/presenters/iterative/workpieceStatuses.js',
-  // The circumstance banner's reading (issue 3090).
+  // The circumstance banner's reading.
   'src/ui/presenters/iterative/iterativeCircumstance.js',
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeRefusals.js',
@@ -492,7 +492,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeNotice.js',
   'src/ui/presenters/iterative/iterativeRestNotice.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
-  // A contributing step start's sentence, each counter its own node (issue 3088).
+  // A contributing step start's sentence, each counter its own node.
   'src/ui/presenters/iterative/iterativeStartParts.js',
   'src/utils/checkAdjustmentFormat.js',
   'src/ui/presenters/additionalDicePrompt.js',
@@ -508,7 +508,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/attemptCheckKind.js',
 ]);
 export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
-  // An action card's material choice (issue 3070).
+  // An action card's material choice.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',
@@ -531,34 +531,34 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/CraftingYieldPreview.svelte',
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
-  // The run notice's evidence, which draws the ledger (issue 3088).
+  // The run notice's evidence, which draws the ledger.
   'src/ui/svelte/apps/journal/RunNoticeEvidence.svelte',
   'src/ui/svelte/apps/journal/iterative/CounterCard.svelte',
   'src/ui/svelte/apps/journal/iterative/CounterSection.svelte',
-  // The "Started with" sentence the caption, the started notice and the Preview draw (issue 3088).
+  // The "Started with" sentence the caption, the started notice and the Preview draw.
   'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
-  // The circumstance banner, a Well and a Chip (issue 3090).
+  // The circumstance banner, a Well and a Chip.
   'src/ui/svelte/apps/journal/iterative/CircumstanceBanner.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceRecord.svelte',
 ]);
 
-// The run detail's whole tree, shared by the suites that mount `RunDetail.svelte` itself (issue
-// 3011): its shipped stages, actions, history and recovery, and the Workpiece view.
+// The run detail's whole tree, shared by the suites that mount `RunDetail.svelte` itself: its
+// shipped stages, actions, history and recovery, and the Workpiece view.
 export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   ...WORKPIECE_VIEW_RAW_MODULES,
   'src/ui/svelte/util/rollPromptOrigin.js',
-  // Issue 1644: a candidate and its slot tile keep focus across a pending command.
+  // A candidate and its slot tile keep focus across a pending command.
   'src/ui/svelte/util/focusWhenEnabled.js',
-  // Issue 1504/1506: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+  // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
   ...SEARCHABLE_POPOVER_RAW_MODULES,
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
-  // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
+  // The shared authority-refusal wording the Journal panels and stores read.
   'src/ui/presenters/journalRunReasons.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
   'src/ui/svelte/util/formatDuration.js',
@@ -567,23 +567,23 @@ export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   'src/ui/presenters/runStageAnchor.js',
   'src/ui/svelte/apps/journal/journalRunStatus.js',
   'src/ui/svelte/apps/journal/historyPresentation.js',
-  // Issue 1773: a reward row's glyph, and the award face's rows.
+  // A reward row's glyph, and the award face's rows.
   'src/ui/presenters/resultKindGlyphs.js',
   'src/ui/svelte/apps/journal/runStateNotice.js',
   'src/ui/presenters/awardChoiceRows.js',
   'src/ui/svelte/apps/journal/runDetailPresentation.js',
-  // The roll line signs an executed margin with the shared formatter (issue 2005).
+  // The roll line signs an executed margin with the shared formatter.
   'src/utils/checkAdjustmentFormat.js',
   'src/utils/scalars.js',
   'src/systems/runLifecycleState.js',
   'src/ui/svelte/apps/journal/stageHeading.js',
   'src/ui/svelte/apps/journal/runRecovery.js',
-  // Issue 1506: the run's status is a `<Chip>` now.
+  // The run's status chip reads the shared tone map.
   ...STATUS_TONE_RAW_MODULES,
 ]);
 export const RUN_DETAIL_COMPILED_MODULES = Object.freeze([
   ...WORKPIECE_VIEW_COMPILED_MODULES,
-  // Issue 1506: the journal's status pill retired into the shared chip.
+  // The shared popover and player-app closures.
   ...SEARCHABLE_POPOVER_COMPILED_MODULES,
   ...PLAYER_APP_COMPILED_MODULES,
   'src/ui/svelte/components/IconButton.svelte',
@@ -609,7 +609,7 @@ export const RUN_DETAIL_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/ThisRun.svelte',
 ]);
 
-// The gathering find section (issue 1644): the shared scale, its rows, the one disclosure beneath
+// The gathering find section: the shared scale, its rows, the one disclosure beneath
 // them and the per-drop breakdown it opens.
 export const GATHERING_DROPS_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/ListRow.svelte',
@@ -629,15 +629,15 @@ export const CHECK_TARGET_RAW_MODULES = Object.freeze([
   'src/utils/localizeWithFallback.js',
 ]);
 
-/** The result boxes' executed check evidence rows (issue 2005) and their import closure. */
+/** The result boxes' executed check evidence rows and their import closure. */
 export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/checkEvidenceRows.js',
-  // A count check's rows and its die tiles (issue 2006).
+  // A count check's rows and its die tiles.
   'src/ui/presenters/countEvidenceRows.js',
   'src/ui/presenters/countDiceTiles.js',
   'src/ui/presenters/htmlEscape.js',
   'src/ui/svelte/apps/crafting/rollPromptTarget.js',
-  // The count line the prompt target settles through the router and the pool floor (issue 2006).
+  // The count line the prompt target settles through the router and the pool floor.
   'src/systems/checkModifierRouter.js',
   'src/systems/countEvaluation.js',
   ...CHECK_TARGET_RAW_MODULES,
@@ -648,7 +648,7 @@ export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
 ]);
 
 /**
- * The additional-dice notice the player stores and views raise (issue 2008): the prompt presenter
+ * The additional-dice notice the player stores and views raise: the prompt presenter
  * and the prompt-safe reach leaf it words refusals through. Their remaining closure is
  * `CHECK_EVIDENCE_RAW_MODULES`, which every list spreading this one also carries.
  */
@@ -659,7 +659,7 @@ export const ADDITIONAL_DICE_NOTICE_RAW_MODULES = Object.freeze([
   'src/systems/countTriggerReach.js',
 ]);
 
-// The iterative recipe's Crafting-tab face (issue 3011) and the check formula display the listing
+// The iterative recipe's Crafting-tab face and the check formula display the listing
 // builder delegates to: what `CraftingListingBuilder` imports to project a workpiece's goal and run.
 export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/craftingFormulaDisplay.js',
@@ -679,7 +679,7 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/iterativeStepState.js',
   ...ITERATIVE_PREFLIGHT_RAW_MODULES,
-  // The requirements a not-started face judges, on live roll data over the read union (issue 3088).
+  // The requirements a not-started face judges, on live roll data over the read union.
   'src/systems/characterLibraries.js',
   'src/systems/checkTarget.js',
   'src/systems/checkEvaluation.js',
@@ -697,88 +697,84 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
 
 export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   ...ITERATIVE_CRAFTING_FACE_RAW_MODULES,
-  // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`, spread
+  // The raw closure the shared `<Select>` reaches through `SearchablePopover`, spread
   // from the roster above rather than copied so the two cannot drift.
   ...SEARCHABLE_POPOVER_RAW_MODULES,
   // The progressive bodies localize through `localizeOr`; its two leaves are also the `APP_LOCALIZER`
-  // copy's, which `Pagination` reads (issue 2646).
+  // copy's, which `Pagination` reads.
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/util/craftingImageDefaults.js',
-  // The art decision the retired `CraftingThumb` owned (issue 1506), now a pure leaf every
-  // converted tile reads.
+  // The art resolution every converted tile reads.
   'src/ui/svelte/util/craftingArtResolution.js',
-  // Issue 1644: the stack picker's candidates keep focus across a pending command.
+  // The stack picker's candidates keep focus across a pending command.
   'src/ui/svelte/util/focusWhenEnabled.js',
   'src/ui/svelte/util/essenceIcons.js',
-  // The essence colour fold (issue 1036).
+  // The essence colour fold.
   'src/ui/svelte/util/essenceTint.js',
   'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
   'src/ui/svelte/util/craftingRecipeStatus.js',
-  // THE ONE TONE MAP (issue 1506), spread from its own roster rather than copied.
+  // The one tone map, spread from its own roster rather than copied.
   ...STATUS_TONE_RAW_MODULES,
-  // Issue 1648: the authority-refusal wording `craftingStore` falls back to when a craft is refused
+  // The authority-refusal wording `craftingStore` falls back to when a craft is refused
   // with a `reason` and no `message`.
   'src/ui/presenters/journalRunReasons.js',
   'src/ui/svelte/util/ingredientOptionStatus.js',
-  // The requirement rail's pure slot/consumption-plan projection (issue 917).
+  // The requirement rail's pure slot/consumption-plan projection.
   'src/ui/svelte/util/requirementSlots.js',
   // The pool's surplus per essence, which the pool and the consumption plan both state.
   'src/ui/svelte/apps/crafting/detail/essenceOvershoot.js',
-  // RecipeDetailHeader surfaces the recipe's authored craft duration pre-craft (issue 846) via this
+  // RecipeDetailHeader surfaces the recipe's authored craft duration pre-craft via this
   // formatter.
   'src/ui/svelte/util/recipeDuration.js',
   'src/systems/characterLibraries.js',
   'src/ui/presenters/CraftingListingBuilder.js',
   'src/ui/presenters/resultOutputRows.js',
-  // Issue 1773: a reward row's glyph and its unit's display name, and the choice-group shape.
+  // A reward row's glyph and its unit's display name, and the choice-group shape.
   'src/ui/presenters/resultKindGlyphs.js',
   'src/utils/choiceGroupShape.js',
   'src/systems/currencyProfile.js',
   'src/utils/randomId.js',
   'src/config/currencyPresets.js',
-  // Issue 2005: the check card's roll-under or character-value target line.
+  // The check card's roll-under or character-value target line.
   'src/ui/presenters/checkDescriptor.js',
-  // Issue 2006: a count card's successes needed, read as the engine reads it.
+  // A count card's successes needed, read as the engine reads it.
   'src/systems/countCheck.js',
-  // Issue 2139: whether the check refuses the character, which the browse status reads.
+  // Whether the check refuses the character, which the browse status reads.
   'src/systems/craftingCheckRefusal.js',
   'src/ui/presenters/heldToolBonus.js',
-  // Same rule, issue 1091: the browse-status vocabulary and its precedence rule moved out of the
-  // builder into an import-free leaf so #1091's summary projection can share them without pulling
-  // the builder in.
+  // The browse-status vocabulary and its precedence rule live in an import-free leaf that the
+  // summary projection shares without pulling the builder in.
   'src/ui/presenters/craftingBrowseStatus.js',
-  // Same rule, issue 1055: the builder resolves the displayed check formula through the
-  // SAME check-modifier context the engine rolls, so it imports the resolver.
+  // The displayed check formula resolves through the check-modifier resolver, which
+  // `craftingFormulaDisplay` imports.
   'src/systems/checkModifierResolver.js',
   'src/systems/checkModifierRouter.js',
-  // Issue 2003: the builder reads the check evaluation to hide the DC chip off sum/over/fixed.
+  // The builder reads the check evaluation to hide the DC chip off sum/over/fixed.
   ...CHECK_TARGET_RAW_MODULES,
-  // Issue 2004: it resolves a count check's pool for the formula line it shows.
+  // It resolves a count check's pool for the formula line it shows.
   'src/systems/countEvaluation.js',
-  // …and issue 1094 gave that resolver its first two imports, so one entry no longer suffices.
+  // The resolver's own imports.
   'src/systems/toolCheckBonus.js',
   'src/utils/craftingCheckExpression.js',
-  // …and issue 1118 a FOURTH: the resolver ranks a rolling modifier by the deterministic average
+  // The resolver ranks a rolling modifier by the deterministic average
   // this import-free leaf computes, which is also what tells it that a modifier rolls at all.
   'src/utils/rollExpressionAverage.js',
   'src/utils/rollFormulaRollability.js',
-  // Issue 1095 gave it a third: `resolveActiveSalvageCheckFormula` delegates to the ONE salvage
+  // `resolveActiveSalvageCheckFormula` delegates to the one salvage
   // `(mode, checkUsable)` derivation rather than re-deriving the pair.
   'src/systems/salvageCheckUsability.js',
   'src/utils/checkModifierPicks.js',
-  // Same rule, issue 917: the builder now shares its step->recipe view projection and
-  // its active-run step read with CraftingEngine through this import-free leaf, so it
-  // must be copied alongside the builder.
+  // The builder shares its step->recipe view projection and its active-run step read with
+  // CraftingEngine through this leaf, so it must be copied alongside the builder.
   'src/systems/stepRecipeView.js',
-  // Same rule, issue 1075: the builder's SUMMARY phase projects each browsable recipe through
-  // #1091's canonical summary, which reads held quantities from #1077's per-pass inventory
-  // snapshot.
+  // The builder projects each browsable recipe through the canonical summary projection, which
+  // reads held quantities from the per-pass inventory snapshot.
   'src/ui/presenters/summaryProjection.js',
   'src/ui/presenters/summaryToolPresence.js',
   'src/utils/componentCategories.js',
-  // #1663: the ONE implementation behind both category shims; imports nothing.
+  // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
   'src/systems/inventorySnapshot.js',
   'src/utils/itemEssences.js',
@@ -786,27 +782,27 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/systems/itemStackQuantity.js',
   'src/config/stackQuantityPathPresets.js',
   'src/utils/objectPath.js',
-  // Same rule, issue 1228: the builder no longer calls `buildInventorySnapshot` directly.
+  // The per-pass inventory snapshot the builder reads instead of `buildInventorySnapshot`.
   'src/systems/passInventorySnapshot.js',
   'src/utils/sourceUuid.js',
   'src/utils/definitionIndex.js',
   'src/utils/sourceReferenceUnion.js',
-  // CraftingListingBuilder imports these category helpers (issue 514); the builder is already in
+  // CraftingListingBuilder imports these category helpers; the builder is already in
   // the mounted graph, so this transitive dep must be copied too or the mounted crafting tests hang
   // (# cancelled).
   'src/utils/recipeCategories.js',
-  // Same rule, issue 651: the builder now derives each progressive stage's cumulative "reached at
-  // >=N" threshold through this helper.
+  // The builder derives each progressive stage's cumulative "reached at >=N" threshold through
+  // this helper.
   'src/utils/progressiveStageThresholds.js',
   // The player's stored stage order is reconciled against the authored list here.
   'src/utils/progressiveResultOrder.js',
-  // Same rule, issue 1286: both progressive read-models attach each stage's player complication
+  // Both progressive read-models attach each stage's player complication
   // forecast through this leaf, and `inventoryStore` marks the fired tense with its sibling export.
   'src/utils/progressiveStageComplications.js',
   'src/utils/complicationPlan.js',
   'src/utils/componentComplications.js',
-  // Same rule, issue 1370: `CraftingListingBuilder` and `inventorySnapshot` no longer read
-  // `system.components` directly.
+  // `CraftingListingBuilder` and `inventorySnapshot` read `system.components` through the scoped
+  // entity reads rather than directly.
   'src/systems/scopedEntityReads.js',
   'src/systems/componentScope.js',
   'src/systems/essenceScope.js',
@@ -817,9 +813,9 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/systems/scopedDefinitions.js',
   'src/systems/worldScopeEntityGrouping.js',
   'src/ui/svelte/actions/dismissOnOutsideClick.js',
-  // Issue 2053: the Craft button records the window a roll prompt opens in.
+  // The Craft button records the window a roll prompt opens in.
   'src/ui/svelte/util/rollPromptOrigin.js',
-  // Issue 2008: `craftingStore` words a refused additional-dice choice through the prompt presenter.
+  // `craftingStore` words a refused additional-dice choice through the prompt presenter.
   ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
   ...CHECK_EVIDENCE_RAW_MODULES
 ]);
@@ -831,97 +827,97 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // Restated as a literal: the allowlist guard follows one spread level, and this list is itself
   // spread by its callers.
   'src/ui/svelte/components/SegmentedControl.svelte',
-  // Select's own compiled closure (issue 1504), spread rather than copied: the crafting browser's
-  // category and system filters are `<Select>`s, so this PLAYER-app list reaches `Select`, `Field`,
-  // `SearchablePopover`, the `Button` `SearchablePopover` renders its trigger through (issue
-  // 1371), and the `Chip`/`EmptyState` pair the popover's list renders.
+  // Select's own compiled closure, spread rather than copied: the crafting browser's
+  // category and system filters are `<Select>`s, so this player-app list reaches `Select`, `Field`,
+  // `SearchablePopover`, the `Button` `SearchablePopover` renders its trigger through, and the
+  // `Chip`/`EmptyState` pair the popover's list renders.
   ...SELECT_COMPILED_MODULES,
-  // The manager's icon-only push-button (issue 1422).
+  // The manager's icon-only push-button.
   'src/ui/svelte/components/IconButton.svelte',
-  // The search field and the card box the crafting controls converted onto (issue 1518).
+  // The search field and the card box the crafting controls converted onto.
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/InspectorCard.svelte',
-  // The shared numeric stepper the essence pool's per-carrier rows are built on (issue 917).
+  // The shared numeric stepper the essence pool's per-carrier rows are built on.
   'src/ui/svelte/components/Stepper.svelte',
-  // The two marks this tree reaches (issue 1505): the eyebrow nine `detail/` components render, and
+  // The two marks this tree reaches: the eyebrow nine `detail/` components render, and
   // the figure box the Shopping list's summary cards are, which composes that eyebrow.
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/StatBox.svelte',
-  // The ONE art tile (issue 1506).
+  // The one art tile.
   'src/ui/svelte/components/Medallion.svelte',
   'src/ui/svelte/apps/crafting/RecipeListRow.svelte',
   'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
   'src/ui/svelte/apps/crafting/CraftButton.svelte',
   'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/detail/IngredientSetSelector.svelte',
-  // Its route comparison (issue 1778), and the fieldset that group draws, flat for the guard below.
+  // Its route comparison, and the fieldset that group draws, flat for the guard below.
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/RadioCardGroup.svelte',
   'src/ui/svelte/components/Field.svelte',
   'src/ui/svelte/apps/crafting/detail/IngredientOptionSelector.svelte',
-  // Issue 1644: the stack picker adapts the shared candidate radiogroup.
+  // The stack picker adapts the shared candidate radiogroup.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte',
-  // The check card is a strip of current values (issue 1521).
+  // The check card is a strip of current values.
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
-  // Its essence, tool and output groups' table (issue 1782).
+  // Its essence, tool and output groups' table.
   'src/ui/svelte/components/DataTable.svelte',
-  // IoTable is the requirement surface's composition root (issue 917) and renders these; the
+  // IoTable is the requirement surface's composition root and renders these; the
   // rail renders the shared chooser, which draws the shared slot tile.
   'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte',
   'src/ui/svelte/components/RequirementChooser.svelte',
   'src/ui/svelte/components/SlotTile.svelte',
   'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/apps/crafting/detail/EssencePoolPanel.svelte',
-  // The shared pool the panel adapts (issue 1644).
+  // The shared pool the panel adapts.
   'src/ui/svelte/components/EssencePool.svelte',
   'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
   // The one "N Radiant" contribution chip both of the two panels above render. They
   // are already listed, so omitting this HANGS every mounted crafting suite.
   'src/ui/svelte/apps/crafting/detail/EssenceContribution.svelte',
   'src/ui/svelte/apps/crafting/detail/OutcomeTierTable.svelte',
-  // The shared ladder the table above adapts (issue 1644), and the row the recipe list draws.
+  // The shared ladder the table above adapts, and the row the recipe list draws.
   'src/ui/svelte/components/OutcomeLadder.svelte',
   'src/ui/svelte/components/ListRow.svelte',
   'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte',
-  // Issue 1773: the one award pill the three above render.
+  // The one award pill the three above render.
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
   'src/ui/svelte/components/DiceTiles.svelte',
   'src/ui/svelte/apps/journal/JournalFactRow.svelte',
   'src/ui/svelte/apps/crafting/detail/RecipeBodyShell.svelte',
   'src/ui/svelte/apps/crafting/detail/SimpleRecipeBody.svelte',
-  // SimpleRecipeBody renders this for an explicit multi-step recipe (issue 765).
+  // SimpleRecipeBody renders this for an explicit multi-step recipe.
   'src/ui/svelte/apps/crafting/detail/StepRequirementsList.svelte',
   'src/ui/svelte/apps/crafting/detail/IngredientRoutedBody.svelte',
   'src/ui/svelte/apps/crafting/detail/RoutedByCheckBody.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveBody.svelte',
   'src/ui/svelte/apps/crafting/detail/IterativeRecipeBody.svelte',
-  // ProgressiveBody's stage list (issue 651): the shared list and the row and band it composes.
+  // ProgressiveBody's stage list: the shared list and the row and band it composes.
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-  // The per-stage complication band (issue 1286).
+  // The per-stage complication band.
   'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/apps/crafting/RecipeDetail.svelte',
   'src/ui/svelte/apps/crafting/ShoppingList.svelte',
   'src/ui/svelte/apps/crafting/RunSummaryPanel.svelte',
   'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
-  // Its sources picker (issue 1782).
+  // Its sources picker.
   'src/ui/svelte/components/SetPicker.svelte',
-  // The ONE not-yet-ready chrome the five player views draw (issue 1514). `CraftingView` below
+  // The not-yet-ready chrome the five player views draw. `CraftingView` below
   // renders the composition, so this roster is where the crafting suites acquire it.
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/apps/PlayerViewState.svelte',
-  // What the Crafting tab reaches as of issue 1514's crafting phase.
+  // The rest of what the Crafting tab reaches.
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Avatar.svelte',
   'src/ui/svelte/components/FillBar.svelte',
   'src/ui/svelte/components/Meter.svelte',
   'src/ui/svelte/components/Notice.svelte',
-  // The identity row `RecipeDetailHeader` composes (issue 1518).
+  // The identity row `RecipeDetailHeader` composes.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/CraftingView.svelte'
 ]);
@@ -980,13 +976,13 @@ export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules:
       teardownDOM();
       if (tempRoot) { rmSync(tempRoot, { recursive: true, force: true }); tempRoot = null; }
     },
-    // `context` is the Svelte context map a Fabricate root mounts its tree with (issue 2454);
+    // `context` is the Svelte context map a Fabricate root mounts its tree with,
     // `ownerDocument` is the document the target is made in, a second window's for a detached one.
     async mount(props = {}, { context, ownerDocument = document } = {}) {
       // Cross a macrotask boundary BEFORE building the next tree.
       await new Promise((resolve) => setImmediate(resolve));
       target = ownerDocument.createElement('div');
-      // THE MOUNT TARGET IS AN APPLICATION ROOT (issue 1466).
+      // The mount target is an application root.
       target.className = rootClass;
       ownerDocument.body.appendChild(target);
       mounted = createClassComponent({ component: Component, target, props, context });

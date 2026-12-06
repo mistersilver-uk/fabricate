@@ -1,5 +1,5 @@
 <!--
-  The tint popover open, as the New-biome swatch opens it (issue 2459): the specimen's trigger
+  The tint popover open, as the New-biome swatch opens it: the specimen's trigger
   snippet is a `Button` the row names, the panel is open from the start, and No colour is offered
   with a handler, so the frame draws the whole panel the library's shipped unit draws.
 -->

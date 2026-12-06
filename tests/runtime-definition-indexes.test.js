@@ -1,6 +1,5 @@
 /**
- * Retained runtime definition indexes — bounds, precedence, staleness and revision tokens (issue
- * 1076, under the performance programme #1070).
+ * Retained runtime definition indexes — bounds, precedence, staleness and revision tokens.
  */
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +33,7 @@ const {
 const { findMatchingComponent } = await import('../src/utils/essenceResolver.js');
 const { resolveComponentForItem } = await import('../src/utils/sourceUuid.js');
 
-/** The scale every acceptance bound in issue 1076 is stated against. */
+/** The scale every bound in this file is stated against. */
 const LIBRARY = 5000;
 /** The held-inventory scale the field report describes. */
 const HELD_ITEMS = 1000;
@@ -88,7 +87,7 @@ beforeEach(() => {
 
 // Bounds
 
-describe('issue 1076 bound — identity resolution is independent of library size', () => {
+describe('bound — identity resolution is independent of library size', () => {
   it('examines exactly one candidate on the durable-id path against a 5,000-component system', () => {
     const components = library(LIBRARY);
     warm(components);
@@ -130,14 +129,14 @@ describe('issue 1076 bound — identity resolution is independent of library siz
       examined(),
       0,
       `an unmatched item examined ${examined()} candidates against a ${LIBRARY}-component library. ` +
-        `Both misses are now map lookups, so the honest budget is zero.`
+        `Both misses are map lookups, so the honest budget is zero.`
     );
   });
 
   it('runs NO array scan at all on the miss path, by the independent fixture-side counter', () => {
     // `readIdentityCounters` only sees what `definitionIndex` itself inspects, so on its own it
     // cannot notice a linear `candidates.find()` reintroduced beside the index — the count would
-    // simply stay at zero (issue 1072).
+    // simply stay at zero.
     const counters = createOperationCounters();
     const components = countingCandidates(library(LIBRARY), counters, 'componentCandidates');
     warm(components);
@@ -217,7 +216,7 @@ function craftWorld({ componentCount = LIBRARY, itemCount = HELD_ITEMS } = {}) {
   };
 }
 
-describe('issue 1076 bound — findComponentItems is independent of component-library size', () => {
+describe('bound — findComponentItems is independent of component-library size', () => {
   it('costs the same against a 5,000-component library as against a 50-component one', () => {
     // Independence, not a pinned number: the defect is the PRODUCT `items x components`, and
     // a product term is a count that moves when the axis it should not depend on is scaled.
@@ -246,7 +245,7 @@ describe('issue 1076 bound — findComponentItems is independent of component-li
       small.examinations,
       `findComponentItems examined ${small.examinations} candidates against 50 components and ` +
         `${large.examinations} against ${LIBRARY}. Any difference is the items x components ` +
-        `product this issue exists to remove.`
+        `product the index exists to remove.`
     );
     assert.equal(
       large.scanned,
@@ -517,9 +516,9 @@ function libraryExaminations(measured) {
   return measured.predicates + measured.enumerations + measured.entries + measured.identity;
 }
 
-describe('issue 1202 bound — a bulk run is independent of component-library size', () => {
+describe('bulk bound — a bulk run is independent of component-library size', () => {
   it('charges a bulk salvage and a bulk destroy per ROW only, never per row x library', async () => {
-    // This is the guard the issue exists for, and the shape of its predecessor is the reason.
+    // This is the guard against a per-row library scan.
     const small = await measureBulkRun(50);
     const large = await measureBulkRun(LIBRARY);
 
@@ -542,7 +541,7 @@ describe('issue 1202 bound — a bulk run is independent of component-library si
       libraryExaminations(small),
       `a ${BULK_ROWS}-row bulk run examined ${libraryExaminations(small)} candidates against a ` +
         `50-component library and ${libraryExaminations(large)} against a ${LIBRARY}-component ` +
-        `one. Any difference is the rows x components term this issue exists to remove.\n` +
+        `one. Any difference is the rows x components term the index exists to remove.\n` +
         `  50:    ${JSON.stringify(small)}\n  ${LIBRARY}: ${JSON.stringify(large)}`
     );
   });
@@ -576,7 +575,7 @@ describe('issue 1202 bound — a bulk run is independent of component-library si
 
 // Precedence and telemetry — unchanged semantics
 
-describe('issue 1076 — name-match precedence and case semantics are unchanged', () => {
+describe('name-match precedence and case semantics are unchanged', () => {
   const twins = () => [
     { id: 'first', name: 'Iron Ingot' },
     { id: 'second', name: 'Iron Ingot' },
@@ -667,7 +666,7 @@ describe('issue 1076 — name-match precedence and case semantics are unchanged'
   });
 });
 
-describe('issue 1076 — id and source-reference precedence are unchanged', () => {
+describe('id and source-reference precedence are unchanged', () => {
   it('resolves a duplicated id to the FIRST candidate carrying it', () => {
     const components = [
       { id: 'dup', name: 'A' },
@@ -724,7 +723,7 @@ async function managerWithSystem() {
   return { manager, systemId: system.id };
 }
 
-describe('issue 1076 staleness — an index is a cache, so its invalidation is tested', () => {
+describe('staleness — an index is a cache, so its invalidation is tested', () => {
   it('sees a component ADDED through createItem', async () => {
     const { manager, systemId } = await managerWithSystem();
     const system = manager.getSystem(systemId);
@@ -760,7 +759,7 @@ describe('issue 1076 staleness — an index is a cache, so its invalidation is t
     assert.equal(
       findMatchingComponent(unstampedItem('Old Name'), system.components, systemId),
       null,
-      'and must no longer resolve under the old one — a stale index answers this wrongly'
+      'and must not resolve under the replaced one — a stale index answers this wrongly'
     );
   });
 
@@ -840,7 +839,7 @@ function recipePayload(id, systemId = SYSTEM_ID) {
   };
 }
 
-describe('issue 1076 — the revision-token contract', () => {
+describe('the revision-token contract', () => {
   it('advances the domain scope AND the affected system scope on a create', async () => {
     const { manager } = recipeManagerWithSettings();
     const before = {
@@ -901,7 +900,7 @@ describe('issue 1076 — the revision-token contract', () => {
   });
 
   it('detects change without serializing the corpus', () => {
-    // The literal criterion: neither manager's `reload()` may use `JSON.stringify` over the whole
+    // Neither manager's `reload()` may use `JSON.stringify` over the whole
     // collection to answer a boolean.
     for (const [label, body] of [
       ['RecipeManager.reload', RecipeManager.prototype.reload.toString()],
@@ -915,9 +914,9 @@ describe('issue 1076 — the revision-token contract', () => {
     }
   });
 
-  it('is consumed by a memo standing in for #1074 / #1077 / #1078', async () => {
+  it('is consumed by a memo standing in for a downstream consumer', async () => {
     // The contract is only worth defining if a consumer can actually build on it. This is the shape
-    // all three downstream issues need: hold a token, compare with ===, rebuild only when it moved.
+    // a consumer needs: hold a token, compare with ===, rebuild only when it moved.
     const { manager } = recipeManagerWithSettings();
     let rebuilds = 0;
     let cache = { token: null, value: null };
@@ -958,7 +957,7 @@ describe('issue 1076 — the revision-token contract', () => {
 
 // getRecipes cohorts
 
-describe('issue 1076 — getRecipes starts from the indexed cohort', () => {
+describe('getRecipes starts from the indexed cohort', () => {
   it('returns the same recipes, in the same order, as the whole-corpus filter did', async () => {
     const { manager } = recipeManagerWithSettings();
     for (const [index, systemId] of ['a', 'b', 'a', 'b', 'a'].entries()) {
@@ -974,7 +973,7 @@ describe('issue 1076 — getRecipes starts from the indexed cohort', () => {
   });
 
   it('does not copy every recipe in every system', () => {
-    // The criterion is about the COPY, and the honest way to observe it is the size of what
+    // The concern is the COPY, and the honest way to observe it is the size of what
     // the cohort hands back before any filter runs.
     const { manager } = recipeManagerWithSettings();
     const cohorts = () => manager._recipeCohorts();

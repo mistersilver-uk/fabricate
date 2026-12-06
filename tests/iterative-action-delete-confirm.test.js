@@ -1,4 +1,4 @@
-/** The Crafting Action delete confirmation names each recipe whose difficulty override names it (#3019). */
+/** The Crafting Action delete confirmation names each recipe whose difficulty override names it. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

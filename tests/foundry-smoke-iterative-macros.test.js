@@ -1,5 +1,5 @@
 /**
- * The iterative smoke's result-macro probe (issue 3020), pure parts: the fixture recipe ends the
+ * The iterative smoke's result-macro probe, pure parts: the fixture recipe ends the
  * step on one stoke at Heat 10, the judges fail on each wrong read, and the forged rewrite links
  * the foreign macro on the first result alone.
  */

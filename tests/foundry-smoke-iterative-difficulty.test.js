@@ -1,5 +1,5 @@
 /**
- * The iterative smoke's Action Difficulty probe (issue 3087), run against a fake `page.evaluate`
+ * The iterative smoke's Action Difficulty probe, run against a fake `page.evaluate`
  * with stubbed globals: the fixture's tiers are pinned to the shipped routing and landing, each
  * judge clause fails on its own, a landed take that posts or carries a value fails, messages are
  * counted by id, and the probe takes in order and restores the forge even when a judge fails.

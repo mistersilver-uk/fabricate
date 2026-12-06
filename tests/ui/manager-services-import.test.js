@@ -1,5 +1,5 @@
 /**
- * The system-import service's two failure boundaries (issue 1674), driven through
+ * The system-import service's two failure boundaries, driven through
  * `createManagerServices` directly because both need an `io` the shell never passes: a report
  * builder that throws, and an admin store that is null.
  */

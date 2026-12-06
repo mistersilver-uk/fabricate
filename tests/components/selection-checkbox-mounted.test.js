@@ -167,16 +167,15 @@ describe('SelectionCheckbox — the two invariants a mounted test cannot see', (
       false,
       'an area-agnostic primitive cannot reach an area-scoped manager property'
     );
-    // ── THE CHECKED INK IS PER SIZE.
-    assert.match(styles, /\.fab-selection-check\.is-checked \{[^}]*color: var\(--fab-bg-1\);/);
+    // ── THE CHECKED INK IS THE ON-ACCENT ROLE AT EVERY SIZE.
+    assert.match(styles, /\.fab-selection-check\.is-checked \{[^}]*color: var\(--fab-on-accent\);/);
     const onAccentRules = [...styles.matchAll(/([^\n{}]+)\{[^}]*--fab-on-accent[^}]*\}/g)].map(
       (match) => match[1].trim()
     );
     assert.deepEqual(
       onAccentRules,
-      ['.fab-selection-check.is-sm.is-checked'],
-      'only the small size may re-ink its tick; widening it re-colours two screens this ' +
-        'change did not measure'
+      ['.fab-selection-check.is-checked', '.fab-selection-check.is-sm.is-checked'],
+      'the tick on the accent fill reads the on-accent ink, and no other rule does'
     );
   });
 

@@ -1,5 +1,5 @@
 /**
- * Measure oversized files and functions (issue 1659). Proved from inside the `npm test` glob by
+ * Measure oversized files and functions. Proved from inside the `npm test` glob by
  * `tests/file-size-ratchet.test.js`. Boundaries come from a PARSE, never a brace-depth scan.
  */
 import { extname } from 'node:path';
@@ -127,7 +127,7 @@ export function measureModuleFunctions(text) {
 
 /**
  * Every function in a component: both script blocks AND the markup. The markup is included because
- * an inline handler is still a function this epic would want to see grow.
+ * an inline handler is still a function that can grow too large.
  */
 export function measureComponentFunctions(text) {
   const ast = parse(text, { modern: true });

@@ -1,5 +1,6 @@
 /**
- * The two BOUNDS this change claims for itself (issue 1392, epic 1357, PR 7a).
+ * The two BOUNDS on the world vocabulary: the admin store gateway's import surface and the
+ * facade's unknown system basis.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,7 +21,7 @@ const CSM = 'src/systems/CraftingSystemManager.js';
 const importShapes = (ast) =>
   ast.body.filter((node) => node.type === 'ImportDeclaration').map(shapeOf);
 
-test('the admin store gateway keeps its lane-base IMPORT SURFACE', () => {
+test('the admin store gateway keeps its golden IMPORT SURFACE', () => {
   const goldenPath = resolve(repoRoot, 'tests/fixtures/adminStoreImportSurface.golden.txt');
   const golden = importShapes(parseModule(readFileSync(goldenPath, 'utf8')).ast);
   assert.ok(
@@ -32,15 +33,15 @@ test('the admin store gateway keeps its lane-base IMPORT SURFACE', () => {
   assert.deepEqual(
     importShapes(moduleAstOf('src/ui/svelte/stores/adminStore.js').ast),
     golden,
-    'ONE argument at the world-scope projection’s call site is the whole executable diff this ' +
-      'lane claims in a gateway file. Computing the reference counts HERE instead would need ' +
+    'ONE argument at the world-scope projection’s call site is the whole executable diff to ' +
+      'this gateway file. Computing the reference counts HERE instead would need ' +
       '`buildVocabularyUsage` imported, which is what this golden refuses.'
   );
 });
 
 // Union the world vocabulary into `_vocabularyBasis` and these red: a widened basis is KNOWN
 // wherever either half is known, so it would arm the sharpest of the seven prune sites in a state
-// that prunes nothing today.
+// that prunes nothing.
 defineStructureContract('the crafting system manager is opened for a COMMENT ONLY', CSM, {
   contains: [
     'function _vocabularyBasis(vocabulary) { return vocabulary.length > 0 ? vocabulary : null; }',

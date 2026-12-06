@@ -53,7 +53,7 @@ class FakeDocument {
 }
 
 // `Actor#update` as core runs it: a recursive merge that removes a key only for a forced
-// deletion, never because the written map omits it (issue 2012), and assigns a forced
+// deletion, never because the written map omits it, and assigns a forced
 // replacement wholesale.
 class MergingActor extends FakeDocument {
   updateCalls = [];
@@ -215,7 +215,7 @@ test('actor knowledge survives a party change (discovery is actor-scoped)', asyn
   assert.deepEqual([...getDiscoveredRealmIds(doc)], ['r1']);
 });
 
-// The lazy upgrade (issue 1282) ------------------------------------------------------- The
+// The lazy upgrade ------------------------------------------------------- The
 // migration runner reaches two corpora and four world settings; it has no actor access at all, so
 // the re-key from `[systemId][realmId]` to `[realmId]` can only happen on read.
 
@@ -247,7 +247,7 @@ test('a realm discovered under two systems keeps the EARLIEST sighting', () => {
 
 test('a HALF-UPGRADED map resolves — both shapes at once', () => {
   // An earlier build's merge write could persist a flat entry beside a legacy bucket, so a stored
-  // map may still mix both shapes until the actor's next write (issue 2050).
+  // map may still mix both shapes until the actor's next write.
   const doc = new FakeDocument({
     flags: { fabricate: { fabricate: { discoveredGatheringRealms: {
       r1: { discoveredAt: 50, source: 'manual' },
@@ -266,7 +266,7 @@ test('legacy-read fallback: reads a pre-rename discoveredGatheringRegions flag',
 });
 
 // A reveal writes through the same forced replacement as a hide, because core deep-merges an object
-// flag and a merge write keeps every legacy bucket and the pre-rename key (issue 2050).
+// flag and a merge write keeps every legacy bucket and the pre-rename key.
 
 const revealR2 = (actor) =>
   revealGatheringRealm(actor, {

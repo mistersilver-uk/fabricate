@@ -1,5 +1,5 @@
 /**
- * A `Roll` double keyed by formula (issue 1773, V&A 8): each `evaluate({ allowInteractive: false })`
+ * A `Roll` double keyed by formula: each `evaluate({ allowInteractive: false })`
  * answers the next scripted total for its formula and is counted per formula, and `evaluateSync`
  * answers the scripted extremes for `maximize` and `minimize`. Every construction's roll data is kept.
  */

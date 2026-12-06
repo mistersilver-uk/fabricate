@@ -1,5 +1,5 @@
 /**
- * Regression tests for issue 966: a MATURED time-gated alchemy brew must resolve through the same
+ * A MATURED time-gated alchemy brew must resolve through the same
  * alchemy tail an immediate brew does. A brew starts through `craftAlchemy`, which is the only
  * place that sets `options.isAlchemyAttempt`.
  */
@@ -386,7 +386,7 @@ test('a matured Simple brew that fails its check produces the reserved failure r
   );
 });
 
-// 4b. The timed twin's tool breakage respects `breakToolsOnFail` (issue 2100 HIGH finding): tools
+// 4b. The timed twin's tool breakage respects `breakToolsOnFail`: tools
 // are re-validated at FINISH (never consumed at START), so a failed matured Simple check must
 // gate `_finishAlchemySimpleFailure` -> `_produceAlchemyFailureResults` exactly like the
 // immediate path, not force-break unconditionally.
@@ -445,8 +445,8 @@ test('a matured Simple FAILURE with breakToolsOnFail ON breaks tools', async () 
   assert.equal(applyToolBreakageCalled, true, '_applyToolBreakage runs when the policy is on');
 });
 
-// 5. A matured NON-ALCHEMY timed craft awards its failure result too (issue 1098). The alchemy twin
-// above has produced on failure since issue 966, through `_finishAlchemySimpleFailure`.
+// 5. A matured NON-ALCHEMY timed craft awards its failure result too. The alchemy twin
+// above produces on failure through `_finishAlchemySimpleFailure`.
 
 /** A plain `simple`-mode system whose failure-result policy is the argument. */
 function buildTimedSimpleSystem(id, failureResultPolicy) {
@@ -531,14 +531,14 @@ test('a matured timed failure records its award on the run, in the success-branc
   assert.equal(recorded[0].name, 'Sludge', 'with the name captured at award time');
 });
 
-test('a matured timed craft under never awards nothing, exactly as before', async () => {
+test('a matured timed craft under never awards nothing and carries no discriminator', async () => {
   const { finished, crafter } = await runTimedCraftToFailure('never');
 
-  assert.equal(finished.results, null, 'the return value is the pre-1098 one');
+  assert.equal(finished.results, null, 'the return value carries no results');
   assert.equal(
     Object.hasOwn(finished, 'disposition'),
     false,
-    'and carries no discriminator, so nothing about the old shape changed'
+    'and carries no discriminator'
   );
   assert.equal(crafter.createdItems.length, 0, 'nothing was created on the actor');
 });

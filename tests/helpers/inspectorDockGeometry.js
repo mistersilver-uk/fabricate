@@ -1,4 +1,4 @@
-/** An inspector column's pinned foot, measured against the column in Chromium (issues 2489, 2498). */
+/** An inspector column's pinned foot, measured against the column in Chromium. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 

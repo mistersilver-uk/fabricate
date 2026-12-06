@@ -1,7 +1,7 @@
 /**
  * Mounts published `Disclosure`s through the page-session seam, as a companion does, in a frame
  * with no Fabricate root, and exposes `__disclosure` to the suite: each card's handle and the
- * `onToggle` calls it recorded (issue 2862).
+ * `onToggle` calls it recorded.
  */
 import { publishedComponentSeam } from '../../../src/ui/publishedComponentSeam.js';
 import '../../../src/ui/publishedComponents.svelte.js';

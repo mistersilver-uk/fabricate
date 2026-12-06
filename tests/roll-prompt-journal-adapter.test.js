@@ -58,7 +58,7 @@ describe('Journal roll prompt adapter', () => {
     assert.deepEqual(view.selectedModifiers, selectedModifiers, 'the modifier is still itemised');
   });
 
-  it('forwards the prepared offer, so an offer-false stage prompt shows no bonus field (issue 2005)', async () => {
+  it('forwards the prepared offer, so an offer-false stage prompt shows no bonus field', async () => {
     const offerOf = async (descriptor) => {
       let received;
       await promptJournalStageCheck({ subject: 'Horseshoe', ...descriptor }, async (options) => {
@@ -141,7 +141,7 @@ describe('Journal roll prompt adapter', () => {
       received = options;
     });
     const forwarded = Object.fromEntries(Object.keys(rules).map((key) => [key, received[key]]));
-    assert.deepEqual(forwarded, rules, 'the anchor, source, zero-pool rule and faces reach the prompt (issue 2006)');
+    assert.deepEqual(forwarded, rules, 'the anchor, source, zero-pool rule and faces reach the prompt');
     assert.equal(
       buildSinglePromptData(received).count.thresholdAnchor,
       14,

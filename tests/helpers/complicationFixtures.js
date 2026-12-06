@@ -1,6 +1,6 @@
 /**
  * One authored-complication factory, shared by every suite that needs a component complication in
- * its PERSISTED shape (issue 1286). It is hoisted here rather than restated per suite for two
+ * its persisted shape. It is hoisted here rather than restated per suite for two
  * reasons.
  */
 
