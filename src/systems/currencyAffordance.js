@@ -4,8 +4,8 @@
  * selection, only when no item option satisfies a group, and arrive as `currencySpends`: a
  * synchronous `affordCurrency(match)` probe, an async all-affordable gate before any mutation,
  * and an async deduction after item consumption.
- * Four recipe-free, world-scoped answers live here too: `checkWorldCurrencyAffordability`
- *, `creditWorldCurrency` and the pooled pair `readPooledCurrencyBalance`
+ * Four recipe-free, world-scoped answers live here too: `checkWorldCurrencyAffordability`,
+ * `creditWorldCurrency` and the pooled pair `readPooledCurrencyBalance`
  * and `consumePooledCurrency`. They read the world ladder only, never a crafting
  * system's toggle. Spend math and validation live in `currencyProfile.js`; spenders own actor I/O.
  */
@@ -207,8 +207,8 @@ export function buildCurrencyAffordProbe(craftingActor, recipe, seams = {}) {
 }
 
 /**
- * Whether a set of spends is affordable together, aggregated as `checkCurrencySpends` does
- *. A `macro` strategy answers `true` here; the engine's async gate is authoritative.
+ * Whether a set of spends is affordable together, aggregated as `checkCurrencySpends` does.
+ * A `macro` strategy answers `true` here; the engine's async gate is authoritative.
  */
 export function affordsCurrencySpends(craftingActor, recipe, currencySpends, seams = {}) {
   if (!currencySpends?.length) return true;
@@ -461,8 +461,8 @@ async function runSpendGroups({ spender, craftingActor, groups, profile, recipe,
 
 /**
  * The deduction after item consumption. A failure is logged, never rolled back, and the craft
- * proceeds, so it aborts at the first failing group and `settledSpends` records what settled
- *: the only honest record for a time-gated step.
+ * proceeds, so it aborts at the first failing group and `settledSpends` records what settled:
+ * the only honest record for a time-gated step.
  */
 export async function spendCurrencySpends(craftingActor, recipe, currencySpends, seams = {}) {
   // Nothing settled, so the empty record is correct.

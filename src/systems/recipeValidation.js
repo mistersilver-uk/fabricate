@@ -141,8 +141,8 @@ export function validateEssenceReferences(recipe, deps) {
 }
 
 /**
- * Activation-only blocker: a recipe may not be enabled while it requires a disabled essence
- *. The placement is load-bearing, because a persistence-level blocker would abort
+ * Activation-only blocker: a recipe may not be enabled while it requires a disabled essence.
+ * The placement is load-bearing, because a persistence-level blocker would abort
  * `CraftingSystemManager.deleteEssence` mid-cascade with the essence maps already mutated in
  * memory and nothing persisted. A recipe may therefore still be saved while it requires a
  * disabled essence; disabling one does not retro-disable an already-enabled recipe, because

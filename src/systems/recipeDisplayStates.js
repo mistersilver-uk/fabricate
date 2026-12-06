@@ -9,15 +9,15 @@ import { findMatchingComponent } from '../utils/essenceResolver.js';
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 
-// Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image"
-//, so a tile resolving to it draws its glyph instead. It must stay equal to
+// Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
+// so a tile resolving to it draws its glyph instead. It must stay equal to
 // `FALLBACK_COMPONENT_IMG` in `RecipeManager.js`, which `resolveIngredientVisual` composes with.
 const GENERIC_ITEM_IMG = 'icons/svg/item-bag.svg';
 // A currency match never resolves to an inventory item, so it always shows a coin icon.
 const FALLBACK_CURRENCY_IMG = 'icons/svg/coins.svg';
 
-/** A material tile's image, or null: the generic item-bag literal is the "no image" sentinel
- *, so the tile falls back to its glyph, never to the recipe blueprint. */
+/** A material tile's image, or null: the generic item-bag literal is the "no image" sentinel,
+ * so the tile falls back to its glyph, never to the recipe blueprint. */
 function materialImg(img) {
   const resolved = typeof img === 'string' ? img.trim() : '';
   return !resolved || resolved === GENERIC_ITEM_IMG ? null : resolved;

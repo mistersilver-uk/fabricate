@@ -1,5 +1,5 @@
 /**
- * THE GM NOTICES for the `1.30.0` world-scope entity migration. PURE COMPOSITION,
+ * The GM notices for the `1.30.0` world-scope entity migration. Pure composition,
  * deliberately not inline in `src/main.js`, which no unit test can execute. THREE notices, because
  * the facts arrive at different moments on different clients' timelines.
  */

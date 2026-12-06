@@ -189,7 +189,7 @@ function recipeRoutingProvider(system, mode) {
 
 /** Every recipe's readiness issues, with the routing context the routed warnings need. */
 function collectRecipeIssues(system, recipes, systemComponents) {
-  // POLICY-CONDITIONAL, the SAME set the recipe editor's picker offers: with failure
+  // Policy-conditional, the same set the recipe editor's picker offers: with failure
   // results permitted it is the unfiltered tier list, or every failure-tier assignment would read
   // as an unrouted group.
   const routedOutcomeTierOptions = routedTierOptionsForPolicy(

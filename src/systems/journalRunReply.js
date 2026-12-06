@@ -69,8 +69,7 @@ export function serializedOperationResult(result, { secret = false, runId = '' }
       canExecuteImmediately: source.canExecuteImmediately === true,
     }),
     // Gathering refuses in its own vocabulary (`state` and the coded `blockedReasons`), where
-    // crafting uses `reason` and `message`; dropping them left a refusal no surface could word
-    //.
+    // crafting uses `reason` and `message`; dropping them left a refusal no surface could word.
     ...(Object.hasOwn(source, 'state') && { state: source.state ?? null }),
     ...(Object.hasOwn(source, 'blockedReasons') && {
       blockedReasons: Array.isArray(source.blockedReasons) ? source.blockedReasons : [],

@@ -1,5 +1,5 @@
 /**
- * Source-identity SNAPSHOTS: the enricher-backed description resolver and the three
+ * Source-identity snapshots: the enricher-backed description resolver and the three
  * per-kind source snapshots, extracted from `CraftingSystemManager`. Every collaborator arrives in `io`,
  * rebuilt per call, so a patch to the manager member is still observed. Nothing here reads a Foundry global.
  */

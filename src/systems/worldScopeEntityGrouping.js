@@ -1,5 +1,5 @@
 /**
- * `1.30.0` — GROUPING, IDENTITY AND THE PER-SYSTEM RE-KEY MAP. Spec § World-Scope
+ * `1.30.0` — Grouping, identity and the per-system re-key map. Spec § World-Scope
  * Entity Migration owns the grouping rule, the oldest-wins identity exception, the id-claim ladder
  * and the refusal fixed point. TOTAL AND NON-THROWING, permutation-invariant, and AN UNLINKED
  * DEFINITION IS ITS OWN ENTITY AND IS NEVER MERGED ON A NAME.
@@ -27,7 +27,7 @@ export const REKEYABLE_ENTITY_TYPES = Object.freeze(['components', 'tools']);
  * DONOR-WINS-AS-A-UNIT IS RIGHT FOR DISPLAY IDENTITY AND WRONG FOR THESE: union-find guarantees the
  * group is CONNECTED, not that every member shares a reference with the DONOR, so in a chain A-B-C
  * taking A's links as a unit DELETES the uuids only C claimed. Unioning is safe in the direction the
- * deletion was not, the resolvers intersecting reference SETS. EXPORTED so the world-scope
+ * deletion was not, the resolvers intersecting reference SETS. Exported so the world-scope
  * projection DERIVES `sourceLinked` from it rather than restating the three names.
  */
 export const SOURCE_LINK_FIELDS = Object.freeze([

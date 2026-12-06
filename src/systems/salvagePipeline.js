@@ -31,8 +31,8 @@ export const salvageRefusal = (message, extras = {}) => ({
 
 const refuse = (message, extras = {}) => ({ result: salvageRefusal(message, extras) });
 
-/** Narrow a resolution's fired complications to the four keys the SALVAGE RUN RECORD stores
- *. Redaction happens HERE, at the write, through `publicComplications`, keyed on
+/** Narrow a resolution's fired complications to the four keys the salvage run record stores.
+ * Redaction happens here, at the write, through `publicComplications`, keyed on
  * the AUDIENCE rather than the acting user's role — the container is an ACTOR flag the owning
  * player can read. `resultId` is required: a complication fires per RESULT ENTRY. */
 function salvageRunComplicationRecords(fired) {
@@ -162,7 +162,7 @@ export async function openSalvageRun(engine, ctx) {
       // read on the salvage path. A resumed salvage is driven by the synced `updateWorldTime`
       // hook, which fires on EVERY client, so reading the order from the run is what makes the
       // executing user irrelevant. The key is scoped per (systemId, componentId), because
-      // component ids are NOT globally unique, and must match the store's exactly.
+      // component ids are not globally unique, and must match the store's exactly.
       resultOrder: engine.getPlayerResultOrder({
         scope: 'salvage',
         id: `${craftingSystemId}:${componentId}`,
@@ -326,8 +326,8 @@ export async function settleSalvageRefusal(ctx, error) {
 }
 
 /**
- * A failed salvage check: the policy's consumption and breakage, then the reserved failure award
- *, which runs after both so the reserved output sees what the attempt spent.
+ * A failed salvage check: the policy's consumption and breakage, then the reserved failure award,
+ * which runs after both so the reserved output sees what the attempt spent.
  */
 export async function resolveSalvageFailure(engine, ctx) {
   const { actor, checkResult, component, failurePolicy, salvageRun, salvageRunManager } = ctx;

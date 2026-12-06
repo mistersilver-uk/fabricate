@@ -17,7 +17,8 @@ export function blindWaitingTaskId(environment) {
   return `${BLIND_WAITING_TASK_PREFIX}${stringOrEmpty(environment?.id)}`;
 }
 
-/** Whether a `taskId` is the blind sentinel; false for a run written before the sentinel existed, which needs no migration. */
+/** Whether a `taskId` is the blind sentinel; false for a run persisted with a real task id, which
+ * needs no migration. */
 export function isBlindWaitingTaskId(taskId) {
   return typeof taskId === 'string' && taskId.startsWith(BLIND_WAITING_TASK_PREFIX);
 }

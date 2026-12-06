@@ -142,8 +142,8 @@ export const SYSTEM_FIELD_DOMAINS = Object.freeze({
   // The array cannot say which class moved, so it carries all three a component can express.
   components: Object.freeze([LABELLING, NARRATIVE, COMPONENT_DEFINITIONS]),
   tools: Object.freeze([LABELLING, NARRATIVE, COMPONENT_DEFINITIONS, RESOLUTION_CONFIG]),
-  // `modifiers` and `characterPrerequisites` left the system, as did `gatheringRealms`
-  //; `settingChangeBridge`'s `characterLibraries` and `travelConfig` legs announce
+  // `modifiers` and `characterPrerequisites` left the system, as did `gatheringRealms`;
+  // `settingChangeBridge`'s `characterLibraries` and `travelConfig` legs announce
   // them. `gatheringRealmSettings` (`{ enabled }`) stays, and participation changes the realm
   // names, realm-gated task availability and realm tools a listing reads.
   gatheringRealmSettings: Object.freeze([LABELLING, COMPONENT_DEFINITIONS, ACCESS_AND_KNOWLEDGE]),

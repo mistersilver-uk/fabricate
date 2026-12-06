@@ -80,8 +80,8 @@ function membershipsForSystem(memberships, systemId) {
  * membership is a refusal, never a prune. Rows, their order and duplicate ids come from the
  * in-system array walked once; a row with a present membership and world entity merges
  * `{ ...entry, ...entity, ...resolved, ...entry }`, deletes every lifted identity field the
- * in-system record does not carry, then answers each inheriting section from the world default
- *. `enabled`, component `tags` and tool `repairRequirements` are not
+ * in-system record does not carry, then answers each inheriting section from the world default.
+ * `enabled`, component `tags` and tool `repairRequirements` are not
  * sections, so they answer from the in-system record.
  *
  * The memo guards the system half by `(revision, length)`, so a writer that edits `tools` or
