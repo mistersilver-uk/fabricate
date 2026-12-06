@@ -1,5 +1,5 @@
 /**
- * GM Downtime rail, preview and companion-panel layout, measured in a real browser (issue 1670).
+ * GM Downtime rail, preview and companion-panel layout, measured in a real browser.
  */
 
 import test from 'node:test';
@@ -149,15 +149,15 @@ test('the rail Downtime premium mark renders as the shared gold badge chip', asy
       'the chip must beat the later nav-count rules that re-tone every trailing marker'
     );
     assert.equal(read.chip.radius, '6px', 'the design draws a 4px chip; the chip rung is 6');
-    // 4px (`--fab-space-1`), a rung tighter each side than the design's own `2px 6px`: the 5px
-    // it was snapped down to the scale (issue 1523).
+    // The chip padding is 4px (`--fab-space-1`), a rung tighter each side than the design's own
+    // `2px 6px`.
     assert.equal(read.chip.padding, '4px', 'the rail chip keeps its filled-chip padding');
     assert.ok(
       read.labelLines === 1,
       `the chip must not squeeze the label into a second line (got ${read.labelLines})`
     );
 
-    // Issue 1185 — the MUTED state. With a companion installed the title bar carries the loud
+    // The muted state. With a companion installed the title bar carries the loud
     // gold signal, so the rail chip steps down. "Somewhat mute" is the whole requirement, so
     // both halves are asserted: it must stop being gold, AND it must still be a filled chip.
     assert.notEqual(
@@ -215,7 +215,7 @@ test('the rail Downtime premium mark renders as the shared gold badge chip', asy
   }
 });
 
-// Issue 1185 — the Downtime children are RAIL SUB-ITEMS, and had stopped looking like it.
+// The Downtime children are rail sub-items and look like it.
 test('the Downtime rail children sit on the same indent and gap as every other rail child', async () => {
   const context = await openLayoutContext({
     viewport: { width: 1280, height: 720 },
@@ -282,7 +282,7 @@ test('the Downtime rail children sit on the same indent and gap as every other r
   }
 });
 
-// Issue 1185 — a rail label degrades by wrapping at a SPACE and then by ELLIPSIS.
+// A rail label degrades by wrapping at a space and then by ellipsis.
 test('a rail label wraps at a space and ellipsises, and never splits a word', async () => {
   const context = await openLayoutContext({
     viewport: { width: 1280, height: 720 },
@@ -355,7 +355,7 @@ test('a rail label wraps at a space and ellipsises, and never splits a word', as
   }
 });
 
-// AC-16 — the widest sub-item case, at the shipped 220px rail.
+// The widest sub-item case, at the shipped 220px rail.
 test('a four-digit companion badge takes width from the LABEL, which never splits a word', async () => {
   assertBadgeFixtureMirrorsComponent();
   const context = await openLayoutContext({
@@ -472,14 +472,14 @@ test('a four-digit companion badge takes width from the LABEL, which never split
     );
     assert.ok(
       read.wide.badgeCentreY > read.wide.labelFirstLineBottom,
-      'so on a two-line label it sits below the line it counts — the state Decision 8 reopens on'
+      'so on a two-line label it sits below the line it counts'
     );
   } finally {
     await context.close();
   }
 });
 
-// AC-17 — the parent row does not regress, expanded and collapsed.
+// The parent row does not regress, expanded and collapsed.
 test('the Downtime parent rollup keeps the row’s label on one line, and survives a collapsed rail', async () => {
   assertBadgeFixtureMirrorsComponent();
   const context = await openLayoutContext({
@@ -777,9 +777,8 @@ test('Core keeps the Downtime panel scroller for a visibly overflowing companion
 });
 
 test("Core's preview keeps its own two-track host, with the tab strip on the bottom edge", async () => {
-  // CORE-FALLBACK HAD NO `npm test` LAYOUT GATE AT ALL (issue 1213 review).
-  // was exercised only by Playwright frames — so this rung states what a free user actually
-  // gets: the strip on the bottom edge and the preview scroller taking everything above it.
+  // This rung states what a free user actually gets: the strip on the bottom edge and the
+  // preview scroller taking everything above it.
   const read = await readCoreFallbackHostRows(1400);
   assert.equal(read.strip, 44, 'the strip takes its own content height in the `auto` track');
   assert.equal(read.stripBottomGap, 0, 'and sits on the bottom edge of the host');

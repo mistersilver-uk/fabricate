@@ -1,5 +1,6 @@
 /**
- * Gathering rail, settings, task browser, chance slider, World Parties and World Travel layout, measured in a real browser (issue 1670).
+ * Gathering rail, settings, task browser, chance slider, World Parties and World Travel layout,
+ * measured in a real browser.
  */
 
 import test from 'node:test';
@@ -83,15 +84,15 @@ test('manager gathering rail submenu controls clear host mouse focus and keep gr
     'gathering submenu entries should be nested inside the group'
   );
   assert.ok(
-    // FOUR tracks since issue 1096: a Checks child can carry an unsaved marker AND an issue
-    // badge beside its label, and the three-track grid put the second one into the ICON cell
-    // of the row below it. The claim is unchanged — a submenu entry's trailing markers stay
-    // inside its own row — and the extra track is simply empty for every other rail group.
+    // Four tracks: a Checks child can carry an unsaved marker and an issue badge beside its
+    // label, and a three-track grid would put the second one into the icon cell of the row below
+    // it. A submenu entry's trailing markers stay inside its own row, and the extra track is
+    // simply empty for every other rail group.
     subitemBlock.includes('grid-template-columns: 20px minmax(0, 1fr) auto auto;'),
     'gathering submenu entries should keep count chips inside their rows'
   );
-  // Issue 1179: World established the neutral active language and every corresponding
-  // selected-system link now shares it.
+  // World establishes the neutral active language and every corresponding
+  // selected-system link shares it.
   assert.ok(
     activeSubitemBlock.includes('background: var(--fab-surface-active);'),
     'selected submenu entries should use the neutral active fill'
@@ -148,7 +149,7 @@ test('manager gathering rules inspector stacks descriptions above normal-weight 
   const ruleCopyBlock = blockFor('.fabricate-manager .manager-rule-copy');
   const ruleCopyDescriptionBlock = blockFor('.fabricate-manager .manager-rule-copy span');
   const ruleFieldBlock = blockFor('.fabricate-manager .manager-rule-field');
-  // The rule's control is the shared `<Select>` (issue 1777), so the rule is its trigger's skin.
+  // The rule's control is the shared `<Select>`, so the rule is its trigger's skin.
   const ruleTriggerBlock = blockFor('.fabricate-manager .manager-rule-field .fabricate-select-trigger');
 
   assert.ok(
@@ -196,9 +197,9 @@ test('manager gathering settings condition panels use a two-column responsive gr
   const biomeCombinedTriggerIconBlock = blockFor(
     '.fabricate-manager .manager-condition-pill .essence-icon-picker-trigger.icon-only.manager-biome-combined-trigger i'
   );
-  // Issue 1470 re-rooted the colour family off `.fabricate-manager` and onto the namespace
-  // classes `TintPickerButton` and `TintPicker` write; the popover box is the picker panel's own
-  // since issue 2459, so only the hex field's chrome is read here.
+  // The colour family is rooted on the namespace classes `TintPickerButton` and `TintPicker`
+  // write, not on `.fabricate-manager`; the popover box is the picker panel's own, so only the
+  // hex field's chrome is read here.
   const colorCustomInputBlock = blockFor('.fabricate-color-picker-popover .manager-color-custom input');
   const labelInputBlock = blockFor('.fabricate-manager .manager-condition-label-input');
   const mediumQuery = css.slice(css.indexOf('@container fabricate-manager (max-width: 1120px)'));
@@ -356,11 +357,10 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   );
   const toolsRowBlock = blockFor('.fabricate-manager .manager-tools-row');
   const toolsSelectedRowBlock = blockFor('.fabricate-manager .manager-tools-row.is-selected');
-  // THE RULE THAT ACTUALLY PAINTS A SELECTED ROW. `ToolsBrowserView` renders
-  // `<article class="manager-tools-row"><button class="manager-tools-select-target">`, so the
-  // two `> .manager-tools-row-body` rules this used to read were DEAD — nothing has rendered
-  // that element since the list was rewritten, and the `--fab-success-soft` one was the rule
-  // finding 8 of the parity pass cited without it ever reaching a pixel (issue 1373).
+  // The rule that actually paints a selected row. `ToolsBrowserView` renders
+  // `<article class="manager-tools-row"><button class="manager-tools-select-target">`, so a
+  // `> .manager-tools-row-body` rule would be dead — nothing renders that element — and a
+  // `--fab-success-soft` rule on it would never reach a pixel.
   const toolsSelectedListRowBlock = blockFor(
     '.fabricate-manager .manager-tools-library-list > article.is-selected'
   );
@@ -387,11 +387,11 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     '.fabricate-manager .manager-task-component-browser-footer .fabricate-pagination'
   );
   const componentPillsBlock = blockFor('.fabricate-manager .manager-task-component-pills');
-  // Three classes since issue 883: the pill is a `Chip`.
+  // Three classes: the pill is a `Chip`.
   const selectedTagPillBlock = blockFor(
     '.fabricate-manager .manager-chip.manager-selected-tag-pill'
   );
-  // The drop rules are a `DataTable` since issue 1782: its root is the card, its caption the header.
+  // The drop rules are a `DataTable`: its root is the card, its caption the header.
   const dropCardBlock = blockFor('.fabricate-data-table');
   const dropHeaderBlock = blockFor('.fabricate-data-table .fabricate-data-table-caption-line');
   const dropHeaderSearchBlock = blockFor('.fabricate-data-table .fabricate-data-table-search');
@@ -562,7 +562,7 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     '.fabricate-manager .manager-drop-inspector-stack .fabricate-icon-button'
   );
   const dropInspectorSearchInputBlock = blockFor(
-    // The typeahead's compact box, re-keyed onto `.is-compact` at issue 1782 at an unchanged rank.
+    // The typeahead's compact box, keyed on `.is-compact`.
     '.fabricate-manager .manager-drop-inspector-stack .fabricate-search:where(.is-compact) input'
   );
   const dropInspectorCharacterFieldBlock = blockFor(
@@ -616,12 +616,11 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     toolsRowBlock.includes('position: relative;'),
     'tool rows should anchor the dirty pip overlay without involving header flow'
   );
-  // SELECTION IS AN ACCENT EDGE AND THE ACTIVE FILL (issue 1373). This asserted
-  // `--fab-border-strong` against a `--fab-surface-soft` fill — roughly an 11-level luminance
-  // step over the row's own overlay, which reads as an accident of lighting rather than as a
-  // chosen row — and forbade the accent alongside it. The reference marks a selected row the
+  // Selection is an accent edge and the active fill. The reference marks a selected row the
   // way it marks every other chosen thing on these screens: `--fab-accent-border` with
-  // `--fab-surface-active`.
+  // `--fab-surface-active`. `--fab-border-strong` against a `--fab-surface-soft` fill is
+  // roughly an 11-level luminance step over the row's own overlay, which reads as an accident
+  // of lighting rather than as a chosen row.
   assert.ok(
     toolsSelectedListRowBlock.includes('border-color: var(--fab-accent-border);') &&
       toolsSelectedListRowBlock.includes('background: var(--fab-surface-active);') &&
@@ -646,7 +645,7 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   );
   assert.ok(
     editorBlock.includes('flex-direction: column;'),
-    'task editor should stack its fixed tab bar and page notice over the tab panel (issue 1522)'
+    'task editor should stack its fixed tab bar and page notice over the tab panel'
   );
   assert.ok(
     editorBlock.includes('overflow: hidden;'),
@@ -1220,8 +1219,8 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   );
 });
 
-// EACH CONTROL IS WRAPPED IN A BARE `<span class="fabricate-slider">` (issue 1508).
-// of the repair is load-bearing rather than cosmetic. `ChanceSlider` writes
+// Each control is wrapped in a bare `<span class="fabricate-slider">`. The shape
+// of this wrapper is load-bearing rather than cosmetic. `ChanceSlider` writes
 // `manager-drop-rate-control` on a CHILD of its root span, so every rule this fixture depends on
 // re-roots to a DESCENDANT chain — `.fabricate-slider .manager-drop-rate-control`,
 // `.fabricate-slider .manager-drop-rate-track`, `.fabricate-slider .manager-drop-rate-fill` and the
@@ -1359,7 +1358,7 @@ test('a range input inside the gathering edit views stays transparent for the sl
   }
 });
 
-// The data table paints a row's CELLS and clears the row behind them (issue 1782), so a row-level
+// The data table paints a row's CELLS and clears the row behind them, so a row-level
 // ground never shows: the drop target must paint its cells, and hover must yield to selection.
 test('the drop table paints a drop-target row and keeps a hovered selected row selected', async () => {
   const context = await openLayoutContext({ viewport: { width: 700, height: 300 } });
@@ -1400,7 +1399,7 @@ test('the drop table paints a drop-target row and keeps a hovered selected row s
   }
 });
 
-// The count is the specimen's `k-count` (issue 1782): the sheet restates its declarations exactly.
+// The count is the specimen's `k-count`: the sheet restates its declarations exactly.
 test('the data table count is the library specimen`s k-count', () => {
   const declarations = (block) =>
     block
@@ -1535,8 +1534,8 @@ test('both converted chance-slider sites render a real fill, not a bare thumb', 
       // 38px, and deliberately NOT normalised to the inspector's 28px. This field is a
       // full-width form control in a normal editor card, so it takes the manager standard
       // `.fabricate-field` height; 28px is the DENSE treatment for a table cell and the
-      // inspector rail. The divergence pre-dates this conversion and is a real difference
-      // of context, not a second spelling of one control (issue 883).
+      // inspector rail. The divergence is a real difference
+      // of context, not a second spelling of one control.
       percentHeight: 38,
       markup:
         '<main class="manager-main manager-gathering-event-edit-view" style="width:640px">' +
@@ -1817,7 +1816,7 @@ test('a 680px manager container stacks each party body without viewport coupling
   }
 });
 
-// ── World › Travel Realms and Map Region Links on the browse body (issues 1973, 1974) ──────────
+// ── World › Travel Realms and Map Region Links on the browse body ──────────────────────────────
 const emptyStateScoped = scopedComponentCss(
   resolve(__dirname, '../../src/ui/svelte/components/EmptyState.svelte')
 );
@@ -2002,7 +2001,7 @@ test('World Travel Map Region Links rows and empty state sit on the 12px browse 
   }
 });
 // The operator's sign tone is a border on its trigger, which outranks the Select family's focus
-// border; keyboard focus must still repaint it in the accent (issue 1777, WCAG 2.4.7).
+// border; keyboard focus must still repaint it in the accent (WCAG 2.4.7).
 test('the character-modifier operator keeps a visible keyboard focus over its sign tone', async () => {
   const context = await openLayoutContext({ viewport: { width: 420, height: 200 } });
   const page = await context.newPage();

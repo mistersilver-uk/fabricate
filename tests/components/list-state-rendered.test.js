@@ -1,5 +1,5 @@
 /**
- * Issue 2548 — `<ListState>`'s loading form, measured in Chromium beside the selectable `ListRow`
+ * `<ListState>`'s loading form, measured in Chromium beside the selectable `ListRow`
  * it previews: at each density a skeleton row stands the row's border-box height, nothing in the
  * form animates, and the status line is 11.5px in the muted ink.
  */
@@ -103,7 +103,7 @@ const heightsOf = (density) =>
     };
   }, density);
 
-describe('ListState, rendered (issue 2548)', () => {
+describe('ListState, rendered', () => {
   for (const density of Object.keys(DENSITIES)) {
     it(`(a) stands a ${density} skeleton row the selectable ListRow's height`, async () => {
       const { row, skeleton } = await heightsOf(density);

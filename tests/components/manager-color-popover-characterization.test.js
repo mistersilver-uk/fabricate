@@ -1,7 +1,7 @@
 /**
- * Characterization suite for `TintPicker` (issue 1036); its naming and marks (issue 2257); its
- * popover as `SearchablePopover`'s grid form (issue 2459); its strip as `TintSwatches`' radio group
- * (issue 2901). The shared cases run over both layouts.
+ * Characterization suite for `TintPicker`; its naming and marks; its
+ * popover as `SearchablePopover`'s grid form; its strip as `TintSwatches`' radio group.
+ * The shared cases run over both layouts.
  */
 
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -20,7 +20,7 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-color-popover-characterization-',
-  // The shared colour-token constant (issue 1036). The popover localizes its preset
+  // The shared colour-token constant. The popover localizes its preset
   // labels through it, so it is a static import of the component under test; the harness's
   // own closure validator reports the omission by name rather than hanging on it.
   rawModules: [
@@ -134,7 +134,7 @@ function withI18n(i18n) {
   };
 }
 
-/** The Svelte context a Fabricate root mounts its tree with, carrying `localize` (issue 2784). */
+/** The Svelte context a Fabricate root mounts its tree with, carrying `localize`. */
 async function localizerContext(localize) {
   const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
   return new Map([[APP_LOCALIZER, localize]]);
@@ -151,7 +151,7 @@ afterEach(() => {
 });
 
 for (const [layout, { mark, group, mount }] of Object.entries(LAYOUTS)) {
-  describe(`1036 TintPicker — characterization (${layout})`, () => {
+  describe(`TintPicker — characterization (${layout})`, () => {
     it('renders exactly the ten offered presets, in order, as real buttons', async () => {
       const scope = await mount({ colorToken: 'sage' });
       const cells = presetCells(scope);
@@ -195,7 +195,7 @@ for (const [layout, { mark, group, mount }] of Object.entries(LAYOUTS)) {
       );
     });
 
-    it('names the palette by its label (issue 2257)', async () => {
+    it('names the palette by its label', async () => {
       const scope = await mount({ colorToken: 'sage', presetGridLabel: 'Biome colours' });
       const named = scope.querySelector(group);
       assert.ok(Boolean(named), `the cells sit in ${group}`);
@@ -203,7 +203,7 @@ for (const [layout, { mark, group, mount }] of Object.entries(LAYOUTS)) {
       assert.equal(named.querySelectorAll('[data-manager-color-token]').length, 10);
     });
 
-    it('names the palette through the shared keys when a caller passes no label (issue 2257)', async () => {
+    it('names the palette through the shared keys when a caller passes no label', async () => {
       const context = await localizerContext((key) => TINT_PICKER_KEYS[key] ?? key);
       const scope = await mount(
         { colorToken: 'sage', allowCustom: true, allowNone: true, onClear: () => {} },
@@ -218,7 +218,7 @@ for (const [layout, { mark, group, mount }] of Object.entries(LAYOUTS)) {
       assert.equal(none, '[none]');
     });
 
-    it('falls back to English under no localizer context, asking game.i18n for nothing (issue 2784)', async () => {
+    it('falls back to English under no localizer context, asking game.i18n for nothing', async () => {
       const asked = [];
       const ask = (key) => {
         asked.push(key);
@@ -265,7 +265,7 @@ for (const [layout, { mark, group, mount }] of Object.entries(LAYOUTS)) {
       await harness.setProps({ allowCustom: false });
       assert.ok(
         !scope.querySelector('[data-manager-custom-color]'),
-        'the per-essence colour caller (issue 917) has the palette as its whole vocabulary'
+        'the per-essence colour caller has the palette as its whole vocabulary'
       );
       assert.ok(!scope.querySelector('.manager-color-custom'), 'and no hex caption either');
       assert.equal(presetCells(scope).length, 10, 'and still exactly ten cells');
@@ -292,7 +292,7 @@ for (const [layout, { mark, group, mount }] of Object.entries(LAYOUTS)) {
   });
 }
 
-describe('1036 TintPicker — the inline strip (issues 2257, 2901)', () => {
+describe('TintPicker — the inline strip', () => {
   it('checks the selected radio alone, across every selection state', async () => {
     const onClear = () => {};
     const target = await LAYOUTS.inline.mount({ colorToken: 'rose' });
@@ -388,7 +388,7 @@ describe('1036 TintPicker — the inline strip (issues 2257, 2901)', () => {
     assert.deepEqual(calls, ['clear', 'mist'], 'No colour clears, and ArrowRight chooses Mist');
   });
 
-  it('marks every cell for keyboard focus, so Foundry runs no keybinding while one holds it (issue 2784)', async () => {
+  it('marks every cell for keyboard focus, so Foundry runs no keybinding while one holds it', async () => {
     const target = await LAYOUTS.inline.mount({
       colorToken: 'sage',
       allowNone: true,
@@ -411,7 +411,7 @@ describe('1036 TintPicker — the inline strip (issues 2257, 2901)', () => {
   });
 });
 
-describe('2459 TintPicker — the popover is the picker grid form', () => {
+describe('TintPicker — the popover is the picker grid form', () => {
   it('renders no panel while closed', async () => {
     const anchor = stageAnchor();
     const target = await harness.mount({ anchor: () => anchor, colorToken: 'sage' });

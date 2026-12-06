@@ -4,7 +4,7 @@ import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import {
@@ -57,7 +57,7 @@ export function registerBulkCases() {
   });
 
 
-  // ── Issue 772: the rail swap ────────────────────────────────────────────────────
+  // ── The rail swap ───────────────────────────────────────────────────────────────
   // This is the ONLY suite that mounts `CraftingSystemManagerRoot`, so it is the only
   // place the swap between `ComponentBrowserInspector` and `ComponentBulkEditPanel` — and
   // the root-owned draft's lifecycle around it — can be proved at all.
@@ -143,9 +143,9 @@ export function registerBulkCases() {
     );
   });
 
-  // ── The armed set delete, end to end (issue 1129) ──────────────────────────────────
+  // ── The armed set delete, end to end ───────────────────────────────────────────────
 
-  // ── Row 68: the component inspector's Delete.
+  // ── The component inspector's Delete.
   it('pins ONE primary and puts the other three behind the kebab, Delete alone marked destructive', async () => {
     await openComponentsBrowser();
 
@@ -188,7 +188,7 @@ export function registerBulkCases() {
     }
   });
 
-  // The remove leg sits in the shell's dock since issue 1371 r16-list (M23).
+  // The remove leg sits in the shell's dock.
   function componentDeleteButton() {
     return target.querySelector('[data-component-bulk-remove] .fabricate-button.is-danger');
   }
@@ -196,7 +196,7 @@ export function registerBulkCases() {
   it('offers the set delete the moment the bulk panel replaces the inspector', async () => {
     await openComponentsBrowser();
 
-    // The gap this issue closes: before it.
+    // With one component selected, the inspector offers Delete through its overflow.
     assert.ok(
       Boolean(target.querySelector('[data-component-inspector-menu]')),
       'the single-component inspector offers its overflow, and Delete is in it'
@@ -342,10 +342,9 @@ export function registerBulkCases() {
       'but the arm is spent — a still-armed button would delete on the next single click'
     );
 
-    // …AND THE GM WHO CANNOT SEE THE TOAST IS TOLD (issue 1157, review round). Confirming
-    // disabled the control, which put focus on `<body>` and emptied the card's region, so
-    // this panel's refused delete was silent AND placeless — the recipe twin had shipped
-    // both halves and this one had shipped neither.
+    // …and the GM who cannot see the toast is told. Confirming disables the control, which puts
+    // focus on `<body>` and empties the card's region, so a refused delete would be silent and
+    // placeless without the queued announcement.
     await waitForQueuedAnnouncement();
     assert.equal(
       target.querySelector('[data-component-bulk-delete-announce]').textContent.trim(),
@@ -376,7 +375,7 @@ export function registerBulkCases() {
     flushSync();
     target.querySelector('[data-bulk-tag="herb"]').click();
     flushSync();
-    // The category is an inline inset ROW since issue 1371 r16-list (M23), not a select.
+    // The category is an inline inset row, not a select.
     target.querySelector('[data-component-bulk-category-option="Reagent"]').click();
     flushSync();
 
@@ -531,7 +530,7 @@ export function registerBulkCases() {
     );
   });
 
-  // ── Issue 1010: the recipe bulk edit's post-apply report ─────────────────────────
+  // ── The recipe bulk edit's post-apply report ─────────────────────────────────────
   // This is the ONLY suite that mounts `CraftingSystemManagerRoot`, so it is the only place
   // the composed toast can be proved at all. It matters because it COMPOSES: the prototype
   // this panel follows swaps its books message in for its blocked message with a ternary,
@@ -631,7 +630,7 @@ export function registerBulkCases() {
     assert.deepEqual(messages, ['Applied bulk changes to 1 recipe.']);
   });
 
-  // ── Issue 1132: the recipe set delete.
+  // ── The recipe set delete.
 
   async function openRecipesBrowser(calls = [], options = {}) {
     mountManager(calls, options);
@@ -645,7 +644,7 @@ export function registerBulkCases() {
     flushSync();
   }
 
-  // ── Row 29: the recipe inspector's Delete is the DESTRUCTIVE verb (issue 1118) ─────
+  // ── The recipe inspector's Delete is the destructive verb ─────────────────────────
   it('paints the recipe inspector Delete as danger, and only Delete', async () => {
     await openRecipesBrowser();
 
@@ -687,7 +686,7 @@ export function registerBulkCases() {
   }
 
   it('offers the set delete the moment the bulk panel replaces the inspector', async () => {
-    // The gap this issue closes, stated as the sequence a GM performs.
+    // Stated as the sequence a GM performs.
     await openRecipesBrowser();
     assert.ok(
       Boolean(target.querySelector('[data-recipe-action="delete"]')),
@@ -766,7 +765,7 @@ export function registerBulkCases() {
     // staged draft when the selection EMPTIES, deliberately — the panel is unmounted at that
     // point, so it is the only place the discard can honestly happen. Retargeting THAT
     // effect to the Set identity, rather than adding a second one, would discard a staged
-    // draft on every selection change and undo issue 1010's whole staging model.
+    // draft on every selection change and undo the whole staging model.
     await openRecipesBrowser();
     tickRecipeRow('r1');
 
@@ -906,10 +905,10 @@ export function registerBulkCases() {
 
   // THE LEGACY-BASIS SHAPE, AND THE NUMBER THE TOAST MUST READ. Under the legacy basis
   // membership lives on the recipe and dies with it, so the write rewrites NO definition —
-  // `recipeItemsRewritten: 0` — while the books genuinely stop containing the recipes. The
-  // toast used to read the rewritten figure, so the card said "Will be removed from 1 book
-  // or scroll" and the toast then dropped the clause entirely, making the operation look as
-  // though it had done less than it promised (issue 1132, review round).
+  // `recipeItemsRewritten: 0` — while the books genuinely stop containing the recipes. Reading
+  // the rewritten figure would make the card say "Will be removed from 1 book or scroll" and
+  // the toast then drop the clause entirely, making the operation look as though it had done
+  // less than it promised.
   it('reports the recipe items the CARD promised, not the definitions the write rewrote', async () => {
     const { messages } = await deleteSelectedRecipeRows(['r1', 'r2'], {
       deleteRecipesResult: {
@@ -1008,8 +1007,7 @@ export function registerBulkCases() {
   it('announces the reached-nothing outcome through the card live region and re-arms nothing', async () => {
     // The zero result is returned on BOTH a concurrent no-op and a refused write (the store
     // cannot tell them apart from here), and the store's own toast for the former says
-    // nothing failed — so the region must not claim a failure either (issue 1132, review
-    // round 2).
+    // nothing failed — so the region must not claim a failure either.
     await deleteSelectedRecipeRows(['r1'], {
       deleteRecipesResult: {
         deleted: 0,
@@ -1022,7 +1020,7 @@ export function registerBulkCases() {
 
     const region = target.querySelector('[data-recipe-bulk-delete-announce]');
     assert.ok(Boolean(region), 'the card is still mounted, so the region is there to speak');
-    // The sentence is QUEUED BEHIND the focus restore (issue 1157).
+    // The sentence is queued behind the focus restore.
     await waitForQueuedAnnouncement();
     assert.match(region.textContent, /Nothing was deleted\. The selection is unchanged\./);
     assert.equal(recipeDeleteButton().getAttribute('data-armed'), 'false');
@@ -1108,7 +1106,7 @@ export function registerBulkCases() {
     const impactText = (row) => impactRow(row).textContent.trim();
     assert.ok(impactText('essences').startsWith('1'), '1 deletable essence');
     // Carried by no components, so the shared card omits the row entirely rather than stating a
-    // nought (issue 1132). Asserted as ABSENCE: the old `startsWith('0')` form would now THROW
+    // nought. Asserted as absence: a `startsWith('0')` form would throw
     // on a null dereference rather than fail, and a throwing control is the one whose cheapest
     // repair is deletion.
     assert.ok(!impactRow('components'), 'carried by no components, so nothing is said about them');
@@ -1164,7 +1162,7 @@ export function registerBulkCases() {
     );
   });
 
-  // ── The essence root's two no-write exits (issue 1132, review round) ──────────────
+  // ── The essence root's two no-write exits ──────────────────────────────────────────
   async function deleteSelectedEssenceRows(ids, options = {}) {
     const messages = [];
     const calls = [];
@@ -1202,7 +1200,7 @@ export function registerBulkCases() {
     }
   }
 
-  // Issue 1144 — the essence toast did not carry `recipesDisabled` at all before this fix.
+  // The essence toast carries `recipesDisabled`.
   // Mirrors 'reports the DISABLED recipes in the toast, the most consequential outcome' and
   // 'drops the disable clause entirely when nothing was disabled' from the component suite.
   it('reports the DISABLED recipes in the essence toast, the most consequential outcome', async () => {
@@ -1240,7 +1238,7 @@ export function registerBulkCases() {
       'but the arm is spent — a still-armed button would delete on the next single click'
     );
 
-    // The twin of the component assertion (issue 1157, review round).
+    // The twin of the component assertion.
     await waitForQueuedAnnouncement();
     assert.equal(
       target.querySelector('[data-essence-bulk-delete-announce]').textContent.trim(),
@@ -1305,7 +1303,7 @@ export function registerBulkCases() {
     assert.equal(Object.hasOwn(applyCall[2], 'icon'), false, 'an unstaged axis is never sent');
   });
 
-  // ── Issue 1157: emptying a bulk selection ─────────────────────────────────────────
+  // ── Emptying a bulk selection ─────────────────────────────────────────────────────
   describe('emptying a bulk selection announces it and re-homes the keyboard', () => {
     // `stage` is per-studio because the AXES are: the two studios with a category select
     // stage through it, and the Essence Studio, which has none, stages its status radio.
@@ -1338,7 +1336,7 @@ export function registerBulkCases() {
         toolbarClear: 'data-component-clear-selection',
         panelClear: 'data-component-bulk-clear',
         panel: 'data-component-bulk-panel',
-        // The remove leg's hook and a category ROW (issue 1371 r16-list, M23).
+        // The remove leg's hook and a category row.
         deleteCard: 'data-component-bulk-remove',
         apply: 'data-component-bulk-apply',
         stage: () => {
@@ -1371,7 +1369,7 @@ export function registerBulkCases() {
 
     /** Stage the first real option of a bulk category select, so Apply becomes live. */
     function stageFirstCategory(attribute) {
-      // ISSUE 1504: the axis is a shared `<Select>`.
+      // The axis is a shared `<Select>`.
       const values = selectOptionValues(target, `[${attribute}]`).filter(
         (value) => value !== '__unchanged__'
       );
@@ -1500,7 +1498,7 @@ export function registerBulkCases() {
         target.querySelector(`[${studio.toolbarClear}]`).click();
         await settle();
 
-        // ── THE ORDER, WHICH IS NOT THE OBVIOUS ONE (review round) ──────────────────
+        // ── THE ORDER, WHICH IS NOT THE OBVIOUS ONE ─────────────────────────────────
         // The keyboard moves FIRST and the region is still EMPTY when it lands. A `polite`
         // announcement is queued speech and NVDA and JAWS both cancel queued speech on a
         // focus change, so writing the sentence first — which is what the first cut did —
@@ -1518,7 +1516,7 @@ export function registerBulkCases() {
         );
       });
 
-      // ── THE TARGET IS INERT, AND THAT IS THE POINT (review round) ─────────────────
+      // ── THE TARGET IS INERT, AND THAT IS THE POINT ────────────────────────────────
       // The hop first went to the toolbar's page-selection box — a real
       // `<input type="checkbox">` whose `onchange` selects every rendered row. A GM who
       // clicked Clear with the mouse and then pressed the space bar to scroll would have
@@ -1561,7 +1559,7 @@ export function registerBulkCases() {
         assert.equal(focusHolder(studio), 'studio toolbar');
       });
 
-      // ── APPLY (review round) ─────────────────────────────────────────────────────
+      // ── APPLY ────────────────────────────────────────────────────────────────────
       // Apply is the third action that empties the selection, and it shipped in the first
       // cut with no coverage at all on any studio — while two of the three apply message
       // expressions were being rewritten. It is asserted here on the same terms as the

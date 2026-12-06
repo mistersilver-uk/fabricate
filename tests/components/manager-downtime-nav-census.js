@@ -1,6 +1,6 @@
 /**
  * The world rail's Downtime group as rendered, one line per element, in each state
- * `tests/components/manager-downtime-mounted.js` walks (issue 1777). Derived, never hand-edited:
+ * `tests/components/manager-downtime-mounted.js` walks. Derived, never hand-edited:
  * that suite rewrites it under `UPDATE_DOWNTIME_NAV_CENSUS=1`. The layout fixtures read it too.
  * Prettier leaves the literal as the writer emits it, so a regenerated census stays byte-stable.
  */

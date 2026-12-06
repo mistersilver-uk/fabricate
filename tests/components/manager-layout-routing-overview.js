@@ -1,5 +1,5 @@
 /**
- * The routing overview's skinned select and blocked row, measured in a real browser (issue 2513):
+ * The routing overview's skinned select and blocked row, measured in a real browser:
  * the tone skin yields the accent border to keyboard focus, a blocked row's words wrap to at
  * most two lines without truncating, and a list with no marker column leaves no empty gutter right
  * of its selects.

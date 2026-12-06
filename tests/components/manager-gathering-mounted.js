@@ -8,7 +8,7 @@ import {
   TOOL_DISPLAY_PRECEDENCE_CASES,
   TOOL_PRECEDENCE_MANAGED_ITEMS,
 } from '../helpers/toolDisplayPrecedenceCases.js';
-// Issue 1504: a converted control is a shared `<Select>`.
+// A converted control is a shared `<Select>`.
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
@@ -60,7 +60,7 @@ const { mountManager } = createManagerMounts({
   },
 });
 
-/** Open one of the gathering task editor's tabs (issue 1522), as a GM's click on its strip does. */
+/** Open one of the gathering task editor's tabs, as a GM's click on its strip does. */
 async function openTaskTab(tab) {
   target.querySelector(`[data-gathering-task-tab="${tab}"]`).click();
   await settleRouteExit();
@@ -85,10 +85,10 @@ export function registerGatheringCases() {
   });
 
 
-  // Site 10 (issue 1321): the gathering EVENT browser's "Active environments" fact.
-  //   3. The `environment.enabled !== false` scoping filter regressing (covered by the
-  //      `env-thorn-disabled` environment below, which composes on every other axis and must
-  //      still read zero).
+  // The gathering EVENT browser's "Active environments" fact.
+  // The fact must also catch the `environment.enabled !== false` scoping filter regressing
+  // (covered by the `env-thorn-disabled` environment below, which composes on every other axis
+  // and must still read zero).
   it('computes the gathering event browser\'s "Active environments" fact through the shared seam', async () => {
     const calls = [];
     const gatheringEventFactEnvironments = [
@@ -100,7 +100,7 @@ export function registerGatheringCases() {
         biomes: ['forest'],
         dangerLevel: 'deadly',
         // Unrelated to the active-environment count below: it drives the "used in
-        // environments" card instead (issue 1707 phase 2 review).
+        // environments" card instead.
         enabledEventIds: ['event-storm-omen'],
       },
       {
@@ -603,7 +603,7 @@ export function registerGatheringCases() {
     assert.equal(selected(), 'drop-c', 'an imported item selects the row it landed on');
   });
 
-  /** Open the Results tab of a task whose drop rows and reward mode the options shape (issue 1782). */
+  /** Open the Results tab of a task whose drop rows and reward mode the options shape. */
   async function openDropTable(storeOptions) {
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -747,7 +747,7 @@ export function registerGatheringCases() {
   });
 
   // Only a d100 task's Results tab keeps the rail, whose drop editor is the declared leaf, and the
-  // tab is the shell's: it returns to Overview when the route or the task changes (issue 1522).
+  // tab is the shell's: it returns to Overview when the route or the task changes.
   it('keeps the drop rail to a d100 task`s Results tab, and reopens the next task on Overview', async () => {
     await openTasks();
     await openEditor('task', 'task-herbs');
@@ -807,7 +807,7 @@ export function registerGatheringCases() {
     assert.ok(Boolean(target.querySelector('[data-gathering-task-drop-id="drop-trip-6"]')));
   });
 
-  // Every list state the view owns, each set away from its default on its own tab (issue 1522).
+  // Every list state the view owns, each set away from its default on its own tab.
   const DROPS = '.manager-task-drops-card';
   const BROWSER = '[data-gathering-task-component-browser]';
   const TOOLS = '[data-gathering-task-required-tools]';
@@ -917,7 +917,7 @@ export function registerGatheringCases() {
     assert.ok(!document.querySelector('[data-gathering-task-availability-option]'));
   });
 
-  // The Validation tab reads the header Save's own evaluation (issue 1522): its errors are the
+  // The Validation tab reads the header Save's own evaluation: its errors are the
   // blocking rows, and the warnings are the draft's.
   const validationRows = () =>
     [...target.querySelectorAll(':scope [data-gathering-task-validation-check]')].map((row) => [
@@ -1114,7 +1114,7 @@ export function registerGatheringCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'environments');
   });
 
-  // A gathering task's results keep their component picker and its quantity bump (issue 1773): only a
+  // A gathering task's results keep their component picker and its quantity bump: only a
   // recipe's result set took the `Result` adder, and a task's rows are not reward rows.
   it('raises the quantity of a Direct task result when its component is picked again', async () => {
     const calls = [];
@@ -1210,7 +1210,7 @@ export function registerGatheringCases() {
     await tick();
     flushSync();
 
-    // The mode is an Overview control and the results a Results card (issue 1522).
+    // The mode is an Overview control and the results a Results card.
     const modeInput = (mode) =>
       target.querySelector(`[data-gathering-task-resolution-mode] input[value="${mode}"]`);
     assert.ok(modeInput('d100'), 'the task editor exposes its own resolution-mode control');
@@ -1337,7 +1337,7 @@ export function registerGatheringCases() {
   });
 
   it('picks a task default environment through the converted picker and saves it', async () => {
-    // The route's own proof of issue 1510's conversion: the editor-only suite mounts the component
+    // The route's own proof of the converted picker: the editor-only suite mounts the component
     // directly, so nothing else shows the panel portaling into the real manager application root
     // and the choice surviving a save.
     const calls = [];
@@ -1431,7 +1431,7 @@ export function registerGatheringCases() {
     assert.ok(addedDropRow.querySelector('[data-gathering-task-drop-zone]'));
     assert.ok(addedDropRow.textContent.includes('No Component'));
     assert.ok(addedDropRow.textContent.includes('Create or assign'));
-    // The EMPTY branch of the row's keyboard path (issue 1512): the zero-point case, and the only
+    // The empty branch of the row's keyboard path: the zero-point case, and the only
     // place the shared-wrapper claim can fail, because a new row is always born in it.
     assertDropComponentCellKeyboardPath(addedDropRow, { empty: true, label: 'Create or assign' });
     assert.equal(addedDropRow.textContent.includes('Drop component'), false);
@@ -2304,7 +2304,7 @@ export function registerGatheringCases() {
     );
   });
 
-  // Issue 976. The gathering task editor carried the same defect as the recipe editor:
+  // The gathering task editor shares the recipe editor's tool-display precedence.
   it('resolves every tool-display precedence case in the gathering task tool picker', async () => {
     const calls = [];
     target = document.createElement('div');
@@ -2509,7 +2509,7 @@ export function registerGatheringCases() {
     );
   });
 
-  // --- Failed-save alerts in the editor toolbars (issue 919) -----------------------
+  // --- Failed-save alerts in the editor toolbars -----------------------
 
   const SAVE_FAILED_MESSAGE = 'Save failed. Try again.';
 
@@ -2546,7 +2546,7 @@ export function registerGatheringCases() {
   }
 
   // The gathering alerts are asserted through the toolbar; the recipe item's is its editor's
-  // blocking notice at the notice position (issue 1522), whose title names the failure.
+  // blocking notice at the notice position, whose title names the failure.
   const RECIPE_ITEM_ALERT = '[data-recipe-item-save-error]';
   const alertMessage = (selector) =>
     selector === RECIPE_ITEM_ALERT ? 'Save failed' : SAVE_FAILED_MESSAGE;
@@ -2654,7 +2654,7 @@ export function registerGatheringCases() {
     });
   }
 
-  // Every destination this guard walks is a WORLD route since issue 1282 — Parties.
+  // Every destination this guard walks is a world route: parties, downtime, realms and map.
   const WORLD_EXIT_DESTINATION_VIEWS = Object.freeze({
     parties: 'world',
     downtime: 'world-downtime',
@@ -2909,7 +2909,7 @@ export function registerGatheringCases() {
     );
   });
 
-  // The event half of the shared panel, asserted through the root (issue 1707): only the rendered
+  // The event half of the shared panel, asserted through the root: only the rendered
   // hook name can prove the shell still asks for the event subject at this call site.
   it('renders the shared modifier panel at the event subject on the event editor route', async () => {
     await openDirtyGatheringEventEditor([], {});
@@ -2944,7 +2944,7 @@ export function registerGatheringCases() {
     );
   });
 
-  // The drop half acted on through the root (issue 1707): its writers arrive pre-bound to
+  // The drop half acted on through the root: its writers arrive pre-bound to
   // `selectedGatheringDrop.id`, so only a click proves the row they reach is the selected one.
   it('adds and steps a drop condition modifier on the selected drop row', async () => {
     const calls = [];
@@ -3011,7 +3011,7 @@ export function registerGatheringCases() {
     );
   });
 
-  // The task leaf's own controls (issue 1707 phase 2): the count field and the duplicate action
+  // The task leaf's own controls: the count field and the duplicate action
   // are handed writers pre-bound to the selected drop inside the leaf, so only a gesture proves
   // the row they reach is the selected one rather than the first.
   it('persists a drop count typed into the selected drop inspector', async () => {
@@ -3364,7 +3364,7 @@ export function registerGatheringCases() {
     const storeOptions = { updateGatheringLibraryEventReject: true };
     await openDirtyGatheringEventEditor(calls, storeOptions);
 
-    // Before issue 919 `saveGatheringEventDraft` had no `catch` at all.
+    // A failed save in `saveGatheringEventDraft` is caught.
     await withSilencedConsoleError(clickHeaderSave);
     assert.equal(
       target.querySelector('.fabricate-manager').dataset.managerView,

@@ -221,7 +221,7 @@ export function registerEssencesCases() {
       'and, separately, how many recipes require it'
     );
 
-    // The row's edit control, a `Button` since it is labelled (issue 2541), carries the hook the
+    // The row's edit control, a `Button` since it is labelled, carries the hook the
     // capture and the smoke navigate by.
     assert.equal(
       earthRow.querySelector('[data-essence-edit]').getAttribute('data-essence-edit'),
@@ -275,7 +275,7 @@ export function registerEssencesCases() {
       target.querySelector('[data-essence-browser-inspector]'),
       'the selected-essence inspector is an extracted component'
     );
-    // AND IT OFFERS NO DUPLICATE (issue 1372, maintainer parity round 8). Duplicating wrote a
+    // And it offers no duplicate. Duplicating would write a
     // second `system.essenceDefinitions` entry with its own name, icon and colour — a
     // system-owned essence — from the rail whose own banner two cards above says name, icon and
     // colour come from the Essence Catalogue and are shared by every system.
@@ -287,14 +287,14 @@ export function registerEssencesCases() {
       Boolean(target.querySelector('[data-essence-action="edit"]')),
       'NON-VACUITY: the actions cluster is rendered, so the absence above is a measurement'
     );
-    // The record verbs sit in the inspector's pinned foot (issue 2498).
+    // The record verbs sit in the inspector's pinned foot.
     const essenceFoot = target.querySelector(':scope .manager-inspector .fab-inspector-panel-foot');
     assert.ok(
       Boolean(essenceFoot?.querySelector(':scope [data-essence-action="edit"]')) &&
         Boolean(essenceFoot.querySelector(':scope [data-essence-action="delete"]')),
       'Edit and Delete render inside the foot'
     );
-    // The `SYSTEM RULES n / m` panel (issue 1372, B1) renders only when the world corpus can
+    // The `SYSTEM RULES n / m` panel renders only when the world corpus can
     // answer it, and this harness registers no essence scope store, so it is correctly absent
     // here — the same rule the membership filter follows. Its presence is measured where a
     // corpus exists: `essence-world-scope-screens.test.js` pins the call site's whole attribute
@@ -309,7 +309,7 @@ export function registerEssencesCases() {
       'essence inspector should expose a Usage section'
     );
     // Its labelled rail sections are groups named by their kickers, and the rest are unnamed
-    // sections, never regions (issue 1782).
+    // sections, never regions.
     const named = (section) =>
       section.getAttribute('role') === 'group'
         ? document.querySelector(`[id="${section.getAttribute('aria-labelledby')}"]`)?.textContent
@@ -321,7 +321,7 @@ export function registerEssencesCases() {
       [null, null, 'Source', 'Usage']
     );
     // The hero is the rail's own unlabelled section, and the on-craft section is named by the
-    // system it describes (issue 1782).
+    // system it describes.
     assert.equal(
       named(target.querySelector('.fab-rail[data-essence-browser-inspector]')),
       null,
@@ -346,7 +346,7 @@ export function registerEssencesCases() {
     const essenceHeroRow = target.querySelector('.manager-inspector-title-row.is-hero-large');
     assert.ok(essenceHeroRow, 'essence inspector should use the prominent hero title row');
 
-    // THE SHARED-DEFINITION DEEP LINK (issue 1372, `proto:1676`-`1678`). It is asserted HERE
+    // The shared-definition deep link. It is asserted here
     // rather than on the component alone because the two halves fail independently: the
     // component can render a link the shell never wired, and the shell can wire a callback no
     // control calls. This clicks the rendered control in the real shell and reads the route.
@@ -437,7 +437,7 @@ export function registerEssencesCases() {
     const unlinkSourceAction = inspectorSourceActions.querySelector(
       '[data-essence-action="unlink-source"]'
     );
-    // Every verb on the rail is a full-width `Button` in the role its verb names (issue 1521).
+    // Every verb on the rail is a full-width `Button` in the role its verb names.
     // Unlinking breaks a reference the GM can re-make and destroys nothing, so it is the caution
     // verb, `is-warning-action`, and never `is-danger`.
     assertInspectorVerbs(
@@ -459,7 +459,7 @@ export function registerEssencesCases() {
       )
     );
 
-    // The source-state filter is gone (issue 1372, maintainer parity round 8).
+    // The source-state filter is absent.
     assert.deepEqual(essenceToolbarControlNames(), [
       'Search essences',
       'Sort essences',
@@ -519,8 +519,8 @@ export function registerEssencesCases() {
     const iconTrigger = target.querySelector('.essence-icon-picker-trigger');
     const iconCaption = iconTrigger.querySelector('.essence-icon-picker-trigger-label').textContent;
     assert.equal(iconTrigger.title, `Change icon, ${iconCaption.trim()}`, 'named by its caption');
-    // The icon RESET is an icon-only overlay control on the tile itself now (maintainer
-    // feedback), not a control beside the picker, so its label is its accessible name and
+    // The icon RESET is an icon-only overlay control on the tile itself, not a control
+    // beside the picker, so its label is its accessible name and
     // its tooltip rather than visible text. Asserted on the control, which is what a GM
     // operates, plus the structural claim that it lives on the tile rather than in the
     // picker's row.
@@ -570,7 +570,7 @@ export function registerEssencesCases() {
     document.querySelector('.essence-source-picker-option[title="Glass Vial"]').click();
     await tick();
     flushSync();
-    // ONE card once linked (issue 1036, maintainer round 2).
+    // One card once linked.
     const linkedSource = target.querySelector('[data-item-drop-zone="essence-source"]');
     assert.ok(linkedSource, 'the linked source renders through the shared item drop zone');
     assert.ok(linkedSource.textContent.includes('Glass Vial'), 'naming the linked component');
@@ -605,7 +605,7 @@ export function registerEssencesCases() {
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essences');
 
-    // The DELETE lives in the inspector now, and is WARNED, not blocked (maintainer round):
+    // The DELETE lives in the inspector, and is WARNED, not blocked:
     target.querySelector('[data-essence-id="water"] .manager-essence-identity').click();
     await tick();
     flushSync();
@@ -627,11 +627,11 @@ export function registerEssencesCases() {
       !impact.closest('.fab-inspector-panel-foot') &&
         target.querySelector('[data-essence-action="delete"]').getAttribute('aria-describedby') ===
           impact.id,
-      'the note sits above the foot, and Delete is described by it (issue 2498)'
+      'the note sits above the foot, and Delete is described by it'
     );
 
-    // ── NO CREATE ON THIS ROUTE (issue 1372, maintainer parity round 8) ─────────────────────
-    // The header's `+ Create essence` opened a system-scope draft that the store wrote
+    // ── No create on this route ─────────────────────────────────────────────────────────────
+    // The header's `+ Create essence` would open a system-scope draft that the store writes
     // straight into `system.essenceDefinitions` — a system-owned essence with its own name, icon
     // and colour, from the screen whose own rail says identity is the Essence Catalogue's. The
     // reference's Essence Rules header carries nothing on the right at all.
@@ -678,8 +678,8 @@ export function registerEssencesCases() {
     await tick();
     flushSync();
     assert.equal(target.querySelector('.manager-essences-table').dataset.essenceView, 'grid');
-    // The grid card carries its actions in a divided footer now (issue 1036, maintainer
-    // round): the edit pencil and the enable toggle live on the card, matching the prototype.
+    // The grid card carries its actions in a divided footer:
+    // the edit pencil and the enable toggle live on the card, matching the prototype.
     assert.ok(
       target.querySelector('[data-essence-id="water"] [data-essence-edit]'),
       'a grid card carries the edit pencil in its footer'
@@ -1005,7 +1005,7 @@ export function registerEssencesCases() {
     // failed and a rejected save both KEEP the draft — over the update path that survives.
   });
 
-  it('returns to the essence browser when the edited essence leaves the system (issue 2554)', async () => {
+  it('returns to the essence browser when the edited essence leaves the system', async () => {
     const calls = [];
     const store = createStore(calls);
     target = document.createElement('div');
