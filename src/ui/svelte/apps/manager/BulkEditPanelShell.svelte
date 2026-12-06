@@ -1,8 +1,7 @@
 <!--
   The manager's one bulk-edit panel chrome: the eyebrow and Clear, the accent count hero, the
-  caller's staged axes, and the docked Apply (issue 772, extracted for issue 1010). It replaces a
-  browser's single-row inspector for as long as the selection is non-empty, and renders through
-  `InspectorPanel`, whose pinned foot is the dock (issue 2500).
+  caller's staged axes, and the docked Apply. It replaces a browser's single-row inspector for as long as the selection is non-empty, and renders through
+  `InspectorPanel`, whose pinned foot is the dock.
 
   Props:
   | prop | values | default | contract |
@@ -310,7 +309,7 @@
 
   /* Full-width and accent, inert until an axis is staged. Geometry, weight and foreground are the
      browser inspector's primary button verbatim, because this button swaps places with it in the
-     rail's bottom slot. `:global()` AND chained, both load-bearing (issue 1118): `:global()`
+     rail's bottom slot. `:global()` and chained, both load-bearing: `:global()`
      because Apply is a `<Button>` whose internals Svelte does not stamp, so a scoped
      selector matches nothing with no unused-selector warning; chained because `:global()` alone is
      (0,2,0) and loses to the primitive's own (0,3,0) compound. The `:hover`, `:disabled` and

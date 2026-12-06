@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Books & Scrolls library (issue 511).
+  Books & Scrolls library.
 
   "Books & Scrolls" is only the DISPLAY name of the surface; it manages EVERY
   recipe item in the system regardless of its Foundry item type (book, scroll,
@@ -25,14 +25,13 @@
    - onSelectRecipeItem(id): select a row (opens the inspector).
    - onOpenRecipeItem(id): open the per-item editor (Edit pencil).
    - onDropRecipeItem(uuid): create a recipe item from a dropped world/compendium
-     Item's resolved UUID (the drop-zone creation path — issue 844).
+     Item's resolved UUID (the drop-zone creation path).
    - dropEnabled: whether the creation drop-zone accepts drops (a system is selected).
    - onToggleEnabled(id, enabled): flip a recipe item's enabled flag.
 
-  Creation is a DROP-ZONE, not a modal (issue 844). The former "Create recipe item"
-  button opened a picker seeded ONLY from `game.items` (world items), which is empty
-  in a fresh world, so it rendered an unusable/blank window and a GM in a new world
-  could never make a recipe item. Dragging a world OR compendium Item onto the zone
+  Creation is a drop-zone, not a modal: a picker seeded only from `game.items` (world items)
+  is empty in a fresh world, so a GM in a new world could never make a recipe item.
+  Dragging a world or compendium Item onto the zone
   resolves its UUID (`resolveDropData`, the same helper the components view and the
   recipe-item Overview tab use) and hands it upstream to create + link the definition.
 -->
@@ -258,9 +257,8 @@
   data-books-scrolls
 >
   <!-- No per-view page header: the shell's `.manager-header` already renders the system
-       kicker, the "Books & Scrolls" title and a subtitle, so a second one restated the
-       title inside the panel. Removed for the same reason as the components and recipes
-       libraries (issue 676). -->
+       kicker, the "Books & Scrolls" title and a subtitle, as it does for the components and
+       recipes libraries. -->
   <section
     class={`manager-books-scrolls-drop-zone ${dropError ? 'is-error' : ''}`}
     data-books-scrolls-drop-zone
@@ -317,7 +315,7 @@
     <!-- Three `<span>`s rather than the `<label>`s they were: `Select.svelte`'s host invariant.
          The first two triggers keep the `aria-label` their select carried; the limits filter is
          named by its own caption instead, because that caption reads "Uses" or "Learning" and a
-         name that did not contain it broke WCAG 2.5.3 label-in-name (issue 1510). -->
+         name that did not contain it would break WCAG 2.5.3 label-in-name. -->
     <span class="manager-filter">
       <span>{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span>
       <Select
@@ -485,9 +483,8 @@
             </Chip>
 
             <!-- A limited cap reads as a "waiting/attention" warning tint; an uncapped item
-                 (Unlimited / Learn freely) reads as a neutral informational blue. Those were
-                 hand-written `is-limited` / `is-unlimited` rules restating the primitive's own
-                 warning and info tokens exactly, so they are tones now (issue 883); the state
+                 (Unlimited / Learn freely) reads as a neutral informational blue. Both
+                 come from the primitive's own warning and info tones; the state
                  stays readable through `data-books-scrolls-cap-limited`. -->
             <Chip
               tone={capLimited(item) ? 'warning' : 'info'}
@@ -555,7 +552,7 @@
     min-height: 0;
   }
 
-  /* Creation drop-zone (issue 844). A dashed banner deliberately styled to MATCH the
+  /* Creation drop-zone. A dashed banner deliberately styled to match the
      component-library drop-zone (`.manager-component-drop-zone`) — same grid, margin
      whitespace, success-soft fill, radius and icon treatment — but kept as its own
      scoped class so the amber invalid-drop state can override without touching the
@@ -566,7 +563,7 @@
     gap: var(--fab-space-2);
     align-items: center;
     min-width: 0;
-    /* Match the component-library drop-zone exactly (issue 844 follow-up): the
+    /* Match the component-library drop-zone exactly: the
        surrounding `margin` gives it whitespace off the panel edges, and the
        success-soft fill + 9px radius mirror `.manager-component-drop-zone`. */
     margin: var(--fab-space-3);
@@ -724,7 +721,7 @@
     min-width: 0;
   }
 
-  /* All three are `Chip`s (issue 883), so this component's scoping hash is not on them.
+  /* All three are `Chip`s, so this component's scoping hash is not on them.
      Reach them through `:global`, nested under a selector that DOES carry the hash. */
   .manager-books-scrolls-identity :global(.manager-books-scrolls-type-pill) {
     flex: none;

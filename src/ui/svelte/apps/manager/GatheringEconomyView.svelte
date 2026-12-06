@@ -29,7 +29,7 @@
 
   const UNITS = ['minutes', 'hours', 'days', 'weeks'];
 
-  // THE TWO REGENERATION OPTION LISTS, in the shared `<Select>`'s shape (issue 1510). Both are the
+  // The two regeneration option lists, in the shared `<Select>`'s shape. Both are the
   // `<option>` sets they replaced: same order, same values, same rendered text. The unit labels
   // stay `Economy.Unit.*`'s singular capitalised forms, so the row still reads "Every [3] Minute";
   // `DurationUnitPlural` exists and is deliberately NOT adopted here.
@@ -337,9 +337,8 @@
           class="manager-economy-regen-grid"
           class:is-single={economy.stamina.regen.policy !== 'overTime'}
         >
-          <!-- THE TWO WRAPPERS ARE GONE, not demoted (issue 1510). Each existed only to caption its
-               select, and the shared `<Select>`'s own labelled form renders exactly that column, so
-               the captions ride `label=`. The option labels are carried verbatim. -->
+          <!-- The shared `<Select>`'s own labelled form renders each caption and its select as
+               one column, so the captions ride `label=` and no wrapper is needed. The option labels are carried verbatim. -->
           <Select
             value={economy.stamina.regen.policy}
             options={regenPolicyOptions}
@@ -537,10 +536,9 @@
 </div>
 
 <style>
-  /* THE WIDTH THE ELEMENT-TYPED SHEET RULE NO LONGER SUPPLIES (issue 1510).
-     `.fabricate-field.fabricate-field select { width: 100% }` painted the two regeneration controls
-     until they became `<button>`s, and `.fabricate-select-trigger` declares no width at all.
-     Without this rule the two cells of a two-column grid rendered at different widths and the unit
+  /* The width of the two regeneration controls. `.fabricate-select-trigger` declares no width
+     at all, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
+     `<button>`. Without this rule the two cells of a two-column grid rendered at different widths and the unit
      cell re-sized as the GM changed it.
 
      Both are the primitive's own labelled form, whose `<Field>` emits `.fabricate-select-field`, so
@@ -620,7 +618,7 @@
   }
 
   /* The chosen mode is the selected face: the active surface behind the accent edge, neutral
-     rather than an accent tint (issue 1399). */
+     rather than an accent tint. */
   .manager-economy-mode-option.is-active {
     border-color: var(--fab-accent);
     background: var(--fab-surface-active);
@@ -697,7 +695,7 @@
      and the trailing action (save / roll) line up in the same columns.
 
      106px, not 102px. 102px is the stepper's natural width at the DEFAULT density —
-     54px of chrome around a 48px input — but D13 REQUIRES `comfortable` on both of
+     54px of chrome around a 48px input — but the density rule requires `comfortable` on both of
      these cells (they are the point of a bulk-entry panel), and comfortable raises
      the fixed chrome to 58px. At 102px the typeable field was therefore 44px, 4px
      under the 48px the number the track was derived from assumes; 106px restores it.
@@ -769,7 +767,7 @@
 
   /* The trailing action column (bulk Save in the header, roll/reset per row).
 
-     `:global()` AND CHAINED (issue 1118), both load-bearing. A SCOPED rule cannot reach this button
+     `:global()` and chained, both load-bearing. A scoped rule cannot reach this button
      at all: Svelte stamps `svelte-<hash>` onto the elements THIS component writes and forwards a
      `class` prop to a child verbatim, and the compiler emits no unused-selector warning for a class
      literal sitting on a component tag.
@@ -791,7 +789,7 @@
   }
 
   /* `:global`, and CHAINED with `.fabricate-icon-button`, because the roll button is an
-     `<IconButton>` (issue 1422): the scoped spelling emits `.manager-economy-actor-roll.svelte-<hash>`
+     `<IconButton>`: the scoped spelling emits `.manager-economy-actor-roll.svelte-<hash>`
      and matches NOTHING.
 
      It is the SILENT half of that failure, not the loud one, and the pair below is the worked

@@ -1,13 +1,12 @@
 <!--
-  ONE STAGING INSET, as the reference draws it (issue 1371 r16-list): a recessed card holding a 28px
+  One staging inset, as the reference draws it: a recessed card holding a 28px
   search well, a FIXED window of rows, and a pager. The system Component Rules bulk panel draws it
   three times and the world Component catalogue's panel draws the same object three more.
 
-  The well, the rows container and the pager are identical in all six and only the ROWS differ, so
-  the rows are `children` and everything around them is this file. The world panel is NOT re-pointed
-  at it in the same change because that file is being re-geometried in a parallel lane (maintainer
-  ruling M24); it is the intended second caller, and `tests/design-system-primitives.test.js` is
-  what will notice when it arrives.
+  The well, the rows container and the pager are identical in all six and only the rows differ, so
+  the rows are `children` and everything around them is this file. The world panel is the
+  intended second caller, and `tests/design-system-primitives.test.js` is what notices when it
+  adopts this inset.
 
   THE ROWS CARRY THIS COMPONENT'S CLASSES, NOT THE CALLER'S. A snippet rendered as `children` carries
   the scope hash of the component that DEFINES it, so a scoped `.fab-bulk-inset-row` here would match
@@ -84,7 +83,7 @@
     return hooks;
   }
 
-  /** The glyph a `radio` or `tri` row leads with, by its state (`proto:5296`, `proto:5330`). */
+  /** The glyph a `radio` or `tri` row leads with, by its state, as the prototype draws it. */
   function glyphOf(state) {
     if (state === 'add') return 'fas fa-plus';
     if (state === 'remove') return 'fas fa-minus';
@@ -112,7 +111,7 @@
     {#if drawsRows}
       {#each rowList as row (row.id)}
         {#if kind === 'stepper'}
-          <!-- A STATIC box holding a control (`proto:1203`): the shared `Stepper` is the control,
+          <!-- A static box holding a control, as the prototype draws it: the shared `Stepper` is the control,
                because a number a GM can change is a stepper. -->
           <div
             class="fab-bulk-inset-row is-stepper"
@@ -176,7 +175,7 @@
           >
             {#if kind === 'check'}
               <!-- DECORATIVE: the row is the control and `aria-pressed` states the value; the box
-                   paints it where the reference paints it (`proto:5273`). -->
+                   paints it where the reference paints it. -->
               <SelectionCheckbox decorative density="compact" checked={row.state !== 'off'} />
             {:else}
               <i class={glyphOf(row.state)} aria-hidden="true"></i>
@@ -197,7 +196,7 @@
   <div class="fab-bulk-inset-pager">
     <!-- NEUTRAL, noun-free keys under `Admin.Manager.BulkEdit`, because this inset pages
          categories, tags and essences alike. `Page {page} of {of}` is the reference's own sentence
-         (`proto:1157`, `Page 1 of 1`); the world panel's `Page {page}/{of}` is its own key. -->
+         (`Page 1 of 1`); the world panel's `Page {page}/{of}` is its own key. -->
     <span class="fab-bulk-inset-range" data-bulk-inset-range={id}>
       {localizeOr(
         'FABRICATE.Admin.Manager.BulkEdit.InsetRange',
@@ -260,7 +259,7 @@
     background: var(--fab-bg-0);
   }
 
-  /* The 28px search well, lifted back to `--fab-bg-1` inside the recess (`proto:1139`). */
+  /* The 28px search well, lifted back to `--fab-bg-1` inside the recess, as the prototype draws it. */
   .fab-bulk-inset-search {
     display: flex;
     gap: var(--fab-space-2);
@@ -284,7 +283,7 @@
   }
 
   /* Foundry core sizes every `<input>` to its own height and border; both are reset so the field is
-     the WELL, not a box inside it, and STRETCHED to the well's height (issue 1371 r17-b), or a click
+     the well, not a box inside it, and stretched to the well's height, or a click
      in its upper or lower third focuses nothing. */
   .fab-bulk-inset-search input {
     flex: 1 1 auto;
@@ -310,14 +309,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-1);
-    /* A 28px row plus its 4px gap per row, less the last gap (M24: rows sit on rungs now, so the
+    /* A 28px row plus its 4px gap per row, less the last gap (rows sit on rungs, so the
        window is the rung's arithmetic — five glyph rows are 156px). */
     min-height: calc(var(--fab-bulk-inset-rows, 5) * (28px + 4px) - 4px);
     align-content: flex-start;
   }
 
   /* The box rows are on the 30 rung (five: 166px) and the stepper rows on 34 (five: 186px, the
-     reference's own `min-height:186px` at `proto:1200`). */
+     reference's own `min-height:186px`). */
   .fab-bulk-inset-rows.is-rung-30 {
     min-height: calc(var(--fab-bulk-inset-rows, 5) * (30px + 4px) - 4px);
   }
@@ -326,8 +325,8 @@
     min-height: calc(var(--fab-bulk-inset-rows, 5) * (34px + 4px) - 4px);
   }
 
-  /* THE ROW, ROOTED AT THIS COMPONENT (see the header): the reference's 27px row on the 28 rung
-     (M24), FIXED at the rung rather than padded to it, so the height holds whatever the host's
+  /* The row, rooted at this component (see the header): the reference's 27px row on the 28 rung,
+     fixed at the rung rather than padded to it, so the height holds whatever the host's
      button line-height does. A real `<button>`, because a row here is a control. */
   :global(.fab-bulk-inset .fab-bulk-inset-row) {
     appearance: none;
@@ -356,7 +355,7 @@
     background: var(--fab-surface-raised);
   }
 
-  /* The staged pair (`proto:5601`-`5604`), pressed, kept under the pointer: `add`/`on` on accent,
+  /* The staged pair, pressed as the prototype draws it, kept under the pointer: `add`/`on` on accent,
      `rem` on danger, and the glyph carries the direction too, for a monochrome render. */
   :global(.fab-bulk-inset .fab-bulk-inset-row.is-staged) {
     border-color: var(--fab-accent-border);
@@ -401,8 +400,8 @@
     font-size: 0.68rem;
   }
 
-  /* THE STEPPER ROW (`proto:1203`, `proto:5627`): `5px 9px` around a 22px tile and a 22px
-     stepper — a 34px row, which is a rung — as a STATIC box holding a control rather than being
+  /* The stepper row, as the prototype draws it: `5px 9px` around a 22px tile and a 22px
+     stepper — a 34px row, which is a rung — as a static box holding a control rather than being
      one. It keeps the row family's paint and only stops being a pointer target. */
   :global(.fab-bulk-inset .fab-bulk-inset-row.is-stepper) {
     height: 34px;
@@ -430,7 +429,7 @@
     white-space: nowrap;
   }
 
-  /* `proto:5573`: the `n/N` count in the mono face at 9px/600, subtle, pinned to the trailing
+  /* The prototype draws the `n/N` count in the mono face at 9px/600, subtle, pinned to the trailing
      edge and never wrapping. */
   :global(.fab-bulk-inset .fab-bulk-inset-meta) {
     flex: 0 0 auto;
@@ -450,13 +449,13 @@
   }
 
   /* Lifted back to `--fab-bg-1` like the search well, so the recess reads as a card with two lit
-     edges, not a flat band (`proto:1153`); a well's 9, as the reference's 8 is on no rung. */
+     edges, not a flat band, as the prototype draws it; a well's 9, as the reference's 8 is on no rung. */
   .fab-bulk-inset-pager {
     display: flex;
     gap: var(--fab-space-2);
     align-items: center;
     min-width: 0;
-    /* `proto:1153`: `padding:6px 8px`, the dense step over the scale's 8. */
+    /* The prototype pads the pager `6px 8px`, the dense step over the scale's 8. */
     padding: var(--fab-space-chip) var(--fab-space-2);
     border: 1px solid var(--fab-border);
     border-radius: 9px;
@@ -477,8 +476,8 @@
     margin-left: auto;
   }
 
-  /* `proto:5200`'s `pageBtn` (and `proto:1207`'s stepper adjunct): a 22px square on a 6px corner,
-     which with the pager's `6px 8px` inset is the reference's 36px band (M24). */
+  /* The prototype's `pageBtn` (and its stepper adjunct): a 22px square on a 6px corner,
+     which with the pager's `6px 8px` inset is the reference's 36px band. */
   .fab-bulk-inset-page {
     appearance: none;
     display: inline-flex;

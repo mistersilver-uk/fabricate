@@ -33,7 +33,7 @@
     onDuplicateTask = () => {},
     onDeleteTask = () => {},
     onToggleTaskEnabled = () => {},
-    // ── THE VIEW-STATE IS LIFTED (issue 1438) ────────────────────────────────────────────
+    // ── The view-state is lifted ────────────────────────────────────────────
     // Search, the filter axes, the page AND the system-switch sentinel all live on one
     // object the manager root owns and binds here. Opening a record switches `currentView`
     // to the editor route, which unmounts this component; held locally every control was
@@ -64,8 +64,7 @@
       ...vocabularyIds(systemConfig.vocabularies?.biomes?.values),
     ])
   );
-  // The toolbar's three filter vocabularies, each label carried verbatim from the `<option>` text
-  // it replaced (issue 1510).
+  // The toolbar's three filter vocabularies, each label carried verbatim from the `<option>` text.
   const statusSelectOptions = $derived([
     {
       value: 'all',
@@ -205,7 +204,7 @@
     return vocabularyEntry(kind, id).label;
   }
 
-  // THE FACET'S OWN FACE, ROUTED ONCE HERE (issue 1515). A biome carries an AUTHORED colour,
+  // The facet's own face, routed once here. A biome carries an authored colour,
   // so it takes the primitive's `tint` - "this chip IS that colour" - and the style string
   // states the exact value, because a biome may hold a hex and `tint` validates bare
   // `--fab-tag-*` keys only. Time of day and weather have no authored colour: their purple
@@ -251,11 +250,11 @@
     ).trim();
   }
 
-  // The two commands that left the row's three-button cluster for the overflow menu (issue 1515).
+  // The two commands that left the row's three-button cluster for the overflow menu.
   // Edit stays an `<IconButton>` — it is the row's primary act — and Duplicate and Delete are
   // built as data so the shared `<ActionMenu>` owns the trigger, the portaled panel and the
   // keyboard contract that three loose buttons never had.
-  // THE MENU ITEMS NAME THE COMMAND, NOT THE ROW (issue 1515). `ActionMenu`'s `label` is both the
+  // The menu items name the command, not the row. `ActionMenu`'s `label` is both the
   // visible text and the `menuitem`'s accessible name, and the shipped callers that predate this
   // conversion — `ComponentBrowserInspector` and `environment/CompositionList` — both spell it as a
   // generic verb ("Delete component", "Move up"). The row is identified by the trigger the menu was
@@ -350,7 +349,7 @@
       )}
     />
     <!-- Spans, not labels: a label forwards a caption click into the trigger and re-opens its
-         panel, so each caption names its trigger through an instance-scoped id (issue 1510). -->
+         panel, so each caption names its trigger through an instance-scoped id. -->
     <span class="manager-filter">
       <span id={`${instanceId}-status-filter`}
         >{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span
@@ -448,7 +447,7 @@
         >
       </EmptyState>
     {:else}
-      <!-- A LIST, NOT A TABLE (issue 1515): see `SystemsBrowserView` for the whole reasoning. The
+      <!-- A list, not a table: see `SystemsBrowserView` for the whole reasoning. The
            column strip stays as the VISUAL header over the shared grid and is `aria-hidden`,
            because a `columnheader` outside a `table` names nothing. -->
       <div

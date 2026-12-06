@@ -164,7 +164,7 @@
     scrollPaneToTop();
   }
 
-  // `SearchField` hands its caller the NEXT VALUE rather than the event (issue 1515);
+  // `SearchField` hands its caller the next value rather than the event;
   // it has already written the string, so this only has to react to it.
   function onSearchInput(next) {
     searchTerm = next;
@@ -260,7 +260,7 @@
       </EmptyState>
     {:else}
       {#if showSearch}
-        <!-- THE SHARED SEARCH FIELD (issue 1515), which `SearchField`'s own docblock
+        <!-- The shared search field, which `SearchField`'s own docblock
              listed as one of five hand-rolled twins it declined to convert because doing so
              "would be a re-skin rather than a conversion — a change with visible output and its
              own review". This is that review: the row was a bordered 32px box holding a
@@ -300,12 +300,10 @@
         </div>
       {/if}
 
-      <!-- THE PANE'S REFUSAL BANNER IS THE SHARED NOTICE (issue 1515). It already carried
-           `role="alert"`, and `openspec/specs/design-system/spec.md` routes a strip carrying
-           that role to a BLOCKING notice — the one form that keeps it — so this is a conversion
-           rather than a re-decision. The bespoke `<p>` restated the primitive's danger edge,
-           fill, corner and ink at its own numbers; what it could not restate is the glyph and
-           the type scale, which is why the two looked like two different things. -->
+      <!-- The pane's refusal banner is the shared notice. It carries `role="alert"`, and
+           `openspec/specs/design-system/spec.md` routes a strip carrying that role to a blocking
+           notice. The primitive owns the danger edge, fill, corner and ink, and the glyph and
+           the type scale. -->
       {#if paneError}
         <div class="manager-travel-parties-summary">
           <Notice blocking tone="danger" title={paneError} data-manager-party-summary-error="" />
@@ -430,11 +428,8 @@
     line-height: 1.6;
   }
 
-  /* THE ROW IS LAYOUT NOW AND NOTHING ELSE (issue 1515). It used to BE the field — a bordered
-     32px box on `--fab-bg-0` at an 8px corner, holding a bare glyph and a borderless input
-     pinned to its height because Foundry core gives every input an `--input-height` that
-     overflows a hand-built row. `SearchField` paints all of that, at the 38px
-     shell (issue 1782), so what is left here is a flex row holding the field and the match counter. */
+  /* The row is layout and nothing else: `SearchField` paints the field, at the 38px shell, so
+     what is here is a flex row holding the field and the match counter. */
   .manager-travel-parties-search {
     display: flex;
     align-items: center;

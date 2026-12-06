@@ -149,7 +149,7 @@
   }
 
   /**
-   * The still-unselected conditions, shaped for `SearchablePopover` (issue 1458).
+   * The still-unselected conditions, shaped for `SearchablePopover`.
    *
    * Both `data` entries are hooks this VIEW owns rather than the primitive's own
    * `data-popover-option`, and both are load-bearing. `data-gathering-event-availability-option`
@@ -280,9 +280,8 @@
     onUpdateEvent({ dangerTags: dangerTags.filter((value) => value !== tag) });
   }
 
-  // `onDropRateInput` is gone with the hand-rolled slider it drove (issue 883):
   // `ChanceSlider` does the clamping-and-stepping itself, against the `min={1}` the markup
-  // passes it. `dropRateValid` stays, because it judges the STORED value — an event
+  // passes it. `dropRateValid` judges the stored value — an event
   // imported or migrated with a 0 rate must still surface its error.
 </script>
 
@@ -398,7 +397,7 @@
         {#each ['biomes', 'timeOfDay', 'weather'] as kind (kind)}
           <Field as="div" data-gathering-event-field={kind}>
             <span>{availabilityFieldLabel(kind)}</span>
-            <!-- The add-condition menu is `SearchablePopover` (issue 1458), not a
+            <!-- The add-condition menu is `SearchablePopover`, not a
                  hand-rolled trigger-plus-listbox. `showSearch={false}` because a menu of
                  at most a handful of biomes needs no query field, and because it is what
                  keeps `triggerHasPopup="listbox"` truthful: with a field, the panel is a
@@ -465,7 +464,7 @@
               )}</span
             >
             <!-- THE DANGER TAG IS NOT A CHIP YET, and it is a TRACKED DIVERGENCE rather than an
-                 impossibility (issue 1515). Its six levels are a RAMP -
+                 impossibility. Its six levels are a ramp -
                  `.manager-danger-tag-pill.is-safe` through `.is-extreme` in
                  `styles/fabricate.css`, four of which MIX two semantic families per level - and
                  no `Chip` tone states a mix.
@@ -559,9 +558,9 @@
               )}</span
             >
             <!--
-            The shared control (issue 883). This view used to hand-roll the same
-            track/fill/range structure the gathering drop rows render through `ChanceSlider`,
-            and re-derive the same `--fab-drop-rate-value` / `--fab-drop-rate-color` inline.
+            The shared control: the same track/fill/range structure the gathering drop rows render
+            through `ChanceSlider`, with the same `--fab-drop-rate-value` /
+            `--fab-drop-rate-color` derived inline.
 
             `min={1}` is kept, and it is NOT drift: an event's floor genuinely is 1. This
             surface says so in its own hint ("Chance from 1 to 100…"), enforces it in

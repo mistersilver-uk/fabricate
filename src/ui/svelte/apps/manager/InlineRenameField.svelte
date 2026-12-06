@@ -1,4 +1,4 @@
-<!-- ratchet-exempt(design-system): InlineRenameField is a new manager-only member at target, because it replaces PartyNameField and RealmNameField and so has two callers (issue 1521) -->
+<!-- ratchet-exempt(design-system): InlineRenameField is a new manager-only member at target, because it replaces PartyNameField and RealmNameField and so has two callers -->
 <!--
   An always-editable record name: a local draft seeded from the upstream `name`, committed trimmed on
   blur or Enter, and reverted on Escape or when empty.
