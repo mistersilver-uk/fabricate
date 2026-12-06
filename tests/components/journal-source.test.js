@@ -143,13 +143,13 @@ describe('Journal status vocabulary + actions', () => {
   it('mirrors the RuntimeStatePill vocabulary (ready=green play, in progress=info gear)', () => {
     assert.ok(statusSource.includes('fa-circle-play'), 'ready uses the play icon');
     // `waiting` has no look of its own. It shares the `inProgress`
-    // descriptor object outright, so the warning hourglass it used to wear is gone from the map
-    // rather than merely unreferenced.
+    // descriptor object outright, so the map holds no warning hourglass for it, not merely an
+    // unreferenced one.
     assert.ok(statusSource.includes('fa-gear'), 'the merged active badge uses the gear icon');
-    // The hourglass survives only on the two attention members a resting step and an empty supply
+    // The hourglass appears only on the two attention members a resting step and an empty supply
     // wear; the status map itself does not hold it.
     const attentionStart = statusSource.indexOf('RESTING_ATTENTION');
-    assert.equal(statusSource.slice(0, attentionStart).includes('fa-hourglass-half'), false, 'the retired waiting icon is gone from the status map');
+    assert.equal(statusSource.slice(0, attentionStart).includes('fa-hourglass-half'), false, 'the waiting icon is absent from the status map');
     assert.ok(statusSource.includes('waiting: IN_PROGRESS_PRESENTATION'), 'and it is the SAME object, not a copy');
     assert.ok(statusSource.includes('fa-circle-check'), 'succeeded uses the check icon');
     assert.ok(statusSource.includes('fa-circle-xmark'), 'failed uses the xmark icon');

@@ -53,7 +53,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // The manager's labelled push-button. Skip, New, the footer pair and InlineVocabularyAdd`s Add all render it.
+    // The manager's labelled push-button. Skip, New, the footer pair and InlineVocabularyAdd`s Add
+    // all render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/ImportFolderMappingModal.svelte'

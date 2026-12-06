@@ -97,7 +97,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageMisconfiguredBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySalvagePanel.svelte',
-    // The multi-system participation selector InventoryComponentDetail imports
+    // The multi-system participation selector InventoryComponentDetail imports.
     // It is a `.svelte` leaf; an omission hangs this suite (# cancelled), never fails.
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
     // The Info | Salvage strip.
@@ -324,7 +324,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     await settle();
     assert.ok(services.inventory.salvageResult, 'the store holds a result after the roll');
 
-    // Fresh component tree, same store: the remount the maintainer observed.
+    // Fresh component tree, same store: the remount a dialog drives.
     harness.remount();
     target = await harness.mount({ services });
     await settle();

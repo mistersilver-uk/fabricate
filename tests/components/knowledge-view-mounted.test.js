@@ -72,7 +72,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/knowledge/KnowledgeLearnedRow.svelte',
     'src/ui/svelte/apps/manager/knowledge/KnowledgeRecipeItemsTab.svelte',
     'src/ui/svelte/apps/manager/knowledge/KnowledgeLearnedRecipesTab.svelte',
-    // The manager's labelled push-button. Both resets and the owned-copy row`s Expend use render it.
+    // The labelled push-button. Both resets and the owned-copy row's Expend use render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     // The `Field` the search field's labelled form renders.

@@ -18,10 +18,9 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// `createMountedComponentHarness`
-// validates the full static dependency closure BEFORE mounting, so a `.svelte` this
-// tree renders that the list omits fails with a named error instead of hanging the
-// suite at the 300s timeout with `# cancelled N` and `# fail 0`.
+// `createMountedComponentHarness` validates the full static dependency closure BEFORE mounting,
+// so a `.svelte` this tree renders that the list omits fails with a named error instead of
+// hanging the suite at the 300s timeout with `# cancelled N` and `# fail 0`.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-parties-tab-',

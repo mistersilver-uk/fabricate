@@ -538,7 +538,7 @@ describe('the Sessions screen: Circumstances', () => {
     );
   });
 
-  describe('round r1 review', () => {
+  describe('the card’s expression reads, delete confirms and row controls', () => {
     const reads = (amount, extra = {}) => ({ amount, when: { combine: 'all' }, ...extra });
     /** A library naming Good only through expressions: a cost, two effects, a Modifier, an every-session amount and both rolls. */
     const expressionState = (base) => ({

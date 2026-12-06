@@ -418,7 +418,7 @@ describe('Gathering task editor steppers', () => {
     await sync();
 
     const unit = '[data-gathering-task-node-interval-unit]';
-    assert.equal(root.querySelector(unit).tagName, 'BUTTON', 'the unit control is a trigger now');
+    assert.equal(root.querySelector(unit).tagName, 'BUTTON', 'the unit control is a trigger');
     chooseSelectOption(root, unit, 'minutes');
     await sync();
     assert.equal(lastWrite(updates, read).intervalUnit, 'minutes');
@@ -544,7 +544,7 @@ describe('Gathering task editor steppers', () => {
   });
 
   it('describes the default-environment picker by the hint that sits beside it', async () => {
-    // The `Field` host is a `<div>` now, so the hint is no longer part of the computed name and
+    // The `Field` host is a `<div>`, so the hint is not part of the computed name and
     // has to be referenced explicitly.
     const { root } = await mountEditor();
     const picker = '[data-gathering-task-field="defaultEnvironmentId"]';

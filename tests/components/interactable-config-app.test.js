@@ -699,7 +699,7 @@ describe('InteractableConfigRoot body', () => {
     { calls: ['clamp'], reads: ['Math.max', 'Math.min'], names: ['triggerWidth', 'minWidth', 'maxWidth'] }
   );
 
-  // The panel's styling contract, stated forward.
+  // The panel's styling contract.
   it('renders the shared control primitives and keeps only its own layout classes', () => {
     assertWindowContract({ componentFile: ROOT, contract: CONFIG_PANEL_CONTRACT });
   });

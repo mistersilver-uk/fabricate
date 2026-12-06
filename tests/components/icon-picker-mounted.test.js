@@ -49,7 +49,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
   ],
-  // The picker renders through the shared primitive, so its panel.
+  // The picker renders through the shared primitive, so its panel components are listed here.
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',

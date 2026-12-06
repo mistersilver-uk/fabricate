@@ -282,7 +282,7 @@ describe('InteractablesManagerRoot body', () => {
     assert.ok(/\n\s*name=\{groupName \|\| /.test(segmentedSource), 'SegmentedControl honours groupName');
   });
 
-  // The panel's styling contract, stated forward. The statement and this panel's
+  // The panel's styling contract. The statement and this panel's
   // own allow-list both live in `tests/helpers/interactablesWindowContract.js`, shared with the
   // browser's and the config panel's copies of this clause.
   it('renders the shared control primitives and keeps only its own layout classes', () => {

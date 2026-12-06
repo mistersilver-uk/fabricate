@@ -62,7 +62,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     // The manager's one selection control. The match-by-name toggle renders
-    // through it now rather than as a raw checkbox wearing Foundry's control chrome.
+    // through it, not as a raw checkbox wearing Foundry's control chrome.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     // Each row's tags are the set picker's token run.
     'src/ui/svelte/components/Kicker.svelte',
@@ -73,7 +73,8 @@ const harness = createMountedComponentHarness({
     // The shared modal chrome: portal, centring, title/subtitle.
     'src/ui/svelte/components/Modal.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // The manager's labelled push-button. Skip, New, the footer pair and InlineVocabularyAdd`s Add all render it.
+    // The manager's labelled push-button. Skip, New, the footer pair and InlineVocabularyAdd`s Add
+    // all render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/ImportFolderMappingModal.svelte',
