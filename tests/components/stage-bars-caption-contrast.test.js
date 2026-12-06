@@ -1,5 +1,5 @@
 /**
- * Issue 2455: `StageBars`' caption, the one text it draws, clears 4.5:1 in all seven themes on
+ * `StageBars`' caption, the one text it draws, clears 4.5:1 in all seven themes on
  * `--fab-surface`, `--fab-bg-1` and `--fab-bg-2`, the grounds a published group sits on in a
  * companion's window.
  */

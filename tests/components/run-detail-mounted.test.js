@@ -115,7 +115,7 @@ describe('RunDetail mounted behavior', () => {
   afterEach(() => harness.remount());
   after(() => harness.teardown());
 
-  // Issue 1648, M10. An unbegun stage has no clock.
+  // An unbegun stage has no clock.
   const stageWaitingOn = (componentId, held) => {
     const route = (id, wanted) =>
       new IngredientSet({
@@ -757,7 +757,7 @@ describe('RunDetail mounted behavior', () => {
     assert.match(results.textContent, /Recovered/);
     assert.doesNotMatch(results.textContent, /Crafted/);
   });
-  it('does not render an empty essence band for a materials-only stage (issue 1648, M20)', async () => {
+  it('does not render an empty essence band for a materials-only stage', async () => {
     // A stage that never needed essence still carries a captured `essenceSpend` receipt
     // (`{labels: {}, carriers: []}`) rather than an absent one, so the filter must test for
     // CONTENT, not presence.
@@ -895,7 +895,7 @@ describe('RunDetail mounted behavior', () => {
   });
 
   it('spans the run-completed evidence across the notice rather than indenting it by the glyph', async () => {
-    // Issue 1648: the consumed/produced grid rendered inside `.fab-notice-body`.
+    // The consumed/produced grid renders inside `.fab-notice-body`.
     const { model } = await createPersistedCraftingHistory({ stageCount: 1 });
     const target = await harness.mount({
       run: model,
@@ -924,7 +924,7 @@ describe('RunDetail mounted behavior', () => {
     );
   });
 
-  // Issue 1773: a reward-only craft's credit and grant are stated in the banner the moment it ends.
+  // A reward-only craft's credit and grant are stated in the banner the moment it ends.
   it('states a just-finished credit and grant in the run-completed banner', async () => {
     const { model } = await createPersistedCraftingHistory({ stageCount: 1 });
     const run = structuredClone(model);
@@ -961,7 +961,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(Boolean(band.querySelector(':scope [data-journal-fact] i.fa-coins')));
   });
 
-  // Issue 1648, M22. `Notice` renders its evidence band whenever the prop is supplied.
+  // `Notice` renders its evidence band whenever the prop is supplied.
   it('withholds the run-completed evidence band when the banner has no rows of its own', async () => {
     const many = await createPersistedCraftingHistory({ stageCount: 2 });
     const multi = await harness.mount({
@@ -1127,7 +1127,7 @@ describe('RunDetail mounted behavior', () => {
       assert.equal(target.querySelectorAll('[data-yield-entry]').length, 2);
       assert.equal(target.querySelectorAll('.is-cleared').length, hits);
       assert.equal(target.querySelectorAll('.is-missed').length, 2 - hits);
-      // Issue 2257 D15: a shared-model row reads its evidence under the name, beside its mark.
+      // A shared-model row reads its evidence under the name, beside its mark.
       for (const row of target.querySelectorAll('[data-yield-entry]')) {
         const listRow = row.querySelector('.fabricate-list-row.is-body-fill');
         assert.ok(
@@ -1289,10 +1289,10 @@ describe('RunDetail mounted behavior', () => {
     );
   });
 
-  // ── ONE RUN, ONE STATE, ONE NOTICE (issue 1648) ───────────────────────────────────────
-  // The maintainer's own frame carried THREE alert blocks for a single paused run: a floating
-  // blocker beside the Cancel/Resume controls, a "Run paused" notice under the header, and a
-  // bottom callout whose entire content was a signpost back to the first.
+  // ── one run, one state, one notice ─────────────────────────────────────────────────────
+  // A single paused run is reported by one notice, not a floating blocker beside the Cancel/Resume
+  // controls plus a "Run paused" notice under the header and a bottom callout that only points
+  // back to the first.
 
   function blockedPausedRun(extraActions = {}) {
     return makeCraftingRun({
@@ -1564,7 +1564,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(!target.querySelector('[data-stage-card]'));
   });
 
-  // Issue 3196: the terminal-run anchor never reaches a live run. A terminal run renders
+  // The terminal-run anchor never reaches a live run. A terminal run renders
   // HistoricalRunDetail, so its anchor is covered through the store and `runStageAnchor` only.
   it('keeps a live null-index run with executed steps marked on the first step', async () => {
     const base = makeCraftingRun();
@@ -1590,7 +1590,7 @@ describe('RunDetail mounted behavior', () => {
     assert.equal(detail.getAttribute('data-run-key'), makeCraftingRun().key);
     assert.ok(target.querySelector('[data-stage-nav]'), 'stage navigation rendered');
     assert.ok(target.querySelector('[data-stage-card]'), 'step details rendered');
-    // Issue 1648: required tools are a four-column image-card group.
+    // Required tools are a four-column image-card group.
     const tools = target.querySelector('[data-stage-io="tools"]');
     assert.ok(Boolean(tools), 'the stage lists its required tools');
     assert.ok(tools.textContent.includes('Mortar & Pestle'), 'and names the authored tool');
@@ -1610,11 +1610,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(target.querySelector('[data-stage-nav-index="1"]'));
   });
 
-  // BOTH TITLE LOCATORS MOVED WITH THE MARKUP (issue 1514). `JournalCard` drew its heading as
-  // a hand-rolled `.journal-card-title` `<h3>`; it is a `<Kicker as="h3">` now, so the class is
-  // gone and `.fab-kicker` is the locator. A test that kept the old selector would not have
-  // failed loudly — `querySelector` returns null and the assertion dies on `textContent`, which
-  // is what these two did before this line was written.
+  // A stale locator makes `querySelector` return null and the assertion die on `textContent`.
   it('names the viewed stage for a multi-step run', async () => {
     const target = await harness.mount({ run: makeCraftingRun(), now: 0, services: services() });
     const title = target.querySelector('[data-stage-card] .fab-stage-card-name');
@@ -1650,7 +1646,7 @@ describe('RunDetail mounted behavior', () => {
       !target.querySelector('.fab-stage-card-number'),
       'single-step run omits redundant numeral'
     );
-    // M1 (issue 1648): a single-step recipe has no step to name.
+    // A single-step recipe has no step to name.
     assert.ok(
       !target.querySelector('.fab-stage-card-name'),
       'single-step run with no authored description omits the step heading entirely'
@@ -1689,7 +1685,7 @@ describe('RunDetail mounted behavior', () => {
     );
   });
 
-  // D-025: a TIME card's AUTHORED requirement follows the prototype and reads "2 hours";
+  // A time card's authored requirement reads "2 hours";
   // the LIVE "Left" countdown is a genuine H:M:S quantity and keeps its existing form.
   it('words the authored time requirement while the countdown beside it stays H:M:S', async () => {
     const step = {
@@ -1820,7 +1816,7 @@ describe('RunDetail mounted behavior', () => {
       getWorldTimeComponents: () => null,
     };
     const target = await mount({ run, now: 2000, services: svc });
-    // Busy, not disabled (issue 2540): Trigger keeps its tab stop and refuses the press.
+    // Busy, not disabled: Trigger keeps its tab stop and refuses the press.
     const trigger = target.querySelector('[data-run-action="primary"]');
     assert.equal(trigger.disabled, false, 'busy keeps the tab stop');
     assert.equal(trigger.getAttribute('aria-disabled'), 'true');
@@ -1902,7 +1898,7 @@ describe('RunDetail mounted behavior', () => {
     assert.match(target.querySelector('[data-history-stages]').textContent, /Brew.*Bottle/s);
   });
 
-  it('selects the last EXECUTED step for a multi-step run that failed early (issue 738)', async () => {
+  it('selects the last EXECUTED step for a multi-step run that failed early', async () => {
     // All recipe steps are pre-created.
     const run = makeSucceededRun({
       status: 'failed',
@@ -1953,7 +1949,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(!details.textContent.includes('Flask'), 'does not show the unreached pending step');
   });
 
-  it('renders the bare rolled value when a step has a value but no formula (issue 738)', async () => {
+  it('renders the bare rolled value when a step has a value but no formula', async () => {
     const run = makeSucceededRun({
       status: 'failed',
       derivedStatus: 'failed',
@@ -1980,7 +1976,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(details.textContent.includes('9'), 'shows the bare rolled value');
   });
 
-  it('does not fabricate "vs DC 0" when a formula roll has no static DC (issue 738)', async () => {
+  it('does not fabricate "vs DC 0" when a formula roll has no static DC', async () => {
     // Progressive / dynamic-DC checks persist `dc: null`. Number(null) === 0 is
     // finite, so an unguarded coercion would render the WithDc variant "vs DC 0".
     const run = makeSucceededRun({
@@ -2011,7 +2007,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(!details.textContent.includes('"dc"'), 'no DC is interpolated into the roll');
   });
 
-  it('does not fabricate "vs DC 0" for a bare-value roll with no static DC (issue 738)', async () => {
+  it('does not fabricate "vs DC 0" for a bare-value roll with no static DC', async () => {
     const run = makeSucceededRun({
       status: 'failed',
       derivedStatus: 'failed',
@@ -2042,7 +2038,7 @@ describe('RunDetail mounted behavior', () => {
     );
   });
 
-  it('renders duplicate-component requirement rows without an each_key crash (issue 738)', async () => {
+  it('renders duplicate-component requirement rows without an each_key crash', async () => {
     // Two ingredient groups can reference the same component.
     const run = makeSucceededRun({
       currentStep: null,
@@ -2080,7 +2076,7 @@ describe('RunDetail mounted behavior', () => {
     assert.equal(rows.length, 2, 'both same-component requirement rows render');
   });
 
-  it('renders no roll row when a check result has neither formula nor value (issue 738)', async () => {
+  it('renders no roll row when a check result has neither formula nor value', async () => {
     const run = makeSucceededRun({
       status: 'failed',
       derivedStatus: 'failed',
@@ -2113,7 +2109,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(!details.textContent.includes('RollResult'), 'no roll row rendered at all');
   });
 
-  it("lists a step's required and consumed ingredients (issue 738)", async () => {
+  it("lists a step's required and consumed ingredients", async () => {
     const run = makeSucceededRun({
       currentStep: null,
       steps: [
@@ -2203,7 +2199,7 @@ describe('RunDetail mounted behavior', () => {
   });
 });
 
-// Issue 1773 PR4: the award face, mounted through RunDetail on a closed run that owes a pick.
+// The award face, mounted through RunDetail on a closed run that owes a pick.
 const ALTERNATIVES = Object.freeze([
   { id: 'gem', kind: 'component', name: 'Gem', quantity: 2, quantityFormula: null },
   { id: 'coin', kind: 'currency', name: 'Gold', quantity: 3, amountText: '3 gp' },
@@ -2262,7 +2258,7 @@ async function settleTurns() {
   await new Promise((settle) => setTimeout(settle, 0));
 }
 
-describe('RunDetail award face (issue 1773)', () => {
+describe('RunDetail award face', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());

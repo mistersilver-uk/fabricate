@@ -1,5 +1,5 @@
 /**
- * Issue 2365 — every drawn `.k-seg` in the design library paints its form as `SegmentedControl`
+ * Every drawn `.k-seg` in the design library paints its form as `SegmentedControl`
  * ships it. Each `--fab-*` token is pinned to a unique sentinel colour on both pages, so a computed
  * colour reads back as the token it came from, and no pair differs.
  */
@@ -36,7 +36,7 @@ const FORMS = Object.freeze({
     drawn: '.k-seg.compact:not(.panel, .size-34)',
     uses: 1,
   },
-  // The panel surface and the 34px rung (issue 2856), one specimen each; the rung's height is read.
+  // The panel surface and the 34px rung, one specimen each; the rung's height is read.
   compactPanel: {
     props: { density: 'compact', surface: 'panel' },
     drawn: '.k-seg.compact.panel',

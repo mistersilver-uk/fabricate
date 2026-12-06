@@ -1,5 +1,5 @@
 /**
- * Issue 2774: in Chromium, `tone="info"` paints the chosen segment solid info with the on-info ink
+ * In Chromium, `tone="info"` paints the chosen segment solid info with the on-info ink
  * and leaves the idle ones bare on every density and in the pill shape, and an option whose
  * `variant` is `info` keeps its soft info tint inside an accent track while a success one does not,
  * because every `--fab-*` token is pinned to a sentinel colour that reads

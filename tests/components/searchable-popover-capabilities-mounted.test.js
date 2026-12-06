@@ -1,5 +1,5 @@
 /**
- * THE CAPABILITIES THE PICKER'S SPECIMEN NAMES, WIRED (issue 1503).
+ * The capabilities the picker's specimen names, wired.
  *   - the `trigger` snippet hands the primitive the CALLER'S OWN button, which is the element the
  *     panel must anchor to. Without it `anchoredPopover` falls back to the picker ROOT — for the
  *     source picker a whole drag-and-drop shell — and the panel is measured against the wrong box;
@@ -154,9 +154,9 @@ const listOf = (open) => open.querySelector('[role="listbox"]');
 const activeDescendant = (holder) => holder.getAttribute('aria-activedescendant');
 const holderOf = (open) => open.querySelector('.manager-travel-popover-search input');
 
-describe('1503 SearchablePopover — the capabilities its specimen names', () => {
+describe('SearchablePopover — the capabilities its specimen names', () => {
   // `anchoredPopover` binds its listener pair to the panel's own `document.defaultView`, happy-dom's
-  // real Window, so the scroll clauses below need no stub on the flattened `globalThis` (issue 2454).
+  // real Window, so the scroll clauses below need no stub on the flattened `globalThis`.
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -429,7 +429,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
     });
   });
 
-  describe('`squareTiles` (issue 2459)', () => {
+  describe('`squareTiles`', () => {
     it('draws each option as a text-free tile named by its label', async () => {
       await mountPicker({ as: 'grid', columns: 4, squareTiles: true });
       const open = await openPanel();
@@ -478,7 +478,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
     });
   });
 
-  describe('`keyHints` and `footerAction` (issue 2459)', () => {
+  describe('`keyHints` and `footerAction`', () => {
     const GRID_HINT = '←↑↓→ move · ↵ pick · esc close';
     const LIST_HINT = '↑↓ move · ↵ pick · esc close';
     const hintRow = (open) => open.querySelector('[data-popover-key-hints]');
@@ -740,7 +740,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
     });
   });
 
-  // ── A GATED OPTION, AND THE REASON IT STATES (issue 1504) ─────────────────────────────────
+  // ── a gated option, and the reason it states ──────────────────────────────────────────────
   describe('a gated option', () => {
     /** Three rows with the middle one gated, so a skip has to cross it in both directions. */
     const GATED = [
@@ -887,7 +887,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
     });
   });
 
-  // ── `ariaLabelledBy` (issue 1504) ──────────────────────────────────────────────────
+  // ── `ariaLabelledBy` ──────────────────────────────────────────────────
   describe('`ariaLabelledBy`', () => {
     it('lands as `aria-labelledby` beside `aria-label`, and is absent when nothing is passed', async () => {
       await mountPicker({ ariaLabelledBy: 'field-caption', ariaLabel: 'Resolution' });
@@ -922,7 +922,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
     });
   });
 
-  /** THE MULTI-SELECT MODE AND THE STAY-OPEN GATE (issue 1513). */
+  /** The multi-select mode and the stay-open gate. */
   describe('`multiple` and `stayOpen`', () => {
     it('marks EVERY selected option, and announces the list as multi-selectable', async () => {
       await mountPicker({ multiple: true, value: ['beaker', 'dagger'] });
@@ -947,8 +947,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
         listOf(open).hasAttribute('aria-multiselectable'),
         false,
         'ABSENT rather than "false": `aria-multiselectable="false"` is a claim about a widget ' +
-          'that has no such axis, and all 23 importers measured at this change render the ' +
-          'single-value list'
+          'that has no such axis, and the single-value list has none'
       );
       assert.deepEqual(
         optionRows(open).map((row) => row.getAttribute('aria-selected')),
@@ -1135,7 +1134,7 @@ describe('1503 SearchablePopover — the capabilities its specimen names', () =>
     });
   });
 
-  describe('the `footer` snippet (issue 2515)', () => {
+  describe('the `footer` snippet', () => {
     it('receives the raw query and a call that focuses the query field', async () => {
       let context = () => ({});
       const footer = createRawSnippet((args) => {

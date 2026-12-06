@@ -1,4 +1,4 @@
-/** `SearchField`'s naming routes and its input-handler merge, mounted (issue 1782). */
+/** `SearchField`'s naming routes and its input-handler merge, mounted. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

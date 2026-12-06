@@ -1,5 +1,5 @@
 /**
- * Issue 2463 — the Stepper computes the type its library entry states: the value at 11.5px with
+ * The Stepper computes the type its library entry states: the value at 11.5px with
  * tabular figures, the adjunct glyph at 9px and a disabled group at opacity .45, at every density
  * and in the formatted mode, under the layered module sheet and a host that restyles bare inputs.
  * The library's `.k-step` drawings measure the boxes it ships.
@@ -37,7 +37,7 @@ const MOUNTS = Object.freeze({
   hosted: { props: COUNT, host: 'manager-gathering-task-edit-view', bare: true },
   vertical: { props: { ...COUNT, orientation: 'vertical' }, width: 48 },
   'size-26': { props: { ...COUNT, size: '26' } },
-  // The invalid face (issue 3042) at every rung, density and orientation, beside its valid mount.
+  // The invalid face at every rung, density and orientation, beside its valid mount.
   invalid: { props: INVALID },
   'invalid-size-26': { props: { ...INVALID, size: '26' } },
   'invalid-toolbar': { props: { ...INVALID, size: '34' } },

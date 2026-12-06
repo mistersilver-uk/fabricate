@@ -1,4 +1,4 @@
-/** Issue 2358: the Stepper's unset placeholder reads muted and clears 4.5:1 on each ground a stepper sits on, in every theme. */
+/** The Stepper's unset placeholder reads muted and clears 4.5:1 on each ground a stepper sits on, in every theme. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

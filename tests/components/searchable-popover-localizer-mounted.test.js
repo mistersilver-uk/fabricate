@@ -1,10 +1,9 @@
 /**
  * The picker's own copy is localized by the app root's `APP_LOCALIZER` context, not by the Foundry
- * bridge (issue 2454): under a root that hands it a localizer each line of its own copy reads its
+ * bridge: under a root that hands it a localizer each line of its own copy reads its
  * translations, and in a tree mounted with none, as a published mount is, they read the English
  * fallback and `game.i18n` is never called. The application mixin and the roll prompt host, the
- * two Fabricate roots, hand their trees the bridge's `localize` and tooltip facade by default
- * (issue 2601).
+ * two Fabricate roots, hand their trees the bridge's `localize` and tooltip facade by default.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -130,7 +129,7 @@ before(async () => {
 });
 after(() => harness.teardown());
 
-describe('2454 SearchablePopover localizes its own copy through the app root', () => {
+describe('SearchablePopover localizes its own copy through the app root', () => {
   afterEach(() => harness.remount());
 
   it('reads the translations of the localizer its root hands it', async () => {
@@ -159,7 +158,7 @@ describe('2454 SearchablePopover localizes its own copy through the app root', (
   });
 });
 
-describe('2454 the rest of the picker’s own copy', () => {
+describe('the rest of the picker’s own copy', () => {
   afterEach(() => harness.remount());
 
   for (const [name, props, selector] of COPY_LINES) {
@@ -178,7 +177,7 @@ describe('2454 the rest of the picker’s own copy', () => {
   }
 });
 
-describe('2454 the Fabricate roots hand their trees the bridge’s localize and tooltips', () => {
+describe('the Fabricate roots hand their trees the bridge’s localize and tooltips', () => {
   /** A component stand-in that records the localizer and tooltips its tree takes, and its props. */
   function probe() {
     const seen = [];
@@ -225,7 +224,7 @@ describe('2454 the Fabricate roots hand their trees the bridge’s localize and 
   });
 });
 
-describe('2454 mountWithLocalizer', () => {
+describe('mountWithLocalizer', () => {
   it('hands every tree it mounts the localizer as its context, keeping the other options', () => {
     const calls = [];
     const localize = (key) => key;

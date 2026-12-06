@@ -1,5 +1,5 @@
 /**
- * Issue 2841 — the published `StatBox`'s danger label in Chromium, on the markup the seam draws:
+ * The published `StatBox`'s danger label in Chromium, on the markup the seam draws:
  * the composed `Kicker` resolves to `--fab-text-secondary` in the `danger` tone, at both layouts and
  * in the palettes where the muted ink falls short on the danger fill, and keeps `--fab-text-muted`
  * in every other tone, so the scoped override wins the real cascade over the kicker's own rule.
@@ -23,7 +23,7 @@ const CASES = Object.freeze([
   ['success', { tone: 'success' }],
 ]);
 
-describe('the published StatBox danger label, rendered (issue 2841)', () => {
+describe('the published StatBox danger label, rendered', () => {
   let browser;
   let tab;
 

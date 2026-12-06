@@ -1,13 +1,13 @@
 /**
- * Issue 2836 — the published `SelectionCheckbox`'s paint, read off its own rules, over
+ * The published `SelectionCheckbox`'s paint, read off its own rules, over
  * `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in all seven palettes: the
  * unticked box's edge clears 3:1 (WCAG 2.2 §1.4.11) against the ground the compact box draws on
  * and against the `--fab-bg-0` fill the default and comfortable boxes enclose; a ticked or mixed
  * box's accent edge clears 3:1 against the ground; the tick clears 3:1 on the accent fill at every
  * density and the dash on the soft fill over each ground; the label clears 4.5:1, and the disabled
  * label, which §1.4.3 exempts, still does; the hover edge is never weaker than the resting one; and
- * on `--fab-bg-3`, which is not a supported ground, the edge and the label fall short. Issue 2881's
- * success face: its strong edge clears 3:1 against each ground, and its tick 3:1 on its fill.
+ * on `--fab-bg-3`, which is not a supported ground, the edge and the label fall short. The
+ * success face's strong edge clears 3:1 against each ground, and its tick 3:1 on its fill.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

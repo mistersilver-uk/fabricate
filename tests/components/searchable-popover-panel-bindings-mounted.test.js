@@ -1,6 +1,5 @@
 /**
- * The two capabilities `bind:popover` is the picker's only wire onto the panel it extracted
- * (issue 1719), neither previously asserted by a shipped suite as a named DOM outcome:
+ * `bind:popover` is the picker's only wire onto its panel, and it carries two capabilities:
  *   - the panel is registered as an "inside" node of the picker's `dismissOnOutsideClick`, so a
  *     `mousedown` on the panel's own chrome — which is in another DOM subtree, being portaled —
  *     does not dismiss it. The action listens on `mousedown` in the capture phase at `document`;
@@ -66,7 +65,7 @@ async function openPanel(props = {}) {
   return panel();
 }
 
-describe('1719 the picker holds its panel element', () => {
+describe('the picker holds its panel element', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -121,7 +120,7 @@ describe('1719 the picker holds its panel element', () => {
   });
 });
 
-describe('2671 the picker closes a panel whose root leaves the document', () => {
+describe('the picker closes a panel whose root leaves the document', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 

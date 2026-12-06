@@ -1,4 +1,4 @@
-/** A SHARED PICKER MUST PAINT WHEREVER IT IS MOUNTED (issues 1464 and 1470). */
+/** A shared picker must paint wherever it is mounted. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -14,7 +14,7 @@ import { svelteFiles } from '../helpers/svelteTemplateScan.js';
 const STYLESHEET = 'styles/fabricate.css';
 
 /**
- * THE COMPONENT A CLASS PROP IS PASSED TO (issue 1503).
+ * The component a class prop is passed to.
  * `triggerClass` is deliberately absent. It is a pass-through to the primitive's OWN trigger
  * button, which is not rendered at all when a caller supplies a `trigger` snippet — so it lands
  * on no element either component owns, and reading it as emission would credit a class nothing
@@ -35,7 +35,7 @@ const CLASS_PROPS = Object.freeze([
 const PRIMITIVES = Object.freeze([
   Object.freeze({
     name: 'SearchablePopover',
-    // The picker and its portaled panel are one entry (issue 1719), because the family they write
+    // The picker and its portaled panel are one entry, because the family they write
     // between them is one family: the trigger's two rules stay in the picker and the panel's
     // twenty-one moved with the markup they root on, so `roots`, `family` and `anchors` apply to
     // the pair unchanged and every floor below is measured over their union.
@@ -51,7 +51,7 @@ const PRIMITIVES = Object.freeze([
       'manager-travel-option',
       'manager-travel-portrait',
     ]),
-    // Measured today (issue 1503): 21 written, 38 family selectors, 30 owned, 8 caller overrides.
+    // Measured today: 21 written, 38 family selectors, 30 owned, 8 caller overrides.
     writtenFloor: 12,
     familyFloor: 25,
     ownedFloor: 25,
@@ -72,7 +72,7 @@ const PRIMITIVES = Object.freeze([
       'essence-icon-picker-trigger',
       'essence-icon-picker-option',
     ]),
-    // Measured today (issue 1503): 9 written, 26 family selectors.
+    // Measured today: 9 written, 26 family selectors.
     writtenFloor: 8,
     familyFloor: 22,
     ownedFloor: 10,
@@ -97,7 +97,7 @@ const PRIMITIVES = Object.freeze([
       'essence-source-trigger',
       'essence-source-picker-option',
     ]),
-    // Measured today (issue 1503): 11 written, 21 family selectors, 16 owned, 5 caller overrides.
+    // Measured today: 11 written, 21 family selectors, 16 owned, 5 caller overrides.
     writtenFloor: 10,
     familyFloor: 18,
     ownedFloor: 13,
@@ -122,10 +122,9 @@ const PRIMITIVES = Object.freeze([
       'manager-action-menu-item',
     ]),
     // Measured today: 3 written, 9 family selectors, 9 owned.
-    // BORN at the primitive rather than re-rooted onto it (issue 1477) — it was
-    // `.manager-environment-comp-menu*` under `.fabricate-manager`, named for one of its two
-    // callers — so the floors sit just under the measured counts rather than under a re-rooting
-    // margin. The one caller-anchored rule the conversion leaves behind,
+    // Born at the primitive rather than re-rooted onto it, so the floors sit just under the
+    // measured counts rather than under a re-rooting margin. The one caller-anchored rule the
+    // conversion leaves behind,
     // `.manager-component-identity-name-row .manager-component-overflow-trigger`, names the
     // TRIGGER class the caller passes in and is not in this family at all.
     writtenFloor: 3,
@@ -148,7 +147,7 @@ const PRIMITIVES = Object.freeze([
       'manager-color-picker-popover',
       'manager-color-picker-trigger',
     ]),
-    // Measured at issue 2901, the strip's cells gone to `TintSwatches`' scoped block: 6 written,
+    // Measured with the strip's cells in `TintSwatches`' scoped block: 6 written,
     // 10 family selectors, 8 owned, 2 caller overrides.
     writtenFloor: 5,
     familyFloor: 9,
@@ -165,7 +164,7 @@ const PRIMITIVES = Object.freeze([
     name: 'Button',
     components: Object.freeze(['src/ui/svelte/components/Button.svelte']),
     roots: Object.freeze(['fabricate-button']),
-    // One exact class name, not a shared prefix: issue 2540 retired its second token.
+    // One exact class name, not a shared prefix.
     family: 'fabricate-button',
     anchors: Object.freeze(['fabricate-button']),
     // COMPOSES its family in `const classes = $derived([…])` (`Button.svelte`) rather
@@ -203,7 +202,7 @@ const PRIMITIVES = Object.freeze([
       'manager-pagination-page',
       'manager-pagination-size',
     ]),
-    // Written inline on the root `<section>`. Measured after issue 2546: 6 written, 21 family
+    // Written inline on the root `<section>`. Measured: 6 written, 21 family
     // selectors, 13 owned.
     writtenFloor: 6,
     familyFloor: 21,
@@ -211,7 +210,7 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // ── THE NINTH ENTRY, AND THE FIRST WHOSE FAMILY IS ITSELF `fabricate-`-PREFIXED (issue 1504).
+    // ── Select. Its family is itself `fabricate-`-prefixed.
     name: 'Select',
     components: Object.freeze(['src/ui/svelte/components/Select.svelte']),
     // The nineteen family classes `Select` writes as WHOLE tokens: the picker root.
@@ -273,7 +272,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── FIELD (issue 1508). The manager's labelled form field, rooted at the class it emits.
+    // ── Field. The manager's labelled form field, rooted at the class it emits.
     name: 'Field',
     components: Object.freeze(['src/ui/svelte/components/Field.svelte']),
     roots: Object.freeze(['fabricate-field']),
@@ -286,17 +285,17 @@ const PRIMITIVES = Object.freeze([
     // markup: the host is a `<svelte:element … class={classes}>`, an identifier the plain
     // extractor cannot read.
     composesClasses: true,
-    // Measured before this change landed: 1 written, 27 family selectors, 9 owned.
+    // Measured: 1 written, 27 family selectors, 9 owned.
     writtenFloor: 1,
     familyFloor: 24,
     ownedFloor: 8,
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // ── SEARCHFIELD (issue 1508). Owns its own `<input type="search">`.
+    // ── SearchField. Owns its own `<input type="search">`.
     name: 'SearchField',
     components: Object.freeze(['src/ui/svelte/components/SearchField.svelte']),
-    // The labelled form's `Field` root and caption (issue 1782), and the count (issue 2849).
+    // The labelled form's `Field` root and caption, and the count.
     roots: Object.freeze([
       'fabricate-search',
       'fabricate-search-field',
@@ -308,14 +307,14 @@ const PRIMITIVES = Object.freeze([
     anchors: Object.freeze(['fabricate-search']),
     // `is-compact` and the published densities' classes are conditional, and need no reader.
     composesClasses: true,
-    // Measured before this change landed: 1 written, 31 family selectors, 10 owned.
+    // Measured: 1 written, 31 family selectors, 10 owned.
     writtenFloor: 1,
     familyFloor: 27,
     ownedFloor: 6,
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // ── FILTERBAR (issue 1508). The manager's filter bar, rooted at the class it emits.
+    // ── FilterBar. The manager's filter bar, rooted at the class it emits.
     // It declares NO font floor and NO focus pair, and that is a positive decision rather than a
     // gap: the bar renders `{@render children?.()}` and owns no control of its own, and
     // `openspec/specs/design-system/spec.md` forbids a primitive displacing an area's chrome for
@@ -337,7 +336,7 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // ── INSPECTORCARD (issue 1508). The manager's card shell, rooted at the class it emits.
+    // ── InspectorCard. The manager's card shell, rooted at the class it emits.
     name: 'InspectorCard',
     components: Object.freeze(['src/ui/svelte/components/InspectorCard.svelte']),
     roots: Object.freeze(['fabricate-card']),
@@ -346,14 +345,14 @@ const PRIMITIVES = Object.freeze([
     anchors: Object.freeze(['fabricate-card']),
     composesClasses: true,
     // One written root, four family selectors and three of them owned: the flex stack, the box and
-    // `flush` (issue 2315); the fourth is the Checks Studio's caller-class compound.
+    // `flush`; the fourth is the Checks Studio's caller-class compound.
     writtenFloor: 1,
     familyFloor: 4,
     ownedFloor: 3,
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // ── STATUSTOGGLE (issue 1508). The manager's on/off switch, rooted at the class it emits.
+    // ── StatusToggle. The manager's on/off switch, rooted at the class it emits.
     name: 'StatusToggle',
     components: Object.freeze(['src/ui/svelte/components/StatusToggle.svelte']),
     roots: Object.freeze(['fabricate-toggle']),
@@ -380,7 +379,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── CHANCESLIDER (issue 1508). The number-plus-range percentage control.
+    // ── ChanceSlider. The number-plus-range percentage control.
     name: 'ChanceSlider',
     components: Object.freeze(['src/ui/svelte/components/ChanceSlider.svelte']),
     roots: Object.freeze(['fabricate-slider']),
@@ -410,7 +409,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── EDITORTABS (issue 1509). The manager's editor tab strip, rooted at the class it emits.
+    // ── EditorTabs. The manager's editor tab strip, rooted at the class it emits.
     // The ROOT does NOT ride the map, deliberately: the tablist writes
     // `` class={`fabricate-tabs ${containerClass}`} ``, a literal the markup reader already sees,
     // which is what keeps the emission clause reading an element the component actually writes.
@@ -429,7 +428,7 @@ const PRIMITIVES = Object.freeze([
       'manager-editor-tab-dot',
     ]),
     classMaps: Object.freeze(['DEFAULT_CLASSES']),
-    // Measured at issue 2464: 6 written, 10 family selectors, 8 owned.
+    // Measured: 6 written, 10 family selectors, 8 owned.
     writtenFloor: 4,
     familyFloor: 10,
     ownedFloor: 6,
@@ -442,7 +441,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── EDITORVALIDATIONSURFACE (issue 1509). The aggregate validation header over a grouped,
+    // ── EditorValidationSurface. The aggregate validation header over a grouped,
     // bordered, tagged row stack, rooted at the class it emits.
     name: 'EditorValidationSurface',
     components: Object.freeze(['src/ui/svelte/components/EditorValidationSurface.svelte']),
@@ -483,7 +482,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── RADIOCARDGROUP (issue 1509). The manager's radio-card group, rooted at the class it emits.
+    // ── RadioCardGroup. The manager's radio-card group, rooted at the class it emits.
     // IT DECLARES NO `classProps`, AND THAT IS A DECISION WITH A MEASURED REASON. `classPropValues`
     // builds ``new RegExp(`\b${name}=(?:"([^"]*)"|\{`([^`]*)`\})`)``, so a
     // `classProps: ['class']` entry matches EVERY class attribute in this markup — measured,
@@ -531,7 +530,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── TOGGLECARD (issue 1509). The manager's labelled status card — glyph, title.
+    // ── ToggleCard. The manager's labelled status card — glyph, title.
     name: 'ToggleCard',
     components: Object.freeze(['src/ui/svelte/components/ToggleCard.svelte']),
     roots: Object.freeze(['fabricate-toggle-card']),
@@ -560,7 +559,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── ITEMDROPZONE (issue 1509). The manager's ONE document drop target.
+    // ── ItemDropZone. The manager's ONE document drop target.
     name: 'ItemDropZone',
     components: Object.freeze(['src/ui/svelte/components/ItemDropZone.svelte']),
     roots: Object.freeze(['fabricate-link-field']),
@@ -584,7 +583,7 @@ const PRIMITIVES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    // ── MODIFIERPILLSELECT (issue 1515). The dropdown-plus-removable-pills multi-select.
+    // ── ModifierPillSelect. The dropdown-plus-removable-pills multi-select.
     name: 'ModifierPillSelect',
     components: Object.freeze(['src/ui/svelte/components/ModifierPillSelect.svelte']),
     roots: Object.freeze(['fabricate-pill-select']),
@@ -592,7 +591,7 @@ const PRIMITIVES = Object.freeze([
     // component does NOT write — `manager-availability-menu`, `-option` and `-empty`, the
     // hand-rolled listbox `SearchablePopover` replaced — are outside the family for the reason
     // `pickerSelectors` anchors on the WRITTEN names rather than on this pattern: nothing emits
-    // them, they are owned by issue 1480 through the named exemption in
+    // them, they are exempted by name in
     // `tests/styles-dead-classes.test.js`, and they stay application-rooted with it.
     family: 'manager-availability-[\\w-]+',
     anchors: Object.freeze([
@@ -611,13 +610,13 @@ const PRIMITIVES = Object.freeze([
     writtenFloor: 5,
     familyFloor: 11,
     ownedFloor: 11,
-    // The ROOT-ELEMENT anchor. It matched ZERO fixture attributes before this change.
+    // The root-element anchor.
     mirrored: Object.freeze([
       Object.freeze({ anchor: 'manager-availability-multi', root: 'fabricate-pill-select' }),
     ]),
   }),
   Object.freeze({
-    // `SortableList` (issue 1512), the first entry here whose family was NEVER application-rooted:
+    // `SortableList`, an entry whose family is never application-rooted:
     // `namespacedFamily` is what tells this gate that a class matching the family pattern is a
     // namespace class rather than an application root.
     name: 'SortableList',
@@ -651,8 +650,8 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // `RuleRow` (issue 1782), born at the primitive like `SortableList`: the trigger card's head,
-    // body and sentence rules moved off `manager-checks-trigger-*` onto the classes it writes.
+    // `RuleRow`, born at the primitive like `SortableList`: the trigger card's head,
+    // body and sentence rules sit on the classes it writes, not on `manager-checks-trigger-*`.
     name: 'RuleRow',
     components: Object.freeze(['src/ui/svelte/components/RuleRow.svelte']),
     roots: Object.freeze(['fabricate-rule-row']),
@@ -683,8 +682,8 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // `DataTable` (issue 1782), born at the primitive: the drop rules' retired column grid, rooted at
-    // `.fabricate-manager` under `manager-gathering-task-drop-*`, became the rules the table writes.
+    // `DataTable`, born at the primitive: the drop rules' column grid, rooted at
+    // `.fabricate-manager` under `manager-gathering-task-drop-*`, is written by the table.
     name: 'DataTable',
     components: Object.freeze(['src/ui/svelte/components/DataTable.svelte']),
     roots: Object.freeze(['fabricate-data-table']),
@@ -710,7 +709,7 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // `PageHeader` (issue 1777), re-rooted from `.fabricate-manager` onto the class it emits.
+    // `PageHeader`, rooted at the class it emits rather than at `.fabricate-manager`.
     // `manager-title` and `manager-subtitle` are OUT of the family: the rail's scope card and the
     // scoped entry cards spell them too, so their rules keep the manager root beside this one.
     name: 'PageHeader',
@@ -719,8 +718,8 @@ const PRIMITIVES = Object.freeze([
     family: String.raw`manager-(?:heading|breadcrumbs|page-kicker)(?![\w-])`,
     anchors: Object.freeze(['manager-heading', 'manager-breadcrumbs', 'manager-page-kicker']),
     composesClasses: true,
-    // Measured at issue 2257: 3 written, 10 family selectors, all 10 owned, since the Tool
-    // editor's and the Tool library's caller-side trail and heading rules are gone.
+    // Measured: 3 written, 10 family selectors, all 10 owned, since the Tool
+    // editor and the Tool library carry no caller-side trail or heading rules.
     writtenFloor: 3,
     familyFloor: 10,
     ownedFloor: 10,
@@ -730,7 +729,7 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([]),
   }),
   Object.freeze({
-    // `NavSidebar` (issue 1777): both variants write `fabricate-nav` on their root. The family is
+    // `NavSidebar`: both variants write `fabricate-nav` on their root. The family is
     // ENUMERATED, the Downtime group's marks (`manager-nav-premium`, `-lock`, `-callout`) among
     // them; it is `namespacedFamily` because the icon variant's `fabricate-app-nav*` classes name
     // no app.
@@ -761,8 +760,8 @@ const PRIMITIVES = Object.freeze([
     mirrored: Object.freeze([Object.freeze({ anchor: 'manager-nav', root: 'fabricate-nav' })]),
   }),
   Object.freeze({
-    // `Typeahead` (issue 1782): the suggestion list and option rules, rooted at `.fabricate-manager`
-    // under `manager-tag-suggestion(s)`, re-rooted at the classes the typeahead writes.
+    // `Typeahead`: the suggestion list and option rules, rooted at the classes the typeahead
+    // writes rather than at `.fabricate-manager` under `manager-tag-suggestion(s)`.
     name: 'Typeahead',
     components: Object.freeze(['src/ui/svelte/components/Typeahead.svelte']),
     roots: Object.freeze([
@@ -1007,7 +1006,7 @@ function classesWrittenBy(primitive) {
     const region = [
       markup,
       primitive.composesClasses ? composedClassRegion(file) : '',
-      // And every DECLARED class map (issue 1508), for the reason `classMapRegion` states.
+      // And every declared class map, for the reason `classMapRegion` states.
       ...(primitive.classMaps ?? []).map((name) => classMapRegion(file, name)),
       ...classPropValues(primitive, file, markup),
     ].join(' ');
@@ -1071,9 +1070,9 @@ function namesCallersOwnContainer(compound, primitive) {
 
 /**
  * A class ANOTHER entry's namespace owns, and this one's does not: the container of a composing
- * primitive, which is that primitive's caller-side rule rather than this one's. Issue 1507 gave
- * nine families their roots as their only class, so `.fabricate-pagination .fabricate-icon-button`
- * is the pager's rule exactly as its earlier spelling was; it is still an application root by name.
+ * primitive, which is that primitive's caller-side rule rather than this one's. A family whose
+ * root is its only class, as in `.fabricate-pagination .fabricate-icon-button`, makes that
+ * rule the pager's; the container is an application root by name.
  */
 const isOtherPrimitiveClass = (cls, primitive) =>
   !isNamespaceClass(cls, primitive) &&
@@ -1142,7 +1141,7 @@ test('every primitive writes the namespace roots its rules are anchored on', () 
         'holds over nothing'
     );
 
-    // THE CLASS-PROP FLOOR, SCOPED TO ENTRIES THAT DECLARE A LIST (issue 1503). The control
+    // The class-prop floor, scoped to entries that declare a list. The control
     // below deletes a root from a class-prop VALUE, which proves the reader is consulted — but it
     // cannot tell "the reader found nothing" apart from "the value is absent", because both leave
     // the root unemitted. This floor separates them. It is scoped because the `SearchablePopover`
@@ -1301,7 +1300,7 @@ test('the application-root detector fires', () => {
 });
 
 test('a composed root is another primitive’s, and both new exemptions stay entry-scoped', () => {
-  // CLAUSE FOR `inheritedRoots` AND `namespacedFamily` (issue 1504). Both widen the set of
+  // Clause for `inheritedRoots` and `namespacedFamily`. Both widen the set of
   // classes that are NOT application roots, which is the one direction that can make this whole
   // file pass over the regression it exists to catch. So both are proved to be scoped to the
   // entry that declares them, and the inherited names are proved to be real roots of a real
@@ -1327,7 +1326,7 @@ test('a composed root is another primitive’s, and both new exemptions stay ent
     inheritedChecked,
     3,
     `${inheritedChecked} inherited roots were resolved against their owner, against the two ` +
-      '`Select` declares plus the one `SortableList` declares on `IconButton` (issue 1512). A ' +
+      '`Select` declares plus the one `SortableList` declares on `IconButton`. A ' +
       'different number means an entry gained or lost a composed root without this clause being ' +
       'read.'
   );
@@ -1443,7 +1442,7 @@ test('the class-map reader is what puts the per-host class in the family, and it
   const family = (entry, written) => pickerSelectors(written, entry);
 
   // THE OWNERSHIP HALF. The checkbox host`s own 34px box and the `:has()` ring on it both stay IN
-  // the family without the map — the box through the root, which since issue 1507 is the switch`s
+  // the family without the map — the box through the root, which is the switch`s
   // only class, and the ring through `-toggle-input` — but both are judged CALLER-owned there,
   // because the host class they also name is not in `written`. Two rules unexamined, from one
   // missing reader.
@@ -1468,7 +1467,7 @@ test('the class-map reader is what puts the per-host class in the family, and it
 });
 
 test('the class-map reader is also what puts a PROP DEFAULT in the family, and it fires', () => {
-  // CLAUSE (d) A SECOND TIME, over the other shape a class map hides (issue 1509). `StatusToggle`
+  // Clause (d) a second time, over the other shape a class map hides. `StatusToggle`
   // chooses its host's class out of a map at render time; `EditorTabs` DEFAULTS three class PROPS
   // to its own family, and a default is in neither of the other two regions — the markup writes
   // `class={containerClass}`, a bare identifier `classAttributeValues` cannot match at all, and
@@ -1545,7 +1544,6 @@ const CO_ROOTED_PAIRS = Object.freeze([
 ]);
 
 test('two namespace roots on one element stay disjoint families', () => {
-  // CLAUSE (e), NEW AT ISSUE 1509 PHASE 3.
   const namesAny = (selector, entry) => {
     const classes = classesOf(selector);
     const family = new RegExp(`^(?:${entry.family})$`);
@@ -1603,7 +1601,6 @@ test('two namespace roots on one element stay disjoint families', () => {
 });
 
 test('the status card`s root stays off every rule the switch owns', () => {
-  // CLAUSE (f), NEW AT ISSUE 1509 PHASE 4.
   const toggleCard = PRIMITIVES.find((entry) => entry.name === 'ToggleCard');
   const statusToggle = PRIMITIVES.find((entry) => entry.name === 'StatusToggle');
   assert.ok(toggleCard && statusToggle, 'both entries must exist for this clause to mean anything');
@@ -1788,8 +1785,8 @@ test('every rule a primitive owns is rooted at the primitive, not at an applicat
       gated,
       [],
       `these selectors put an application root in front of a class ${primitive.name} renders, so ` +
-        'the primitive paints only inside that one app and every caller elsewhere draws unstyled ' +
-        '— the blocker issue 1464 removed and #1458 hit first:\n  ' +
+        'the primitive paints only inside that one app and every caller elsewhere draws unstyled' +
+        ':\n  ' +
         gated.join('\n  ') +
         '\n\nThe sheet is page-global, so the root cannot just be deleted: use the primitive’s own ' +
         `namespace class instead (${primitive.roots.map((root) => `.${root}`).join(' / ')}), which ` +
@@ -2070,41 +2067,7 @@ test('hand-built fixture markup carries the namespace roots the primitive writes
     attributes >= 131,
     `only ${attributes} fixture class attributes copy a primitive's root markup, against a floor ` +
       'of 131. A lower number means the scan is not reading the fixtures and the assertion below ' +
-      'holds over nothing. RE-MEASURED at issue 1507: 146 today. At issue 1509 phase 4: 203, ' +
-      'against the 195 before ' +
-      '`ToggleCard` and `ItemDropZone` joined the array. EIGHT arrived and NOT ONE of them was ' +
-      'already in the tree: both families had a fixture population of ZERO in this clause and in ' +
-      'the ancestry clause alike before this change — measured, and published as the answer ' +
-      'rather than left as a repair task — so no shipped fixture needed repairing for either. ' +
-      'The eight are all in `re-rooted-controls-host-independence.test.js`: three status cards ' +
-      '(the enabled, locked and info variants, because the family`s ten rules are three variants ' +
-      'over a shared base), two link fields (the linked card and the compact prompt, which share ' +
-      'only their root class), the switch the card COMPOSES and the two `IconButton`s the link ' +
-      'field composes — and those last three count against `StatusToggle`s and `IconButton`s own ' +
-      'anchors rather than these two, because the fixtures render what the components render. ' +
-      'Before that: 195, against the 189 before ' +
-      '`RadioCardGroup` joined the array. SIX arrived, all of them copies of the card’s ROOT ' +
-      'element: three were already in `manager-layout.test.js` and two in ' +
-      '`resolution-mode-card-layout.test.js` and this change gave each of them the namespace ' +
-      'root the re-root put on the product, and the sixth is the card this change adds to ' +
-      '`re-rooted-controls-host-independence.test.js`. Before that: 189 against the 187 before ' +
-      '`EditorValidationSurface` joined the array. Exactly TWO arrived, and that thinness is the ' +
-      'entry’s own measurement rather than an oversight: the surface’s root anchor matched ZERO ' +
-      'fixture attributes before this change. The two are both root ELEMENTS — the one ' +
-      '`recipe-studio-font-size.test.js` gained so its five rail measurements keep reaching the ' +
-      'sheet, and the one this change’s host-independence fixture writes. ' +
-      'Before that: 187 against the 181 before ' +
-      '`EditorTabs` joined the array. SIX arrived there: four are the shipped fixtures that copy ' +
-      'the tab strip’s own root element, in three files, and two are the strip and the negative ' +
-      'control that change added to `re-rooted-controls-host-independence.test.js`. Before that: ' +
-      '181 against 169 before ' +
-      '`StatusToggle` and `ChanceSlider` joined the array, 143 before `FilterBar` and ' +
-      '`InspectorCard` did and 113 before `Field` and ' +
-      '`SearchField` did. The floor stood at 54 against a population that had already ' +
-      'grown to 113 — issue 1504 added `Select` without re-measuring — so the phase-1 raise was ' +
-      'both a raise for two new families and the repair of a margin that had drifted to half ' +
-      'the population, and each raise since keeps it at the ten per cent this file states as its ' +
-      'convention.'
+      'holds over nothing.'
   );
 
   assert.deepEqual(
@@ -2166,45 +2129,7 @@ test('every fixture element in a picker’s family sits under one of its namespa
     elements >= 413,
     `only ${elements} fixture elements copy a shared picker's markup, against a floor of 413. A ` +
       'lower number means the tag scanner has stopped reading the fixtures and the assertion ' +
-      'below holds over nothing. RE-MEASURED at issue 1509 phase 4: 459 today, against the 431 ' +
-      'before `ToggleCard` and `ItemDropZone` joined the array. TWENTY-EIGHT arrived against the ' +
-      'attribute clause’s EIGHT, and every one of them is NEW markup rather than a repair: both ' +
-      'families’ fixture population was ZERO in both clauses before this change. The gap is the ' +
-      'usual one — a status card brings a glyph column, a copy column and two lines with it and ' +
-      'only the card is an anchor; a link field brings an art tile, an address line, a name, a ' +
-      'note and an action cluster and only the zone is. Before that: 431, against the 368 ' +
-      'before `RadioCardGroup` joined the array. SIXTY-THREE arrived against the attribute ' +
-      'clause’s SIX, which is a wider gap again than the validation surface’s 29-to-2 and for ' +
-      'the same reason twice over: an option-card fixture brings a legend, a grid, two rows, two ' +
-      'tiles, two bodies and their names and descriptions with it, and only the FIELDSET is an ' +
-      'anchor. Forty-five were already in the tree and are repaired rather than added — 36 in ' +
-      '`manager-layout.test.js` under three fieldsets, eight in ' +
-      '`resolution-mode-card-layout.test.js` (written out where they render, because a helper’s ' +
-      '`<label>` sits lexically outside the fieldset the runtime nests it under) and one negative ' +
-      'control in `re-rooted-controls-host-independence.test.js` — and the rest are the ' +
-      'thirteen-element card this change adds to that same file and the five extra rows the ' +
-      'layout gate gained by being written out. Before that: 368 against the 339 ' +
-      'before `EditorValidationSurface` joined the array. TWENTY-NINE arrived against the ' +
-      'attribute clause’s TWO, and that 29-to-2 is the widest gap either clause has recorded: a ' +
-      'validation fixture brings a whole surface with it and only its ROOT is an anchor. Eleven ' +
-      'are `recipe-studio-font-size.test.js`’s — the summary row, its card, its medallion, its ' +
-      'copy, its two lines, its count list, its one count and that count’s two spans, under the ' +
-      'root element that file gained to put them beneath a rule — and eighteen are the ' +
-      'three-host fixture in `re-rooted-controls-host-independence.test.js`, which adds a row ' +
-      'stack and a group label to that set. Before that: 339 ' +
-      'against the 321 before ' +
-      '`EditorTabs` joined the array. THIRTEEN of the eighteen are the shipped fixtures’ own, ' +
-      'over three files, and five are that change’s two new host-independence fixtures. That ' +
-      'thirteen against the attribute clause’s four is the gap the two clauses exist to keep ' +
-      'apart: a strip fixture brings its buttons, its counts and its badges with it. Before ' +
-      'that: 321 against 270 ' +
-      'before `StatusToggle` and `ChanceSlider` joined the array, 244 before `FilterBar` and ' +
-      '`InspectorCard` did and 214 before `Field` and ' +
-      '`SearchField` did — the same drifted margin the attribute floor above records, ' +
-      'kept at the ten per cent this file states as its convention. This clause grows faster ' +
-      'than the attribute one for both new families, and that is the difference the two clauses ' +
-      'exist to keep apart: it counts every fixture ELEMENT in a family, so a switch fixture ' +
-      'brings its track, its knob and its label with it and a slider fixture brings five.'
+      'below holds over nothing.'
   );
 
   assert.deepEqual(
@@ -2292,9 +2217,9 @@ test('each primitive’s own scoped styles name no application root either', () 
     blocks >= 6,
     `only ${blocks} of the twenty-three component files hold a REAL scoped \`<style>\` block — one ` +
       'opened after `</script>`. Six do today: `SearchablePopover` and the ' +
-      '`SearchablePopoverPanel` its compact presentation moved to (issue 1719), ' +
+      '`SearchablePopoverPanel` its compact presentation lives in, ' +
       '`TintPicker` and ' +
-      '— since issue 1509 put entries on them — `EditorTabs`, whose block is the scoped ' +
+      '`EditorTabs`, whose block is the scoped ' +
       'danger pair, naming both button vocabularies, that tints a failing validation ' +
       'tab, `ItemDropZone`, ' +
       'whose block is the two-rule MISSING treatment for a link whose document has been deleted ' +
@@ -2334,7 +2259,7 @@ function scopedRuleNames(ast) {
   return rules;
 }
 
-test('no caller’s scoped block restates the option cards’ face (issue 2467)', () => {
+test('no caller’s scoped block restates the option cards’ face', () => {
   // Two callers place the group's own legend in their heading; neither paints a card.
   const LEGEND_PLACEMENT = new Set([
     'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte',

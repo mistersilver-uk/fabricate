@@ -1,4 +1,4 @@
-/** `SetPicker`: a bounded, staged set-membership picker over the searchable popover (issue 1782). */
+/** `SetPicker`: a bounded, staged set-membership picker over the searchable popover. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -262,7 +262,7 @@ describe('SetPicker (mounted)', () => {
       return event;
     }
 
-    it('closes on Tab from Apply, the last stop, discarding the buffer and moving on from the Add (issue 2676)', async () => {
+    it('closes on Tab from Apply, the last stop, discarding the buffer and moving on from the Add', async () => {
       const picker = await mountPicker(overflowing);
       picker.more().click();
       await settle();

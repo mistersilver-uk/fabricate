@@ -1,5 +1,5 @@
 /**
- * Issue 2821: `StageBars`' geometry measured in Chromium. A stage's `weight` sizes its bar as
+ * `StageBars`' geometry measured in Chromium. A stage's `weight` sizes its bar as
  * `weight / Σweight` of the row with the gaps taken out of the total, and `gap` draws 6px between
  * the bars by default and 2px when tight.
  */
@@ -81,7 +81,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('StageBars geometry, rendered (issue 2821)', () => {
+describe('StageBars geometry, rendered', () => {
   it('draws equal bars when no stage names a weight', () => {
     const { widths } = rows.equal;
     assert.ok(Math.max(...widths) - Math.min(...widths) <= 0.5);

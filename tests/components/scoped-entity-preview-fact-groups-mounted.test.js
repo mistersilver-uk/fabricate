@@ -1,10 +1,8 @@
 /**
- * THE FACT GROUP IS A DOM UNIT (issue 1371).
+ * The fact group is a DOM unit.
  * `ScopedEntityPreview` draws each kickered fact group as a kicker `<p>` followed by a sibling
- * `<ul>` of rows, and it put the group's own `hookAttribute` on the `<ul>`. So the hook named the
- * ROWS, not the group: no selector reached the kicker, and a parity lane measuring the reference's
- * `USED BY` / `PRODUCED BY` rails had to report both kicker regions as unmeasurable rather than as
- * matching or drifting (`handoff-r5b.md` §4, "still unresolvable").
+ * `<ul>` of rows, inside one wrapper that carries the group's own `hookAttribute`. So the hook
+ * names the group, kicker included, rather than only the rows.
  * `display: contents` makes the wrapper generate no box at all: both children stay direct
  * participants in the rail's flex layout and every rendered pixel is unchanged. It is written
  * INLINE rather than in a scoped `<style>` because this component's class stem is a prop — its own
@@ -12,7 +10,7 @@
  * `lint:svelte:warnings` fails on the unused-selector warning that follows — and the shell's
  * stylesheet is closed to this lane.
  * The consequence a consumer has to know about is asserted below: a selector written
- * `[hook] > li` no longer resolves, because the rows are now a grandchild of the hook.
+ * `[hook] > li` does not resolve, because the rows are a grandchild of the hook.
  */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -111,8 +109,7 @@ describe('ScopedEntityPreview fact groups (mounted)', () => {
   });
 
   it('leaves the rail with no fact groups byte-identical', async () => {
-    // Every shipped caller that passes no `factGroups` must render exactly what it rendered
-    // before, which is the acceptance condition this whole revision is built under.
+    // A caller that passes no `factGroups` renders the rail with no wrapper element.
     const root = await harness.mount({ kicker: 'PLAYER PREVIEW', rules: [] });
     assert.equal(root.querySelectorAll('[style]').length, 0, 'no wrapper is emitted at all');
     assert.equal(
@@ -121,10 +118,9 @@ describe('ScopedEntityPreview fact groups (mounted)', () => {
     );
   });
 
-  it('states the consequence for a caller: the rows are a GRANDCHILD of the hook now', async () => {
-    // Named rather than left to be discovered. Two parity locators in this epic were written
-    // `[hook] > li` against the old shape, and a child combinator that stops matching reports
-    // "nothing matched" — which reads as a missing region rather than as a moved hook.
+  it('states the consequence for a caller: the rows are a GRANDCHILD of the hook', async () => {
+    // Named rather than left to be discovered. A child combinator `[hook] > li` that stops matching
+    // reports "nothing matched", which reads as a missing region rather than as a moved hook.
     const root = await harness.mount({ factGroups: GROUPS });
     assert.equal(
       root.querySelectorAll('[data-rail-used-by] > li').length,

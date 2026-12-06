@@ -1,5 +1,5 @@
 /**
- * Issue 2849: the published `SearchField`'s trailing count inks `--fab-text-muted`, the
+ * The published `SearchField`'s trailing count inks `--fab-text-muted`, the
  * placeholder's ink, read off the sheet, and clears 4.5:1 on the shell's translucent
  * `--fab-surface-soft` over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in all
  * seven themes, and not over `--fab-bg-3`, as the SearchField group states. The shell's lit border,

@@ -1,5 +1,5 @@
 /**
- * `SearchablePopover` opened from a caller's anchor (issue 2459), in a real browser. The fixture
+ * `SearchablePopover` opened from a caller's anchor, in a real browser. The fixture
  * `tests/fixtures/overlay-host/AnchoredPopoverHost.svelte` is the real primitive compiled by Vite
  * under the real sheet: the anchor's own right-click, ContextMenu key and Shift+F10 set the bound
  * `open`, so the press that opens the panel is also a `mousedown` the outside-click dismissal sees.
@@ -80,7 +80,7 @@ async function dispatchOn(page, selector, type) {
   await frames(page);
 }
 
-describe('2459 SearchablePopover — the anchored open', () => {
+describe('SearchablePopover — the anchored open', () => {
   it('renders no trigger, portals the panel to the root and focuses its query', async () => {
     const page = await openHost();
     try {

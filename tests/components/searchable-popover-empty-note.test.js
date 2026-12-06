@@ -1,4 +1,4 @@
-/** THE PICKER'S EMPTY PANEL IS A NOTE, NOT A NO-STATE PANEL (issue 1373). */
+/** The picker's empty panel is a note, not a no-state panel. */
 
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,7 +59,7 @@ function authoredClasses(node) {
   return [...node.classList].filter((name) => !name.startsWith('svelte-'));
 }
 
-describe('1373 SearchablePopover — the empty panel is a note', () => {
+describe('SearchablePopover — the empty panel is a note', () => {
   before(harness.setup);
   after(harness.teardown);
 
@@ -74,7 +74,7 @@ describe('1373 SearchablePopover — the empty panel is a note', () => {
     );
     assert.ok(
       !empty.querySelector('i'),
-      'the design draws no glyph beside the line (proto:2262), so no icon reaches EmptyState'
+      'the note has no glyph beside the line, so no icon reaches EmptyState'
     );
     assert.match(empty.textContent.replace(/\s+/g, ' ').trim(), /No tags defined/);
     harness.remount();

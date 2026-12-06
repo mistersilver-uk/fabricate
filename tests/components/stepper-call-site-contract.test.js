@@ -1,6 +1,6 @@
 /**
- * What every `<Stepper>` CALL SITE has to pass (issue 1050).
- *   D9  `disabled` is the TOP-LEVEL prop, never an `inputProps` key. The adjuncts read the
+ * What every `<Stepper>` call site has to pass.
+ *   `disabled` is the top-level prop, never an `inputProps` key. The adjuncts read the
  *       top-level prop, so `inputProps={{ disabled }}` disables only the input — and every DOM
  *       assertion that checks `input.disabled` still passes while `−`/`+` stay live.
  */
@@ -42,7 +42,7 @@ const CALL_SITES = Object.entries(markup)
 /** A hook name matched as a whole token, so `…-node-interval` does not match `…-node-interval-unit`. */
 const asToken = (hook) => new RegExp(String.raw`(?<![\w-])${hook}(?![\w-])`);
 
-describe('Stepper call sites (issue 1050)', () => {
+describe('Stepper call sites', () => {
   it('scans a non-trivial corpus and finds call sites in it', () => {
     // Fail CLOSED: an empty corpus or a tag extractor that matched nothing would make every
     // assertion below hold over an empty set.
@@ -121,7 +121,7 @@ describe('Stepper call sites (issue 1050)', () => {
   });
 
   it('keeps the two parametrized adjunct label keys, which localize() alone would not gate', () => {
-    // The V2 tail. Two parametrized keys replace the ~58 bespoke strings a per-field pair would
+    // Two parametrized keys replace the ~58 bespoke strings a per-field pair would
     // need — and because they are reached through `localize(key, data)` rather than through the
     // `text('KEY', 'fallback')` idiom, `manager-contract.test.js`'s matcher cannot see them and
     // `lang-keys-no-orphans.test.js` would not notice their removal either. Deleting them would
@@ -168,8 +168,8 @@ describe('Stepper call sites (issue 1050)', () => {
   });
 });
 
-describe('Stepper unset-value split (issue 1050, D1a)', () => {
-  // The fixture IS D1a's two tables. Every entry resolves to exactly one tag.
+describe('Stepper unset-value split', () => {
+  // The fixture is the two unset-value tables. Every entry resolves to exactly one tag.
   const resolved = UNSET_VALUE_CALL_SITES.map((entry) => {
     const matches = stepperTags(markup[entry.path] ?? '').filter((tag) =>
       entry.anchor.every((needle) => tag.includes(needle))
@@ -213,11 +213,11 @@ describe('Stepper unset-value split (issue 1050, D1a)', () => {
   });
 
   it('routes both character-modifier scopes through the one shared bounds row', () => {
-    // D1a names four genuine-absence fields here — drop min/max and event min/max. Since issue
-    // 1707 wrote the modifier panel once, the bounds row has one call site rather than two; phase
-    // 2 then moved the two panel tags into the task and event leaves and phase 3 moved the chain
-    // that picks between them into the rail, so each scope's wiring spans the leaf's panel tag and
-    // the rail's tag for the leaf, and the root carries both scopes through its one rail tag.
+    // Four fields here are genuine absence: drop min/max and event min/max. The modifier panel is
+    // written once, so the bounds row has one call site rather than two; the two panel tags live in
+    // the task and event leaves and the chain that picks between them lives in the rail, so each
+    // scope's wiring spans the leaf's panel tag and the rail's tag for the leaf, and the root
+    // carries both scopes through its one rail tag.
     const root = markup['src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte'] ?? '';
     const rail = markup[CHARACTER_MODIFIER_RAIL_PATH] ?? '';
     const panel = markup[CHARACTER_MODIFIER_PANEL_PATH] ?? '';
@@ -257,7 +257,7 @@ describe('Stepper unset-value split (issue 1050, D1a)', () => {
         (scope) => !CHARACTER_MODIFIER_PANEL_LEAVES.some((leaf) => leaf.scope === scope)
       ),
       [],
-      'both D1a scopes are still named by a leaf that renders the panel'
+      'both bounds scopes are named by a leaf that renders the panel'
     );
     // And the component the two of them render really is the one the table entry resolves in,
     // so this cannot pass against some other file with the same tag name.
@@ -284,7 +284,7 @@ describe('Stepper unset-value split (issue 1050, D1a)', () => {
   });
 });
 
-describe('no <label> implicitly binds a Stepper (issue 1050)', () => {
+describe('no <label> implicitly binds a Stepper', () => {
   // A `<label>` binds to its FIRST labelable descendant, and a Stepper's is the `−` button.
   it('detects the pattern it is looking for, on a fixture that has it', () => {
     // The positive control. A detector that matched nothing would report a clean tree whether or
