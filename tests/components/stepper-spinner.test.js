@@ -174,8 +174,7 @@ describe('numeric steppers suppress the native spinner', () => {
   });
 
   it('suppresses the ChanceSlider spinner, the one bare field that loses its arrows', () => {
-    // The ChanceSlider number field is the one field allowed to keep a bare input and lose its
-    // arrows.
+    // The ChanceSlider number field is the one field that keeps a bare input and loses its arrows.
     const rule = ruleBody(
       globalCss,
       String.raw`\.fabricate-slider \.manager-drop-rate-percent input\[type="number"\]::-webkit-outer-spin-button`

@@ -935,9 +935,9 @@ describe('the page index is clamped and the footer reads the clamped value', () 
     // ── (1) CLAMPED INTO A CORPUS THAT IS STILL MULTI-PAGE, where the FOOTER is the observation.
     // 15 rows at the ten-row default page size is two pages, so the bar renders and states the
     // clamped index directly. This half is here because the foot pager is `multiPageOnly`:
-    // the shorter-corpus case below draws none, and a clamp gate that only
-    // ever measured the no-footer case would not cover the footer-reads-the-clamped-value
-    // half of `ui-world-scope/spec.md`'s list-shell requirement.
+    // the shorter-corpus case below draws none, and a clamp gate that only ever measured the
+    // no-footer case would not cover the footer-reads-the-clamped-value half of the
+    // `## Scoped entity list shells` page-clamp requirement in `ui-world-scope/spec.md`.
     await catalogueHarness.setProps({ scope: scopeOf('component', { count: 15 }) });
     assert.equal(
       rows(root).length,

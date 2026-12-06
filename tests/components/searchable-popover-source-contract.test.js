@@ -531,8 +531,8 @@ test('a tint picker site opens its popover by an anchor it binds or by a named t
     [],
     'a <TintPicker> popover is opened by a caller-bound anchor or by a named trigger snippet, ' +
       'and passes only the props TintPicker declares; it declares no rest, so an unknown prop ' +
-      `is silently dropped. ${RETIRED_TINT_PROPS.join(', ')} are not props the panel takes: ` +
-      'it is the picker grid form and does not position or dismiss through its caller'
+      `is silently dropped. ${RETIRED_TINT_PROPS.join(', ')} are not TintPicker props: ` +
+      'the picker grid neither positions nor dismisses through its caller'
   );
 });
 

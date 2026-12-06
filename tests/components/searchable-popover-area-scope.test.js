@@ -1785,8 +1785,7 @@ test('every rule a primitive owns is rooted at the primitive, not at an applicat
       gated,
       [],
       `these selectors put an application root in front of a class ${primitive.name} renders, so ` +
-        'the primitive paints only inside that one app and every caller elsewhere draws unstyled' +
-        ':\n  ' +
+        'the primitive paints only inside that one app and every caller elsewhere draws unstyled:\n  ' +
         gated.join('\n  ') +
         '\n\nThe sheet is page-global, so the root cannot just be deleted: use the primitive’s own ' +
         `namespace class instead (${primitive.roots.map((root) => `.${root}`).join(' / ')}), which ` +
