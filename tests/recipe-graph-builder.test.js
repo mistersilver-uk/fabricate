@@ -1,4 +1,4 @@
-/** Tests for recipeGraphBuilder.js (T-057) Uses node:test + node:assert/strict */
+/** Tests for recipeGraphBuilder.js Uses node:test + node:assert/strict */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -535,7 +535,7 @@ describe('buildBoundedRecipeGraph — bounds and scopes', () => {
   });
 
   it('32. A scoped view does not enumerate unrelated producer x consumer pairs', () => {
-    // An edge-count bound. The complete hub graph has
+    // The scoped view is held to an edge-count bound. The complete hub graph has
     // 60 x 60 = 3,600 edges; a 20-node scoped view must not pay for them.
     const index = createRecipeGraphIndex(makeHub({ producers: 60, consumers: 60 }));
     const complete = buildBoundedRecipeGraph(index, { unbounded: true });

@@ -367,7 +367,7 @@ describe('recipe-book membership basis — the first membership write', () => {
 
 describe('recipe-book membership basis — the dangling-id resolution order', () => {
   // `resolveLegacyMembershipDefinition` (`utils/recipeItemMembership.js`, which the seed in
-  // `_seedMembershipFromLegacyScalars` now asks rather than restating) deliberately
+  // `_seedMembershipFromLegacyScalars` asks it instead of restating the rule) deliberately
   // does NOT fall through to the `linkedRecipeItemUuid` leg when `recipeItemId` is PRESENT but
   // names no definition: only an ABSENT `recipeItemId` falls through.
   it('does NOT seed a recipe whose PRESENT recipeItemId is dangling, even with a matching uuid', async () => {

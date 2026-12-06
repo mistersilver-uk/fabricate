@@ -1,5 +1,5 @@
 /**
- * Unit tests for ResolutionModeService.validateRecipe (T-021) Tests mode-specific validation logic
+ * Unit tests for ResolutionModeService.validateRecipe Tests mode-specific validation logic
  * for simple, routed (ingredientSet / check), and progressive modes.
  */
 import test from 'node:test';

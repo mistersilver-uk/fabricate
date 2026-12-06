@@ -577,7 +577,7 @@ async function makeHarness({
   return { run, runWithBuild, puts, gets, calls, configPath, deps };
 }
 
-// The file that owns the "ZERO PutObject" invariant.
+// main() never issues a PutObject when the staged archive or the target head blocks the release.
 test('main() performs ZERO PutObject calls when a staged archive is short a referenced chunk', async () => {
   const missingChunk = 'chunks/absent-DEADBEEF.js';
   const harness = await makeHarness({

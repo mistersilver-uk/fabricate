@@ -1759,7 +1759,7 @@ test('cleanupLearnedRecipes removes stale entries and retains valid ones', async
     // Cleanup routes through forgetLearnedRecipes, so the stale key is
     // removed with an explicit reload-safe `-=` deletion — asserted at the update
     // PAYLOAD level, not a merge-blind read-back, and NOT via a whole-map _setLearnedMap
-    // rebuild (the prior filtered-map setFlag merge never actually deleted keys).
+    // rebuild (a merge-based setFlag never deletes keys).
     const payload = Object.assign({}, ...actorA.updateCalls);
     assert.equal(
       payload['flags.fabricate.fabricate.learnedRecipes.-=recipe-b'],
@@ -3631,8 +3631,7 @@ forEachDeletionForm('dotted-id fallback is a two-step ORDERED delete-then-write;
     MergeFaithfulActor
   );
 
-  // The seed is stored NESTED — this is the shape the two-step actually
-  // operates on in production, and the shape the old double hid.
+  // The seed is stored nested, which is the shape the two-step operates on in production.
   assert.deepEqual(
     actor.getFlag('fabricate', 'fabricate.learnedRecipes').imported.recipe.id,
     { learnedAt: 1, sourceItemUuid: null },
@@ -4498,7 +4497,7 @@ test('craft-path parity — the core re-reads the document, so a stale candidate
 
 const HELD_BOOK_UUID = 'Actor.a1.Item.book';
 
-const D7_BUDGET_CASES = [
+const ERASE_BUDGET_CASES = [
   {
     name: 'a still-owned source copy frees its per-copy slot',
     sourceItemUuid: HELD_BOOK_UUID,
@@ -4519,7 +4518,7 @@ const D7_BUDGET_CASES = [
   },
 ];
 
-for (const budgetCase of D7_BUDGET_CASES) {
+for (const budgetCase of ERASE_BUDGET_CASES) {
   test(`erase budget — ${budgetCase.name}`, async () => {
     const system = buildLearnModeSystem({
       learningMode: 'once',

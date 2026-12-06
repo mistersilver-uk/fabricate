@@ -47,7 +47,7 @@ const audits = () => readSignatureCounters().reportBuilds;
 
 // The repair: two shipped guards that missed on every remote client
 
-describe('a no-op remote reload no longer defeats the shipped guards', () => {
+describe('a no-op remote reload leaves the shipped guards holding', () => {
   it("preserves the recipe map identity, so signatureGuardsMatch's recipeMap clause holds", () => {
     const { recipeManager } = twoSystemWorld();
     const before = recipeManager.recipes;

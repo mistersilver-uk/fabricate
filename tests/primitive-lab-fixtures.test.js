@@ -410,7 +410,7 @@ function primitiveProblems(node, primitives, propsOf) {
 }
 
 /**
- * The template rules of D4: only the alias, shipped primitives and snippet wiring; the alias gets
+ * The template rules: only the alias, shipped primitives and snippet wiring; the alias gets
  * `{...props}` and only props its row's component declares; a composed primitive only its own.
  */
 function templateProblems(ast, { file, rows, propsOf }) {

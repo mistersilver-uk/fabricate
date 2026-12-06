@@ -504,7 +504,7 @@ test('migrateLegacyRecipeItems reuses one recipe item definition for shared lega
   assert.equal(recipesSaved, true);
 });
 
-// A manager save that persisted `containingDefinitions[0]` onto the recipe leaks a recipeItemId.
+// A recipeItemId scalar left on a book member is cleared; the alchemy cohort is spared.
 test('migrateLegacyRecipeItems clears a leaked recipeItemId but spares the alchemy cohort', async () => {
   let recipesSaved = false;
   const recipes = [

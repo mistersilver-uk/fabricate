@@ -126,9 +126,9 @@ test('recipe: reordering never drops a stage when the budget covers everything',
   assert.equal(awardedIds(service, makeRecipe(), 99).length, RESULTS.length);
 });
 
-// D6 — one flat id list reconciles every step; ids are NOT unique across steps
+// One flat id list reconciles every step; ids are NOT unique across steps
 
-test('D6: one flat id list reorders a multi-step recipe step by step', () => {
+test('one flat id list reorders a multi-step recipe step by step', () => {
   // Progressive reads `allGroups[0]`, and a step's own resultGroups win over the recipe's,
   // so each step reconciles against the SAME stored list.
   const service = makeService({ getPlayerResultOrder: () => ['r-b', 'r-d'] });
@@ -150,7 +150,7 @@ test('D6: one flat id list reorders a multi-step recipe step by step', () => {
   );
 });
 
-test('D6: a result id COLLIDING across two steps ranks independently in each', () => {
+test('a result id COLLIDING across two steps ranks independently in each', () => {
   // Nothing enforces cross-step id uniqueness (copy-mode import preserves ids by design).
   // A colliding id ranks in BOTH steps — the documented consequence of one flat list.
   const service = makeService({ getPlayerResultOrder: () => ['dup'] });

@@ -918,7 +918,7 @@ describe('evaluateRecipeReadiness routed check-mode warnings over the routing mo
   });
 });
 
-// A result set no ingredient set reaches, and the single result set that lists a tier.
+// Readiness flags a result set that no ingredient set reaches under ingredient routing.
 describe('evaluateRecipeReadiness: unreachable result sets under ingredient routing', () => {
   const ingredientRouted = (recipe) =>
     evaluateRecipeReadiness(

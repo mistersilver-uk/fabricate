@@ -280,7 +280,7 @@ test('enabled: true is emitted, because a live reader tests it for truthiness', 
  * The legacy payload shape: the current one plus the flat alias plus every field the table
  * omits.
  */
-function preRetirementPayload(recipe) {
+function legacyPayload(recipe) {
   const payload = { ...recipe.toJSON() };
   for (const key of Object.keys(RECIPE_OMITTED_WHEN_DEFAULT)) {
     if (!(key in payload)) payload[key] = recipe[key];
@@ -322,7 +322,7 @@ test('a representative corpus serializes at least 30% smaller than the legacy sh
   );
 
   const after = JSON.stringify(corpus.map((recipe) => recipe.toJSON())).length;
-  const before = JSON.stringify(corpus.map((recipe) => preRetirementPayload(recipe))).length;
+  const before = JSON.stringify(corpus.map((recipe) => legacyPayload(recipe))).length;
   const reduction = 1 - after / before;
 
   assert.ok(
