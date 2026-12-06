@@ -1,4 +1,4 @@
-/** The GM browser projection modules extracted from `adminStore.js` in issue 1090. */
+/** The GM browser projection modules extracted from `adminStore.js`. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -46,14 +46,14 @@ const SELECTED_SYSTEM_FIELDS = [
   'essenceDefinitions',
   'features',
   'gatheringCraftingCheck',
-  // Travel & Realms PARTICIPATION, and nothing else (issue 1282): the realm library, the reveal
+  // Travel & Realms PARTICIPATION, and nothing else: the realm library, the reveal
   // mode and the modifier visibility are world scope, so a `realms` array here would be a second
   // and always-empty source of truth for whoever reached for it.
   'gatheringRealmSettings',
   'id',
   'itemTags',
   'managedItemOptions',
-  // NO `modifiers` and NO `characterPrerequisites` (issue 1308): both libraries are world scope, so
+  // NO `modifiers` and NO `characterPrerequisites`: both libraries are world scope, so
   // projecting either here would be a second and always-empty source of truth, exactly as the realm
   // and currency notes above describe.
   'name',
@@ -154,8 +154,8 @@ const RECIPE_ITEM_DEFINITION_FIELDS = [
   'resolvedName',
 ];
 
-// The selection triple + the two derivations every activity check carries (issues 1055,
-// 1095). Nested inside the allowlist above, so an exact top-level set cannot see them.
+// The selection triple + the two derivations every activity check carries.
+// Nested inside the allowlist above, so an exact top-level set cannot see them.
 const CHECK_MODIFIER_SELECTION_FIELDS = [
   'defaultModifierIds',
   'defaultModifierPolicy',
@@ -424,7 +424,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
     assert.deepEqual(sortedKeys(result.recipes[0]), RECIPE_ROW_FIELDS);
   });
 
-  it('names a counting check pill by its successes needed, never its DC or a missing formula (issue 2006)', () => {
+  it('names a counting check pill by its successes needed, never its DC or a missing formula', () => {
     const recipes = [
       makeRecipe({ id: 'r-tier', checkTierId: 'tier-hard' }),
       makeRecipe({ id: 'r-unset', checkTierId: 'tier-unset' }),
@@ -457,7 +457,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
     });
   });
 
-  it('names a roll-under Target and a character value in the check pill, never a DC (issue 2005)', () => {
+  it('names a roll-under Target and a character value in the check pill, never a DC', () => {
     const recipes = [
       makeRecipe({ id: 'r-tier', checkTierId: 'tier-hard' }),
       makeRecipe({ id: 'r-default' }),
@@ -502,7 +502,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
     assert.deepEqual(dynamic({ product: 'sum', direction: 'over' }), { kind: 'dynamic', dc: null });
   });
 
-  it('reads every row of an iterative system as Per action, with or without a usable routed check (issue 3043)', () => {
+  it('reads every row of an iterative system as Per action, with or without a usable routed check', () => {
     const kinds = (system) =>
       buildRecipeList(
         null,
@@ -592,7 +592,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
     });
   });
 
-  // The two recipe cohorts (issue 1462). `recipes` is the search-filtered COHORT the GM library
+  // The two recipe cohorts. `recipes` is the search-filtered COHORT the GM library
   // lists.
 
   it('returns the unfiltered projected cohort alongside the filtered rows', () => {
@@ -617,7 +617,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
       ['r-1', 'r-2'],
       'the roster cohort is unfiltered and in roster order'
     );
-    // Its published table (issue 1773): the same roster, cut to what resolves a taught recipe.
+    // Its published table: the same roster, cut to what resolves a taught recipe.
     assert.deepEqual(
       searched.recipeRoster.map(({ id, name }) => [id, name]),
       searched.rosterRecipes.map(({ id, name }) => [id, name])
@@ -665,7 +665,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
   });
 
   it('keeps recipeTagPlaceholderCounts over the FILTERED cohort', () => {
-    // The deliberately-filtered half, pinned against an over-correction (issue 1191).
+    // The deliberately-filtered half, pinned against an over-correction.
     const tagged = makeRecipe({
       id: 'r-tag',
       name: 'Herbal Brew',
@@ -708,7 +708,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
 });
 
 /**
- * The two-tier row (issue 1081). The claim is narrow and mechanical: the fields
+ * The two-tier row. The claim is narrow and mechanical: the fields
  * `recipeBrowserModel` reads to filter, sort, count and paginate are computed for EVERY row in the
  * cohort, and everything else is computed only for the rows something actually reads.
  */
@@ -963,7 +963,7 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
     assert.equal(Array.isArray(draft.requirementsPreview), true);
   });
 
-  // Issue 3010: the library's iterative status, one readiness evaluation per cohort.
+  // The library's iterative status, one readiness evaluation per cohort.
   describe('an iterative system’s rows carry their iterative status', () => {
     const LIBRARY = Object.freeze({
       version: 1,
@@ -1131,7 +1131,7 @@ describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => 
       assert.ok(field in cold[0], `the card derives ${field}`);
     }
     assert.deepEqual(cold[0].essences, [
-      // `colorToken` since issue 1371 r18-colour (M29): '' when the definition authored none.
+      // `colorToken` is '' when the definition authored none.
       { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken: '', quantity: 2 },
     ]);
     assert.equal(cold[0].img, 'icons/svg/item-bag.svg', 'an empty img falls back');
@@ -1140,7 +1140,7 @@ describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => 
     assert.equal(
       cache.size,
       0,
-      'projecting the cohort memoizes nothing: the memo keys the HYDRATED half (issue 1081)'
+      'projecting the cohort memoizes nothing: the memo keys the HYDRATED half'
     );
 
     await hydrateItemCards(cold);
@@ -1152,14 +1152,14 @@ describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => 
     await hydrateItemCards(warm);
     assert.equal(cache.size, 2, 'no new memo entries: both hydrations hit');
 
-    // THE NEW CONTRACT, stated rather than left implicit (issue 1081).
+    // The card-identity contract, stated rather than left implicit.
     assert.ok(warm[0] !== cold[0], 'a refresh projects a FRESH card object');
     assert.deepEqual(warm[0].sourceOrigin, cold[0].sourceOrigin);
     assert.equal(warm[0].description, cold[0].description);
     assert.equal(warm[0].sourceMissing, cold[0].sourceMissing);
   });
 
-  /** A REJECTED hydration must not be memoized (issue 1081). */
+  /** A REJECTED hydration must not be memoized. */
   it('does not memoize a REJECTED hydration, so a later render retries — and says so', async () => {
     const component = {
       id: 'c-throw',

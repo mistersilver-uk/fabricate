@@ -1,4 +1,4 @@
-/** System Overview settings-list manual reorder (issue 768, increment 2). */
+/** System Overview settings-list manual reorder. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
@@ -22,7 +22,7 @@ function createServices({ modifiers = [], prerequisites = [], currencyUnits = []
     recipeVisibility: { listMode: 'global' },
     requirements: {
       time: { enabled: false },
-      // Participation only: the ladder itself is world scope (issue 1278).
+      // Participation only: the ladder itself is world scope.
       currency: { enabled: true },
     },
     tools: [],
@@ -115,7 +115,7 @@ const CURRENCY_UNITS = [
   { id: 'cur-c', label: 'Copper' },
 ];
 
-describe('adminStore settings-list reorder (issue 768)', () => {
+describe('adminStore settings-list reorder', () => {
   it('reorderModifier moves an entry and persists the new order', async () => {
     const { store, services } = await storeFor({ modifiers: MODIFIERS });
     assert.deepEqual(modifierIds(store), ['mod-a', 'mod-b', 'mod-c']);

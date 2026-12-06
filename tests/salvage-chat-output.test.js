@@ -1,6 +1,6 @@
 /**
- * Salvage chat output (issue 675): the salvage analogue of craft-chat-output. The second half
- * covers COMPONENT COMPLICATIONS on the salvage path (issue 1286), and it covers them end-to-end
+ * Salvage chat output: the salvage analogue of craft-chat-output. The second half
+ * covers COMPONENT COMPLICATIONS on the salvage path, and it covers them end-to-end
  * through `salvage()` rather than through the poster alone.
  */
 import test from 'node:test';
@@ -90,7 +90,7 @@ test('_postSalvageChatMessage: success posts a salvage card with source, recover
   assert.equal(hammerCount, 1, 'the tool is listed once (spared record skipped, no dup)');
 });
 
-test('1645: a rolled recovery states its roll and rides the evaluated Roll on the message', async () => {
+test('a rolled recovery states its roll and rides the evaluated Roll on the message', async () => {
   setupGame();
   resetChat();
   const roll = { total: 2, formula: '1d4-2' };
@@ -125,7 +125,7 @@ test('1645: a rolled recovery states its roll and rides the evaluated Roll on th
   assert.ok(content.includes('Iron Dust'), 'and an empty recovery is its own row');
 });
 
-test('1645: a fixed salvage recovery carries no rolls key at all', async () => {
+test('a fixed salvage recovery carries no rolls key at all', async () => {
   setupGame();
   resetChat();
   await new CraftingEngine({})._postSalvageChatMessage({
@@ -208,7 +208,7 @@ test('_postSalvageChatMessage: a ChatMessage.create failure never throws out of 
   );
 });
 
-// Component complications (issue 1286)
+// Component complications
 
 /** Build the two complications every case below uses, through the REAL normalizer. */
 function complicationsFor({ visibility, when, name, description, severity = 'major' }) {

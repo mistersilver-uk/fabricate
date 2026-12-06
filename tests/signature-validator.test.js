@@ -34,7 +34,7 @@ function makeIngredientSet(ingredientGroups) {
   return { id: `set-${Math.random().toString(36).slice(2)}`, name: 'Test Set', ingredientGroups };
 }
 
-// Recipes default to ENABLED — the SignatureValidator scans only enabled recipes (issue 649, the
+// Recipes default to ENABLED — the SignatureValidator scans only enabled recipes (the
 // complement of the runtime matcher's `if (!recipe.enabled) continue;`), mirroring real stored
 // recipes which always carry the flag.
 function makeRecipe(id, name, ingredientSets, enabled = true) {
@@ -375,11 +375,11 @@ test('multiple ingredient sets per recipe: conflict detected across sets', () =>
   assert.ok(result.conflicts.length >= 1);
 });
 
-// 17. Shared-base multi-group recipes are NOT a collision (issue 547). Two distinct alchemy recipes
+// 17. Shared-base multi-group recipes are NOT a collision. Two distinct alchemy recipes
 // that merely share a common base component but differ in a distinguishing group must both be
 // enablable.
 
-test('shared-base multi-group recipes sharing one base component → no conflict (issue 547)', () => {
+test('shared-base multi-group recipes sharing one base component → no conflict', () => {
   const components = [
     makeComponent('comp-water'),
     makeComponent('comp-herb'),
@@ -414,13 +414,13 @@ test('shared-base multi-group recipes sharing one base component → no conflict
   assert.equal(result.conflicts.length, 0);
 });
 
-// 18. Strict subset group requirements are ALLOWED (issue 774 — INVERTS 547). A set whose group
-// requirements are a STRICT subset of another's is now distinguishable at runtime: the overlap is
+// 18. Strict subset group requirements are ALLOWED. A set whose group
+// requirements are a STRICT subset of another's is distinguishable at runtime: the overlap is
 // one-directional (only the larger set's transversal satisfies the smaller, never the reverse), so
 // the most-specific matcher brews the larger set when its extra ingredient is present and the
 // smaller when it is not.
 
-test('strict subset group requirements → ALLOWED (issue 774, inverts 547)', () => {
+test('strict subset group requirements → ALLOWED', () => {
   const components = [makeComponent('comp-water'), makeComponent('comp-herb')];
 
   // Set X: single group {Water}
@@ -448,10 +448,10 @@ test('strict subset group requirements → ALLOWED (issue 774, inverts 547)', ()
   assert.equal(result.conflicts.length, 0);
 });
 
-// 19. OR-option shadowing stays INSEPARABLE (issue 774 — NOT inverted). dependent={Water},{Herb} vs
+// 19. OR-option shadowing stays INSEPARABLE. dependent={Water},{Herb} vs
 // covering={Water},{Herb OR Mineral}.
 
-test('OR-option covering shadows a narrower set → conflict (issue 774, symmetric inseparable)', () => {
+test('OR-option covering shadows a narrower set → conflict (symmetric inseparable)', () => {
   const components = [
     makeComponent('comp-water'),
     makeComponent('comp-herb'),
@@ -491,7 +491,7 @@ test('OR-option covering shadows a narrower set → conflict (issue 774, symmetr
   assert.ok(result.conflicts.length > 0);
 });
 
-// 20. Distinguishing option-alternatives are NOT a collision (issue 547). Two sets sharing a base
+// 20. Distinguishing option-alternatives are NOT a collision. Two sets sharing a base
 // group but whose second groups are disjoint option sets have no joint minimal submission → no
 // collision.
 
@@ -538,11 +538,11 @@ test('shared base with disjoint option-alternative second groups → no conflict
   assert.equal(result.conflicts.length, 0);
 });
 
-// 21. quantity>=2 multi-component group is ALLOWED (issue 774 — INVERTS 547). A `quantity: 2`
+// 21. quantity>=2 multi-component group is ALLOWED. A `quantity: 2`
 // "metal"-tag group naturally crafted iron+gold plus {salt},{pepper} (recipe A) fully satisfies
 // recipe B={iron},{gold}.
 
-test('quantity>=2 multi-component group vs its distinct components → ALLOWED (issue 774, inverts 547)', () => {
+test('quantity>=2 multi-component group vs its distinct components → ALLOWED', () => {
   const components = [
     makeComponent('comp-iron', ['metal']),
     makeComponent('comp-gold', ['metal']),
@@ -579,11 +579,11 @@ test('quantity>=2 multi-component group vs its distinct components → ALLOWED (
   assert.equal(result.conflicts.length, 0);
 });
 
-// 22. quantity 1 multi-component group does NOT over-reject (issue 547). The same shape but with
+// 22. quantity 1 multi-component group does NOT over-reject. The same shape but with
 // quantity 1 supplies only ONE metal unit, so a natural craft is iron OR gold — never both — and
 // does not satisfy the {iron},{gold} set.
 
-test('quantity 1 multi-component group vs its distinct components → no conflict (issue 547)', () => {
+test('quantity 1 multi-component group vs its distinct components → no conflict', () => {
   const components = [
     makeComponent('comp-iron', ['metal']),
     makeComponent('comp-gold', ['metal']),
@@ -618,11 +618,11 @@ test('quantity 1 multi-component group vs its distinct components → no conflic
   assert.equal(result.conflicts.length, 0);
 });
 
-// 23. tag/OR inseparable pair stays a conflict (issue 774 regression). A single `mithril` tagged
+// 23. tag/OR inseparable pair stays a conflict. A single `mithril` tagged
 // BOTH `rare` and `metal` satisfies A={rare} and B={metal} via the SAME one-item submission, in
 // BOTH directions — the symmetric inseparable case no ingredient can resolve.
 
-test('tag/OR inseparable (mithril tagged rare AND metal) → conflict (issue 774)', () => {
+test('tag/OR inseparable (mithril tagged rare AND metal) → conflict', () => {
   const components = [makeComponent('comp-mithril', ['rare', 'metal'])];
 
   const recipeA = makeRecipe('r-a', 'Rare Brew', [
@@ -640,10 +640,10 @@ test('tag/OR inseparable (mithril tagged rare AND metal) → conflict (issue 774
   assert.ok(result.conflicts.length > 0);
 });
 
-// 24. Incomparable siblings are ALLOWED (issue 774). B={S,V,E} and C={S,V,R} share a base {S,V} but
+// 24. Incomparable siblings are ALLOWED. B={S,V,E} and C={S,V,R} share a base {S,V} but
 // their third groups are disjoint.
 
-test('incomparable siblings {S,V,E} / {S,V,R} → ALLOWED (issue 774)', () => {
+test('incomparable siblings {S,V,E} / {S,V,R} → ALLOWED', () => {
   const components = [
     makeComponent('comp-s'),
     makeComponent('comp-v'),
@@ -698,7 +698,7 @@ test('conflict message includes both recipe names', () => {
   assert.ok(msg.includes('Beta'), `Expected "Beta" in message, got: ${msg}`);
 });
 
-// Essence match type (issue 649): capacity, expansion overlap, enabled-scoping
+// Essence match type: capacity, expansion overlap, enabled-scoping
 
 function makeEssenceComponent(id, essences) {
   return { id, name: id, tags: [], essences };
@@ -749,7 +749,7 @@ test('validateSystem is enabled-scoped: a disabled collider does not count again
   assert.equal(result.valid, true, 'the disabled collider is excluded, so the enabled set is clean');
 });
 
-test('validateSystem treats a recipe payload that omits `enabled` as enabled (issue 1134)', () => {
+test('validateSystem treats a recipe payload that omits `enabled` as enabled', () => {
   const components = [makeComponent('comp-a')];
   const makeSet = () =>
     makeIngredientSet([makeGroup([makeIngredient('component', { componentId: 'comp-a' })])]);

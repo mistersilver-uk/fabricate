@@ -358,7 +358,7 @@ test('full round-trip: system with salvage enabled, component with full salvage 
   assert.equal(system.salvageCraftingCheck.consumption.breakToolsOnFail, true);
   assert.deepEqual(system.salvageCraftingCheck.outcomes, ['critical', 'pass', 'fail']);
   assert.equal(system.salvageCraftingCheck.progressive.awardMode, 'partial');
-  // Issue 651: the salvage progressive block shares the crafting progressive allowlist,
+  // The salvage progressive block shares the crafting progressive allowlist,
   // so the retired system-level reorder flag is dropped here too.
   assert.equal(
     system.salvageCraftingCheck.progressive.allowPlayerReorder,
@@ -426,7 +426,7 @@ test('normalization prefers the new breakToolsOnFail key when both are present',
   assert.equal(system.craftingCheck.consumption.breakToolsOnFail, true);
 });
 
-// Issue 764: the Simple-mode SUCCESS-FIRST retain-one clamp.
+// The Simple-mode success-first retain-one clamp.
 
 const successGroup = (id, componentId = 'scrap') => ({
   id,
@@ -636,8 +636,9 @@ test('writer path — addItemFromUuid threads the Simple context to the clamp', 
   delete globalThis.fromUuid;
 });
 
-// The Simple-slot formula gate, DERIVED through a real writer (finding 1) -------- These drive
-// `_salvageNormalizationContext` reading `salvageCraftingCheck.simple.rollFormula` specifically.
+// The Simple-slot formula gate, derived through a real writer -----------------------------
+// These drive `_salvageNormalizationContext` reading
+// `salvageCraftingCheck.simple.rollFormula` specifically.
 
 test('reserved failure group is RETAINED when the SIMPLE slot has a formula (via _normalizeSystem)', () => {
   const manager = makeManager();

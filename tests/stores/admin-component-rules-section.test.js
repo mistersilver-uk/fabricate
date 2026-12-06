@@ -1,4 +1,4 @@
-/** The Starting counters card's library write (issue 3088): replace, drop when empty, and refuse. */
+/** The Starting counters card's library write: replace, drop when empty, and refuse. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

@@ -1,5 +1,5 @@
 /**
- * The manager store authors a time-of-day option's `startHour` (issue 2431): an add carries it, an
+ * The manager store authors a time-of-day option's `startHour`: an add carries it, an
  * update sets or clears it, and weather options never take one.
  */
 import assert from 'node:assert/strict';

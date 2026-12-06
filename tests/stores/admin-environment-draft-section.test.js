@@ -1,5 +1,5 @@
 /**
- * The admin store's environment-draft behaviour corpus (issue 1708): the environment-store call log
+ * The admin store's environment-draft behaviour corpus: the environment-store call log
  * with full arguments, the validation state in full including its monotonic attempt, the discard
  * guard's four call-ins, the composition projection, and the whole published object after each op.
  */

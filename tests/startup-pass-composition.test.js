@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { composeStartupPassList } from '../src/systems/startupPassComposition.js';
 import { STARTUP_PASS_ENTITY_KINDS } from '../src/systems/startupMaintenance.js';
 
-/** The boot-time destructive door (issues 1196, 1224, 1261). */
+/** The boot-time destructive door. */
 
 /** A crafting system whose components are the salvage ids for that system. */
 function system(id, componentIds) {
@@ -70,9 +70,9 @@ describe('composeStartupPassList', () => {
     );
   });
 
-  /** Issue 1196's failure mode, at the composition site rather than at the function. */
+  /** The incomplete-corpus failure mode, at the composition site rather than at the function. */
   test('stale preferences keeps legacy bare salvage keys live in any system', async () => {
-    // The component-id-only form that predates issue 766, held by either system.
+    // The legacy component-id-only form, held by either system.
     const stored = {
       'salvage:c-1': ['a'],
       'salvage:c-3': ['b'],
@@ -129,7 +129,7 @@ describe('composeStartupPassList', () => {
   });
 
   /**
-   * The required-parameter guard `preferencesCleanup` gained in issue 1261 throws when
+   * The required-parameter guard in `preferencesCleanup` throws when
    * `validSalvageComponentsBySystem` is missing.
    */
   test('the stale-preferences thunk supplies validSalvageComponentsBySystem, so it does not refuse', async () => {

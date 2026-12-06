@@ -1,4 +1,4 @@
-/** Books & Scrolls recipe-item projection (issue 511). */
+/** Books & Scrolls recipe-item projection. */
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
@@ -28,7 +28,7 @@ beforeEach(() => {
     return null; // Item.zzz is a broken link
   };
   // The learned map is persisted at the DOUBLY-nested `flags.fabricate.fabricate. learnedRecipes`
-  // path (issue 785): `normalizeFlagKey` prefixes `fabricate.` and the flattened update path nests
+  // path: `normalizeFlagKey` prefixes `fabricate.` and the flattened update path nests
   // it under the `fabricate` scope.
   globalThis.game = {
     i18n: { localize: (key) => key, format: (key) => key },
@@ -225,7 +225,7 @@ describe('adminStore Books & Scrolls recipe-item projection', () => {
     assert.equal(gone.resolvedName, 'Torn Page');
   });
 
-  it('counts a learner whose recipe id is DOTTED, agreeing with the deletion cascade (1143)', async () => {
+  it('counts a learner whose recipe id is DOTTED, agreeing with the deletion cascade', async () => {
     // `Document#update` nests a dotted recipe id into a subtree, so the persisted map's top level
     // holds `imported`, not the id.
     const nested = (id) => ({
@@ -254,10 +254,10 @@ describe('adminStore Books & Scrolls recipe-item projection', () => {
     assert.equal(recipeItemById(vs, 'codex').learnedByCount, 1);
   });
 
-  // The recipe-library search must not reach book membership (issue 1462). `setRecipeSearch` awaits
-  // a full `refresh()`, so the poisoned projection was published from the moment the GM typed —
-  // while they were still standing in the recipe library, long before they navigated to Books &
-  // Scrolls and saw every row read `Incomplete`.
+  // The recipe-library search must not reach book membership. `setRecipeSearch` awaits a full
+  // `refresh()`, so a poisoned projection would be published from the moment the GM typed — while
+  // they were still standing in the recipe library, long before they navigated to Books & Scrolls
+  // and saw every row read `Incomplete`.
 
   const NO_MATCH = 'zzzz-matches-nothing';
 
@@ -293,7 +293,7 @@ describe('adminStore Books & Scrolls recipe-item projection', () => {
     assert.equal(bookA.derivedType, 'Book', 'a two-recipe book stays a Book rather than falling to Incomplete');
   });
 
-  // Issue 1773, the same class: a knowledge result names its taught recipe from the published
+  // The same class: a knowledge result names its taught recipe from the published
   // roster, so a search left live in the library must not empty the table it resolves against.
   it('publishes the whole roster beside the searched rows, so a taught recipe still resolves', async () => {
     const store = createAdminStore(createServices(bookSystem(), BOOK_RECIPES(), []));

@@ -154,7 +154,7 @@ test('simple mode — 2 result groups → invalid', () => {
   );
 });
 
-test('simple mode — one success + one reserved failure group → valid (issue 764)', () => {
+test('simple mode — one success + one reserved failure group → valid', () => {
   // The Simple clamp emits `[success, reserved-failure]` when the Simple check slot has a formula;
   // validation must never reject a clamp-emitted shape.
   const service = buildService();
@@ -176,7 +176,7 @@ test('simple mode — one success + one reserved failure group → valid (issue 
   assert.equal(result.errors.length, 0);
 });
 
-test('simple mode — two SUCCESS groups still invalid even with a reserved failure group (issue 764)', () => {
+test('simple mode — two SUCCESS groups still invalid even with a reserved failure group', () => {
   const service = buildService();
   const component = buildComponent({
     salvage: {
@@ -499,7 +499,7 @@ test('progressive mode — empty results array in single group → invalid', () 
   );
 });
 
-// Group 5: Messages never leak an internal component / result id (issue 611). A salvage validation
+// Group 5: Messages never leak an internal component / result id. A salvage validation
 // message must identify the component by its author-given NAME, or a name-free phrase when unnamed
 // — never the raw internal id.
 

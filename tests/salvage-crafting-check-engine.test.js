@@ -305,7 +305,7 @@ test('salvage simple: a dcOverride of 0 is honoured as a valid DC (not treated a
   assert.equal(r.success, true, '0 >= 0 passes');
 });
 
-// ── engineEvaluated + checkDriven parity (issue 419) ─────────────────────────
+// ── engineEvaluated + checkDriven parity ─────────────────────────
 
 test('salvage simple is engine-evaluated and surfaces data.diceGroups', async () => {
   const engine = makeEngine();
@@ -352,7 +352,7 @@ test('toolSpecific salvage: a breakTools trigger never force-breaks (either-or a
   assert.equal(decision.forceBreak, false, 'a check never breaks tools under toolSpecific');
 });
 
-// ── Tier-step evidence reaches the salvage result card (issue 975) ───────────
+// ── Tier-step evidence reaches the salvage result card ───────────
 
 // Base dc 15 → thresholds 25 / 15 / 10, so a total of 16 matches "Success" and one
 // step lands on "Critical" (up) or "Failure" (down) — one fixture reaching both of
@@ -397,7 +397,7 @@ test('salvage routed: a tier-step trigger surfaces data.tierStepApplied on the c
 });
 
 // The two below drive the REAL `salvage()` pipeline rather than calling `_postSalvageChatMessage`
-// with a hand-supplied `tierStep:` (issue 975).
+// with a hand-supplied `tierStep:`.
 
 test('salvage routed: the FAILURE path threads the runtime tier-step evidence into the card', async () => {
   stubStepRoll();
@@ -423,7 +423,7 @@ test('salvage routed: the SUCCESS path threads the runtime tier-step evidence in
   assert.ok(chatMessages[0].content.includes('FABRICATE.Chat.TierStepUp'), 'the up key');
 });
 
-// The PRE-RESOLVED roll decision (issue 859). `rollDecision` is `promptCheckRoll`'s return shape
+// The PRE-RESOLVED roll decision. `rollDecision` is `promptCheckRoll`'s return shape
 // MINUS `confirmed`, so `evaluateCheckRoll` treats it as a pre-resolved `choice` and runs the
 // identical downstream code (the check-modifier append, `applyD20Advantage`, the `Roll.validate`
 // net, `effectiveRollMode`).
@@ -451,7 +451,7 @@ function stubRecordingRoll(total) {
 }
 
 /**
- * The shared term-bearing double (issue 2007) for the advantage tests: `formulas` are each
+ * The shared term-bearing double for the advantage tests: `formulas` are each
  * EVALUATED roll's `_formula`, because the keep transform will act on the constructed Roll's terms.
  */
 function stubTermRecordingRoll(total) {

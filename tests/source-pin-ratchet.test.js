@@ -1,6 +1,6 @@
 /**
- * Bounds the source-text pin sites per test file (issue 1658) against the base commit: a file may
- * not pin more than it did there. Text followed across imports (issue 1933) makes the whole
+ * Bounds the source-text pin sites per test file against the base commit: a file may
+ * not pin more than it did there. Text followed across imports makes the whole
  * `tests/**` corpus one measurement. Every non-test module that reads files is listed with a
  * reviewed kind, and no helper may become `legacy-scan`.
  */
@@ -460,7 +460,7 @@ const READ_TEXT = [
   "export const SOURCE = readFileSync('src/a.js', 'utf8');",
 ];
 
-/** Text crossing a module boundary, one row per export and import form (issue 1933). */
+/** Text crossing a module boundary, one row per export and import form. */
 const CORPUS_PROBES = Object.freeze([
   {
     name: 'an exported source const is a source in the module that imports it',

@@ -52,7 +52,7 @@ function makeIngredient(componentId, quantity = 1) {
   };
 }
 
-// Issue 561: a first-class Tool carries its OWN source refs (derived from its linked component at
+// A first-class Tool carries its OWN source refs (derived from its linked component at
 // migration/registration).
 function toolFromComponent(component) {
   return {

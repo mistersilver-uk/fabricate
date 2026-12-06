@@ -1,5 +1,5 @@
 /**
- * The recipe editor's set and group drafts (issue 2511): default names, the bare-render decision,
+ * The recipe editor's set and group drafts: default names, the bare-render decision,
  * the duplicate edit and the sole-entry write, plus the one draft-id mint every editor shares.
  */
 import assert from 'node:assert/strict';
