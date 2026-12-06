@@ -127,7 +127,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* The outcome sentence is set as frame 38's player result box sets it. */
+  /* The outcome sentence is set as the prototype's player result box sets it. */
   .crafting-roll-summary {
     font-size: 11px;
     line-height: 1.5;
