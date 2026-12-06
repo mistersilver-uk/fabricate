@@ -19,8 +19,8 @@ import {
   memberPaths,
   styleCorpusOf,
   workingTree,
-  IMPORTANT,
   ruleKey,
+  withoutImportant,
 } from './helpers/designSystemRatchet.js';
 import { resolveValueCandidates } from './helpers/styleBlockScan.js';
 
@@ -40,7 +40,7 @@ const ZERO = /^[-+]?(?:0+\.?0*|\.0+)(?:px|r?em|%)?$/u;
 const NO_GROUND = new Set(['none', 'transparent', 'inherit', 'initial', 'unset']);
 const FONT_SIZE = /(?:^|\s)(\d*\.?\d+)(px|rem)(?=\/|\s|$)/u;
 
-const bare = (value) => value.replace(IMPORTANT, '').trim();
+const bare = withoutImportant;
 const plain = (value) => bare(value).toLowerCase();
 const components = (value) => plain(value).replaceAll(CALL, 'fn').split(/\s+/u);
 const lastOf = (declarations, property) => declarations.get(property)?.at(-1);

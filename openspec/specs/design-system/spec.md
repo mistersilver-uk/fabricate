@@ -3365,7 +3365,7 @@ A finding new to base fails unless its rule carries a reasoned `ratchet-exempt(d
 ### Requirement: A token is read only in its role
 
 A `--fab-*` token with a role MUST be read only by a property of that role.
-The roles are ground (`--fab-bg-*`, `--fab-surface*` and the `-soft` of the status families accent, success, info, warning, danger and purple), ink (`--fab-text*`, the `-text` of those families and `--fab-on-*`), edge (`--fab-border`, `--fab-border-strong`, the `-border` of those families and `--fab-control-outline`), space (`--fab-space-*`) and face (`--fab-font-*`).
+The roles are ground (`--fab-bg-0` to `--fab-bg-3`, `--fab-surface` and its `-soft`, `-raised` and `-active`, and the `-soft` of the status families accent, success, info, warning, danger and purple), ink (`--fab-text*`, the `-text` of those families and `--fab-on-*`), edge (`--fab-border`, `--fab-border-strong`, the `-border` of accent, success, info, warning and danger, and `--fab-control-outline`), space (`--fab-space-*`) and face (`--fab-font-*`).
 The properties with a role are ground (`background`, `background-color`), ink (`color`, `fill`, `stroke`, `caret-color`, `text-decoration-color`, `-webkit-text-fill-color`), edge (`border`, its side and logical forms and their `-color`, `outline`, `outline-color`, `column-rule`, `column-rule-color`), space (`padding*`, `margin*`, `gap`, `row-gap` and `column-gap`) and face (`font-family`).
 A property with no role, a custom-property declaration and an unroled token are not judged.
 `box-shadow` is held by `tests/components/design-system-debt-ratchets.test.js`, so an elevation token's property is not judged here.

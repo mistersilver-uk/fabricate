@@ -294,8 +294,13 @@ export function assertFloor(label, scanned, floor) {
   );
 }
 
-/** A trailing `!important`, which a declaration's value comparison ignores. */
-export const IMPORTANT = /\s*!important\s*$/iu;
+/** A declaration value without its trailing `!important`, trimmed, for value comparisons. */
+export function withoutImportant(value) {
+  const trimmed = value.trim();
+  return trimmed.toLowerCase().endsWith('!important')
+    ? trimmed.slice(0, -'!important'.length).trim()
+    : trimmed;
+}
 
 /** One style rule's identity across the declarations `declarationsIn` and `rulesIn` report for it. */
 export const ruleKey = ({ file, line, selector, context }) =>

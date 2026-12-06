@@ -15,8 +15,8 @@ import {
   gateOver,
   styleCorpusOf,
   workingTree,
-  IMPORTANT,
   ruleKey,
+  withoutImportant,
 } from './helpers/designSystemRatchet.js';
 import { varReferencesIn } from './helpers/styleBlockScan.js';
 
@@ -69,7 +69,7 @@ function scanTokenRoles(readFile, files) {
     corpus.declarations
       .filter(
         ({ property, value }) =>
-          HAIRLINE_SIZES.has(property.toLowerCase()) && value.replace(IMPORTANT, '') === '1px'
+          HAIRLINE_SIZES.has(property.toLowerCase()) && withoutImportant(value) === '1px'
       )
       .map(ruleKey)
   );
