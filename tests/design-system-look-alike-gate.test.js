@@ -19,6 +19,8 @@ import {
   memberPaths,
   styleCorpusOf,
   workingTree,
+  IMPORTANT,
+  ruleKey,
 } from './helpers/designSystemRatchet.js';
 import { resolveValueCandidates } from './helpers/styleBlockScan.js';
 
@@ -38,7 +40,6 @@ const ZERO = /^[-+]?(?:0+\.?0*|\.0+)(?:px|r?em|%)?$/u;
 const NO_GROUND = new Set(['none', 'transparent', 'inherit', 'initial', 'unset']);
 const FONT_SIZE = /(?:^|\s)(\d*\.?\d+)(px|rem)(?=\/|\s|$)/u;
 
-const IMPORTANT = /\s*!important\s*$/iu;
 const bare = (value) => value.replace(IMPORTANT, '').trim();
 const plain = (value) => bare(value).toLowerCase();
 const components = (value) => plain(value).replaceAll(CALL, 'fn').split(/\s+/u);
@@ -102,8 +103,6 @@ function isKicker(declarations, definitions) {
   );
 }
 
-const ruleKey = ({ file, line, selector, context }) =>
-  `${file}\u{0}${line}\u{0}${selector}\u{0}${context}`;
 const grouped = new WeakMap();
 
 /** Each rule's declarations by property, values in source order, built once per corpus. */

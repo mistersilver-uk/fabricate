@@ -15,6 +15,8 @@ import {
   gateOver,
   styleCorpusOf,
   workingTree,
+  IMPORTANT,
+  ruleKey,
 } from './helpers/designSystemRatchet.js';
 import { varReferencesIn } from './helpers/styleBlockScan.js';
 
@@ -46,11 +48,8 @@ const PROPERTY_ROLES = [
   ['face', /^font-family$/u],
 ];
 const HAIRLINE_SIZES = new Set(['height', 'width', 'block-size', 'inline-size']);
-const IMPORTANT = /\s*!important\s*$/iu;
 
 const roleIn = (roles, name) => roles.find(([, pattern]) => pattern.test(name))?.[0] ?? null;
-const ruleKey = ({ file, line, selector, context }) =>
-  `${file}\u{0}${line}\u{0}${selector}\u{0}${context}`;
 
 /** Every `--fab-*` name a value reads, fallbacks and nested fallbacks included. */
 function tokenReads(value) {

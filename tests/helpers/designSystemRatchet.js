@@ -293,3 +293,10 @@ export function assertFloor(label, scanned, floor) {
       'nothing to report, so this is a broken scan rather than a clean tree.'
   );
 }
+
+/** A trailing `!important`, which a declaration's value comparison ignores. */
+export const IMPORTANT = /\s*!important\s*$/iu;
+
+/** One style rule's identity across the declarations `declarationsIn` and `rulesIn` report for it. */
+export const ruleKey = ({ file, line, selector, context }) =>
+  `${file}\u{0}${line}\u{0}${selector}\u{0}${context}`;
