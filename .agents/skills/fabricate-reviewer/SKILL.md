@@ -96,7 +96,7 @@ Flag a test that pins a pure predicate while the path consuming it (an event han
 - UI screenshot claims identify what the artifact proves: first view, clipping, spacing, alignment, image fidelity, scroll containment, visible controls, and relevant responsive sizes.
 - Automated screenshot claims bind every affected view to one successful, non-degraded run with matching run/manifest identity, exact requested head, target label, capture record, and declared/decoded PNG dimensions; stricter view-specific parity rules remain additive.
 - A screen with a design prototype ships with the parity protocol's artifacts in the handoff — the reachable-state matrix, both `scripts/visual-parity/` outputs from the integrated branch, and before, after and control frames — per `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md`.
-Open the frames and the canvas pages the driver hands you as scratchpad paths, and cite both in the verdict: the frame URL or artifact name, and the canvas page link with its version.
+Open the frames and the canvas pages the driver hands you as prototype-directory paths, and cite both in the verdict: the frame URL or artifact name, and the canvas page link with its version.
 A missing output, frame or page leaves visual approval pending, and a parity claim resting on the computed-style pass alone is a finding, because that pass cannot see absence.
 Authority follows the split in `.agents/skills/fabricate-ux-designer/references/design-canvas.md`; a divergence recorded after implementation rather than escalated before it is a finding.
 - Compact rails, headers, cards, buttons, and fact components are tested with long names or localized strings where overflow could move controls or break layout.

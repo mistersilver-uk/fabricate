@@ -1,21 +1,31 @@
 # The Claude Design canvas
 
 Fabricate's design prototypes live on the maintainer's Claude Design canvas, <https://claude.ai/artifact/NKhBeFceirRcmHnxCfYxhQ>.
-The canvas is the first and only source for a prototype.
-No prototype, spec or fixture is committed to the repository or kept under a local path in a worktree.
+The canvas is the first source for a prototype.
+If a prototype, spec or fixture is kept under a local path in a worktree, it lives in the gitignored root `tmp/` directory and is never committed to the repository.
+
+## Cloud or local
+
+A session checks which kind it is before it reads a page, because the two keep prototype material in different places.
+A Claude Code cloud session sets `CLAUDE_CODE_REMOTE=true`; every other session is local.
+
+- **Cloud:** the prototype directory is the session scratchpad, and Foundry evidence comes from CI, because the session has no Docker daemon and no Foundry credentials.
+- **Local:** the prototype directory is the gitignored root `tmp/`, and Foundry evidence comes from CI or from a capture against the session's own Foundry.
+
+The prototype directory holds the canvas pages, the parity spec and the fixture, and nothing in it is committed.
 
 ## Reading a page
 
-Read the canvas with the Artifact tool's `read` action, with `url` set to the canvas and `out_dir` set to the session scratchpad.
+Read the canvas with the Artifact tool's `read` action, with `url` set to the canvas and `out_dir` set to the prototype directory.
 
 1. Read `path: project/compat.json` first.
    It lists every page by `path`, relative to the `root` it names (`project/`), with its title and kind, and names the entry page.
 2. Read the page itself with `path` set to that root joined to the page's path, for example `project/<page path>`.
-3. Read every script and stylesheet the page loads, each by its root-joined `path`, so the page renders from the scratchpad without the canvas.
+3. Read every script and stylesheet the page loads, each by its root-joined `path`, so the page renders from the prototype directory without the canvas.
 
 Record the canvas version the `read` result reports.
 A page read at one version is evidence about that version only, so every citation carries it.
-Never write a page, script or stylesheet into the repository or a worktree.
+Never commit a page, script or stylesheet, and never write one into a worktree outside `tmp/`.
 
 ## Citing a page
 
@@ -43,7 +53,7 @@ The Claude bindings of the implementer, the UX designer and the quality engineer
 The reviewer stays read-only: the Artifact tool can also publish and delete, which its sandbox forbids.
 The binding validator counts the Artifact tool among the mutation tools, so a read-only binding that lists it fails `npm run validate:agents`.
 Codex bindings have no Artifact tool at all.
-For every such binding the driver reads the pages into the scratchpad and puts their scratchpad paths and the canvas version in the brief.
+For every such binding the driver reads the pages into the prototype directory and puts their paths and the canvas version in the brief.
 A binding handed no pages records the prototype as unavailable and keeps visual approval pending.
 
 ## Measuring against a page

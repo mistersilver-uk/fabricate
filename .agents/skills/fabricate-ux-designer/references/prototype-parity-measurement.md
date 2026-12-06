@@ -75,9 +75,10 @@ A green parity run says every measured value matches; it does not say the screen
 Pair it with rendered frames — the View Lab (`node scripts/view-lab-screenshots.mjs apps <case-ids>`) renders real app windows over real Foundry chrome in seconds — and look at them.
 Several defects in this codebase's own parity work were invisible to the harness and obvious in the frame: a switch label ellipsising to `Che…`, and two-line rows drawing on top of each other because a host stylesheet fixed a `<button>`'s height.
 
-**It runs in a cloud session, never as a CI gate.**
-A prototype lives on the Claude Design canvas (`design-canvas.md`), not in the repository, so the spec, the fixture and the canvas pages they read live in the session scratchpad.
-The Foundry side arrives from CI as an artifact, so a run needs neither Foundry credentials nor Docker.
+**It runs in a cloud or a local session, and is never a CI gate.**
+A session first works out which kind it is, as `design-canvas.md` describes, because the two differ in where the material lives and where the Foundry side comes from.
+A cloud session keeps the spec, the fixture and the canvas pages in the session scratchpad, and takes the Foundry side from the CI parity capture artifact, because it has neither Docker nor Foundry credentials.
+A local session keeps them under the gitignored root `tmp/`, and either downloads the same artifact or runs the capture against its own Foundry.
 So drift the harness exposes and nobody closes is carried by a written note, not by a red build — say so explicitly in a handoff rather than assuming the next round will rediscover it.
 
 ## The failure modes worth naming in a review
@@ -121,11 +122,11 @@ A widening filter is exercised at the cohort's zero point, because that is exact
 
 ### 3. Extract the canvas page, then measure the real app twice
 
-Read the canvas page and everything it loads into the scratchpad (`design-canvas.md`), serve it from there and drive it with `extract.mjs`.
+Read the canvas page and everything it loads into the prototype directory (`design-canvas.md`), serve it from there and drive it with `extract.mjs`.
 A canvas page replaces its `x-dc` element with `#dc-root` on boot, so that is the ready selector.
 Screen roots are `display: contents` and have no box, so waits use `state: 'attached'`.
 Navigation clicks by visible text, because the `sc-camel-on-click` directive is consumed at compile time and is absent from the live DOM.
-The subject is the real app in Foundry: the `.github/workflows/foundry-parity-capture.yml` artifact for the branch, downloaded into the scratchpad and replayed through `snapshotSubject`, as the README describes.
+The subject is the real app in Foundry: the `.github/workflows/foundry-parity-capture.yml` artifact for the branch, downloaded into the prototype directory, or a local session's own capture of the same rows under `test-results/parity/`, replayed through `snapshotSubject`, as the README describes.
 A `compare` difference on a property the design-system spec governs is recorded as an exemption with its reason, never fixed toward the prototype.
 Run `compare.mjs` AND `inventory.mjs` against that subject, never against a markup mirror of the app; the run that gates review is the driver's, against the integrated branch's capture, and a lane's own run informs iteration but is not evidence.
 Where Foundry chrome is harvested, a local View Lab subject is an option for fast iteration rather than the default.

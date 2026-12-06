@@ -107,7 +107,7 @@ The comparison MUST record each artifact's stable identity and dimensions, autho
 
 #### Scenario: extending a multi-PR prototype's parity oracle
 
-The parity oracle for a prototype spanning several PRs lives in the session scratchpad beside the canvas pages it was read from, because a prototype lives on the maintainer's Claude Design canvas rather than in the repository.
+The parity oracle for a prototype spanning several PRs lives outside the repository beside the canvas pages it was read from (the session scratchpad in a cloud session, the gitignored root `tmp/` in a local one), because a prototype lives on the maintainer's Claude Design canvas rather than in the repository.
 The owning issue records the canvas version and the oracle spec, so a later session rebuilds the oracle from the canvas pages and that record.
 Its CLOSED SCREEN LIST is not versioned here either.
 It belongs to the WORK — the epic or issue that owns the prototype — because it names that prototype's screens and the PRs that owe them, and it stops being true the moment the work lands.
