@@ -1,6 +1,6 @@
 /**
  * `1.11.0` — move the recipe-item use and learn caps from one system-wide config onto each recipe
- * item definition's new `caps` block, then strip the relocated fields (issue 511). Every definition
+ * item definition's new `caps` block, then strip the relocated fields. Every definition
  * inherits the same starting caps, preserving prior behaviour. Pure and idempotent.
  * `mode` and `learn.dragDropEnabled` STAY system-wide, gating whether the knowledge machinery runs
  * at all. `destroyWhenSpent` (learn) is distinct from `destroyWhenExhausted` (item).

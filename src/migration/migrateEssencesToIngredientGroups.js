@@ -1,6 +1,6 @@
 /**
  * `1.17.0` — supersede the per-set `IngredientSet.essences` map with first-class essence ingredient
- * GROUPS, then reconcile the alchemy signature collisions that introduces (issue 649). Pure,
+ * groups, then reconcile the alchemy signature collisions that introduces. Pure,
  * deep-clone, idempotent, one-way; spec § Essences → Ingredient Groups Migration owns the rules.
  * THE PAYLOAD IS `data.recipes`, with `data.systems` read-only. Ids come from `randomId()`, which
  * needs no secure context and runs under `node --test` without Foundry.

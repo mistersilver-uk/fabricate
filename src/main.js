@@ -54,7 +54,7 @@ import { reportDeferredChunkFailure } from './ui/deferredChunkFailureReport.js';
 import { registerFoundryRelease } from './ui/svelte/util/essenceIcons.js';
 
 
-// A lazy chunk, so non-GM players never download the manager (issue 1565). A rejection clears the
+// A lazy chunk, so non-GM players never download the manager. A rejection clears the
 // memo but is not retryable: the host records the failed fetch, so only a reload recovers.
 const loadCraftingSystemManagerAppClass = createMemoizedLoad(() =>
   import('./ui/SvelteCraftingSystemManagerApp.svelte.js').then(() =>
@@ -66,7 +66,7 @@ const showCraftingSystemManagerApp = () =>
   loadCraftingSystemManagerAppClass().then((AppClass) => AppClass.show());
 
 /**
- * Warn once per session that the entry script is stale (issue 1565): the `esmodules` entry has no
+ * Warn once per session that the entry script is stale: the `esmodules` entry has no
  * cache-busting parameter, while the version comes from `module.json` on disk. Every read of
  * `__FABRICATE_BUILD_VERSION__` stays inside the `typeof` guard: only the build defines it.
  */
@@ -127,8 +127,8 @@ function processFabricateWorldTime(worldTime = Number(game.time?.worldTime || 0)
 const fabricate = new Fabricate();
 
 /**
- * One-shot backfill of `roles[systemId].recipeItemDefinitionId` on each source Item (issues 555,
- * 567), per owning system so a source registered twice lands both leaves. Not a MigrationRunner
+ * One-shot backfill of `roles[systemId].recipeItemDefinitionId` on each source Item, per owning
+ * system so a source registered twice lands both leaves. Not a MigrationRunner
  * entry. Each one-shot below runs on the active GM only, so exactly one client writes.
  */
 async function runRecipeItemFlagAutoStamp() {
@@ -148,7 +148,7 @@ async function runRecipeItemFlagAutoStamp() {
 }
 
 /**
- * One-shot backfill of `roles[system.id].componentId` on component source Items (issue 556), run
+ * One-shot backfill of `roles[system.id].componentId` on component source Items, run
  * before the `updateItem` hook registers so restamp writes cannot storm.
  */
 async function runComponentFlagAutoStamp() {
@@ -161,8 +161,8 @@ async function runComponentFlagAutoStamp() {
     if (!manager?.autoStampComponentSources) return;
     const summary = await manager.autoStampComponentSources();
     console.debug?.('Fabricate | component durable-flag auto-stamp complete', summary);
-    // Withheld until `1.30.0` completes (issue 1363): `destructive-changes-and-migrations/spec.md`
-    // § World-Scope Entity Migration requirement 17.
+    // Withheld until `1.30.0` completes: `destructive-changes-and-migrations/spec.md`
+    // § World-Scope Entity Migration.
     if (!mayClearWorldScopeRekeyMap(getSetting(SETTING_KEYS.MIGRATION_VERSION))) return;
     await setSetting(SETTING_KEYS.COMPONENT_FLAG_STAMP_VERSION, COMPONENT_FLAG_STAMP_TARGET);
   } catch (error) {
@@ -171,7 +171,7 @@ async function runComponentFlagAutoStamp() {
 }
 
 /**
- * One-shot backfill of `roles[system.id].toolId` on tool source Items (issue 561). Ordering is
+ * One-shot backfill of `roles[system.id].toolId` on tool source Items. Ordering is
  * load-bearing: after `1.15.0` populates the source refs, before `updateItem` registers.
  */
 async function runToolFlagAutoStamp() {
@@ -184,7 +184,7 @@ async function runToolFlagAutoStamp() {
     if (!manager?.autoStampToolSources) return;
     const summary = await manager.autoStampToolSources();
     console.debug?.('Fabricate | tool durable-flag auto-stamp complete', summary);
-    // Withheld until `1.30.0` completes, as for components (requirement 17).
+    // Withheld until `1.30.0` completes, as for components.
     if (!mayClearWorldScopeRekeyMap(getSetting(SETTING_KEYS.MIGRATION_VERSION))) return;
     await setSetting(SETTING_KEYS.TOOL_FLAG_STAMP_VERSION, TOOL_FLAG_STAMP_TARGET);
   } catch (error) {
@@ -193,8 +193,8 @@ async function runToolFlagAutoStamp() {
 }
 
 /**
- * One-shot re-stamp of `roles[systemId].componentId` on owned items that resolve by name only
- * (issue 600). `game.actors` only, never an unlinked token actor; not a MigrationRunner entry,
+ * One-shot re-stamp of `roles[systemId].componentId` on owned items that resolve by name only.
+ * `game.actors` only, never an unlinked token actor; not a MigrationRunner entry,
  * since that runner has no Item handle.
  */
 async function runOwnedItemComponentIdentityRestamp() {
@@ -224,8 +224,8 @@ async function runOwnedItemComponentIdentityRestamp() {
 }
 
 /**
- * One-shot remap of every durable identity flag the `1.30.0` re-key invalidated (issue 1363). The
- * two gates differ and must stay so; § World-Scope Entity Migration requirements 13 and 17.
+ * One-shot remap of every durable identity flag the `1.30.0` re-key invalidated. The
+ * two gates differ and must stay so; spec § World-Scope Entity Migration.
  */
 async function runWorldScopeIdentityFlagRemap() {
   try {
@@ -293,7 +293,7 @@ async function applyWorldScopeIdentityFlagRemap(rekeyMap) {
 }
 
 /**
- * One-shot remap of every essence reference the `1.34.0` merge invalidated (issue 1654). Its own
+ * One-shot remap of every essence reference the `1.34.0` merge invalidated. Its own
  * decision record, so a world that consumed the `1.30.0` one may still owe this.
  */
 async function runWorldEssenceMergeFlagRemap() {

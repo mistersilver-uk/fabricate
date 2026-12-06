@@ -1,6 +1,6 @@
 /**
  * `1.31.0` — record every tool membership record's OWN `prerequisites` and `bonus` as an override,
- * now that both are world-default sections (issue 1373; spec § Tool Requirement Sections).
+ * now that both are world-default sections (spec § Tool Requirement Sections).
  * A SECOND MIGRATION RATHER THAN A WIDER `1.30.0`, which cannot be widened retroactively: adding
  * these to `TOOL_SECTIONS` makes an ABSENT key read as INHERITING, and that pass's per-pair guard
  * never rewrites a record it wrote. THE GUARD IS PER SECTION, so a GM's later flip back survives.

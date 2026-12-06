@@ -23,7 +23,7 @@ const legFor = (key) => {
 const RECIPES_LEG = legFor('recipes');
 const SYSTEMS_LEG = legFor('systems');
 
-/** Numeric semver compare, exported so the Valid Id Basis cannot drift from it (issue 1224). */
+/** Numeric semver compare, exported so the Valid Id Basis cannot drift from it. */
 export function compareSemver(a, b) {
   const pa = String(a)
     .split('.')
@@ -87,7 +87,7 @@ function _normalizeModifierCollisionEntry(entry) {
 
 /**
  * Derived by comparison, so an out-of-order entry cannot lower it. Exported so the Valid Id Basis
- * (issue 1224) never hardcodes a literal that reads as "current" forever.
+ * never hardcodes a literal that reads as "current" forever.
  */
 export function getHighestRegisteredMigrationVersion() {
   let highest = '0.0.0';
@@ -99,7 +99,7 @@ export function getHighestRegisteredMigrationVersion() {
 }
 
 /**
- * Why a pass persisted nothing and kept `migrationVersion` (issue 1242). Not an abort, which is
+ * Why a pass persisted nothing and kept `migrationVersion`. Not an abort, which is
  * fatal and gets the dialog: a deferral's remedy is a reload, so it gets its own notice.
  */
 export const MIGRATION_DEFERRAL_REASONS = Object.freeze({
@@ -109,8 +109,8 @@ export const MIGRATION_DEFERRAL_REASONS = Object.freeze({
   WRITEBACK_FAILED: 'writebackFailed',
 });
 
-/** Each transient object report and its summary key: 1.30.0 (issue 1363; dangling references are
- * reported, never pruned), 1.34.0 (issue 1654) and 1.36.0 (issue 2554). */
+/** Each transient object report and its summary key: 1.30.0 (dangling references are reported,
+ * never pruned), 1.34.0 and 1.36.0. */
 const OBJECT_REPORTS = Object.freeze([
   ['_worldScopeEntityReport', 'worldScopeEntityReport'],
   ['_worldEssenceMergeReport', 'worldEssenceMergeReport'],
@@ -150,7 +150,7 @@ function emptyPassSummary(overrides = {}) {
 
 export class MigrationRunner {
   /**
-   * `promptRecovery` receives the abort context. The corpus accessors (issue 1242) default to the
+   * `promptRecovery` receives the abort context. The corpus accessors default to the
    * whole-array settings, injectable so a fixture can refuse a read or write.
    */
   constructor({
@@ -333,7 +333,7 @@ export class MigrationRunner {
     }
     delete data._unifiedModifierCollisions;
 
-    // 1.28.0 (issue 1308): each collision now resolves to the other system's definition.
+    // 1.28.0: each collision resolves to the other system's definition.
     let characterLibraryCollisions = [];
     if (Array.isArray(data._characterLibraryCollisions)) {
       characterLibraryCollisions = data._characterLibraryCollisions

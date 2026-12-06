@@ -1,5 +1,5 @@
 /**
- * `1.28.0`: lift the character libraries to world scope (issue 1308); spec § Character Libraries
+ * `1.28.0`: lift the character libraries to world scope; spec § Character Libraries
  * World-Scope Migration owns the strip and why collisions are reported, not re-keyed.
  */
 
