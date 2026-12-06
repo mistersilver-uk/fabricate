@@ -15,7 +15,7 @@ import {
 const CORE_TABS = new Set(['crafting', 'alchemy', 'gathering', 'journal', 'inventory']);
 const DEFAULT_TAB = 'crafting';
 
-// A LIVE predicate rather than a frozen set (issue 1198), because the answer changes when a
+// A live predicate rather than a frozen set, because the answer changes when a
 // companion registers. `isCoreTabId` is STRUCTURAL — true of any non-empty string that is not a
 // provider route key — so it is intersected with this window's own Core ids rather than trusted
 // alone; without that, an unknown id such as `bogus` would be accepted everywhere.
@@ -74,7 +74,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   _activeTab = DEFAULT_TAB;
   _services = null;
   _hookIds = null;
-  // The window's SOLE player-extension subscription (issue 1198), beside the Foundry hook ids
+  // The window's sole player-extension subscription, beside the Foundry hook ids
   // because it shares their lifetime.
   _playerExtensionsUnsubscribe = null;
   // Session-scoped: a granted Tool-station activation injects the station Tool here as a
@@ -87,9 +87,9 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   // The interacting actor becomes the default top-bar selection, when selectable.
   _scopedActorId = null;
   // Threaded into the gathering attempt so it decrements that interactable's OWN node pool
-  // (issue 302) rather than the environment's.
+  // rather than the environment's.
   _scopedInteractableRef = null;
-  // Set by a canvas activation (issue 332) so closing re-raises the Interact prompt while the token
+  // Set by a canvas activation so closing re-raises the Interact prompt while the token
   // is still in the region. REPLACED on every `show` and invoked ONCE, so a later manual open never
   // re-fires a stale re-prompt.
   _onCloseCallback = null;
@@ -114,9 +114,9 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   // floor is enforced twice: a CSS floor on `.fabricate.fabricate-app-window`, which is what stops
   // the drag handle visually, and the `_updatePosition` clamp below, the one position-transform
   // hook both `setPosition()` and drag-resize pass through.
-  // THE FLOOR IS ON `fabricate-app-window`, NOT the shared `fabricate-app` area class (issue 1520):
-  // the three canvas windows adopted that class at 420, 480 and 560 wide, and a CSS floor beats the
-  // inline `width` Foundry writes onto a frame, so it would have painted all of them at this floor.
+  // The floor is on `fabricate-app-window`, not the shared `fabricate-app` area class:
+  // the three canvas windows adopt that class at 420, 480 and 560 wide, and a CSS floor beats the
+  // inline `width` Foundry writes onto a frame, so it would paint all of them at this floor.
   static MIN_WINDOW_WIDTH = 1024;
   static MIN_WINDOW_HEIGHT = 640;
 
@@ -182,7 +182,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       scopedEnvironmentId: this._scopedEnvironmentId,
       scopedTaskId: this._scopedTaskId,
       scopedActorId: this._scopedActorId,
-      // SEEDED here, not merely refreshed on publication (issue 1198): `_registerHooks()` runs
+      // Seeded here, not merely refreshed on publication: `_registerHooks()` runs
       // from `_onRender`, after this method, so a companion following the documented contract —
       // register during your own `init` — would otherwise have no tabs on first open and, if it
       // never re-registers, none at all. DERIVED rather than read off a field, because a key
@@ -214,7 +214,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
 
   // Called on every registry publication. The active route falls back to the default Core tab when
   // the new set no longer offers it, which is why an unregistered companion leaves the user on
-  // Crafting (issue 1198).
+  // Crafting.
   _refreshExtensionSurfaces() {
     const extensionSurfaces = deriveExtensionSurfaces(playerExtensions);
     this._activeTab = resolveActiveTab(
@@ -226,7 +226,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   }
 
   // The bar seeds ONCE at load, so without this a player whose only owned actor just became a
-  // player character keeps an empty bar until reload (issue 1024).
+  // player character keeps an empty bar until reload.
   _refreshSelectableActors() {
     this._services?.actorBar?.refreshSelectableActors?.();
   }
@@ -371,7 +371,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       existing._scopedTaskId = nextTaskId;
       existing._scopedActorId = nextActorId;
       existing._scopedInteractableRef = nextInteractableRef;
-      // The one-shot re-prompt callback is replaced on the same rule (issue 332).
+      // The one-shot re-prompt callback is replaced on the same rule.
       existing._onCloseCallback = nextOnClose;
       existing.updateProps({
         activeCanvasTool: nextCanvasTool,

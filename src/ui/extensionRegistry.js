@@ -1,4 +1,4 @@
-// The machinery both page-session provider registries share (issue 1198). They differ only in what
+// The machinery both page-session provider registries share. They differ only in what
 // a provider IS, what the registration methods are CALLED, and which hooks they emit; the surface
 // keying, listener sets, fault-contained notify guard, tokened idempotent unregister, frozen
 // surface-id broadcast and public-API bind are identical, so they live here exactly once.
@@ -23,7 +23,7 @@ export function providerHookPayload(provider) {
 // registry returns `getWorldNavProvider` and `listWorldNavSurfaceIds` and its suite pins both, so a
 // factory imposing its own names would be a public behaviour change dressed as a refactor.
 // `additionalPublicMethods` exists because one registry may own a page-session channel that is not
-// a registration and must not die with a mount (the Manager's `setWorldNavTabBadge`, issue 1302);
+// a registration and must not die with a mount (the Manager's `setWorldNavTabBadge`);
 // omitting it leaves `publicApi`'s key set exactly as it was, so the player seam is untouched.
 export function createExtensionRegistry({
   validateProvider,
@@ -135,7 +135,7 @@ export function createExtensionRegistry({
   // Deliberately NOT keyed on a surface id, and it serves two questions: the Manager title bar's
   // "is any companion registered at all", which keyed on one Core route would become a claim about
   // that route, and the player window's "which surfaces are claimed now", its SOLE subscription and
-  // the input it re-derives its whole rail snapshot from (issue 1198).
+  // the input it re-derives its whole rail snapshot from.
   function subscribeSurfaceIds(listener) {
     if (typeof listener !== 'function') {
       throw new TypeError(`Fabricate ${errorNoun} subscriber must be a function`);

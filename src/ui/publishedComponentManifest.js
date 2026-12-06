@@ -1,30 +1,26 @@
 /**
  * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is a
  * frozen `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?,
- * standaloneRoot? }`,
- * appended and never interleaved, and a breaking change to one bumps its own `version` (issue
- * 2426). A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, contains?,
+ * standaloneRoot? }`, appended and never interleaved, and a breaking change to one bumps its own
+ * `version`. A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, contains?,
  * itemContains?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
- * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty
- * (issue 2858), `waivedWhen` names the `data` key whose `true` lets it be empty (issue 2881),
- * `requiredWhen` names the `data` key while which it is required (issue 2452), `contains` the
- * `text` key, or `required` `data` key (issue 2894), whose text a `data` key's non-empty string
- * must hold (issue 2852), `itemContains` the same of a `data` array's item members, as
- * `{ <member>: <member it holds> }` (issue 2856), a `text` key takes a string, and a `slot` key
- * is filled through `handle.slot`, in a `<div>` unless `element` says `'span'`. `root` is the
- * ancestor the target needs: `'any'`, `'fabricate'` or
- * `'manager'` (issue 2451). A `callback` key takes a function, called with its first `args`
- * arguments, none when unstated (issue 2452). An entry whose rest keys land on a control it draws
- * also states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest
- * keys, and `tooltip: true` where that control carries Foundry's tooltip, which makes M13 refuse
+ * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
+ * `waivedWhen` names the `data` key whose `true` lets it be empty, `requiredWhen` names the `data` key
+ * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
+ * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
+ * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through
+ * `handle.slot`, in a `<div>` unless `element` says `'span'`. `root` is the ancestor the target needs:
+ * `'any'`, `'fabricate'` or `'manager'`. A `callback` key takes a function, called with its first
+ * `args` arguments, none when unstated. An entry whose rest keys land on a control it draws also
+ * states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest keys, and
+ * `tooltip: true` where that control carries Foundry's tooltip, which makes M13 refuse
  * `RESERVED_ON_A_TOOLTIP` too; the `describe` result leaves both out. An `aria` key is an ARIA
- * attribute of its own name on such an entry: the component declares no prop for it, so it lands
- * on that control with the rest keys (issue 2452). `overlays: true` marks an entry that opens an
- * overlay, which the seam hosts by its mount's `overlayHost` chain; absent, it opens none (issue
- * 2454). `lazy: true` marks an entry whose code `load` fetches, which no entry before `Kicker` may
- * state (issue 2455). `standaloneRoot: true`, on an `'any'` entry alone, marks one the seam draws
- * under the standalone style root in a target with no Fabricate root; `describe` leaves it out
- * (issue 2456).
+ * attribute of its own name on such an entry: the component declares no prop for it, so it lands on
+ * that control with the rest keys. `overlays: true` marks an entry that opens an overlay, which the
+ * seam hosts by its mount's `overlayHost` chain; absent, it opens none. `lazy: true` marks an entry
+ * whose code `load` fetches, which no entry before `Kicker` may state. `standaloneRoot: true`, on an
+ * `'any'` entry alone, marks one the seam draws under the standalone style root in a target with no
+ * Fabricate root; `describe` leaves it out.
  */
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({

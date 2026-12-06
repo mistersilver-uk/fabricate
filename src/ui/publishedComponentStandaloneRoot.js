@@ -1,5 +1,5 @@
 /**
- * The standalone style root (issue 2456): the private `display: contents` element the seam writes
+ * The standalone style root: the private `display: contents` element the seam writes
  * in a target with no Fabricate root, so an entry stating `standaloneRoot` draws under the module
  * sheet's `.fabricate` rules there. Every node test reads `nodeType`, because a Foundry 14 detached
  * window's classes belong to another realm. The contract is

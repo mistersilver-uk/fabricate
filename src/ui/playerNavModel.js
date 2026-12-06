@@ -1,7 +1,7 @@
 // Every derivation the player window's nav rail needs. A UI-FREE LEAF, and it must stay one: no
 // Svelte, Foundry or store import, and `localize` is a parameter rather than reached for. Three
 // callers need the same answers — the shell, the application host, the View Lab harness — and each
-// deriving its own was three mirrors of one contract (issue 1198).
+// deriving its own would be three mirrors of one contract.
 
 // A colon rather than a slash, which reads as a path. The composed key is safe in a `data-` value,
 // in a query parameter and as an HTML `id`; selection is by ATTRIBUTE, never by id, because an id

@@ -33,7 +33,7 @@ import {
 } from './interactableSourceLibrary.js';
 
 /**
- * The GM-only "Manage Interactables" scene panel (issue 335): a scene-level
+ * The GM-only "Manage Interactables" scene panel: a scene-level
  * ApplicationV2 + Svelte app that LISTS every `fabricate.interactable` on the
  * current scene and lets a GM manage them (open rich config, jump to region,
  * delete) AND PROMOTE an existing region of any shape into a working interactable
@@ -66,7 +66,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
 
   static DEFAULT_OPTIONS = {
     id: 'fabricate-interactables-manager',
-    // `fabricate-app` is the shared PLAY-surface area class (issue 1520), adopted at the frame so
+    // `fabricate-app` is the shared play-surface area class, adopted at the frame so
     // this 560px-wide scene panel takes the module's typography, colour and `color-scheme`.
     // NOT on the Svelte root: `resolveOverlayHost` needs a POSITIONED ancestor, and the frame is
     // the only one outside `.window-content`, which `.fabricate.fabricate-app .window-content`
@@ -122,7 +122,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
    * the live crafting-system manager (Tools + managed components) and the persisted
    * gathering config (Tasks). Reusing this bag means the promote picker enumerates
    * sources through the EXACT SAME path the Interactable browser does — no third
-   * enumeration that can drift (issue 335 promote-picker "No sources" fix).
+   * enumeration that can drift.
    */
   _sourceDeps() {
     return {
@@ -243,7 +243,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
         const behavior = this._resolveBehavior(ref);
         const region = behavior?.parent ?? null;
         if (!region) return false;
-        // Provenance-aware deletion (issue 533): only a region Fabricate CREATED is
+        // Provenance-aware deletion: only a region Fabricate created is
         // deleted wholesale. A PROMOTED region (or one carrying foreign behaviours)
         // keeps its geometry + foreign behaviours — we remove only Fabricate's
         // behaviour. The confirm copy states which will happen.

@@ -6,8 +6,7 @@ import { normalizeConfirmOptions } from './svelte/util/foundryBridge.js';
  * `normalizeConfirmOptions` (`svelte/util/foundryBridge.js`, one definition for both
  * confirm seams) is what makes a top-level `title` reach the title bar and a function
  * `yes`/`no` reach the merged button; its docblock carries the Foundry facts and the
- * reason this is NOT routed through `normalizeDialogOptions` below. Issue 1132 found the
- * defect on the recipe delete, issue 1154 closed it centrally for every call site.
+ * reason this is NOT routed through `normalizeDialogOptions` below.
  *
  * ONE thing this cannot do for you: the affirmative LABEL. `DialogV2.confirm` defaults it
  * to `"Yes"` (V13.351) or `"COMMON.Yes"` (V14.365), which is not what a destructive
@@ -95,7 +94,7 @@ function escapeDialogHtml(value) {
  * Render a labelled, keyboard-operable single-selection dialog and resolve to the
  * chosen option value (or `null` on cancel / when DialogV2 is unavailable). This
  * is a distinct seam from `confirmDialog` (a yes/no primitive that cannot host a
- * selection) — used by the capped-cookbook recipe learn picker (issue 511).
+ * selection) — used by the capped-cookbook recipe learn picker.
  *
  * @param {object} options
  * @param {string} options.title

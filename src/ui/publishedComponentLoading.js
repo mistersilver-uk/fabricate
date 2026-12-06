@@ -1,5 +1,5 @@
 /**
- * Lazy published entries (issue 2455): an entry stating `lazy: true` is bound to a loader, which
+ * Lazy published entries: an entry stating `lazy: true` is bound to a loader, which
  * resolves its component, instead of a component, and `load` calls that loader once per seam. A
  * failed fetch keeps its rejection for the page session and is not retried; a chunk-load failure
  * is also handed to the runtime's `reportLoadFailure`.
