@@ -184,8 +184,8 @@ function _vocabularyBasis(vocabulary) {
 }
 
 /** The Valid Id Basis for one library: the world list unioned with the system's legacy copy, or
- * `null` when neither can vouch. Per library, and a legacy copy counts only when non-empty,
- * because older saves emitted empty arrays that would license a full prune. */
+ * `null` when neither can vouch. Per library, and a legacy copy counts only when non-empty, because
+ * saves from before the 1.28.0 migration emitted empty arrays that would license a full prune. */
 function _libraryBasis(store, key, readWorld, legacy) {
   const seeded = store?.isSeeded?.(key) === true;
   const legacyList = Array.isArray(legacy) && legacy.length > 0 ? legacy : null;
