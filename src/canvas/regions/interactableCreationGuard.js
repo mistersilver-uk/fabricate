@@ -19,7 +19,7 @@ import {
 const UNCONFIGURED_INTERACTABLE_TYPE = 'tool';
 
 /**
- * Always allows creation (issue 342). Kept as a named seam so the edge and its tests have one
+ * Always allows creation. Kept as a named seam so the edge and its tests have one
  * decision point and a future cancellation policy has a home. Tolerates a live preCreate document
  * or a plain `{ type, system }`, and never touches another behaviour subtype.
  */
@@ -55,7 +55,7 @@ export function neutralizeInheritedLinkedVisual(system) {
 
 /**
  * PURE. The defensive sentinel `updateSource` patch, keyed by dotted source paths, for the case
- * where Foundry's empty-`system` instantiation does not apply the nested `initial`s (issue 342).
+ * where Foundry's empty-`system` instantiation does not apply the nested `initial`s.
  * Only empty fields are stamped, so a configured or partly-configured interactable is never
  * clobbered.
  */

@@ -1,5 +1,5 @@
 /**
- * PURE promote-region decision for the GM Manage Interactables panel (issue 335): a chosen source
+ * Pure promote-region decision for the GM Manage Interactables panel: a chosen source
  * plus a marker mode to a behaviour `system` and an optional marker spawn request.
  * It builds the system through the SAME {@link buildInteractableBehaviorSystem} every placement
  * path uses — there is no second builder — and touches no Foundry: the app shell attaches the

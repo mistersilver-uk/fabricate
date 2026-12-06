@@ -1,7 +1,7 @@
 /**
  * PURE decisions behind the GM Interactable config panel, a thin view: every patch, view model
  * and activation context it needs is plain data here, written by an injected active-GM edge.
- * Task-node link semantics: `data-models/spec.md` § Gathering-Task Node State (issue 302).
+ * Task-node link semantics: `data-models/spec.md` § Gathering-Task Node State.
  */
 
 import { normalizeNodeConfig } from '../../systems/gatheringNodeConfig.js';
@@ -71,7 +71,7 @@ export function summarizeInteractable(system, { resolveVisual = resolveLinkedVis
 
   const state = view.state && typeof view.state === 'object' ? view.state : {};
 
-  // Only an unlinked node surfaces a summary; the linked default reports a null node (issue 302).
+  // Only an unlinked node surfaces a summary; the linked default reports a null node.
   const scopedNode =
     view.interactableType === 'gatheringTask' && view.taskNodeLink === 'unlinked' && view.node
       ? normalizeNodeConfig(view.node)
@@ -137,7 +137,7 @@ export function summarizeInteractable(system, { resolveVisual = resolveLinkedVis
 
 /**
  * PURE. The link toggle: 'unlinked' seeds a fresh independent node (preserving an existing one),
- * 'linked' clears it. Null for a non-gatheringTask, an unknown value, or a no-op (issue 302).
+ * 'linked' clears it. Null for a non-gatheringTask, an unknown value, or a no-op.
  */
 export function planSetTaskNodeLink(system, link) {
   const view = asSystemView(system);
@@ -192,7 +192,7 @@ function trimmedString(value) {
 }
 
 /**
- * PURE. The identity patch from a GM selection (issue 342). NEVER writes a PARTIAL identity —
+ * Pure. The identity patch from a GM selection. Never writes a partial identity —
  * null unless complete for its type — and clears the off-type id so a re-target leaves nothing stale.
  */
 export function planConfigureSource(_system, selection = {}) {

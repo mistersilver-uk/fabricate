@@ -1,5 +1,5 @@
 /**
- * The item-source cluster (issue 1923): the legacy recipe-item reconciler, component and
+ * The item-source cluster: the legacy recipe-item reconciler, component and
  * recipe-item registration from an Item uuid, component source replacement and the GM metadata
  * refresh; collaborators arrive in `io`. Import de-duplication (`addItemFromUuid`) keys on the
  * source's own uuid plus its compendium source, dropped for a clone or a derivative and never
@@ -78,8 +78,8 @@ async function resolveItemSource(itemUuid, nonItemMessage) {
  * Reconcile recipes' legacy `recipeItemId` scalar with book membership. Runs ungated on every
  * `initialize()`, so both halves are idempotent and share one walk and one save per setting.
  * It mints a definition and stamps the scalar for a recipe keeping a standalone
- * `linkedRecipeItemUuid`, and clears a leaked scalar (issue 978) on a book member, since
- * legacy resolvers read it ahead of `recipe.img` (issue 887). The cohorts never overlap.
+ * `linkedRecipeItemUuid`, and clears a leaked scalar on a book member, since
+ * legacy resolvers read it ahead of `recipe.img`. The cohorts never overlap.
  */
 export async function migrateLegacyRecipeItems(io) {
   if (!io.recipeManager()?.getRecipes || !io.recipeManager()?.save) return false;
@@ -101,7 +101,7 @@ export async function migrateLegacyRecipeItems(io) {
     const recipes = io.recipeManager().getRecipes({ craftingSystemId: system.id });
 
     for (const recipe of recipes) {
-      // Half 2 (issue 978) first, so a cleared recipe (no `linkedRecipeItemUuid`) is no
+      // Half 2 first, so a cleared recipe (no `linkedRecipeItemUuid`) is no
       // re-stamp candidate and the repair converges in one pass.
       if (
         recipe?.recipeItemId &&
@@ -159,7 +159,7 @@ export async function migrateLegacyRecipeItems(io) {
 
   // The saves write GM-only world settings, and this runs from `initialize()` before
   // `runStartupMaintenance`'s isolation: on a player the rejection would leave `initialized`
-  // false and break the facade for the session (issue 970). The in-memory pass stays ungated.
+  // false and break the facade for the session. The in-memory pass stays ungated.
   if (!io.isActiveGM()) return false;
   if (systemsChanged) await io.saveSystems({ domains: RECIPE_ITEM_FACTS });
   if (recipesChanged) await io.recipeManager().save();
@@ -176,7 +176,7 @@ export async function addRecipeItemFromUuid(io, systemId, itemUuid) {
     (documentName) => `Cannot add non-Item document (${documentName}) as a recipe item`
   );
 
-  // The recipe-item identity leaf (issue 567); an unsafe id yields null, so no stamp or clear
+  // The recipe-item identity leaf; an unsafe id yields null, so no stamp or clear
   // runs and the item resolves through the legacy scalar and raw references.
   const roleFlagKey = io.recipeItemRoleFlagKey(system.id);
 
@@ -191,7 +191,7 @@ export async function addRecipeItemFromUuid(io, systemId, itemUuid) {
       existing.originItemUuid === snapshot.originItemUuid;
 
     // Stamp the identity leaf (and strip a clone's stale `_stats`) on both branches, so
-    // re-registering an unchanged definition recovers a source predating the flag (issue 555).
+    // re-registering an unchanged definition recovers a source predating the flag.
     const previousSourceUuid = existing.originItemUuid;
     if (roleFlagKey) await io.stampSourceIdentity(source, roleFlagKey, existing.id);
 
@@ -204,7 +204,7 @@ export async function addRecipeItemFromUuid(io, systemId, itemUuid) {
     existing.description = snapshot.description;
     existing.originItemUuid = snapshot.originItemUuid;
     // An origin move releases no claim the registration still lists, and no alias repeats the
-    // origin or the registered uuid (issue 2217).
+    // origin or the registered uuid.
     const aliases = new Set(existing.aliasItemUuids || []);
     if ((snapshot.aliasItemUuids || []).includes(previousSourceUuid)) {
       aliases.add(previousSourceUuid);
@@ -249,7 +249,7 @@ function resolveImportedSourceData(itemUuid, source = null) {
   }
   // A world source with `_stats.duplicateSource` is a clone whose inherited `compendiumSource`
   // names the original's pack, so it keys on its own uuid or it would overwrite the original's
-  // definition (issue 555). Registration only: an actor-owned copy may carry `duplicateSource`
+  // definition. Registration only: an actor-owned copy may carry `duplicateSource`
   // too, depending on the core build, so `matchRecipeItemDefinition` has no clone gate.
   const isClone = !!getDuplicateSourceUuid(source);
   const identityRefs = isClone
@@ -263,7 +263,7 @@ function resolveImportedSourceData(itemUuid, source = null) {
   return { currentUuid, canonicalUuid, references, isClone };
 }
 
-/** Whether a non-clone source is a derivative of its resolved compendium source (issue 2217): its
+/** Whether a non-clone source is a derivative of its resolved compendium source: its
  * stored name is neither the entry's stored name nor the original a translation module recorded
  * on the entry. The source's own recorded original is not read, because `fromCompendium` copies
  * the entry's flags into everything built from it. A side with no name is no evidence. */
@@ -402,7 +402,7 @@ function adoptedIdentity(io, system, registrations, record) {
   return id ? { id } : {};
 }
 
-/** The aliases a new record keeps (issue 2246): each one that no component of its system, and no
+/** The aliases a new record keeps: each one that no component of its system, and no
  * World Component other than `adoptedId`, claims, compared by `sourceReferenceKey`. */
 function unclaimedAliases(io, system, aliases, adoptedId) {
   if (aliases.length === 0) return aliases;
@@ -460,7 +460,7 @@ export async function addItemFromUuid(io, systemId, itemUuid, options = {}) {
 
   const nextSourceData = await io.resolveImportedComponentSourceData(itemUuid, source);
   // The component claiming the source's own uuid wins over one claiming only its compendium
-  // source (issue 2217), which is no find key when it does not resolve (issue 2246).
+  // source, which is no find key when it does not resolve.
   const existing =
     io.findComponentBySourceReferences(system, getOwnSourceUuids(itemUuid, source)) ||
     io.findComponentBySourceReferences(
@@ -502,14 +502,14 @@ export async function addItemFromUuid(io, systemId, itemUuid, options = {}) {
     existing.registeredItemUuid = nextSnapshot.registeredItemUuid;
     existing.originItemUuid = nextSnapshot.originItemUuid;
     existing.aliasItemUuids = nextFallbacks;
-    // Indexed fields rewritten in place (issue 1076).
+    // Indexed fields rewritten in place.
     advanceDefinitionRevision(system.components); // ratchet-exempt(world-scope): writer
 
     return settle({ item: existing, action: 'updated', sourceFallbacks });
   }
 
-  // No match: create a new component. A `_normalizeSystem` bypass site (issue 1359): same basis,
-  // same helper, `Set|null`; see `_scopeBasis`. An alias adopts nothing (issue 2246).
+  // No match: create a new component. A `_normalizeSystem` bypass site: same basis,
+  // same helper, `Set|null`; see `_scopeBasis`. An alias adopts nothing.
   const { essenceIds: validEssenceIds } = io.scopeBasis(system);
   const adopted = adoptedIdentity(io, system, registrations, {
     ...nextSnapshot,
@@ -545,12 +545,12 @@ export async function addItemsFromPack(io, systemId, packId) {
   const documents = await pack.getDocuments();
   const items = documents.filter((d) => d.documentName === 'Item');
 
-  // No `_primeEnricherCache` here (issue 800): `getDocuments()` already cached this pack, and
+  // No `_primeEnricherCache` here: `getDocuments()` already cached this pack, and
   // intra-pack references are the common case, so per-item priming mostly hits the cache.
   const counts = { added: 0, updated: 0, skipped: 0 };
   const sourceFallbacks = [];
-  // Items mutate memory only (`persist: false`) and one `save()` below flushes the batch (issue
-  // 1086); `dirty` keeps an all-skipped re-drop from writing.
+  // Items mutate memory only (`persist: false`) and one `save()` below flushes the batch;
+  // `dirty` keeps an all-skipped re-drop from writing.
   let dirty = false;
   const registrations = [];
   let flushed;
@@ -566,7 +566,7 @@ export async function addItemsFromPack(io, systemId, packId) {
     }
   } finally {
     // In `finally`, so items imported before a throw still persist; named, because every item
-    // went into this one system (issue 1078).
+    // went into this one system.
     if (dirty) await io.saveSystems({ put: system, domains: COMPONENT_FACTS });
     // After the save and never gated on `dirty`: a rejected save has thrown past this line, and
     // an all-skipped run may still register a component that has no World Component.
@@ -602,7 +602,7 @@ export async function replaceItemSource(io, systemId, itemId, itemUuid) {
     );
   }
 
-  // A `_normalizeSystem` bypass site (issue 1359): same basis, `Set|null`; see `_scopeBasis`.
+  // A `_normalizeSystem` bypass site: same basis, `Set|null`; see `_scopeBasis`.
   const { essenceIds: validEssenceIds } = io.scopeBasis(system);
   const updatedItem = io.normalizeComponent(
     {
@@ -670,17 +670,17 @@ export async function refreshComponentMetadataForUpdatedItem(io, item, changes =
   if (!refreshName && !refreshImg && !refreshDescription) return { updated: 0 };
 
   // The edited Item's own uuid only: its compendium and duplicate sources name sibling Items,
-  // whose components must not receive this edit (issue 2217).
+  // whose components must not receive this edit.
   const ownUuids = getOwnSourceUuids(item?.uuid, item);
   if (ownUuids.length === 0) return { updated: 0 };
 
   const nextName = refreshName ? item?.name || changes.name || 'Unnamed Item' : null;
   const nextImg = refreshImg ? item?.img || changes.img || 'icons/svg/item-bag.svg' : null;
-  // Item sync resolves too (issue 800), or an edited source would re-propagate raw directive
+  // Item sync resolves too, or an edited source would re-propagate raw directive
   // text over a repaired description.
   const nextDescription = refreshDescription ? await io.extractSourceDescription(item) : null;
   let updated = 0;
-  // The systems this walk rewrote (issue 1078). It walks every system, but a bare `save()` would
+  // The systems this walk rewrote. It walks every system, but a bare `save()` would
   // advance every system's token on each GM item edit via the `updateItem` hook.
   const touched = new Set();
 
@@ -705,7 +705,7 @@ export async function refreshComponentMetadataForUpdatedItem(io, item, changes =
       if (changed) {
         updated++;
         touched.add(system);
-        // `name` is indexed by the name fallback and rewritten in place (issue 1076).
+        // `name` is indexed by the name fallback and rewritten in place.
         advanceDefinitionRevision(components);
       }
     }

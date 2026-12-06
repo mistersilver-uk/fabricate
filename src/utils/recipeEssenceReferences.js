@@ -1,6 +1,6 @@
 /**
- * Whether a recipe references an essence — the ONE predicate behind the essence delete cascade and
- * the essence library's recipe-usage count (issue 1036).
+ * Whether a recipe references an essence — the one predicate behind the essence delete cascade
+ * and the essence library's recipe-usage count.
  */
 
 /**

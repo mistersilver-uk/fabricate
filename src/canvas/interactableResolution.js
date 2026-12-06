@@ -122,7 +122,7 @@ export function classifyInteractableDrop(data, { getTool, getTask, resolveItemUu
 export function buildActiveCanvasTool({ systemId, toolId, tool, components = [] } = {}) {
   const componentId = typeof tool?.componentId === 'string' ? tool.componentId.trim() : '';
   const resolvedToolId = typeof toolId === 'string' ? toolId.trim() : '';
-  // The station's identity is its LIBRARY TOOL ID (issue 1119). Requiring a componentId here
+  // The station's identity is its library tool id. Requiring a componentId here
   // returned null for every item-sourced Tool, which the caller answered with a silent denial.
   // One is still carried when present, so a migrated component-linked station keeps working.
   if (!resolvedToolId && !componentId) return null;

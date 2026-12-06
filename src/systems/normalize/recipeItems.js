@@ -1,5 +1,5 @@
 /**
- * The recipe-item definition and cap normalizers (issue 1713): free pure functions the
+ * The recipe-item definition and cap normalizers: free pure functions the
  * `CraftingSystemManager` delegates to, so a book's source refs and its use/learn caps are derived
  * once. Internal to that aggregate — a private continuation of the `_normalizeSystem` chokepoint,
  * reached only through the manager, so nothing else imports it.
@@ -20,7 +20,7 @@ export function normalizeRecipeItemDefinitions(value) {
   return normalized;
 }
 
-// Per-recipe-item use/learn caps (issue 511): each definition owns its own caps rather than
+// Per-recipe-item use/learn caps: each definition owns its own caps rather than
 // sharing one system-wide config. The legacy boolean `destroyWhenExhausted` is reconciled with
 // the enum `whenSpent`, keeping BOTH persisted — the enum wins when authored.
 function reconcileWhenSpent(item = {}) {
@@ -47,9 +47,9 @@ export function normalizeRecipeItemCaps(caps = {}) {
     ? learn.limitLearning === true
     : learn.limitRecipes === true;
 
-  // `learnsAllowed` mirrors legacy `maxRecipes` and wins when authored. With the limit ON but no
+  // `learnsAllowed` mirrors legacy `maxRecipes` and wins when authored. With the limit on but no
   // positive count, it defaults to 1: a limit of "0/undefined" would wrongly read as uncapped
-  // downstream and hide the learn-all CTA (issue 544).
+  // downstream and hide the learn-all CTA.
   const rawLearns = Object.prototype.hasOwnProperty.call(learn, 'learnsAllowed')
     ? learn.learnsAllowed
     : learn.maxRecipes;
@@ -71,8 +71,8 @@ export function normalizeRecipeItemCaps(caps = {}) {
   const learningMode =
     learnScope === 'total' ? 'party' : Number(learnsAllowed) > 1 ? 'ntimes' : 'once';
 
-  // `prerequisiteIds` (issue 544) — the recipe ids a reader must ALREADY have learned (AND
-  // semantics) before learning from this book. Replaces the legacy single `prerequisite`
+  // `prerequisiteIds`: the recipe ids a reader must already have learned, all of them, before
+  // learning from this book. Replaces the legacy single `prerequisite`
   // string, which is folded in here so an un-migrated draft still reads correctly.
   const rawPrerequisiteIds = Array.isArray(learn.prerequisiteIds)
     ? learn.prerequisiteIds
@@ -83,8 +83,8 @@ export function normalizeRecipeItemCaps(caps = {}) {
     ...new Set(rawPrerequisiteIds.map((value) => String(value ?? '').trim()).filter(Boolean)),
   ];
 
-  // `characterPrerequisiteIds` (issue 544) — the system-owned character prerequisites a reader
-  // must ALL pass to learn from this book. Distinct from `prerequisite`: this gates on the
+  // `characterPrerequisiteIds`: the system-owned character prerequisites a reader
+  // must all pass to learn from this book. Distinct from `prerequisite`: this gates on the
   // actor's roll data, that on prior knowledge.
   const characterPrerequisiteIds = Array.isArray(learn.characterPrerequisiteIds)
     ? [
@@ -127,8 +127,8 @@ export function normalizeRecipeItemDefinition(entry, usedIds = new Set()) {
     id = foundry.utils.randomID();
   }
 
-  // New-name-first, legacy-name-tolerant (issue 560): accept the renamed
-  // `registeredItemUuid`/`originItemUuid`/`aliasItemUuids` and the pre-#560
+  // New-name-first, legacy-name-tolerant: accept the renamed
+  // `registeredItemUuid`/`originItemUuid`/`aliasItemUuids` and the legacy
   // `sourceUuid`/`sourceItemUuid`/`fallbackItemIds`, emitting the new names, so a
   // not-yet-1.16.0-migrated entry is never stripped on save.
   const originItemUuid =
@@ -140,8 +140,8 @@ export function normalizeRecipeItemDefinition(entry, usedIds = new Set()) {
         ''
     ).trim() || null;
   // Union source refs, mirroring `_normalizeComponent`, so a compendium-imported book resolves
-  // for owned copies dragged from EITHER the compendium item or the imported world item (issue
-  // 555). `originItemUuid` is never recomputed and `registeredItemUuid` defaults to it, so
+  // for owned copies dragged from either the compendium item or the imported world item.
+  // `originItemUuid` is never recomputed and `registeredItemUuid` defaults to it, so
   // existing definitions match unchanged.
   const registeredItemUuid =
     String(
@@ -175,10 +175,10 @@ export function normalizeRecipeItemDefinition(entry, usedIds = new Set()) {
     originItemUuid,
     registeredItemUuid,
     aliasItemUuids,
-    // Per-recipe-item enable toggle (issue 511, PR-B). Defaults on; a disabled
+    // Per-recipe-item enable toggle. Defaults on; a disabled
     // definition still round-trips but the library UI can hide/skip it.
     enabled: entry.enabled !== false,
-    // Book membership (issue 511): the recipe ids this book/scroll contains — the
+    // Book membership: the recipe ids this book/scroll contains — the
     // canonical, many-to-many link (a recipe may belong to several books). Distinct
     // from the visibility-teaser `recipeIds` fragment elsewhere. Deduped id list.
     recipeIds: [

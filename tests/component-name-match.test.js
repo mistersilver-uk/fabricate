@@ -113,7 +113,6 @@ describe('name-only telemetry — warn-once + fires only on a name match (issue 
     assert.match(warnCalls[0], /name-only match/);
     assert.match(warnCalls[0], /Iron Ingot/);
     assert.match(warnCalls[0], /sys-a/);
-    assert.match(warnCalls[0], /issue 540/);
   });
 
   it('does NOT warn when the name does not match', () => {

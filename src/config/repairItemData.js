@@ -1,7 +1,7 @@
 /**
  * The GM "Repair Item Data" action, reconciling every projection of a definition's source.
  * Identity: strip a transitive `_stats.duplicateSource`, stamp the durable flags, re-point
- * mislabelled owned copies. Descriptions (issue 800): re-resolve each source, locked compendiums
+ * mislabelled owned copies. Descriptions: re-resolve each source, locked compendiums
  * included, to plain text. Foundry globals are read lazily, so importing it evaluates no
  * `class extends foundry…`.
  */
@@ -49,7 +49,7 @@ export async function runItemDataRepair() {
     globalThis.ui?.notifications?.info?.(
       localize('FABRICATE.Settings.RepairItemData.Success', summary)
     );
-    // Secondary notices for the name-assisted re-point outcomes (issue 555).
+    // Secondary notices for the name-assisted re-point outcomes.
     if (summary?.repointed > 0) {
       if (Array.isArray(summary.repointLog) && summary.repointLog.length > 0) {
         console.info('Fabricate | Repair item data re-point audit', summary.repointLog);
@@ -63,7 +63,7 @@ export async function runItemDataRepair() {
         localize('FABRICATE.Settings.RepairItemData.Ambiguous', summary)
       );
     }
-    // Description refresh outcome (issue 800), reported separately from the identity counts.
+    // Description refresh outcome, reported separately from the identity counts.
     reportDescriptionOutcome(summary?.descriptions);
     return summary;
   } catch (error) {

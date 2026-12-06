@@ -97,7 +97,7 @@ export async function validateAndGrant(request, deps) {
 
 /**
  * The `interactableActivationGranted` payload, or a denial `reason` when a tool station's live
- * `activeCanvasTool` no longer resolves — refusing silently there hid the issue-1119 defect.
+ * `activeCanvasTool` does not resolve, so the denial is explicit rather than silent.
  */
 export function buildGrantPayload({ request, system, resolutionDeps }) {
   const grant = describeGrant(system);
@@ -144,7 +144,7 @@ export function buildGrantPayload({ request, system, resolutionDeps }) {
 /**
  * Local-user body for `interactableActivationGranted`: Crafting for a tool, Gathering scoped to
  * `{ environmentId, taskId }` for a task, with `grant.ref` threaded through as `interactableRef`
- * so an unlinked task decrements its own pool rather than the environment's (issue 302).
+ * so an unlinked task decrements its own pool rather than the environment's.
  */
 export function openGrant(payload, deps) {
   const grant = payload?.grant;
@@ -172,9 +172,9 @@ export function openGrant(payload, deps) {
     environmentId,
     taskId,
     actorId,
-    // Always passed: the engine falls back to environment scope when the behaviour is gone (302).
+    // Always passed: the engine falls back to environment scope when the behaviour is gone.
     interactableRef: grant.ref && typeof grant.ref === 'object' ? refOf(grant.ref) : null,
-    // On close, re-raise the prompt iff the token is still inside, so a close is recoverable (332).
+    // On close, re-raise the prompt iff the token is still inside, so a close is recoverable.
     onClose: () => deps.onGrantClose({ ref: grant.ref, actorId }),
   };
   Promise.resolve(AppClass.show('gathering', gatheringOptions)).catch(() => {});

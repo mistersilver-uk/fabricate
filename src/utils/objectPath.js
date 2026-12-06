@@ -1,4 +1,4 @@
-/** Dotted-path traversal, shared (issue 1024). */
+/** Dotted-path traversal, shared. */
 
 /** Split a dotted path into its segments, rejecting anything that is not a usable path. */
 export function pathSegments(path) {

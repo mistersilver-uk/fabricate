@@ -1,5 +1,5 @@
 /**
- * The pure half of component complications (issue 1286): what a committed award fires, and its two
+ * The pure half of component complications: what a committed award fires, and its two
  * player projections, per `resolution-modes` "The five stage buckets", "The per-entry facts" and
  * "Once per result entry, never once per component". It imports only `componentComplications.js`,
  * pinned by `tests/component-complications-plan.test.js`, so no view-model pulls `checkRoll.js`.
@@ -56,7 +56,7 @@ function readStage(stage, index) {
     componentId: idOf(stage?.componentId ?? component ?? null),
     component,
     complications: list(stage?.complications ?? component?.complications),
-    // 1-based position in the rendered list, counting every stage (issue 1286).
+    // 1-based position in the rendered list, counting every stage.
     position: index + 1,
   };
 }
@@ -160,7 +160,7 @@ function entryFirings(entry, ctx) {
       complicationId,
       complication,
       resultId: entry.resultId,
-      // So a player output can name which occurrence fired (issue 1286).
+      // So a player output can name which occurrence fired.
       position: entry.position,
       bucket: entry.bucket,
       buckets: [entry.bucket],

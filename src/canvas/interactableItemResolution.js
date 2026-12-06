@@ -54,8 +54,8 @@ function orderByPreferredSystem(systems, preferredSystemId) {
  * carrying its own source references, so the item is matched DIRECTLY against the Tools library —
  * durable `roles[systemId].toolId` first, then source-ref intersection scoped to this system.
  * That is what lets an item-sourced Tool that is not a component resolve, and stops an item whose
- * durable identity names a DIFFERENT tool being mis-resolved through an inherited transitive
- * `_stats.duplicateSource` (issues 559, 561).
+ * durable identity names a different tool being mis-resolved through an inherited transitive
+ * `_stats.duplicateSource`.
  */
 function firstToolMatch(item, system) {
   const tools = resolvedToolsFor(system);

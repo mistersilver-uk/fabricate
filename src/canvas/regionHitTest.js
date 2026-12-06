@@ -62,8 +62,8 @@ function collectRegions(collection) {
 /**
  * Every `fabricate.interactable` behaviour whose Region contains the token centre, paired with its
  * Region — {@link regionEnvironmentIdsAtPoint} keyed on the subtype rather than the env-id flag.
- * The subtype predicate is INJECTED, keeping this module free of the flags module, and the token's
- * OWN elevation is tested so an elevation-banded region re-prompts (issue 999).
+ * The subtype predicate is injected, keeping this module free of the flags module, and the token's
+ * own elevation is tested so an elevation-banded region re-prompts.
  */
 export function interactableBehaviorsContainingToken({
   scene,
@@ -103,8 +103,8 @@ export function sceneRegionUuidsContainingToken({ scene, token } = {}) {
 const INDETERMINATE = null;
 
 /**
- * TOKEN containment answered WITHOUT the rendered canvas (issue 999): the active GM re-validates
- * every request and may not be viewing that scene, or on V14 that scene LEVEL, so `tokenDoc.object`
+ * Token containment answered without the rendered canvas: the active GM re-validates
+ * every request and may not be viewing that scene, or on V14 that scene level, so `tokenDoc.object`
  * is null. Requirement 6 owns the three-signal order and the admit-when-none-answers posture.
  * Two things it does not state. Signal 2 is DEFINITIVE IN BOTH DIRECTIONS, so a false denies and
  * signal 3 — a strictly worse centre-point approximation of that very predicate — is not consulted.
@@ -196,7 +196,7 @@ function tokenDocumentCenterPoint(tokenDoc) {
   return computed ? { x: computed.x, y: computed.y } : null;
 }
 
-/** PURE. The first of `tokenDocs` whose actor matches, else null, for the re-prompt (issue 332). */
+/** Pure. The first of `tokenDocs` whose actor matches, else null, for the re-prompt. */
 export function selectRepromptTokenDoc(tokenDocs, actorId) {
   if (!actorId) return null;
   const list = Array.isArray(tokenDocs) ? tokenDocs : [];

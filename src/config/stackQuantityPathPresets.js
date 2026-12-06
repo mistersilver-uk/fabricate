@@ -1,5 +1,5 @@
 /**
- * Per-Foundry-system defaults for the item stack-quantity path (issue 1024, #853).
+ * Per-Foundry-system defaults for the item stack-quantity path.
  *
  * This module is the SINGLE legitimate home for the `'system.quantity'` literal in
  * `src/**`. Every other module reads the path through `itemStackQuantity.js`, and

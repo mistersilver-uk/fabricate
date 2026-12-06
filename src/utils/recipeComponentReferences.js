@@ -1,5 +1,5 @@
 /**
- * The component half of the recipe-reference vocabulary (issue 1129): does a recipe name this
+ * The component half of the recipe-reference vocabulary: does a recipe name this
  * component, what does it look like once the component is gone, and is what remains craftable. The
  * bulk-delete impact statement COUNTS through the same functions the delete EXECUTES through, so
  * its promised numbers are exact by construction. Detection and rewrite both walk `steps[]`, because
@@ -11,7 +11,7 @@ import { getIngredientComponentId } from '../models/match/matchTypes.js';
 import { actionsNamingComponents } from '../systems/iterativeMaterialReferences.js';
 import { isIncompleteByCounts } from '../systems/recipeValidation.js';
 
-/** A result's component-bearing rows: itself, or a choice group's members (issue 1773). */
+/** A result's component-bearing rows: itself, or a choice group's members. */
 const resultRows = (results) =>
   (results || []).flatMap((result) =>
     Array.isArray(result?.alternatives) ? result.alternatives : [result]
@@ -125,9 +125,9 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
     return [{ ...result, alternatives: members }];
   };
 
-  // Only a group THIS strip emptied is residue. A group that ARRIVED empty is authored data —
-  // the reserved `role: 'failure'` group, and a non-terminal step's deliberately empty group
-  // (issue 1907) — so pruning it would turn a valid recipe into one missing a step's result group.
+  // Only a group this strip emptied is residue. A group that arrived empty is authored data —
+  // the reserved `role: 'failure'` group, and a non-terminal step's deliberately empty group —
+  // so pruning it would turn a valid recipe into one missing a step's result group.
   const stripResultGroups = (groups) =>
     (groups || []).flatMap((group) => {
       const authored = (group?.results || []).length;
@@ -138,7 +138,7 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
 
   json.ingredientSets = stripSets(source?.ingredientSets);
   json.resultGroups = stripResultGroups(source?.resultGroups);
-  // The flat top-level `results` alias is NOT re-emitted (issue 1087).
+  // The flat top-level `results` alias is not re-emitted.
 
   // The STEP copies, rewritten by the same two helpers.
   if (Array.isArray(source?.steps)) {

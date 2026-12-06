@@ -89,7 +89,7 @@ export function routedOutcomeTierRows(routed) {
     }));
 }
 
-/** Chosen by the activity's failure-result policy (issue 1098, decision 7). */
+/** Chosen by the activity's failure-result policy. */
 export function routedTierOptionsForPolicy(routed, failureResultPolicy) {
   return permitsFailureResults(failureResultPolicy)
     ? routedOutcomeTierOptions(routed)

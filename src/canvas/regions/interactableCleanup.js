@@ -1,5 +1,5 @@
 /**
- * Uninstall-safe world cleanup (issue 535). `data-models/spec.md` § Uninstall-safe world cleanup
+ * Uninstall-safe world cleanup. `data-models/spec.md` § Uninstall-safe world cleanup
  * owns why it exists and all three requirements, the Tile/Drawing-versus-Token asymmetry included.
  * The decision is PURE; {@link executeWorldInteractableCleanup} is the thin edge, no-throw per item.
  */
