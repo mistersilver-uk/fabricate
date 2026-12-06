@@ -41,6 +41,10 @@ const LANG = createLangBackedI18n(repoRoot);
 export const workpieceLocalize = (key, data) =>
   data ? LANG.format(key, data) : LANG.localize(key);
 
+/** The builder's `localize` under a keyed `game.i18n`: a token for a key, filled with its data. */
+export const workpieceKeyedLocalize = (key, data) =>
+  data ? game.i18n.format(key, data) : game.i18n.localize(key);
+
 /** The `foundry.utils` and empty `game` a `Recipe` reads while the lab recipes are built. */
 export function installWorkpieceEnv() {
   installFoundryUtilsEnv();
