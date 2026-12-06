@@ -40,7 +40,7 @@ function reportNameOnlyMatch({ item, component, systemId }) {
     `Fabricate | name-only match: owned item "${itemName}" resolved to "${definitionName}"` +
       `${definitionId ? ` (id "${definitionId}")` : ''}${systemId ? ` in system "${systemId}"` : ''}` +
       ' by display name only — durable identity flags and source references did not match.' +
-      ' Name matching is a deprecated compatibility fallback (issue 540); re-link or re-import' +
+      ' Name matching is a deprecated compatibility fallback; re-link or re-import' +
       ' this item so it resolves by a durable link.'
   );
 }
