@@ -219,6 +219,10 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/components/Chip.svelte': {
     '<ChipFrame': 1,
   },
+  'src/ui/svelte/components/DataTable.svelte': {
+    ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-info-border)': 1,
+    ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-danger-border)': 1,
+  },
   'src/ui/svelte/components/EditorTabs.svelte': {
     '.manager-editor-tab-button.is-active, .manager-environment-tab-button.is-active, .manager-editor-tab-button.is-danger.is-active, .manager-environment-tab-button.is-danger.is-active padding-bottom: calc(var(--fab-space-3) - 2px)': 1,
   },
@@ -230,6 +234,8 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/components/ListState.svelte': {
     '<Notice': 1,
+    '.fabricate-list-state-mark background: var(--fab-border-strong)': 1,
+    '.fabricate-list-state-bar background: var(--fab-border-strong)': 1,
   },
   'src/ui/svelte/components/LogList.svelte': {
     '<Chip': 1,
@@ -247,8 +253,13 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/components/SearchField.svelte': {
     '<Field': 1,
   },
+  'src/ui/svelte/components/SelectionCheckbox.svelte': {
+    '.fab-selection-checkbox:not(.is-disabled):hover .fab-selection-check:not(.is-checked, .is-indeterminate) border-color: var(--fab-text-muted)': 1,
+  },
   'src/ui/svelte/components/SlotTile.svelte': {
     '<Medallion': 1,
+    '.is-partial .fab-slot-pip color: var(--fab-bg-0)': 1,
+    '.fab-slot-pip.is-candidate color: var(--fab-bg-0)': 1,
   },
   'src/ui/svelte/components/StatBox.svelte': {
     '<Kicker': 1,
@@ -287,6 +298,8 @@ const ALLOWLIST = Object.freeze({
     ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] margin: -3px": 1,
     ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] padding: 3px": 1,
     '.fabricate-select-popover-ticked [data-popover-group] > p padding-inline-start: calc(var(--fab-space-2) * 2 + var(--fab-space-3))': 1,
+    '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron border-color: var(--fab-text-muted)': 1,
+    '.fabricate-dice-tiles__tile--bought:not( .fabricate-dice-tiles__tile--success, .fabricate-dice-tiles__tile--danger ) border-color: var(--fab-text-muted)': 1,
   },
 });
 
