@@ -1,4 +1,4 @@
-<!-- ratchet-exempt(file-size): the dense rung's rules override the scoped default-rung outset of both parts and, at the toolbar rung, the input's, so they stay in this block and retire with it when the adjunct takes the ::before form or a hit-area token; the invalid face is two rules over the same group and input, so it stays beside them -->
+<!-- ratchet-exempt(file-size): the dense rung's rules override the scoped default-rung outset of both parts, and the toolbar rung's rules override the input's, so they stay in this block and retire with it when the adjunct takes the ::before form or a hit-area token; the invalid face is two rules over the same group and input, so it stays beside them -->
 <!--
   A clamped numeric stepper whose PRIMARY control is a real, typeable `<input type="number">` styled
   mono, or a spinbutton text input in the formatted mode; the −/+ buttons are adjuncts. A click-only
