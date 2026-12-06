@@ -59,7 +59,7 @@ export function resolveAlchemySubmissions(
       if (!component?.id) continue;
       // The `Math.trunc` stays here and is deliberately not folded into the shared accessor:
       // expanding a stack into discrete submissions is a submission rule ("one submission = one
-      // unit", per the `resolution-modes` spec), not a stack-reading rule.
+      // unit", per `resolution-modes` § Alchemy Mode / Signature Resolution), not a stack-reading rule.
       const units = Math.max(1, Math.trunc(readStackQuantity(item)) || 1);
       const queue = available.get(component.id) ?? [];
       for (let unit = 0; unit < units; unit += 1) queue.push(item);
