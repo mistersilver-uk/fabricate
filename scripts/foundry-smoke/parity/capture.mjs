@@ -29,6 +29,7 @@ import {
 import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/pageLifecycle.mjs';
 
 import { brokenRecipeSpecs, seedBrokenRecipes } from './brokenRecipes.mjs';
+import { PIN_RUN_IDS, installSeededDice, releaseRunIds, rowSeed } from './determinism.mjs';
 import { captureProblems, recordRowFailure } from './manifest.mjs';
 import { openManager, sizeApp, tallShot } from './nav.mjs';
 import { recordRow } from './record.mjs';
@@ -42,10 +43,13 @@ import {
   THEMED_ROWS,
   restoreSeed,
 } from './rows.mjs';
-import { buildForgecraft } from './seed.mjs';
+import { buildForgecraft, forgecraftIds } from './seed.mjs';
 import { walkRow } from './walk.mjs';
 import {
   PARITY_ROSTER,
+  crafterIds,
+  otherSystemIds,
+  pinRoster,
   seedCrafter,
   seedOtherSystems,
   seedRoster,
@@ -80,6 +84,18 @@ const KIT = [
 
 const log = (message) => process.stdout.write(`${message}\n`);
 
+/**
+ * Seed `page`'s dice from `rowSeed(key)`. A page that cannot be seeded, or whose Mersenne Twister
+ * cannot be swapped, is logged and left to the structure comparison to surface.
+ */
+async function seedDice(page, key) {
+  const seeded = await page
+    .evaluate(installSeededDice, { seed: rowSeed(key) })
+    .catch((error) => ({ error: error.message }));
+  if (seeded.error) log(`  ${key}: the dice are not seeded on this page (${seeded.error})`);
+  else if (!seeded.twister) log(`  ${key}: the Mersenne Twister is not seeded on this page`);
+}
+
 async function boot(page) {
   const reporter = createBootReporter({ log: (message) => process.stdout.write(message) });
   await page.goto(`${FOUNDRY_URL}/setup`, { waitUntil: 'networkidle' });
@@ -109,8 +125,17 @@ async function boot(page) {
   });
 }
 
-/** Akra's workpieces at the states the Journal rows read. */
+/** Akra's workpieces at the states the Journal rows read, their run ids pinned. */
 async function seedRuns(page, ids, extra) {
+  await page.evaluate(PIN_RUN_IDS);
+  try {
+    return await driveSeedRuns(page, ids, extra);
+  } finally {
+    await page.evaluate(releaseRunIds);
+  }
+}
+
+async function driveSeedRuns(page, ids, extra) {
   const start = (recipeId) => page.evaluate(startRun, { actorId: ids.actorId, recipeId });
   const take = async (runId, steps, systemId = ids.systemId, untilRefused = false) => {
     const result = await page.evaluate(takeSteps, {
@@ -291,15 +316,24 @@ async function main() {
   try {
     await boot(page);
     log('booted');
-    const crafter = await page.evaluate(seedCrafter, { actorName: ACTOR, userName: PLAYER });
-    const forge = await page.evaluate(buildForgecraft, { actorId: crafter.actorId, kit: KIT });
+    await seedDice(page, 'seed');
+    const names = { actorName: ACTOR, userName: PLAYER };
+    const crafter = await page.evaluate(seedCrafter, { ...names, ids: crafterIds(names) });
+    const forge = await page.evaluate(buildForgecraft, {
+      actorId: crafter.actorId,
+      kit: KIT,
+      ids: forgecraftIds(KIT),
+    });
     const ids = { ...forge, ...crafter };
-    const extra = await page.evaluate(seedOtherSystems, { actorId: crafter.actorId });
+    const extra = await page.evaluate(seedOtherSystems, {
+      actorId: crafter.actorId,
+      ids: otherSystemIds(),
+    });
     const broken = await page.evaluate(seedBrokenRecipes, {
       systemId: ids.systemId,
       specs: brokenRecipeSpecs(ids.componentIds),
     });
-    await page.evaluate(seedRoster, { roster: PARITY_ROSTER });
+    await page.evaluate(seedRoster, { roster: pinRoster(PARITY_ROSTER) });
     const seeded = await page.evaluate((id) => {
       const system = game.fabricate.getCraftingSystemManager().getSystem(id);
       return { library: system.iterative, check: system.craftingCheck };
@@ -310,6 +344,7 @@ async function main() {
       prepareContext: (playerContext) => suppressFoundryTours(playerContext),
     });
     await installNotificationHidingCss(player.clientPage);
+    await seedDice(player.clientPage, 'seed');
     await openManager(page);
     const c = {
       gm: page,
@@ -348,6 +383,8 @@ async function main() {
       }
       log(`row ${row.id}`);
       try {
+        await seedDice(page, row.id);
+        await seedDice(c.player, row.id);
         await clearDialogs(page);
         await clearDialogs(c.player);
         await walkRow(row, {
