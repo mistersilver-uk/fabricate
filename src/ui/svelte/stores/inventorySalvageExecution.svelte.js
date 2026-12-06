@@ -256,7 +256,7 @@ export function createSalvageExecution({
    * immediately presses Salvage starts a run inside the debounce window and the engine
    * captures the STALE order.
    *
-   * A REJECTED FLUSH ABORTS THE SALVAGE (decision 9). The store has already reverted
+   * A rejected flush aborts the salvage. The store has already reverted
    * the row and announced the revert, so proceeding would consume the component against
    * an order the player can see was undone. Nothing is consumed; they retry deliberately.
    *

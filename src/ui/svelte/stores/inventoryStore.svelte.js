@@ -206,7 +206,7 @@ export function createInventoryStore({ services } = {}) {
     defaultPageSize: DEFAULT_PAGE_SIZE,
   });
 
-  // The execution sub-store's held row (decision 11) takes precedence while a salvage ribbon is
+  // The execution sub-store's held row takes precedence while a salvage ribbon is
   // up: the last copy of a salvaged component leaves the listing, so `rows.find` misses and the
   // fallback would swap in an unrelated component under the ribbon. The held snapshot is the row as
   // it was salvaged; it is released on the next `select` or reset.
@@ -288,7 +288,7 @@ export function createInventoryStore({ services } = {}) {
    * The two sub-stores this store composes. The seam is bidirectional by design:
    * `createSalvageExecution` owns the ribbon and the held row, and the `selectedItem` derive above
    * reads that held row back through its lazy getter, which is what keeps the ribbon on the
-   * component that was salvaged when its last copy leaves the listing (decision 11). Both are
+   * component that was salvaged when its last copy leaves the listing. Both are
    * handed thunks rather than values, so each reads this store's live `$derived` rather than one
    * frozen pass, and neither imports back.
    */
