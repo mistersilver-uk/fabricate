@@ -488,7 +488,7 @@ describe('must-not-regress — persisted state with no surface', () => {
     assert.ok(
       !derivation.includes('success'),
       'and it consults `success` nowhere: flipping the flag must not destroy an authored ' +
-        'checkOutcomeIds assignment, which a routed tier assignment depends on'
+        'checkOutcomeIds assignment'
     );
   });
 });

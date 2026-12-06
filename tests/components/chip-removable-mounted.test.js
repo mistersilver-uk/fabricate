@@ -292,8 +292,8 @@ describe('Chip — removable is REFUSED rather than dropped', () => {
   }
 
   it('refuses a control it cannot name, in every falsy spelling of "no name"', async () => {
-    // `removeLabel` defaults to `undefined` rather than to `''` (the
-    // required-names gate), so BOTH spellings of an absent name reach this refusal and the
+    // `removeLabel` defaults to `undefined` rather than `''`, because of the
+    // required-names gate, so BOTH spellings of an absent name reach this refusal and the
     // `aria-label={removeLabel || undefined}` guard is unreachable rather than a fallback.
     for (const removeLabel of ['', undefined, null]) {
       await assert.rejects(

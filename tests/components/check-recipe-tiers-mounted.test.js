@@ -63,9 +63,9 @@ function names(emitted) {
 }
 
 /**
- * The grip's hook is the shared list's now, not this surface's `[data-tier-grip]`. The
- * five this surface still owns — `data-tier-row`, `data-tier-name`, `data-tier-dc`,
- * `data-remove-tier`, `data-add-tier` — are unchanged.
+ * The grip's hook belongs to the shared list, not to this surface's `[data-tier-grip]`. The
+ * five this surface owns — `data-tier-row`, `data-tier-name`, `data-tier-dc`,
+ * `data-remove-tier`, `data-add-tier` — are its own.
  */
 function gripFor(target, tierId) {
   return target.querySelector(`[data-sortable-grip="${tierId}"]`);

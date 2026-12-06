@@ -1,4 +1,4 @@
-/** An unchecked selection control's outline and a switch's off face are one token each, 3:1. */
+/** An unchecked control's outline and a switch's off face are one token each, 3:1 on their surface. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

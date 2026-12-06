@@ -291,8 +291,8 @@ describeBrowserBulkSelection({
   // `manyGeneral` zero-pads its names, so name-ascending order is also numeric order.
   makeFlatRows: (count) => manyGeneral(count),
   flatId: (index) => `g${index}`,
-  // NO `makeGroupedRows` / `grouped` SINCE ISSUE 1371's PARITY ROUND 4. The shared collapsed-group
-  // case drives a category's REAL header button, and this screen's band is no longer a button:
+  // This file has no `makeGroupedRows` / `grouped` helper: the shared collapsed-group
+  // case drives a category's real header button, and this screen's band is not a button:
   props: (itemCards, extra = {}) => ({
     itemCards,
     // Derived from the rows rather than hard-coded.
@@ -733,7 +733,7 @@ describe('ComponentsBrowserView world cohort', () => {
   });
 
   it('states the cohort each sentence is true of, and never the other', async () => {
-    // Gap-list rows 106 and 145. The count read `1-23 of 23 · 44 not in this system`.
+    // The count reads `1-23 of 23 · 44 not in this system`.
     const root = await browser.mount({
       itemCards: [makeComponent({ id: 'own', name: 'Bloom Ash' })],
       scope: ghostScope(),
@@ -973,7 +973,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
   }
 
   it('opens on the kicker and ONE identity line, not on a pair of stat tiles', async () => {
-    // Gap-list rows 117 and 118. There was no kicker, the name read at 21.6px/700.
+    // There is no kicker, and the name reads at 21.6px/700.
     const root = await mountCoal();
 
     assert.equal(
@@ -995,7 +995,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
   });
 
   it('carries the Shared identity card the LIST pane used to head with', async () => {
-    // Gap-list rows 101 and 119. The reference draws this callout on the rules editor and puts its
+    // The reference draws this callout on the rules editor and puts its
     // content HERE; the list pane's own copy is asserted gone by the `list head` suite above, so
     // this is the other half of that move and neither is a claim about an empty tree on its own.
     const root = await mountCoal();
@@ -1039,7 +1039,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
   });
 
   it('states tags in effect as a SPLIT, and drops a tag this system mutes', async () => {
-    // Gap-list row 120. `bulk` is a world tag `sys-forge` mutes.
+    // `bulk` is a world tag `sys-forge` mutes.
     const root = await mountCoal();
 
     assert.deepEqual(
@@ -1060,7 +1060,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
   });
 
   it('names the CATEGORY source, so inherited and set-here are distinguishable', async () => {
-    // Gap-list row 121, and the home of the list head's deleted `N inherit · M override` line.
+    // The home of the list head's `N inherit · M override` line.
     const root = await mountCoal();
     assert.equal(
       root.querySelector('[data-component-category-source]').textContent.trim(),
@@ -1142,7 +1142,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
   });
 
   it('pins ONE primary in the foot and moves the rest behind a kebab', async () => {
-    // Gap-list row 123. Four buttons — Edit component, Copy source UUID, Unlink, Delete.
+    // Four buttons — Edit component, Copy source UUID, Unlink, Delete.
     const opened = [];
     const root = await mountCoal({ onEditSystemRules: (...args) => opened.push(args) });
     const foot = root.querySelector('[data-component-inspector-foot]');

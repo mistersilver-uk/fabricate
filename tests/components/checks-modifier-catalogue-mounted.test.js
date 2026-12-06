@@ -89,7 +89,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
-  // ISSUE 1117 — NO ACTIVITY AUTHORS AN ENTRY.
+  // No activity authors an entry.
   for (const activity of ['crafting', 'salvage', 'gathering']) {
     it(`renders the library READ-ONLY on ${activity}, with no entry editor at all`, async () => {
       const target = await mountChecks({ activity });
