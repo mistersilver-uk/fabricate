@@ -71,6 +71,8 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
     // The actor portrait.
     'src/ui/svelte/components/Avatar.svelte',
     // The identity row `InventoryDetailHeader` composes.
@@ -96,6 +98,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
+    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',

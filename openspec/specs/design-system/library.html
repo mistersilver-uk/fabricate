@@ -4189,7 +4189,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint">Roughly 400 instances across the corpus, in 55 versions.
           Accent only when it names a whole section.
-          The default is 8.5px; 8 and 9 are the published companion&rsquo;s two other measured scales, and no in-app caller takes them.</span>
+          The default is 8.5px; 8 and 9 are the published companion&rsquo;s two other measured scales, and the app&rsquo;s one sized rung is 9, for the section heads and captions drawn at that scale.</span>
         </div>
       <div class="unit">
         <span class="cap">icon chip &mdash; ten sizes, tint on the glyph only</span>
@@ -5344,12 +5344,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Card API</h5>
         <ul>
-          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at 64 importing files: 63 components render 115 tags, 17 of them <code>flush</code>, and the published-component module imports it.
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at 66 importing files: 65 components render 117 tags, 17 of them <code>flush</code>, and the published-component module imports it.
             It was extracted from 80 hand-written card sections across 20 components, and draws both card units above: radius 11, padding <code>--fab-space-4</code>, a 1px <code>--fab-border</code> edge on <code>--fab-bg-2</code>.</li>
           <li><b>flush</b> boolean, default <code>false</code> &mdash; padding 0, for a card whose head and body inset themselves, the second unit above.
             It emits <code>is-flush</code> and is unpublished: the published card takes <code>children</code>, <code>tone</code> and the head below, never <code>flush</code>.</li>
           <li><b>children</b> snippet, default <code>undefined</code> &mdash; the body, as a snippet; the one head the card draws is the recorded deviation below, and a card holds no other fixed vocabulary.</li>
-          <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code>, default none &mdash; <b>recorded deviation</b>, for the published seam alone: the ramp&rsquo;s <code>-border</code> edge on its translucent <code>-soft</code> fill, the toned unit above, and a second 1px edge inset in the padding under forced colours.
+          <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code>, default none &mdash; <b>recorded deviation</b>: <code>accent</code> is Crafting Settings&rsquo; mode-change warning, <code>success</code> the salvage ribbon and <code>info</code> the waiting salvage roll summary, and <code>warning</code> serves the published seam; the ramp&rsquo;s <code>-border</code> edge on its translucent <code>-soft</code> fill, the toned unit above, and a second 1px edge inset in the padding under forced colours.
             Any other value draws no tone.
             Colour never carries the state alone: the head&rsquo;s title or note says it in words.</li>
           <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px level-3 title over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.

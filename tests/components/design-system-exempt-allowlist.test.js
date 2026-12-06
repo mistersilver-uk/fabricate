@@ -43,6 +43,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
     '<script': 1,
+    '<Medallion': 1,
   },
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte': {
     '<script': 1,
@@ -52,9 +53,6 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
     '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
-  },
-  'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte': {
-    '<Medallion': 1,
   },
   'src/ui/svelte/apps/journal/RecoveryEvidence.svelte': {
     '<script': 1,
