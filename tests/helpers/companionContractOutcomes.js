@@ -1,4 +1,4 @@
-/** Shared assertions for `game.fabricate.api.COMPANION` answers (issue 1289). */
+/** Shared assertions for `game.fabricate.api.COMPANION` answers. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -34,8 +34,7 @@ export function assertLocalizationKey(key, label = 'message') {
 }
 
 /**
- * Assert an answer's `messageData` supplies every placeholder its `message` interpolates (issue
- * 1289).
+ * Assert an answer's `messageData` supplies every placeholder its `message` interpolates.
  *
  * @param {object} result the answer under test
  * @param {string} [label] what the answer is, for the failure message

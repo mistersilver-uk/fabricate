@@ -1,5 +1,5 @@
 /**
- * The smoke's roll-prompt teardown (issue 2192): a prompt a failed case abandoned is one Playwright
+ * The smoke's roll-prompt teardown: a prompt a failed case abandoned is one Playwright
  * could not act on, so clearing it must use the DOM's own click and never a locator click.
  */
 import assert from 'node:assert/strict';

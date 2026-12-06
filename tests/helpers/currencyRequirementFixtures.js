@@ -1,4 +1,4 @@
-/** Shared currency-REQUIREMENT fixtures (issue 1493). */
+/** Shared currency-requirement fixtures. */
 
 /** The default `actorProperty` spend strategy every fixture manager is built with. */
 export const ACTOR_PROPERTY_STRATEGY = 'actorProperty';

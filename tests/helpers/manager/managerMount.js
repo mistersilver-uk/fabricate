@@ -1,6 +1,5 @@
 /**
- * Mount the manager root against the store double and land on one route (issue 1669, extracted from
- * `tests/components/manager-mounted.test.js`).
+ * Mount the manager root against the store double and land on one route.
  */
 import { flushSync, mount, tick } from 'svelte';
 
@@ -22,7 +21,7 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
   let mountedStore;
 
   /**
-   * Mount the manager with the World > Downtime surface UNLOCKED (issue 1257).
+   * Mount the manager with the World > Downtime surface unlocked.
    *
    * @param {Array} [calls] Store call log, as `mountManager` takes it.
    * @param {object} [storeOptions] Store options; may override the flag to assert the gate.
@@ -64,7 +63,7 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
   async function openRecipeEditor(calls, storeOptions = {}) {
     mountManager(calls, { experimentalFeaturesEnabled: true, ...storeOptions });
     await act(craftingParent());
-    // The Edit action moved to the inspector (issue 643): SELECT the row by clicking its
+    // The Edit action lives in the inspector: select the row by clicking its
     // identity, which drives the shell inspector, then click the inspector's Edit action.
     target.querySelector('[data-recipe-id="r1"] .manager-recipe-identity').click();
     await tick();
@@ -111,10 +110,8 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
     );
   }
 
-  // Open WORLD > RULES & RESOURCES > CURRENCY, which is where the currency ladder is authored since
-  // issue 1278 and where it was grouped with the two character libraries in issue 1311. It used to
-  // be a card on System Settings; the route needs no selected crafting system, because the config
-  // it edits is world scope.
+  // Open WORLD > RULES & RESOURCES > CURRENCY, which is where the currency ladder is authored.
+  // The route needs no selected crafting system, because the config it edits is world scope.
   async function mountCurrencyEditor(storeOptions) {
     return mountManagerRoute(storeOptions, (root) =>
       root.querySelector('[data-world-nav-item="rules"]').click()

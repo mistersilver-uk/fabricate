@@ -1,5 +1,5 @@
 /**
- * What a direct mount of `GatheringTaskEditView` compiles beyond the editor itself (issue 1522):
+ * What a direct mount of `GatheringTaskEditView` compiles beyond the editor itself:
  * its tab strip and the tabs and cards under `gathering-task/`, its readiness module, and the
  * validation surface and row action its Validation tab reaches.
  */
@@ -10,7 +10,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/Kicker.svelte',
-  // The drop rules card's table, and the component browser's tag typeahead (issue 1782).
+  // The drop rules card's table, and the component browser's tag typeahead.
   'src/ui/svelte/components/DataTable.svelte',
   'src/ui/svelte/components/Typeahead.svelte',
   ...[

@@ -1,15 +1,13 @@
 /**
- * The manager's multi-select browser contract, as ONE parameterised run of cases (issue
- * 1010).
+ * The manager's multi-select browser contract, as one parameterised run of cases.
  *
- * The Component Studio shipped this behaviour first (issue 772) and the Recipe Studio
- * joins it here. Both browsers render the same `BulkSelectionToolbar` over the same
- * `bulkSelectionModel.js`, so the cases are one contract stated once and instantiated per
- * studio, not two literal runs of near-identical `it()` bodies. That is a duplication
- * decision as much as a design one: SonarCloud's new-code duplication gate counts
- * `tests/**` and `sonar.cpd.exclusions` is inert under Automatic Analysis, so a second
- * hand-copied run of these eight cases — same fixtures, same assertion prose, different
- * selector prefix — is exactly the block the gate refuses.
+ * The Component Studio and the Recipe Studio share this behaviour. Both browsers render the same
+ * `BulkSelectionToolbar` over the same `bulkSelectionModel.js`, so the cases are one contract
+ * stated once and instantiated per studio, not two literal runs of near-identical `it()` bodies.
+ * That is a duplication decision as much as a design one: SonarCloud's new-code duplication gate
+ * counts `tests/**` and `sonar.cpd.exclusions` is inert under Automatic Analysis, so a second
+ * hand-copied run of these eight cases — same fixtures, same assertion prose, different selector
+ * prefix — is exactly the block the gate refuses.
  *
  * Everything a studio differs on is a PARAMETER: the `data-*` hook prefix, the row class
  * and its id dataset key, the lifted-state field, the props shape, the fixtures, and the
@@ -79,7 +77,7 @@ export function describeBrowserBulkSelection(studio) {
   const mountFlat = (count, extra) =>
     harness.mount(studio.props(studio.makeFlatRows(count), extra));
 
-  describe(`${studio.label} bulk selection (issues 772 / 1010)`, () => {
+  describe(`${studio.label} bulk selection`, () => {
     it('ticks a row from its own trailing box, and that box is not a button', async () => {
       const root = await mountFlat(3);
       const first = studio.flatId(1);

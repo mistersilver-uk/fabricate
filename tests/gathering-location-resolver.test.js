@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
 
 /**
- * Since issue 1282 the resolver answers ONE question — where is this party — and it needs no
+ * The resolver answers one question — where is this party — and it needs no
  * crafting system to answer it.
  */
 function makeService({ parties = [], realms = [], senseSceneRegions } = {}) {
@@ -116,12 +116,7 @@ test('resolveForActor returns unresolved when the actor is in no enabled party',
   assert.equal(result.partyId, null);
 });
 
-// Toggle disabled: every resolver entry point fast-exits to unresolved-empty.
-
 const overrideParty = { id: 'p1', enabled: true, memberActorUuids: ['Actor.alice'], travelActorUuid: 'Actor.t1', currentRealmOverride: { mode: 'manual', realmIds: ['r1'] } };
-
-// The three tests that stood here asserted the resolver fast-exiting when a system's travel toggle
-// was off (issue 1282).
 
 test('resolution does NOT depend on any crafting system toggle', () => {
   const service = makeService({ realms, parties: [overrideParty] });

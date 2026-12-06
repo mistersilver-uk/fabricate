@@ -1,4 +1,4 @@
-/** Issue 1778 — what the ListRow tests share: the converted sites and the content its button refuses. */
+/** What the ListRow tests share: the converted sites and the content its button refuses. */
 
 /** Each site converted to the selectable form so far, and the View Lab frame that draws it. */
 export const LIST_ROW_ADOPTERS = Object.freeze([

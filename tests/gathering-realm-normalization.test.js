@@ -18,8 +18,7 @@ let counter = 0;
 const randomID = () => `id-${++counter}`;
 
 test('normalizeGatheringRealm applies defaults and carries NO owning system', () => {
-  // This used to assert the opposite — that a supplied owner was overwritten with the real
-  // one. Realms are world scope now (issue 1282), so a supplied owner is simply dropped.
+  // Realms are world scope, so a supplied owner is simply dropped rather than overwritten.
   const realm = normalizeGatheringRealm(
     { name: 'Verdant Expanse', craftingSystemId: 'foreign-system' },
     { randomID }
@@ -120,7 +119,7 @@ test('validateGatheringRealmList rejects duplicate realm ids', () => {
 
 test('normalizeGatheringRealmSettings emits PARTICIPATION ONLY', () => {
   // `revealMode` and `modifierVisibility` describe the world's realms, not one system's
-  // relationship to them, and moved to `travelConfig` (issue 1282).
+  // relationship to them, and live in `travelConfig`.
   assert.deepEqual(normalizeGatheringRealmSettings({}), { enabled: false });
   assert.deepEqual(
     normalizeGatheringRealmSettings({ enabled: true, revealMode: 'alwaysVisible', modifierVisibility: 'gmOnly' }),

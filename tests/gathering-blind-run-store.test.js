@@ -1,4 +1,4 @@
-/** Issue 901 — the world-scoped blind-run store and its GM relay. */
+/** The world-scoped blind-run store and its GM relay. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

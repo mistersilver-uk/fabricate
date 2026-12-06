@@ -1,5 +1,5 @@
 /**
- * Class-set assertions for a mounted element (issue 1555). A primitive's root class is its own
+ * Class-set assertions for a mounted element. A primitive's root class is its own
  * suite's to pin; every other suite asks which classes the element carries, not the order or
  * spelling of the `class` attribute, so a primitive that reorders or adds a token does not
  * redden suites that are about something else.

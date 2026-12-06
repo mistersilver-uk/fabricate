@@ -1,5 +1,5 @@
 /**
- * No-op gathering effects (issue 3072): an effect whose seam provably writes nothing declares
+ * No-op gathering effects: an effect whose seam provably writes nothing declares
  * `noop()`, answering exactly the receipt its seam would return, or `undefined` when the seam must
  * run. Each predicate is driven both ways, and the receipt is compared with the real seam's, plain
  * and opaque-blind.
