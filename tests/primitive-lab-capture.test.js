@@ -1,4 +1,4 @@
-/** The pure half of `npm run lab:capture` (issue 2413): requests, names, notes, limits and diffs. */
+/** The pure half of `npm run lab:capture`: requests, names, notes, limits and diffs. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

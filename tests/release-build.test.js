@@ -195,7 +195,7 @@ test('parseReleaseVersionOptions rejects simultaneous source and dist version fl
   );
 });
 
-// applyReleaseUrls() tests — issue #627 task 3.6. The release artefact's in-zip module.json must
+// applyReleaseUrls() tests. The release artefact's in-zip module.json must
 // bake the repository's LATEST-release manifest URL (never version-pinned, never a channel URL) so
 // public clients are not manifest-rewrite-prompted on every update, while `download` stays
 // version-pinned so the artefact fetches its own archive.
@@ -366,8 +366,7 @@ function assertBundleConsoleLine(bundle, literal, level, what) {
     `${what}: the literal is neither bound to an identifier nor inlined at a console call, so` +
       ' this assertion cannot locate the write — update it against the current minifier output'
   );
-  // `assert.ok(regex.test(...))` rather than `assert.match(bundle, ...)`, for READABILITY (issue
-  // 1654).
+  // `assert.ok(regex.test(...))` rather than `assert.match(bundle, ...)`, for readability.
   const boundName = escapeForRegExp(bound[1]);
   assert.ok(
     new RegExp(`${call}\\s*${boundName}\\b`).test(bundle),
@@ -375,9 +374,9 @@ function assertBundleConsoleLine(bundle, literal, level, what) {
   );
 }
 
-// Issue 1565. BUNDLE-level assertions, not spy-level ones, and that distinction is the whole
-// point: a unit test's `log` spy passes at any level, so the only thing that can hold the line on
-// the LEVEL of the module's own console writes is the built artefact.
+// Bundle-level assertions, not spy-level ones, and that distinction is the whole point: a unit
+// test's `log` spy passes at any level, so the only thing that can hold the line on the LEVEL of
+// the module's own console writes is the built artefact.
 test('the built bundle carries the version this build shipped, and every console line at its level', () => {
   buildWithoutZip();
   const bundle = readFileSync(join(REPO_ROOT, 'dist', 'main.js'), 'utf8');
@@ -398,8 +397,8 @@ test('the built bundle carries the version this build shipped, and every console
     'warn',
     'the stale-entry console line'
   );
-  // Issue 1737: every migration toast points at this line, and `vite.config.js` marks
-  // `console.info` pure, so only the built artefact can prove the write was not deleted.
+  // Every migration toast points at this line, and `vite.config.js` marks `console.info` pure,
+  // so only the built artefact can prove the write was not deleted.
   assertBundleConsoleLine(
     startupModuleHolding(join(REPO_ROOT, 'dist'), MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE),
     MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE,
@@ -408,7 +407,7 @@ test('the built bundle carries the version this build shipped, and every console
   );
 });
 
-// D11: `npm run build` is `--no-zip`, so the archive gate has nothing to check.
+// `npm run build` is `--no-zip`, so the archive gate has nothing to check.
 test('a --no-zip build reports the archive gate as skipped and still succeeds', () => {
   const stdout = buildWithoutZip();
   assert.ok(
@@ -420,7 +419,7 @@ test('a --no-zip build reports the archive gate as skipped and still succeeds', 
   assert.ok(stdout.includes('Build complete. dist/ is valid.'), 'the build itself must succeed');
 });
 
-// Issue 2455: a class only the lazy `Rail` draws, and one only the eager `TierTrack` draws.
+// A class only the lazy `Rail` draws, and one only the eager `TierTrack` draws.
 const RAIL_LITERAL = 'fab-rail-label';
 const TIER_TRACK_LITERAL = 'fab-tier-track-list';
 
@@ -484,7 +483,7 @@ test('the release archive gate passes an archive carrying the Rail chunk, and re
   }
 });
 
-// D9's negative composition proof. release.js's main() takes no `deps` and does `rm -rf dist` ->
+// The negative composition proof. release.js's main() takes no `deps` and does `rm -rf dist` ->
 // build -> zip in one pass, so nothing can hand the build path a short archive.
 test('release.js --validate-only fails on an existing archive short a referenced chunk', async () => {
   buildWithoutZip();
@@ -525,7 +524,7 @@ test('release.js --validate-only fails on an existing archive short a referenced
   }
 });
 
-// Issue 1565, r3 review finding 5. THE SKIP LINE IS ONLY HONEST WHEN dist/ HOLDS NO ARCHIVE.
+// The skip line is only honest when dist/ holds no archive.
 test('release.js --validate-only refuses rather than reporting a skip when dist/ holds an archive under another name', async () => {
   buildWithoutZip();
   const distDir = join(REPO_ROOT, 'dist');
@@ -678,7 +677,7 @@ test('validateDist returns success when all required files are present', async (
   }
 });
 
-test('validateDist requires every partial the shipped module sheet imports (issue 1711)', async () => {
+test('validateDist requires every partial the shipped module sheet imports', async () => {
   const manifest = { esmodules: ['main.js'], styles: ['styles/fabricate.css'] };
   const dir = await makeTempDist(['main.js', 'styles/fabricate-one.css'], { ...manifest, id: 'fabricate' });
   try {

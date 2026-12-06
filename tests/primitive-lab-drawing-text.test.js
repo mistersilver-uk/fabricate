@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's drawing-text gate (issue 1487): every word a catalogue row hands its live
+ * The Primitive Lab's drawing-text gate: every word a catalogue row hands its live
  * component appears in the drawing it stands for, so a specimen cannot drift from the library's
  * copy unseen. A word the shipped component needs and the drawing lacks — an accessible name, a
  * caller-only word — is named in the row's `undrawn`, each with its reason.

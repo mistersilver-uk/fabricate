@@ -1,10 +1,10 @@
 /**
- * The published component seam (issue 2426), driven through its factory with a fake runtime: the
- * frozen descriptor, every fixed refusal, the `text` kind, replace-not-merge and atomic updates,
- * destroy, the claim on a target, `load`, the fault path with its `onFault` notice, and the
- * standalone style root's registration, description and element (issue 2456). Content
- * slots and the required root are `published-component-slots.test.js`'s, callbacks
- * `published-component-callbacks.test.js`'s, and the real Svelte runtime the mounted suites'.
+ * The published component seam, driven through its factory with a fake runtime: the frozen
+ * descriptor, every fixed refusal, the `text` kind, replace-not-merge and atomic updates, destroy,
+ * the claim on a target, `load`, the fault path with its `onFault` notice, and the standalone style
+ * root's registration, description and element. Content slots and the required root are
+ * `published-component-slots.test.js`'s, callbacks `published-component-callbacks.test.js`'s, and
+ * the real Svelte runtime the mounted suites'.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -995,7 +995,7 @@ const LABELLED = Object.freeze({
   component: Object.freeze({ role: 'Labelled' }),
 });
 
-describe('a contains key (issue 2852)', () => {
+describe('a contains key', () => {
   const mountOf = (ui, props) => ui.mount('Labelled', { target: new FakeTarget(), props });
 
   const holds = (label, name) =>
@@ -1014,7 +1014,7 @@ describe('a contains key (issue 2852)', () => {
     });
   });
 
-  // Whole words and symbols, in order, NFKC-folded; punctuation is never a word (issue 2852).
+  // Whole words and symbols, in order, NFKC-folded; punctuation is never a word.
   for (const [label, name] of [
     ['Roll Wits', 'roll  WITS for Mira'],
     ['Save…', 'Save the recipe'],
@@ -1112,7 +1112,7 @@ describe('a contains key (issue 2852)', () => {
     });
   }
 
-  it('takes a contains naming a required data key, and holds a name to its words (issue 2894)', () => {
+  it('takes a contains naming a required data key, and holds a name to its words', () => {
     const captioned = {
       ...LABELLED,
       props: {
@@ -1162,7 +1162,7 @@ const ITEMIZED = Object.freeze({
   component: Object.freeze({ role: 'Itemized' }),
 });
 
-describe('an itemContains key (issue 2856)', () => {
+describe('an itemContains key', () => {
   const mountOf = (ui, options) =>
     ui.mount('Itemized', { target: new FakeTarget(), props: { options } });
   const holds = (index, label, name) =>
@@ -1257,7 +1257,7 @@ const WAIVED = Object.freeze({
   component: Object.freeze({ role: 'Waived' }),
 });
 
-describe('a waivedBy key (issue 2858)', () => {
+describe('a waivedBy key', () => {
   const mountOf = (ui, props) => ui.mount('Waived', { target: new FakeTarget(), props });
   const GLYPH = { icon: 'fas fa-lock', ariaLabel: 'Locked' };
 
@@ -1375,7 +1375,7 @@ const BOXED = Object.freeze({
   component: Object.freeze({ role: 'Boxed' }),
 });
 
-describe('a waivedWhen key (issue 2881)', () => {
+describe('a waivedWhen key', () => {
   const mountOf = (ui, props) => ui.mount('Boxed', { target: new FakeTarget(), props });
 
   it('takes an absent or empty key while the key its waivedWhen names is true', () => {
@@ -1703,7 +1703,7 @@ describe('load', () => {
   });
 });
 
-// An entry stating `lazy: true` is bound to a loader and no component (issue 2455).
+// An entry stating `lazy: true` is bound to a loader and no component.
 const LAZY_COMPONENT = Object.freeze({ role: 'Lazy' });
 const LAZY = Object.freeze({
   name: 'Lazy',

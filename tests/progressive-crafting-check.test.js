@@ -178,7 +178,7 @@ test('a formula-less progressive check fails loudly (requires a roll formula)', 
   assert.match(result.message, /requires a configured crafting check roll formula/i);
 });
 
-// ── checkBreakage / value-vs-total distinction (issue 419) ───────────────────
+// ── checkBreakage / value-vs-total distinction ────────────────────────────
 
 test('progressive surfaces value (awarding) and data.total (raw roll) distinctly under a success trigger', async () => {
   const { engine } = makeEngine({
@@ -220,8 +220,8 @@ test('checkDriven progressive: surfaces data.diceGroups for the DSL', async () =
   assert.deepEqual(r.data.diceGroups, [{ groupId: 0, group: '2d6', sum: 7, results: [3, 4] }]);
 });
 
-// Progressive component complications: the crafting call site (issue 1286). The load-bearing claim
-// is EXACTLY ONCE.
+// Progressive component complications: the crafting call site. The load-bearing claim is
+// exactly once.
 
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
 

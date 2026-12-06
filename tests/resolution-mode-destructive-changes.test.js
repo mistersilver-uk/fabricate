@@ -25,7 +25,7 @@ globalThis.game = {
 
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
-// A recipe-manager mock that records migration calls (issue 1132).
+// A recipe-manager mock that records migration calls.
 function makeRecipeManager(recipes = []) {
   let mutableRecipes = recipes.map((r) => ({ ...r }));
   const deleted = [];
@@ -127,7 +127,7 @@ function multiGroupRecipe(id, systemId, overrides = {}) {
 test('changing resolutionMode migrates 1×1 recipes instead of deleting them (inverted) and cleans stale progressive preferences', async () => {
   settingsStore.clear();
   settingsStore.set('lastManagedCraftingSystem', 'sys-1');
-  // Keys are namespaced `recipe:<id>` (issue 651); values are result ids.
+  // Keys are namespaced `recipe:<id>`; values are result ids.
   settingsStore.set('progressiveResultOrder', {
     'recipe:recipe-1': ['a', 'b'],
     'recipe:recipe-2': ['c', 'd']
@@ -145,7 +145,7 @@ test('changing resolutionMode migrates 1×1 recipes instead of deleting them (in
   }));
 
   // The legacy `tiered` token normalizes to `routedByCheck`; the mode still changes (simple →
-  // routedByCheck) (issue 429).
+  // routedByCheck).
   await manager.updateSystem('sys-1', { resolutionMode: 'tiered' });
 
   assert.equal(manager.getSystem('sys-1').resolutionMode, 'routedByCheck');
@@ -335,7 +335,7 @@ test('a non-alchemy mode change does not run signature reconciliation', async ()
   assert.equal(recipeManager.getSignatureCheckCount(), 0);
 });
 
-// Crafting-check slot movement across the routedByIngredients boundary (issue 532)
+// Crafting-check slot movement across the routedByIngredients boundary
 // `reconcileCraftingCheckSlots` in `src/systems/manager/resolutionModeChange.js`, run by
 // `prepareModeChange` in updateSystem after normalization and before the first persist, keyed on
 // the resolution-mode change.
@@ -430,7 +430,7 @@ test('out of routedByIngredients does NOT clobber an already-authored routed slo
   assert.equal(check.routed.dc, 25);
 });
 
-test('a dynamic-DC simple check moved into routedByCheck KEEPS its dynamic DC (issue 1096)', async () => {
+test('a dynamic-DC simple check moved into routedByCheck KEEPS its dynamic DC', async () => {
   settingsStore.clear();
   const recipeManager = makeRecipeManager([]);
   const manager = makeManager(recipeManager);
@@ -447,8 +447,8 @@ test('a dynamic-DC simple check moved into routedByCheck KEEPS its dynamic DC (i
 
   const routed = manager.getSystem('sys-1').craftingCheck.routed;
   assert.equal(routed.rollFormula, '1d20');
-  // The routed slot carries dcMode/macroUuid now (issue 1096), so the move no longer
-  // silently reverts a dynamic check to whatever static DC lingered in the simple slot.
+  // The routed slot carries dcMode/macroUuid, so the move does not silently revert a dynamic
+  // check to whatever static DC lingers in the simple slot.
   assert.equal(routed.dcMode, 'dynamic', 'the DC source travels with the formula');
   assert.equal(routed.macroUuid, 'Macro.abc', 'the macro link travels with it');
   assert.equal(routed.dc, 13, 'the static DC still travels, as the anchor the macro receives');
@@ -511,7 +511,7 @@ test('crossing from routedByIngredients into progressive moves no crafting-check
   assert.equal(manager.getSystem('sys-1').craftingCheck.routed.rollFormula, '');
 });
 
-// The crafting-check slot across `iterative`, which rolls `craftingCheck.routed` (D16).
+// The crafting-check slot across `iterative`, which rolls `craftingCheck.routed`.
 
 /** A ready manager holding `sys-1` in `resolutionMode` with the given `craftingCheck`. */
 function slotManager(resolutionMode, craftingCheck) {

@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `StatusToggle` (issue 2452):
+ * The module sheet and every component style against the published `StatusToggle`:
  * the selectors that name its root class, which of them a published switch can match, where those
  * sit and what they draw, the bare `button` rules it also takes, the `data-*` names they read, the
  * classes its file spells on the root, and every selector that names its track or knob.
@@ -45,7 +45,10 @@ import {
 const DISABLED_CHECKBOX_HOST =
   '.fabricate-toggle.fabricate-toggle:has(> .manager-tool-setting-toggle-input:disabled)';
 
-/** The selectors the forced-colours block restates, which name the same compounds as the rules they repaint (issue 2492). */
+/**
+ * The selectors the forced-colours block restates, which name the same compounds as the rules
+ * they repaint.
+ */
 const FORCED_COLOURS_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-toggle .manager-status-toggle-track',
   'styles/fabricate-manager-library.css: .fabricate-toggle .manager-status-toggle-knob',
@@ -99,7 +102,7 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published StatusToggle', () => {
-  // The 48: the twenty-one family rules, the named form's two among them (issue 2902); ten on a
+  // The 48: the twenty-one family rules, the named form's two among them; ten on a
   // root state or host class no published key writes; seven on a child no published switch draws,
   // its reading or the checkbox's input; and ten caller rules under a pinned ancestor or a caller's
   // own class, four of them in components.

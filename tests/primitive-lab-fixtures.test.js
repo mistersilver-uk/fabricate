@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's fixture gate (issue 2339): a fixture is a call site that authors no word. Its
+ * The Primitive Lab's fixture gate: a fixture is a call site that authors no word. Its
  * template renders the row's component with the row's props, shipped primitives and snippet wiring
  * only, with no style or class of its own; every string it hands a component comes from the row, its
  * imports are the closed list, an `act` drives no event itself and comes with its `reached`, and it
@@ -46,7 +46,7 @@ const IMPORTABLE = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checkTargetStatus.js',
   'src/utils/checkAdjustmentFormat.js',
   'src/ui/svelte/util/statusChipTone.js',
-  // The layout pair `SearchablePopover` imports, which its standing-alone panel is handed (issue 2459).
+  // The layout pair `SearchablePopover` imports, which its standing-alone panel is handed.
   'src/ui/svelte/actions/anchoredPopover.js',
   'src/ui/svelte/util/iconPickerPopover.js',
 ]);
@@ -410,7 +410,7 @@ function primitiveProblems(node, primitives, propsOf) {
 }
 
 /**
- * The template rules of D4: only the alias, shipped primitives and snippet wiring; the alias gets
+ * The template rules: only the alias, shipped primitives and snippet wiring; the alias gets
  * `{...props}` and only props its row's component declares; a composed primitive only its own.
  */
 function templateProblems(ast, { file, rows, propsOf }) {
@@ -443,7 +443,7 @@ function templateProblems(ast, { file, rows, propsOf }) {
   ];
 }
 
-/** The import list of D3. */
+/** The imports a fixture makes that fall outside the closed list. */
 function importProblems(ast, file) {
   return importsOf(ast, file)
     .filter(
@@ -575,7 +575,7 @@ test('the popover-shipped TintPicker row opts in to the free-hex field its libra
   assert.equal(
     popover[0].props?.allowCustom,
     true,
-    'the Lab must draw the hex field the library popover draws (issue 2352)'
+    'the Lab must draw the hex field the library popover draws'
   );
 });
 

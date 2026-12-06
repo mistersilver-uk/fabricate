@@ -1,11 +1,11 @@
 /**
- * The module sheet and every component style against the published `SegmentedControl` (issue
- * 2644): the four selectors that name its root class, each under an ancestor no extension target
- * sits in, the classes its file spells on the root and on a segment, and the keyboard ring its own
- * scoped rule draws on the segment, 2px wide and 2px clear, which clears 3:1 on the grounds a
+ * The module sheet and every component style against the published `SegmentedControl`: the four
+ * selectors that name its root class, each under an ancestor no extension target sits in, the
+ * classes its file spells on the root and on a segment, and the keyboard ring its own scoped
+ * rule draws on the segment, 2px wide and 2px clear, which clears 3:1 on the grounds a
  * published control sits on, the track's fill and the selected segment's default or soft fill
  * included, and falls short against the solid fill of a neighbouring selected segment under the
- * `accent` and `info` tones (issue 2774).
+ * `accent` and `info` tones.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, and takes on
  * trust that no extension target sits under one of `TRACK.ancestors` or inside the radiogroup.
  * Limit: the classes no published key writes are unreached only while a companion passes no
@@ -35,7 +35,7 @@ const COMPONENT = 'src/ui/svelte/components/SegmentedControl.svelte';
 
 /**
  * The published track's root: the classes `fill`, `density`, `tone`, `shape`, `surface` and `size`
- * write beside it (issue 2856), the four row classes a Fabricate rule redraws it under, and the
+ * write beside it, the four row classes a Fabricate rule redraws it under, and the
  * classes its file spells that no published key draws: the tally, the badge, the tag tone and the
  * icon-only run.
  */
