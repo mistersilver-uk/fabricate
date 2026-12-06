@@ -91,9 +91,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The fixture world, for checks that must derive a case's truth rather than trust its author. */
 const content = buildLabContent();
 
-// THE LAB'S WORLD VOCABULARY SEED (issue 1392, epic 1357, PR 7a). The `world-vocabulary` case
-// photographs ONE resting state and types nothing, so everything the frame has to show has to be in
-// the fixture.
+// The lab's world vocabulary seed. The `world-vocabulary` case photographs one resting state and
+// types nothing, so everything the frame has to show has to be in the fixture.
 test('the lab seeds a world vocabulary carrying all three delete affordances', () => {
   const settingsSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   assert.match(
@@ -219,7 +218,7 @@ function renderSources() {
 }
 
 /**
- * The same corpus, reduced to the half of each file that can put a hook ON AN ELEMENT (issue 1520).
+ * The same corpus, reduced to the half of each file that can put a hook on an element.
  *
  * @returns {Map<string, string>} `path -> emitting half`, keyed as {@link renderSources}.
  */
@@ -240,7 +239,7 @@ function emittingSources() {
  * @param {string} template The id-building fragment, e.g. `manager-crafting-nav-${`.
  * @returns {Array<[string, string]>} `[path, text]` pairs to search.
  */
-/** The item model the rail's rows, ids and labels are built from (issue 1777). */
+/** The item model the rail's rows, ids and labels are built from. */
 const RAIL_ITEM_MODEL = 'src/ui/svelte/apps/manager/managerNavItems.js';
 
 /** The components that RENDER the manager rail, and the model that authors its rows. */
@@ -260,7 +259,7 @@ function relativeImportsOf(file, text) {
 
 function navDeclarationScope(sources, template) {
   const builders = [...sources].filter(([, text]) => text.includes(template));
-  // The id template and the item table can sit in different units (issue 1717): a rail entry
+  // The id template and the item table can sit in different units: a rail entry
   // component builds the id, from a table the component that renders it owns and passes in. So
   // the roots are the builders plus whatever renders one, and the scope is those and their
   // relative imports.
@@ -380,7 +379,7 @@ test('every sourceMatches pattern resolves to at least one source file', () => {
   );
 });
 
-/** The four gathering/travel leaves the rail renders, moved out of the root by issue 1707. */
+/** The four gathering/travel leaves the rail renders. */
 const GATHERING_INSPECTOR_LEAF_PATHS = Object.freeze([
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte',
   'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte',
@@ -392,8 +391,8 @@ const GATHERING_INSPECTOR_RAIL_PATH =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
 
 test('every case claiming a gathering/travel leaf also claims the rail that renders it', () => {
-  // A case that claims a leaf but not the rail asks for no photograph when the rail's own branch
-  // chain breaks — the defect phase 3's post-implementation review found (issue 1707 phase 3).
+  // A case that claims a leaf but not the rail asks for no photograph when the rail's own
+  // branch chain breaks.
   const drifted = VIEW_LAB_CASES.filter(
     (viewCase) =>
       GATHERING_INSPECTOR_LEAF_PATHS.some((leaf) =>
@@ -489,9 +488,9 @@ function stripNegations(selector) {
   return result;
 }
 
-/** Assert that every stable hook in ONE selector still exists in the UI corpus (issue 1118). */
+/** Assert that every stable hook in ONE selector still exists in the UI corpus. */
 function collectSelectorHookFailures(viewCase, selector, sources, haystack, missing) {
-  // A LITERAL ID IS ANSWERED BY THE ID ITSELF (issue 1520 review).
+  // A literal id is answered by the id itself.
   const literalId = /^#([\w-]+)$/.exec(selector);
   if (literalId && [...sources].some(([, text]) => text.includes(`id="${literalId[1]}"`))) {
     return;
@@ -499,8 +498,7 @@ function collectSelectorHookFailures(viewCase, selector, sources, haystack, miss
   const editorTab = /^#([a-z-]+)-tab-([a-z-]+)$/.exec(selector);
   if (editorTab) {
     const [, family, tabId] = editorTab;
-    // TWO WAYS to build the stem, because `EditorTabs.svelte` took the interpolation over (issues
-    // 1362 and 1038).
+    // Two ways to build the stem: an interpolated tab id, or `EditorTabs.svelte`'s `idStem` prop.
     const builders = [...sources].filter(
       ([, text]) => text.includes(`${family}-tab-\${`) || text.includes(`idStem="${family}"`)
     );
@@ -519,7 +517,7 @@ function collectSelectorHookFailures(viewCase, selector, sources, haystack, miss
   }
   // The two rail groups build their subitem ids from a nav item's id (`manager-crafting-nav-${id}`
   // / `manager-gathering-nav-${id}`), so the literal selector never appears in source; the id stem
-  // is what a rename would move (issue 1096).
+  // is what a rename would move.
   const sectionId = /^#checks-section-(.+)$/.exec(selector);
   if (sectionId) {
     if (!CHECK_SECTION_IDS.includes(sectionId[1])) {
@@ -530,7 +528,7 @@ function collectSelectorHookFailures(viewCase, selector, sources, haystack, miss
     }
     return;
   }
-  // A RAIL HOOK, scoped to the components that render the rail (issue 1362).
+  // A RAIL HOOK, scoped to the components that render the rail.
   const railHook =
     /^#(manager-(?:world-)?nav-[a-z0-9-]+)$/.exec(selector) ??
     /^\[data-(?:manager|world)-nav-item="([^"]+)"\]$/.exec(selector);
@@ -675,8 +673,8 @@ test('every interaction step names text that exists in the manager UI', () => {
 });
 
 /**
- * The four rail labels that BECAME AMBIGUOUS when the world scoped-entity leaves landed (issue
- * 1362), as an enumerated DENY-LIST rather than a blanket ban on string steps.
+ * The four rail labels that are ambiguous across the world scoped-entity leaves, as an
+ * enumerated deny-list rather than a blanket ban on string steps.
  */
 const MIGRATED_RAIL_LABELS = Object.freeze([
   'Components',
@@ -768,18 +766,17 @@ const RESPONSIVE_LAYOUT_CASE_IDS = [
   'player-journal-iterative-narrow',
 ];
 
-// And the manager case that asserts the OPPOSITE shape (issue 1362): a released third column —
-// exactly TWO resolved tracks — with the inspector aside genuinely ABSENT.
+// And the manager case that asserts the opposite shape: a released third column — exactly two
+// resolved tracks — with the inspector aside absent.
 const FULL_WIDTH_LAYOUT_CASE_IDS = ['world-scoped-narrow'];
 
 // And the two consumers of the SHARED EDITOR FRAME, which assert the stacked shape on a grid of
-// their OWN rather than on `.manager-body` (issue 1371 r19-entry2).
+// their own rather than on `.manager-body`.
 const FRAME_STACK_LAYOUT_CASE_IDS = [
   'world-component-entry-stacked',
   'manager-component-edit-stacked',
 ];
-// And the band cases whose side rail must reach the body's bottom edge: Knowledge (issue 1972),
-// and Downtime once its own 1120px rail rule folded into the shared reset (issue 1976).
+// And the band cases whose side rail must reach the body's bottom edge.
 const RAIL_FILL_LAYOUT_CASES = {
   'manager-knowledge-narrow': { tracks: 3, width: 880 },
   'manager-world-downtime-narrow': { tracks: 2, width: 960 },
@@ -799,14 +796,14 @@ const HEADING_FLOOR_LAYOUT_CASES = {
   'manager-components-premium-ad-full': { width: 1330, height: 820 },
 };
 const HEADING_FLOOR_LAYOUT_CASE_IDS = Object.keys(HEADING_FLOOR_LAYOUT_CASES);
-// And the world catalogues whose list column runs edge to edge (M21, issue 2373), by the band that
-// closes the column at the layout's foot.
+// And the world catalogues whose list column runs edge to edge, by the band that closes the
+// column at the layout's foot.
 const FLUSH_COLUMN_LAYOUT_CASES = {
   'world-tool-catalogue-page-two': '.fabricate-pagination',
   'world-essence-catalogue-resting': '.manager-scoped-list-rows',
 };
 const FLUSH_COLUMN_LAYOUT_CASE_IDS = Object.keys(FLUSH_COLUMN_LAYOUT_CASES);
-// And the requirement row's result cases (issue 1516) and the outcome tier rows (issue 2360), which
+// And the requirement row's result cases and the outcome tier rows, which
 // assert row geometry and no grid, each at its own window.
 const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-results-rolled',
@@ -823,7 +820,7 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-component-edit-salvage-narrow',
   'manager-checks-parity-outcomes-multiply',
   'manager-checks-parity-outcomes-under-fixed',
-  // The recipe Overview's routing card (issue 2513): one select x and the 84px marker column.
+  // The recipe Overview's routing card: one select x and the 84px marker column.
   'manager-recipe-edit-overview-routing-ingredients',
   'manager-recipe-edit-overview-routing-default',
   'manager-recipe-edit-overview-routing-check',
@@ -831,22 +828,22 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-overview-routing-check-permitted',
   'manager-recipe-edit-overview-routing-distinct',
   'manager-recipe-edit-overview-routing-multistep',
-  // The published stage bars (issue 2455): each group's bars on one line, each caption whole.
+  // The published stage bars: each group's bars on one line, each caption whole.
   'manager-published-stage-bars-specimen',
-  // The iterative Counters table (issue 3010): each Fixed Start on one line, the removes aligned.
+  // The iterative Counters table: each Fixed Start on one line, the removes aligned.
   'manager-recipe-edit-iterative',
   'manager-recipe-edit-iterative-counters-bounds',
   'manager-recipe-edit-iterative-counters-bad-bounds',
   'manager-recipe-edit-iterative-counter-unknown',
-  // The iterative Steps card at 880px (issue 3010): each step header, chip and delete on one line.
+  // The iterative Steps card at 880px: each step header, chip and delete on one line.
   'manager-recipe-edit-iterative-steps-multi-narrow',
-  // The iterative Results at 880px (issue 3010): each result set's row on one line.
+  // The iterative Results at 880px: each result set's row on one line.
   'manager-recipe-edit-iterative-results-narrow',
 ];
-// And the inspector-rail cases that measure each verb's computed rung rather than a grid (issue
-// 1521): every `Button` verb the retired rail button drew, by the case that renders it.
+// And the inspector-rail cases that measure each verb's computed rung rather than a grid: every
+// `Button` verb the inspector rail draws, by the case that renders it.
 const CONTROL_LAYOUT_CASES = Object.groupBy(INSPECTOR_VERB_SITES, ({ caseId }) => caseId);
-// The measured controls that are not verbs, each listed under the case that draws it (issues 1521, 2257).
+// The measured controls that are not verbs, each listed under the case that draws it.
 const PRIMER = '[data-essence-on-craft-explainer]';
 /** A Journal ladder tier's bare band, named by its tone and inked by it. */
 const routedBand = (tier, tone, ink) => ({
@@ -878,24 +875,24 @@ const macroZonesFill = () =>
     selector: `[data-check-additional-dice-${slot}-macro]`,
     styles: 'flex-grow: 1',
   }));
-/** An open nav group drawn as one box (issue 2257 E3). */
+/** An open nav group drawn as one box. */
 const navGroupBox = (selector) => ({
   selector,
   styles:
     'border-radius: 9px; padding: var(--fab-space-2xs); background-color: var(--fab-surface-soft); box-shadow: inset 0 0 0 1px var(--fab-border)',
 });
-/** `toolbar`-rung Selects at 11.5px and the weight of the sort-direction `Button` (D8). */
+/** `toolbar`-rung Selects at 11.5px and the weight of the sort-direction `Button`. */
 const toolbarSelects = (...selectors) =>
   selectors.map((selector) => ({ selector, styles: 'font-size: 11.5px; font-weight: 600' }));
-/** A browser's sort Select and its sort-direction `Button`, at one weight (D8). */
+/** A browser's sort Select and its sort-direction `Button`, at one weight. */
 const sortRow = (select, direction) => [
   ...toolbarSelects(select),
   { selector: direction, styles: 'font-weight: 600' },
 ];
-/** An empty panel's padding, by the one selector a case draws it with (issue 2257 D9). */
+/** An empty panel's padding, by the one selector a case draws it with. */
 const emptyPadding = (selector, padding) => [{ selector, styles: `padding: ${padding}` }];
 const FAILED_RUN = '[data-history-run-id="lab-run-failed"]';
-/** A run kicker in `Kicker`'s muted scale (issue 2257 D22). */
+/** A run kicker in `Kicker`'s muted scale. */
 const runKicker = (selector) => ({
   selector,
   styles: 'font-size: 8.5px; letter-spacing: 0.935px; color: var(--fab-text-muted)',
@@ -1071,7 +1068,7 @@ const labChipForm = (key) => `[data-lab-chip-forms] > [data-lab-chip-form="${key
 /** The disclosure fixture's row by its key, and a part of the card it draws there. */
 const labDisclosure = (key, part = '') =>
   `[data-lab-disclosures] > [data-lab-disclosure="${key}"] .fabricate-disclosure${part && `-${part}`}`;
-/** The published disclosure's specimen (issue 2862), alike on each of its palettes. */
+/** The published disclosure's specimen, alike on each of its palettes. */
 const DISCLOSURE_CONTROLS = Object.freeze([
   {
     selector: labDisclosure('closed'),
@@ -1141,7 +1138,7 @@ const FIRST_INGREDIENT_ROW =
   '.manager-recipe-ingredient-set-groups > [data-recipe-group]:first-child [data-recipe-option]';
 const TAG_ADDER = '[data-recipe-option-tags] [data-recipe-add-tag]';
 const REPEATS = '[data-recipe-result-group="sm-r-horseshoe-draws"] [data-recipe-group-repeats]';
-// The quiet status button the "up to N, by roll" drawing draws (issue 2534).
+// The quiet status button the "up to N, by roll" drawing draws.
 const REPEATS_CONTROLS = [
   {
     selector: REPEATS,
@@ -1151,7 +1148,7 @@ const REPEATS_CONTROLS = [
   },
   { selector: `${REPEATS} > i.fa-ellipsis`, styles: 'font-size: 11px' },
 ];
-/** The companion forms specimens' controls (issue 2841): every frame's faces, then its focus and hover. */
+/** The companion forms specimens' controls: every frame's faces, then its focus and hover. */
 const LAB_COMPANION_CASES = {
   'manager-published-companion-forms-specimen': [
     ...LAB_COMPANION_FACES,
@@ -1189,7 +1186,7 @@ const labButtonRole = (key) => `[data-lab-button-roles] [data-lab-button-role="$
 const labButtonTint = (tint) => `[data-lab-button-roles] [data-lab-button-tint="${tint}"]`;
 const LAB_CONFIRM_FACE =
   'color: var(--fab-success-text); border-top-color: var(--fab-success-strong); background-color: rgba(0, 0, 0, 0)';
-/** What every button roles frame measures (issues 2890, 2898), as the case file states it. */
+/** What every button roles frame measures, as the case file states it. */
 const LAB_BUTTON_ROLE_FACES = [
   {
     selector: labButtonRole('neutral'),
@@ -1257,7 +1254,7 @@ const labToneCard = (key) =>
   `[data-lab-toggle-card-tones] > [data-lab-toggle-card-tone="${key}"] .fabricate-toggle-card`;
 const labMedallionTile = (key) =>
   `[data-lab-medallion-text] [data-lab-medallion-tile="${key}"] .fab-medallion`;
-/** The published selection checkbox's specimen (issue 2836), alike on each of its palettes. */
+/** The published selection checkbox's specimen, alike on each of its palettes. */
 const CHECKBOX_CONTROLS = Object.freeze([
   {
     selector: labCheckbox('unchecked'),
@@ -1286,7 +1283,7 @@ const CHECKBOX_CONTROLS = Object.freeze([
       'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-control-outline)',
   },
 ]);
-// The published typeahead (issue 2860): two rungs, the error face and its message, the open list's
+// The published typeahead: two rungs, the error face and its message, the open list's
 // edge, the cursor's ring and the tick's ink, measured under each palette its case draws in.
 const TYPEAHEAD_SPECIMEN_CONTROLS = [
   {
@@ -1321,7 +1318,7 @@ const TYPEAHEAD_SPECIMEN_CONTROLS = [
     styles: 'color: var(--fab-accent)',
   },
 ];
-/** The popover fixture's panel by its ability, and the controls its case measures (issue 2861). */
+/** The popover fixture's panel by its ability, and the controls its case measures. */
 const labPopover = (label) =>
   `[data-lab-popover-ground] .fabricate-popover[aria-label="Adjust ${label}"]`;
 const POPOVER_PANEL_EDGE =
@@ -1357,10 +1354,10 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     '[data-complication-roll-condition-cmp]'
   ),
   'manager-component-complications-check-trigger': toolbarSelects('[data-complication-trigger]'),
-  // Each macro zone fills its well, so the two wells end level (issue 2466).
+  // Each macro zone fills its well, so the two wells end level.
   'manager-checks-v3-count-additional-dice-macro-narrow': macroZonesFill(),
   'manager-checks-v3-count-additional-dice-macro-pair-narrow': macroZonesFill(),
-  // An iterative result's linked macro zone keeps its linked grid at 1024px (issue 3020).
+  // An iterative result's linked macro zone keeps its linked grid at 1024px.
   'manager-recipe-edit-iterative-results-macros-narrow': [
     {
       selector:
@@ -1369,7 +1366,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
   ],
   'manager-component-edit-salvage': toolbarSelects('[data-salvage-dc-preset]'),
-  // The requirement row at the library specimen's figures, and its search's focus face (issue 2515).
+  // The requirement row at the library specimen's figures, and its search's focus face.
   'manager-recipe-edit-ingredients': [
     {
       selector: `${FIRST_INGREDIENT_ROW} .manager-recipe-option-plate`,
@@ -1431,14 +1428,14 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     '.manager-recipe-ingredient-menu',
     '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]'
   ),
-  // A choice group's one adder: the dashed `Button` at its 28px rung (issue 2515).
+  // A choice group's one adder: the dashed `Button` at its 28px rung.
   'manager-recipe-edit-ingredients-choice-group': [
     {
       selector: '[data-recipe-group].has-alternatives [data-recipe-add="alternative"]',
       styles: 'height: 28px; border-top-left-radius: 7px; border-top-style: dashed',
     },
   ],
-  // The tag row at the choice-group drawing's figures: `#` pills and a dashed adder (issue 2534).
+  // The tag row at the choice-group drawing's figures: `#` pills and a dashed adder.
   'manager-recipe-edit-tag-picker': [
     { selector: TAG_ADDER, styles: 'height: 28px; border-top-style: dashed' },
   ],
@@ -1556,13 +1553,13 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     shortStackPart('.fab-choice-option-copy'),
     shortStackPart('.fab-choice-option-reading'),
   ],
-  // The published leaves (issue 2448): both portrait states and the 26px art rung on their ladder
+  // The published leaves: both portrait states and the 26px art rung on their ladder
   // boxes, the portrait art cropped to cover, the meter's clipped label, and a stat box's kicker in
   // its own ink on a danger ground; then the mounted accent kicker and both list chips at their own
   // size and ink, the rail's and the card's column, the card's box, and each slot element and its
   // wrapper taking no box; then the hero panel's dashed edge, column, tile, slot boxes and title,
-  // the filtered panel's edge, padding, gap and ink, and the notice's fill and inks (issue 2451);
-  // then each panel's nested button in its visual role's ink and fill (issue 2452).
+  // the filtered panel's edge, padding, gap and ink, and the notice's fill and inks;
+  // then each panel's nested button in its visual role's ink and fill.
   'manager-published-leaves-specimen': [
     { selector: '.fab-avatar[data-avatar="image"]', styles: PORTRAIT_BOX },
     { selector: '.fab-avatar-img', styles: 'object-fit: cover' },
@@ -1648,19 +1645,19 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
     { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
     { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
-    // The selected published list row's accent edge and active fill (issue 2784).
+    // The selected published list row's accent edge and active fill.
     {
       selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
       styles:
         'border-top-color: var(--fab-accent-border); background-color: var(--fab-surface-active)',
     },
-    // The truncated published chip's label ends in an ellipsis (issue 2817).
+    // The truncated published chip's label ends in an ellipsis.
     {
       selector: '.manager-chip.is-truncated > .manager-chip-label',
       styles: 'overflow: hidden; text-overflow: ellipsis',
     },
   ],
-  // The published controls (issue 2452): the action button at each tone at its own box, type and
+  // The published controls: the action button at each tone at its own box, type and
   // ink, the focused action's drawn ring, then the redrawn notice's success title and the default
   // tone's danger title in their own inks, under the fixture's azure.
   'manager-published-controls-specimen': [
@@ -1683,7 +1680,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         '[data-lab-controls] > section .fab-notice:not(.is-warning, .is-info, .is-success) .fab-notice-title',
       styles: 'color: var(--fab-danger-text)',
     },
-    // The published buttons at rest (issue 2452): each visual role in the sheet's own values, a
+    // The published buttons at rest: each visual role in the sheet's own values, a
     // full-width button at its cell's width and at the two-cell span's, the disabled look at two
     // roles, and the 34px box a four-line label spills past without growing it.
     ...[
@@ -1706,7 +1703,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       ['long', 'height: 34px'],
     ].map(([key, styles]) => ({ selector: labButton(key), styles })),
   ],
-  // The same fixture after its two presses (issue 2452): the focused primary's drawn ring in the
+  // The same fixture after its two presses: the focused primary's drawn ring in the
   // accent, and the pressed neutral on the raised tile under the pointer.
   'manager-published-buttons-specimen': [
     {
@@ -1716,7 +1713,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: labButton('clear'), styles: 'background-color: var(--fab-surface-raised)' },
   ],
-  // The same fixture after its two switch presses (issue 2452): the off and on tracks in the
+  // The same fixture after its two switch presses: the off and on tracks in the
   // sheet's declared size and grounds, the switch beside a wrapping label at its own width, and the
   // focused switch's ring by its shape alone.
   'manager-published-toggles-specimen': [
@@ -1734,7 +1731,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
     },
   ],
-  // The same fixture's dismissable notices (issue 2452): the accent one's dismiss control under
+  // The same fixture's dismissable notices: the accent one's dismiss control under
   // keyboard focus in the accent ring, and each tone's dismiss tile at its square size.
   'manager-published-notice-dismiss-focus': [
     {
@@ -1757,7 +1754,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: `${DISMISSAL('accent')} .fab-notice [data-notice-dismiss]`, styles: 'width: 28px' },
   ],
-  // The published steppers (issue 2452): the group's declared corner, the value's type size, and
+  // The published steppers: the group's declared corner, the value's type size, and
   // the focused field's ring by its shape alone, at its own edge.
   'manager-published-steppers-specimen': [
     { selector: labStepper('credit', '.fab-stepper'), styles: 'border-radius: 7px' },
@@ -1771,7 +1768,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: STEPPER_RING,
     },
   ],
-  // The published search fields (issue 2453): the default shell's declared corner, and the focused
+  // The published search fields: the default shell's declared corner, and the focused
   // input drawing no ring of its own, the shell's border taking the accent instead.
   'manager-published-search-specimen': [
     { selector: labSearch('empty', '.fabricate-search'), styles: 'border-radius: 9px' },
@@ -1781,7 +1778,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'border-color: var(--fab-accent)',
     },
   ],
-  // The published search field's densities and count (issue 2849): each shell at its rung and corner,
+  // The published search field's densities and count: each shell at its rung and corner,
   // and each count in the muted ink on one line.
   'manager-published-search-forms-specimen': [
     ...[
@@ -1797,7 +1794,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'color: var(--fab-text-muted); white-space: nowrap',
     })),
   ],
-  // The published selects (issue 2454): each rung's declared corner, and the panel's own, in the
+  // The published selects: each rung's declared corner, and the panel's own, in the
   // overlay host the companion passed and on the standalone layer.
   'manager-published-select-specimen': [
     { selector: labSelect('hosted', '.fabricate-select-trigger'), styles: 'border-radius: 7px' },
@@ -1813,7 +1810,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'border-radius: 11px',
     },
   ],
-  // The published select's fill (issue 2904): each filled trigger as wide as its 240px column at
+  // The published select's fill: each filled trigger as wide as its 240px column at
   // its rung's height, the long value's ellipsis, and the list as wide as the filled trigger.
   'manager-published-select-fill-specimen': [
     {
@@ -1828,11 +1825,11 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: labSelectFill('form', SELECT_TRIGGER), styles: 'width: 240px; height: 38px' },
     {
       selector: '[data-lab-select-fill] > div > .fabricate-select-popover',
-      // Grown past the 240px trigger to draw the long label whole (issue 1967).
+      // Grown past the 240px trigger to draw the long label whole.
       styles: 'width: 288px; border-radius: 11px',
     },
   ],
-  // The published field (issue 2601): the caption span's flex box and its kicker type, the
+  // The published field: the caption span's flex box and its kicker type, the
   // companion input's chrome, and its inset keyboard ring over its own edge.
   'manager-published-field-specimen': [
     { selector: `${LAB_FIELD} #lab-published-field-caption`, styles: 'display: flex' },
@@ -1843,7 +1840,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 1px; outline-offset: -1px',
     },
   ],
-  // The published field's forms (issues 2848, 2900 and 2938): each section's input at its rung and
+  // The published field's forms: each section's input at its rung and
   // corner, the number inputs drawn as text fields with no step buttons, the threshold's centred
   // figure, the read-only input's dashed, unfilled edge, and the focused error input's ring.
   'manager-published-field-forms-specimen': [
@@ -1870,7 +1867,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 1px; outline-offset: -1px',
     },
   ],
-  // The published well (issue 2601): its box in normal flow on its fill, its kicker and the space
+  // The published well: its box in normal flow on its fill, its kicker and the space
   // below it, the slot's two boxless elements, and the companion's own spacing column.
   'manager-published-well-specimen': [
     {
@@ -1884,7 +1881,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: `${LAB_WELL} > div:not(.fab-well-label) > div`, styles: 'display: contents' },
     { selector: `${LAB_WELL} [data-lab-well-content]`, styles: 'display: flex; row-gap: 8px' },
   ],
-  // The published card tones and head (issue 2854): the untoned card's fill, edge, title and muted
+  // The published card tones and head: the untoned card's fill, edge, title and muted
   // note; each tone's fill, edge and secondary note; the focused button's ring; and the accent well.
   'manager-published-card-tones-specimen': [
     {
@@ -1919,7 +1916,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'background-color: var(--fab-accent-soft); border-top-color: var(--fab-accent-border)',
     },
   ],
-  // The published callout's actions placement and notice's assertive (issue 2855): each stacked
+  // The published callout's actions placement and notice's assertive: each stacked
   // host's column, the inline host's row, and the two danger notices drawn alike.
   'manager-published-callout-actions-specimen': [
     ...['cta', 'narrow'].map((key) => ({
@@ -1936,7 +1933,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'background-color: var(--fab-danger-soft); border-top-color: var(--fab-danger-border)',
     })),
   ],
-  // The published callout (issue 2601): the paragraph root's strip, ink and fill, the info, accent,
+  // The published callout: the paragraph root's strip, ink and fill, the info, accent,
   // warning and success notes' tone inks and fills, the items' spacing, and the actions host and
   // its slot.
   'manager-published-callout-specimen': [
@@ -1983,7 +1980,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: `${LAB_CALLOUT_ACTIONS} > span`, styles: 'display: contents' },
     { selector: `${LAB_CALLOUT_ACTIONS} > span > span`, styles: 'display: contents' },
   ],
-  // The published list row's aside (issue 2793): each aside's own line beneath the button's layer,
+  // The published list row's aside: each aside's own line beneath the button's layer,
   // in the row's ink, and the private wrapper and slot element that take no box.
   'manager-published-list-row-aside-specimen': ['open', 'still'].flatMap((key) => [
     {
@@ -1993,7 +1990,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: `${labListRowAside(key)} > div`, styles: 'display: contents' },
     { selector: `${labListRowAside(key)} > div > div`, styles: 'display: contents' },
   ]),
-  // The published list row's content slots (issue 2843): each slot host's private wrapper and
+  // The published list row's content slots: each slot host's private wrapper and
   // slot element that take no box, the trailing wrapper lifted above the button's overlay, and the
   // bare row's wrapper and slot element, children of the root.
   'manager-published-list-row-slots-specimen': [
@@ -2023,9 +2020,9 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'display: contents',
     },
   ],
-  // The published list row's geometry (issue 2850): each section's mark at its rung, the default
+  // The published list row's geometry: each section's mark at its rung, the default
   // row's inset, the truncated board's one-line name and the card's column at its corner; and its
-  // state (issue 2851): the current stage's read-only face at the dense inset and the busy cursor.
+  // state: the current stage's read-only face at the dense inset and the busy cursor.
   'manager-published-list-row-forms-specimen': [
     ...[
       ['portrait', 26],
@@ -2083,7 +2080,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'background-color: var(--fab-accent-soft); border-top-color: var(--fab-accent-border); color: var(--fab-text-secondary)',
     },
   ],
-  // The published button's and icon button's small rungs (issue 2853): each box and corner, and
+  // The published button's and icon button's small rungs: each box and corner, and
   // the default inline padding the button rungs keep.
   'manager-published-button-forms-specimen': [
     {
@@ -2103,7 +2100,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'width: 22px; height: 22px; border-top-left-radius: 6px',
     },
     // The info role's face, the pressed toggle's at rest, beside its unpressed self, hovered on a
-    // ghost and disabled, and the focused hint button's ring (issue 2852).
+    // ghost and disabled, and the focused hint button's ring.
     {
       selector: labButtonForm('info'),
       styles:
@@ -2135,7 +2132,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent)',
     },
   ],
-  // The published icon button (issue 2601): each role's face and each rung's square, the disabled
+  // The published icon button: each role's face and each rung's square, the disabled
   // face, the keyboard-focused ghost-danger's ring and face, and the pressed disclosure's hover.
   'manager-published-icon-buttons-specimen': [
     {
@@ -2171,8 +2168,8 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: labIconButton('disabled'), styles: 'opacity: 0.62' },
     { selector: labIconButton('expand'), styles: 'background-color: var(--fab-surface-raised)' },
   ],
-  // The published tab strip (issue 2601): the keyboard-reached, selected tab's ring, ink and
-  // underline, the unselected tab at rest, the selected tab's count (issue 2896), and the strip's rule.
+  // The published tab strip: the keyboard-reached, selected tab's ring, ink and
+  // underline, the unselected tab at rest, the selected tab's count, and the strip's rule.
   'manager-published-tabs-specimen': [
     {
       selector: `${LAB_OUTPUTS_TAB}:focus-visible`,
@@ -2194,7 +2191,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'display: flex; border-bottom-style: solid; border-bottom-width: 1px; border-bottom-color: var(--fab-border)',
     },
   ],
-  // The published option cards (issue 2601): the keyboard-reached radio's ring by its shape, the
+  // The published option cards: the keyboard-reached radio's ring by its shape, the
   // chosen card's border, and the legend held off the screen.
   'manager-published-option-cards-specimen': [
     {
@@ -2211,7 +2208,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
     },
   ],
-  // The manual option cards beneath (issue 2889): the reached radio's ring and the chosen radio's
+  // The manual option cards beneath: the reached radio's ring and the chosen radio's
   // 4px edge, two shapes, and the chosen card's border.
   'manager-published-option-cards-manual': [
     {
@@ -2228,7 +2225,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-accent-border)',
     },
   ],
-  // The published segmented control (issue 2644): the keyboard-reached segment's ring, ink and
+  // The published segmented control: the keyboard-reached segment's ring, ink and
   // weight, read on the segment, which is no void element.
   'manager-published-segmented-specimen': [
     {
@@ -2237,7 +2234,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent); color: var(--fab-text); font-weight: 600',
     },
   ],
-  // The published stage bars' forms (issue 2837): the default track's edge beside the thin
+  // The published stage bars' forms: the default track's edge beside the thin
   // track's, each 6px, and a pooled stage's share the whole 6px in its own tone.
   'manager-published-stage-bars-forms-specimen': [
     {
@@ -2264,7 +2261,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'height: 6px; border-top-style: solid; border-top-width: 1px',
     },
   ],
-  // The published fill bar's neutral band (issue 2863): each reading's ink, by sign with no band,
+  // The published fill bar's neutral band: each reading's ink, by sign with no band,
   // neutral inside it, its edge included, and by sign beyond it, on either track.
   'manager-published-fill-bar-bands-specimen': [
     { selector: labFillBarBand('unbanded'), styles: 'background-color: var(--fab-success-text)' },
@@ -2285,7 +2282,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'height: 4px; background-color: var(--fab-danger-text)',
     },
   ],
-  // The published disclosure (issue 2862): the card's box beside its baseline, the head's floor,
+  // The published disclosure: the card's box beside its baseline, the head's floor,
   // hover fill and ring, the dimmed disabled head, the chevron and both bodies, on each palette.
   ...Object.fromEntries(
     ['', '-foundry-native', '-hearth-herb'].map((variant) => [
@@ -2293,7 +2290,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       [...DISCLOSURE_CONTROLS],
     ])
   ),
-  // The published chip's forms (issue 2858): each square's side, and the dashed edge beside its
+  // The published chip's forms: each square's side, and the dashed edge beside its
   // undashed twin.
   'manager-published-chip-forms-specimen': [
     { selector: labChipForm('glyph-positive'), styles: 'width: 20px; height: 20px' },
@@ -2302,7 +2299,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: labChipForm('glyph-dashed'), styles: 'border-top-style: dashed' },
     { selector: labChipForm('plain'), styles: 'border-top-style: solid' },
   ],
-  // The published segmented control's forms (issue 2856): the panel track's fill beside its
+  // The published segmented control's forms: the panel track's fill beside its
   // own-surface twin's, each rung's height, and the keyboard-reached segment on the panel track.
   'manager-published-segmented-forms-specimen': [
     {
@@ -2328,7 +2325,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         'outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--fab-accent); color: var(--fab-text); font-weight: 600',
     },
   ],
-  // The published pager (issue 2646): the ring on the arrow focus was moved to, by its shape.
+  // The published pager: the ring on the arrow focus was moved to, by its shape.
   'manager-published-pagination-specimen': [
     {
       selector: '[data-lab-pagination="browse"] [data-pagination-prev]',
@@ -2346,7 +2343,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
     },
   ],
-  // The published icon picker (issue 2647): the trigger's and the pinned row's corners, and the
+  // The published icon picker: the trigger's and the pinned row's corners, and the
   // focused query field's want of a ring of its own.
   'manager-published-icon-picker-specimen': [
     {
@@ -2371,7 +2368,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
   ],
   // The icon-only square focus returned to after a keyboard choice, its ring and hidden caret, and
-  // the narrow column's cut caption (issues 2899, 2905).
+  // the narrow column's cut caption.
   'manager-published-icon-picker-forms-specimen': [
     {
       selector:
@@ -2390,7 +2387,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'text-overflow: ellipsis; white-space: nowrap',
     },
   ],
-  // The published action menu (issue 2652): the panel's and the first item's concentric corners,
+  // The published action menu: the panel's and the first item's concentric corners,
   // and the focused item's inset ring, by its shape.
   'manager-published-action-menu-specimen': [
     {
@@ -2410,7 +2407,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
     },
   ],
-  // The published dialog (issue 2656): the close control's corner, and the focused footer
+  // The published dialog: the close control's corner, and the focused footer
   // button's ring, by its shape.
   'manager-published-modal-specimen': [
     { selector: '[data-lab-modal] [data-manager-modal-close]', styles: 'border-radius: 7px' },
@@ -2419,11 +2416,11 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
     },
   ],
-  // The companion forms specimens (issue 2841); their palette variants measure the same controls.
+  // The companion forms specimens; their palette variants measure the same controls.
   ...LAB_COMPANION_CASES,
-  // The button roles specimens (issues 2890, 2898); their palette variants measure the same controls.
+  // The button roles specimens; their palette variants measure the same controls.
   ...LAB_BUTTON_ROLE_CASES,
-  // The published selection checkbox (issue 2836): each box's side, the unticked edge, the ticked
+  // The published selection checkbox: each box's side, the unticked edge, the ticked
   // fill, the keyboard ring and the two label inks, on each palette.
   ...Object.fromEntries(
     ['', '-foundry-native', '-hearth-herb', '-ironblood-forge'].map((variant) => [
@@ -2431,7 +2428,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       [...CHECKBOX_CONTROLS],
     ])
   ),
-  // The decorative objective rows (issue 2881): the success face, the empty edge, the three rungs,
+  // The decorative objective rows: the success face, the empty edge, the three rungs,
   // the accent tone, the mixed box's accent edge and the labelled success baseline.
   'manager-published-checkbox-rows-specimen': [
     {
@@ -2453,7 +2450,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'text-decoration-line: line-through',
     },
   ],
-  // The labelled switch (issue 2902): the label's ink, the long label wrapping, the ring around the
+  // The labelled switch: the label's ink, the long label wrapping, the ring around the
   // labelled button and the track-only baseline's width.
   'manager-published-toggle-labels-specimen': [
     { selector: labToggleName('required'), styles: 'color: var(--fab-text)' },
@@ -2539,7 +2536,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'height: 38px; border-radius: 9px; border-top-color: var(--fab-accent)',
     },
   ],
-  // The scope field lit on its empty query, and the whole set's list it opened (issue 2885).
+  // The scope field lit on its empty query, and the whole set's list it opened.
   'manager-published-typeahead-open-on-empty': [
     {
       selector: '[data-lab-typeahead-ground] [data-lab-typeahead="scope"] .fabricate-search',
@@ -2550,7 +2547,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'border-top-style: solid; border-top-width: 1px; border-radius: 6px',
     },
   ],
-  // The published popover's two nudges (issue 2861); their palette variants measure the same controls.
+  // The published popover's two nudges; their palette variants measure the same controls.
   'manager-published-popover-specimen': POPOVER_CONTROLS,
   // The opener focus returned to after a close: its ring, by its shape.
   'manager-published-modal-close': [
@@ -2559,12 +2556,12 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
     },
   ],
-  // The published dialog's scrim (issue 2859), in the default palette and both variants.
+  // The published dialog's scrim, in the default palette and both variants.
   'manager-published-modal-scrim-specimen': MODAL_SCRIM_CONTROLS,
   'manager-published-modal-scrim-specimen-foundry-native': MODAL_SCRIM_CONTROLS,
   'manager-published-modal-scrim-specimen-hearth-herb': MODAL_SCRIM_CONTROLS,
   'manager-published-modal-scrim-specimen-mythwright': MODAL_SCRIM_CONTROLS,
-  // The published dialog's three width rungs (issue 2840), and the header band centring its glyph.
+  // The published dialog's three width rungs, and the header band centring its glyph.
   'manager-published-modal-sizes-specimen': [
     ...['sm', 'md', 'lg'].map((size, at) => ({
       selector: `[data-lab-modal-sizes] > [data-lab-modal-size="${size}"] .fabricate-modal`,
@@ -2577,8 +2574,8 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
   ],
 });
-// And each theme variant of a case above, which measures the same controls under another palette
-// (issue 2837), keyed by its own id.
+// And each theme variant of a case above, which measures the same controls under another
+// palette, keyed by its own id.
 const NON_VERB_CONTROLS = Object.freeze({
   ...BASE_NON_VERB_CONTROLS,
   ...Object.fromEntries(
@@ -2595,7 +2592,7 @@ const CONTROL_LAYOUT_CASE_IDS = [
   ...new Set([...Object.keys(CONTROL_LAYOUT_CASES), ...Object.keys(NON_VERB_CONTROLS)]),
 ];
 // A case may sit in two groups only where the first assertion below names it: the result adder's
-// menu measures its rows and its corners (issue 2257).
+// menu measures its rows and its corners.
 const LAYOUT_CASE_REGISTRATIONS = [
   ...ROW_GEOMETRY_LAYOUT_CASE_IDS,
   ...RESPONSIVE_LAYOUT_CASE_IDS,
@@ -2705,12 +2702,12 @@ test('exactly the declared layout cases carry complete layout expectations', () 
     // No width bound and no absent aside: the subject is the frame's own grid, and what makes the
     // case worth capturing is that BOTH halves survive the stack — which the capture driver reads
     // as one column track plus the pointer hit on the stacked preview tile, scrolled into the
-    // bounded frame's view. The first tab's hit is its wide twin's to prove (issue 1976).
+    // bounded frame's view. The first tab's hit is its wide twin's to prove.
     assert.equal(viewCase.expectLayout.maxContentBoxInlineSize, undefined);
     assert.equal(viewCase.expectLayout.expectedTracks, 1);
     assert.equal(viewCase.expectLayout.absentSelector, undefined);
     assert.equal(viewCase.expectCenterHit, '[data-scoped-entry-preview-tile]');
-    // The side rail beside the stacked frame runs the body's full height (issue 1976).
+    // The side rail beside the stacked frame runs the body's full height.
     assert.equal(viewCase.expectLayout.fillSelector, '.manager-rail');
   }
   assert.equal(
@@ -2729,7 +2726,7 @@ test('exactly the declared layout cases carry complete layout expectations', () 
     assert.equal(viewCase.expectLayout.maxContentBoxInlineSize, undefined);
     assert.equal(viewCase.expectLayout.expectedTracks, 2);
     assert.equal(viewCase.expectLayout.absentSelector, '.manager-inspector');
-    // And the side rail runs the body's full height below the 1120px rung (issue 1976).
+    // And the side rail runs the body's full height below the 1120px rung.
     assert.equal(viewCase.expectLayout.fillSelector, '.manager-rail');
   }
   for (const viewCase of declared.filter((entry) => RAIL_FILL_LAYOUT_CASE_IDS.includes(entry.id))) {
@@ -2815,14 +2812,14 @@ test('no case resolves a token through a probe inside a void element', () => {
   assert.deepEqual(faults, [], 'read the token off the sheet; a probe in a void element has none');
 });
 
-// The side-rail routes' own scrollers below the 1120px rung (issue 1976): the two editors whose
+// The side-rail routes' own scrollers below the 1120px rung: the two editors whose
 // band override is put back, and the stacked catalogue whose list-over-inspector layout scrolls.
 test('the side-rail band cases name the scroller that owns their overflow', () => {
   const scrollers = {
     'manager-recipe-edit-step-narrow': 'main.manager-recipe-edit-main',
-    // The task editor's tab panel scrolls under its fixed tab bar (issue 1522).
+    // The task editor's tab panel scrolls under its fixed tab bar.
     'manager-gathering-task-editor-selector-narrow': '[data-gathering-task-panel="overview"]',
-    // A Results tab of one result card fits the window, so only Overview overflows (issue 1522).
+    // A Results tab of one result card fits the window, so only Overview overflows.
     'manager-gathering-task-editor-straight-narrow': undefined,
     'manager-gathering-task-editor-routed-narrow': undefined,
     'world-tool-catalogue-stacked': '.manager-scoped-list-layout',
@@ -3066,7 +3063,6 @@ test('all Journal lifecycle captures assert defining product state rather than a
   const cases = VIEW_LAB_CASES.filter((entry) =>
     entry.id.startsWith('fabricate-journal-lifecycle-')
   );
-  // 79 since issue 3033 added the two redacted stage starts, after issue 2345's focused pressed tile.
   assert.equal(cases.length, 79);
   for (const entry of cases) {
     assert.equal(entry.expectTab, 'journal', entry.id);
@@ -3089,7 +3085,7 @@ test('all Journal lifecycle captures assert defining product state rather than a
     undefined,
     'the player refusal frame, which shows a blocker that still happens, is retained'
   );
-  // Issue 1648: the retained-claim frame is GM-only BY CONSTRUCTION.
+  // The retained-claim frame is GM-only by construction.
   assert.equal(byState.get('claim-retained').query.viewer, 'gm');
   assert.match(byState.get('claim-retained').expectSelector, /data-notice-action/);
   for (const state of ['stale-action', 'command-timeout']) {
@@ -3137,7 +3133,7 @@ test('all Journal lifecycle captures assert defining product state rather than a
     'kind-toggles',
     'history-settling',
   ]) {
-    assert.ok(byState.has(state), `issue #1648 v4 explicitly requires ${state}`);
+    assert.ok(byState.has(state), `the journal lifecycle frames must include ${state}`);
   }
   assert.match(byState.get('legacy').expectSelector, /data-run-action="pause"\]:disabled/);
   assert.equal(
@@ -3207,9 +3203,9 @@ test('the capture runner threads and asserts declared layouts before taking a sc
   assert.ok(screenshot > assertion, 'the layout assertion must run before frame.screenshot()');
 });
 
-// THE PER-CASE CONSOLE-ERROR ALLOWANCE (issue 1515). The capture driver fails a render on ANY
-// console error, and that is why a lab frame is worth looking at: a frame rendered over a thrown
-// handler is indistinguishable from one rendered over a working handler.
+// The per-case console-error allowance. The capture driver fails a render on any console error,
+// and that is why a lab frame is worth looking at: a frame rendered over a thrown handler is
+// indistinguishable from one rendered over a working handler.
 test('an undeclared console error is still fatal, and a declared one is not', () => {
   const allowance = [/Failed to toggle recipe enabled state/];
 
@@ -3296,13 +3292,12 @@ test('the capture runner threads the per-case console allowance into the render'
   ).map((viewCase) => viewCase.id);
   assert.deepEqual(
     declaring,
-    // The Knowledge error frame's rejected read is rethrown by the store (issue 1969), and a failed
+    // The Knowledge error frame's rejected read is rethrown by the store, and a failed
     // roll-under or counting craft or salvage raises the resolved-failure toast the lab reports as
-    // a warning (issues 2005, 2092, 2006, 2007 and 2132). The GM complication card's skipped macro
-    // is reported as a warning beside the card that names it (issue 2153). A refused Tool save
-    // raises the store's own failure toast (issue 1522). A thrown Iterative Attempt command is
-    // logged by the attempt store before it reads as unanswered (issue 3011). A refused iterative
-    // enable is logged as the plain refused enable is.
+    // a warning. The GM complication card's skipped macro is reported as a warning beside the card
+    // that names it. A refused Tool save raises the store's own failure toast. A thrown Iterative
+    // Attempt command is logged by the attempt store before it reads as unanswered. A refused
+    // iterative enable is logged as the plain refused enable is.
     [
       'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
@@ -3325,8 +3320,7 @@ test('the capture runner threads the per-case console allowance into the render'
   );
 });
 
-// AN ALERT FRAME HAS TO CONTAIN ITS ALERT (issue 1515, driver capture).
-// `manager-world-parties-pane-alert` PASSED its first real capture and did not depict the state it
+// An alert frame has to contain its alert, or it passes its capture without depicting the state it
 // is named for.
 test('the two alert frames assert their alert is inside the box that clips it', () => {
   const pinned = [
@@ -3378,7 +3372,7 @@ test('resource-node interval evidence reaches over-time controls at both require
     assert.equal(viewCase.expectView, 'gathering-task-edit');
     assert.deepEqual(viewCase.position, { width, height });
     assert.ok(viewCase.steps.some((step) => step.selector?.includes('sm-task-prospect')));
-    // Chosen, not `select:`ed, since issue 1510 converted the control: the step is the factory's
+    // Chosen, not `select:`ed: the step is the factory's
     // own pair rather than two selectors spelled here, which would pin the panel's internals.
     assert.deepEqual(viewCase.steps.slice(-4), [
       ...chooseSelectOption('[data-gathering-task-node-respawn]', 'overTime'),
@@ -3499,7 +3493,7 @@ test('environment empty membership evidence clears the actual fixture and is sel
         2,
         `${id} clears, adds, then removes the last ${kind}`
       );
-      // The add step is `chooseSelectOption`'s pair since issue 1510, not the `select:` verb.
+      // The add step is `chooseSelectOption`'s pair not the `select:` verb.
       assert.ok(
         viewCase.steps.some((step) =>
           step.selector?.endsWith(`.fabricate-select-popover [data-popover-option="${member}"]`)
@@ -3521,8 +3515,8 @@ test('environment empty membership evidence clears the actual fixture and is sel
 });
 
 test('every combination-rule value the registry targets is a real MODIFIER_POLICIES member', () => {
-  // Fourteen selectors in this registry pin a rule option by its VALUE, and NOTHING else could see them
-  // go stale (issue 1095).
+  // Fourteen selectors in this registry pin a rule option by its value, and nothing else could see
+  // them go stale.
   const pattern = new RegExp(
     String.raw`\[` + escapeForRegExp(MODIFIER_POLICY_OPTION_ATTR) + String.raw`="([^"]*)"\]`,
     'g'
@@ -3536,7 +3530,7 @@ test('every combination-rule value the registry targets is a real MODIFIER_POLIC
     }
   }
 
-  // NON-EMPTY, and of the EXPECTED CARDINALITY (issue 1095).
+  // Non-empty, and of the expected cardinality.
   assert.equal(
     found.length,
     14,
@@ -3577,7 +3571,7 @@ test('the combination-rule scan reads expectSelector, not only steps', () => {
 });
 
 // Environment and recipe-only ids (`EnvironmentValidationTab`, `RecipeValidationTab`) are outside
-// this union: a case naming one adds it here, or exports its list from the product (issue 1105).
+// this union: a case naming one adds it here, or exports its list from the product.
 const DECLARED_ISSUE_IDS = new Set([
   ...CHECK_READINESS_ISSUE_IDS,
   ...Object.values(RECIPE_CHECK_TO_ISSUES).flat(),
@@ -3667,8 +3661,7 @@ test('every header-action class pin equals a class managerHeaderActionClass can 
 });
 
 test('the hooks the capture driver hard-codes still exist in the UI', () => {
-  // These are the load-bearing selectors no case names, so nothing else can notice them going away
-  // (issue 1520).
+  // These are the load-bearing selectors no case names, so nothing else can notice them going away.
   const haystack = [...emittingSources().values()].join('\n');
   const absent = DRIVER_HOOKS.filter(
     (hook) => !new RegExp(String.raw`(?<![\w-])${hook}(?![\w-])`).test(haystack)
@@ -3743,8 +3736,8 @@ test('the no-selection World Parties case clears selection through the real Mana
 });
 
 test("the two day-one repair frames drop the fixture's OWN world component records", () => {
-  // BOTH OF THESE CASES PHOTOGRAPH AN ABSENCE, and issue 1392 authored the record that filled it
-  // (issue 1540). A MIRROR GUARD IN BOTH DIRECTIONS.
+  // Both of these cases photograph an absence of the fixture's authored world component records.
+  // A mirror guard in both directions.
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   const emptyCatalogue = getCaseById('world-tool-entry-on-break-repair-empty-catalogue');
@@ -3973,9 +3966,9 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
   );
 
   const filtered = getCaseById('manager-world-parties-search-filtered');
-  // The hook on the INPUT, not the row's own class: the field is `SearchField` as of
-  // issue 1515, whose `class` prop lands on the `<label>` — a `fill` step targeting the label
-  // would throw — so the case types into the `inputProps` hook the caller passes through.
+  // The hook on the input, not the row's own class: the field is `SearchField`, whose `class` prop
+  // lands on the `<label>` — a `fill` step targeting the label would throw — so the case types
+  // into the `inputProps` hook the caller passes through.
   assert.deepEqual(filtered.steps.at(-1), {
     selector: '[data-manager-party-search]',
     fill: WORLD_PARTIES_SEARCH_TERM,
@@ -4018,7 +4011,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
     )
   );
 
-  // THE REFUSED ENABLE (issue 1515), derived from the same parsed seed, the same `holder` map the
+  // The refused enable, derived from the same parsed seed, the same `holder` map the
   // uniqueness walk above built, and the same page size the last-page case is held to.
   const alertCase = getCaseById('manager-world-parties-pane-alert');
   const alertPartyId = /data-manager-party-enable="([^"]+)"/.exec(
@@ -4065,7 +4058,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
 
 test('the Knowledge loading and error frames reach their state through the snapshot seam', () => {
   // Neither state is reachable in the smoke, so each case is `beyond` and its only route is the
-  // lab's own override of the manager's snapshot builder (issue 1969).
+  // lab's own override of the manager's snapshot builder.
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   for (const [id, param] of [
     ['manager-knowledge-loading', 'knowledgeLoading'],
@@ -4209,16 +4202,16 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
       'manager-world-downtime-test-companion-installed',
       // The companion driving Core's own route header.
       'manager-world-downtime-test-companion-chrome',
-      // Issue 1302 — the parent rollup, appended after the four tab cases (never inserted
-      // among them): the manifest above is order-sensitive and `cases.slice(0, 4)` below is
-      // index-based, so a new case has to land after both without disturbing either.
+      // The parent rollup, appended after the four tab cases (never inserted among them): the
+      // manifest above is order-sensitive and `cases.slice(0, 4)` below is index-based, so a new
+      // case has to land after both without disturbing either.
       'manager-world-downtime-test-companion-rollup',
-      // Issue 1332 — the companion NAVIGATING, appended for the same reason.
+      // The companion navigating, appended for the same reason.
       'manager-world-downtime-test-companion-tab-navigation',
-      // Issue 1779 — the wrapped strip's last tab, appended last so it neither moves the index
+      // The wrapped strip's last tab, appended last so it neither moves the index
       // above nor ties the companion frame for this route's surface-coverage slot.
       'manager-world-downtime-narrow-settings',
-      // Issue 1779 — the wide strip's first tab described, appended last for the same reason.
+      // The wide strip's first tab described, appended last for the same reason.
       'manager-world-downtime-tracking-described',
     ]
   );
@@ -4355,10 +4348,10 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'the described frame expects the shipped Tracking tooltip verbatim'
   );
 
-  // Issue 1185 — the premium-installed frame.
+  // The premium-installed frame.
   assert.equal(premium.expectView, 'world-downtime');
   assert.equal(premium.query.downtimeProvider, '1', 'the premium frame registers a companion');
-  // Issue 1213 — the rail lock. The frame has to REACH the locked state or it proves nothing: the
+  // The rail lock. The frame has to reach the locked state or it proves nothing: the
   // lab world seeds an expanded rail and cases cannot override a lab setting, so a run that never
   // presses the toggle is pixel-identical with and without the lock.
   assert.deepEqual(
@@ -4387,7 +4380,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
   assert.strictEqual(
     premiumAttribute('[data-manager-titlebar-premium]', 'aria-label'),
     null,
-    'the frame proves the badge carries no aria-label (issue 2257 D4)'
+    'the frame proves the badge carries no aria-label'
   );
   assert.strictEqual(
     premiumAttribute(
@@ -4447,7 +4440,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'long-copy evidence keeps the real Core fallback provider active'
   );
 
-  // Issue 1302 — the parent rollup, on a closed disclosure with zero interaction (AC-19).
+  // The parent rollup, on a closed disclosure with zero interaction.
   assert.equal(rollup.expectView, 'systems', 'reached with no interaction, on the systems browser');
   assert.equal(
     rollup.query?.downtimeProvider,
@@ -4486,7 +4479,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     [{ container: '#manager-world-nav-downtime', target: '[data-world-downtime-badge-total]' }],
     'the rollup sits inside the parent row it replaces the chip in'
   );
-  // Issue 1302 — the sub-item badge is keyed on the tab id on BOTH sides, matching the
+  // The sub-item badge is keyed on the tab id on both sides, matching the
   // rollup's own pair above: `expectContained` resolves each side with `document.querySelector`
   // and is first-match, not strict, so an unkeyed pair (e.g. `.manager-nav-subitem`) would
   // silently compare the first sub-item's box against the first badge's box instead of the
@@ -4504,7 +4497,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'the premium-installed frame pins its own tab-id-keyed badge containment, not just the rollup'
   );
 
-  // Issue 1332 — the navigating frame.
+  // The navigating frame.
   const tabNavigation = named('manager-world-downtime-test-companion-tab-navigation');
   assert.deepEqual(
     tabNavigation.steps.map((step) => step.selector),
@@ -4581,8 +4574,8 @@ test('system Travel Map no-regions evidence reaches its world through the lab fl
 
 test('an unfiltered crafting row click targets a recipe provably on the first page', () => {
   // The Crafting tab pages at `DEFAULT_PAGE_SIZE` rows sorted by name, so a recipe added to the lab
-  // world that sorts ahead of a target pushes it onto page 2 and the case fails in `capture`
-  // (issue 1911). A step that narrows the list first is immune. The rank is
+  // world that sorts ahead of a target pushes it onto page 2 and the case fails in `capture`.
+  // A step that narrows the list first is immune. The rank is
   // taken over EVERY enabled lab recipe, which can only overstate the position the actor's own
   // visible list gives it, so the check never passes a row that could sink.
   const rankById = new Map(
@@ -4729,7 +4722,7 @@ test('every case declaring an expectView targets the manager', () => {
     );
   }
   // Every manager case must declare one: it is the only guard against capturing the wrong screen.
-  // A SPECIMEN (issue 1782) mounts a fixture in place of the manager root, so it has no route to
+  // A specimen mounts a fixture in place of the manager root, so it has no route to
   // name; its `expectSelector` is that guard instead, and it declares no route it does not render.
   for (const viewCase of VIEW_LAB_CASES) {
     if (viewCase.app !== 'fabricate-crafting-system-manager') continue;
@@ -4766,7 +4759,7 @@ test('the capture viewport clears the max-height Foundry clamps windows to', () 
     );
   }
 
-  // AND EVERY CASE'S OWN GEOMETRY, NOT ONLY EACH APP'S DEFAULT (issue 1392). A case may override
+  // Every case's own geometry is checked, not only each app's default. A case may override
   // `position`, and an override above the clamp does not render taller — it renders CLAMPED, at a
   // height nobody declared, with no signal at all.
   const tooTall = VIEW_LAB_CASES.filter((viewCase) => viewCase.position.height > ceiling)
@@ -4833,24 +4826,24 @@ test('changed files map to the windows they affect', () => {
 
   assert.deepEqual(ids(['lang/en.json']), []);
 
-  // A shared primitive or a global stylesheet can change every screen (issue 1515).
+  // A shared primitive or a global stylesheet can change every screen.
   assert.deepEqual(ids(['styles/fabricate.css']).sort(), [
     'fabricate-app-shell',
-    // Issue 2512: one frame for each partial whose set rules it moved, since a partial stands as
+    // One frame for each partial whose set rules it moved, since a partial stands as
     // the sheet — the salvage group card, the bare set, the set chrome, and the set card's own
     // rules in the recipe-editor sheet.
     'manager-component-edit-salvage',
     'manager-components-normal',
     'manager-gathering-task-editor-normal',
-    // Its Hearth & Herb variant (issue 2151), which a palette's token change is photographed in.
+    // Its Hearth & Herb variant, which a palette's token change is photographed in.
     'manager-gathering-task-editor-normal-hearth-herb',
-    // Issue 3030: the side rails below the 1120px rung, where a partial's rail rules change them.
+    // The side rails below the 1120px rung, where a partial's rail rules change them.
     'manager-gathering-task-editor-stacked',
     'manager-gathering-task-editor-straight-narrow',
     'manager-knowledge-narrow',
     'manager-recipe-edit-ingredients',
     'manager-recipe-edit-ingredients-sets',
-    // Issue 2513: the Overview's routing card, whose rules sit in the recipe-editor sheet.
+    // The Overview's routing card, whose rules sit in the recipe-editor sheet.
     'manager-recipe-edit-overview-routing-check',
     'manager-recipe-edit-results-narrow',
     'manager-recipe-edit-results-routed-shared',
@@ -4870,7 +4863,7 @@ test('the broad SearchablePopover signal captures every deliberate picker state,
   ]).map((viewCase) => viewCase.id);
 
   // Three overrides, not one, because the primitive has three modes and no frame shows another's
-  // chrome (issue 1458).
+  // chrome.
   assert.deepEqual(
     selected.sort((a, b) => a.localeCompare(b)),
     [
@@ -4879,8 +4872,7 @@ test('the broad SearchablePopover signal captures every deliberate picker state,
       'manager-essences-source-picker',
       'manager-gathering-task-availability-menu',
       'manager-recipe-edit-tag-picker',
-      // THE EIGHTH AND NINTH OVERRIDES (issue 1513), and they are two capabilities rather than two
-      // more instances of one.
+      // The eighth and ninth overrides are two capabilities, not two more instances of one.
       'manager-recipe-item-contents-picker',
       'manager-world-parties-actor-picker',
       'manager-world-parties-realm-override-picker',
@@ -4891,7 +4883,7 @@ test('the broad SearchablePopover signal captures every deliberate picker state,
   );
 });
 
-test('the broad SearchablePopoverPanel signal captures every deliberate picker state (issue 1719)', () => {
+test('the broad SearchablePopoverPanel signal captures every deliberate picker state', () => {
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   ]).map((viewCase) => viewCase.id);
@@ -4924,13 +4916,13 @@ test('the broad SearchablePopoverPanel signal captures every deliberate picker s
 
 // The forty-three frames a change to the shared positioning seam must publish: every case whose
 // walk leaves a panel measured, clamped and portaled, across both application roots and the two GM
-// canvas windows (issues 1500, 1503, 1504, 1520). Issue 2157's two leave a typeahead combobox's
-// suggestion list open over the scroller that used to clip it, and issue 1782's three a `Typeahead`'s. Issue 1510's thirteen are the converted manager
-// selects whose panel sits somewhere no other frame puts one: inside a card or a row the walk
+// canvas windows. They include the cases that leave a typeahead combobox's suggestion list open
+// over a scroller, the cases that leave a `Typeahead`'s open, and the converted manager selects
+// whose panel sits somewhere no other frame puts one: inside a card or a row the walk
 // authors, in an editor, in an inspector rail, in a browse toolbar row of siblings, under a trigger
 // wider than its rung's ceiling at a one-column window, addressed by a caption id, or at a panel
-// floor the call site raises above its rung's. Issue 2512's three are a result set's open Assign
-// panel and its open kebab, at the default window and at the declared floor.
+// floor the call site raises above its rung's. A result set's open Assign
+// panel and its open kebab are drawn at the default window and at the declared floor.
 const ANCHORED_POPOVER_FRAMES = [
   'interactables-config-source-open',
   'interactables-manager-region-open',
@@ -4997,13 +4989,13 @@ const ANCHORED_PANEL_CLAIM =
   /popover|action-menu-panel|> \.(?:manager-recipe-option-suggestions|fabricate-typeahead-list)/u;
 
 // The one member whose selector claims no panel. Its walk DOES open the shared icon picker, but its
-// `expectSelector` was spent on issue 1117's bounds pair, so it is listed here by name rather than
+// `expectSelector` was spent on its bounds pair, so it is listed here by name rather than
 // silently tolerated by a weaker clause.
 const ANCHORED_POPOVER_FRAMES_WITHOUT_A_PANEL_CLAIM = ['manager-system-edit-lists'];
 
 test('every anchored-popover frame claims an open panel in its own expectSelector', () => {
   // The membership list above is gated against `sourceMatches` routing and NOTHING ELSE: reducing
-  // either issue 1510 case's `expectSelector` to a bare `.fabricate-manager` left all of this
+  // a member's `expectSelector` to a bare `.fabricate-manager` left all of this
   // file's registry tests green. So the sentence the failure message makes about what each id
   // proves is asserted here rather than only asserted about.
   const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
@@ -5045,9 +5037,8 @@ for (const seamFile of [
 }
 
 test('the player top bar routes to the frame that opens its picker, not only to the one that draws it', () => {
-  // Before issue 1475 the bar sat under `src/ui/svelte/components/`, a broad signal, so it
-  // published the representative pair and nothing else — and in both of those frames the picker is
-  // CLOSED.
+  // The bar lives under `src/ui/svelte/apps/`, not the broad-signal `components/` directory, so it
+  // selects the frame that opens its picker.
   const selected = mapChangedFilesToCases(['src/ui/svelte/apps/ActorSelectTopBar.svelte']).map(
     (viewCase) => viewCase.id
   );
@@ -5057,7 +5048,7 @@ test('the player top bar routes to the frame that opens its picker, not only to 
     [
       'fabricate-app-shell',
       'player-actor-picker',
-      // The station chip it draws (issue 2277), in the frames that open a recipe and a Journal run.
+      // The station chip it draws, in the frames that open a recipe and a Journal run.
       'player-gathering-station-tool-absent',
       'player-gathering-station-tool-available',
       'player-gathering-station-tool-unnamed',
@@ -5106,9 +5097,8 @@ test('a change to a canvas-station source selects the station frames that read i
   );
 });
 
-// The NEW `.js` modules this change adds under the checks tree, and the frames a change confined to
-// each of them must still select (issue 1095, C2). STATED AS A POSITIVE PIN, not as a
-// `FALLBACK_CASE_ID` probe.
+// The `.js` modules under the checks tree, and the frames a change confined to each of them must
+// select. Stated as a positive pin, not as a `FALLBACK_CASE_ID` probe.
 const NEW_CHECKS_MODULES = [
   [
     'src/ui/svelte/apps/manager/checks/modifierPolicyAttrs.js',
@@ -5118,13 +5108,13 @@ const NEW_CHECKS_MODULES = [
     'src/ui/svelte/apps/manager/checks/checksReadiness.js',
     ['manager-checks-crafting-modifiers', 'manager-checks-validation'],
   ],
-  // The Checks rail GROUP model (issue 1096). It determines the entire rail and the four route ids,
+  // The Checks rail group model. It determines the entire rail and the four route ids,
   // so a change confined to it must select the frames that show them.
   [
     'src/ui/svelte/apps/manager/checks/checksNav.js',
     ['manager-checks-rail-group', 'manager-checks-rail-dirty'],
   ],
-  // The outcome simulator and the odds enumerator (issue 1097).
+  // The outcome simulator and the odds enumerator.
   [
     'src/ui/svelte/apps/manager/checks/checkPreview.js',
     ['manager-checks-crafting-simulator-rolled'],
@@ -5161,9 +5151,8 @@ test('a change confined to a new checks module selects the frames it determines'
   }
 });
 
-// The time-of-day bar's modules (issue 2431): each selects the bar's frame, and the range bar's
-// pure geometry and its words (issue 2435) also select the two check-strip frames, since a util is
-// not a broad signal.
+// The time-of-day bar's modules: each selects the bar's frame, and the range bar's pure geometry
+// and its words also select the two check-strip frames, since a util is not a broad signal.
 const TIME_OF_DAY_BAR_MODULES = [
   [
     'src/ui/svelte/util/rangeBarGeometry.js',
@@ -5342,7 +5331,6 @@ function smokeEmittedLabels() {
 }
 
 test('every declared smoke label is one the harness can actually emit', () => {
-  // THE GAP THIS CLOSES, AND WHY IT MATTERS (issue 1520).
   const emitted = smokeEmittedLabels();
 
   // NON-VACUITY FIRST, because every clause below quantifies over this set: an extraction that
@@ -5378,7 +5366,7 @@ test('every declared smoke label is one the harness can actually emit', () => {
   );
 });
 
-// What a change to the lab's OWN inputs costs (issue 1000).
+// What a change to the lab's own inputs costs.
 
 const REGISTRY_PATH = 'scripts/lib/viewLabCases.js';
 const LAB_ACTORS_PATH = 'tests/view-lab/world/labActors.js';
@@ -5791,7 +5779,7 @@ test('a surface is represented by a frame that shows it, not by a variant of it'
       );
     }
 
-    // The third criterion, and the one that actually decides most surfaces: among the cases that
+    // The third ranking rule, and the one that actually decides most surfaces: among the cases that
     // TIE on the two above, the representative is the least-driven.
     const tied = group.filter(
       (viewCase) =>
@@ -5910,7 +5898,7 @@ test('a region-attributed input widens by union too, and so does a straddling hu
 });
 
 test('the two Access roster frames are pinned to the crowded roster the shim seeds', () => {
-  // A MIRROR GUARD ACROSS FOUR FILES THAT KNOW NOTHING ABOUT EACH OTHER (issue 1515): the two case
+  // A mirror guard across four files that know nothing about each other: the two case
   // literals here, `mount.js`'s query layer, `installFoundryShim.js`'s roster table and
   // `GrantAccessInspector.svelte`'s own page size.
   const shimSource = readFileSync(
@@ -6041,7 +6029,7 @@ test('a lab-input-only change selects frames while leaving the evidence gate una
 });
 
 test('a fixture content edit selects coverage and every case built on a world-shaping flag', () => {
-  // Issue 1543: a flag builds a world that LACKS something the default fixture holds, so an edit
+  // A flag builds a world that LACKS something the default fixture holds, so an edit
   // that fills the gap breaks a case no surface frame would catch.
   const flagged = publishableCases()
     .filter((viewCase) => WORLD_SHAPING_LAB_FLAGS.some((flag) => viewCase.query?.[flag]))
@@ -6185,7 +6173,7 @@ test("a patch inside any case file attributes to that file's own case, and nothi
     for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
       assert.deepEqual(
         selectedIds([path], file.patches([caseIdLine(id)])),
-        // The literal's own case, and the palette variants it declares (issue 2151).
+        // The literal's own case, and the palette variants it declares.
         cases.filter((entry) => [entry.id, entry.baseCaseId].includes(id)).map((entry) => entry.id),
         `a one-line patch at "${id}" in ${path} must select that case alone`
       );
@@ -6219,7 +6207,7 @@ test('every case literal parses as its own attributable region', () => {
     assert.deepEqual(
       inline.filter((id) => {
         const selected = selectedIds([path], file.patches([caseIdLine(id)]));
-        // The literal's own case, and the palette variants it declares (issue 2151).
+        // The literal's own case, and the palette variants it declares.
         const expected = cases.filter((entry) => [entry.id, entry.baseCaseId].includes(id));
         return selected.join(',') !== expected.map((entry) => entry.id).join(',');
       }),
@@ -6283,8 +6271,8 @@ test('no case-id golden is orphaned by a renamed case file', () => {
 });
 
 test('the sharded goldens compose into the whole registry order', () => {
-  // The migration proof (issue #1937): concatenated in case-file order these reproduce the
-  // 505-line golden they replaced, so nothing outside the case files reaches the flat registry.
+  // Concatenated in case-file order, the shard goldens list the registry's case ids, so nothing
+  // outside the case files reaches the flat registry.
   assert.deepEqual(
     [...caseIds],
     goldenLines(CASE_FILE_ORDER_GOLDEN).flatMap((path) => goldenLines(caseIdGolden(path))),
@@ -6381,8 +6369,7 @@ test('a registry change OUTSIDE a case literal selects surface coverage', () => 
   // A shared factory, a pattern constant, a generator spread, and the mapping function itself.
   for (const [path, line] of [
     ['scripts/lib/view-lab-cases/caseFactories.js', 'export function managerCase(entry) {'],
-    // Was ` 'RadioCardGroup',`, one element of the hand-written `MANAGER_PRIMITIVES` array (issue
-    // 1378).
+    // The declaration of the hand-written `MANAGER_PRIMITIVES` array.
     [
       'scripts/lib/view-lab-cases/broadSignals.js',
       "export const MANAGER_PRIMITIVES = managerPrimitiveNamesByEvidence('broad');",
@@ -6452,9 +6439,8 @@ test('the capture workflow hands the selector the patches it can narrow on', () 
   );
 });
 
-// Content-anchored attribution (issue 1049). The first narrowing seeded a cursor from the header
-// and compared each line against `sourceLines[cursor - 1]`, so that PR silently paid the
-// twenty-minute whole-corpus capture.
+// Content-anchored attribution: hunk lines are matched by their content, not by a cursor seeded
+// from the header's line numbers, so a patch whose headers moved still attributes its cases.
 
 /**
  * The same patch with every hunk header's line numbers moved and its BODY untouched — what a
@@ -6663,9 +6649,9 @@ test('a hunk whose content recurs in two different cases selects THOSE cases, no
       'what an ambiguous hunk selects'
   );
 
-  // The middle line of the window, patched with its OWN correct line numbers: the patch is aligned,
+  // The middle line of the window, patched with its own correct line numbers: the patch is aligned,
   // it verifies, and it is still ambiguous — the identical window elsewhere would attribute it to a
-  // different case (issue 1127).
+  // different case.
   for (const window of crossCase.slice(0, 3)) {
     const line = window.starts[0] + 3;
     const expected = [...new Set(window.ids)];
@@ -6680,13 +6666,12 @@ test('a hunk whose content recurs in two different cases selects THOSE cases, no
     assert.ok(
       selected.length < everything,
       'the union must be a narrowing; selecting the whole corpus for an ambiguous hunk is the ' +
-        'regression issue 1127 removed'
+        'regression to avoid'
     );
   }
 });
 
-test('the SAME edit applied to sibling cases selects exactly those siblings (issue 1125 shape)', () => {
-  // The shape that made this worth fixing (issue 1125).
+test('the SAME edit applied to sibling cases selects exactly those siblings', () => {
   const window = VIEW_LAB_CASE_FILES.flatMap(({ path }) =>
     recurringWindows(caseFileSources.get(path), caseIdByLineIn(path), 7).map((entry) => ({
       ...entry,
@@ -6698,7 +6683,7 @@ test('the SAME edit applied to sibling cases selects exactly those siblings (iss
   assert.ok(
     window,
     'no seven-line window recurs across three or more case literals of one file, so this registry ' +
-      'can no longer produce the multi-sibling edit issue 1125 hit'
+      'cannot produce the multi-sibling edit'
   );
 
   const siblings = [...new Set(window.ids)];
@@ -6712,7 +6697,6 @@ test('the SAME edit applied to sibling cases selects exactly those siblings (iss
 });
 
 test('no recurring window mixes inside-a-region with outside-every-region, so no real diff needs that path', () => {
-  // The measurement, kept for what it still measures, with its original justification retired.
   for (const [where, source, owner] of [
     ...VIEW_LAB_CASE_FILES.map(({ path }) => [
       path,
@@ -6805,9 +6789,9 @@ function uniquelyAnchoredCases(howMany) {
   return Array.from({ length: howMany }, (_, index) => qualifying[index * stride]);
 }
 
-// The REMOVAL path (issue 1049 review). Every fixture above this point is addition-only, and
-// `patchAdding` cannot emit a `-` line — so the shape GitHub's `pulls/{n}/files` `patch` field has
-// for every EDITED line was pinned by nothing.
+// The removal path. Every fixture above this point is addition-only, and `patchAdding` cannot
+// emit a `-` line, so the cases below pin the shape GitHub's `pulls/{n}/files` `patch` field has
+// for every edited line.
 
 test('a one-line EDIT inside a case literal selects the same case its addition does', () => {
   // The commonest diff shape there is, and the one no fixture had: one `-` for the old text, one
@@ -6864,7 +6848,7 @@ test('a deletion-only hunk inside a case literal selects that case, not the fall
   }
 });
 
-// `labActors.js`, attributed by fixture table (issue 1049).
+// `labActors.js`, attributed by fixture table.
 
 const playerCaseIds = () =>
   publishableCases()
@@ -7013,7 +6997,7 @@ test('every knowledge or books-scrolls case is inside the sourceMatches-derived 
   );
 });
 
-// An oracle for `ACTOR_KNOWLEDGE_RENDER_FILES` itself (issue 1052).
+// An oracle for `ACTOR_KNOWLEDGE_RENDER_FILES` itself.
 
 /**
  * @param {string[]} list Render-file paths, tested against each case's own `sourceMatches`.
@@ -7210,7 +7194,7 @@ test('the four labActors fixture tables the selector keys on still exist under t
   );
 });
 
-// `parseLabActorTableRegions`, driven directly (issue 1049 review).
+// `parseLabActorTableRegions`, driven directly.
 
 /**
  * One top-level fixture table, authored the way Prettier authors them.
@@ -7297,7 +7281,7 @@ test('parseLabActorTableRegions refuses tables whose spans overlap', () => {
   );
 });
 
-// `mount.js`, attributed by MARKED region (issue 1198).
+// `mount.js`, attributed by marked region.
 
 const labMountLineOf = (text) => lineOf(labMountSource, text, LAB_MOUNT_PATH);
 
@@ -7316,13 +7300,13 @@ const MOUNT_REGION_ANCHORS = [
   ['player-settle-stores', '      if (pending.length === 0) break;'],
 ];
 
-/** The same, for the two regions only the three CANVAS windows can render (issue 1520). */
+/** The same, for the two regions only the three CANVAS windows can render. */
 const CANVAS_MOUNT_REGION_ANCHORS = [
   ['canvas-mount-params', "    interactable: params.get('interactable') ?? null,"],
   ['mount-canvas-app', "    exportName: 'InteractableBrowserApp',"],
 ];
 
-/** The same, for the region only a specimen frame reads (issue 2424). */
+/** The same, for the region only a specimen frame reads. */
 const SPECIMEN_MOUNT_REGION_ANCHORS = [
   [
     'lab-specimens',
@@ -8118,7 +8102,7 @@ test('the stage bars specimen case names the groups the stage bars fixture mount
       `the frame is taken only once the ${key} group is drawn`
     );
   }
-  // A bar narrowed but not zeroed passes `oneLineRows`, so each track is floored (issue 2610):
+  // A bar narrowed but not zeroed passes `oneLineRows`, so each track is floored:
   // the forge group's four tracks share the 360px ground at (336 - 3 x 6) / 4 = 79.5px.
   const { minInlineSize, oneLineRows, unclipped } = expectLayout;
   const ground = minInlineSize.selector.replace(/ \.fab-stage-bars-track$/u, '');
@@ -8546,7 +8530,7 @@ test('the button forms specimen case measures the rung each row of the button fo
     .filter(Boolean)
     .map(Number);
   assert.deepEqual(measured, rungs, 'each row’s control is measured at the rung it mounts');
-  assert.deepEqual(rungs, [24, 26, 20, 22], 'the four rungs issue 2853 adds');
+  assert.deepEqual(rungs, [24, 26, 20, 22], 'the four measured rungs');
 });
 
 test('the companion forms specimen case contains every row the companion forms fixture mounts, in its order', () => {
@@ -9330,8 +9314,8 @@ test('the player-only readership of the settle-stores region is still a fact abo
   const watched = [...watchedList[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
   assert.ok(watched.length > 0, 'the watch list must be non-empty or the claim is vacuous');
 
-  // The bag itself, built with stub collaborators, rather than a slice of the shell's source
-  // (issue 1674). The services' import graph is `.svelte`-free, so this runs in a plain Node
+  // The bag itself, built with stub collaborators, rather than a slice of the shell's source.
+  // The services' import graph is `.svelte`-free, so this runs in a plain Node
   // suite, and the answer is the real key set rather than whatever an indent regex could see.
   const serviceKeys = Object.keys(createManagerServices(STUB_MANAGER_IO));
   assert.ok(
@@ -9553,7 +9537,7 @@ test('the capture workflow renders and publishes the one id list it computed', (
     1,
     'a second id list would let render and publish disagree about what the PR selected'
   );
-  // Sharded (issue 2119): the shard plan is cut from that same list, each render shard consumes
+  // Sharded: the shard plan is cut from that same list, each render shard consumes
   // its own slice of it, and the merge is checked against the whole list before anything publishes.
   assert.match(
     workflow,
@@ -9607,9 +9591,7 @@ test('the capture workflow renders and publishes the one id list it computed', (
   );
 });
 
-// `expectView` is otherwise unguarded by `npm test` (issue 1096, B10 / BM8).
-// `tests/view-lab-cases.test.js` asserted only that a case DECLARING `expectView` is a manager
-// case; the VALUE was never matched against any route id.
+// The value of a case's `expectView` is matched against the route ids the manager declares.
 function buildExpectViewPredicate() {
   // Route literals live in the shell and in the units extracted from it, so the scan reads them all as one.
   const rootSource = [
@@ -9630,7 +9612,7 @@ function buildExpectViewPredicate() {
     'src/ui/svelte/apps/manager/gatheringModifierHandlers.svelte.js',
     'src/ui/svelte/apps/manager/worldScopeModel.svelte.js',
     'src/ui/svelte/apps/manager/recipe-item/recipeItemModel.svelte.js',
-    // The iterative library's route root renders Sessions, which owns no header action (issue 3081).
+    // The iterative library's route root renders Sessions, which owns no header action.
     'src/ui/svelte/apps/manager/iterative/IterativeLibraryRoute.svelte',
   ]
     .map((file) => readFileSync(resolve(ROOT, file), 'utf8'))
@@ -9696,9 +9678,8 @@ test('the expectView pin FAILS against the pre-split value, and against a nav id
   assert.equal(accepts('recipe-edit'), true);
 });
 
-// the recipe-readiness string-path probe (issue 1098, BH4). `recipeReadiness.js` decides the
-// readiness BADGES on the recipe editor's tabs, and issue 1098 makes its routed-check validation
-// policy-conditional.
+// The recipe-readiness string-path probe. `recipeReadiness.js` decides the readiness badges on
+// the recipe editor's tabs, and its routed-check validation is policy-conditional.
 test('a change confined to recipeReadiness.js selects the recipe-editor cases, never the fallback', () => {
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
@@ -9729,9 +9710,9 @@ test('a change confined to recipeReadiness.js selects the recipe-editor cases, n
   );
 });
 
-// The component rules editor's cards (issue 1522), named files rather than a directory walk, so a
-// pattern that stops matching a file that still exists fails here. The identity strip predates
-// the extraction and draws on every frame the editor does.
+// The component rules editor's cards, named files rather than a directory walk, so a
+// pattern that stops matching a file that still exists fails here. The identity strip draws on
+// every frame the editor does.
 const COMPONENT_EDITOR_VIEW = 'src/ui/svelte/apps/manager/ComponentEditView.svelte';
 const COMPONENT_CARD_DIR = 'src/ui/svelte/apps/manager/component/';
 const COMPONENT_EDITOR_CARDS = Object.freeze([
@@ -9787,7 +9768,7 @@ test('a change confined to one rules-editor card selects every frame the editor 
 });
 
 test('a change to the scoped component model selects the frames that draw its attribution note', () => {
-  // Issue 2218: the sentence is built in the model, so the rules editor callout and the list
+  // The sentence is built in the model, so the rules editor callout and the list
   // inspector's Shared identity card are photographed with the world catalogue.
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/apps/manager/scoped/componentScoped.js',
@@ -9801,7 +9782,7 @@ test('a change to the scoped component model selects the frames that draw its at
   }
 });
 
-// The gathering task editor's tabs and cards (issue 1522): every file under `gathering-task/`.
+// The gathering task editor's tabs and cards: every file under `gathering-task/`.
 const GATHERING_TASK_EDITOR_VIEW = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 const GATHERING_TASK_PART_DIR = 'src/ui/svelte/apps/manager/gathering-task/';
 
@@ -9841,8 +9822,8 @@ test('a change confined to one gathering task tab or card selects every task-edi
   }
 });
 
-// The environment editor's validation tab (issue 1517). THE DEFECT THIS PINS WAS A STALE CLAIM, NOT
-// AN ABSENT ONE, and the difference is why it survived a green tree for as long as it did.
+// The environment editor's validation tab. A case whose directory prefix claims the tab without
+// opening it is a stale claim, and this guard rejects it.
 const ENVIRONMENT_DIR = 'src/ui/svelte/apps/manager/environment/';
 
 /** The four cases whose `environment/` prefix claimed the validation tab without opening it. */
@@ -9853,7 +9834,7 @@ const ENVIRONMENT_DIRECTORY_CLAIMANTS = Object.freeze([
   'manager-environment-edit-automatic-force-add',
 ]);
 
-/** The directory's editor frames: the browse frame names only the files it renders (issue 1481). */
+/** The directory's editor frames: the browse frame names only the files it renders. */
 const ENVIRONMENT_EDITOR_CLAIMANTS = ENVIRONMENT_DIRECTORY_CLAIMANTS.filter(
   (id) => id !== 'manager-environments-browse-normal'
 );
@@ -9904,8 +9885,7 @@ test('the browse frame claims the environment files it renders, not the editor-o
   const selectedFor = (file) =>
     mapChangedFilesToCases([`${ENVIRONMENT_DIR}${file}`]).map((viewCase) => viewCase.id);
   // The browse view's `environment/` imports are the condition panel, the empty actions and the
-  // time-of-day bar. CompositionList is mounted only by the editor's events and tasks tabs
-  // (issue 1481).
+  // time-of-day bar. CompositionList is mounted only by the editor's events and tasks tabs.
   assert.ok(
     !selectedFor('CompositionList.svelte').includes('manager-environments-browse-normal'),
     'CompositionList is never rendered by the Environments browse view, so a change to it must ' +
@@ -10115,13 +10095,12 @@ test('each validation frame names a hook the component it opens actually writes'
   // that the reader finds what is present.
 });
 
-// The world-tool capture cases and the lab fixture that feeds them (issue 1373). A CASE THAT NAMES
-// A FIXTURE RECORD IS A HAND-MAINTAINED MIRROR, and this is the guard that stops it rotting
-// silently.
+// The world-tool capture cases and the lab fixture that feeds them. A case that names a fixture
+// record is a hand-maintained mirror, and this is the guard that stops it rotting silently.
 /** The one `(case, row)` pair whose row deliberately has NO membership record. */
 const MEMBERLESS_ROW_CASES = new Set([
   'world-tool-entry-unlinked|lab-tool-unlinked',
-  // The DANGLING SOURCE LINK record (issue 1373).
+  // The dangling source link record.
   'world-tool-entry-source-missing|lab-tool-warped-crucible',
   // The same record on its Validation tab.
   'world-tool-entry-validation|lab-tool-warped-crucible',
@@ -10148,7 +10127,7 @@ test('every world tool id the capture cases click exists in the lab world, proje
     systems: content.systems.map((system) => ({ id: system.id, name: system.name })),
   });
 
-  // PAIRED WITH THE CASE THAT CLICKS IT, not flattened to a set of ids (issue 1373, round 2).
+  // Paired with the case that clicks it, not flattened to a set of ids.
   const clicked = [];
   for (const viewCase of VIEW_LAB_CASES) {
     if (!String(viewCase.expectView || '').startsWith('world-tool')) continue;
@@ -10204,7 +10183,7 @@ test('every world tool id the capture cases click exists in the lab world, proje
   );
 });
 
-// The world-COMPONENT capture cases and the lab fixture that feeds them (issue 1371). The twin of
+// The world-COMPONENT capture cases and the lab fixture that feeds them. The twin of
 // the guard above, and it resolves against a DIFFERENT corpus for a reason that is structural
 // rather than incidental: the lab's world component roster is not a seeded literal.
 test('every recipe id the capture cases name exists in the lab world', async () => {
@@ -10255,10 +10234,10 @@ test('every recipe id the capture cases name exists in the lab world', async () 
   }
 });
 
-// THE THREE STATES ISSUE 1515 REGISTERED, DERIVED FROM THE FIXTURE. Each of these three cases
+// The three fixture-dependent states, derived from the fixture. Each of these three cases
 // photographs a state that exists only because the fixture is in a particular condition, and in
 // every case the failure mode is a frame that looks fine.
-test('the states issue 1515 registered are still reachable from the lab fixture', async () => {
+test('the three fixture-dependent capture states are still reachable from the lab fixture', async () => {
   const { buildLabContent } = await import('./view-lab/world/labContent.js');
   const { evaluateSystemValidation } = await import('../src/systems/systemValidation.js');
   const content = buildLabContent();
@@ -10367,9 +10346,9 @@ test('every world component id the capture cases click exists in the lab world',
   }
 });
 
-// EXISTENCE IS NOT REACHABILITY (issue 1371, round 2). The guard above proves a clicked id is IN
-// THE CORPUS. So a case that clicks a scoped-list row must either land inside the first page under
-// the frame's own sort, or NARROW the list first.
+// Existence is not reachability. The guard above proves a clicked id is in the corpus, so a case
+// that clicks a scoped-list row must either land inside the first page under the frame's own
+// sort, or narrow the list first.
 test('a capture case that clicks a scoped-list row can actually reach it', async () => {
   const { buildLabContent } = await import('./view-lab/world/labContent.js');
   const content = buildLabContent();
@@ -10461,7 +10440,7 @@ test('a capture case that clicks a scoped-list row can actually reach it', async
   );
 });
 
-// The fixture ids the three issue-1513 cases click, pinned against the lab world (issue 1632).
+// The fixture ids the recipe-item contents cases click, pinned against the lab world.
 
 test('the recipe-item contents cases open a definition the lab world holds, with recipes left to link', async () => {
   const { buildLabContent } = await import('./view-lab/world/labContent.js');
@@ -10514,18 +10493,16 @@ test('the recipe-item contents cases open a definition the lab world holds, with
   );
 });
 
-// THE PICKER FRAME'S SUBJECT MOVED WITH THE SEARCH FIELD (issue 1513, review r1) ──────── The case
-// was registered one phase before the field existed and recorded, beside its own `expectSelector`,
-// that it made "no `.manager-travel-popover-search` claim: this call site passes
-// `showSearch={false}` today".
-test('the recipe-item picker frame claims the search field its call site now renders', () => {
+// The picker frame photographs a searchable library panel, so its `expectSelector` has to require
+// the search field.
+test('the recipe-item picker frame claims the search field its call site renders', () => {
   const callSite = readFileSync(
     resolve(ROOT, 'src/ui/svelte/apps/manager/recipe-item/RecipeItemContentsTab.svelte'),
     'utf8'
   );
   assert.ok(
     !/showSearch=\{false\}/u.test(callSite),
-    '`RecipeItemContentsTab` suppresses its search field again. Either the phase was reverted — ' +
+    '`RecipeItemContentsTab` suppresses its search field. Either it was removed on purpose — ' +
       'in which case the frame must stop claiming the field — or the search is off by accident'
   );
 
@@ -10536,8 +10513,8 @@ test('the recipe-item picker frame claims the search field its call site now ren
   assert.match(
     picker.expectSelector,
     /:has\(\.manager-travel-popover-search\)/u,
-    'the frame photographs a SEARCHABLE library panel now, so its own assertion has to require ' +
-      'the field. Without it the capture passes over the pre-phase presentation and publishes a ' +
+    'the frame photographs a searchable library panel, so its own assertion has to require ' +
+      'the field. Without it the capture passes over a panel without the field and publishes a ' +
       'frame that cannot show the regression it is evidence against'
   );
   assert.match(
@@ -10592,8 +10569,7 @@ test('the access inspector case clicks a recipe row on the Access list first pag
   }
 });
 
-// `ComponentSourcesBar` publishes the three tabs it draws in, not only the one its directory names
-// (issue 1500).
+// `ComponentSourcesBar` publishes the three tabs it draws in, not only the one its directory names.
 test('the crafting sources bar routes to the inventory and alchemy frames that draw it too', () => {
   const selected = mapChangedFilesToCases([
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
@@ -10624,7 +10600,7 @@ test('the crafting sources bar routes to the inventory and alchemy frames that d
 });
 
 /**
- * The page header and the nav rail are their own units (issues 1717, 1720), but a change to one
+ * The page header and the nav rail are their own units, but a change to one
  * of them changes exactly the screens the shell's own change would. The 42 `sourceMatches` rows
  * that name the shell are extended by hand, so this equality is the only thing standing between
  * a forgotten row and a header PR that silently publishes one frame fewer than it changed.
@@ -10639,7 +10615,7 @@ test('every unit the shell extracted selects the shell\u2019s own case set', () 
       'ManagerHeaderCraftingActions',
       'ManagerHeaderGatheringActions',
     ].map((unit) => `${MANAGER}/${unit}.svelte`),
-    // The trail model `ManagerPageHeader` renders through `PageHeader` (issue 1777).
+    // The trail model `ManagerPageHeader` renders through `PageHeader`.
     `${MANAGER}/headerBreadcrumbs.js`,
   ];
   const ids = (paths) =>
@@ -10659,7 +10635,7 @@ test('every unit the shell extracted selects the shell\u2019s own case set', () 
 
 /**
  * The title bar renders on every manager screen, so a change to it alone publishes a
- * representative subset of the shell's set rather than all of it (issue 1777): the six system
+ * representative subset of the shell's set rather than all of it: the six system
  * frames and the one frame that draws its PREMIUM mark.
  */
 test('the title bar selects the system frames and the premium-installed frame', () => {
@@ -10678,7 +10654,7 @@ test('the title bar selects the system frames and the premium-installed frame', 
   ]);
   const shell = new Set(ids([`${MANAGER}/CraftingSystemManagerRoot.svelte`]));
   for (const id of titleBar) assert.ok(shell.has(id), `${id} is not a frame the shell draws`);
-  // Issue 2420: the primitive it renders through publishes the same seven and the representative pair.
+  // The primitive it renders through publishes the same seven and the representative pair.
   assert.deepEqual(
     ids(['src/ui/svelte/components/AppTitleBar.svelte']),
     [...titleBar, 'fabricate-app-shell', 'manager-components-normal'].sort(byCodePoint)
@@ -11024,7 +11000,7 @@ test('the standalone specimen cases draw the entries that state a standalone roo
   );
 });
 
-test('primaryCaseIds is the named subset of a selection, without variants, broad signals, coverage or fallback (issue 3195)', () => {
+test('primaryCaseIds is the named subset of a selection, without variants, broad signals, coverage or fallback', () => {
   const named = 'src/ui/svelte/apps/manager/ToolsBrowserView.svelte';
   const selection = selectedIds([named], {});
   const primary = primaryCaseIds([named]);
@@ -11073,7 +11049,7 @@ test('primaryCaseIds is the named subset of a selection, without variants, broad
   assert.ok(selectedIds([file.path], {}).some((id) => LAB_SURFACE_CASE_IDS.includes(id)));
 });
 
-test('primaryCaseIds leaves out theme variants that name the file, and cases only a broad signal reaches (issue 3195)', () => {
+test('primaryCaseIds leaves out theme variants that name the file, and cases only a broad signal reaches', () => {
   const recipe = 'src/ui/svelte/apps/manager/recipe/RecipeAccessTab.svelte';
   const variants = mapChangedFilesToCases([recipe]).filter(
     (viewCase) =>
