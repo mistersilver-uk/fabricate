@@ -1,4 +1,4 @@
-/** The Checks Studio's odds enumerator (issue 1097). */
+/** The Checks Studio's odds enumerator. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -73,7 +73,7 @@ describe('checkOdds: the positive whitelist, graded against recorded Foundry 14.
   });
 
   it('accepts the flavoured appended terms every REAL previewed formula carries', () => {
-    // After issue 1094 the preview formula is the authored one plus `+ N[Tools]` and `+
+    // The preview formula is the authored one plus `+ N[Tools]` and `+
     // N[Modifiers]`.
     const plan = buildPreviewCheckArgs({
       activity: 'crafting',
@@ -389,7 +389,7 @@ describe('checkOdds: the per-face dice bag comes from the production code path',
 });
 
 describe('checkOdds: pass/fail and progressive bucketing', () => {
-  it('previews a count check through its count runner, its retained formula inert (issue 2004)', async () => {
+  it('previews a count check through its count runner, its retained formula inert', async () => {
     const dice = installCountDice({ faces: [6, 1], chat: false });
     try {
       const plan = buildPreviewCheckArgs({

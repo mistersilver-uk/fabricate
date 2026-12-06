@@ -1,4 +1,4 @@
-// The read side of the WORLD character libraries (issue 1308): `resolveModifierLibrary` and
+// The read side of the world character libraries: `resolveModifierLibrary` and
 // `resolveCharacterPrerequisiteLibrary`.
 import test from 'node:test';
 import assert from 'node:assert/strict';

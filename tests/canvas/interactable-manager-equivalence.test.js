@@ -1,7 +1,7 @@
 /**
- * The observable behaviour of `InteractableManager`, pinned before issue 1704 split it into
+ * The observable behaviour of `InteractableManager`, pinned across its split into
  * `interactablePredicates`, `interactableGrant`, `regionEnterPrompt` and `interactableSpawner`.
- * Every cell held against the PRE-split manager; the keybinding cells state the post-1881 contract,
+ * Every cell held against the split manager; the keybinding cells state the contract
  * where `registerKeybinding()` runs at `init` and `register()` binds only the canvas hooks.
  */
 

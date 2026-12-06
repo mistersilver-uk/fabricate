@@ -202,7 +202,7 @@ test('static events delegate to the manager seam when present', async () => {
   }
 });
 
-// Issue 2153: the macro global carries no manager, so the handlers read `game.fabricate` alone.
+// The macro global carries no manager, so the handlers read `game.fabricate` alone.
 test('static events never reach a manager on the globalThis.fabricate macro global', async () => {
   const saved = { game: globalThis.game, fabricate: globalThis.fabricate };
   const calls = [];

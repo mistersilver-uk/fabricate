@@ -1,4 +1,4 @@
-/** Issue 2005 — the check display projection is an allowlist of plain, frozen, executed data. */
+/** The check display projection is an allowlist of plain, frozen, executed data. */
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -114,7 +114,7 @@ describe('executedCheckEvidence', () => {
 });
 
 describe('buildCheckDisplay', () => {
-  it('never spreads the evaluation, its target expression or its policy (Q5)', () => {
+  it('never spreads the evaluation, its target expression or its policy', () => {
     const display = buildCheckDisplay({
       evaluation: EVALUATION,
       target: 10,
@@ -188,7 +188,7 @@ describe('isPublicCheckDisplay', () => {
   });
 });
 
-describe('executedCheckEvidence (maintainer rulings, #2088 r1)', () => {
+describe('executedCheckEvidence step tier labels and character values', () => {
   it('keeps a difficulty step tier label, and a character value formula and name, only there', () => {
     const evidence = executedCheckEvidence({
       ...EXECUTED,
@@ -232,7 +232,7 @@ describe('executedCheckEvidence (maintainer rulings, #2088 r1)', () => {
   });
 });
 
-test('executedCheckEvidence drops a non-string or blank typed formula (QE r3 6)', () => {
+test('executedCheckEvidence drops a non-string or blank typed formula', () => {
   for (const rollFormula of [{ x: 1 }, 7, '  ']) {
     const evidence = executedCheckEvidence({ ...EXECUTED, resolvedFormula: '1d20', rollFormula });
     assert.equal(evidence.formula, '1d20', 'positive control: the resolved formula is kept');
@@ -240,7 +240,7 @@ test('executedCheckEvidence drops a non-string or blank typed formula (QE r3 6)'
   }
 });
 
-test('pathBreakSegments splits only after an @path inner dot (item 7 ruling)', () => {
+test('pathBreakSegments splits only after an @path inner dot', () => {
   const text = '15 · Sera Vane @skills.smith.level 12, Hard Work −2, modifiers 1.5. Done.';
   const segments = pathBreakSegments(text);
   assert.deepEqual(segments, [
@@ -291,8 +291,8 @@ const COUNT_DATA = Object.freeze({
   margin: -1,
 });
 
-describe('the count projection (issue 2006)', () => {
-  it('folds the engine countDisplay into numbers and enumerated words only (N35)', () => {
+describe('the count projection', () => {
+  it('folds the engine countDisplay into numbers and enumerated words only', () => {
     const display = executedCheckDisplay({
       data: COUNT_DATA,
       visibility: { rollMode: 'publicroll', secret: false },
@@ -359,7 +359,7 @@ function boughtDisplay({ visibility = { rollMode: 'publicroll', secret: false },
   });
 }
 
-describe('the bought dice of a count (issue 2008)', () => {
+describe('the bought dice of a count', () => {
   it('admits the count, the marked dice and the Resource name alone, marking the last original', () => {
     const display = boughtDisplay();
     assert.deepEqual(display.count.boughtDice, { count: 2, marked: 2, resourceLabel: 'Momentum' });

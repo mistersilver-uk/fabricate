@@ -1,5 +1,5 @@
 /**
- * Issue 3210 — the crafting check's Name field stages a Check Name through the real route model and
+ * The crafting check's Name field stages a Check Name through the real route model and
  * store into a real `CraftingSystemManager`, a fresh route model reopens it, and blanking the field
  * removes the key from the saved system. Salvage and gathering draw no Name field.
  */

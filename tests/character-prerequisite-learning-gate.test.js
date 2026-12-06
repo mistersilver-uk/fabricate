@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 
-// Character-prerequisite learning gate (issue 544), integrated with the issue-511 books/scrolls
+// Character-prerequisite learning gate, integrated with the books/scrolls
 // model: the gate lives on a recipe item's `caps.learn` (`characterPrerequisiteIds`) and is
 // evaluated at every learn entry point next to the existing recipe `prerequisite`.
 
@@ -70,7 +70,7 @@ class FakeActor extends FakeDoc {
 const EXPERT = { id: 'p-expert', name: 'Expert Crafter', path: 'skills.cra.rank', op: 'gte', value: 2 };
 
 // `limitLearning` defaults ON: the character-prerequisite gate is only enforced when
-// Limited learning is on (issue 544). `capped` additionally sets a finite learn count.
+// Limited learning is on. `capped` additionally sets a finite learn count.
 function buildSystem({
   characterPrerequisiteIds = ['p-expert'],
   capped = false,
@@ -150,7 +150,7 @@ test('learnRecipe: gate blocks a failing actor with a reason', async () => {
   assert.equal(result.messageData.reason, 'Expert Crafter');
 });
 
-test('learnRecipe: the gate is NOT enforced when Limited learning is off (issue 544)', async () => {
+test('learnRecipe: the gate is NOT enforced when Limited learning is off', async () => {
   // A failing actor learns freely because the toggle governs both gates now.
   const system = buildSystem({ limitLearning: false });
   const recipe = buildRecipe();

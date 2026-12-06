@@ -1,7 +1,7 @@
 /**
- * The advantage offer (issue 2007): `resolveAdvantageOffer` is the one derivation, every prompt
- * producer equals it over one corpus (MA17), the prepared policy carries the whole offer and the
- * authority enforces both buttons from it (MA18), and a batch intersects its offers (MA19).
+ * The advantage offer: `resolveAdvantageOffer` is the one derivation, every prompt
+ * producer equals it over one corpus, the prepared policy carries the whole offer and the
+ * authority enforces both buttons from it, and a batch intersects its offers.
  */
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
@@ -161,8 +161,8 @@ describe('resolveAdvantageOffer', () => {
   });
 });
 
-// MA19: `some` in place of `every`, or `offerDisadvantage` ORed across the batch, turns this red.
-describe('intersectAdvantageOffers (MA19)', () => {
+// `some` in place of `every`, or `offerDisadvantage` ORed across the batch, turns this red.
+describe('intersectAdvantageOffers', () => {
   const bonus = (expression) => ({
     ...KEEP,
     kind: 'bonus',
@@ -387,9 +387,9 @@ const assertFields = (fields, expected, label) => {
   assert.equal(fields.allowAdvantage, expected.advantage, `${label}: allowAdvantage`);
 };
 
-// MA17: a producer that keeps its own predicate (`hasPlainD20`, the gathering regex, a count gate)
+// a producer that keeps its own predicate (`hasPlainD20`, the gathering regex, a count gate)
 // differs from the one derivation on some row of this corpus.
-describe('every producer offers exactly resolveAdvantageOffer (MA17)', () => {
+describe('every producer offers exactly resolveAdvantageOffer', () => {
   it('the corpus reaches every kind of offer, so no comparison is vacuous', () => {
     const kinds = new Set(CORPUS.map((entry) => expectedOffer(entry).kind));
     assert.deepEqual(kinds, new Set(['bonus', 'count', 'keep', null]));
@@ -440,8 +440,8 @@ function checkOf({ formula, evaluation, advantage }) {
 
 // ── the prepared policy and the authority ────────────────────────────────────
 
-// MA18: a policy that drops `disadvantage` or `kind` fails the whitelist and the Disadvantage roll.
-describe('the prepared policy carries the whole offer and the authority enforces it (MA18)', () => {
+// a policy that drops `disadvantage` or `kind` fails the whitelist and the Disadvantage roll.
+describe('the prepared policy carries the whole offer and the authority enforces it', () => {
   const PROMPT = {
     allowsSituationalModifier: true,
     allowAdvantage: true,
@@ -491,7 +491,7 @@ describe('the prepared policy carries the whole offer and the authority enforces
   });
 });
 
-// The prompt's buttons render from the offer later in this issue; the view carries it already.
+// The prompt's buttons render from the offer; the view carries it.
 describe('the prompt view carries the allowlisted offer', () => {
   async function viewOf(prompt, args) {
     const surface = stubPromptSurface(() => null);

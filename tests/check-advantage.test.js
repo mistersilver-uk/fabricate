@@ -1,5 +1,5 @@
 /**
- * The keep transform (issue 2007): `findKeepGroup`'s first-group proof, its parity with the terms
+ * The keep transform: `findKeepGroup`'s first-group proof, its parity with the terms
  * real Foundry 13.351 and 14.365 construct, and the transform on the constructed Roll.
  */
 import assert from 'node:assert/strict';
@@ -262,7 +262,7 @@ describe('evaluateCheckRoll keeps on the constructed Roll', () => {
 
   const rolled = async (...args) => (await rollWith(...args)).roll._formula;
 
-  it('keeps the best of the first group in the check direction (MA2)', async () => {
+  it('keeps the best of the first group in the check direction', async () => {
     assert.equal(await rolled('1d20', 'advantage'), '2d20kh1');
     assert.equal(await rolled('1d20', 'disadvantage'), '2d20kl1');
     assert.equal(await rolled('1d20', 'advantage', { evaluation: UNDER }), '2d20kl1');
@@ -270,20 +270,20 @@ describe('evaluateCheckRoll keeps on the constructed Roll', () => {
     assert.equal(await rolled('1d20', 'normal'), '1d20');
   });
 
-  it('rolls the record’s extra dice (MA3)', async () => {
+  it('rolls the record’s extra dice', async () => {
     const advantage = { extraDice: 2 };
     assert.equal(await rolled('1d20', 'advantage', { advantage }), '3d20kh1');
     assert.equal(await rolled('1d20', 'advantage', { advantage, evaluation: UNDER }), '3d20kl1');
     assert.equal(await rolled('2d6', 'advantage', { advantage }), '4d6kh2');
   });
 
-  it('keeps the group’s own count, for any die size (MA4, R1 class a)', async () => {
+  it('keeps the group’s own count, for any die size', async () => {
     assert.equal(await rolled('2d6', 'advantage'), '3d6kh2');
     assert.equal(await rolled('2d6', 'advantage', { evaluation: UNDER }), '3d6kl2');
     assert.equal(await rolled('1d100 + 5', 'disadvantage'), '2d100kl1 + 5');
   });
 
-  it('re-caches the formula, so every surface reads the kept roll (MA5)', async () => {
+  it('re-caches the formula, so every surface reads the kept roll', async () => {
     const { result, roll, Roll } = await rollWith('1d12 + @mod', 'advantage', {
       data: { mod: 3 },
       includeRollHandoff: true,
@@ -309,15 +309,15 @@ describe('evaluateCheckRoll keeps on the constructed Roll', () => {
     );
   });
 
-  it('never skips a refused first group for a later one (MA1, R1 class b2)', async () => {
+  it('never skips a refused first group for a later one', async () => {
     for (const formula of ['1d6x + 1d20', '(1d20+2)*2', 'max(1d20,10)', 'floor(1d20/2)']) {
       assert.equal(await rolled(formula, 'advantage'), await rolled(formula, 'normal'), formula);
     }
-    assert.equal(await rolled('1d6 + 1d20', 'advantage'), '2d6kh1 + 1d20', 'R1 class b1');
+    assert.equal(await rolled('1d6 + 1d20', 'advantage'), '2d6kh1 + 1d20', 'first group only');
     assert.equal(await rolled('1d20 + 1d6', 'advantage'), '2d20kh1 + 1d6');
   });
 
-  it('refuses dice that are not plain or not additive (MA7)', async () => {
+  it('refuses dice that are not plain or not additive', async () => {
     const data = { skills: { x: { rank: 2 } }, faces: 20 };
     for (const [formula, unchanged] of [
       ['1df + 2', '1df + 2'],
@@ -361,7 +361,7 @@ describe('evaluateCheckRoll keeps on the constructed Roll', () => {
     assert.equal(result.resolvedFormula, '2d20kh1 + 2');
   });
 
-  it('keeps only the AUTHORED group, never a modifier’s or a reference’s die (MA6)', async () => {
+  it('keeps only the AUTHORED group, never a modifier’s or a reference’s die', async () => {
     const library = {
       catalogue: [{ id: 'wild', label: 'Wild', expression: '1d20' }],
       systemPolicy: 'addAll',

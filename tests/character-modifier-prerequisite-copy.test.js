@@ -23,7 +23,7 @@ function normalizeModifierLike(partial, id = 'generated-id') {
   };
 }
 
-describe('stripExpressionSigil (issue 768 inline summary display)', () => {
+describe('stripExpressionSigil inline summary display', () => {
   it('strips a single leading @ from a bare path expression', () => {
     assert.equal(stripExpressionSigil('@skills.nature.value'), 'skills.nature.value');
   });
@@ -47,7 +47,7 @@ describe('stripExpressionSigil (issue 768 inline summary display)', () => {
   });
 });
 
-describe('mapModifierToPrerequisite (issue 768)', () => {
+describe('mapModifierToPrerequisite', () => {
   it('carries label→name and icon→icon cleanly', () => {
     const result = mapModifierToPrerequisite({
       id: 'mod-1',
@@ -103,7 +103,7 @@ describe('mapModifierToPrerequisite (issue 768)', () => {
   });
 });
 
-describe('mapPrerequisiteToModifier (issue 768)', () => {
+describe('mapPrerequisiteToModifier', () => {
   it('carries name→label and icon→icon cleanly', () => {
     const result = mapPrerequisiteToModifier({
       id: 'p1',
@@ -157,7 +157,7 @@ describe('mapPrerequisiteToModifier (issue 768)', () => {
   });
 });
 
-describe('modifier ↔ prerequisite round trip (issue 768)', () => {
+describe('modifier ↔ prerequisite round trip', () => {
   it('preserves name/icon and the bare @path across a round trip', () => {
     const modifier = { label: 'Herbalism', icon: 'fa-solid fa-leaf', expression: '@skills.nature.value' };
     const back = mapPrerequisiteToModifier(mapModifierToPrerequisite(modifier));

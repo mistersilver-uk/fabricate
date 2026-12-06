@@ -1,4 +1,4 @@
-/** The Checks rail GROUP model (issue 1096). */
+/** The Checks rail group model. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

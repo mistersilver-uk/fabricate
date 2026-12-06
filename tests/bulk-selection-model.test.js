@@ -1,5 +1,5 @@
 /**
- * The row-agnostic bulk selection model shared by the manager's browsers (issues 772, 1010). The
+ * The row-agnostic bulk selection model shared by the manager's browsers. The
  * semantics pinned here are the ones the plan called easy to get subtly wrong:
  */
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import {
   toggleBulkSelection,
 } from '../src/utils/bulkSelectionModel.js';
 
-describe('bulk selection model (issue 772) — describing the selection', () => {
+describe('bulk selection model — describing the selection', () => {
   const describe_ = (pageIds, filteredIds, selectedIds) =>
     describeBulkSelection({ pageIds, filteredIds, selectedIds: new Set(selectedIds) });
 
@@ -62,7 +62,7 @@ describe('bulk selection model (issue 772) — describing the selection', () => 
   });
 });
 
-describe('bulk selection model (issue 772) — the selection set', () => {
+describe('bulk selection model — the selection set', () => {
   it('toggleBulkSelection adds, removes, and always returns a NEW Set', () => {
     const empty = new Set();
     const withA = toggleBulkSelection(empty, 'a');
@@ -96,7 +96,7 @@ describe('bulk selection model (issue 772) — the selection set', () => {
   });
 });
 
-describe('bulk selection model (issue 1132) — the id coercion', () => {
+describe('bulk selection model — the id coercion', () => {
   // IT TRIMS, and that is not cosmetic.
   it('trims, so the describer and the writer cannot mean different ids', () => {
     assert.deepEqual(normalizeSelectionIds([' r1 ', 'r2	']), ['r1', 'r2']);

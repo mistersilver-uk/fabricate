@@ -277,7 +277,7 @@ const SITE_MAPPING = [
     sites: 1,
   },
   {
-    // Bulk destroy removes WHOLE STACKS, so the pre-delete capture has to read the stack count
+    // Bulk destroy removes whole stacks, so the pre-delete capture has to read the stack count
     // through the configured accessor — `unitsDeleted` is derived from it.
     site: 'BulkDestroyService pre-delete capture',
     file: 'src/systems/BulkDestroyService.js',

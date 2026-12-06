@@ -1,5 +1,5 @@
 /**
- * `BulkSalvageChatCard` — the aggregated result card for a bulk run (issue 859). The module is a
+ * `BulkSalvageChatCard` — the aggregated result card for a bulk run. The module is a
  * PURE MARKUP BUILDER: it never touches `game`, `ui` or `ChatMessage`, so every case below is a
  * plain model in and a string out with no Foundry stubs.
  */
@@ -387,7 +387,7 @@ describe('the per-system chatOutput gate reaches the card, not just the model', 
   });
 });
 
-describe('buildBulkSalvageChatContent: every row’s complications on the ONE card (issue 1286)', () => {
+describe('buildBulkSalvageChatContent: every row’s complications on the ONE card', () => {
   /** Three rows, two of which fired something. */
   const MODEL = {
     status: 'succeeded',
@@ -451,7 +451,7 @@ describe('buildBulkSalvageChatContent: every row’s complications on the ONE ca
   });
 });
 
-describe('buildBulkSalvageChatContent: each subject states its own executed evidence (issue 2005)', () => {
+describe('buildBulkSalvageChatContent: each subject states its own executed evidence', () => {
   const model = (subjects) => ({
     status: 'succeeded',
     actorNames: ['Akra'],
@@ -475,10 +475,10 @@ describe('buildBulkSalvageChatContent: each subject states its own executed evid
     assert.match(rows[0], /fabricate-craft-chat__item--evidence/);
     assert.match(rows[0], /data-check-evidence="target"/);
     assert.ok(rows[0].includes('+5 under the target'));
-    assert.doesNotMatch(rows[1], /evidence|__roll/, 'the gmroll subject states no total (issue 2054)');
+    assert.doesNotMatch(rows[1], /evidence|__roll/, 'the gmroll subject states no total');
   });
 
-  it('every non-public subject leaves the card byte-identical (Q19)', () => {
+  it('every non-public subject leaves the card byte-identical', () => {
     const bare = buildBulkSalvageChatContent(model([cardSubject({ rollValue: 15 })]), shippedLocalize);
     for (const visibility of NOT_PUBLIC) {
       const html = buildBulkSalvageChatContent(
@@ -489,7 +489,7 @@ describe('buildBulkSalvageChatContent: each subject states its own executed evid
     }
   });
 
-  it('a public sum/over fixed subject gains only its Needed and Margin rows (M3)', () => {
+  it('a public sum/over fixed subject gains only its Needed and Margin rows', () => {
     const html = buildBulkSalvageChatContent(
       model([cardSubject({ rollValue: 15, check: executedCheck(OVER_FIXED_DATA) })]),
       shippedLocalize
@@ -534,7 +534,7 @@ describe('buildBulkSalvageChatContent: each subject states its own executed evid
   });
 });
 
-describe('bought dice on a bulk card (issue 2008)', () => {
+describe('bought dice on a bulk card', () => {
   /** A pool of none lifted to one d8 by the die bought from an unnamed resource, under 4. */
   const boughtSubject = (name, visibility) =>
     cardSubject({

@@ -1,4 +1,4 @@
-/** Checks readiness for roll-under and character-value targets (issue 2003). */
+/** Checks readiness for roll-under and character-value targets. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -342,7 +342,7 @@ describe('the new issues render a title over their sentence', () => {
     });
   });
 
-  // Issue 2082: the older issues take the same shape, a short title over their sentence.
+  // The older issues take the same shape, a short title over their sentence.
   it('titles an older issue over its sentence rather than making the sentence its title', () => {
     assert.deepEqual(checkIssueText('noRollFormula', undefined, english), {
       title: 'The check has no roll formula',

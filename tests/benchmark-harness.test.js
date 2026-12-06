@@ -1,6 +1,6 @@
 /**
- * The harness that measures the harness (issue 1071). 1. **The inventory axis is independent of
- * corpus size.** #1070 is explicit that a profile scaling both together cannot attribute a
+ * The harness that measures the harness. 1. **The inventory axis is independent of
+ * corpus size.** A profile scaling both together cannot attribute a
  * regression to either.
  */
 import assert from 'node:assert/strict';
@@ -168,7 +168,7 @@ describe('the held-inventory axis varies independently of corpus size', () => {
   });
 
   it('1,000 held stacks are generable against a 5,000-component library with NO corpus', () => {
-    // The acceptance criterion states this as a disqualifier: "a generator that cannot produce
+    // The harness treats this as a disqualifier: "a generator that cannot produce
     // 1,000 held stacks against a 5,000-component library without also changing the corpus does
     // not satisfy this". `buildHeldInventory` takes no recipes at all, so it cannot.
     const inventory = inventoryOf({ stacks: 1000, components: libraryOf(5000) });
@@ -483,7 +483,7 @@ describe('the case registry is coherent', () => {
       assert.ok(typeof entry.setup === 'function', `case "${entry.id}" has no setup()`);
       assert.ok(entry.description, `case "${entry.id}" has no description`);
     }
-    // SWEPT profiles only (issue 1255): a foundry-only profile has no headless cases by
+    // Swept profiles only: a foundry-only profile has no headless cases by
     // design, and `tests/benchmark-baseline-drift.test.js` pins that set by name so the
     // exemption cannot widen unnoticed.
     for (const profile of SWEPT_SCALE_PROFILE_NAMES) {
@@ -499,7 +499,7 @@ describe('the case registry is coherent', () => {
     }
   });
 
-  it('every recipe-corpus size the prose states is the size the profile pins (issue 1205)', () => {
+  it('every recipe-corpus size the prose states is the size the profile pins', () => {
     // These descriptions are what a reader of a recorded measurement interprets its counts by.
     const STATED_CORPUS =
       /(\d[\d,]*)-recipe corpus|corpus (?:is )?pinned at (\d[\d,]*)|pinned (\d[\d,]*)-row corpus/giu;
@@ -520,7 +520,7 @@ describe('the case registry is coherent', () => {
   });
 
   it('the miss case and the hit case are BOTH present at every series point', () => {
-    // The acceptance criterion names the miss case specifically, and the pair is what makes it
+    // The miss case is named specifically, and the pair is what makes it
     // meaningful: a miss number with no hit number to compare it to says nothing.
     for (const stacks of INVENTORY_SERIES) {
       const ids = BENCHMARK_CASES.map((entry) => entry.id);

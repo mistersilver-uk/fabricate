@@ -1,4 +1,4 @@
-/** Source contract: an actor's portrait says what its artwork is for (issue 1506). */
+/** Source contract: an actor's portrait says what its artwork is for. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -73,8 +73,8 @@ test('the avatar census is the five shipped call sites, so no clause below is va
     5,
     'the avatar render-site census moved. That is not itself wrong — the GM Knowledge roster ' +
       'row and detail header, the Crafting tab`s source bar and the picker option beneath it, ' +
-      'and the Sessions table`s character cell (issue 3081); the inventory source row left at ' +
-      'issue 2321 for the cross-reference row`s 22px record tile — but the count is what keeps ' +
+      'and the Sessions table`s character cell; the inventory source row left for ' +
+      'the cross-reference row`s 22px record tile — but the count is what keeps ' +
       'the clauses below honest, so it is re-measured deliberately.'
   );
   assert.equal(

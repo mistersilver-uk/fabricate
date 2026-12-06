@@ -1,4 +1,4 @@
-/** The Checks Studio simulator's rolled readout, over hand-built runner results (issue 2080). */
+/** The Checks Studio simulator's rolled readout, over hand-built runner results. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -47,14 +47,14 @@ const MARGIN_UNDER =
   'Margin is shown so that higher is always better: how far under the target the total landed.';
 
 describe('the medallion and the breakdown', () => {
-  it('shows a fixed DC’s first face captioned with its die, never the total (M2)', () => {
+  it('shows a fixed DC’s first face captioned with its die, never the total', () => {
     const model = readout(plan(OVER), result(true, { total: 15, diceGroups: d20(9) }));
     assert.deepEqual(model.medallion, { value: '9', caption: 'd20' });
     assert.deepEqual([model.total, model.totalValue], ['15', 15]);
     assert.equal(model.breakdown, 'd20 9 +6 · Sera Vane');
   });
 
-  it('shows a roll-under or character total captioned "total", with raw only under (M1, M3)', () => {
+  it('shows a roll-under or character total captioned "total", with raw only under', () => {
     const rolled = result(true, { total: 13, target: 14, margin: 1, diceGroups: threeD6 });
     const under = readout(plan(UNDER), rolled);
     assert.deepEqual(under.medallion, { value: '13', caption: 'total' });
@@ -64,7 +64,7 @@ describe('the medallion and the breakdown', () => {
     assert.equal(character.breakdown, '5 + 5 + 3 · Sera Vane');
   });
 
-  it('signs "+0" on a fixed DC and writes every negative with the true minus (M4, M5)', () => {
+  it('signs "+0" on a fixed DC and writes every negative with the true minus', () => {
     const zero = readout(plan(OVER), result(false, { total: 9, diceGroups: d20(9) }));
     assert.equal(zero.breakdown, 'd20 9 +0 · Sera Vane');
     const negative = readout(plan(OVER), result(false, { total: 7, diceGroups: d20(9) }));
@@ -79,7 +79,7 @@ describe('the medallion and the breakdown', () => {
 });
 
 describe('the target line', () => {
-  it('names only the DC on a pass/fail fixed DC, and the margin on a relative route (M6)', () => {
+  it('names only the DC on a pass/fail fixed DC, and the margin on a relative route', () => {
     const rolled = result(true, { total: 15, diceGroups: d20(12) });
     const passFail = readout(plan(OVER), rolled);
     assert.equal(passFail.targetLine, 'vs DC 12');
@@ -92,7 +92,7 @@ describe('the target line', () => {
     assert.equal(below.targetLine, 'vs DC 12 · −3');
   });
 
-  it('names the band the total fell in, or none, and never a DC (M12)', () => {
+  it('names the band the total fell in, or none, and never a DC', () => {
     const bands = [
       { id: 'low', name: 'Low', start: 1, end: 11, success: false },
       { id: 'high', name: 'High', start: 10, end: 14, success: true },
@@ -125,7 +125,7 @@ describe('the target line', () => {
       ...result(true, { total: 14.5, outcomeId: 'high', diceGroups: d20(12) }),
       outcome: 'High',
     });
-    assert.equal(fractional.targetLine, 'in the 10–14 band', 'a fractional total floors, as routing does (issue 2059)');
+    assert.equal(fractional.targetLine, 'in the 10–14 band', 'a fractional total floors, as routing does');
     assert.deepEqual([outside.card.title, outside.card.detail, outside.card.tone], [
       'Failure',
       'Nothing is produced',
@@ -183,7 +183,7 @@ describe('the target line', () => {
 });
 
 describe('the note', () => {
-  it('always explains a roll-under, character or count margin and never a plain fixed DC (M7)', () => {
+  it('always explains a roll-under, character or count margin and never a plain fixed DC', () => {
     const under = readout(plan(UNDER), result(true, { total: 9, target: 14, margin: 5, diceGroups: [] }));
     assert.deepEqual(under.note, { kind: 'margin', text: MARGIN_UNDER });
     const character = readout(
@@ -211,7 +211,7 @@ describe('the note', () => {
     assert.equal(readout(routedPlan, { ...result(true, data), outcome: 'Fine' }).note.kind, 'trigger');
   });
 
-  it('names a trigger’s step direction and its count, or the tier it placed (M13)', () => {
+  it('names a trigger’s step direction and its count, or the tier it placed', () => {
     const routedPlan = plan(OVER, { kind: 'routed', args: { type: 'relative' } });
     const stepped = (mode, steps) =>
       readout(routedPlan, {
@@ -228,7 +228,7 @@ describe('the note', () => {
     assert.equal(stepped('target', 2).text, 'Trigger fired — the result is forced to Masterwork.');
   });
 
-  it('explains a trigger-forced outcome in its kind’s own words (M17b)', () => {
+  it('explains a trigger-forced outcome in its kind’s own words', () => {
     const forced = (previewPlan, success, extra = {}) =>
       readout(previewPlan, {
         ...result(success, { total: 5, diceGroups: d20(1), forcedOutcome: success ? 'success' : 'failure' }),
@@ -262,7 +262,7 @@ describe('the note', () => {
     assert.equal(forced(plan(COUNT, { dc: 2 }), false).text, 'Trigger fired — automatic failure.');
   });
 
-  it('gives the one note slot to a forced outcome over the margin note (R5)', () => {
+  it('gives the one note slot to a forced outcome over the margin note', () => {
     const under = plan(UNDER);
     const rolled = { total: 9, target: 14, margin: 5, diceGroups: [] };
     const forced = readout(under, result(false, { ...rolled, forcedOutcome: 'failure' }));
@@ -291,7 +291,7 @@ describe('the result card', () => {
     });
   });
 
-  it('reads a rescued botch as a success with the normal line, and botches only when not (M8)', () => {
+  it('reads a rescued botch as a success with the normal line, and botches only when not', () => {
     const countPlan = plan(COUNT, { dc: 2 });
     const net = { total: -1, margin: -3, successes: 1, cancelled: 2 };
     const rescued = readout(countPlan, result(true, net));
@@ -307,7 +307,7 @@ describe('the result card', () => {
     assert.equal(botched.note, null, 'the botch line shows no margin, so none is explained');
   });
 
-  it('reads a routed count against the check’s own required count, not the tier floor (F1)', () => {
+  it('reads a routed count against the check’s own required count, not the tier floor', () => {
     const routedCount = plan(COUNT, { kind: 'routed', dc: 1, args: { type: 'relative' } });
     // The engine measures a routed margin from the rolled tier's floor (0 here).
     const rescued = readout(routedCount, {
@@ -328,7 +328,7 @@ describe('the result card', () => {
     assert.deepEqual([model.card.title, model.card.tone], ['Failure', 'danger']);
   });
 
-  it('fails a zero pool with a 0 net, its own breakdown, target line and note (M14)', () => {
+  it('fails a zero pool with a 0 net, its own breakdown, target line and note', () => {
     const model = readout(plan(COUNT, { dc: 3 }), result(false, { total: null, zeroPool: true }));
     assert.deepEqual(model.medallion, { value: '0', caption: 'net' });
     assert.equal(model.breakdown, 'pool reduced to 0 · Sera Vane');
@@ -343,7 +343,7 @@ describe('the result card', () => {
 });
 
 describe('what happens', () => {
-  it('lists one row for a roll-under, character or count, plus tools only when they break (M9)', () => {
+  it('lists one row for a roll-under, character or count, plus tools only when they break', () => {
     const rolled = { total: 9, target: 14, margin: 5, diceGroups: [] };
     assert.deepEqual(rowIds(readout(plan(UNDER), result(true, rolled))), ['result-group']);
     assert.deepEqual(rowIds(readout(plan(CHARACTER_OVER), result(false, rolled))), ['failure-result']);
@@ -363,7 +363,7 @@ describe('what happens', () => {
     );
   });
 
-  it('reads the failure-result policy as never, per record or always (M10)', () => {
+  it('reads the failure-result policy as never, per record or always', () => {
     const rolled = result(false, { total: 20, target: 14, margin: -6, diceGroups: [] });
     const meta = (failureResultPolicy) =>
       readout(plan(UNDER), rolled, { failureResultPolicy, recordNoun: 'recipe' }).rows[0];
@@ -438,7 +438,7 @@ describe('what happens', () => {
   });
 });
 
-describe('a progressive readout (R8)', () => {
+describe('a progressive readout', () => {
   const progressive = plan(OVER, { kind: 'progressive' });
   const spend = (value, sandbox, data = {}) =>
     readout(
@@ -495,7 +495,7 @@ describe('the readout’s state', () => {
     assert.deepEqual([waiting.medallion, waiting.card, waiting.note, waiting.rows], [null, null, null, []]);
     const rolled = readout(plan(OVER), result(true, { total: 15, diceGroups: d20(12) }));
     assert.equal(rolled.rollLabel, 'Roll again');
-    // A roll in flight names itself, because `Button`'s busy draws no label (issue 2540).
+    // A roll in flight names itself, because `Button`'s busy draws no label.
     assert.equal(readout(plan(OVER), null, { rolling: true }).rollLabel, 'Rolling…');
   });
 
@@ -508,7 +508,7 @@ describe('the readout’s state', () => {
   });
 });
 
-describe('the Preview’s additional dice (issue 2008)', () => {
+describe('the Preview’s additional dice', () => {
   const PATH = 'system.resources.momentum.value';
   const paid = (rule = {}, product = 'count') => ({
     ...COUNT,
@@ -571,7 +571,7 @@ describe('the Preview’s additional dice (issue 2008)', () => {
     assert.deepEqual(bounds(paid({ source: 'macro', readMacroUuid: 'Macro.read' })), noSource);
   });
 
-  it('adds nothing for a balance an active effect sets, and says so (issue 2008)', () => {
+  it('adds nothing for a balance an active effect sets, and says so', () => {
     const overridden = {
       name: 'Sera Vane',
       readStored: () => ({ value: 2, overridden: true }),

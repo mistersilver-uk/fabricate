@@ -1,5 +1,5 @@
 /**
- * The `init` handler's report of a refused Interactable config sheet registration (issue 1103):
+ * The `init` handler's report of a refused Interactable config sheet registration:
  * `registerModuleHooks` composes `assignInteractableConfigSheet` with a console warning, which the
  * helper's own tests cannot see.
  */

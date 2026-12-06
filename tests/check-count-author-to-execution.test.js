@@ -1,5 +1,5 @@
 /**
- * Issue 2006 — a success-counting check authored through the Studio's controls executes as
+ * A success-counting check authored through the Studio's controls executes as
  * authored. The real simple editor writes through the real route model and store into a real
  * `CraftingSystemManager`; the reloaded record reopens unchanged, and a real `CraftingEngine` rolls
  * it with the registered count Roll over the face-scripting core double, which counts every Roll it
@@ -174,7 +174,7 @@ after(() => harness.teardown());
 
 const REPAIR = Object.freeze({ abilities: { int: { value: 6 } }, skills: { repair: { value: 4 } } });
 
-test('#861: 2d20 at or under INT + Repair, needing the tier\'s 2 successes, rolls once as authored', async () => {
+test('2d20 at or under INT + Repair, needing the tier\'s 2 successes, rolls once as authored', async () => {
   await openSystem({ tiers: [{ id: 't-repair', name: 'Repair work', dc: 12 }] });
   const model = openRouteModel();
   const { root, act } = await mountEditor(model);

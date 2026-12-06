@@ -1,5 +1,5 @@
 /**
- * The common-trigger presets (issue 1096). The load-bearing claim is not that a preset appears — it
+ * The common-trigger presets. The load-bearing claim is not that a preset appears — it
  * is that **a preset authors an ORDINARY trigger**.
  */
 import assert from 'node:assert/strict';
@@ -146,7 +146,7 @@ test('the offered labels carry the die and the faces they promise', () => {
   assert.equal(low.data.effect.fallback, 'step down a tier');
 });
 
-// ── Preset polarity (issue 2005): the best face follows the check's direction ──────────────
+// ── Preset polarity: the best face follows the check's direction ──────────────
 const OVER = { product: 'sum', direction: 'over' };
 const UNDER = { product: 'sum', direction: 'under' };
 const COUNT_OVER = { product: 'count', direction: 'over' };
@@ -214,7 +214,7 @@ test('a roll-high evaluation authors exactly the legacy trigger, field for field
   }
 });
 
-// ── Count presets (issue 2006, N13–N15): the pool's one group, Botch, labels with faces ─────────
+// ── Count presets: the pool's one group, Botch, labels with faces ─────────
 const countEvaluation = ({ direction = 'over', die = 10, cancel = false } = {}) => ({
   product: 'count',
   direction,

@@ -1,4 +1,4 @@
-/** What a trigger says about itself (issue 1096). */
+/** What a trigger says about itself. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

@@ -1,4 +1,4 @@
-// Routed tier STEPPING (issue 975) — the per-trigger `tierStep` effect that replaced the
+// Routed tier stepping — the per-trigger `tierStep` effect that replaced the
 // `natStepping` boolean and its hard-coded d20 / ±1 / relative-only rule.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -457,7 +457,7 @@ tierStepTable([
 // ── one tier ORDER derivation: rankedRoutedOutcomes ─────────────────────────
 
 test('equal-rank tiers resolve to the FIRST authored one in both forced directions', async (t) => {
-  // No pre-975 test exercised equal-rank tiers, and `routeCritOutcome`'s strict `>` / `<` kept the
+  // No earlier test exercised equal-rank tiers, and `routeCritOutcome`'s strict `>` / `<` kept the
   // first author-ordered tier for BOTH dispositions.
   const TIED = [
     { id: 'win-first', name: 'Win First', success: true, dc: 5 },
@@ -516,7 +516,7 @@ test('a duplicate tier id resolves to the first match in RANK order', async () =
 });
 
 test('a tier whose rank is not a finite number is dropped from the order entirely', async () => {
-  // Both pre-975 derivations filtered non-finite ranks. The junk tier sits BETWEEN
+  // Both earlier derivations filtered non-finite ranks. The junk tier sits between
   // fair and good in author order, so a step that failed to drop it would land there.
   const WITH_JUNK = [
     { id: 'fair', name: 'Fair', success: true, dc: 0 },
@@ -845,7 +845,7 @@ test('a migrated natural-20 / natural-1 trigger pair reproduces the old stepping
 // ── the retired boolean and its evidence key ────────────────────────────────
 
 test('the retired natStepping option and its natStep evidence no longer exist', async () => {
-  // Belt and braces for the two `CraftingEngine` call sites lane A3 removes: passing
+  // Belt and braces for the two `CraftingEngine` call sites that no longer pass it: passing
   // the dead option must neither step anything nor resurrect the old evidence key.
   stubRoll(ROLLS_FAIR, [{ number: 1, faces: 20, total: 20, results: [{ result: 20 }] }]);
   const r = await runFormulaRouted({
