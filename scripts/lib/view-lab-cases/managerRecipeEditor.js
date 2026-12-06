@@ -1524,7 +1524,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-step-open',
     label: 'Manager — Recipe edit step open',
-    // The AFTER frame for the step row's moved geometry: the chevron is the sole opener
+    // The after frame for the step row's moved geometry: the chevron is the sole opener
     // now, so this is the only case that reaches an OPEN step row and the only one that proves the
     // disclosure leads while the rocker trails.
     reaches: 'beyond',
