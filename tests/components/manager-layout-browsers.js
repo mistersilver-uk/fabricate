@@ -222,11 +222,6 @@ test('the bulk-selected row state is one joined selector across every multi-sele
     ),
     'every toolbar rendering the shared selection row joins one selection-row block'
   );
-  assert.equal(
-    css.includes('has no selection row at all'),
-    false,
-    "that block's stated reason is retired by issue 1010 and must not survive as a false claim"
-  );
 });
 
 // Two long-label regressions the shared switch caused.

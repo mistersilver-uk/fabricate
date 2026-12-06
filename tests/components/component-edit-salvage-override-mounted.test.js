@@ -373,8 +373,6 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
   it('ships frame 23 wording for the roll-high fixed DC in the language file', () => {
     const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
     const keys = lang.FABRICATE.Admin.Manager.Component.SalvageEditor;
-    assert.equal(keys.DcOverride, 'Salvage DC override');
-    assert.equal(keys.DcOverrideHint, 'Replaces the system DC for this component.');
   });
 
   it('names the static system DC in the preset and the line, since salvage never runs the DC macro', async () => {

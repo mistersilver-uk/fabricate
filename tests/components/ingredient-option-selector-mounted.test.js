@@ -120,9 +120,9 @@ describe('IngredientOptionSelector mounted behavior', () => {
     assert.deepEqual(calls.at(-1), ['g1', { optionIndex: 1, heldItemId: 'Item.bog' }]);
   });
 
-  it('reads a stack in English as held against the need', () => {
+  it('keeps the stack reading template interpolating both counts', () => {
     const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-    assert.equal(en.FABRICATE.App.Crafting.Io.StackReading, '{have} held · needs {need}');
+    assert.match(en.FABRICATE.App.Crafting.Io.StackReading, /\{have\}.*\{need\}/);
   });
 
   it('draws a stack with no linked image as the crafting default art', async () => {

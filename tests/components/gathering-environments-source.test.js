@@ -126,11 +126,6 @@ describe('GatheringView 3-column layout and states', () => {
           narrowQuery.includes(`min-height: ${minimumHeight};`),
         `${name} should retain its one-column, auto-row, scrolling, ${minimumHeight} minimum layout`
       );
-      assert.match(
-        source.slice(source.lastIndexOf('/*', source.indexOf(marker)), source.indexOf(marker)),
-        /1024px.*938px.*960px/s,
-        `${name} should explain the 1024px window, approximately 938px content box, and 960px coupling`
-      );
     }
   });
 

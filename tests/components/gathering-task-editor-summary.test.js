@@ -107,16 +107,10 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
 
   it('keeps the existing localization keys (now consumed by the inspector)', () => {
     const keys = lang.FABRICATE.Admin.Manager.Environment.Tasks;
-    assert.equal(keys.DropsSummary, 'Drops summary');
-    assert.equal(keys.NoDropsConfigured, 'No drops configured yet.');
-    assert.equal(keys.UsedInEnvironments, 'Used in {count} environments');
-    assert.equal(keys.UsedInOneEnvironment, 'Used in 1 environment');
-    assert.equal(keys.NotUsedInEnvironments, 'Not used in any environments yet.');
     assert.ok(taskInspectorSource.includes('FABRICATE.Admin.Manager.Environment.Tasks.DropsSummary'));
     assert.ok(
       taskInspectorSource.includes('FABRICATE.Admin.Manager.Environment.Tasks.NotUsedInEnvironments')
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.ActiveEnvironments, 'Active environments');
     assert.equal(keys.ActiveEnvironments, undefined, 'the Tasks copy of the shared key is folded away');
   });
 

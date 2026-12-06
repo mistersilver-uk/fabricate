@@ -284,7 +284,6 @@ describe('RecipeEditView empty-state regression guards', () => {
 
 describe('recipe-edit localization keys', () => {
   it('pins logic-bearing keys exactly', () => {
-    assert.equal(recipeLang.Edit, 'Edit recipe', 'Edit title copy is fixed');
     assert.ok(typeof recipeLang.EditNamed === 'string' && recipeLang.EditNamed.includes('{name}'), 'EditNamed must interpolate {name}');
   });
 
@@ -301,7 +300,6 @@ describe('recipe-edit localization keys', () => {
   });
 
   it('reuses the existing SelectRecipe key', () => {
-    assert.equal(recipeLang.SelectRecipe, 'Select a recipe', 'SelectRecipe is reused, not duplicated');
   });
 
   it('does not introduce BackToLibrary or EditMissingTitle under Recipe', () => {

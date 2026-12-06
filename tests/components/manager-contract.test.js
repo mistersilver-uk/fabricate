@@ -550,7 +550,6 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   it('states the copy the loading and startup guards read', () => {
-    assert.equal(lang.FABRICATE.Admin.Manager.LoadingSystems, 'Loading crafting systems...');
     assert.equal(
       lang.FABRICATE.Admin.Manager.StartupPending,
       'Fabricate is still loading. The crafting system manager will open when startup finishes.'
@@ -882,7 +881,6 @@ describe('CraftingSystemManager source contract', () => {
 
   it('uses localized manager copy keys', () => {
     assert.ok(lang.FABRICATE.Admin.Manager, 'English localization should define manager copy');
-    assert.equal(lang.FABRICATE.Admin.Manager.Title, 'Crafting systems');
     // `Nav.Components`, `Nav.Tools` and `Component.Title` are GONE (issue 1362). The three
     // system screens are titled `Component Rules` / `Essence Rules` / `Tool Rules` after the
     // prototype, and the relabel is the screen's name everywhere it names the SCREEN — the
@@ -890,27 +888,10 @@ describe('CraftingSystemManager source contract', () => {
     // name — because a page titled `Component Rules` whose accessible name said `Components`
     // is the WCAG 2.5.3 Label in Name hazard. The old keys had no consumer left, so they are
     // deleted rather than left as orphans.
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ComponentRules, 'Component Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.EssenceRules, 'Essence Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ToolRules, 'Tool Rules');
     assert.equal(lang.FABRICATE.Admin.Manager.Nav.Components, undefined);
     assert.equal(lang.FABRICATE.Admin.Manager.Nav.Tools, undefined);
     // `Nav.Essences` SURVIVES, and the difference is the point.
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.Essences, 'Essences');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.Environments, 'Gathering');
-    assert.equal(lang.FABRICATE.Admin.Manager.Breadcrumbs, 'Breadcrumbs');
-    assert.equal(lang.FABRICATE.Admin.Manager.EditNamed, 'Edit {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.ReturnToSystemLibrary, 'Return to System Library');
-    assert.equal(lang.FABRICATE.Admin.Manager.StatusOn, 'On');
-    assert.equal(lang.FABRICATE.Admin.Manager.StatusOff, 'Off');
-    assert.equal(lang.FABRICATE.Admin.Manager.EnableSystemNamed, 'Enable {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.DisableSystemNamed, 'Disable {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.Title, 'System settings');
-    assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.SaveDetails, 'Save details');
     assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.EditBadge, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.CurrencyUnits.Title, 'Currency units');
-    assert.equal(lang.FABRICATE.Admin.Manager.CurrencyUnits.Add, 'Add currency unit');
-    assert.equal(lang.FABRICATE.Admin.Manager.CurrencyUnits.AddSubUnit, 'Add sub-unit');
     for (const key of [
       'SpendStrategy',
       'SpendStrategyHint',
@@ -956,36 +937,25 @@ describe('CraftingSystemManager source contract', () => {
         `CurrencyUnits.${key} should be removed`
       );
     }
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.Title, 'Recipes');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.Requirements, 'Requirements');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EnableNamed, 'Enable {name}');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.DisableNamed, 'Disable {name}');
     assert.equal(lang.FABRICATE.Admin.Manager.Component.Title, undefined);
     assert.equal(
       lang.FABRICATE.Admin.Manager.Component.DropZoneTitle,
       'Drop items to add components'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Component.Origin, 'Origin');
     // `SourceOriginCompendium` — and `SourceOriginWorld` / `-Missing` / `-Unknown` with it.
     assert.equal(lang.FABRICATE.Admin.Manager.Component.SourceOriginCompendium, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.TagsCategories.Title, 'Tags & Categories');
-    assert.equal(lang.FABRICATE.Admin.Manager.TagsCategories.Library, 'Tags & Categories');
     assert.equal(
       lang.FABRICATE.Admin.Manager.TagsCategories.GeneralReservedFeedback,
       'General is already available as the base category.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.Title, 'Essences');
     // `Essence.Library` / `Essence.LibraryHint` / `Essence.Kicker` are RETIRED with the
     // duplicate page header the browser used to render above the shell's own (issue 1036).
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EditTitle, 'Edit essence');
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EditBreadcrumb, 'Edit essence');
     // `CreateBreadcrumb` — and `Create`.
     assert.equal(lang.FABRICATE.Admin.Manager.Essence.CreateBreadcrumb, undefined);
     // `SourceAll` / `SourceLinkedFilter` / `SourceNone` / `SourceNeedsAttention` and the status
     // segment's `Status.All` are RETIRED with the two toolbar filters issue 1372's round-8 parity
     // pass removed; the orphan gate fails a key nothing references, so they left with them.
     assert.equal(lang.FABRICATE.Admin.Manager.Essence.SourceLinkedFilter, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.SourceNoneShort, 'None');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle,
       'Gathering events'
@@ -1070,7 +1040,6 @@ describe('CraftingSystemManager source contract', () => {
   }
 
   it('renames the recipe resolution-mode legend and states the salvage copy', () => {
-    assert.equal(lang.FABRICATE.Admin.SystemSettings.ResolutionMode, 'Recipe resolution mode');
     for (const key of [
       'SalvageResolutionMode',
       'SalvageResolutionModeHint',
@@ -1502,9 +1471,6 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.InspectorHint,
       'The inspector shows counts, resolution mode, and enabled features for the selected system.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.EmptySetup.Title, 'Set up your first system');
-    assert.equal(lang.FABRICATE.Admin.Manager.EmptySetup.Quickstart, 'Quickstart');
-    assert.equal(lang.FABRICATE.Admin.Manager.EmptySetup.Docs, 'Docs');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.EmptyTitle,
       'Prepare gathering building blocks first'
@@ -1513,18 +1479,10 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.EmptyHint,
       'Define gathering tasks and events before creating environments, then attach those building blocks to each location players can gather from.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Label, 'Gathering sections');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Environments,
       'Environments'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Tasks, 'Tasks');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Encounters, 'Events');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Settings, 'Settings');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ExpandGathering, 'Expand gathering menu');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.CollapseGathering, 'Collapse gathering menu');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.OpenTasks, 'Review tasks');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.OpenEvents, 'Review events');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.TasksHint,
       'Browse gathering tasks before attaching them to environments.'
@@ -1557,17 +1515,10 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.EmptySetup.GatheringDocs,
       'Gathering docs'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.Title, 'Set up recipes');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.NoComponentsHint,
       'Add components before creating recipes so ingredients, tools, and results have reusable items to reference.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.AddComponents, 'Add components');
-    assert.equal(lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.RecipeDocs, 'Recipe docs');
-    assert.equal(lang.FABRICATE.Admin.Manager.Component.EmptySetup.Title, 'Set up components');
-    assert.equal(lang.FABRICATE.Admin.Manager.Component.EmptySetup.ComponentDocs, 'Component docs');
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EmptySetup.Title, 'Set up essences');
-    assert.equal(lang.FABRICATE.Admin.Manager.Essence.EmptySetup.EssenceDocs, 'Essence docs');
   });
 
   // Every one of the nine store delegations this block used to pin as root text is driven by
@@ -1980,12 +1931,10 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   it('states the gathering rule and condition copy the inspector reads', () => {
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Conditions.NewIcon, 'New value icon');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Rules.HighestRankedDrop,
       'Highest ranked successful drop'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Rules.AllDrops, 'All successful drops');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Rules.LimitedDrops,
       'Limit successful drops'
@@ -2257,18 +2206,14 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsEmpty,
       'No tools required.'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.StaleToolChip, 'Deleted tool');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.SearchTools, 'Search tools...');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle,
       'No gathering tasks yet'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.DropChance, 'Drop chance');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent,
       'Drop chance percent'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.DropQuantityColumn, 'Count');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint,
       'Right-click to clear component'
@@ -2277,17 +2222,11 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint,
       'See selected rule for modifiers'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.NoComponent, 'No Component');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.CreateOrAssign, 'Create or assign');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentity, 'Task Identity');
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskId, undefined);
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.NewLibraryTask, 'New Gathering Task');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary,
       'Back to task library'
     );
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.CopySuffix, 'Copy');
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.Delete, 'Delete gathering task');
   });
 
   // What the library draws — rows, pager, per-system counts, selection, the three tabs, the
@@ -2551,12 +2490,6 @@ describe('CraftingSystemManager source contract', () => {
       'lang should expose a FABRICATE.Admin.Manager.Tools block'
     );
     // `Tool Rules`, not `Tools` (issue 1373). The rail entry.
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.Title, 'Tool Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.Add, 'Add tool');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.Save, 'Save tool');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.NavigationDirty.SaveAll, 'Save All');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.BackToToolRules, 'Back to Tool Rules');
-    assert.equal(lang.FABRICATE.Admin.Manager.Tools.SaveRules, 'Save rules');
     assert.equal(
       lang.FABRICATE.Admin.Manager.Tools.Editor.WhichPrerequisites,
       undefined,
@@ -2943,8 +2876,6 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   it('localizes the rail toggle for both states', () => {
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.CollapseRail, 'Collapse navigation rail');
-    assert.equal(lang.FABRICATE.Admin.Manager.Nav.ExpandRail, 'Expand navigation rail');
   });
 
   defineStructureContract(

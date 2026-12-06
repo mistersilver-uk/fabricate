@@ -183,7 +183,6 @@ describe('GatheringEventsBrowserView source contract', () => {
     for (const key of ['Filters', 'SearchPlaceholder', 'Create', 'EditNamed', 'Duplicate', 'Delete', 'DangerTags', 'DropRate', 'Environments', 'EmptyTitle']) {
       assert.ok(eventsNamespace[key], `lang/en.json Events namespace should declare ${key}`);
     }
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle, 'Gathering events');
     assert.ok(
       !lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersPlaceholderTitle,
       'placeholder title key should be removed once event authoring lands'

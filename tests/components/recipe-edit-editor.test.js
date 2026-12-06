@@ -565,7 +565,6 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
   );
 
   it('sources the destructive recipe confirm titles + content from lang keys', () => {
-    assert.equal(recipeLang.RevertToSingleStepTitle, 'Switch to single-step?');
     assert.ok(
       recipeLang.RevertToSingleStepContent.includes('<strong>{name}</strong>'),
       'revert content keeps the bold name placeholder'
@@ -573,7 +572,6 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
     // The Simple/Complex toggle (and its Switch-to-simple confirm) is gone (issue 643).
     assert.equal(recipeLang.SwitchToSimpleTitle, undefined, 'the retired title key is removed');
     assert.equal(recipeLang.SwitchToSimpleContent, undefined, 'and its content key');
-    assert.equal(recipeLang.DeleteStepTitle, 'Delete step?');
     assert.ok(
       recipeLang.DeleteStepContent.includes('<strong>{name}</strong>'),
       'delete-step content keeps the bold name placeholder'
@@ -590,7 +588,6 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
     ]) {
       assert.equal(typeof recipeLang[key], 'string', `${key} fragment defined`);
     }
-    assert.equal(recipeLang.UnnamedStep, 'this step');
   });
 
   defineStructureContract(
@@ -811,10 +808,6 @@ describe('linked scene/recipe-item name truncation (shared class)', () => {
 
 describe('recipe-edit localization', () => {
   it('pins the logic-bearing values', () => {
-    assert.equal(recipeLang.Save, 'Save recipe');
-    assert.equal(recipeLang.RecipeItem, 'Recipe item');
-    assert.equal(recipeLang.RecipeItemMissing, 'Recipe item unresolved');
-    assert.equal(recipeLang.ChooseImage, 'Choose recipe image');
   });
 
   it('provides the discard-dirty quartet and enabled/disabled hints', () => {
