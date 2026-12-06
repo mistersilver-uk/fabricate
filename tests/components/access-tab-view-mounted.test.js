@@ -37,6 +37,8 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     ...PAGINATION_COMPILED_MODULES,
     // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
@@ -171,6 +173,10 @@ describe('AccessTabView (mounted)', () => {
 
     const row = root.querySelector('[data-access-row="alloy"]');
     assert.ok(row.classList.contains('is-selected'));
+    assert.ok(
+      row.parentElement.classList.contains('is-tone-accent'),
+      'the selected row keeps a toned face'
+    );
     row.click();
     assert.equal(selected, 'alloy');
   });
@@ -198,8 +204,11 @@ describe('AccessTabView (mounted)', () => {
     const row = root.querySelector('[data-access-row="alloy"]');
     assert.equal(row.tagName, 'BUTTON', 'data-access-row stays on the clickable element');
     assert.equal(row.getAttribute('role'), null, 'the button keeps its own implicit role');
-    assert.equal(row.parentElement.tagName, 'LI', 'each row button sits in its own list item');
-    assert.equal(row.parentElement.parentElement, list, 'and each item sits in the ul');
+    const well = row.parentElement;
+    assert.ok(well.classList.contains('fab-well'), 'each row button sits in a well');
+    assert.equal(well.parentElement.tagName, 'LI', 'and the well in its own list item');
+    assert.equal(well.parentElement.parentElement, list, 'and each item sits in the ul');
+    assert.ok(!well.parentElement.closest('.fab-well'), 'a well never holds a well');
   });
 
   // `aria-pressed` described an independent toggle: a row cannot be un-pressed.
