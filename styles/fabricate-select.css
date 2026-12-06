@@ -84,7 +84,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The leading glyph and the chevron are both quiet, as the specimen draws them, and at its 12px (`.k-field .i`) on every rung rather than at the rung's type (ruling 2026-09-28). */
+/* The leading glyph and the chevron are both quiet, as the specimen draws them, and at its 12px (`.k-field .i`) on every rung rather than at the rung's type. */
 .fabricate-select-trigger > i {
   flex: none;
   color: var(--fab-text-subtle);

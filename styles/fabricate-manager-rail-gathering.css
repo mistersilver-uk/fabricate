@@ -1056,7 +1056,7 @@
   border-radius: 6px;
 }
 
-/* The banded Modal's close (maintainer ruling 2026-09-28); its paint is `Modal`'s. */
+/* The banded Modal's close; its paint is `Modal`'s. */
 .fabricate-icon-button.fabricate-icon-button.is-size-26 {
   box-sizing: border-box;
   width: 26px;
