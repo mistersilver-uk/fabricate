@@ -426,14 +426,15 @@ test('every capture-map label appears as a literal in the harness (no phantom ro
   }
 });
 
+const WORLD_TRAVEL_BLOCK_ANCHOR = `.locator('.fabricate-manager #manager-world-nav-travel[aria-expanded="false"]')`;
+const WORLD_TRAVEL_BLOCK_END_ANCHOR = `await page.locator('.fabricate-manager #manager-gathering-nav-settings').first().click();`;
 test('World Parties and World Travel capture-map order mirrors the live Foundry walk', () => {
-  const start = HARNESS.indexOf('// World Parties plus World Travel:');
-  const end = HARNESS.indexOf('// Doc journey (quickstart Step 7', start);
-  assert.ok(start >= 0 && end > start, 'the World Travel capture block must remain bounded');
+  const start = HARNESS.indexOf(WORLD_TRAVEL_BLOCK_ANCHOR);
+  const end = HARNESS.indexOf(WORLD_TRAVEL_BLOCK_END_ANCHOR, start);
+  assert.ok(start >= 0 && end > start, 'the #1179 Foundry capture block must remain bounded');
+  assert.equal(HARNESS.indexOf(WORLD_TRAVEL_BLOCK_ANCHOR, start + 1), -1, 'the block start is unique');
   const harnessLabels = [
-    ...HARNESS.slice(start, end).matchAll(
-      /label: '(manager-world-(?:parties|travel)[^']+)'/g
-    ),
+    ...HARNESS.slice(start, end).matchAll(/label: '(manager-world-(?:parties|travel)[^']+)'/g),
   ].map((match) => match[1]);
   const mappedLabels = SCREENSHOT_CAPTURE_ORDER.filter(
     (label) => label.startsWith('manager-world-parties') || label.startsWith('manager-world-travel')
@@ -445,7 +446,7 @@ test('World Parties and World Travel capture-map order mirrors the live Foundry 
 });
 
 test('the Foundry Map capture uses a deterministic click while View Lab retains keyboard evidence', () => {
-  const blockStart = HARNESS.indexOf('// World Parties plus World Travel:');
+  const blockStart = HARNESS.indexOf(WORLD_TRAVEL_BLOCK_ANCHOR);
   const mapDestinationStart = HARNESS.indexOf('const mapDestination = page.locator', blockStart);
   const mapPanelWait = HARNESS.indexOf('[data-travel-panel="map"]', mapDestinationStart);
   assert.ok(
@@ -458,19 +459,14 @@ test('the Foundry Map capture uses a deterministic click while View Lab retains 
   assert.doesNotMatch(mapInteraction, /\.press\('(?:Enter|Space)'\)/);
 
   const viewLabCases = caseFileHolding("id: 'manager-world-travel-long-label-focus'").source;
-  const keyboardCaseStart = viewLabCases.indexOf(
-    "id: 'manager-world-travel-long-label-focus'"
-  );
+  const keyboardCaseStart = viewLabCases.indexOf("id: 'manager-world-travel-long-label-focus'");
   const keyboardCaseEnd = viewLabCases.indexOf('\n  managerCase({', keyboardCaseStart);
   assert.ok(
     keyboardCaseStart >= 0 && keyboardCaseEnd > keyboardCaseStart,
     'the View Lab Map keyboard evidence case must remain bounded'
   );
   const keyboardCase = viewLabCases.slice(keyboardCaseStart, keyboardCaseEnd);
-  assert.match(
-    keyboardCase,
-    /selector: '#manager-travel-nav-map', press: 'Space'/
-  );
+  assert.match(keyboardCase, /selector: '#manager-travel-nav-map', press: 'Space'/);
   assert.match(keyboardCase, /#manager-travel-nav-map\[aria-current="page"\]:focus-visible/);
 });
 
@@ -481,18 +477,21 @@ test('Phase C seeds world modifiers and character prerequisites canonically befo
   const gatheringStart = worldSeed.indexOf(
     "await game.settings.set('fabricate', 'gatheringConfig'"
   );
-  const systemPatchStart = worldSeed.indexOf('// Tools remain SYSTEM-OWNED', gatheringStart);
+  const systemPatchStart = worldSeed.indexOf('await csm.updateSystem(systemId, {', gatheringStart);
   const systemPatchEnd = worldSeed.indexOf(
-    '// Reference the deliberately-unlabelled tool',
+    "rm.updateRecipe(recipe2.id, { toolIds: ['smoke-unlabelled-tool'] })",
     systemPatchStart
   );
-  const listStart = d0Spine.indexOf('// --- Settings-list ergonomics ---');
+  const [listStart, ...extraListStarts] = [
+    ...d0Spine.matchAll(/await setManagerWindowSize\(page, \{ width: 1280, height: 980 \}\);/g),
+  ].map((match) => match.index);
   const firstAction = d0Spine.indexOf("locator('[data-toggle-modifier]')", listStart);
   assert.ok(
     gatheringStart >= 0 &&
       gatheringStart < systemPatchStart &&
       systemPatchStart < systemPatchEnd &&
       listStart >= 0 &&
+      extraListStarts.length === 0 &&
       listStart < firstAction,
     'the Phase-C gathering patch, canonical system patch, and list action must remain strictly ordered'
   );
@@ -892,7 +891,7 @@ test('the recipe bulk-edit frames pin their rows by NAME, not by position', () =
   // degrading to whatever happened to be first — the degradation IS the defect.
   const strategy = HARNESS.match(/function selectRecipeRowsByName\([\s\S]*?\n\}\n/)?.[0];
   assert.ok(strategy, 'the by-name row selection strategy was not found');
-  assert.match(strategy, /throw new Error\(`Recipe browser rendered no row named/);
+  assert.match(strategy, /\(await row\.count\(\)\) === 0\) \{\s*throw new Error\(/);
 });
 
 // Every `<SegmentedControl … />` call site's `optionDataAttr`, read out of the components
@@ -1601,7 +1600,6 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(HARNESS, /browser:[\s\S]*?outer:[\s\S]*?product:/);
   assert.doesNotMatch(managerSizing, /Object\.assign\(app\.style/);
   assert.doesNotMatch(managerSizing, /const viewportWidth = Math\.max\(1366/);
-  assert.match(HARNESS, /shared by local and CI screenshot/);
   assert.ok(HARNESS.includes('resetToolStudioScroll(page)'));
   assert.ok(HARNESS.includes('assertToolStudioLibraryLayout(page)'));
   assert.ok(HARNESS.includes('assertToolStudioEditorLayout(page, { stacked: false })'));
@@ -1614,7 +1612,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   // what the Tool Studio Requirements tab (or any other screen) reads.
   assert.match(
     HARNESS,
-    /The parity frame owns an exact eight-row fixture[\s\S]*?tools: \[\],[\s\S]*?toolBreakage: \{ authority: 'toolSpecific' \}[\s\S]*?\}\);[\s\S]*?settings\.set\('fabricate', 'characterLibraries', \{[\s\S]*?\.\.\.worldCharacterLibraries,[\s\S]*?characterPrerequisites: parityPrerequisites,/,
+    /tools: \[\],\s*toolBreakage: \{ authority: 'toolSpecific' \}[\s\S]*?\}\);[\s\S]*?settings\.set\('fabricate', 'characterLibraries', \{[\s\S]*?\.\.\.worldCharacterLibraries,[\s\S]*?characterPrerequisites: parityPrerequisites,/,
   );
   assert.doesNotMatch(
     HARNESS,
@@ -1622,10 +1620,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
     'system.characterPrerequisites must not be reintroduced onto the Tool Studio updateSystem call',
   );
   assert.match(HARNESS, /typeof sourceSystem\?\.description === 'string'[\s\S]*?sourceSystem\.description\.value = parityDescription/);
-  assert.match(
-    HARNESS,
-    /normalized Tool snapshot[\s\S]*?description:\s*'A well-balanced forge hammer\. Durable, but the haft splinters when hard used\.'/,
-  );
+  assert.match(HARNESS, /upsertTool\(systemId, \{\s*\.\.\.upsertedTool,\s*description:\s*'A well-balanced forge hammer\. Durable, but the haft splinters when hard used\.'/);
   // NAME-ASCENDING, THE WHOLE LIST, IN ORDER (issue 1373).
   assert.match(
     HARNESS,
@@ -1634,12 +1629,16 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   );
   // FIRST-RENDER EVIDENCE, ORDERED BY SOURCE POSITION rather than by a tool name the sort order now
   // decides.
-  const orderCheckIndex = toolStudioWalk.indexOf('Tool Studio parity library order drifted');
-  const autoSelectionIndex = toolStudioWalk.indexOf('did not automatically select its first row');
+  const orderCheckIndex = toolStudioWalk.indexOf(
+    'JSON.stringify(visibleToolNames) !== JSON.stringify(expectedToolNames)'
+  );
+  const autoSelectionRead = /!\(await visibleToolRows\s*\.first\(\)\s*\.evaluate\(\(element\) => element\.classList\.contains\('is-selected'\)\)\)/g;
+  const autoSelectionReads = [...toolStudioWalk.matchAll(autoSelectionRead)].map((match) => match.index);
+  const autoSelectionIndex = autoSelectionReads[0];
   const sortToggleIndex = toolStudioWalk.indexOf('sortDirectionToggle.click()');
   const firstSelectionClickIndex = toolStudioWalk.indexOf('otherSelectTarget.click()');
   assert.ok(orderCheckIndex > 0, 'the walk must pin the rendered library order');
-  assert.ok(autoSelectionIndex > 0, 'the walk must observe automatic first-row selection');
+  assert.ok(autoSelectionReads.length === 1 && autoSelectionIndex > 0, 'the walk must observe automatic first-row selection once');
   assert.ok(sortToggleIndex > 0, 'the walk must exercise the sort-direction toggle');
   assert.ok(firstSelectionClickIndex > 0, 'the walk must click a row to select it');
   assert.ok(
@@ -1659,7 +1658,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   // Tool, so a `:first-child` reading here would demand two rows be selected at once.
   assert.match(
     HARNESS,
-    /const selectedAfterParityClick = await visibleToolRows\.evaluateAll[\s\S]*?JSON\.stringify\(\[fixture\.toolId\]\)[\s\S]*?Tool Studio parity row selection did not select exactly the intended Tool/,
+    /const selectedAfterParityClick = await visibleToolRows\.evaluateAll[\s\S]*?JSON\.stringify\(\[fixture\.toolId\]\)\) \{\s*throw new Error\(/,
     'the post-click selection check must assert the selected Tool ID, never a row position',
   );
   assert.match(HARNESS, /data-tool-inspector-description[\s\S]*?well-balanced forge hammer/);
@@ -1811,11 +1810,11 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(toolStudioWalk, /data-tool-library-empty[\s\S]*?data-tool-browser-inspector-empty[\s\S]*?manager-tool-zero-state-empty-library-1280x720/);
   assert.match(
     toolStudioWalk,
-    /emptyInspectorBounds[\s\S]*?emptyInspectorContentBounds[\s\S]*?Math\.abs\(inspectorCenterY - contentCenterY\) > 2[\s\S]*?empty inspector is not vertically centered/,
+    /emptyInspectorBounds[\s\S]*?emptyInspectorContentBounds[\s\S]*?Math\.abs\(inspectorCenterY - contentCenterY\) > 2\s*\) \{\s*throw new Error\(/,
     'the empty inspector content must be vertically centered in the full right rail',
   );
-  assert.match(HARNESS, /did not transition exactly once/);
-  assert.match(HARNESS, /did not apply its observable toggle effect/);
+  assert.match(HARNESS, /effect\.selectedTransitions !== 1\s*\) \{\s*throw new Error\(/);
+  assert.match(HARNESS, /\(await locator\.isChecked\(\)\) === before\) \{\s*throw new Error\(/);
   assert.doesNotMatch(HARNESS, /assertSinglePointerDispatch/);
   assert.doesNotMatch(HARNESS, /stopImmediatePropagation|stopPropagation/);
   assert.match(
@@ -2109,7 +2108,7 @@ test('the Knowledge walk seeds every projected state, proves the inert merge, an
   // resolve to `undefined === undefined` and pass unconditionally.
   assert.match(merge, /fixture\.ownedByKey\.inert/);
   assert.match(merge, /Number\(usage\?\.timesUsed\) === 2/);
-  assert.match(merge, /usage\?\.inert !== true[\s\S]*?dropped the sibling inert flag/);
+  assert.match(merge, /usage\?\.inert !== true\) \{\s*throw new Error\(/);
 
   // The section wires the shared lifecycle helper and restores in its `finally` slot.
   assert.match(

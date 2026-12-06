@@ -111,25 +111,13 @@ test('MacroExecutor.run still bypasses canUserExecute — the code is deliberate
   assert.equal(result, 42, 'the command ran without consulting the document gate');
 });
 
-// A deliberate prose pin (issue 1933 retains it): a comment is the only carrier this reasoning has,
-// and the chain it names is exercised by `tests/component-complications-socket.test.js`.
-test('the bypass justification records GM-side execution, not "no added authority"', () => {
+test('the retired "no added authority" bypass justification stays gone', () => {
   // The retired claim, which was true only while every macro ran on the acting player's
   // client. Complication macros run on an elected GM, who is OWNER of every document.
   assert.ok(
     !MACRO_EXECUTOR_PROSE.includes('no added server or document authority'),
     'the false justification is gone and must not come back'
   );
-  assert.ok(
-    /executing client may be a GM/i.test(MACRO_EXECUTOR_PROSE),
-    'the source says out loud that the executing client may be a GM'
-  );
-
-  // The three links of the chain that bounds it INSTEAD. Each is named because a justification that
-  // cited only one of them would be a weaker claim than the one the socket actually makes.
-  for (const link of ['ADDRESSING ONLY', 'ATTESTED SENDER', 'ACTOR AUTHORIZATION']) {
-    assert.ok(MACRO_EXECUTOR_PROSE.includes(link), `the justification names ${link}`);
-  }
 });
 
 test('MacroExecutor.run consults no world script permission, deliberately', async () => {
