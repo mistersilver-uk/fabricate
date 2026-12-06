@@ -95,7 +95,7 @@ export class GatheringNodeService {
   /**
    * `interactableRef` when its behaviour is the gathering interactable for this environment and
    * task, else `null`. A listing enumerates many rows, and {@link _resolveNodeSource} does not check
-   * identity, so this keeps one interactable's pool on its own row (issue 2048). A blind environment
+   * identity, so this keeps one interactable's pool on its own row. A blind environment
    * matches on the environment alone, because its attempt draws the task and still routes to the
    * interactable's pool.
    */
@@ -117,7 +117,7 @@ export class GatheringNodeService {
   /**
    * The attempt's node source as a `{ kind, routed, read, write, deplete }` handle. An
    * `interactableRef` whose behaviour is `taskNodeLink: 'unlinked'` with a node selects that
-   * self-authoritative pool, with no library merge (issue 302); anything else, including a
+   * self-authoritative pool, with no library merge; anything else, including a
    * throwing resolver, is the environment pool. `deplete` is the attempt-commit write: routed, it
    * sends no node, and the GM recomputes the unit in {@link applyEnvironmentNodeDepletion}.
    */
@@ -277,7 +277,7 @@ export class GatheringNodeService {
     }
     // The math is synchronous, so expression amounts are pre-rolled here, bounded by elapsed
     // intervals capped by the room. The anchor must come from `resolveAccrualAnchor`, since a
-    // `null` anchor reads as 0 to a finiteness test (issues 403, 896); surplus rolls go unused.
+    // `null` anchor reads as 0 to a finiteness test; surplus rolls go unused.
     let expressionRolls = null;
     let expressionCursor = 0;
     if ((respawn.gainMode || 'guaranteed') === 'expression') {
@@ -329,7 +329,7 @@ export class GatheringNodeService {
   }
 
   /**
-   * Respawn one self-authoritative interactable pool (issue 302), with no library merge and the
+   * Respawn one self-authoritative interactable pool, with no library merge and the
    * environment path's seams. Answers `{ changed, node }`; the caller persists the node.
    */
   async respawnInteractableNode({ node, worldTime } = {}) {

@@ -1,5 +1,5 @@
 /**
- * The compiled, revision-scoped alchemy signature report (issue 1074): the pairwise audit runs once
+ * The compiled, revision-scoped alchemy signature report: the pairwise audit runs once
  * per revision and each browser row is answered from it, where a whole audit per row made N rows
  * O(N³). A candidate is compared only with entries sharing an id with its SMALLEST group, which is
  * sound: overlap needs a transversal of the other entry to cover every candidate group, so pruning
@@ -70,17 +70,17 @@ export class AlchemySignatureReport {
   }
 
   /**
-   * The conflicts a candidate recipe would join once enabled, in full-audit order (issue 1167). A
+   * The conflicts a candidate recipe would join once enabled, in full-audit order. A
    * STORED candidate replaces its stored copy in the scan; a create or import candidate, gated
    * before `this.recipes.set`, is APPENDED at the cohort position persisting will give it.
    */
   candidateConflicts(candidate) {
-    // The audit's own truthy scan scope, deliberately not `!== false` (issue 1134).
+    // The audit's own truthy scan scope, deliberately not `!== false`.
     if (!candidate?.enabled) return [];
 
     // A never-stored candidate takes the append slot, the cohort map's size, so it sorts last in
     // every conflict; returning `[]` instead made the gate vacuous on create and import, the two
-    // paths that introduce a first collision (issue 1167).
+    // paths that introduce a first collision.
     const storedIndex = this.cohortIndexByRecipeId.get(candidate.id);
     const cohortIndex = storedIndex === undefined ? this.cohortIndexByRecipeId.size : storedIndex;
 

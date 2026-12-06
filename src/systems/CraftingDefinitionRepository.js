@@ -1,5 +1,5 @@
 /**
- * The persistence seam for recipes and crafting systems (issue 1089), so a backend change is one
+ * The persistence seam for recipes and crafting systems, so a backend change is one
  * adapter; `docs/technical/adr/0001-granular-crafting-definition-persistence.md` records the
  * backend constraints. `get` and `listSummaries` are asynchronous and take an id or a query, so a
  * document backend need not hold the corpus. It gates nothing: every `_assertGM` stays put.
@@ -45,7 +45,7 @@ export class CraftingDefinitionRepository {
   /**
    * Optional and synchronous, since the managers' `reload()` runs from `updateSetting`: the corpus
    * a replication event delivered, or `null` from a backend with no synchronous snapshot (a pack
-   * write on 14.365 reaches only clients that loaded the document, issue 1088).
+   * write on 14.365 reaches only clients that loaded the document).
    */
   readReplicatedSnapshot() {
     return null;
