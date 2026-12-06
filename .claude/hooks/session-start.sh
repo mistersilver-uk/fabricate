@@ -8,7 +8,7 @@ set -uo pipefail
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 
 failures=()
-hook_path="${BASH_SOURCE[0]}"
+hook_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
 if ! cd "${CLAUDE_PROJECT_DIR:-.}"; then
   echo "session-start: cannot enter project dir '${CLAUDE_PROJECT_DIR:-.}'; skipping setup."
@@ -25,7 +25,7 @@ if [ "$want" = "$have" ]; then
 else
   echo "session-start: running npm ci."
   rm -f "$stamp"
-  if npm ci --no-audit --no-fund; then
+  if npm ci --no-audit --no-fund >&2; then
     { mkdir -p node_modules && printf '%s\n' "$want" > "$stamp"; } || failures+=("writing $stamp")
   else
     failures+=("npm ci")
@@ -34,7 +34,7 @@ fi
 
 # Installs the Chromium revision the pinned Playwright expects; a no-op when present.
 echo "session-start: ensuring the pinned Playwright Chromium is installed."
-if ! npx --no-install playwright install chromium; then
+if ! npx --no-install playwright install chromium >&2; then
   failures+=("npx playwright install chromium")
 fi
 
