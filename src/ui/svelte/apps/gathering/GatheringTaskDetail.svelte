@@ -382,10 +382,4 @@
     background: var(--fab-warning-soft);
     border: 1px solid var(--fab-warning-border);
   }
-
-  /* The shared requirements block renders as a bordered card in this column. */
-  .gathering-task-detail :global(.gathering-task-details) {
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-  }
 </style>
