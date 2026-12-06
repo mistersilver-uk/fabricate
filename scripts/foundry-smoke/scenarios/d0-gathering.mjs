@@ -258,7 +258,7 @@ export default {
     await assertNoScreenshotOverlays(page);
     await screenshot(page, 'manager-gathering-event-editor-normal');
 
-    // World Parties plus World Travel (#1179, moved to world scope by #1282): the Travel disclosure
+    // World Parties plus World Travel: the Travel disclosure
     // starts collapsed. Capture each disclosure/selection state through its stable navigation id.
     await setManagerWindowSize(page, { width: 1280, height: 820 });
     await page

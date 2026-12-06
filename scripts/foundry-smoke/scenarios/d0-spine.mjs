@@ -845,7 +845,7 @@ export default {
           .waitFor({ state: 'detached', timeout: 5000 })
           .catch(() => {});
 
-        // --- Settings-list ergonomics (issue 768) ---
+        // --- Settings-list ergonomics ---
         // The three lists each own a World > Rules & Resources route now, so this captures the
         // ergonomics on Modifiers: the shared IconPicker open, and a row-level copy button.
         await setManagerWindowSize(page, { width: 1280, height: 980 });

@@ -150,7 +150,7 @@ export async function seedAwardForge(page, crafterId, forge, register) {
     );
     const systemId = await createSystem(
       page,
-      { name: forge.name, description: 'Issue 1773: a reward the player picks.' },
+      { name: forge.name, description: 'A reward the player picks.' },
       track
     );
     const tokenId = await addComponent(page, systemId, token.uuid);

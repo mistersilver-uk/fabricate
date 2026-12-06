@@ -298,7 +298,7 @@ export function assertUniformBuildProfile(targets) {
     throw new Error(
       `release-s3: publish targets disagree on build profile (${profiles.join(', ')}) — refusing ` +
         'to publish before anything is written. A single publish MUST produce one build for every ' +
-        'target (see issue 345): shipping a different build to a cohort is a build-profile concern ' +
+        'target: shipping a different build to a cohort is a build-profile concern ' +
         'that must not be expressed as a tester group until the one-build-per-publish invariant is ' +
         'first lifted.'
     );

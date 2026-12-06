@@ -125,7 +125,7 @@ export async function seedRewardForge(page, crafterId, forge, register) {
     );
     const systemId = await createSystem(
       page,
-      { name: forge.name, description: 'Issue 1773: currency and knowledge rewards.' },
+      { name: forge.name, description: 'Currency and knowledge rewards.' },
       track
     );
     const tokenId = await addComponent(page, systemId, token.uuid);
@@ -133,7 +133,7 @@ export async function seedRewardForge(page, crafterId, forge, register) {
     const recipeFor = (name, results) => {
       const data = recipeData({
         name,
-        description: 'Issue 1773 smoke.',
+        description: 'Reward kinds smoke.',
         systemId,
         img: token.img,
         ingredientName: 'Token',
