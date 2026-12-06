@@ -1,4 +1,4 @@
-/** MR (issue 3020 D-6): `Result.propertyMacroUuid` is collected, reported and remapped on import. */
+/** `Result.propertyMacroUuid` is collected, reported and remapped on import. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -207,7 +207,7 @@ test('a legacy step results alias is collected under the recipe', () => {
   assert.deepEqual([d.ownerType, d.ownerId], ['recipe', 'r']);
 });
 
-test('3175 F1: an old export with a padded uuid imports trimmed, then collects and remaps trimmed', async () => {
+test('an old export with a padded uuid imports trimmed, then collects and remaps trimmed', async () => {
   const oldExport = {
     recipes: [
       {

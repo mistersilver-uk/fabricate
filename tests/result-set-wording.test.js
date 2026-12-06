@@ -1,5 +1,5 @@
 /**
- * The interface says "result set" (issue 1516): no `lang/en.json` value says "result group", and
+ * The interface says "result set": no `lang/en.json` value says "result group", and
  * every English fallback stated beside a key whose value says "result set" reads exactly as that
  * value. A pair is found by shape rather than by helper name, so `text`, `format`, `localize` and
  * `localizeOr` calls and the `[key, fallback]` / `{…Key, …Fallback}` tables all count. No source
@@ -133,7 +133,7 @@ function spelledText(node) {
   return spellers[node.type]?.();
 }
 
-describe('result set wording (issue 1516)', () => {
+describe('result set wording', () => {
   it('no en.json value says result group', () => {
     const offenders = [...LEAVES].filter(([, value]) => RESULT_GROUP.test(value));
     assert.deepEqual(offenders, []);
@@ -151,7 +151,7 @@ describe('result set wording (issue 1516)', () => {
     assert.deepEqual(found, new Set(RESULT_GROUP_ALLOWED));
   });
 
-  it('every bare "set" key this issue migrated keeps a fallback that reads as its value', () => {
+  it('every bare "set" key keeps a fallback that reads as its value', () => {
     for (const key of BARE_SET_KEYS) {
       const fallbacks = [...new Set(PAIRS.filter((p) => p.key === key).map((p) => p.fallback))];
       assert.deepEqual(fallbacks, [LEAVES.get(key)], key);

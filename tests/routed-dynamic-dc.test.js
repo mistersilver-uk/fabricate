@@ -1,6 +1,7 @@
 /**
- * THE ROUTED CHECK'S OWN DC SOURCE (issue 1096). Four things are pinned here, and each is a way
- * this could silently do nothing:
+ * The routed check's own DC source: the slot's `dcMode` and `macroUuid` survive the normalizer,
+ * an absent mode reads static, and the engine resolves a static DC or a macro-driven one that
+ * receives the anchor, falls back to it on failure and truncates to a whole number.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -31,7 +32,7 @@ test('the routed slot carries dcMode and macroUuid through a full normalizer reb
   assert.equal(normalized.routed.dcMode, 'dynamic');
   assert.equal(normalized.routed.macroUuid, 'Macro.abc');
 
-  // THE REBUILD, not the first pass: the normalizer is an allowlist, so a key it does not
+  // The rebuild, not the first pass: the normalizer is an allowlist, so a key it does not
   // emit is dropped the second time round even though it survived the first.
   const rebuilt = manager._normalizeCraftingCheck(normalized);
   assert.equal(rebuilt.routed.dcMode, 'dynamic', 'a second rebuild must not drop the mode');
@@ -57,7 +58,7 @@ test('salvage and gathering store the same routed shape, since they share the no
     salvageCraftingCheck: { routed: { rollFormula: '1d20', dcMode: 'dynamic' } },
     gatheringCraftingCheck: { routed: { rollFormula: '1d20', dcMode: 'dynamic' } },
   });
-  // Stored, not offered: their editors withhold the chooser by decision — a dynamic macro
+  // Stored, not offered: their editors withhold the chooser by design — a dynamic macro
   // and a per-record `dcOverride` are two answers to where the number comes from.
   assert.equal(system.salvageCraftingCheck.routed.dcMode, 'dynamic');
   assert.equal(system.gatheringCraftingCheck.routed.dcMode, 'dynamic');
@@ -100,7 +101,7 @@ test('THE MACRO RECEIVES THE ANCHOR and returns the final number', async () => {
   assert.equal(seen.at(-1).anchorDc, 12);
 });
 
-test('the macro still receives everything it used to', async () => {
+test('the macro receives the recipe, system, actor and candidate set beside the anchor', async () => {
   let payload = null;
   await resolveDc(
     { dc: 10, dcMode: 'dynamic', macroUuid: 'Macro.abc' },
@@ -111,7 +112,7 @@ test('the macro still receives everything it used to', async () => {
     }
   );
   for (const key of ['recipe', 'craftingSystem', 'craftingActor', 'candidateIngredientSet']) {
-    assert.ok(key in payload, `${key} is still passed — the new argument is ADDITIVE`);
+    assert.ok(key in payload, `${key} is passed beside the anchor`);
   }
 });
 

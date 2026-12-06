@@ -1,5 +1,5 @@
 /**
- * A salvage result's rolled amount (issue 1516): the component save refuses a formula that fails
+ * A salvage result's rolled amount: the component save refuses a formula that fails
  * the amount floor, and a salvage refuses one the salvaging character's roll data breaks before
  * anything is consumed. A progressive salvage reads neither, because its award drops the formula.
  */
@@ -34,7 +34,7 @@ function rolledSalvage(formula, rollData, fixed = []) {
 
 const effects = (world) => world.journal.entries.map(([name]) => name);
 
-test('1516: a salvage amount the character breaks is refused before anything is consumed', async () => {
+test('a salvage amount the character breaks is refused before anything is consumed', async () => {
   await withRoll(DATA_ROLL, async () => {
     const world = rolledSalvage('1d4 + @name', { name: 'Elf' });
     const result = await world.salvage();
@@ -47,7 +47,7 @@ test('1516: a salvage amount the character breaks is refused before anything is 
   });
 });
 
-test('1516: the same salvage consumes and awards the rolled amount for a character it reads', async () => {
+test('the same salvage consumes and awards the rolled amount for a character it reads', async () => {
   await withRoll(DATA_ROLL, async () => {
     const world = rolledSalvage('1d4 + @name', { name: 2 });
     const result = await world.salvage();
@@ -63,7 +63,7 @@ test('1516: the same salvage consumes and awards the rolled amount for a charact
   });
 });
 
-test('1516: a set mixing a fixed and a rolled amount awards both, or refuses whole', async () => {
+test('a set mixing a fixed and a rolled amount awards both, or refuses whole', async () => {
   const fixed = [{ id: 'fixed', componentId: 'shard', quantity: 2 }];
   await withRoll(DATA_ROLL, async () => {
     const world = rolledSalvage('1d4 + @name', { name: 2 }, fixed);
@@ -79,7 +79,7 @@ test('1516: a set mixing a fixed and a rolled amount awards both, or refuses who
   });
 });
 
-test('1516: a salvage refuses an unrollable or never-positive amount with nothing consumed', async () => {
+test('a salvage refuses an unrollable or never-positive amount with nothing consumed', async () => {
   const { Roll } = seededRollClass({ maxima: { 0: 0 }, unparsable: ['max(, 2)'] });
   await withRoll(Roll, async () => {
     for (const formula of ['max(, 2)', '0']) {
@@ -93,7 +93,7 @@ test('1516: a salvage refuses an unrollable or never-positive amount with nothin
   });
 });
 
-test('1516: a progressive salvage reads no formula, and a missing Roll reports nothing', () => {
+test('a progressive salvage reads no formula, and a missing Roll reports nothing', () => {
   const component = {
     salvage: { resultGroups: [{ results: [{ quantityFormula: '1d4 + @name' }] }] },
   };
@@ -159,7 +159,7 @@ const FLOOR_ROLL = seededRollClass({
   unparsable: ['max(, 2)'],
 }).Roll;
 
-test('1516: the component save refuses an unrollable or never-positive salvage amount', () =>
+test('the component save refuses an unrollable or never-positive salvage amount', () =>
   withRoll(FLOOR_ROLL, async () => {
     const { manager, saves } = managerWith('simple');
     const before = structuredClone(manager.getSystem('sys1').components);
@@ -178,7 +178,7 @@ test('1516: the component save refuses an unrollable or never-positive salvage a
     assert.equal(saves(), 1, 'the control: a rollable formula saves');
   }));
 
-test('1516: a progressive salvage saves its formula unchecked, and an edit without salvage skips it', () =>
+test('a progressive salvage saves its formula unchecked, and an edit without salvage skips it', () =>
   withRoll(FLOOR_ROLL, async () => {
     const progressive = managerWith('progressive').manager;
     const staged = await progressive.updateItem('sys1', 'ore', { salvage: salvageWith('0') });
@@ -190,7 +190,7 @@ test('1516: a progressive salvage saves its formula unchecked, and an edit witho
     assert.equal(renamed.category, 'metal', 'an edit that sends no salvage is not refused by it');
   }));
 
-test('1516: a disabled salvage is not floored, so the editor saves around an imported bad formula', () =>
+test('a disabled salvage is not floored, so the editor saves around an imported bad formula', () =>
   withRoll(FLOOR_ROLL, async () => {
     const { manager, saves } = managerWith('simple');
     const disabled = { ...salvageWith('max(, 2)'), enabled: false };
