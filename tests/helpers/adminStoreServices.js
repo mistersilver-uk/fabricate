@@ -109,9 +109,12 @@ function dialogAccessors({ confirmations, localizations, notifications, confirm 
  * The shared services double. `updateRecipe`, `settings`, `systemWrites` and `dialogCapture` are
  * consumed here and reach the managers; every other `overrides` key lands on the services object
  * only, so a suite that needs a different manager passes `overrides.getCraftingSystemManager`.
+ * `i18n` supplies the services' `localize` in place of the identity.
  */
 export function createServices(system, recipes = [], capture = [], overrides = {}) {
-  const { updateRecipe, settings, systemWrites, dialogCapture, ...serviceOverrides } = overrides;
+  const { updateRecipe, settings, systemWrites, dialogCapture, i18n, ...serviceOverrides } =
+    overrides;
+  const serviceLocalize = i18n?.localize;
   const systems = [system];
   const systemManager = {
     getSystems: () => systems,
@@ -150,7 +153,7 @@ export function createServices(system, recipes = [], capture = [], overrides = {
       const raw = globalThis.game?.actors;
       return Array.isArray(raw?.contents) ? raw.contents : Array.isArray(raw) ? raw : [];
     },
-    localize: (key) => key,
+    localize: serviceLocalize ?? ((key) => key),
     notify: { info: () => {}, warn: () => {}, error: () => {} },
     ...(dialogCapture ? dialogAccessors(dialogCapture) : {}),
     ...serviceOverrides,

@@ -18,10 +18,16 @@ import {
   compileManagerTree,
   importCompiledComponent,
 } from '../helpers/manager/managerCompile.js';
-import { identityLocalize, shippedString } from '../helpers/manager/managerLocalization.js';
+import {
+  identityLocalize,
+  shippedString,
+  swapI18n,
+  useKeyedLocalization,
+} from '../helpers/manager/managerLocalization.js';
 import { parseUuidDouble } from '../helpers/manager/parseUuidDouble.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const identityFormat = (key) => key;
 
 let tempRoot;
 let preparing;
@@ -33,7 +39,7 @@ async function prepareManagerSuite() {
   globalThis.game = {
     i18n: {
       localize: identityLocalize,
-      format: (key) => key,
+      format: identityFormat,
     },
   };
   // The shared installer leaves `game` alone. Without it the root's `newStepId` and the parser
@@ -114,6 +120,8 @@ export async function managerModule(sourcePath) {
   return import(pathToFileURL(join(tempRoot, file)));
 }
 
+export { swapI18n, useKeyedLocalization };
+
 /** Drop the compiled tree and the DOM, once, after every route module's cases have run. */
 export function disposeManagerSuite() {
   rmSync(tempRoot, { recursive: true, force: true });
@@ -124,12 +132,15 @@ export function disposeManagerSuite() {
   delete globalThis.fromUuid;
 }
 
-/** Restore the localizer and yield, after each route module has torn its own mount down. */
+/** Restore `localize`, `format` and `has`, then yield, once a route module has torn its mount down. */
 export async function settleBetweenTests() {
   // Restore the identity localizer unconditionally. A test that swaps in the shipped
   // strings and then FAILS would otherwise leak its localizer into every later test,
   // turning one failure into a cascade that hides its own cause.
-  globalThis.game.i18n.localize = identityLocalize;
+  const { i18n } = globalThis.game;
+  i18n.localize = identityLocalize;
+  i18n.format = identityFormat;
+  delete i18n.has;
   // Yield to a NEW event-loop turn before the next test mounts. Happy DOM memoizes
   // `querySelector`/`querySelectorAll` results behind `WeakRef`s, and V8 keeps a WeakRef's
   // target strongly reachable for the remainder of the job that read it

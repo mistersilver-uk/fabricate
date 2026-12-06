@@ -18,13 +18,14 @@ import {
   managerComponents,
   settle,
   settleBetweenTests,
+  swapI18n,
   titledIconButtons,
 } from './manager-mounted-shared.js';
 
 let Component;
 let mounted;
 let target;
-let formatBefore;
+let restoreFormat = null;
 
 const queries = createManagerQueries(() => target);
 const { openRecipeEditor } = createManagerMounts({
@@ -94,8 +95,8 @@ export function registerRecipeStepsCases() {
 
   afterEach(async () => {
     const titled = titledIconButtons();
-    if (formatBefore) globalThis.game.i18n.format = formatBefore;
-    formatBefore = null;
+    restoreFormat?.();
+    restoreFormat = null;
     if (mounted) {
       unmount(mounted);
       mounted = null;
@@ -108,8 +109,7 @@ export function registerRecipeStepsCases() {
 
   /** Make `localize(key, data)` show its data, so a confirm payload's interpolation is pinned. */
   function showFormatData() {
-    formatBefore = globalThis.game.i18n.format;
-    globalThis.game.i18n.format = (key, data) => `${key}|${JSON.stringify(data)}`;
+    restoreFormat = swapI18n({ format: (key, data) => `${key}|${JSON.stringify(data)}` });
   }
 
   describe('recipe step handlers on the root mount', () => {

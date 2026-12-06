@@ -86,7 +86,8 @@ const MATERIAL_READS = Object.freeze({
  * `missing` the ones that no longer resolve, `toolMissing` gives every stage one Tool the actor
  * lacks, `edit(system)` changes Ironworks before the build, and `iterative` names the lab state
  * Ironworks is seeded in; a material state reads the actor's stock and the `reads` given, and
- * `units` is the currency ladder the recipe manager answers (none by default).
+ * `units` is the currency ladder the recipe manager answers (none by default), and `localize`
+ * is the builder's localizer.
  */
 export function workpieceListing({
   active = [],
@@ -102,6 +103,7 @@ export function workpieceListing({
   iterative = 'workpiece',
   reads = {},
   units = null,
+  localize = workpieceLocalize,
 } = {}) {
   const { content, system } = workpieceContent(iterative);
   edit(system);
@@ -129,7 +131,7 @@ export function workpieceListing({
     getComponent: (systemId, id) =>
       getSystem(systemId)?.components?.find((entry) => entry.id === id) ?? null,
     getJournalActionAvailability: authority ? () => authority : null,
-    localize: workpieceLocalize,
+    localize,
     nowWorldTime: () => now,
     ...(iterative !== 'workpiece' && MATERIAL_READS),
     ...reads,
