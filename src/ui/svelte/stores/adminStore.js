@@ -6499,7 +6499,7 @@ export function createAdminStore(services) {
     }
     // And the republish is outside the catch, which compensates on the precondition "the
     // values did not land": `refresh()` is a large projection walk that runs after they landed, so a
-    // throw there used to roll the switch back over an override that is durably on disk.
+    // throw there would roll the switch back over an override that is durably on disk.
     await _republishAfterWrite('a component update');
     return true;
   }
