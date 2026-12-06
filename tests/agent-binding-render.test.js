@@ -1,6 +1,6 @@
 /**
- * THE AGENT BINDINGS ARE GENERATED, AND THIS IS THE PROOF THAT THEY STILL ARE (issue #1676). WHAT
- * TOOL/SANDBOX PARITY MEANS NOW, because it changed.
+ * The agent bindings are generated, and this is the proof that they still are. What
+ * tool/sandbox parity means now, because it changed.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

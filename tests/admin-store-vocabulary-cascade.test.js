@@ -1,4 +1,4 @@
-/** Cascade-safe vocabulary deletion + per-category icon persistence in adminStore (issue 689). */
+/** Cascade-safe vocabulary deletion + per-category icon persistence in adminStore. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -101,7 +101,7 @@ async function storeFor() {
   return { store, services };
 }
 
-describe('adminStore vocabulary cascade + icons (issue 689)', () => {
+describe('adminStore vocabulary cascade + icons', () => {
   it('adds a category with its icon and persists both', async () => {
     const { store, services } = await storeFor();
     await store.addCategory('Tinctures', 'fas fa-droplet');
@@ -148,7 +148,7 @@ describe('adminStore vocabulary cascade + icons (issue 689)', () => {
   });
 });
 
-describe('deleting the row a case-only pair collapsed to (issue 1397)', () => {
+describe('deleting the row a case-only pair collapsed to', () => {
   // The screen renders one row per normalized key, so one click has to answer for every spelling
   // behind it. The cascade planners already match case-insensitively; before this fix the
   // vocabulary write filtered on the exact string, so the records under BOTH spellings were

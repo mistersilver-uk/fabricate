@@ -1,5 +1,5 @@
 /**
- * CraftingEngine — the system-level alchemy checkMode additions (issue 554): - `_runCraftingCheck`
+ * CraftingEngine — the system-level alchemy checkMode additions: - `_runCraftingCheck`
  * dispatch on `alchemy.checkMode` (none/simple/tiered); - the matched Simple-FAILURE path
  * (`_resolveAlchemySimpleFailure`): consume via alchemy.consumeOnFail, produce the reserved failure
  * group (nothing when empty), learn on match, and a distinct produced-on-failure disposition when

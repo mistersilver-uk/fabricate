@@ -1,4 +1,4 @@
-/** Issue 651 — `allowPlayerResultReorder` on the Recipe and on Component.salvage. */
+/** `allowPlayerResultReorder` on the Recipe and on Component.salvage. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -53,7 +53,7 @@ test('Recipe.toJSON round-trips allowPlayerResultReorder: FALSE', () => {
 });
 
 test('Recipe.toJSON OMITS allowPlayerResultReorder: true, and absence still reads true', () => {
-  // Issue 1087 stopped emitting the default.
+  // The default is not emitted.
   const json = new Recipe({ id: 'r1', name: 'Potion', allowPlayerResultReorder: true }).toJSON();
   assert.ok(
     !('allowPlayerResultReorder' in json),

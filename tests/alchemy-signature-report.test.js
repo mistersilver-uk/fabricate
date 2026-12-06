@@ -1,5 +1,5 @@
 /**
- * The revisioned alchemy signature report (issue 1074, under #1070). Two things are under test and
+ * The revisioned alchemy signature report. Two things are under test and
  * they fail in opposite directions, so both are pinned here:
  */
 import assert from 'node:assert/strict';
@@ -80,7 +80,7 @@ function makeManager({ recipes, resolutionMode = 'alchemy', components } = {}) {
 
 /**
  * The full-audit answer, reproduced exactly: an unpruned audit over the live cohort with the
- * candidate IN it — substituted for its stored copy, or appended when it has none (issue 1167) —
+ * candidate in it — substituted for its stored copy, or appended when it has none —
  * filtered to the conflicts naming it.
  */
 function oracleConflicts(manager, systemManager, candidate) {
@@ -180,7 +180,7 @@ describe('the cached alchemy signature gate agrees with the full-audit oracle', 
   });
 
   it('answers a NOT-YET-STORED candidate as an audit of the post-create cohort would', () => {
-    // Issue 1167: `createRecipe` and `importRecipes` gate before the recipe reaches the map, so the
+    // `createRecipe` and `importRecipes` gate before the recipe reaches the map, so the
     // candidate has no stored copy to substitute for.
     const { manager, systemManager } = makeManager({ recipes: COLLIDING_CORPUS });
     const candidate = new Recipe(recipePayload('r-new', [['c1']]));
@@ -360,7 +360,7 @@ describe('the signature report invalidates when the world moves under it', () =>
       'the newcomer is scanned against the system it moved into'
     );
 
-    // The assertion above no longer BINDS on its own: since issue 1167 a candidate the report has
+    // The assertion above no longer binds on its own: a candidate the report has
     // no slot for is appended to the scan rather than answered "no conflict", so it reads correctly
     // from a stale report too.
     manager.recipes.set(
@@ -446,7 +446,7 @@ describe('the signature report invalidates when the world moves under it', () =>
 
     assert.equal(gateMessages(manager, 'r-f').length, 3, 'r-f collides with r-a, r-b and r-d');
 
-    // As in the moved-in case above, that assertion stopped binding at issue 1167: a candidate
+    // As in the moved-in case above, that assertion stopped binding: a candidate
     // absent from the report is appended to the scan, so it reads correctly from a stale one.
     manager.recipes.set('r-g', new Recipe(recipePayload('r-g', [['c1']])));
     assert.equal(
@@ -621,7 +621,7 @@ describe('the report scans exactly the recipes the audit scans', () => {
   beforeEach(() => resetSignatureCounters());
 
   it('skips a stored record whose enabled key is absent, exactly as validateSystem does', () => {
-    // Issue 1134: `validateSystem` scopes with a TRUTHY `recipe?.enabled` while the model's meaning
+    // `validateSystem` scopes with a truthy `recipe?.enabled` while the model's meaning
     // is `!== false`, so a raw payload omitting the key is skipped.
     const keyless = recipePayload('r-keyless', [['c1']]);
     delete keyless.enabled;
@@ -640,7 +640,7 @@ describe('the report scans exactly the recipes the audit scans', () => {
   });
 });
 
-// The recipe editor's live-draft prediction (issue 1201)
+// The recipe editor's live-draft prediction
 
 /** Every store an editor test opened, closed after it by {@link afterEach}. */
 const openedEditorStores = [];
@@ -806,7 +806,7 @@ describe('the recipe editor predicts a collision without auditing the system', (
   it('answers [] with no draft for a recipe of ANOTHER system, as the scoped audit did', () => {
     // `RecipeManager.getRecipe` is keyed on the recipe id alone and spans every system, while the
     // audit this replaced scanned the SELECTED system's cohort and filtered to `recipeId` — so a
-    // record belonging elsewhere named no conflict at all (issue 1167).
+    // record belonging elsewhere named no conflict at all.
     const foreign = {
       ...recipePayload('r-foreign', [['c1']]),
       craftingSystemId: 'other-system',
@@ -836,7 +836,7 @@ describe('the recipe editor predicts a collision without auditing the system', (
   });
 
   it('answers a NOT-YET-PERSISTED draft as an audit of the post-create cohort would', () => {
-    // The ONE answer this change moves, and it moves off a vacuous one (issue 1167).
+    // The one answer this change moves, and it moves off a vacuous one.
     const { manager, systemManager } = makeManager({ recipes: COLLIDING_CORPUS });
     const store = editorStore(manager, systemManager);
     const draft = draftJson('r-new', [['c1']]);

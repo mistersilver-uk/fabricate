@@ -92,8 +92,7 @@ function submissions(registeredItemUuid, count) {
   return Array.from({ length: count }, () => ({ uuid: registeredItemUuid, name: registeredItemUuid, registeredItemUuid }));
 }
 
-// The collector hands `craftAlchemy` pre-bucketed `{ item, componentId }` records
-// (issue 572); build them through the production resolver so these engine-drive
+// The collector hands `craftAlchemy` pre-bucketed `{ item, componentId }` records; build them through the production resolver so these engine-drive
 // tests still exercise resolution + matching, not a hand-supplied bucket id.
 function records(components, registeredItemUuid, count) {
   return toAlchemyRecords(submissions(registeredItemUuid, count), components, 'sys-a');

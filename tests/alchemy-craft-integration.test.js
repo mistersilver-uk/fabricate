@@ -1,5 +1,5 @@
 /**
- * Alchemy check-mode INTEGRATION tests (issue 554): drive `craftAlchemy` → the REAL `craft()`
+ * Alchemy check-mode integration tests: drive `craftAlchemy` → the real `craft()`
  * pipeline with REALISTIC owned/duplicate-source items (uuid ≠ component source ref; provenance in
  * `_stats.duplicateSource`, matching `alchemy-mode.test.js`) and a REAL `ResolutionModeService`.
  */
@@ -268,8 +268,7 @@ function successAndFailureGroups() {
 }
 
 async function brew(engine, validator, inputs, options = {}) {
-  // The collector hands craftAlchemy pre-bucketed `{ item, componentId }` records
-  // (issue 572); build them through the production resolver, system-scoped.
+  // The collector hands craftAlchemy pre-bucketed `{ item, componentId }` records; build them through the production resolver, system-scoped.
   const submitted = toAlchemyRecords(inputs.submitted, components(), 'sys-a');
   return engine.craftAlchemy(inputs.crafter, [inputs.actor], submitted, {
     craftingSystemId: 'sys-a',
@@ -398,7 +397,7 @@ test('Simple FAIL with learnOnCraft=false consumes + produces but does NOT learn
 
 // Tiered: a success outcome routes to its assigned tier group
 
-// Brew is NEVER gated by visibility (issue 563): exercise the REAL
+// Brew is never gated by visibility: exercise the real
 // RecipeVisibilityService.guardCraftStart (not the {craftable:true} stub) so a NON-revealed recipe
 // under every mode still succeeds + produces for a non-GM.
 

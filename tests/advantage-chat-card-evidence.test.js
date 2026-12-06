@@ -1,5 +1,5 @@
 /**
- * The real-Foundry advantage rule chat card assertions (issue 2007): the producer logic the smoke
+ * The real-Foundry advantage rule chat card assertions: the producer logic the smoke
  * binds to a craft's own posted messages, proven against constructed roll read-backs and a control
  * per case so a wrong formula, active count or pool size is caught rather than waved through.
  */

@@ -212,7 +212,7 @@ test('a rich signature (alternatives + essence) is projected but NOT reducible t
 });
 
 test('an essence-type ingredient option projects the essence NAME + AMOUNT + icon, never the raw id', () => {
-  // The real "Blade Venom" shape (issue 675): ONE ingredient set with TWO groups, each a single
+  // The real "Blade Venom" shape: one ingredient set with two groups, each a single
   // ESSENCE option (componentId null).
   const bladeVenom = {
     id: 'blade-venom',
@@ -449,7 +449,7 @@ test('the concrete reduction key matches the shared canonical signature-key help
 });
 
 // Reveal-not-gate: the builder routes reveal through the injected recipeVisibility collaborator's
-// `visible` signal, NEVER `craftable` (issue 563)
+// `visible` signal, never `craftable`
 
 test('routes reveal through the collaborator (not the learned map): reveals exactly the admitted subset', () => {
   const { system, recipes } = singleSystemSetup();
@@ -648,7 +648,7 @@ test('decoupling edge (real service): learnOnCraft:false + a held book is REVEAL
   assert.equal(globalListing.undiscoveredCount, 2, 'both recipes stay count-only under global');
 });
 
-// Component essence projection (issue 563 addendum)
+// Component essence projection
 
 test('_projectOwnedComponents surfaces resolved essences when the system has essences enabled', () => {
   const emberEss = { ...component('emberroot', 'Emberroot'), essences: { fire: 2 } };
@@ -705,7 +705,7 @@ test('_projectOwnedComponents maps a stored Sharp essence icon onto a face Found
   assert.equal(listing.components[0].essences[0].icon, 'far fa-fire');
 });
 
-// Reserved failure-group leak invariant + checkMode projection (issue 554)
+// Reserved failure-group leak invariant + checkMode projection
 
 const SECRET_COMPONENT = component('sludge', 'Toxic Sludge');
 

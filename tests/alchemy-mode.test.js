@@ -1,7 +1,7 @@
 /**
- * Tests for T-099 / T-189: Alchemy (formerly Cauldron) Crafting Resolution Mode Covers: -
+ * Tests for Alchemy (formerly Cauldron) Crafting Resolution Mode Covers: -
  * CraftingSystemManager: alchemy resolutionMode acceptance + config normalization -
- * CraftingSystemManager: legacy 'cauldron' normalizes to 'alchemy' (T-189 regression) -
+ * CraftingSystemManager: legacy 'cauldron' normalizes to 'alchemy' -
  * ResolutionModeService: alchemy validation + result resolution - RecipeVisibilityService: alchemy
  * visibility rules + learnRecipeOnCraft - CraftingEngine.craftAlchemy: signature matching,
  * no-match, success, misconfiguration
@@ -68,7 +68,7 @@ const { getItemSourceReferences } = await import('../src/utils/sourceUuid.js');
 const { component, roleItem } = await import('./helpers/componentIdentityFixtures.js');
 const { toAlchemyRecords } = await import('./helpers/alchemySubmissionRecords.js');
 
-// Bucketing moved to the collector (issue 572): `_matchAlchemySignature` now consumes pre-bucketed
+// Bucketing moved to the collector: `_matchAlchemySignature` now consumes pre-bucketed
 // `{ item, componentId }` records.
 function matchSig(engine, items, recipes, components, validator, options = {}) {
   return engine['_matchAlchemySignature'](
@@ -196,7 +196,7 @@ test('CraftingSystemManager normalizes alchemy config with defaults', () => {
   const system = manager._normalizeSystem({ resolutionMode: 'alchemy', cauldron: {} });
   assert.ok(system.alchemy, 'alchemy config should be set');
   assert.equal(system.alchemy.checkMode, 'none', 'checkMode defaults to none');
-  // learnOnCraft defaults ON (issue 966): `global` visibility reveals a recipe only
+  // learnOnCraft defaults on: `global` visibility reveals a recipe only
   // from `learnedRecipes`, which only this flag writes, so an off default made the
   // most permissive-sounding visibility mode reveal nothing to anyone.
   assert.equal(system.alchemy.learnOnCraft, true);
@@ -244,7 +244,7 @@ test('CraftingSystemManager defaults unknown resolutionMode to simple (not alche
   assert.equal(system.resolutionMode, 'simple');
 });
 
-// CraftingSystemManager: T-189 legacy 'cauldron' -> 'alchemy' normalization
+// CraftingSystemManager: legacy 'cauldron' -> 'alchemy' normalization
 
 test('CraftingSystemManager normalizes legacy cauldron resolutionMode to alchemy', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -266,7 +266,7 @@ test('CraftingSystemManager preserves alchemy config when normalizing legacy cau
 
 test('CraftingSystemManager: loading persisted data with cauldron mode produces alchemy mode', () => {
   // Regression test: simulates loading a JSON-persisted crafting system that still has
-  // resolutionMode: 'cauldron' from before T-189. On normalization it must become 'alchemy'.
+  // resolutionMode: 'cauldron' from before the rename. On normalization it must become 'alchemy'.
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   const legacyPersistedData = {
     id: 'legacy-sys',
@@ -282,7 +282,7 @@ test('CraftingSystemManager: loading persisted data with cauldron mode produces 
 });
 
 test('CraftingSystemManager keeps only the participation flag from a legacy travel block (pre-1.1.0 import)', () => {
-  // Since issue 1282 the realm library, its reveal mode and its modifier visibility are WORLD
+  // The realm library, its reveal mode and its modifier visibility are world
   // scope, so this allowlist rebuild deliberately drops all three: the 1.27.0 migration lifts them
   // into `travelConfig`, and the first save after it is what removes the stale copy.
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -1216,7 +1216,7 @@ test('_consumeSubmittedAlchemyItems deletes item when quantity consumed equals i
   assert.equal(updateCalls.length, 0);
 });
 
-// CraftingEngine._matchAlchemySignature: durable component identity (issue 558). Signature
+// CraftingEngine._matchAlchemySignature: durable component identity. Signature
 // bucketing routes through the shared, list-aware, system-scoped resolver
 // `resolveComponentForItem`, so a submission is attributed to the single component it IS
 // (durable-flag-first), not to whichever component its raw source-reference chain happens to
@@ -1259,7 +1259,7 @@ function buildTagGroupRecipe(id, tag, quantity) {
   );
 }
 
-test('_matchAlchemySignature attributes a submission to its durable componentId flag, not its duplicate-lineage raw refs (A1, issue 558)', () => {
+test('_matchAlchemySignature attributes a submission to its durable componentId flag, not its duplicate-lineage raw refs', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const sys = 'alchemy-sys';
   // Two distinct components; A's source ref is Item.A, B's is Item.B.
@@ -1304,7 +1304,7 @@ test('_matchAlchemySignature attributes a submission to its durable componentId 
   );
 });
 
-test('_matchAlchemySignature resolves a submission carrying only a bare top-level registeredItemUuid (A2b, characterization)', () => {
+test('_matchAlchemySignature resolves a submission carrying only a bare top-level registeredItemUuid (characterization)', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const components = [buildComponent('bare', 'Item.bare-source')];
   const validator = buildSignatureValidator(components);
@@ -1322,7 +1322,7 @@ test('_matchAlchemySignature resolves a submission carrying only a bare top-leve
   assert.equal(result.matched, true, 'bare top-level registeredItemUuid still resolves to its component');
 });
 
-test('_matchAlchemySignature counts a submission matching several of a group\'s components as one unit (A2c)', () => {
+test('_matchAlchemySignature counts a submission matching several of a group\'s components as one unit', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   // Two components sharing a tag but with distinct source refs.
   const components = [
@@ -1344,7 +1344,7 @@ test('_matchAlchemySignature counts a submission matching several of a group\'s 
   assert.equal(result.matched, false, 'one submission contributes at most one unit to a group');
 });
 
-test('_matchAlchemySignature falls through a stale/foreign identity flag to the raw-ref tier (A2d)', () => {
+test('_matchAlchemySignature falls through a stale/foreign identity flag to the raw-ref tier', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const sys = 'alchemy-sys';
   const components = [component('cC', { registeredItemUuid: 'Item.C', originItemUuid: 'Item.C' })];
@@ -1369,7 +1369,7 @@ test('_matchAlchemySignature falls through a stale/foreign identity flag to the 
   assert.equal(result.matched, true, 'an inert flag does not suppress the legitimate raw-ref match');
 });
 
-test('_matchAlchemySignature resolves a cross-group multi-overlap submission to a single component (order-dependent, issue 558)', () => {
+test('_matchAlchemySignature resolves a cross-group multi-overlap submission to a single component (order-dependent)', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   // Component identity is now "one item = one component": a submission whose raw refs overlap
   // components in DIFFERENT groups resolves to the FIRST match in the full set (order-dependent by
@@ -1398,7 +1398,7 @@ test('_matchAlchemySignature resolves a cross-group multi-overlap submission to 
   assert.equal(matchesY.matched, false, 'not also counted toward the second overlapping component (cY)');
 });
 
-// Most-specific signature resolution (issue 774): the runtime picks the unique dominator among ALL
+// Most-specific signature resolution: the runtime picks the unique dominator among all
 // matching sets and fails safe (fizzle) on an incomparable tie — it no longer early-returns the
 // first authored match.
 
@@ -1420,7 +1420,7 @@ function multiGroupRecipe(id, componentIds) {
   );
 }
 
-test('_matchAlchemySignature picks the most-specific set for a strict subset/superset pair (issue 774)', () => {
+test('_matchAlchemySignature picks the most-specific set for a strict subset/superset pair', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const components = ['c1', 'c2', 'c3'].map(specComponent);
   const validator = buildSignatureValidator(components);
@@ -1450,7 +1450,7 @@ test('_matchAlchemySignature picks the most-specific set for a strict subset/sup
   );
 });
 
-test('_matchAlchemySignature resolves the MIDDLE of a 3-level chain A⊂B⊂C (issue 774)', () => {
+test('_matchAlchemySignature resolves the MIDDLE of a 3-level chain A⊂B⊂C', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const components = ['c1', 'c2', 'c3', 'c4'].map(specComponent);
   const validator = buildSignatureValidator(components);
@@ -1479,7 +1479,7 @@ test('_matchAlchemySignature resolves the MIDDLE of a 3-level chain A⊂B⊂C (i
   assert.equal(top.recipe.id, 'brew-c', '{c1,c2,c3,c4} matches all three → C');
 });
 
-test('_matchAlchemySignature fizzles on an incomparable-sibling over-submission (issue 774)', () => {
+test('_matchAlchemySignature fizzles on an incomparable-sibling over-submission', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const components = ['s', 'v', 'e', 'r'].map(specComponent);
   const validator = buildSignatureValidator(components);
@@ -1504,7 +1504,7 @@ test('_matchAlchemySignature fizzles on an incomparable-sibling over-submission 
   assert.equal(over.matched, false, 'an over-submission of two incomparable siblings must fizzle');
 });
 
-test('_matchAlchemySignature returns the LONGEST matching set within one recipe (issue 774)', () => {
+test('_matchAlchemySignature returns the LONGEST matching set within one recipe', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const components = ['c1', 'c2'].map(specComponent);
   const validator = buildSignatureValidator(components);
@@ -1529,7 +1529,7 @@ test('_matchAlchemySignature returns the LONGEST matching set within one recipe 
   assert.equal(result.ingredientSetId, 'set-additive', 'the longest matching set wins within the recipe');
 });
 
-test('_matchAlchemySignature: an essence-group set is dominated by a set that adds a component group (issue 774)', () => {
+test('_matchAlchemySignature: an essence-group set is dominated by a set that adds a component group', () => {
   const engine = new CraftingEngine({ getRecipes: () => [] });
   const essenceId = 'restorative';
   const components = [
@@ -1578,7 +1578,7 @@ test('_matchAlchemySignature: an essence-group set is dominated by a set that ad
   assert.equal(result.recipe.id, 'essence-plus-component', 'the essence+component superset dominates the essence-only set');
 });
 
-// Essence as a first-class ingredient GROUP option (issue 649): differential parity vs the legacy
+// Essence as a first-class ingredient group option: differential parity vs the legacy
 // per-set map, and the group-granular essences-disabled rule.
 
 // A single-option essence group — exactly what the 1.17.0 migration produces from a

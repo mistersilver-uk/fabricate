@@ -1,4 +1,4 @@
-/** Page-scope guards for the two GM browsers (issue 1081, under #1070). */
+/** Page-scope guards for the two GM browsers. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -57,7 +57,7 @@ function makeRecipeWorld(counters) {
       ...makeSignatureRecipe({
         id: `r-${String(index).padStart(3, '0')}`,
         componentId: `c-${index % 8}`,
-        // Every recipe carries a tag placeholder (issue 1081).
+        // Every recipe carries a tag placeholder.
         tagPlaceholders: [PLACEHOLDER_TAGS[index % PLACEHOLDER_TAGS.length]],
       }),
       name: `Recipe ${String(index).padStart(3, '0')}`,
@@ -222,7 +222,7 @@ describe('GM recipe browser: off-page definitions are not richly projected', () 
         audits,
         1,
         `projecting ${COHORT} alchemy rows ran ${audits} full-system audits; the budget is ` +
-          'one. An audit per row is the multiplication issue 1074 removed and this browser ' +
+          'one. An audit per row is the multiplication that was removed and this browser ' +
           'must keep consuming.'
       );
     } finally {
@@ -330,7 +330,7 @@ describe('GM component browser: async fan-out and signature cost are bounded by 
     }
   });
 
-  /** The SIGNATURE, counted directly rather than through the memo (issue 1371). */
+  /** The signature, counted directly rather than through the memo. */
   it('computes NO card signature for the cohort — the deep serialization is page-scoped', async () => {
     const counters = createOperationCounters();
     const world = await projectComponents(counters, {

@@ -1,5 +1,5 @@
 /**
- * Regression for issue 572 — the alchemy submission DOUBLE-BUCKETING bug. Fixture invariant
+ * Regression for the alchemy submission double-bucketing bug. Fixture invariant
  * (LOAD-BEARING): the divergent item is `roles`-ONLY — no legacy scalar
  * `flags.fabricate.componentId`.
  */
@@ -90,7 +90,7 @@ async function paletteToBrew({ engine, validator, system, components }, item) {
   return { palette, row, submitted, result, captured };
 }
 
-test('a divergent roles-B / duplicateSource-A item is bucketed to B by the palette, collector, and engine alike (issue 572)', async () => {
+test('a divergent roles-B / duplicateSource-A item is bucketed to B by the palette, collector, and engine alike', async () => {
   const w = world();
   // roles => cB, but a transitive duplicateSource still points at A's source. NO
   // legacy scalar componentId (the load-bearing fixture invariant).
