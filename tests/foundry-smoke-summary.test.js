@@ -366,7 +366,7 @@ test('the harness guards the process against a late teardown rejection and exits
   assert.match(source, /isTransientPageTeardown\(message\)/);
   // browser.close() on a crashed browser is swallowed in the finally (never re-thrown),
   // so it cannot abort the run before summary.json is written.
-  assert.match(source, /browser\.close\(\) failed \(ignored\)/);
+  assert.ok(!/\bthrow\b/.test(source.match(/try \{\s*await browser\.close\(\);\s*\} catch \((\w+)\) \{\s*process\.stderr\.write\(([\s\S]*?)\n\s*\}/)?.[2] ?? 'throw'));
   // The final exit keys on the harness's own verdict, immediately.
   assert.match(source, /process\.exit\(results\.passed \? 0 : 1\)/);
 });
@@ -374,7 +374,8 @@ test('the harness guards the process against a late teardown rejection and exits
 test('source: Manager readiness resolves the explicit or registered owner of the unique connected DOM', async () => {
   const source = SMOKE_SOURCE;
   const start = source.indexOf('async function waitForManagerApplicationRendered(page)');
-  const end = source.indexOf('/**\n * Resize the rendered Crafting System Manager', start);
+  const endAnchor = 'export async function setManagerWindowSize(';
+  const end = source.indexOf(endAnchor, start);
   assert.ok(start > 0 && end > start, 'expected to bound the Manager readiness helper');
   const body = source.slice(start, end);
 
@@ -389,21 +390,20 @@ test('source: Manager readiness resolves the explicit or registered owner of the
     body,
     /liveMatches = applicationCandidates\.filter\(\(candidate\) => candidate\.liveMatch\)/
   );
-  assert.match(
-    body,
-    /ApplicationV2 render readiness failed \(\$\{causeMessage\}\)/
-  );
+  assert.match(body, /causeMessage = error instanceof Error[^;]*;[\s\S]*?new Error\(\s*`[^`]*\$\{causeMessage\}[^`]*`[\s\S]*?\{ cause: error \}/);
 });
 
 test('source: responsive evidence viewports narrowly waive Foundry minimum-resolution warnings', async () => {
-  const source = SMOKE_SOURCE;
-  assert.match(
-    source,
-    /Foundry Virtual Tabletop requires a screen resolution of 1366px by 768px or greater[\s\S]*?1280px by 720px\|1280px by 520px\|900px by 700px\|680px by 700px/,
-  );
+  const waiverLiteral = SMOKE_SOURCE.match(/^\s*\/([^\n]*1280px by 720px[^\n]*)\/i,$/m);
+  assert.ok(waiverLiteral, 'expected the dimension-specific waiver pattern literal');
+  const waiver = new RegExp(waiverLiteral[1], 'i');
+  const warning = (size) => `Foundry Virtual Tabletop requires a screen resolution of 1366px by 768px or greater. Your display has a resolution of ${size}.`;
+  for (const size of ['1280px by 720px', '1280px by 520px', '900px by 700px', '680px by 700px']) {
+    assert.equal(waiver.test(warning(size)), true, size);
+  }
   // The waiver stays dimension-specific: an unexpected low-resolution run must still
   // fail the smoke, so a catch-all pattern would defeat its purpose (issue 881).
-  assert.doesNotMatch(source, /display has a resolution of \(\?:\.\*\)/);
+  assert.equal(waiver.test(warning('800px by 600px')), false);
 });
 
 test('source: smoke-world cleanup removes stale chat cards before stale documents', async () => {

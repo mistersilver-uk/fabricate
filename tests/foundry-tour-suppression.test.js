@@ -147,7 +147,14 @@ test('overlay detection is diagnostic only — it can never fail a healthy run',
     'the retired tab-activation assertion must not come back — it produced false failures'
   );
 
-  const phaseE = harness.slice(harness.indexOf('Opening shared Fabricate app via "Craft Item"'));
+  const craftStart = harness.indexOf("const craftButton = await showItemsDirectoryAction(page, 'craft')");
+  assert.notEqual(craftStart, -1, 'the craft readiness step exists');
+  assert.equal(
+    harness.indexOf("const craftButton = await showItemsDirectoryAction(page, 'craft')", craftStart + 1),
+    -1,
+    'the craft readiness step is unique'
+  );
+  const phaseE = harness.slice(craftStart);
   const block = phaseE.slice(0, phaseE.indexOf('const appShell'));
   assert.ok(
     block.includes("await showItemsDirectoryAction(page, 'craft')"),

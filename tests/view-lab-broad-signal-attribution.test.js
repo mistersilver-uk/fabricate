@@ -306,15 +306,17 @@ test('a removed line outside the grammar inside the map is located, not thrown o
 });
 
 test('a comment-only edit inside the map selects nothing from the file', () => {
-  const inMap = (index) => index >= MAP_OPEN && index < MAP_CLOSE;
-  const between = lineWhere(
-    (line, index) => inMap(index) && /^ {2}\/\/ /.test(line),
-    'a comment between entries'
+  const regions = KEYS.map(entryLines);
+  const isId = (line) => /^\s+'[^']+',$/.test(line);
+  const candidates = range(MAP_OPEN + 1, MAP_CLOSE - 1).filter((line) => LINES[line - 1].trim());
+  const between = candidates.find((line) =>
+    regions.every(({ start, end }) => line < start || line > end)
   );
-  const inside = lineWhere(
-    (line, index) => inMap(index) && /^ {4}\/\/ /.test(line),
-    'an in-entry comment'
+  const inside = candidates.find(
+    (line) => regions.some(({ start, end }) => line > start && line < end) && !isId(LINES[line - 1])
   );
+  assert.notEqual(between, undefined, 'a non-entry line sits between entries');
+  assert.notEqual(inside, undefined, 'a non-id line sits inside an entry');
   assert.ok(MAP_OPEN < between && inside < MAP_CLOSE);
   for (const line of [between, inside]) {
     assert.deepEqual(selected(adding(line)), [FALLBACK_CASE_ID]);
