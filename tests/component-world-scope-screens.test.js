@@ -1,6 +1,5 @@
 /**
- * The world Component screens' SOURCE contract (issue 1371, epic 1357). the GATEWAY CORRECTION's
- * evidence.
+ * The world Component screens' source contract.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -18,8 +17,8 @@ const read = (path) => readFileSync(resolve(repoRoot, path), 'utf8');
 const MANAGER = 'src/ui/svelte/apps/manager';
 const SCOPED = `${MANAGER}/scoped`;
 const ROOT = `${MANAGER}/CraftingSystemManagerRoot.svelte`;
-// The page header's action ladder is its own unit since issue 1720, so the header seams below are
-// rendered by these two while the gateway still declares their handlers.
+// The page header's action ladder is its own unit, so the header seams below are rendered by
+// these two while the gateway still declares their handlers.
 const HEADER_ACTIONS = `${MANAGER}/ManagerHeaderActions.svelte`;
 const CRAFTING_ACTIONS = `${MANAGER}/ManagerHeaderCraftingActions.svelte`;
 const ADMIN_STORE = 'src/ui/svelte/stores/adminStore.js';
@@ -64,9 +63,9 @@ const ROUTE_TOKENS = Object.freeze([
   'world-vocabulary',
 ]);
 
-describe('requirement 7 correction — the reopened gateways grew seams, not screens', () => {
-  // AC-18. A correction and a violation are not distinguishable by file name, so the requirement
-  // asks for evidence rather than a file list.
+describe('the reopened gateways grew seams, not screens', () => {
+  // A correction and a violation are not distinguishable by file name, so the check asks for
+  // evidence rather than a file list.
   defineStructureContract(
     'IMPORT SURFACE: the component-family set is exactly this, no namespace',
     ROOT,
@@ -80,22 +79,18 @@ describe('requirement 7 correction — the reopened gateways grew seams, not scr
             '../../../../utils/componentCategories.js',
             '../../../model/componentBrowserModel.js',
             '../../../model/componentBulkEditModel.js',
-            // Moved by issue 1509's file move, and it is neither a screen nor a new dependency.
+            // A shared component, neither a screen nor a new dependency.
             '../../components/ArmedDangerButton.svelte',
             '../../components/Button.svelte',
-            // `ChanceSlider.svelte` left in issue 1707 phase 2 with the drop-rate slider that imported
-            // it; `EmptyState` moved by issue 1710's file move.
             '../../components/EmptyState.svelte',
-            // `Kicker.svelte` and `Medallion.svelte` left in issue 1720 with the page header.
             '../../util/componentEditor.js',
             './ComponentEditView.svelte',
             './ComponentsBrowserView.svelte',
-            // `./component/ComponentEditorHeader.svelte` left in issue 1720 with the action ladder.
-            // The salvage preset tiers' one seam (issue 2005), a pure leaf and not a screen.
+            // The salvage preset tiers' one seam, a pure leaf and not a screen.
             './component/salvageDcPresets.js',
             './components/ComponentBrowserInspector.svelte',
             './components/ComponentBulkEditPanel.svelte',
-            // THE `Add from catalogue` PICKER (revision 8, M9).
+            // The `Add from catalogue` picker.
             './scoped/ComponentAddFromCatalogueDialog.svelte',
             './scoped/WorldComponentCataloguePage.svelte',
             './scoped/WorldComponentEntryPage.svelte',
@@ -107,8 +102,8 @@ describe('requirement 7 correction — the reopened gateways grew seams, not scr
     }
   );
 
-  // `bulkEditRules` joined the two membership verbs in issue 1371 r16-cat (maintainer ruling M25):
-  // a world-scope instruction whose second half lives in `CraftingSystemManager`.
+  // `bulkEditRules` rides with the two membership verbs: a world-scope instruction whose second
+  // half lives in `CraftingSystemManager`.
   defineStructureContract(
     'PUBLISHED SURFACE: the component family keeps its membership keys, and every family is wrapped',
     { file: ADMIN_STORE, constant: 'worldScope' },
@@ -122,8 +117,8 @@ describe('requirement 7 correction — the reopened gateways grew seams, not scr
     }
   );
 
-  // RE-PINNED TO LANE STORE'S SHARED LIBRARY READ (revision 8): two of three legs were wired and
-  // the third answered 0 recipes for every world component in the world.
+  // The usage legs read the world library once and share it, so no leg answers from a different
+  // corpus.
   defineStructureContract(
     'the usage argument gains a component leg, and the legs share one read of each corpus',
     { file: ADMIN_STORE, fn: 'buildWorldScopeState' },
@@ -165,15 +160,15 @@ describe('requirement 7 correction — the reopened gateways grew seams, not scr
   );
 });
 
-// AC-4, ONE DIRECTION ONLY: the component bundle spreads four keys and a screen legitimately
-// declares three of them. The spread's keys are RESOLVED off `componentScopeProps`, not restated.
+// One direction only: the component bundle spreads four keys and a screen legitimately
+// declares three of them. The spread's keys are resolved off `componentScopeProps`, not restated.
 describe('the two world component pages declare only what their call site passes', () => {
   for (const [component, file, exempt] of [
     ['WorldComponentCataloguePage', `${SCOPED}/WorldComponentCataloguePage.svelte`, []],
     ['WorldComponentEntryPage', `${SCOPED}/WorldComponentEntryPage.svelte`, []],
     ['ComponentsBrowserView', BROWSER_VIEW, []],
-    // The one PRE-EXISTING declared-but-unpassed prop, named rather than tolerated. The claim
-    // fails if it is passed or no longer declared, so the exemption cannot outlive what it excuses.
+    // The one declared-but-unpassed prop, named rather than tolerated. The claim fails if it is
+    // passed or not declared, so the exemption cannot outlive what it excuses.
     ['ComponentEditView', EDIT_VIEW, ['random']],
   ]) {
     defineStructureContract(`${component} declares nothing its mount omits`, ROOT, {
@@ -182,8 +177,8 @@ describe('the two world component pages declare only what their call site passes
   }
 });
 
-// THE ENTRY WIRES THE GATEWAY OWNS AND NO MOUNT OF THE PAGE CAN SEE (issue 1371 r19-entry2,
-// quality Q1 and Q8). The page's own mounted suite mounts the PAGE.
+// The entry wires the gateway owns and no mount of the page can see. The page's own mounted suite
+// mounts the page.
 describe('the world component entry’s gateway-owned wires are pinned', () => {
   defineStructureContract(
     'names the two header hooks the capture registry and the mounted suites press',
@@ -221,9 +216,9 @@ describe('the world component entry’s gateway-owned wires are pinned', () => {
   );
 });
 
-describe('the `Add from catalogue` header action opens a picker and navigates nowhere (M9)', () => {
-  // Revision 5's control read `openWorldScopedEntry('world-component-' + 'catalogue', '')`, with a
-  // comment claiming the handler widened the list's membership filter, which it never did.
+describe('the `Add from catalogue` header action opens a picker and navigates nowhere', () => {
+  // A control that opened `openWorldScopedEntry('world-component-' + 'catalogue', '')` navigates
+  // to a route that does not exist, so no gateway or header file spells the token.
   const DEAD_TOKEN = `world-component-${'catalogue'}`;
 
   for (const file of [ROOT, CRAFTING_ACTIONS]) {
@@ -246,13 +241,12 @@ describe('the `Add from catalogue` header action opens a picker and navigates no
     {
       gives: [
         { ...ADD_BUTTON, attribute: 'onclick', is: 'openComponentAddFromCatalogue' },
-        // UX F-A (r9): `proto:1046` draws `+ Add from catalogue` at the published 38px rung.
+        // The reference draws `+ Add from catalogue` at the published 38px rung.
         { ...ADD_BUTTON, attribute: 'size', is: '38' },
       ],
     }
   );
 
-  // FOUNDRY 2 (r9): the picker was claimed to close on an outside click; the effect replaced it.
   defineStructureContract(
     'the handler only opens the picker, and leaving the route closes it',
     ROOT,
@@ -264,8 +258,8 @@ describe('the `Add from catalogue` header action opens a picker and navigates no
     }
   );
 
-  // The COMPOSED adoption, answering a strict boolean (reviewer 5, r9), into the system the run
-  // was started against — the dialog's second argument, never the live selection (r17).
+  // The composed adoption answers a strict boolean, into the system the run was started against:
+  // the dialog's second argument, never the live selection.
   defineStructureContract('the picker is mounted with the composed write', ROOT, {
     gives: [
       {
@@ -290,9 +284,8 @@ describe('the `Add from catalogue` header action opens a picker and navigates no
 });
 
 describe('the deep link into a system’s Component Rules is a capability, not just a wire', () => {
-  // QE 5: replacing the handler's body with `return false;` left 628 tests green. The selection is
-  // committed through the shared guard and the route set INSIDE it, so a refused selection leaves
-  // the view where it was.
+  // The selection is committed through the shared guard and the route set inside it, so a refused
+  // selection leaves the view where it was.
   defineStructureContract(
     'it selects the system FIRST and commits the route only if that succeeded',
     { file: ROOT, fn: 'openSystemComponentRules' },
@@ -342,8 +335,8 @@ describe('the deep link into a system’s Component Rules is a capability, not j
   });
 });
 
-// AC-3. A page that hand-rolled the frame's filter, pager or bulk bar would render the same pixels
-// and be a third copy of a composition three lanes share.
+// A page that hand-rolled the frame's filter, pager or bulk bar would render the same pixels and
+// duplicate the shared frame's composition.
 describe('the catalogue composes the shell and inlines nothing', () => {
   const INLINED = ['BulkSelectionToolbar', 'Pagination', 'EmptyState'];
   defineStructureContract(
@@ -363,8 +356,8 @@ describe('the catalogue composes the shell and inlines nothing', () => {
   );
 });
 
-// AC-16. The issue body named `world-component-edit`, which is in no route table: the breadcrumb
-// would lose its middle crumb and the navigation land on nothing.
+// A route token absent from every route table, such as `world-component-edit`, would drop the
+// breadcrumb's middle crumb and land the navigation on nothing.
 describe('the deep link names a route that resolves, and the gateway wires it', () => {
   defineStructureContract(
     `${EDIT_VIEW} names the shipped route token`,
@@ -404,7 +397,7 @@ const worldPages = () =>
   );
 
 describe('no new scoped file trips either naming gate', () => {
-  // AC-2. The catalogue's bulk panel is a `scoped/` sibling, so both gates reach it (issue 1371).
+  // The catalogue's bulk panel is a `scoped/` sibling, so both gates reach it.
   const WORLD_CHILDREN = [
     'WorldComponentEntryPreviewRail.svelte',
     'WorldComponentEntrySourceCard.svelte',
@@ -450,14 +443,12 @@ describe('no new scoped file trips either naming gate', () => {
 });
 
 describe('the world page set is resolved from the tree', () => {
-  // AC-24, and it is the mechanism epic 1357 assigned to this lane. The paragraph was stale for
-  // TOOLS for a whole release: prose is not a gate, and nothing detected it.
+  // Prose is not a gate, so the page set is resolved from the tree rather than listed.
   it('the WALK resolves the whole world page set, so an empty answer is not a broken scan', () => {
     const pages = worldPages();
     assert.ok(pages.length >= 7, `the walk resolved ${pages.length} world scoped pages`);
   });
 
-  // THIS WAS `['WorldVocabularyPage.svelte']` UNTIL ISSUE 1392 LANDED ON `main`.
   for (const page of worldPages()) {
     defineStructureContract(
       `${page} delegates to no shared placeholder page`,
@@ -469,8 +460,8 @@ describe('the world page set is resolved from the tree', () => {
   }
 });
 
-describe('DOMAIN.md no longer claims nothing writes the world identity snapshot', () => {
-  // AC-25. Deleting the whole row fails the existence check; the claim check reads the same row.
+describe('DOMAIN.md does not claim nothing writes the world identity snapshot', () => {
+  // Deleting the whole row fails the existence check; the claim check reads the same row.
   const row = termRowText('World Identity Snapshot', {
     domain: read('DOMAIN.md'),
     readNote: (f) => (existsSync(resolve(repoRoot, f)) ? read(f) : null),
@@ -481,7 +472,7 @@ describe('DOMAIN.md no longer claims nothing writes the world identity snapshot'
     assert.match(row, /reportWorldIdentityDrift/, 'and still names the detector that reports it');
   });
 
-  it('and it no longer says nothing writes it', () => {
+  it('and it does not say nothing writes it', () => {
     assert.ok(
       !row.includes('NOTHING WRITES THEREAFTER'),
       'the world Component entry editor writes the snapshot, so the claim is false'

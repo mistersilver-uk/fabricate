@@ -1,8 +1,7 @@
 /**
- * Pins the placeholder and label contract of the essence bulk-delete strings the mounted `EssenceBulkEditPanel` suite cannot
- * reach without mounting the much heavier `CraftingSystemManagerRoot` (issue 1036 — the copy defect
- * the driver found in the published `manager-essences- bulk-delete-armed` frame, plus the same
- * class of defect in the delete-summary toast).
+ * Pins the placeholder and label contract of the essence bulk-delete strings the mounted
+ * `EssenceBulkEditPanel` suite cannot reach without mounting the much heavier
+ * `CraftingSystemManagerRoot`, including the delete-summary toast.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -34,7 +33,7 @@ function assertTokens(template, tokens, label) {
   }
 }
 
-describe('1036/copy essence bulk-delete strings carry the placeholders the call sites fill', () => {
+describe('essence bulk-delete strings carry the placeholders the call sites fill', () => {
   it('the two-count strings carry both counts', () => {
     assertTokens(bulkEdit.DeleteConfirmAria, ['count', 'recipes'], 'DeleteConfirmAria');
     assertTokens(bulkEdit.Deleted, ['count', 'recipes'], 'Deleted');
@@ -52,9 +51,9 @@ describe('1036/copy essence bulk-delete strings carry the placeholders the call 
   });
 });
 
-// WCAG 2.5.3 Label in Name (issue 1132). A speech-input user activates a control by saying what
+// WCAG 2.5.3 Label in Name. A speech-input user activates a control by saying what
 // they can READ, so the accessible name has to CONTAIN the visible label string.
-describe('1132/copy essence bulk-delete names contain their visible labels', () => {
+describe('essence bulk-delete names contain their visible labels', () => {
   it('the ARMED accessible name contains, and leads with, the armed label', () => {
     const name = interpolate(bulkEdit.DeleteConfirmAria, { count: 4, recipes: 2 });
     assert.ok(
@@ -75,7 +74,7 @@ describe('1132/copy essence bulk-delete names contain their visible labels', () 
   });
 });
 
-describe('1156/copy the essence delete dialog carries its placeholders per branch', () => {
+describe('the essence delete dialog carries its placeholders per branch', () => {
   const deleteConfirm = lang.FABRICATE.Admin.Manager.Essence.DeleteConfirm;
 
   it('each branch carries the name and the counts it reports', () => {
@@ -96,7 +95,7 @@ describe('1156/copy the essence delete dialog carries its placeholders per branc
   });
 });
 
-describe('the withheld-Colour note fallback matches the lang key (issue 1371 r20-store3)', () => {
+describe('the withheld-Colour note fallback matches the lang key', () => {
   const note = bulkEdit.ColourWorldNote;
 
   // The panel's `text(key, fallback)` helper answers the fallback whenever `localize` echoes the

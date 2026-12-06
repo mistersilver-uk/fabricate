@@ -1,6 +1,6 @@
 /**
- * The two control-ladder rulings of issue 1371's parity round 5 (maintainer rulings M12a and
- * M12b), held as a contract over the sheet and over the one primitive that emits the opt-in.
+ * The control-ladder rung and corner contract, held over the sheet and over the one primitive
+ * that emits the opt-in.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -68,7 +68,7 @@ function bodiesOf(selector) {
   return found.map((rule) => rule.body);
 }
 
-describe('M12a — a manager button takes the corner its height is on', () => {
+describe('a manager button takes the corner its height is on', () => {
   const PRIMITIVE = '.fabricate-button.fabricate-button.fabricate-button';
 
   it('publishes both ladders, so the numbers below are read and not restated', () => {
@@ -106,8 +106,7 @@ describe('M12a — a manager button takes the corner its height is on', () => {
    * @returns {Array<{ selector: string, height: number, radius: number | null }>}
    */
   function convertedButtonsBelowTheBand() {
-    // A converted button's rule names the root at least twice; issue 2540 re-spelled the retired
-    // primitive token as a repeat of the root, so the doubled root is now the marker.
+    // A converted button's rule names the root at least twice, so the doubled root is the marker.
     const CHAINED = '.fabricate-button.fabricate-button';
     const all = rules();
     const heights = new Map();
@@ -173,7 +172,7 @@ describe('M12a — a manager button takes the corner its height is on', () => {
   });
 });
 
-describe('M12b — the 38px rung is reachable on the toolbar controls the reference draws at 38', () => {
+describe('the 38px rung is reachable on the toolbar controls the reference draws at 38', () => {
   const FIELD = 'src/ui/svelte/components/SearchField.svelte';
   const harness = createMountedComponentHarness({
     repoRoot,
@@ -187,8 +186,8 @@ describe('M12b — the 38px rung is reachable on the toolbar controls the refere
   });
   after(() => harness.teardown());
 
-  // THE FIELD IS 38 BY DEFAULT (issue 1782, maintainer ruling 2), and a select sharing its row
-  // takes `Select`'s own `form` rung, the same box, so neither needs an opt-in.
+  // The field is 38 by default, and a select sharing its row takes `Select`'s own `form` rung,
+  // the same box, so neither needs an opt-in.
   const fieldRule = '.fabricate-search.fabricate-search:not(.is-compact)';
   const triggerRule = '.fabricate-select .fabricate-select-trigger-form';
 
@@ -230,13 +229,13 @@ describe('M12b — the 38px rung is reachable on the toolbar controls the refere
   it('keeps no field rung in the sheet, because the field takes none', () => {
     assert.ok(
       rules().every(({ selector }) => !/fabricate-search[^,]*is-size-/.test(selector)),
-      'a `.fabricate-search … is-size-*` rule paints a rung the field no longer emits'
+      'a `.fabricate-search … is-size-*` rule paints a rung the field does not emit'
     );
   });
 
   it('emits NO size class by default, so the root is the family alone', async () => {
     const root = await harness.mount({ ariaLabel: 'Search' });
-    // THIS EQUALITY IS ALSO THE FAMILY'S ROOT-EMISSION PROOF ON THE RENDERED DOM (issue 1508).
+    // This equality is also the family's root-emission proof on the rendered DOM.
     assert.equal(
       root.querySelector('label').className.replace(/ ?svelte-[a-z0-9]+/g, ''),
       'fabricate-search',
@@ -245,7 +244,7 @@ describe('M12b — the 38px rung is reachable on the toolbar controls the refere
     harness.remount();
   });
 
-  it('retired `size`: no rung class for any value, and the documented class order', async () => {
+  it('`size` emits no rung class for any value, and the documented class order', async () => {
     for (const size of ['38', '30', 40, '']) {
       const root = await harness.mount({
         size,
@@ -268,7 +267,7 @@ describe('M12b — the 38px rung is reachable on the toolbar controls the refere
     assert.ok(!/is-size-/.test(script), 'the field writes no `is-size-*` class');
   });
 
-  // ── THE BUTTON TAKES THE SAME RUNG, AND THE SAME TOKEN (issue 1371, round 6) ───────────────
+  // ── The button takes the same rung, and the same token ─────────────────────────────
   const BUTTON = 'src/ui/svelte/components/Button.svelte';
   const buttonRule = '.fabricate-button.fabricate-button.fabricate-button.is-size-38';
 
@@ -305,7 +304,7 @@ describe('M12b — the 38px rung is reachable on the toolbar controls the refere
     assert.match(script, /'is-size-38'/, 'the class is written out, not composed');
   });
 
-  // ── THE 28px RUNG (issue 2515): a choice group's `Alternative` adder ──────────────────────
+  // ── The 28px rung: a choice group's `Alternative` adder ─────────────────────────────
   const rung28 = '.fabricate-button.fabricate-button.fabricate-button.is-size-28';
   const dashed = '.fabricate-button.fabricate-button.fabricate-button.is-dashed';
 
@@ -323,7 +322,7 @@ describe('M12b — the 38px rung is reachable on the toolbar controls the refere
   });
 });
 
-describe('M12a — an inspector rail’s verbs take the manager button’s rung (issue 1521)', () => {
+describe('an inspector rail’s verbs take the manager button’s rung', () => {
   const MANAGER = 'src/ui/svelte/apps/manager';
   const FILES = [...new Set(INSPECTOR_VERB_SITES.map(({ file }) => file))];
   const GEOMETRY = new Set(['min-height', 'height', 'border-radius', 'font-size', 'padding']);
@@ -351,7 +350,7 @@ describe('M12a — an inspector rail’s verbs take the manager button’s rung 
   });
 
   it('states no rung or corner of its own on the primary', () => {
-    // The retired 36px primary is gone; `control-height-ladder.test.js` reports it as shrunk.
+    // The primary carries no height rule of its own.
     for (const body of bodiesOf('.fabricate-button.fabricate-button.fabricate-button.is-primary')) {
       assert.equal(valueOf(body, 'min-height'), null, 'the primary states no height of its own');
       assert.equal(valueOf(body, 'border-radius'), null, 'and no corner of its own');
@@ -401,7 +400,7 @@ describe('M12a — an inspector rail’s verbs take the manager button’s rung 
   });
 });
 
-describe('epic 1997 — the banded Modal frame and the Select glyph (rulings 2026-09-28)', () => {
+describe('the banded Modal frame and the Select glyph', () => {
   it('pins the rung rule the close takes: IconButton’s 26px square in the module sheet', () => {
     const [box] = bodiesOf('.fabricate-icon-button.fabricate-icon-button.is-size-26');
     for (const property of ['width', 'height', 'min-width', 'min-height']) {

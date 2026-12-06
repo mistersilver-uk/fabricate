@@ -1,6 +1,5 @@
 /**
- * `reportWorldIdentityDrift`, PARTS (b) AND (c) (issue 1363, criterion 8). DRIFTING THE CORPUS IS
- * NOT A CODE MUTATION.
+ * `reportWorldIdentityDrift`, parts (b) and (c). Drifting the corpus is not a code mutation.
  */
 
 import assert from 'node:assert/strict';
@@ -147,12 +146,12 @@ test('(c) the detector is neither ALWAYS-EQUAL nor ALWAYS-UNEQUAL, on ONE corpus
   assert.equal(
     reported[0].worldValue,
     'Ash Salt',
-    'and it reports BOTH sides, so PR 8 can re-derive rather than guess which one is fresh'
+    'and it reports BOTH sides, so a caller can re-derive rather than guess which one is fresh'
   );
 });
 
 test('a World Component a component import creates starts equal to its in-system record', async () => {
-  // The import is a snapshot writer (issue 2218), so its output must report nothing, as the
+  // The import is a snapshot writer, so its output must report nothing, as the
   // migration's does.
   const record = {
     id: 'comp-salt',

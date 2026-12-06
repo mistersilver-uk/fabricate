@@ -1,4 +1,4 @@
-/** The SOURCE-level contract of the scoped-entity list frame and catalogue shell (issue 1380). */
+/** The SOURCE-level contract of the scoped-entity list frame and catalogue shell. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
@@ -11,9 +11,8 @@ import {
   detectShellSpreads,
   shellBindingsIn,
 } from '../helpers/scopedShellSpread.js';
-// EXTRACTED for issue 1372, which needs the identical reader for the four essence screens. Two
-// copies of a depth-tracking splitter is the duplication SonarCloud counts, and the question both
-// suites ask is one question.
+// One shared reader serves the essence screens too. Two copies of a depth-tracking splitter is
+// the duplication SonarCloud counts, and the question both suites ask is one question.
 import { declaredPropNames as declaredProps } from '../helpers/sveltePropsDeclaration.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -28,33 +27,32 @@ function sourceOf(path) {
   return readFileSync(resolve(repoRoot, path), 'utf8');
 }
 
-// The seven added by issue 1372 are all INSPECTOR COPY or LIST COPY.
 const CATALOGUE_PROPS = [
   'actions',
-  // THE FIRST-ROW AUTO-SELECTION (issue 1371 r13-cat, maintainer ruling M14). OPT-IN and OFF by
-  // default: with it unset the frame opens on a resting inspector exactly as it always did, so
-  // the essence catalogue is byte-identical; the world Component and Tools catalogues turn it
-  // on. It is the shell's because a page composes the shell and never the frame.
+  // The first-row auto-selection. Opt-in and off by default: with it unset the frame opens on a
+  // resting inspector, so the essence catalogue is unaffected; the world Component and Tools
+  // catalogues turn it on. It is the shell's because a page composes the shell and never the
+  // frame.
   'autoSelectFirst',
   'bulk',
-  // THE BULK DOCK TO THE INSPECTOR'S EDGES (issue 1371 r16-cat, maintainer ruling M24). OPT-IN and
-  // OFF by default: with it unset the inspector column pads itself and the bulk panel's scroller
-  // clips the shell's dock at that inset, exactly as it always did; the world Component catalogue
-  // turns it on, the column hands its inset to the bulk scroller, and the shell's `space-4` bleed
-  // reaches the column's edges. Catalogue-only for the reason `autoSelectFirst` is.
+  // The bulk dock to the inspector's edges. Opt-in and off by default: with it unset the
+  // inspector column pads itself and the bulk panel's scroller clips the shell's dock at that
+  // inset; the world Component catalogue turns it on, the column hands its inset to the bulk
+  // scroller, and the shell's `space-4` bleed reaches the column's edges. Catalogue-only for the
+  // reason `autoSelectFirst` is.
   'flushBulkDock',
-  // The list's lifted view-state (issue 1438).
+  // The list's lifted view-state.
   'browserState',
-  // ── THE THREE ISSUE 1373 FEEDBACK-ROUND SEAMS ───────────────────────────────────────────────
-  // `columnLead` puts a scope-wide card ABOVE the toolbar and INSIDE the list column, which is
-  // the only placement that leaves the inspector running the whole route's height: the world Tool
-  // catalogue drew its breakage card as a sibling of this shell, so the band spanned the
-  // inspector's track too and the panel started a card's height below the app header bar.
+  // ── Column and count seams ───────────────────────────────────────────────────────────────
+  // `columnLead` puts a scope-wide card above the toolbar and inside the list column, which is
+  // the only placement that leaves the inspector running the whole route's height: a card drawn
+  // as a sibling of this shell makes the band span the inspector's track too, so the panel
+  // starts a card's height below the app header bar.
   'columnLead',
   'countUnit',
-  // ── THE FIVE ROW-AND-INSPECTOR PARITY SWITCHES ISSUE 1373 ADDED ─────────────────────────────
-  // Every one is OPT-IN and defaults to what the component and essence catalogues already
-  // rendered, which is the property that let the tool catalogue reach the design without moving
+  // ── Row-and-inspector parity switches ────────────────────────────────────────────────────
+  // Every one is opt-in and defaults to what the component and essence catalogues
+  // render, which is the property that let the tool catalogue reach the design without moving
   // either of them: `describeEntry` (the linked source's description, as the second rung of a
   // row's), `openEntryLabel` (the design's bordered `Edit tool` in place of a bare pen),
   // `rowSecondLine` (chips under the name instead of a description), `rowTrailing` (the row's
@@ -67,13 +65,13 @@ const CATALOGUE_PROPS = [
   'filters',
   'hookValue',
   'icon',
-  // TWO MORE FROM ISSUE 1371's PARITY ROUND, both catalogue-only opt-outs from what shipped:
+  // Two more parity switches, both catalogue-only opt-outs:
   'inspectorBody',
   'inspectorBodyPlacement',
   'inspectorCaption',
   'inspectorFoot',
   'inspectorKicker',
-  // THE LIST'S OWN TWO SEAMS (issue 1373's parity round).
+  // The list's own two seams.
   'listLead',
   'membershipFilter',
   'nameEntry',
@@ -81,18 +79,18 @@ const CATALOGUE_PROPS = [
   'onOpenSystemRules',
   'onSelect',
   'openEntryLabel',
-  // ── THE FOUR ISSUE 1371 r8-cat PARITY SWITCHES ─────────────────────────────────────────────
-  // Every one is OPT-IN and defaults to what the essence and tool catalogues already render.
+  // ── Parity switches ──────────────────────────────────────────────────────────────────────
+  // Every one is opt-in and defaults to what the essence and tool catalogues render.
   'openEntryLabelled',
   'restingHint',
   'restingTitle',
-  // The zero-member roster's sentence (issue 1371). Threaded through to `SystemRulesRoster` and
-  // EMPTY by default, so the essence and tool catalogues render the roster they always did; only
+  // The zero-member roster's sentence. Threaded through to `SystemRulesRoster` and
+  // empty by default, so the essence and tool catalogues render the roster unchanged; only
   // a lane whose rows can legitimately belong to no system at all names one.
   'rosterEmptyNote',
-  // ── THE FOUR ISSUE 1371 r9-cat PRIMITIVE SEAMS ─────────────────────────────────────────────
-  // Every one is OPT-IN and defaults to what the essence and tool catalogues already render, and
-  // every one exists because a page composes THIS shell and never the component underneath it.
+  // ── Primitive seams ──────────────────────────────────────────────────────────────────────
+  // Every one is opt-in and defaults to what the essence and tool catalogues render, and
+  // every one exists because a page composes this shell and never the component underneath it.
   'rosterRecessed',
   'rowMedallion',
   'rowMeta',
@@ -105,7 +103,7 @@ const CATALOGUE_PROPS = [
   'sectionIcons',
   'sectionNotes',
   'sectionTitles',
-  // THE SELECTION BAND'S POPULATION (issue 1371 r9-cat, gap-list row 37). `'results'` is the
+  // The selection band's population. `'results'` is the
   // shipped band — a tri-state master box plus `Select all {n} results` — and `'shown'` is the
   // reference's, which draws no box and offers one text action over the rendered rows.
   'selectAllScope',
@@ -192,9 +190,9 @@ describe('no chrome is inlined into a shell', () => {
   });
 
   it('and BOTH essence rails reach that one panel', () => {
-    // B1 (issue 1372): the reference draws `SYSTEM RULES n / m` on the world catalogue's
-    // inspector AND on the system Essence Rules inspector. The second had none at all, and
-    // adding it by copying the snippet is the duplication this whole file exists to prevent.
+    // The reference draws `SYSTEM RULES n / m` on the world catalogue's inspector and on the
+    // system Essence Rules inspector, and adding it by copying the snippet is the duplication
+    // this whole file exists to prevent.
     const inspector = readFileSync(
       resolve(repoRoot, 'src/ui/svelte/apps/manager/essences/EssenceBrowserInspector.svelte'),
       'utf8'
@@ -227,7 +225,7 @@ describe('the two file-naming gates the shell may not trip', () => {
   it('no new scoped component starts with `World` unless it is a declared entry child', () => {
     // `manager-contract.test.js` filters this directory on that prefix and asserts exactly seven
     // placeholder PAGES; an eighth `World…` file makes that count wrong unless both gates agree
-    // it is a child. The world Component entry's rebuild (issue 1371, parity round 4) added
+    // it is a child. The world Component entry has
     // two, each a card or the rail rather than a route, and this list is the second half of
     // that agreement — the first is `SCOPED_ENTRY_CHILDREN` in the contract suite.
     const CHILDREN = [
@@ -584,7 +582,7 @@ actions.copyMembership(entry.id, row.systemId);`),
   });
 
   /**
-   * EVERY `.svelte` under `apps/manager/`, recursively - which is what this ban now scans.
+   * EVERY `.svelte` under `apps/manager/`, recursively - which is what this ban scans.
    *
    * @returns {string[]} repo-relative paths.
    */
@@ -613,7 +611,7 @@ actions.copyMembership(entry.id, row.systemId);`),
     assert.deepEqual(
       withCalls,
       ['src/ui/svelte/apps/manager/EssenceEditView.svelte'],
-      'exactly one manager component calls copyMembership today, and the scan reaches it'
+      'exactly one manager component calls copyMembership, and the scan reaches it'
     );
   });
 
@@ -643,7 +641,7 @@ actions.copyMembership(entry.id, row.systemId);`),
 });
 
 /**
- * THE ROSTER'S SURFACE DECISION IS OPT-IN (issue 1371, parity round 5, reviewer finding 7). It has
+ * The roster's surface decision is opt-in. It has
  * one: the search field draws its own box everywhere, so the roster states none for it.
  */
 describe('the system-rules roster states its surfaces as opt-in props', () => {
@@ -681,11 +679,11 @@ describe('the system-rules roster states its surfaces as opt-in props', () => {
     );
     assert.ok(
       !/background:/.test(base),
-      'an unrecessed card states no fill and takes the pane’s, which is what it did before this work'
+      'an unrecessed card states no fill and takes the pane’s, which is the default'
     );
   });
 
-  it('states no surface on the search field, which draws its own box (issue 1782)', () => {
+  it('states no surface on the search field, which draws its own box', () => {
     const source = sourceOf(ROSTER);
     const shared = [
       ...source.matchAll(
@@ -703,13 +701,13 @@ describe('the system-rules roster states its surfaces as opt-in props', () => {
 });
 
 /**
- * THE SEAM BETWEEN THE SHELL AND THE PRIMITIVES BELOW IT (issue 1371 r9-cat).
+ * The seam between the shell and the primitives below it.
  * Two opt-ins the world Component catalogue turns on live on components a PAGE never composes:
  * `SystemRulesRoster`'s surface prop is reached only through the shell's own inspector
  * snippet, and the frame's row medallion is reached only through the shell's
  * own frame tag. So the shell declaring the prop and the shell FORWARDING it are two different
  * facts, and a declared-but-unforwarded prop is the exact failure that reads as green: the page
- * passes it, nothing throws, and the screen renders the default it always did.
+ * passes it, nothing throws, and the screen renders the default.
  */
 describe('the catalogue shell FORWARDS what it declares', () => {
   const shell = () => sourceOf(CATALOGUE);
@@ -727,7 +725,7 @@ describe('the catalogue shell FORWARDS what it declares', () => {
     assert.ok(!/searchWell/.test(source), 'and no search well is threaded to the roster');
   });
 
-  it('hands the frame the first-row auto-selection, OFF by default (M14)', () => {
+  it('hands the frame the first-row auto-selection, OFF by default', () => {
     const source = shell();
     assert.match(source, /\n\s*autoSelectFirst = false,/, 'declared, and OFF by default');
     assert.match(source, /\{autoSelectFirst\}/, 'and forwarded to the frame');
@@ -749,7 +747,7 @@ describe('the catalogue shell FORWARDS what it declares', () => {
     );
   });
 
-  it('hands the frame the flush bulk dock, OFF by default (M24)', () => {
+  it('hands the frame the flush bulk dock, OFF by default', () => {
     const source = shell();
     assert.match(source, /\n\s*flushBulkDock = false,/, 'declared, and OFF by default');
     assert.match(source, /\{flushBulkDock\}/, 'and forwarded to the frame');
@@ -767,7 +765,7 @@ describe('the catalogue shell FORWARDS what it declares', () => {
       'the column hands its inset away while that scroller is its child…'
     );
     // The scroller's inset is the token `InspectorPanel`'s foot bleeds by, declared in the manager
-    // sheet because a scoped style may not read an area token (issue 2500).
+    // sheet because a scoped style may not read an area token.
     assert.match(
       readStylesheet(),
       /\.fabricate-manager \.manager-scoped-list-inspector-scroll\.is-flush-bulk \{[^}]*--fab-manager-inspector-pad: var\(--fab-space-4\);[^}]*\bpadding: var\(--fab-manager-inspector-pad\);[^}]*\}/,
@@ -795,10 +793,10 @@ describe('the catalogue shell FORWARDS what it declares', () => {
 
   it('and the FRAME spends them on the two elements they name', () => {
     const source = sourceOf(FRAME);
-    // The search field takes no rung (issue 1782): it is 38 at every non-compact site.
+    // The search field takes no rung: it is 38 at every non-compact site.
     assert.ok(
       !/<SearchField\b(?:(?!\/>)[\s\S])*?\bsize=/.test(source),
-      'the search field is handed no `size`, a prop it retired'
+      'the search field is handed no `size`'
     );
     assert.match(
       source,
@@ -824,10 +822,10 @@ describe('the catalogue shell FORWARDS what it declares', () => {
   });
 });
 
-/** THE IMPORT-FREE LEAF, PINNED (issue 1371 r9-cat). */
+/** The import-free leaf, pinned. */
 describe('componentScoped.js stays the import-free leaf its consumers assume', () => {
   const LEAF = `${SCOPED_DIR}/componentScoped.js`;
-  // The ONE import this leaf may hold. Since #1663 it is an ALIASING SHIM over
+  // The one import this leaf may hold. It is an aliasing shim over
   // `src/utils/categoryNormalization.js` rather than an import-free module of its own, so a
   // manifest that carries this file must carry BOTH; neither has any further import, so the pair
   // closes the graph.
@@ -885,11 +883,11 @@ describe('componentScoped.js stays the import-free leaf its consumers assume', (
 });
 
 /**
- * EACH REMOVE SENTENCE STATES WHAT ITS OWN REMOVAL DOES (issue 1371, r9-cat then r10).
+ * Each remove sentence states what its own removal does.
  * `Scoped.Component.RemoveConsequence` carries the cascade and is read by the component entry
  * card and by `MembershipActions`' component branch; the shared `Scoped.Membership.…` carries
  * the overrides-only sentence for essences and tools. `MembershipActions` selects between them
- * from its DESCRIPTOR — the same rule that already decides whether it renders an enabled switch
+ * from its descriptor — the same rule that decides whether it renders an enabled switch
  * — so a caller cannot hand an essence row the component's sentence.
  */
 describe('each remove sentence discloses what that removal actually does', () => {
@@ -946,7 +944,7 @@ describe('each remove sentence discloses what that removal actually does', () =>
   });
 });
 
-/** THE SHARED VALIDATION TAB'S ENTRY FACE, AS OPT-IN PROPS (issue 1371 r11-entry, UX F-D). */
+/** The shared validation tab's entry face, as opt-in props. */
 describe('the shared validation tab states its entry face as an opt-in prop', () => {
   const TAB = `${SCOPED_DIR}/ScopedValidationTab.svelte`;
   const ENTRY = `${SCOPED_DIR}/WorldComponentEntryPage.svelte`;
@@ -985,7 +983,7 @@ describe('the shared validation tab states its entry face as an opt-in prop', ()
   });
 
   it('derives all three verdicts from the counts, worst first', () => {
-    // `proto:4577-4578`, the reference's own three-way chain. Pinned as the KEY SET rather than
+    // The reference's own three-way chain. Pinned as the KEY SET rather than
     // as the sentences: the English lives in `lang/en.json` and the fallbacks, and a key that
     // stopped being read is what makes a translated string silently unreachable.
     const source = sourceOf(TAB);
@@ -1023,7 +1021,7 @@ describe('the shared validation tab states its entry face as an opt-in prop', ()
       assert.equal(
         call.includes(absent),
         false,
-        `\`${absent}\` is suppressed by omission (proto:957-960 draws no head block): ${call}`
+        `\`${absent}\` is suppressed by omission (the reference draws no head block): ${call}`
       );
     }
     assert.match(
@@ -1078,7 +1076,7 @@ describe('the entry’s pointer proofs survive in the capture registry', () => {
       .join('\n');
 
   it('carries a centre-hit on the world tag chip, which the page still emits', () => {
-    // `moss`, not `fuel` (issue 1371 r15-entry): the run offers the vocabulary's tags alone.
+    // `moss`, not `fuel`: the run offers the vocabulary's tags alone.
     assert.match(registry(), /expectCenterHit: '\[data-scoped-entry-tag="moss"\]'/);
     assert.match(
       sourceOf(`${SCOPED_DIR}/WorldComponentEntryPage.svelte`),
@@ -1106,9 +1104,9 @@ describe('the entry’s pointer proofs survive in the capture registry', () => {
   });
 });
 
-/** THE ENTRY HEADER'S IDENTITY CHIP IS BORDERLESS (issue 1371 r11-entry, UX F-B). */
+/** The entry header's identity chip is borderless. */
 describe('the world Component entry header wires the borderless medallion', () => {
-  // The eight identity headings are the page header's own unit since issue 1720.
+  // The eight identity headings are the page header's own unit.
   const ROOT = 'src/ui/svelte/apps/manager/ManagerPageHeader.svelte';
 
   /**
@@ -1134,9 +1132,8 @@ describe('the world Component entry header wires the borderless medallion', () =
     assert.match(
       call,
       /art=\{worldComponentEntryImage\}/,
-      'and still draws the linked art, through the prop the design system publishes — issue 1506 ' +
-        'renamed `src` to `art` at all 27 render sites and left `src` a deprecated alias, and a ' +
-        'pin left on the alias would have gone on passing for the one release it survives'
+      'and draws the linked art through the prop the design system publishes, `art`: `src` is a ' +
+        'deprecated alias, and a pin left on the alias would keep passing'
     );
   });
 
@@ -1154,7 +1151,7 @@ describe('the world Component entry header wires the borderless medallion', () =
       assert.equal(
         /variant=/.test(medallionUnder(source, hook)),
         false,
-        `\`${hook}\` takes the shipped tile, and this change must not have moved it`
+        `\`${hook}\` takes the shipped tile and no variant`
       );
     }
   });
@@ -1162,7 +1159,7 @@ describe('the world Component entry header wires the borderless medallion', () =
 
 /**
  * The `saving` leg only disables Save, so a world entry editor reading a sibling entity's flag
- * renders identically in every state a mounted census can reach (issue 1720).
+ * renders identically in every state a mounted census can reach.
  */
 describe('each world entry header action pair binds its own entity’s save legs', () => {
   const LADDER = 'src/ui/svelte/apps/manager/ManagerHeaderActions.svelte';
@@ -1214,8 +1211,7 @@ function sheetRulesOf(css) {
 }
 
 /**
- * THE `Systems using this component` ROWS SHARE ONE SURFACE (issue 1371 r13-entry, maintainer
- * ruling M15).
+ * The `Systems using this component` rows share one surface.
  */
 describe('the entry’s per-system rows sit on one surface, with every name in full ink', () => {
   const ROW = '.fabricate-manager .manager-component-entry-system';
@@ -1250,7 +1246,7 @@ describe('the entry’s per-system rows sit on one surface, with every name in f
     }
   });
 
-  it('and the system name is full ink on every row (`proto:932`)', () => {
+  it('and the system name is full ink on every row', () => {
     const rule = sheetRulesOf(readStylesheet()).find(
       (candidate) => candidate.selector === NAME
     );
@@ -1260,8 +1256,7 @@ describe('the entry’s per-system rows sit on one surface, with every name in f
 });
 
 /**
- * THE ENTRY'S `How players see it` TILE DRAWS THE ART THE WAY THE PLAYER'S INVENTORY TILE DOES
- * (issue 1371 r13-entry, maintainer ruling M16).
+ * The entry's `How players see it` tile draws the art the way the player's inventory tile does.
  */
 describe('the entry’s inventory tile mirrors the player inventory card’s art treatment', () => {
   const CARD_PATH = 'src/ui/svelte/apps/inventory/InventoryItemCard.svelte';

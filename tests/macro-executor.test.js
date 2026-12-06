@@ -1,7 +1,6 @@
 /**
  * `MacroExecutor` — the direct-evaluation seam for GM-authored script macros. The behavioural cases
- * pin the three payload aliases, the ambient Foundry globals and the error passthrough (issue
- * 1286).
+ * pin the three payload aliases, the ambient Foundry globals and the error passthrough.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

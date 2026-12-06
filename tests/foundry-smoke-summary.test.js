@@ -22,7 +22,7 @@ import {
   SMOKE_SOURCE_SEGMENTS,
 } from './helpers/interactablesSmokeLocators.js';
 
-// A stand-in for "some pattern supplied as an in-source default", built HERE (issue 1010).
+// A stand-in for "some pattern supplied as an in-source default", built here.
 const RETIRED_OBJECTS_WAIVER = /reading 'OBJECTS'/;
 
 /** One smoke module's own text, so an ordered pin cannot be satisfied across a module boundary. */
@@ -160,7 +160,7 @@ test('a console error throws only once steps are clean', () => {
 });
 
 test('the console-error throw hands back a copy, so the catch cannot append to what is persisted', () => {
-  // The runner's path (issue 1064): `results.errors = outcome.errors`, the catch pushes the thrown
+  // The runner's path: `results.errors = outcome.errors`, the catch pushes the thrown
   // message onto `results.errors`, and cleanup persists the captured array and counts it.
   const consoleErrors = ['pageerror: a', 'pageerror: b', 'pageerror: c'];
   const steps = [{ step: 'a', passed: true }];
@@ -286,7 +286,7 @@ test('attachConsoleCapture logs failed responses and requests without gating on 
 
 // ── Source contract: the signal is written inside runSmokeCleanup ─────────
 // The runner-side half of this contract — that runSmokeCleanup is called from the runner's own
-// `finally` — is pinned separately by tests/foundry-smoke-scenarios.test.js:176-189.
+// `finally` — is pinned separately by tests/foundry-smoke-scenarios.test.js.
 
 test('runSmokeCleanup assigns stepFailures/consoleErrorCount after the cleanup phase, before summary.json', () => {
   const source = smokeModule('cleanup.mjs');
@@ -323,7 +323,7 @@ test('runSmokeCleanup assigns stepFailures/consoleErrorCount after the cleanup p
 test('the runner evaluates its terminal gate via evaluateSmokeOutcome, not an inline re-implementation', () => {
   // The terminal throw at the end of the runner's try goes through evaluateSmokeOutcome
   // (steps-first ordering, no input waives a step) — a runner-side concern, not cleanup.mjs's. Its
-  // console-error branch takes the outcome's copy, never the array cleanup.mjs persists (issue 1064).
+  // console-error branch takes the outcome's copy, never the array cleanup.mjs persists.
   const source = smokeModule('foundry-test-run.mjs');
   assert.match(
     source,
@@ -402,7 +402,7 @@ test('source: responsive evidence viewports narrowly waive Foundry minimum-resol
     assert.equal(waiver.test(warning(size)), true, size);
   }
   // The waiver stays dimension-specific: an unexpected low-resolution run must still
-  // fail the smoke, so a catch-all pattern would defeat its purpose (issue 881).
+  // fail the smoke, so a catch-all pattern would defeat its purpose.
   assert.equal(waiver.test(warning('800px by 600px')), false);
 });
 
@@ -418,9 +418,9 @@ test('source: smoke-world cleanup removes stale chat cards before stale document
   );
 });
 
-// Issue #807: transient D0 renderer-teardown tolerance. Walk-order note (reconciled against the
-// real D0 walk): the motivating essence-edit interaction is the `manager-essence-edit-first-state`
-// capture, which runs BEFORE the D0 milestone, the iterative section's last capture.
+// Transient D0 renderer-teardown tolerance. Walk order: the motivating essence-edit interaction
+// is the `manager-essence-edit-first-state` capture, which runs before the D0 milestone, the
+// iterative section's last capture.
 
 test('shouldTolerateSmokeTeardown: truth table (teardown class AND required captures complete)', () => {
   const teardown = 'locator.click: Target page, context or browser has been closed';
@@ -532,8 +532,8 @@ test('a tolerated D0 skip step does NOT waive a coincident console error — con
 test('source: the D0 screenshot-manager catch tolerates WITHOUT rethrowing', async () => {
   const source = SMOKE_SOURCE;
 
-  // Bound the catch region between its enclosing `catch` and the D0 `finally`. The old code had
-  // `throw err;` in exactly this span; the fix removes it.
+  // Bound the catch region between its enclosing `catch` and the D0 `finally`. The span holds
+  // no `throw err;`.
   const failPush = source.indexOf("step: 'screenshot-manager', passed: false, error: error.message");
   assert.ok(failPush > 0, 'expected the D0 screenshot-manager hard-failure push');
   const finallyClose = source.indexOf('} finally {', failPush);
@@ -556,7 +556,7 @@ test('source: the D0 screenshot-manager catch tolerates WITHOUT rethrowing', asy
 
 test('source: d0RequiredCapturesComplete flips true AFTER the last capture, BEFORE the screenshot-manager pass push (not hoisted)', async () => {
   const assign = 'ctx.shared.d0RequiredCapturesComplete = true';
-  // The last D0 section's last label, which the walk captures last (issue 3046).
+  // The last D0 section's last label, which the walk captures last.
   const lastLabel = D0_SKIPPABLE_SECTIONS.at(-1).labels.at(-1);
   assert.equal(lastLabel, 'manager-crafting-settings-iterative-switch-out');
   const section = smokeModule('d0-iterative.mjs');
@@ -612,7 +612,7 @@ test('a causation-bearing renderer-crash listener feeds results.rendererCrashed'
   assert.match(source, /page\.on\('crash'/);
 });
 
-test('source (F2): the Phase E craft-failure screenshot is wrapped, and the Phase E guard keys on d0TeardownTolerated', async () => {
+test('source: the Phase E craft-failure screenshot is wrapped, and the Phase E guard keys on d0TeardownTolerated', async () => {
   const source = SMOKE_SOURCE;
 
   // (a) A gone-page failure screenshot cannot throw out of the Phase E catch into
@@ -630,7 +630,7 @@ test('source (F2): the Phase E craft-failure screenshot is wrapped, and the Phas
   assert.match(source, /step: 'craft-item-phase', passed: true, skipped: true/);
 });
 
-test('source (F4): both teardown-skip writer sites reference the exported TRANSIENT_TEARDOWN_SKIP_PREFIX symbol, no re-inlined literal', async () => {
+test('source: both teardown-skip writer sites reference the exported TRANSIENT_TEARDOWN_SKIP_PREFIX symbol, no re-inlined literal', async () => {
   const source = SMOKE_SOURCE;
 
   // Both writer sites (D0 skip + Journal skip) stamp the error via the symbol.
@@ -645,11 +645,10 @@ test('source (F4): both teardown-skip writer sites reference the exported TRANSI
   );
 });
 
-// ── The refusal diagnostic (issue #1019) ──────────────────────────────────
+// ── The refusal diagnostic ────────────────────────────────────────────────
 
-// `evaluateSmokeOutcome`'s excerpt format was entirely unpinned before #1019: dropping the step
-// name, dropping the error, changing the `|| 'failed'` fallback and changing the `'; '` join ALL
-// passed this suite.
+// `evaluateSmokeOutcome`'s excerpt format is pinned: dropping the step name, dropping the error,
+// changing the `|| 'failed'` fallback and changing the `'; '` join must each fail this suite.
 test('evaluateSmokeOutcome pins its failed-step excerpt byte for byte', () => {
   // (a) step name + error, and the `: ` between them.
   assert.equal(
@@ -730,9 +729,9 @@ const ABSENT = Object.freeze(Object.fromEntries(CONDITION_ORDER.map((name) => [n
 const trippedConditions = (summary) =>
   CONDITION_ORDER.filter((name) => CONDITION_TRIPPED[name](summary));
 
-// NEVER SILENT, NEVER PARTIAL. Item 8's floor is "at least one condition", but "at least one"
+// Never silent, never partial. The floor is "at least one condition", but "at least one"
 // permits a first-match-wins builder that emits "the run did not pass" and nothing else on the real
-// incident summary — reproducing the exact class-of-fault message this change exists to replace,
+// incident summary — reproducing the exact class-of-fault message a first-match-wins builder emits,
 // green.
 test('explainSmokeSummaryRefusal names every tripped condition, over all 31 combinations', () => {
   for (const offNominalValues of [OFF_NOMINAL, ABSENT]) {
@@ -918,9 +917,8 @@ test('explainSmokeSummaryRefusal survives absent, null, and non-array evidence f
   assert.equal(typeof explainSmokeSummaryRefusal(null), 'string');
 });
 
-// `waivedConsoleErrors` is a `string[]` (`scripts/foundry-test-run.mjs:207`, `:6627`, `:6650`,
-// `:13279`), not a count — reading it as a number would render `[Object]`-shaped nonsense or
-// silently print nothing.
+// `waivedConsoleErrors` is a `string[]`, not a count — reading it as a number would render
+// `[Object]`-shaped nonsense or silently print nothing.
 test('explainSmokeSummaryRefusal reports how many console errors were suppressed', () => {
   // Pinned in full, not just up to the count.
   assert.match(
