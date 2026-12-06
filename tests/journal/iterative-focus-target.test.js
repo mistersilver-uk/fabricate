@@ -1,4 +1,4 @@
-/** The focus a settled press leaves (issue 3011, D-3), over the cards it is given. */
+/** The focus a settled press leaves over the cards it is given. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

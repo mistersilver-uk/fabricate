@@ -70,8 +70,7 @@ const ANNOTATED_WRITEBACK_ORDER = [
   [
     'worldScopeRekeyMap',
     '§ World-Scope Entity Migration requirement 10 and § Migration Registry: the FIRST leg of the ' +
-      'writeback, the 1.30.0 pass\u2019s durable decision record (#1829 tracks the stale ' +
-      '§ Startup Migration Flow phrasing that still calls it the only leg ahead of recipes)',
+      'writeback, the 1.30.0 pass\u2019s durable decision record',
   ],
   [
     'worldEssenceMergeMap',

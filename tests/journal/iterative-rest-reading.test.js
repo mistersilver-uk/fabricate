@@ -1,5 +1,5 @@
 /**
- * The reading of a step's pending rest (issue 3169): whether it is due at the journal's world
+ * The reading of a step's pending rest: whether it is due at the journal's world
  * time, and the run bar's cancel, which a rest not yet due withholds.
  */
 import assert from 'node:assert/strict';

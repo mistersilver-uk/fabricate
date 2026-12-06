@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { createNavTabBadgeStore, resolveNavTabBadge } from '../src/ui/navTabBadgeStore.js';
 
 // This file exists for the reason `tests/extension-registry.test.js` does for its sibling:
-// `tests/manager-extensions.test.js` — the regression proof for issue 1302, which must stay
-// untouched — never constructs `createNavTabBadgeStore` directly, only ever reaching it through
-// `createManagerExtensionsRegistry`.
+// `tests/manager-extensions.test.js` never constructs `createNavTabBadgeStore` directly, only
+// ever reaching it through `createManagerExtensionsRegistry`.
 
 // A minimal but real `normalizeBadge`: it mints a FRESH frozen object per call, which is what
 // the store's own `sameBadge` dedupe exists to see through — a stub returning the same

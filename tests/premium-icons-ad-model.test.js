@@ -1,6 +1,6 @@
 /**
- * The Premium crafting-icons advert's visibility predicate and its dismissal setting (issue 2220;
- * `ui-extension-points/spec.md` §Premium Crafting Icons Advert).
+ * The Premium crafting-icons advert's visibility predicate and its dismissal setting
+ * (`ui-extension-points/spec.md` §Premium Crafting Icons Advert).
  */
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
