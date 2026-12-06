@@ -48,7 +48,7 @@ const ALLOWLIST = Object.freeze({
     '<script': 1,
   },
   'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
-    '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2)': 1,
+    '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
   },
   'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte': {
     '<Medallion': 1,
@@ -220,7 +220,7 @@ const ALLOWLIST = Object.freeze({
     '<ChipFrame': 1,
   },
   'src/ui/svelte/components/EditorTabs.svelte': {
-    '.manager-environment-tab-button.is-danger.is-active padding-bottom: calc(var(--fab-space-3) - 2px)': 1,
+    '.manager-editor-tab-button.is-active, .manager-environment-tab-button.is-active, .manager-editor-tab-button.is-danger.is-active, .manager-environment-tab-button.is-danger.is-active padding-bottom: calc(var(--fab-space-3) - 2px)': 1,
   },
   'src/ui/svelte/components/EmptyState.svelte': {
     '.manager-empty.is-compact > div > i height: 32px': 1,
@@ -283,7 +283,7 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-manager .manager-recipe-option-remove border-radius: 7px': 1,
     '.fabricate-nav .manager-nav-subitem border-radius: 7px': 1,
     '.fabricate-search.fabricate-search.is-compact min-height: 32px': 1,
-    '.fabricate-picker-popover .manager-travel-portrait height: 32px': 1,
+    '.fabricate-picker .manager-travel-portrait, .fabricate-picker-popover .manager-travel-portrait height: 32px': 1,
     ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] margin: -3px": 1,
     ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] padding: 3px": 1,
     '.fabricate-select-popover-ticked [data-popover-group] > p padding-inline-start: calc(var(--fab-space-2) * 2 + var(--fab-space-3))': 1,
@@ -344,13 +344,37 @@ function siteOf(lines, markerLine) {
   const code = (lines[at] ?? '').trim();
   if (code.startsWith('<')) return /^<[\w.:-]*/u.exec(code)[0];
   if (/^[-\w]+:\s/u.test(code)) {
-    const rule = lines
-      .slice(0, at)
-      .map((line) => line.trim())
-      .findLast((line) => line.endsWith('{') && !line.startsWith('/*'));
-    if (rule) return `${rule.slice(0, -1).trim()} ${code.replace(/;$/u, '')}`;
+    const selector = selectorAbove(lines, at);
+    if (selector) return `${selector} ${declarationAt(lines, at)}`;
   }
-  return code.split(/\s=\s/u, 1)[0].replace(/[;,]$/u, '');
+  return code.replaceAll(/\s*=$/gu, '').split(/\s=\s/u, 1)[0].replaceAll(/[;,]$/gu, '');
+}
+
+const collapse = (parts) => parts.join(' ').replaceAll(/\s+/gu, ' ').trim();
+
+/** The selector of the rule holding line `at`, whole across the lines a reflow spreads it over. */
+function selectorAbove(lines, at) {
+  const trimmed = lines.slice(0, at).map((line) => line.trim());
+  const open = trimmed.findLastIndex((line) => line.endsWith('{') && !line.startsWith('/*'));
+  if (open === -1) return null;
+  let start = open;
+  while (start > 0 && trimmed[start - 1] !== '' && !/(?:[{};>]|\*\/)$/u.test(trimmed[start - 1]))
+    start -= 1;
+  const selector = trimmed.slice(start, open + 1);
+  selector[selector.length - 1] = selector.at(-1).slice(0, -1);
+  return collapse(selector);
+}
+
+/** The declaration starting on line `at`, whole to its `;` across the lines a reflow spreads it over. */
+function declarationAt(lines, at) {
+  const parts = [];
+  for (let index = at; index < lines.length; index += 1) {
+    const text = lines[index].trim();
+    if (index > at && text.startsWith('}')) break;
+    parts.push(text);
+    if (text.endsWith(';')) break;
+  }
+  return collapse(parts).replace(/;$/u, '');
 }
 
 /** The family's markers in `files`, read through `readFile`, as `{ file, line, site, reason }`. */
@@ -457,6 +481,32 @@ test('every computed-census ruling sits on an allowlisted site', () => {
     Object.keys(RULED_SITES).sort(byCodePoint),
     RULED_KINDS.map(({ selector }) => selector).sort(byCodePoint),
     'RULED_SITES names a selector `RULED_KINDS` no longer rules; drop it.'
+  );
+});
+
+test('a reflow keeps a site key and a changed selector or value changes it', () => {
+  const keyFor = (...lines) => siteOf(['// m', ...lines], 1);
+  // The key is read from the declaration line, so open the rule above the marker.
+  const inRule = (selector, decl) => {
+    const lines = [...selector, '  /* m */', ...decl, '}'];
+    return siteOf(lines, selector.length + 1);
+  };
+  assert.equal(
+    inRule(['.a,', '.b {'], ['  padding: 0 1px', '    2px;']),
+    '.a, .b padding: 0 1px 2px'
+  );
+  assert.equal(inRule(['.a, .b {'], ['  padding: 0 1px 2px;']), '.a, .b padding: 0 1px 2px');
+  assert.notEqual(
+    inRule(['.a, .c {'], ['  padding: 0 1px 2px;']),
+    inRule(['.a, .b {'], ['  padding: 0 1px 2px;'])
+  );
+  assert.notEqual(
+    inRule(['.a {'], ['  padding: 0 1px 3px;']),
+    inRule(['.a {'], ['  padding: 0 1px 2px;'])
+  );
+  assert.equal(
+    keyFor('const select =', '  makeSelect(a);'),
+    keyFor('const select = makeSelect(a);')
   );
 });
 
