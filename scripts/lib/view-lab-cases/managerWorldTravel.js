@@ -109,7 +109,8 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringRealmsTab)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
-      // `world/` has no directory regex, so each travel case claims the leaf by name or it stops being photographed.
+      // `world/` has no directory regex, so each travel case claims the leaf by name or it stops
+      // being photographed.
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
       // And the rail that renders that leaf, since phase 3 moved it out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,

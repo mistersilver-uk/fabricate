@@ -1001,7 +1001,7 @@ export const CASES = Object.freeze([
       ' .bulk-list:has(> .bulk-row > .bulk-name:text-is("Ruined Slag") + .bulk-need:text-is("Target 11"))',
     sourceMatches: BULK_PROMPT_SOURCES,
   }),
-  // Frame 36 (`pBulk`): three rolls share Sera Vane's 2 Momentum, too few for a die each.
+  // Three rolls share Sera Vane's 2 Momentum, too few for a die each.
   bulkAdditionalCase({
     id: 'player-inventory-bulk-roll-prompt-count-additional',
     label: 'too few for a die each',
@@ -1015,7 +1015,7 @@ export const CASES = Object.freeze([
       ':not(:has([data-roll-prompt-bulk-unreachable]))' +
       BULK_ENABLED('normal'),
   }),
-  // R1 across the batch: no row reaches three successes without Advantage's extra die.
+  // Across the batch, no row reaches three successes without Advantage's extra die.
   bulkAdditionalCase({
     id: 'player-inventory-bulk-roll-prompt-count-additional-blocked',
     label: 'every row reaching only with Advantage',

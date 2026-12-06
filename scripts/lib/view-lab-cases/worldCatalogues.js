@@ -279,7 +279,7 @@ export const CASES = Object.freeze([
     label: 'Manager — World Component catalogue, bulk selection',
     reaches: 'beyond',
     smokeLabels: [],
-    // One search over both subjects, and A staged instruction.
+    // One search over both subjects, and a staged instruction.
     steps: [
       { selector: '#manager-world-nav-component-catalogue' },
       { selector: '[data-scoped-list-search]', fill: 'salt' },
@@ -717,7 +717,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/scoped\/WorldVocabularyPage\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/worldVocabularyStudio\.js$/,
-      // The shared shell extracted from this page. A change to it moves BOTH Tags &
+      // The shared shell extracted from this page. A change to it moves both Tags &
       // Categories screens, so this frame is claimed beside the three system ones.
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/vocabularyShell\.js$/,

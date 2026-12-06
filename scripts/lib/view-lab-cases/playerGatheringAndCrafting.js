@@ -175,7 +175,7 @@ export const CASES = Object.freeze([
       { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
       { selector: '[data-crafting-craft][data-crafting-craft-disabled="false"]' },
     ],
-    // Frame 27: Disadvantage and Advantage each state the keep rule under their label.
+    // Disadvantage and Advantage each state the keep rule under their label.
     expectSelector:
       SINGLE_PROMPT +
       ':has(.manager-modal-footer button[data-action="disadvantage"] .action-note:text-is("keep the worse"))' +

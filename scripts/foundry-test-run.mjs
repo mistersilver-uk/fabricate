@@ -70,7 +70,7 @@ const { RAW_SMOKE_PROFILE, SMOKE_PROFILE, SCREENSHOT_TARGET_LABELS } = profile;
 /** @type {string[]} */
 const consoleErrors = [];
 /** Console/pageerror entries that matched an allowed waiver pattern and so did
- *  NOT fail the run. Echoed to $GITHUB_STEP_SUMMARY for audit. */
+ *  not fail the run. Echoed to $GITHUB_STEP_SUMMARY for audit. */
 /** @type {string[]} */
 const waivedConsoleErrors = [];
 /** @type {string[]} */
@@ -145,8 +145,7 @@ async function main() {
     // The screenshot walk deliberately exercises the responsive Manager at these four evidence
     // viewports.
     /Foundry Virtual Tabletop requires a screen resolution of 1366px by 768px or greater\..*display has a resolution of (?:1280px by 720px|1280px by 520px|900px by 700px|680px by 700px)\./i,
-    // Note: a `/reading 'OBJECTS'/` waiver used to sit here, described as a headless
-    // WebGL timing artifact.
+    // No `/reading 'OBJECTS'/` waiver belongs here: it hid a real canvas-readiness defect.
   ];
 
   // APPEND any run-supplied patterns (--allowed-console-error-patterns / the

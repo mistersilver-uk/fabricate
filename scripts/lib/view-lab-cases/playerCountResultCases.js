@@ -53,7 +53,7 @@ function rolledCase({ id, label, state, expectSelector, failed = false, ...rest 
 const BUY_ONE = Object.freeze({
   selector: `${SINGLE_PROMPT} [data-roll-prompt-additional-dice-stepper] [data-stepper-increment]`,
 });
-/** Frame 39: three d20s at or under 20, the third bought, so the last original tile is dashed. */
+/** Three d20s at or under 20, the third bought, so the last original tile is dashed. */
 const BOUGHT_TILES =
   ':has([data-dice-tile-marks~="qualified"]:not([data-dice-tile-marks~="bought"]))' +
   ':has(.fabricate-dice-tiles__tile:last-child[data-dice-tile-marks~="bought"])';
@@ -129,7 +129,7 @@ export function playerCountResultCases() {
         ':not(:has([data-roll-total])):not(:has([data-check-count-tiles]))' +
         ROW('result', 'A pool reduced to zero fails automatically. Nothing was rolled.'),
     }),
-    // Frame 41: a situational −6 typed into the prompt reduces six dice to none, so the Pool row
+    // A situational −6 typed into the prompt reduces six dice to none, so the Pool row
     // names the penalty above the Result.
     rolledCase({
       id: 'player-crafting-roll-result-count-zero-penalty',

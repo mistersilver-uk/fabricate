@@ -257,7 +257,7 @@ export const CASES = Object.freeze([
         container: '[data-world-tool-entry-card="requirements"]',
         target: '[data-tool-section-note="prerequisites"]',
       },
-      // And the bonus is A pick from the world modifier library.
+      // And the bonus is a pick from the world modifier library.
       {
         container: '[data-world-tool-entry-card="requirements"]',
         target: '[data-tool-bonus-modifier]',

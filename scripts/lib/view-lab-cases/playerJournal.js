@@ -372,7 +372,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'journal'],
     sourceMatches: JOURNAL_ADDITIONAL_DICE_SOURCES,
   }),
-  // R3: a recipe the player cannot see is redacted, so the prompt states only what can be spent.
+  // A recipe the player cannot see is redacted, so the prompt states only what can be spent.
   playerCase({
     id: 'player-journal-check-roll-prompt-count-additional-secret',
     label: 'Player Journal — a redacted check prompt offering additional dice',

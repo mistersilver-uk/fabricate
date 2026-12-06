@@ -643,7 +643,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'downtime'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
-      // The one frame that draws the title bar's PREMIUM mark.
+      // The one frame that draws the title bar's Premium mark.
       /^src\/ui\/svelte\/apps\/manager\/ManagerTitleBar\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,

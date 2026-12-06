@@ -467,8 +467,8 @@ async function main() {
       ...(await readBridgeSummaries(page)),
     };
 
-    // The host half of the envelope comes from the headless harness's `captureEnvelope` rather than a second
-    // implementation here — commit, branch, dirty flag, Node/V8, OS, arch, CPU and memory are
+    // The host half of the envelope comes from the headless harness's `captureEnvelope` rather than a
+    // second implementation here — commit, branch, dirty flag, Node/V8, OS, arch, CPU and memory are
     // already derived there, and a second copy would be a second thing to keep true.
     const { captureEnvelope } = await loadHostEnvelopeModule();
     const host = captureEnvelope({

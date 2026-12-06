@@ -92,17 +92,16 @@ const TOOL_STUDIO_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/tools\/.+\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/tools\/toolStudio\.js$/,
   // The shared side-panel fact row the Tool Studio's preview and library inspector render.
-  
   /^src\/ui\/svelte\/apps\/manager\/IconFactRow\.svelte$/,
 ];
 
-// The shared bulk-edit primitives and the shared bulk-DELETE card.
+// The shared bulk-edit primitives and the shared bulk-delete card.
 const BULK_STUDIO_SURFACE_PATTERN =
   /^src\/ui\/svelte\/apps\/manager\/(?:BulkSelectionToolbar|BulkEditPanelShell|BulkEditSection|BulkDeleteCard|InspectorPanel)\.svelte$/;
 const RECIPE_BULK_SELECT_PATTERN = /^src\/ui\/svelte\/apps\/manager\/BulkEditSelect\.svelte$/;
 
-// The Component Studio BROWSER's own files: the view and every component in
-// `components/`, which is the browser's directory (`component/` is the EDITOR's, mirroring
+// The Component Studio browser's own files: the view and every component in
+// `components/`, which is the browser's directory (`component/` is the editor's, mirroring
 // the Recipe Studio's `recipes/` vs `recipe/` split). Shared by every browser frame below.
 const COMPONENTS_BROWSER_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/ComponentsBrowserView\.svelte$/,
@@ -426,7 +425,7 @@ export const VIEW_RECIPES = Object.freeze([
   {
     id: 'manager-component-edit-salvage',
     label: 'Manager component editor — salvage authoring (enable toggle, result groups, routing, DC presets)',
-    // `-off` photographs the collapsed/OFF salvage body: the state every
+    // `-off` photographs the collapsed/off salvage body: the state every
     // existing world shows.
     smokeLabels: ['manager-component-edit-salvage', 'manager-component-edit-salvage-off'],
     matches: [
@@ -490,7 +489,7 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\/ChecksView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/checks\/CraftingModifierCatalogueCard\.svelte$/,
-      // The catalogue's entry row, shared with the Tool
+      // The catalogue's entry row, extracted out of that card so the Tool
       // Studio's check-bonus picker draws the same one.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
       /^src\/ui\/svelte\/components\/ModifierPillSelect\.svelte$/,
@@ -663,8 +662,8 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/model\/recipeBrowserModel\.js$/,
     ],
   },
-  // The report renders in `ImportReportModal.svelte`, and `Modal.svelte`, the chrome BOTH import-flow modals render
-  // through, changes this frame's appearance too. All four are load-bearing.
+  // The report renders in `ImportReportModal.svelte`, and `Modal.svelte`, the chrome both
+  // import-flow modals render through, changes this frame's appearance too. All four are load-bearing.
   {
     id: 'manager-import-report',
     label: 'Manager import — post-import unresolved-reference report',
@@ -1512,7 +1511,7 @@ export function isExemptByLabel(labels = [], exemptLabel = DEFAULT_EXEMPT_LABEL)
   return labels.some(label => String(label).trim().toLowerCase() === target);
 }
 
-// Conservative label sanitization A view label flows
+// Conservative label sanitization: a view label flows
 // unescaped into `![label](url)` alt-text + the managed PR-body block, an injection/block-breakout
 // vector.
 export function sanitizeLabel(label = '') {
