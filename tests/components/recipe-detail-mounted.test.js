@@ -881,7 +881,7 @@ describe('RecipeDetail mounted behavior', () => {
 
     // One ordered list item per step, each carrying its own materials (INPUTS only).
     const steps = target.querySelectorAll('[data-recipe-section="steps"] ol > [data-recipe-step]');
-    assert.equal(steps.length, 2, 'both step blocks rendered as list items');
+    assert.equal([...steps].filter((step) => step.querySelector(':scope > .fabricate-card .fab-well[data-recipe-section="consumption-plan"]') && !step.querySelector(':scope .fabricate-card .fabricate-card')).length, 2, 'each step is a card holding a well plan, and no card nests in a card');
     assert.equal(
       steps[0].querySelector('[data-recipe-step-label]').textContent.replace(/\s+/g, ' ').trim(),
       '1 Cut 30 min',

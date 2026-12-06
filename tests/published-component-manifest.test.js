@@ -805,14 +805,6 @@ const ARIA_KEY_SELECTORS = Object.freeze([
     SELECT_OPTION_REASON,
   ],
   [
-    "src/ui/svelte/apps/crafting/RollPromptFooter.svelte: .prompt-action:not(.is-primary, [aria-disabled='true']):hover",
-    'prompt-action',
-  ],
-  [
-    "src/ui/svelte/apps/crafting/RollPromptFooter.svelte: .prompt-action[aria-disabled='true']",
-    'prompt-action',
-  ],
-  [
     "src/ui/svelte/components/ModifierPillSelect.svelte: :global(.manager-availability-multi .manager-availability-menu-button[aria-disabled='true'])",
     'manager-availability-menu-button',
   ],

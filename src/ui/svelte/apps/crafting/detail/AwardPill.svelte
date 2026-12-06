@@ -44,15 +44,11 @@
 </li>
 
 <style>
-  /* The output pill is a rounded rectangle around its square art; the roll pill is a single line. */
+  /* The output pill draws no box: its group's Well is the only container, and the roll pill is a single line. */
   .crafting-io-output {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-1) var(--fab-space-3) var(--fab-space-1) var(--fab-space-1);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .crafting-io-output-name {
