@@ -1,11 +1,11 @@
 /**
- * The published `Button`'s `ariaLabel`, `tooltip`, `pressed` and `info` role (issue 2852) on
+ * The published `Button`'s `ariaLabel`, `tooltip`, `pressed` and `info` role on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * under a Fabricate window root: the name that replaces the label and the refusal of one that does
  * not hold it (M22), the hint written as Foundry's plain tooltip text and opened under keyboard
  * focus through the runtime's facade, the `aria-pressed` each value writes and the face `true`
- * draws, and the role's class; and the `accent` and `urgent` roles' classes (issue 2841) and the
- * `confirm` role's (issue 2890).
+ * draws, and the role's class; and the `accent` and `urgent` roles' classes and the
+ * `confirm` role's.
  * Limit: happy-dom does not tell a keyboard focus from a pointer one, so each focus clause answers
  * `:focus-visible` on the button.
  */

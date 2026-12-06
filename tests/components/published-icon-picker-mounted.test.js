@@ -1,13 +1,13 @@
 /**
- * The published `IconPicker` on Fabricate's real Svelte runtime (issue 2647), through a fresh seam
+ * The published `IconPicker` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the trigger,
  * the list and its query field named by the companion's strings, the list opening with focus in
  * its query field, a choice by pointer and by key reaching `onChange` with the glyph's class
  * string, Escape and an outside press closing without one, the keys and presses that stop at the
  * picker, the list hosted by the `overlayHost` option, the nearest `.fabricate-app` and the
  * standalone layer, `destroy` and `update` while open, a second window, every refusal the entry
- * adds, the standalone style root and layer it is drawn under in a companion's own shell (issue
- * 2680), and both View Lab specimens. The query field and the panel's names are held here because
+ * adds, the standalone style root and layer it is drawn under in a companion's own shell,
+ * and both View Lab specimens. The query field and the panel's names are held here because
  * the static gates pin them to the picker's defaults and keys, and the choice because it crosses
  * into the shared picker.
  */
@@ -433,7 +433,7 @@ describe('the keys the published IconPicker keeps', () => {
     };
   }
 
-  it('lets Tab bubble from its trigger, and stops every other key and its own click (issue 2598)', async () => {
+  it('lets Tab bubble from its trigger, and stops every other key and its own click', async () => {
     const target = fabricateTarget(shells, 'fabricate fabricate-app');
     const { trigger } = mountPicker({}, { target });
     const keys = hearing('keydown', [['above', target.parentElement]]);
@@ -489,7 +489,7 @@ describe('the keys the published IconPicker keeps', () => {
     assert.ok(document.activeElement === trigger(), 'focus returns to the trigger');
   });
 
-  it('closes on Tab in the field onto its trigger, and when focus moves elsewhere (issues 2598, 2676)', async () => {
+  it('closes on Tab in the field onto its trigger, and when focus moves elsewhere', async () => {
     const target = fabricateTarget(shells, 'fabricate fabricate-app');
     const { calls, trigger } = mountPicker({}, { target });
     const elsewhere = document.createElement('button');

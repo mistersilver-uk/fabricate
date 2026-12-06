@@ -1,5 +1,5 @@
 /**
- * The published `Stepper`'s `format`, `stops`, `nullLabel` and `placeholder` (issue 2787) on
+ * The published `Stepper`'s `format`, `stops`, `nullLabel` and `placeholder` on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table:
  * the signed and unlimited built-in formatters, the commit-on-Enter-or-blur text field, the stops
  * and the null label, what a value outside a closed set draws, and the removal of each effect when

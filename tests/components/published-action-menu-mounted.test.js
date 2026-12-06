@@ -1,13 +1,13 @@
 /**
- * The published `ActionMenu` on Fabricate's real Svelte runtime (issue 2652), through a fresh seam
+ * The published `ActionMenu` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the trigger,
  * menu and items named by the companion's strings, an item's `data` dropped, the menu opening with
  * focus on an item, the keys among the items, Escape and Tab closing it, the held Enter it cancels,
  * a choice reaching `onSelect` with the item's `id`, the keys and presses that stop at the trigger
  * and the menu, the menu hosted by the `overlayHost` option, the nearest `.fabricate-app` and the
  * standalone layer, `destroy` and `update` while open, a second window, every refusal the entry
- * adds, the standalone style root and layer it is drawn under in a companion's own shell (issue
- * 2680), both View Lab specimens, and the marker on each focus the menu moves.
+ * adds, the standalone style root and layer it is drawn under in a companion's own shell,
+ * both View Lab specimens, and the marker on each focus the menu moves.
  * Limit: happy-dom has no `:focus-visible` heuristic and paints nothing, so the marker clauses
  * prove where the stamp lands, not that a pointer-opened menu needs it or that it draws a ring.
  * Limit: happy-dom activates no button on a key, so a choice by key is its click.

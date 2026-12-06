@@ -1,5 +1,5 @@
 /**
- * Issue 2856 — the published `SegmentedControl`'s `surface` and an option's `ariaLabel` on
+ * The published `SegmentedControl`'s `surface` and an option's `ariaLabel` on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table:
  * the `is-panel` class `'panel'` alone writes, beside every density, tone and shape, and its removal
  * on an `update`; the radio named by a non-blank `ariaLabel` and by its label otherwise; and M22,

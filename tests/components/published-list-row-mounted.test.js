@@ -1,5 +1,5 @@
 /**
- * The published `ListRow` on Fabricate's real Svelte runtime (issue 2784), through a fresh seam
+ * The published `ListRow` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the read-only row it
  * draws without `onOpen`, the whole-row button it draws with it, named by its own text, each
  * published key's mark and its removal on `update`, a press and its argument-free `onOpen`, the

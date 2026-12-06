@@ -1,6 +1,7 @@
 /**
- * The published `Meter`'s segment tones and `BandedBar`'s row fills (issue 2789) on Fabricate's real Svelte runtime, through a
- * fresh seam registered with the adapter's own table, into a companion target under no Fabricate
+ * The published `Meter`'s segment tones and `BandedBar`'s row fills on Fabricate's real Svelte
+ * runtime, through a fresh seam registered with the adapter's own table, into a companion target
+ * under no Fabricate
  * ancestor: each tag-palette name paints a segment and a lone segment's fill, a name outside the
  * closed set draws neutral, and an `update` rewrites and removes them.
  */

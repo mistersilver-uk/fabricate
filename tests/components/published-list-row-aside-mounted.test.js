@@ -1,5 +1,5 @@
 /**
- * The published `ListRow`'s `aside` content slot (issue 2793) on Fabricate's real Svelte runtime,
+ * The published `ListRow`'s `aside` content slot on Fabricate's real Svelte runtime,
  * through a fresh seam registered with the adapter's own table, under a Fabricate window root: the
  * `<div>` slot element on the row's own line beneath its content, the button's description, its
  * detach and re-attach on `update`, the one row and slot kept while `onOpen` comes and goes, a

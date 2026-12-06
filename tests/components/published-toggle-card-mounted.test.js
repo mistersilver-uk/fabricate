@@ -1,5 +1,5 @@
 /**
- * The published `ToggleCard` on Fabricate's real Svelte runtime (issue 2775), through a fresh seam
+ * The published `ToggleCard` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the card it draws, its
  * `sub` and `icon`, the switch it composes and the name that switch takes from `title`, a press and
  * its `onToggle`, an update that keeps the node and its focus, the `semantics` and `tone` closed sets, every
@@ -200,7 +200,7 @@ describe('the published ToggleCard names', () => {
     handle.destroy();
   });
 
-  it('describes its switch by the sub line it draws, in both states (issue 2892)', async () => {
+  it('describes its switch by the sub line it draws, in both states', async () => {
     const { target, handle, button } = mountCard({ sub: SUB });
     await settle();
     const subLine = () => target.querySelector('.manager-recipe-status-sub');

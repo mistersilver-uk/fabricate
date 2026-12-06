@@ -1,7 +1,7 @@
 /**
- * The published `RadioCardGroup` on Fabricate's real Svelte runtime (issue 2601), through a fresh
+ * The published `RadioCardGroup` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, under a Fabricate window root and the standalone
- * style root it is drawn under in a companion's own shell (issue 2679): the named fieldset and its
+ * style root it is drawn under in a companion's own shell: the named fieldset and its
  * native radios, each named by its option's `label` and sharing one name unique to the mount, a
  * press and a key with the one `value` its `onChange` takes, a declined change put back and an
  * accepted one drawn, the disabled forms, the reason, the `columns` coercion, the hidden legend,

@@ -1,5 +1,5 @@
 /**
- * Issue 2858 — the published `Chip`'s `ariaLabel`, its icon-only form and its `dashed` emphasis on
+ * The published `Chip`'s `ariaLabel`, its icon-only form and its `dashed` emphasis on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * into a companion target under no Fabricate ancestor: the glyph drawn alone as a named image with
  * its name as the Foundry tooltip, a labelled chip whose label is hidden from assistive technology

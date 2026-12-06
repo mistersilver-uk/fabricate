@@ -1,5 +1,5 @@
 /**
- * The published `Pagination`'s `landmarks` and `perPageAriaLabel` (issue 2894) on Fabricate's real
+ * The published `Pagination`'s `landmarks` and `perPageAriaLabel` on Fabricate's real
  * Svelte runtime, under a Fabricate window root: `'nav'` leaves the root unnamed, so the nav is the
  * pager's one landmark, every other value draws both, and `perPageAriaLabel` names the page-size
  * radiogroup in place of the caption it must contain (M22), the caption still drawn.

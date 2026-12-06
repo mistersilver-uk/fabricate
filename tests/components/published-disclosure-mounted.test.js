@@ -1,5 +1,5 @@
 /**
- * The published `Disclosure` on Fabricate's real Svelte runtime (issue 2862), through a fresh seam
+ * The published `Disclosure` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table: the heading and its one button, `aria-expanded` and
  * `aria-controls`, the body hidden and kept, a press and its `onToggle`, `level`, `disabled`, the
  * head and body slots, the head's rule that nothing inside it is focusable, the refusals the entry

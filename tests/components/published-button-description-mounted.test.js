@@ -1,5 +1,5 @@
 /**
- * The published `Button`'s and `IconButton`'s `description` (issue 2895) on Fabricate's real Svelte
+ * The published `Button`'s and `IconButton`'s `description` on Fabricate's real Svelte
  * runtime, under a Fabricate window root: the hidden element it draws inside the control and names
  * through `aria-describedby`, an id unique to each mount, a blank or non-string value that writes
  * none, `Button`'s composition with the caller's `aria-describedby`, held after `tooltip` while

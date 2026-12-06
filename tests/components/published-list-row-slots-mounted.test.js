@@ -1,5 +1,5 @@
 /**
- * The published `ListRow`'s `leading`, `badges`, `meta` and `trailing` content slots (issue 2843)
+ * The published `ListRow`'s `leading`, `badges`, `meta` and `trailing` content slots
  * on Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * under a Fabricate window root: each `<span>` slot element in its place, its draw, update and
  * removal, the move an `onOpen` toggle or a form flip makes with the element kept connected, the

@@ -1,6 +1,6 @@
 /**
  * The published `ListRow`'s `markSize`, `density`, `layout`, `truncateName` and `detailAlign`
- * (issue 2850): each draws, an update changes or removes it in the same root, and a value outside
+ * each draws, an update changes or removes it in the same root, and a value outside
  * its set draws the default.
  * Limit: happy-dom lays nothing out, so the drawn sizes, the ellipsis and the card's column are
  * `list-row-geometry-rendered.test.js`'s.

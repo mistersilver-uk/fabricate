@@ -1,5 +1,5 @@
 /**
- * The published `StatusToggle`'s `label` (issues 2902, 2795) in Chromium, on the markup the seam
+ * The published `StatusToggle`'s `label` in Chromium, on the markup the seam
  * draws under the core and module sheets: a press at the label's words lands on the button, the
  * tree names the button by the label and keeps its pressed or checked state, `aria-labelledby`
  * beside a label names the button by the companion's element instead, the label sits whole inside

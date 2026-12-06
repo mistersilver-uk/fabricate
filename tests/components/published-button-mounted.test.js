@@ -1,9 +1,9 @@
 /**
- * The published `Button` on Fabricate's real Svelte runtime (issue 2452), through a fresh seam
+ * The published `Button` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the one native button
  * it draws at each visual role, a press and its `onclick`, an update that keeps the node and its
  * focus, the native `disabled`, every refusal the entry adds, the standalone style root it is drawn
- * under in a companion's own shell (issue 2456), and a button in a published `EmptyState`'s content
+ * under in a companion's own shell, and a button in a published `EmptyState`'s content
  * slot; then its two `aria` keys, read off the button.
  * The `type` and the mark for keyboard focus are read here because the component writes both on a
  * `svelte:element`, where the static gates see the mark and not the type.

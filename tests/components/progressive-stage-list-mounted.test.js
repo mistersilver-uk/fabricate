@@ -1,5 +1,5 @@
 /**
- * `ProgressiveStageList` (issue 2511), the ordered stage list the recipe and salvage editors share:
+ * `ProgressiveStageList`, the ordered stage list the recipe and salvage editors share:
  * each caller's hooks land on the same elements, `disabled` is one switch, Edit renders only for a
  * resolved component, the band follows the activity filter and the adder is the list's footer.
  */
@@ -203,7 +203,7 @@ describe('ProgressiveStageList: disabled', () => {
 });
 
 describe('ProgressiveStageList: Edit, band and adder', () => {
-  // Salvage used to draw a dead Edit link with an empty name here (issue 2511's one deviation).
+  // Salvage draws no Edit link with an empty name here.
   it('RED: hides Edit for a stage whose component resolves to no option', async () => {
     const { target } = await mountList(SALVAGE, {
       items: [{ id: 'st-gone', componentId: 'cmp-deleted' }],

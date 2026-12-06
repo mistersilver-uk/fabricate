@@ -1,5 +1,5 @@
 /**
- * Issue 2847's added values on Fabricate's real Svelte runtime, through a fresh seam registered
+ * The published tone values on Fabricate's real Svelte runtime, through a fresh seam registered
  * with the adapter's own table, into a companion target under no Fabricate ancestor: `Medallion`'s
  * `warning` and `info` tones and inks, `StatBox`'s `success` tone and `Notice`'s `accent` tone each
  * draw their family's class and ink, a value outside each set draws as unset, an `update` moves

@@ -1,5 +1,5 @@
 /**
- * The published `StageBars`' stage `weight` and `gap` (issue 2821) on Fabricate's real Svelte
+ * The published `StageBars`' stage `weight` and `gap` on Fabricate's real Svelte
  * runtime, through a fresh seam registered with the adapter's own table, into a companion target
  * under no Fabricate ancestor: the bars take `weight / Σweight` of the row, a weight that is not a
  * finite number above zero reads 1, a list with none draws equal bars, `gap` takes its two values,

@@ -1,12 +1,12 @@
 /**
- * The published `Select` on Fabricate's real Svelte runtime (issue 2454), through a fresh seam
+ * The published `Select` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the trigger
  * drawn alone and named, a choice by pointer and by key reaching `onChange` with the value as
  * passed, Escape and an outside press closing without one, an `update` and a render fault while
  * open, the list hosted by the `overlayHost` option, by the nearest `.fabricate-manager` or
  * `.fabricate-app` and by the standalone layer, `destroy` while open, the keys the trigger keeps,
  * values unique as strings, every refusal the entry adds, and the standalone style root and layer
- * it is drawn under in a companion's own shell (issue 2680). The trigger is held here because the
+ * it is drawn under in a companion's own shell. The trigger is held here because the
  * static gates pin it to the defaults of the picker's other trigger forms, its names and its
  * choice because they cross into the picker, which the gates do not follow.
  */
@@ -500,7 +500,7 @@ describe('the published Select hosts its list', () => {
 });
 
 describe('the keys the published Select keeps', () => {
-  it('lets Tab bubble from its trigger and close the list, and stops every other key (issue 2598)', async () => {
+  it('lets Tab bubble from its trigger and close the list, and stops every other key', async () => {
     const target = fabricateTarget(shells, 'fabricate fabricate-app');
     const heard = [];
     target.parentElement.addEventListener('keydown', (event) => {
@@ -604,7 +604,7 @@ describe('the published Select refuses', () => {
   });
 });
 
-describe('the published Select’s fill (issue 2904)', () => {
+describe('the published Select’s fill', () => {
   const root = (target) => target.querySelector('.fabricate-select');
   const filled = (target) => root(target).classList.contains('fabricate-select-fill');
 

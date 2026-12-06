@@ -1,5 +1,5 @@
 /**
- * The published `Medallion`'s art ladder and `Avatar`'s portrait ladder and `icon` (issue 2813) on
+ * The published `Medallion`'s art ladder and `Avatar`'s portrait ladder and `icon` on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * into a companion target under no Fabricate ancestor: each rung's edge, corner and glyph size, the
  * glyph that replaces the initials, and an `update` that moves or removes each.

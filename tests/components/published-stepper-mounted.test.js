@@ -1,9 +1,9 @@
 /**
- * The published `Stepper` on Fabricate's real Svelte runtime (issue 2452), through a fresh seam
+ * The published `Stepper` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the number field and
  * its two buttons, a press, a typed edit, the snap-back of a refused value on blur, a bound, every
  * refusal the entry adds, and the standalone style root it is drawn under in a companion's own
- * shell (issue 2679). The number field is held here
+ * shell. The number field is held here
  * because the static gates pin it to the defaults of the unpublished `formatValue` and
  * `parseValue`.
  * Limit: happy-dom steps no number input from a key or the wheel, and computes no accessible name,

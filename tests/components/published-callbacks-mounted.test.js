@@ -1,5 +1,5 @@
 /**
- * The published component seam's `callback` kind on Fabricate's real Svelte runtime (issue 2452),
+ * The published component seam's `callback` kind on Fabricate's real Svelte runtime,
  * drawing the test-only probe into bare companion-owned targets: the one forwarder a mount keeps,
  * the arguments it forwards and the copy it makes of each, its `untrack`, a callback that updates
  * or destroys its own mount from inside a press, and a mount destroyed while its click is still

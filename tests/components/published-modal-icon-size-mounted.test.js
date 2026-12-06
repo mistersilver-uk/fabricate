@@ -1,5 +1,5 @@
 /**
- * The published `Modal`'s `icon` and `size` (issue 2818) on Fabricate's real Svelte runtime,
+ * The published `Modal`'s `icon` and `size` on Fabricate's real Svelte runtime,
  * through a fresh seam registered with the adapter's own table: the hidden glyph before the title
  * and its removal on an update, the width rung's class, what a value outside the set draws, that no
  * inline style is written, and that the unpublished `width` is still refused.

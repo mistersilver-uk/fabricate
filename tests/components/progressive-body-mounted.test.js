@@ -1,4 +1,4 @@
-/** Issue 651 — the player's progressive stage list (mounted), drawn by `SortableList` (issue 2381). */
+/** The player's progressive stage list (mounted), drawn by `SortableList`. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -107,20 +107,20 @@ const moved = (stages, index, target) => {
   return next;
 };
 
-describe('ProgressiveBody — the player stage list (issue 651)', () => {
+describe('ProgressiveBody — the player stage list', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
-  // ── F1 ───────────────────────────────────────────────────────────────────
+  // ── the shared stage list ────────────────────────────────────────────────
 
-  it('F1: renders the stage list through the shared SortableList', async () => {
+  it('renders the stage list through the shared SortableList', async () => {
     const target = await mountBody();
     assert.ok(target.querySelector(`${LIST}.fabricate-sortable-list`), 'the list is the primitive');
     assert.equal(rows(target).length, 3, 'every authored stage, not the zero-budget award');
   });
 
-  it('F1: renders the stages in the order it is given', async () => {
+  it('renders the stages in the order it is given', async () => {
     const target = await mountBody({ stages: [STAGES[2], STAGES[0], STAGES[1]] });
     assert.deepEqual(
       rows(target).map((row) => row.getAttribute('data-progressive-stage')),
@@ -129,7 +129,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     );
   });
 
-  it('F1: a stage list REPLACES the generic IO output table', async () => {
+  it('a stage list REPLACES the generic IO output table', async () => {
     const target = await mountBody();
     assert.ok(target.querySelector('[data-progressive-stage]'));
     assert.ok(
@@ -272,9 +272,9 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.equal(name('down'), 'FABRICATE.Common.SortableList.MoveDown:{"name":"Fine Blade"}');
   });
 
-  // ── D13: the fixed state ─────────────────────────────────────────────────
+  // ── the fixed state ─────────────────────────────────────────────────
 
-  it('D13: fixed rows keep the ordinal and difficulty', async () => {
+  it('fixed rows keep the ordinal and difficulty', async () => {
     const target = await mountBody({ canReorder: false });
     assert.equal(rows(target).length, 3, 'the order is still information');
     assert.deepEqual(
@@ -284,7 +284,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.equal(target.querySelectorAll('[data-progressive-stage-difficulty]').length, 3);
   });
 
-  it('D13: fixed rows drop the grip and the rocker and reorder nothing', async () => {
+  it('fixed rows drop the grip and the rocker and reorder nothing', async () => {
     const [moves, onReorderStage] = recorder();
     const target = await mountBody({ canReorder: false, onReorderStage });
     assert.equal(grips(target).length, 0, 'the grip IS the affordance signal');
@@ -300,7 +300,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.deepEqual(moves, [], 'a full drag lifecycle reorders nothing');
   });
 
-  it('D13: fixed rows explain themselves, and the one region stays mounted and empty', async () => {
+  it('fixed rows explain themselves, and the one region stays mounted and empty', async () => {
     const target = await mountBody({ canReorder: false });
     const note = target.querySelector('[data-progressive-stage-fixed-note]');
     assert.ok(note, 'one muted line says why there is nothing to grab');
@@ -329,7 +329,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.deepEqual(settled, [], 'only the drop settles');
   });
 
-  it('D13: reorderable rows DO reorder by a drag from the grip (the converse)', async () => {
+  it('reorderable rows DO reorder by a drag from the grip (the converse)', async () => {
     const [moves, onReorderStage] = recorder();
     const target = await mountBody({ onReorderStage });
     assert.ok(target.querySelector('[data-progressive-stage-reorderable]'));
@@ -341,9 +341,9 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.deepEqual(moves, [[0, 2]], 'a drag from row 1 onto row 3 reorders');
   });
 
-  // ── Issue 675: the salvage extensions are OPT-IN ─────────────────────────
+  // ── the salvage extensions are opt-in ─────────────────────────
 
-  it('675: the crafting row carries no state chip and every number', async () => {
+  it('the crafting row carries no state chip and every number', async () => {
     const target = await mountBody();
     assert.ok(!target.querySelector('[data-progressive-stage-state]'), 'no state chip');
     const first = rows(target)[0];
@@ -353,7 +353,7 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     assert.ok(first.querySelector('[data-sortable-move]'));
   });
 
-  it('675: a stage carrying a quantity renders NONE — progressive is quantity-less', async () => {
+  it('a stage carrying a quantity renders NONE — progressive is quantity-less', async () => {
     const target = await mountBody({
       stages: [{ ...STAGES[0], quantity: 3 }, STAGES[1], STAGES[2]],
     });
@@ -377,9 +377,9 @@ describe('ProgressiveBody — the player stage list (issue 651)', () => {
     ]);
   });
 
-  // ── 1286: the crafting body opts into the complication band, FORECAST-only ───────
+  // ── the crafting body opts into the complication band, forecast-only ───────
 
-  it('1286: mounts the forecast band only on the stage that carries complications', async () => {
+  it('mounts the forecast band only on the stage that carries complications', async () => {
     const stages = [
       { ...STAGES[0] },
       {

@@ -1,6 +1,6 @@
 /**
  * The published `InspectorCard`'s `tone`, `title`, `note`, `leading` and `trailing`, and the
- * published `Well`'s `tone` (issue 2854): each tone writes its one class and any other value
+ * published `Well`'s `tone`: each tone writes its one class and any other value
  * none; the head is drawn only for a `title`, as a level-3 heading over the note, between the two
  * span slots and before the content slot; an update that drops and restores the title keeps the
  * slot elements and what a companion drew in them; and the keys refuse what they do not take.

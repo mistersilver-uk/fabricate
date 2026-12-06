@@ -1,4 +1,4 @@
-/** The recipe browser's BULK EDIT panel (issue 1010). */
+/** The recipe browser's BULK EDIT panel. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -27,10 +27,10 @@ const panel = createMountedComponentHarness({
     // The book axis is a `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
-    // `BulkDeleteCard`'s shared focus/announce ordering rule (issue 1157).
+    // `BulkDeleteCard`'s shared focus/announce ordering rule.
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/utils/recipeCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     // The pure staging model and its shared selection leaf. Both are STATIC imports of the
     // component under test, and the shared harness's closure validator throws loudly on an
@@ -40,7 +40,7 @@ const panel = createMountedComponentHarness({
     // The tier labels the single-recipe editor shares, which name a DC, a Target or an adjustment.
     'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
     'src/utils/checkAdjustmentFormat.js',
-    // …and a count tier by its successes needed, the default's from the pool (issue 2006).
+    // …and a count tier by its successes needed, the default's from the pool.
     'src/systems/normalize/checkEvaluation.js',
     'src/utils/fillPlaceholders.js',
     'src/utils/scalars.js'
@@ -56,7 +56,7 @@ const panel = createMountedComponentHarness({
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/BulkEditSection.svelte',
     'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
-    // The shared set-delete card and the armed control inside it (issue 1132). Both are
+    // The shared set-delete card and the armed control inside it. Both are
     // STATIC imports of the panel, so the closure validator throws on an omission.
     'src/ui/svelte/apps/manager/BulkDeleteCard.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -204,7 +204,7 @@ function chooseSegment(root, axis, value) {
 }
 
 /**
- * Choose a value on a converted `<Select>` (issue 1504).
+ * Choose a value on a converted `<Select>`.
  *
  * @param {HTMLElement} root The harness mount target.
  * @param {string} hook The control's own `data-*` hook, which rides across the conversion.
@@ -225,7 +225,7 @@ afterEach(() => {
   panel.remount();
 });
 
-describe('RecipeBulkEditPanel book picker (issue 1010)', () => {
+describe('RecipeBulkEditPanel book picker', () => {
   it('offers the whole AUTHORED vocabulary, not the books the selection is already in', async () => {
     const { root } = await mountPanel();
     bookTrigger(root).click();
@@ -327,7 +327,7 @@ describe('RecipeBulkEditPanel book picker (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel book pick card (issue 1010)', () => {
+describe('RecipeBulkEditPanel book pick card', () => {
   it('replaces the trigger with a card naming the book and its membership', async () => {
     const { root } = await mountPanel();
     pickBook(root, 'book-alchemy');
@@ -424,7 +424,7 @@ describe('RecipeBulkEditPanel book pick card (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel staged book list (issue 1010)', () => {
+describe('RecipeBulkEditPanel staged book list', () => {
   // THE ACCUMULATION. One book on screen is a property of the CONTROL; the staged set grows.
   it('accumulates across books, and the pick clears so the next one costs one gesture', async () => {
     const { root, state } = await mountPanel();
@@ -488,7 +488,7 @@ describe('RecipeBulkEditPanel staged book list (issue 1010)', () => {
     );
   });
 
-  it('keeps a staged book visible, as missing, once it is deleted from the system (issue 1020)', async () => {
+  it('keeps a staged book visible, as missing, once it is deleted from the system', async () => {
     const { root, state } = await mountPanel();
     stageBook(root, 'book-alchemy', 'remove');
     stageBook(root, 'book-forge', 'add');
@@ -516,7 +516,7 @@ describe('RecipeBulkEditPanel staged book list (issue 1010)', () => {
     assert.deepEqual(stagedIds(root), ['book-alchemy']);
   });
 
-  it('keeps focus inside the panel after unstaging the last row with no books left (issue 1020)', async () => {
+  it('keeps focus inside the panel after unstaging the last row with no books left', async () => {
     const { root } = await mountPanel();
     stageBook(root, 'book-alchemy', 'add');
     await panel.setProps({ books: [] });
@@ -532,7 +532,7 @@ describe('RecipeBulkEditPanel staged book list (issue 1010)', () => {
     );
   });
 
-  it('orders two missing rows by id so the list is deterministic (issue 1020)', async () => {
+  it('orders two missing rows by id so the list is deterministic', async () => {
     const { root } = await mountPanel({
       draft: { ...createRecipeBulkDraft(), bookAdd: ['gone-b', 'gone-a'] },
       books: []
@@ -541,7 +541,7 @@ describe('RecipeBulkEditPanel staged book list (issue 1010)', () => {
     assert.deepEqual(stagedIds(root), ['gone-a', 'gone-b']);
   });
 
-  it('keeps every staged row visible when the last book is deleted from the system (issue 1020)', async () => {
+  it('keeps every staged row visible when the last book is deleted from the system', async () => {
     const { root } = await mountPanel();
     stageBook(root, 'book-alchemy', 'add');
 
@@ -600,7 +600,7 @@ describe('RecipeBulkEditPanel staged book list (issue 1010)', () => {
 });
 
 /** KEYBOARD FOCUS ACROSS THE DESTRUCTIVE RE-RENDERS. */
-describe('RecipeBulkEditPanel keyboard focus (issue 1010)', () => {
+describe('RecipeBulkEditPanel keyboard focus', () => {
   it('lands on the pick card action after choosing, rather than on document.body', async () => {
     const { root } = await mountPanel();
     pickBook(root, 'book-alchemy');
@@ -680,7 +680,7 @@ describe('RecipeBulkEditPanel keyboard focus (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel apply enablement (issue 1010)', () => {
+describe('RecipeBulkEditPanel apply enablement', () => {
   it('is inert with nothing staged and live the moment any axis is staged', async () => {
     const { root, state } = await mountPanel();
 
@@ -734,7 +734,7 @@ describe('RecipeBulkEditPanel apply enablement (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel blocked-enable forecast (issue 1010)', () => {
+describe('RecipeBulkEditPanel blocked-enable forecast', () => {
   it('warns ONLY under a staged Enable, and names both numbers', async () => {
     const { root } = await mountPanel({ blockedCount: 2 });
 
@@ -762,7 +762,7 @@ describe('RecipeBulkEditPanel blocked-enable forecast (issue 1010)', () => {
     // A bound with no authority behind it is a shrug. The write reports the real figure
     // (`AppliedBlocked`), so the strip says where the exact number comes from.
     assert.match(
-      // TRIMMED since issue 1505: the shared strip wraps its sentence in a body element so a
+      // Trimmed: the shared strip wraps its sentence in a body element so a
       // title can sit above it, which puts the template's own whitespace after the text node.
       warning.textContent.trim(),
       /applying reports the exact number\.$/,
@@ -799,11 +799,11 @@ describe('RecipeBulkEditPanel blocked-enable forecast (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel check-tier axis (issue 1010)', () => {
+describe('RecipeBulkEditPanel check-tier axis', () => {
   it('round-trips the three distinct instructions without collapsing two of them', async () => {
     const { root, state } = await mountPanel();
 
-    // THE TRIGGER STATES A LABEL, NOT A VALUE (issue 1504). The control is a `<Select>` whose
+    // The trigger states a label, not a value. The control is a `<Select>` whose
     // trigger renders the chosen option's label, so what a GM reads is `Leave unchanged` where
     // a native `<select>`'s `.value` read `''`. The staged VALUE is asserted on the draft
     // beside it, which is the fact this case is actually about.
@@ -835,7 +835,7 @@ describe('RecipeBulkEditPanel check-tier axis (issue 1010)', () => {
     );
   });
 
-  it('names a roll-under Target and a character-value adjustment instead of a DC (issue 2005)', async () => {
+  it('names a roll-under Target and a character-value adjustment instead of a DC', async () => {
     const HINT_JOIN = / (?:Every|Clears) .*$/;
     const evaluation = (direction, source = 'fixed', adjustmentKind = 'add') => ({
       product: 'sum',
@@ -893,7 +893,7 @@ describe('RecipeBulkEditPanel check-tier axis (issue 1010)', () => {
     }
   });
 
-  it('names a count tier by its successes needed, and stages it when chosen (issue 2006)', async () => {
+  it('names a count tier by its successes needed, and stages it when chosen', async () => {
     const HINT_JOIN = / (?:Every|Clears) .*$/;
     const checkEvaluation = { product: 'count', direction: 'under', pool: { required: 2 } };
     const tiers = [
@@ -923,7 +923,7 @@ describe('RecipeBulkEditPanel check-tier axis (issue 1010)', () => {
   });
 
   it('groups the two instructions above the authored tiers, and hints each of them', async () => {
-    // THE ONE LIST IN THIS PANEL THAT IS NOT A FLAT VOCABULARY (issue 1504). `Leave unchanged`
+    // The one list in this panel that is not a flat vocabulary. `Leave unchanged`
     // and `Default DC` are INSTRUCTIONS and the rest are the system's authored tiers, so the
     // list takes the design's grouped shape rather than running all four together and leaving a
     // GM to infer which two are verbs. First-appearance order is what puts the instructions on
@@ -1010,7 +1010,7 @@ describe('RecipeBulkEditPanel check-tier axis (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel in-flight apply (issue 1010)', () => {
+describe('RecipeBulkEditPanel in-flight apply', () => {
   it('goes inert rather than double-writing', async () => {
     const { root } = await mountPanel({
       applying: true,
@@ -1040,7 +1040,7 @@ describe('RecipeBulkEditPanel in-flight apply (issue 1010)', () => {
   });
 });
 
-describe('RecipeBulkEditPanel in-flight delete (issue 1844)', () => {
+describe('RecipeBulkEditPanel in-flight delete', () => {
   it('goes inert while the set delete is running, as it does for an apply', async () => {
     const { root } = await mountPanel({
       deleteImpact: {
@@ -1078,7 +1078,7 @@ describe('RecipeBulkEditPanel in-flight delete (issue 1844)', () => {
 });
 
 /*
- * ── THE SET DELETE (issue 1132) ──────────────────────────────────────────────────
+ * ── THE SET DELETE ──────────────────────────────────────────────────
  * The card itself is `BulkDeleteCard`, and its behaviours — the zero-row gate, the subject
  * row's exemption, the description association, the live region, the busy face — are proved
  * ONCE in `bulk-delete-card-mounted.test.js`. What is proved here is this panel's WIRING to
@@ -1098,7 +1098,7 @@ const FULL_IMPACT = {
   learnerIds: ['a1', 'a2', 'a3', 'a4']
 };
 
-describe('RecipeBulkEditPanel set delete (issue 1132)', () => {
+describe('RecipeBulkEditPanel set delete', () => {
   it("renders the card in the shell's dock, with this studio's hook names", async () => {
     const { root } = await mountPanel({ deleteImpact: FULL_IMPACT });
 
@@ -1108,7 +1108,7 @@ describe('RecipeBulkEditPanel set delete (issue 1132)', () => {
       'the impact list keeps the `data-recipe-bulk-*` convention every other hook in this panel uses'
     );
     assert.ok(Boolean(root.querySelector('[data-recipe-bulk-delete-announce]')));
-    // The card rides the dock under Apply (maintainer ruling 2026-10-14), so both sit at the foot.
+    // The card rides the dock under Apply, so both sit at the foot.
     const dock = root.querySelector(':scope [data-recipe-bulk-panel] .fab-bulk-edit-dock');
     assert.ok(Boolean(dock), 'the shell renders no dock, so "in the dock" would be unfalsifiable');
     const [first, second] = dock.querySelectorAll(

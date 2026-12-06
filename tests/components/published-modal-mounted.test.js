@@ -1,12 +1,12 @@
 /**
- * The published `Modal` on Fabricate's real Svelte runtime (issue 2656), through a fresh seam
+ * The published `Modal` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root, with the
  * module sheet loaded: `open` drawing and removing the dialog only through `update`, the names the
  * companion's strings give it, its two content slots kept across a close, `onClose` reached by the
  * close control, Escape and outside presses, the focus it never moves, the dialog hosted by the
  * `overlayHost` option, the nearest `.fabricate-app` and the standalone layer, a second window,
  * every refusal the entry adds, the standalone style root and layer it is drawn under in a
- * companion's own shell with a published entry in its slot (issue 2680), and both View Lab
+ * companion's own shell with a published entry in its slot, and both View Lab
  * specimens.
  * Limit: happy-dom activates no button on a key, so a press by key is its click.
  * Limit: happy-dom's synchronous `dispatchEvent` runs no microtask checkpoint between listeners, so
@@ -790,7 +790,7 @@ for (const closeOnOutsideClick of [true, false]) {
       assert.ok(document.activeElement === trigger, 'focus is on the trigger');
     });
 
-    it('closes a slot-mounted published IconPicker’s list on Tab in its query field, calls nothing, and focus is on its trigger (issue 2676)', async () => {
+    it('closes a slot-mounted published IconPicker’s list on Tab in its query field, calls nothing, and focus is on its trigger', async () => {
       const { api, calls, handle } = await open();
       const { target } = mountIn(api, handle.slot('body'), 'IconPicker', {
         ...PICKER,
@@ -964,7 +964,7 @@ describe('outside presses on the published Modal', () => {
     return { outer, inner, innerDialog, innerSlot: handle.slot('body') };
   }
 
-  it('calls neither onClose for a press or an Escape in a Select list opened inside the inner Modal; the Escape closes the list (issue 2678)', async () => {
+  it('calls neither onClose for a press or an Escape in a Select list opened inside the inner Modal; the Escape closes the list', async () => {
     const { outer, inner, innerSlot } = await withInnerModal();
     const { target } = mountIn(outer.api, innerSlot, 'Select', { ...SELECT, onChange() {} });
     target.querySelector('button').click();
@@ -980,7 +980,7 @@ describe('outside presses on the published Modal', () => {
     assert.deepEqual([outer.calls, inner.calls], [[], []], 'and neither dialog is dismissed');
   });
 
-  it('calls only the inner onClose for a press and an Escape in a Modal mounted in the body slot, which counts as inside (issue 2678)', async () => {
+  it('calls only the inner onClose for a press and an Escape in a Modal mounted in the body slot, which counts as inside', async () => {
     const { outer, inner, innerDialog } = await withInnerModal();
     assert.ok(!dialogIn().contains(innerDialog()), 'the inner dialog is drawn outside the outer');
     pressOn(innerDialog());
@@ -989,7 +989,7 @@ describe('outside presses on the published Modal', () => {
     assert.deepEqual(inner.calls, [[]], 'the inner one closes once, on its Escape');
   });
 
-  it('draws no Modal opened in a slot that is already detached until the slot is attached (issue 2678)', async () => {
+  it('draws no Modal opened in a slot that is already detached until the slot is attached', async () => {
     const outer = mountModal();
     await settle();
     const slot = outer.handle.slot('body');
@@ -1014,7 +1014,7 @@ describe('outside presses on the published Modal', () => {
     assert.deepEqual([outer.calls, inner.calls], [[], []]);
   });
 
-  it('removes a Modal mounted in the body slot as an update detaches the slot, calling nothing, and draws it again as the slot returns (issue 2678)', async () => {
+  it('removes a Modal mounted in the body slot as an update detaches the slot, calling nothing, and draws it again as the slot returns', async () => {
     const { outer, inner, innerDialog } = await withInnerModal();
     outer.update({ open: false });
     await settle();
@@ -1043,7 +1043,7 @@ describe('focus and the published Modal', () => {
   });
 });
 
-describe('the published Modal dialog as a focus target (issue 2661)', () => {
+describe('the published Modal dialog as a focus target', () => {
   /** An open dialog whose footer slot holds a companion button, with the dialog element focused. */
   async function focusedDialog() {
     const mounted = mountModal();

@@ -1,5 +1,5 @@
 /**
- * The published `ListRow`'s read-only `selected`, `current` and `busy` (issue 2851): the face a row
+ * The published `ListRow`'s read-only `selected`, `current` and `busy`: the face a row
  * without `onOpen` draws and the `aria-pressed` it never writes, `aria-current` and `aria-busy` on
  * the button or the root, the spinner in place of the mark or `leading`, and the busy button that
  * keeps its focus and refuses a press; each draws, updates in place and is removed.

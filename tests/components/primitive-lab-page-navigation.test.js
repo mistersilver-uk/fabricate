@@ -1,5 +1,5 @@
 /**
- * Issue 2377 — the Primitive Lab's rail links scroll its own page instead of leaving it. The real
+ * The Primitive Lab's rail links scroll its own page instead of leaving it. The real
  * page, library and stylesheets are served by routing, with no lab server; only the boot is stubbed,
  * because the real one needs the chrome harvest and the defect is in the document.
  */

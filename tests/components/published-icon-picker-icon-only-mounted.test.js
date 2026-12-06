@@ -1,5 +1,5 @@
 /**
- * The published `IconPicker`'s `iconOnly` and its trigger's composed name (issues 2899, 2905), on
+ * The published `IconPicker`'s `iconOnly` and its trigger's composed name, on
  * Fabricate's real Svelte runtime through a fresh seam under a Fabricate window root: literal
  * `true` draws the glyph with no caption, named and titled by `ariaLabel` alone and described by
  * the chosen glyph's caption, and any other value draws the captioned trigger, nothing coerced; the
@@ -151,7 +151,7 @@ describe('the published IconPicker captioned trigger name', () => {
     }
   });
 
-  // `ariaLabel` is `required` and names the control, so M9 refuses any non-string (issue 2924); the
+  // `ariaLabel` is `required` and names the control, so M9 refuses any non-string; the
   // trigger never composes `42, Flask` or `true, Flask` from a value the seam lets through.
   for (const ariaLabel of [42, true, {}, ['a']]) {
     it(`refuses an ariaLabel of ${JSON.stringify(ariaLabel)} at the seam`, () => {

@@ -1,6 +1,6 @@
 /**
- * The published `SegmentedControl`'s `compact` and `field` densities and an option's `title` (issue
- * 2814) on Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own
+ * The published `SegmentedControl`'s `compact` and `field` densities and an option's `title`
+ * on Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own
  * table: each density's track class, its removal on an `update`, the values outside the set, the
  * hint written as the segment's `data-tooltip-text` and never as a native `title`, its removal and
  * change on an `update`, the radio's name and the radiogroup's roles left as they were, the hint
