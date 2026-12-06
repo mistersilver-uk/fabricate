@@ -1,5 +1,5 @@
 /**
- * Unit tests for salvage normalisation (T-043)
+ * Unit tests for salvage normalisation
  * Covers system-level salvage settings, component-level salvage sub-object,
  * and all helper normalisation methods added to CraftingSystemManager.
  */

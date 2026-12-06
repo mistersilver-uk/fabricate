@@ -1,5 +1,5 @@
 /**
- * Unit tests for ResolutionModeService.validateSalvage (T-044)
+ * Unit tests for ResolutionModeService.validateSalvage
  * Tests salvage-specific validation for simple, routed, and progressive modes.
  */
 import test from 'node:test';

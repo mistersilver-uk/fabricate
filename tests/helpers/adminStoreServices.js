@@ -1,4 +1,4 @@
-/** Shared `createAdminStore` test fixtures (issue 785). */
+/** Shared `createAdminStore` test fixtures. */
 
 // Sonar flags `Math.random()` as S2245 (a MAJOR vulnerability) even in test code, and a single
 // new-code finding above rating A fails the quality gate.
@@ -148,7 +148,7 @@ export function createServices(system, recipes = [], capture = [], overrides = {
     getScriptMacros: () => [],
     getSceneOptions: () => [],
     getWorldUsers: () => [],
-    // The raw actor DOCUMENTS the store builds its learned-knowledge index from (issue 1132).
+    // The raw actor documents the store builds its learned-knowledge index from.
     getWorldActors: () => {
       const raw = globalThis.game?.actors;
       return Array.isArray(raw?.contents) ? raw.contents : Array.isArray(raw) ? raw : [];
@@ -168,7 +168,7 @@ export function createServices(system, recipes = [], capture = [], overrides = {
  */
 /**
  * `isOwner` defaults to TRUE because these fixtures model a GM session, which is the only session
- * the manager runs in (issue 970).
+ * the manager runs in.
  */
 export function makeFlaggedActor({
   id,

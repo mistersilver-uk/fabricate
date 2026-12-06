@@ -1,5 +1,5 @@
 /**
- * Tests for recipe editor validation UI (T-095)
+ * Tests for recipe editor validation UI
  * DOM-based tests that mirror the component output structure.
  */
 import { describe, it, before, after } from 'node:test';

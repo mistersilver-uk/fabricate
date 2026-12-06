@@ -1,6 +1,6 @@
 /**
  * The ONE compiled manager tree the thirteen `manager-mounted.test.js` route modules mount
- * against, plus the helpers more than one of them needs (issue 1690).
+ * against, plus the helpers more than one of them needs.
  */
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
@@ -57,7 +57,7 @@ async function prepareManagerSuite() {
     EnvironmentEditViewComponent: await load(
       'src/ui/svelte/apps/manager/EnvironmentEditView.svelte'
     ),
-    // Mounted directly at both subjects: the prefix is the whole discriminator (issue 1707).
+    // Mounted directly at both subjects: the prefix is the whole discriminator.
     GatheringModifierEditorComponent: await load(
       'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte'
     ),
@@ -154,8 +154,8 @@ export async function settleBetweenTests() {
 
 /**
  * Every rendered icon button carrying a native `title`, read before a case tears its mount down.
- * Since issue 2541 an icon button shows its name as `data-tooltip-text`, so a `title` would stack
- * a second tooltip under the pointer and still show nothing to the keyboard.
+ * An icon button shows its name as `data-tooltip-text`, so a `title` would stack a second tooltip
+ * under the pointer and still show nothing to the keyboard.
  *
  * @returns {string[]} Each offender as `aria-label: title`, empty when the sweep holds.
  */
@@ -170,7 +170,7 @@ export function assertNoTitledIconButton(titled) {
   assert.deepEqual(titled, [], 'an icon button shows its name as its tooltip, never a `title`');
 }
 
-/** One rendered hook, as a call rather than another query-and-assert pair (issue 1691). */
+/** One rendered hook, as a call rather than another query-and-assert pair. */
 export function assertHook(container, hook, message) {
   assert.ok(Boolean(container.querySelector(hook)), message ?? `the route renders ${hook}`);
 }
@@ -180,11 +180,11 @@ export function assertNoHook(container, hook, message) {
 }
 
 /**
- * The gathering drop row's component cell is the row's keyboard path (issue 1512), and BOTH of its
- * branches must carry it: a new drop row is born empty, so an `is-empty` branch left a `<div>` makes
- * every new row keyboard-unselectable. Since issue 1782 the row is a `DataTable` `<tr>`: the cell is
- * its row header, the row takes no focus and no `aria-selected`, and the button states the
- * selection as `aria-current` rather than `aria-pressed`.
+ * The gathering drop row's component cell is the row's keyboard path, and both of its branches
+ * must carry it: a new drop row is born empty, so an `is-empty` branch left a `<div>` makes every
+ * new row keyboard-unselectable. The row is a `DataTable` `<tr>`: the cell is its row header, the
+ * row takes no focus and no `aria-selected`, and the button states the selection as
+ * `aria-current` rather than `aria-pressed`.
  *
  * @param {Element} row The `[data-gathering-task-drop-id]` element.
  * @param {{empty: boolean, label: string}} expected The branch and the button's accessible name.
@@ -271,7 +271,7 @@ export async function settleRouteExit() {
   flushSync();
 }
 
-// Projected recipe-item fixtures (issue 511, PR-B). The router forwards
+// Projected recipe-item fixtures. The router forwards
 // `selectedSystem.recipeItemDefinitions` straight to BooksScrollsView, so these
 // carry the enriched projection fields the surface reads (resolvedName,
 // derivedType, recipes[], caps).

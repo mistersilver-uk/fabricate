@@ -1,5 +1,5 @@
 /**
- * Integration tests for ingredient/tool/recipe-item matching with _stats.compendiumSource (T-087).
+ * Integration tests for ingredient/tool/recipe-item matching with _stats.compendiumSource.
  * Covers: 1. ingredientMatchesItem matches item with only _stats.compendiumSource 2.
  * ingredientMatchesItem still matches item with only flags.core.sourceId (legacy) 3.
  * _toolMatchesItem matches item with only _stats.compendiumSource 4. _toolMatchesItem still matches

@@ -1330,7 +1330,7 @@ describe('adminSystemInspectorProjection (direct, no store)', () => {
   it('paints the Books & Scrolls library synchronously, then enriches it', async () => {
     const view = buildSelectedSystemViewData(makeSystem(), [], [], [], [], []);
     assert.deepEqual(sortedKeys(view.recipeItemDefinitions[0]), RECIPE_ITEM_DEFINITION_FIELDS);
-    assert.deepEqual(view.recipeItemDefinitions[0].recipes, [], 'phase 1 resolves nothing');
+    assert.deepEqual(view.recipeItemDefinitions[0].recipes, [], 'the paint resolves nothing');
     assert.equal(view.recipeItemDefinitions[0].derivedType, 'Incomplete');
 
     const enriched = await enrichRecipeItemLibrary(
