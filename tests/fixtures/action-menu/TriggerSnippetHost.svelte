@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A test-only caller for `ActionMenu`'s `trigger` snippet (issue 1516): its own button, named by
+  A test-only caller for `ActionMenu`'s `trigger` snippet: its own button, named by
   itself, with the primitive's `attributes` spread last, as `PickerRowKindMenu.svelte` does. It
   lives under `tests/fixtures/` because a fixture is not a shipped call site. A plain button comes
   first, so focus can only return to the trigger through the element binding.

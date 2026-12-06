@@ -6,7 +6,7 @@
     <!--
       Served by `tests/components/player-select-conversion-rendered.test.js` from a Vite dev
       server, so `mount.js` can import the REAL `.svelte` components through the real Svelte
-      plugin (issue 1511). That is why this page exists rather than a `page.setContent` fixture,
+      plugin. That is why this page exists rather than a `page.setContent` fixture,
       and the reason is the same one `tests/fixtures/overlay-host/index.html` records: both
       questions here are about what a component's SCRIPT does at runtime.
 
@@ -36,7 +36,7 @@
 
       /*
         THE OTHER HALF OF THAT SAME `@layer reset` BLOCK, and it is load bearing here rather than
-        tidy (issue 1511). A `<button>` does not inherit type from its ancestors: the user agent
+        tidy. A `<button>` does not inherit type from its ancestors: the user agent
         gives it its own font, so without this the trigger and every option row render in
         Chromium's default button face and the `font-family: Arial, sans-serif` declared below
         never reaches the text this fixture measures. On this repository's runners that default

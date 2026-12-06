@@ -1,6 +1,5 @@
 /**
- * The smoke harness's canvas-readiness predicate, and the harness contract that keeps it in force
- * (issue 1010).
+ * The smoke harness's canvas-readiness predicate, and the harness contract that keeps it in force.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -41,9 +40,9 @@ test('a fully drawn canvas showing the requested scene is ready', () => {
   });
 });
 
-test('the mid-draw window is NOT ready — the exact state that threw in issue #1010', () => {
-  // Canvas##draw assigns `#scene = nextScene` (board.mjs:1149) long before `#activateTicker()`
-  // (1209) creates `pendingRenderFlags` and before `#ready = true` (1475).
+test('the mid-draw window is NOT ready — the exact state that threw', () => {
+  // Canvas##draw assigns `#scene = nextScene` (board.mjs) long before `#activateTicker()`
+  // creates `pendingRenderFlags` and before `#ready = true`.
   withCanvas({ ready: false, scene: { id: SCENE_ID } }, () => {
     assert.ok(
       !isCanvasReadyForScene(SCENE_ID),
@@ -55,8 +54,8 @@ test('the mid-draw window is NOT ready — the exact state that threw in issue #
 });
 
 test('a stale ready flag cannot pass for the incoming scene', () => {
-  // The other half of the ordering argument: `#ready = false` at board.mjs:1105 runs BEFORE the
-  // scene swaps at 1149, so `ready === true` alongside the NEW id can only mean that draw finished.
+  // The other half of the ordering argument: `#ready = false` in board.mjs runs before the
+  // scene swaps, so `ready === true` alongside the NEW id can only mean that draw finished.
   withCanvas({ ready: true, scene: { id: OTHER_SCENE_ID } }, () => {
     assert.ok(!isCanvasReadyForScene(SCENE_ID), 'a ready canvas showing another scene is not ready');
   });
@@ -118,7 +117,7 @@ test('the harness routes every scene activation through the readiness helper', (
     1,
     `the harness makes ${activations.length} scene activation call(s); exactly one is expected, the` +
       ' one inside activateSceneAndAwaitCanvasReady. A bare scene.activate() only STARTS an async' +
-      ' draw, so anything creating a placeable after it races the canvas (issue #1010). Route the' +
+      ' draw, so anything creating a placeable after it races the canvas. Route the' +
       ' new call site through the helper.'
   );
 
@@ -135,7 +134,7 @@ test('the harness routes every scene activation through the readiness helper', (
 test('placeables are seeded BEFORE their scene is viewed, not after', () => {
   // The ordering is what actually prevents the throw, and it is the half a readiness wait cannot
   // provide: that wait is bounded and tolerant, so on a slow first draw it gives up and the walk
-  // creates straight into the open window anyway — observed, not hypothesised (issue #1010).
+  // creates straight into the open window anyway — observed, not hypothesised.
   const code = harnessCode();
 
   const seedIndex = code.indexOf("createEmbeddedDocuments('Tile'");
@@ -163,7 +162,7 @@ test('the harness carries no render-priority console-error waiver', () => {
       ' reachable only before the first scene finishes drawing. That window is closed by' +
       ' activateSceneAndAwaitCanvasReady, so the message returning means the readiness contract' +
       ' broke somewhere, and the [pageerror-stack] line in console.log will name the caller.' +
-      ' Diagnose it; suppressing it is what hid issue #1010 for a year.'
+      ' Diagnose it; suppressing it hides the broken contract.'
   );
 });
 

@@ -1,6 +1,5 @@
 /**
- * The four ESSENCE world-scope screens: the decisions that are decidable without a DOM (issue 1372,
- * epic 1357).
+ * The four essence world-scope screens: the decisions that are decidable without a DOM.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -38,9 +37,9 @@ import { essenceValidationPresentation } from '../src/ui/svelte/apps/manager/ess
 
 const MANAGER = 'src/ui/svelte/apps/manager';
 const ROOT = `${MANAGER}/CraftingSystemManagerRoot.svelte`;
-// The world corpus, the entry editors and the header's create seam (issue 1721).
+// The world corpus, the entry editors and the header's create seam.
 const WORLD_SCOPE_MODEL = `${MANAGER}/worldScopeModel.svelte.js`;
-// The page header's action ladder is its own unit since issue 1720, so the seams below are rendered
+// The page header's action ladder is its own unit, so the seams below are rendered
 // there while the gateway still declares their handlers.
 const HEADER_ACTIONS = `${MANAGER}/ManagerHeaderActions.svelte`;
 const PAGE_HEADER = `${MANAGER}/ManagerPageHeader.svelte`;
@@ -72,9 +71,8 @@ function corpusOf({ membership = [], defaults = [] } = {}) {
 }
 
 // (1b) THE REQUIREMENT-7 CORRECTION. `## GM World Scoped Entity Routes` requirement 7 closes
-// `CraftingSystemManagerRoot.svelte` to this epic's later lanes except to supply a NAMED missing
-// seam, and a correction claim is evidenced by an unchanged-render or import-surface assertion
-// (issue 1372).
+// `CraftingSystemManagerRoot.svelte` except to supply a named missing seam, and a correction
+// claim is evidenced by an unchanged-render or import-surface assertion.
 
 describe('requirement 7 correction — the reopened gateway grew a seam, not a dependency', () => {
   defineStructureContract('IMPORT SURFACE: the essence-family set is exactly this', [
@@ -131,7 +129,7 @@ describe('requirement 7 correction — the reopened gateway grew a seam, not a d
       contains: [
         'store()?.worldScope?.essence?.createEntity',
         "openWorldScopedEntry('world-essence-entry', id)",
-        // Issue 1654: the live roster AND the retired ids, or a retired id is reissued.
+        // The live roster and the retired ids, or a retired id is reissued.
         'mintEssenceId(name, worldScopeState.essence?.entities ?? [], ' +
           'worldScopeState.essence?.retiredIds ?? [])',
       ],
@@ -271,7 +269,7 @@ defineStructureContract(
 );
 
 // (1c) THE ENTRY EDITOR'S LIVE-PREVIEW FOOTER. `EssenceBehaviorPreview` renders the footer strip,
-// and it is no longer optional (issue 1372).
+// and it is not optional.
 
 describe('the world essence entry editor keeps the live-preview note', () => {
   defineStructureContract('the entry renders the preview, never the retired switch', ENTRY_PAGE, {
@@ -288,7 +286,7 @@ describe('the world essence entry editor keeps the live-preview note', () => {
 
 // A name declared that the site does not pass falls THROUGH to the spread, so every reader of it
 // subscribes to `essenceScopeProps`, a new object on every world-corpus publish, for `undefined`.
-describe('criterion 3 — no essence screen declares a prop its call site does not supply', () => {
+describe('no essence screen declares a prop its call site does not supply', () => {
   for (const [component, file] of [
     ['WorldEssenceCataloguePage', CATALOGUE_PAGE],
     ['WorldEssenceEntryPage', ENTRY_PAGE],
@@ -343,7 +341,7 @@ function actionsOver(corpus) {
   };
 }
 
-describe('criterion 6 — removing an essence from a system deletes only that record', () => {
+describe('removing an essence from a system deletes only that record', () => {
   it('leaves the world entity, the world defaults and every other record byte-identical', async () => {
     const corpus = corpusOf({
       defaults: [{ id: 'ash', effectSource: 'Item.ember', macro: 'Macro.burn' }],
@@ -373,7 +371,7 @@ describe('criterion 6 — removing an essence from a system deletes only that re
   });
 });
 
-describe('criterion 7 — re-inheriting RETAINS the dormant override', () => {
+describe('re-inheriting RETAINS the dormant override', () => {
   it('restores the original local value and re-seeds nothing from the world', async () => {
     const corpus = corpusOf({
       defaults: [{ id: 'ash', effectSource: 'Item.world-ember' }],
@@ -401,7 +399,7 @@ describe('criterion 7 — re-inheriting RETAINS the dormant override', () => {
   });
 });
 
-describe('criterion 8 — the inherit count counts MEMBERS ONLY', () => {
+describe('the inherit count counts MEMBERS ONLY', () => {
   it('counts one inheriting system across two members and three systems', () => {
     const scope = projectWorldScopeEntity({
       entityType: 'essence',
@@ -439,7 +437,7 @@ describe('criterion 8 — the inherit count counts MEMBERS ONLY', () => {
 
 // ── (3) THE PICKER'S ADDRESSABILITY RULE ──────────────────────────────────────────────────────
 
-describe('criterion 9 — the world-defaults effectSource picker refuses a system-local id', () => {
+describe('the world-defaults effectSource picker refuses a system-local id', () => {
   const CANDIDATES = [
     { id: 'wc-ember', name: 'World Ember' },
     { id: 'Item.kTz9QpLm2xR4vB1a', name: 'Ember Infusion' },
@@ -468,7 +466,7 @@ describe('criterion 9 — the world-defaults effectSource picker refuses a syste
 
 // ── (4) THE VALIDATION MODEL ──────────────────────────────────────────────────────────────────
 
-describe('criterion 11 — the system-scope pass BLOCKS with no membership record', () => {
+describe('the system-scope pass BLOCKS with no membership record', () => {
   it('reports the no-rules check as a block and counts it', () => {
     const { groups, counts } = essenceValidationPresentation(
       { name: 'Ash', icon: 'fas fa-fire', description: 'Cinders' },
@@ -510,7 +508,7 @@ describe('criterion 11 — the system-scope pass BLOCKS with no membership recor
   });
 });
 
-describe('criterion 12 — every added validation check actually RENDERS', () => {
+describe('every added validation check actually RENDERS', () => {
   const ADDED = [
     'worldEffectSource',
     'worldMacro',
@@ -578,7 +576,7 @@ describe('criterion 12 — every added validation check actually RENDERS', () =>
 describe('the effectSource SECTION is a block, and every screen that names it reads one', () => {
   // THE DEFECT THIS PINS ────────────────────────────────────────────────────────────────
   // `effectSource` is the only section stored as a BLOCK over three shipped field names, and
-  // `essenceSectionValueName` reads a section value as a string or as `{id, name}` (issue 1372).
+  // `essenceSectionValueName` reads a section value as a string or as `{id, name}`.
 
   it('answers the referent a block names, preferring the component id', () => {
     assert.equal(
@@ -727,7 +725,7 @@ describe('the essence world-scope presentation leaf', () => {
   });
 });
 
-// ── (13) A retired essence id is never reissued (issue 1654) ──────────────────────────────────
+// ── (13) A retired essence id is never reissued ─────────────────────────────────────────────────
 
 /**
  * `1.34.0` retires the losers' ids when it merges equivalent world essences, and the references it
@@ -806,10 +804,10 @@ describe('a retired essence id is never reissued', () => {
   });
 });
 
-// ── (14) The shared-definition callout names the world record (issue 1654) ────────────────────
+// ── (14) The shared-definition callout names the world record ───────────────────────────────────
 // `World definition` was true by construction while the `1.30.0` lift was 1:1; after `1.34.0` one
-// world entity backs N in-system records whose `icon` is outside the equivalence key. Maintainer
-// ruling M29: `colorToken` is the one identity field the world overlay carries into the in-system
+// world entity backs N in-system records whose `icon` is outside the equivalence key.
+// `colorToken` is the one identity field the world overlay carries into the in-system
 // projection, so the tint stays on it.
 
 const CALLOUT = 'SharedDefinitionCallout';
@@ -871,7 +869,7 @@ describe('the rules route header draws the same layer the callout below it does'
   });
 });
 
-// ── (15) The gateway line that makes the guard reachable (issue 1654) ─────────────────────────
+// ── (15) The gateway line that makes the guard reachable ────────────────────────────────────────
 
 /**
  * Driven through the real store rather than the leaf: every assertion in section (13) passes its

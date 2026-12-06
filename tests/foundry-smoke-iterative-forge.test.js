@@ -1,5 +1,5 @@
 /**
- * The smoke seeds over a fake world behind a Playwright-faithful stub page (issue 3173): each seed
+ * The smoke seeds over a fake world behind a Playwright-faithful stub page: each seed
  * makes the golden documents with the golden data in the golden order, registers each id as it is
  * made, and rolls back on a throw; a patch reads its prior before its write and restores it.
  */

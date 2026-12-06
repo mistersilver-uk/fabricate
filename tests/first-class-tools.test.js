@@ -1,4 +1,4 @@
-/** Issue 561 — first-class Tools acceptance (A1–A9). */
+/** First-class Tools. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,9 +58,9 @@ function sourceItem(spec, description = '') {
   return source;
 }
 
-// A1 — register a tool directly from an Item uuid with NO component
+// Register a tool directly from an Item uuid with NO component
 
-test('A1 - addToolFromUuid registers a first-class tool (componentId null) matched through the real RecipeManager', async () => {
+test('addToolFromUuid registers a first-class tool (componentId null) matched through the real RecipeManager', async () => {
   const mgr = buildManager();
   installManager(mgr);
   const system = await mgr.createSystem({ id: 'sysA', name: 'A' });
@@ -419,9 +419,9 @@ test('deleteTool prefers the registered source and rolls back deletion when stri
   assert.equal(saveCalls, 2);
 });
 
-// A2 — whetstone: a tool + a component on ONE Item coexist without flag clobber
+// A tool + a component on ONE Item coexist without flag clobber
 
-test('A2 - a component and a tool on one Item keep both roles leaves; deleting the tool spares componentId', async () => {
+test('a component and a tool on one Item keep both roles leaves; deleting the tool spares componentId', async () => {
   const mgr = buildManager();
   installManager(mgr);
   await mgr.createSystem({ id: 'sysA', name: 'A' });
@@ -445,9 +445,9 @@ test('A2 - a component and a tool on one Item keep both roles leaves; deleting t
   );
 });
 
-// A3 — the durable-identity tool-breakage path uses toolId (real matcher)
+// The durable-identity tool-breakage path uses toolId (real matcher)
 
-test('A3 - breakage selects the durable toolId tool and spares a duplicateSource decoy (still present)', async () => {
+test('breakage selects the durable toolId tool and spares a duplicateSource decoy (still present)', async () => {
   const mgr = buildManager();
   installManager(mgr);
   await mgr.createSystem({ id: 'sysA', name: 'A' });
@@ -481,9 +481,9 @@ function ownedToolItem(spec) {
   return item;
 }
 
-// A4 — migration converts a componentId-tool without breaking its recipes
+// Migration converts a componentId-tool without breaking its recipes
 
-test('A4 - migrateToolsToFirstClass copies component refs onto a legacy tool and is idempotent', () => {
+test('migrateToolsToFirstClass copies component refs onto a legacy tool and is idempotent', () => {
   const systems = [
     {
       id: 'sysA',
@@ -545,9 +545,9 @@ test('_normalizeSystem derives a component-linked tool\'s source refs + snapshot
   assert.equal(rm.toolMatchesItem(recipe, t, sourceOnlyCopy), true);
 });
 
-// A5 — autoStampToolSources writes roles[sys].toolId; ordering after migration
+// autoStampToolSources writes roles[sys].toolId; ordering after migration
 
-test('A5 - autoStampToolSources stamps migration-populated tool refs, skips locked/unresolvable, idempotent', async () => {
+test('autoStampToolSources stamps migration-populated tool refs, skips locked/unresolvable, idempotent', async () => {
   _registry.clear();
   const worldSource = makeWorldItem({ uuid: 'Item.world-tool', name: 'World Tool' });
   const lockedSource = makeWorldItem({ uuid: 'Compendium.locked.pack.x', name: 'Locked', pack: 'locked.pack' });
@@ -585,9 +585,9 @@ test('A5 - autoStampToolSources stamps migration-populated tool refs, skips lock
   _registry.clear();
 });
 
-// A6 — a dotted-systemId tool degrades to raw refs, never refuses
+// A dotted-systemId tool degrades to raw refs, never refuses
 
-test('A6 - a dotted systemId resolves a tool by raw refs and _toolRoleFlagKey is null (no write, no throw)', async () => {
+test('a dotted systemId resolves a tool by raw refs and _toolRoleFlagKey is null (no write, no throw)', async () => {
   const mgr = buildManager();
   const registeredItemUuid = 'Item.dotted-tool';
   mgr.systems.set('my.system', { id: 'my.system', tools: [tool('tool-d', { originItemUuid: registeredItemUuid })] });
@@ -602,9 +602,9 @@ test('A6 - a dotted systemId resolves a tool by raw refs and _toolRoleFlagKey is
   assert.equal(rm.toolMatchesItem(recipe, mgr.getSystem('my.system').tools[0], owned), true);
 });
 
-// A7 — name-fallback split: presence keeps it, breakage never uses it
+// Name-fallback split: presence keeps it, breakage never uses it
 
-test('A7 - a name-only item satisfies presence but is NEVER selected for usage/breakage', () => {
+test('a name-only item satisfies presence but is NEVER selected for usage/breakage', () => {
   const mgr = buildManager();
   mgr.systems.set('sysA', {
     id: 'sysA',
@@ -624,9 +624,9 @@ test('A7 - a name-only item satisfies presence but is NEVER selected for usage/b
   );
 });
 
-// A8 — canvas item-drop resolves a first-class Tool via resolveToolForItem
+// Canvas item-drop resolves a first-class Tool via resolveToolForItem
 
-test('A8 - a dropped item-sourced Tool (no component) resolves through firstToolMatch', async () => {
+test('a dropped item-sourced Tool (no component) resolves through firstToolMatch', async () => {
   const { resolveItemUuidToTool } = await import('../src/canvas/interactableItemResolution.js');
   const system = { id: 'sysA', components: [], tools: [tool('tool-chisel', { originItemUuid: 'Item.chisel' })] };
   const dropped = { uuid: 'Item.chisel', _stats: {} };
@@ -637,9 +637,9 @@ test('A8 - a dropped item-sourced Tool (no component) resolves through firstTool
   assert.deepEqual(match, { systemId: 'sysA', toolId: 'tool-chisel' });
 });
 
-// A9 — tool repair reconciles the tools bucket via resolveToolForItem
+// Tool repair reconciles the tools bucket via resolveToolForItem
 
-test('A9 - repairItemData stamps an owned tool copy via the TOOL resolver', async () => {
+test('repairItemData stamps an owned tool copy via the TOOL resolver', async () => {
   const mgr = buildManager();
   mgr.systems.set('sysA', {
     id: 'sysA',
@@ -686,7 +686,7 @@ test('A9 - repairItemData stamps an owned tool copy via the TOOL resolver', asyn
   };
 });
 
-// migrateExportPayload upcast + stripTransitionalAliases preservation (D10)
+// migrateExportPayload upcast + stripTransitionalAliases preservation
 
 test('migrateExportPayload upcasts a legacy componentId-only tool with derived refs + snapshot', () => {
   const payload = {

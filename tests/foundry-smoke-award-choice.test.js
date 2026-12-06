@@ -1,8 +1,8 @@
 /**
- * The award-choice smoke's settled reads (issue 3025): a poll returns only once every condition
+ * The award-choice smoke's settled reads: a poll returns only once every condition
  * its step asserts holds, a negative check holds across its dwell, and the charm ledger fails a
  * stack stored at 0 or less and a pre-step stack that is gone or fell. Its seed rolls back on a
- * throw (issue 3173).
+ * throw.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

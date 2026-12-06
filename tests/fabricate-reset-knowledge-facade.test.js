@@ -1,5 +1,5 @@
 /**
- * game.fabricate.resetActorKnowledge — the GM-only knowledge-reset access path (issue 773), the
+ * game.fabricate.resetActorKnowledge — the GM-only knowledge-reset access path, the
  * macro/console lever beside the Knowledge tab's own reset control.
  */
 
@@ -37,7 +37,7 @@ function installGame({ isGM, actorsById = {} } = {}) {
   };
 }
 
-test('773 facade: a non-GM caller is rejected with GMOnly and never reaches the service', async () => {
+test('facade: a non-GM caller is rejected with GMOnly and never reaches the service', async () => {
   installGame({ isGM: false, actorsById: { 'actor-1': { name: 'Ari' } } });
   const service = makeSpyService();
   const facade = new ResetKnowledgeFacade(service);
@@ -48,7 +48,7 @@ test('773 facade: a non-GM caller is rejected with GMOnly and never reaches the 
   assert.equal(service.calls.length, 0, 'no mutation is attempted for a non-GM');
 });
 
-test('773 facade: a missing actor returns NoActor (actorId, never a uuid)', async () => {
+test('facade: a missing actor returns NoActor (actorId, never a uuid)', async () => {
   installGame({ isGM: true, actorsById: {} });
   const service = makeSpyService();
   const facade = new ResetKnowledgeFacade(service);
@@ -59,7 +59,7 @@ test('773 facade: a missing actor returns NoActor (actorId, never a uuid)', asyn
   assert.equal(service.calls.length, 0);
 });
 
-test('773 facade: a systemId delegates to the per-system reset and reports the count', async () => {
+test('facade: a systemId delegates to the per-system reset and reports the count', async () => {
   const actor = { name: 'Ari' };
   installGame({ isGM: true, actorsById: { 'actor-1': actor } });
   const service = makeSpyService();
@@ -78,7 +78,7 @@ test('773 facade: a systemId delegates to the per-system reset and reports the c
   });
 });
 
-test('773 facade: no systemId delegates to the all-systems reset', async () => {
+test('facade: no systemId delegates to the all-systems reset', async () => {
   const actor = { name: 'Ari' };
   installGame({ isGM: true, actorsById: { 'actor-1': actor } });
   const service = makeSpyService();

@@ -1,6 +1,6 @@
 /**
  * Mount three real inventory cards in a list, and a preview card beside them, recording each
- * card's inspect and bulk-toggle callbacks on the document (issue 1778).
+ * card's inspect and bulk-toggle callbacks on the document.
  */
 import { mount } from 'svelte';
 

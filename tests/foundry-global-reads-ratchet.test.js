@@ -1,5 +1,5 @@
 /**
- * Bare `game`/`ui`/`Hooks`/`CONFIG` reads in the domain layer (issue 1677). `eslint.config.js` arms
+ * Bare `game`/`ui`/`Hooks`/`CONFIG` reads in the domain layer. `eslint.config.js` arms
  * `no-restricted-globals` on these roots and `npm run lint` holds each file's count at its base
  * value. The rule sees BARE references alone, so `globalThis.game?.…` reads are out of scope.
  */
@@ -113,7 +113,7 @@ test('the rule is armed on the domain layer and absent from the sanctioned edges
     'armed on a file with bare reads too; `npm run lint` holds its count at base'
   );
   assert.equal(await armed('src/main.js'), false, 'the module entry shell is an edge, not debt');
-  // The entry's Foundry edge moved to `src/bootstrap/` (issue 1715) and is an edge there too, so
+  // The entry's Foundry edge moved to `src/bootstrap/` and is an edge there too, so
   // the directory is deliberately outside DOMAIN_LAYER_ROOTS. Paired with an existence check, so
   // this cannot answer `false` for a file that was never created.
   assert.equal(

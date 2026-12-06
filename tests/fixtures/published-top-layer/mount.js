@@ -1,5 +1,5 @@
 /**
- * Each published overlay entry mounted through a fresh seam inside a `<dialog>` (issue 2884).
+ * Each published overlay entry mounted through a fresh seam inside a `<dialog>`.
  * `globalThis.__topLayer.open({ entry, modal, outsideHost, root })` opens the dialog with
  * `showModal()`, or `show()` when `modal` is false, mounts `entry` in it, and with `outsideHost`
  * passes an `overlayHost` on `<body>` outside the dialog, the old placement, as the negative

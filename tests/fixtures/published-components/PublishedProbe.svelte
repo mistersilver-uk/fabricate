@@ -1,11 +1,11 @@
 <!--
-  A test-only published component (issue 2426): it draws `text` after an optional `leading` node,
+  A test-only published component: it draws `text` after an optional `leading` node,
   faults on demand at init, in an effect, in that effect's cleanup or on an update that sets
   `explode`, and clips its hidden text with its own style. `note` is its `text` snippet, drawn over
-  a literal fallback. `aside` and `body` are its content slots (issue 2451): `aside` inside the
+  a literal fallback. `aside` and `body` are its content slots: `aside` inside the
   paragraph, `body` inside a host whose element `bodyAs` names.
 
-  Callbacks (issue 2452):
+  Callbacks:
   - `onPing()` — called on each press of the button `label` names; omitted, the probe counts the
     press itself in `data-probe-default-pings`. `data-probe-bindings` counts how often an effect
     reading `$derived(onPing)` ran, which a forwarder that changed would raise.
@@ -15,7 +15,7 @@
     component may do: `tests/published-component-controls.test.js` pins both keys as its
     exceptions.
 
-  Values (issue 2453):
+  Values:
   - `query` and `count` — bound values, each written by its own input's `oninput` through
     `value = next`, never `bind:value`; `count` reads its input as a number, so `-0` is written.
   - `mirror` — a bound value an effect writes once per distinct `mirrorAt`, `null` writing

@@ -1,8 +1,8 @@
 /**
  * The parity capture's seeded Ritual Circle, run through the real crafting managers with Foundry's
- * documents stubbed: G22 records its Crafting › Validation report as clean (issue 3205), which
+ * documents stubbed: G22 records its Crafting › Validation report as clean, which
  * holds only while `evaluateSystemValidation` finds no issue of any severity there. Forgecraft's
- * relative check and its G16 variants draw a difficulty and name only tiers they have (issue 3210).
+ * relative check and its G16 variants draw a difficulty and name only tiers they have.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -127,7 +127,7 @@ async function seedForgecraft() {
   return { system, recipes, componentIds, recipeManager };
 }
 
-test('each broken Parity recipe is two steps, with its fault where step 1 puts it (issue 3211)', async () => {
+test('each broken Parity recipe is two steps, with its fault where step 1 puts it', async () => {
   const { system, componentIds, recipeManager } = await seedForgecraft();
   const { brokenRecipeSpecs, seedBrokenRecipes } =
     await import('../scripts/foundry-smoke/parity/brokenRecipes.mjs');
@@ -162,7 +162,7 @@ test('each broken Parity recipe is two steps, with its fault where step 1 puts i
   ]);
 });
 
-test('every broken-recipe parity row names a seeded broken recipe (issue 3211)', async () => {
+test('every broken-recipe parity row names a seeded broken recipe', async () => {
   const { brokenRecipeSpecs, seedBrokenRecipes } =
     await import('../scripts/foundry-smoke/parity/brokenRecipes.mjs');
   const { readFile } = await import('node:fs/promises');
@@ -182,7 +182,7 @@ test('every broken-recipe parity row names a seeded broken recipe (issue 3211)',
   assert.doesNotMatch(String(seedBrokenRecipes), /\b(SHAPE_RULE|brokenRecipeSpecs|steps|config)\b/);
 });
 
-test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts (issue 3210)', async () => {
+test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts', async () => {
   const { system, recipes } = await seedForgecraft();
   const rows = await import('../scripts/foundry-smoke/parity/rows.mjs');
   const { normalizeRoutedCraftingCheck } =
@@ -240,7 +240,7 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
   assert.equal(smelt.check, 'roll', 'G12 opens an action that rolls the check');
 });
 
-test('G16e/f read Akra’s Strength score as their character value (issue 3210)', async () => {
+test('G16e/f read Akra’s Strength score as their character value', async () => {
   installFoundryEnv();
   const created = [];
   Object.assign(globalThis, {
@@ -277,7 +277,7 @@ test('G16e/f read Akra’s Strength score as their character value (issue 3210)'
   }
 });
 
-test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on every step (issue 3209)', async () => {
+test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on every step', async () => {
   const { system, recipes } = await seedForgecraft();
   const { buildStepTerms, counterBounds } = await import('../src/systems/iterative/stepTerms.js');
   const { evaluateIterativeReadiness } =
@@ -381,7 +381,7 @@ test('the parity roster seeds 35 owned characters for 35 players in one call eac
   );
 });
 
-test('the parity roster fails loudly when Foundry creates fewer documents (issue 3209)', async () => {
+test('the parity roster fails loudly when Foundry creates fewer documents', async () => {
   installFoundryEnv();
   const { seed } = await shippedSeedRoster();
   rosterDocuments({ shortUsers: 1 });
@@ -391,7 +391,7 @@ test('the parity roster fails loudly when Foundry creates fewer documents (issue
   assert.equal(calls.links.length, 0, 'no character is linked');
 });
 
-test('the parity roster names the prototype’s characters beside Akra, no player a join match (issue 3209)', async () => {
+test('the parity roster names the prototype’s characters beside Akra, no player a join match', async () => {
   const { PARITY_ROSTER } = await import('../scripts/foundry-smoke/parity/world.mjs');
   const names = PARITY_ROSTER.map((entry) => entry.name);
   assert.deepEqual(names, [

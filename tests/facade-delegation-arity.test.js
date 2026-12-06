@@ -1,7 +1,7 @@
 /**
- * A facade method that delegates must not NARROW what it forwards (issue 1759). Why it survived a
+ * A facade method that delegates must not NARROW what it forwards. Why it survived a
  * fix is the part worth keeping, because it is the shape of the trap. Read through the AST of the
- * five slices, never their text (issue 1933).
+ * five slices, never their text.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

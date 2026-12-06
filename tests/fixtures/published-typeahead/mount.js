@@ -1,5 +1,5 @@
 /**
- * The published `Typeahead` mounted through a fresh seam on the adapter's own runtime (issue 2860).
+ * The published `Typeahead` mounted through a fresh seam on the adapter's own runtime.
  * `globalThis.__typeahead.open(scene)` builds one window, `app`, `manager`, `companion` or a
  * `detached` one in a same-origin frame, at `scene.box` with the field `offset` below its top and
  * `inset` from its sides, and mounts a typeahead whose companion filters `REWARDS` by the query it
@@ -95,7 +95,7 @@ async function detachedDocument({ left, top, width, height }) {
   return doc;
 }
 
-// A blank query yields the whole set only for a companion that passes `openOnEmpty` (issue 2885).
+// A blank query yields the whole set only for a companion that passes `openOnEmpty`.
 function filter(query, whole) {
   const needle = String(query).trim().toLowerCase();
   if (!needle) return whole ? REWARDS : [];

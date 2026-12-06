@@ -73,7 +73,7 @@ describe('foundryCalendar — deriving interval lengths from a world calendar', 
   });
 });
 
-// The time-of-day bar's calendar hour (issue 2431), unlike the fixed 3,600-second regen hour.
+// The time-of-day bar's calendar hour, unlike the fixed 3,600-second regen hour.
 describe('foundryCalendar — the hours of a calendar day', () => {
   const hoursPerDay = (calendar) => foundryCalendar.hoursPerDayFromCalendar?.(calendar);
   const minutesPerHour = (calendar) => foundryCalendar.minutesPerHourFromCalendar?.(calendar);
