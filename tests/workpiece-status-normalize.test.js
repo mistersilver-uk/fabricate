@@ -1,4 +1,7 @@
-/** Workpiece Statuses, Every-session Effects, status effects and status rules: the persisted shape (#3016). */
+/**
+ * Workpiece Statuses, Every-session Effects, status effects and status rules: the persisted
+ * shape.
+ */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

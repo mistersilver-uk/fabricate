@@ -1,4 +1,4 @@
-/** UNIT AND PROPERTY COVERAGE for the pure world-scope transforms (issue 1363, Phase 10). */
+/** UNIT AND PROPERTY COVERAGE for the pure world-scope transforms. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -78,7 +78,7 @@ test('the whole migration is TOTAL on a malformed corpus', () => {
   assert.ok(result._worldScopeEntityReport);
 });
 
-// Grouping (`#### D2`)
+// Grouping
 
 test('components group by TRANSITIVE CLOSURE over source-reference sets', () => {
   const grouping = buildWorldScopeGrouping([
@@ -155,7 +155,7 @@ test('source references are read new-name-first and legacy-name-tolerant', () =>
   assert.deepEqual(sourceReferencesOf(null), []);
 });
 
-// Identity and the ladder (`#### D3`)
+// Identity and the ladder
 
 test('the OLDEST contributing definition wins every identity field AS A UNIT', () => {
   const grouping = buildWorldScopeGrouping([
@@ -405,7 +405,7 @@ test('normalizeRekeyMap drops anything that cannot be a map', () => {
   });
 });
 
-// The membership records (`#### D1`, `#### D6`)
+// The membership records
 
 test('every membership record is created with EVERY SECTION OVERRIDDEN and its values verbatim', () => {
   const componentRecord = buildMembershipRecord(
@@ -468,8 +468,8 @@ test('every membership record is created with EVERY SECTION OVERRIDDEN and its v
     't1',
     'sys-a'
   );
-  // FOUR SECTIONS SINCE `1.31.0` (issue 1373): `prerequisites` and `bonus` are world defaults a
-  // system inherits and may override, so a record created by this pass overrides them too.
+  // FOUR SECTIONS: `prerequisites` and `bonus` are world defaults a system inherits and may
+  // override, so a record created by this pass overrides them too.
   assert.deepEqual(toolRecord.inherit, {
     breakage: false,
     onBreak: false,
@@ -496,7 +496,7 @@ test('every membership record is created with EVERY SECTION OVERRIDDEN and its v
 test('macro and effectSource are written UNCONDITIONALLY, so neither can fall back', async () => {
   // THE RAW CORPUS IS WHERE THIS BITES, and it is why the differential cannot carry this arm: it
   // normalizes its corpora, and `_normalizeEssenceDefinition` always MINTS `propertyMacroUuid`, so
-  // an absence-preserving write is inert there (issue 1036).
+  // an absence-preserving write is inert there.
   const { resolveScopedDefinition } = await import('../src/systems/scopedDefinitions.js');
   const { ESSENCE_SCOPE } = await import('../src/systems/essenceScope.js');
 
@@ -594,7 +594,7 @@ test('the world defaults change NOTHING at migration time, RESOLVED VALUE by res
     macro: (record) => record.propertyMacroUuid ?? null,
     breakage: (record) => record.breakage,
     onBreak: (record) => record.onBreak,
-    // `essences` (issue 1371 r18-store, M31): the system's own map, absence reading as EMPTY on
+    // `essences`: the system's own map, absence reading as EMPTY on
     // both sides, because an inheriting record with no world map elected resolves to absence and
     // that IS its own empty map.
     essences: (record) => {
@@ -665,7 +665,6 @@ test('CONSTRAINT 1: a donor whose category is the reserved `general` elects NO w
 });
 
 test('CONSTRAINT 0: a section ANY member left unauthored elects NO world default', async () => {
-  // THE BLOCKING DEFECT THIS CLOSES.
   const { electWorldDefault } = await import('../src/systems/worldScopeDefaults.js');
   const elect = (memberRecords) =>
     electWorldDefault({

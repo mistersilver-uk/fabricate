@@ -1,6 +1,6 @@
 /**
- * THE STARTUP PRUNE ORDERING (issue 1363). AND IT REACHES PLAYERS.** `cleanupInvalidRuns` is scoped
- * to `selectWritableActors`, so a player client booting after the GM's writeback prunes its OWN
+ * THE STARTUP PRUNE ORDERING, AND IT REACHES PLAYERS. `cleanupInvalidRuns` is scoped to
+ * `selectWritableActors`, so a player client booting after the GM's writeback prunes its OWN
  * actors' runs — and players never run the remap at all.
  */
 
@@ -354,7 +354,7 @@ test('_cleanupCraftingPreferences WITHHOLDS its sweep while a re-key map is pend
   );
 });
 
-// A negative pin: `1.34.0` adds no startup prune withhold (issue 1654) because no pass gated on
+// A negative pin: `1.34.0` adds no startup prune withhold because no pass gated on
 // `componentIdentityRemap` reads an essence id, and gating there would suppress housekeeping while
 // protecting nothing.
 
@@ -365,8 +365,8 @@ test('no startup pass declares an essence-derived entity kind', () => {
     assert.doesNotMatch(
       kind,
       /essence/i,
-      `${kind} prunes against essence ids, so the 1.34.0 merge now needs a withhold beside ` +
-        '`componentIdentityRemap` and a mirror predicate for it — see issue 1654'
+      `${kind} prunes against essence ids, so the 1.34.0 merge needs a withhold beside ` +
+        '`componentIdentityRemap` and a mirror predicate for it'
     );
   }
 });
@@ -387,7 +387,7 @@ test('the two passes gated on componentIdentityRemap hold no essence reference a
       hits.length,
       0,
       `${label} (${path}) now names an essence ${hits.length} time(s); a 1.34.0 startup withhold ` +
-        'may now be required — see issue 1654'
+        'may be required'
     );
   }
 });

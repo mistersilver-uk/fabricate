@@ -1,4 +1,4 @@
-/** REMOVING AN ESSENCE FROM A SYSTEM PRESERVES ITS COMPONENT QUANTITIES (issue 1372, epic 1357). */
+/** REMOVING AN ESSENCE FROM A SYSTEM PRESERVES ITS COMPONENT QUANTITIES. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

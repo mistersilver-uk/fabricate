@@ -1,6 +1,6 @@
 /**
  * Bounds the raw reads of a crafting system's `components`, `essenceDefinitions` and `tools` under
- * `src/` (issue 1370) against the base commit: no changed file may gain an unmarked one. A read
+ * `src/` against the base commit: no changed file may gain an unmarked one. A read
  * that must stay raw carries `// ratchet-exempt(world-scope): <reason>` at its line, naming one of
  * the `REASONS` below; a file-head marker excuses nothing. Engine: `mergeBaseRatchet.js`.
  */
@@ -17,7 +17,7 @@ import { createTempGitRepo } from './helpers/temp-git-repo.js';
 const FAMILY = 'world-scope';
 const CORPUS_ROOT = 'src';
 
-/** Below this many raw reads in the whole tree the matcher has stopped seeing them (~170 today). */
+/** Below this many raw reads in the whole tree the matcher has stopped seeing them. */
 const MATCH_FLOOR = 120;
 
 /**

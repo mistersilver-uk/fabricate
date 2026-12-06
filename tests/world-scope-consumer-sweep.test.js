@@ -1,4 +1,4 @@
-/** THE CONSUMER SWEEP'S BEHAVIOURAL CONTRACT (issue 1370, epic 1357, PR 8a). */
+/** THE CONSUMER SWEEP'S BEHAVIOURAL CONTRACT. */
 
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -54,7 +54,7 @@ function componentManager(entity, options) {
   return makeManagerWithScope(CraftingSystemManager, { componentScope: scopePayload(entity, options) });
 }
 
-// Criterion 1(b) — ROW ORDER and ROW SET are the in-system array's
+// ROW ORDER and ROW SET are the in-system array's
 
 describe('the read union answers the in-system row set, in the in-system order', () => {
   it('emits the second system’s rows in ITS order, not the world roster’s', () => {
@@ -130,7 +130,7 @@ describe('identity is re-derived from the in-system record on every read', () =>
 
   it('re-derives an ABSENCE too, so a cleared field stays cleared', () => {
     // ABSENCE IS A VALUE, and a spread cannot express it: without the DELETE half the snapshot's
-    // `description` survives on a record the GM has since cleared, and criterion 2 passes anyway.
+    // `description` survives on a record where the GM cleared it.
     const manager = componentManager({
       id: 'comp-1',
       name: 'Ash Salt',
@@ -191,7 +191,7 @@ describe('identity is re-derived from the in-system record on every read', () =>
   });
 });
 
-// Criterion 4 — an UNKNOWN world half returns the SAME OBJECT, in BOTH spellings
+// An UNKNOWN world half returns the SAME OBJECT, in BOTH spellings
 
 describe('an unknown world half returns the in-system array ITSELF', () => {
   beforeEach(() => {
@@ -238,7 +238,7 @@ describe('an unknown world half returns the in-system array ITSELF', () => {
   });
 
   it('with a record that carries NO id', () => {
-    // The manager's retired `if (!record?.id) return []` branch would blank a whole system's
+    // An `if (!record?.id) return []` branch in the manager would blank a whole system's
     // library here, where every reader this seam replaces answered `system.components`.
     const manager = componentManager({ id: 'comp-1', name: 'Ash Salt' });
     const system = { components: [{ id: 'c1' }, { id: 'c2' }] };
@@ -248,8 +248,8 @@ describe('an unknown world half returns the in-system array ITSELF', () => {
   });
 
   it('keeps EVERY row of a legacy array a null-corpus union would have reshaped', () => {
-    // A null-corpus `unionScopedDefinitions` used to drop id-less entries, de-duplicate first-wins
-    // and collapse a whitespace-padded id against its trimmed twin.
+    // The legacy array holds an id-less entry, duplicate ids and a whitespace-padded id; all six
+    // rows come back untouched, as the SAME array.
     const manager = new CraftingSystemManager({ getRecipes: () => [] });
     const system = {
       id: SYSTEM_ID,
@@ -328,7 +328,7 @@ describe('the seam resolves its world half through the global store probe', () =
   });
 });
 
-// Criterion 5 — the basis, the duplicate id, and the row that must NOT come back
+// The basis, the duplicate id, and the row that must NOT come back
 
 /** Every union read a consumer could be repointed through. */
 const UNION_SEAMS = [
@@ -363,10 +363,10 @@ describe('a repointed reader never narrows a Valid Id Basis', () => {
   });
 });
 
-describe('a duplicate id resolves exactly as it did before the repoint', () => {
+describe('a duplicate id resolves first-wins, as the in-system index builders do', () => {
   it('keeps BOTH rows, in in-system order, so first-wins still answers the FIRST', () => {
-    // The retired two-pass build keyed the in-system records into a LAST-WINS map on the claim that
-    // "both shipped index builders are". `itemById` is last-wins; `buildIndex` is FIRST-wins.
+    // Keying the in-system records into a LAST-WINS map would be wrong: `itemById` is last-wins,
+    // but `buildIndex` is FIRST-wins.
     const manager = componentManager({ id: 'dup', name: 'World Dup' });
     const system = {
       id: SYSTEM_ID,
@@ -386,7 +386,7 @@ describe('a duplicate id resolves exactly as it did before the repoint', () => {
   });
 });
 
-describe('a row the in-system array no longer carries does NOT come back', () => {
+describe('a row the in-system array does not carry does NOT come back', () => {
   it('after a delete leaves the world entity and its membership behind', () => {
     // `_deleteComponentSet` removes the in-system record, leaves the world entity and membership in
     // place, and DISABLES the referencing recipes.
@@ -429,13 +429,13 @@ describe('a row the in-system array no longer carries does NOT come back', () =>
   });
 });
 
-// Criterion 6 — the behaviour keys, split by whether they are a SECTION (issue 1372)
+// The behaviour keys, split by whether they are a SECTION
 
 describe('the NON-SECTION behaviour keys are re-derived from the in-system record', () => {
-  // THE SUITE SPLITS ALONG THE SECTION LINE, and issue 1372 is what drew the line.
-  it('(a) keeps the in-system tags, and the tag matcher expands over them', () => {
-    // `resolveComponent` emits `tags` UNCONDITIONALLY, so before the inversion a GM's tag edit
-    // was reverted whether or not any scope had authored tags.
+  // THE SUITE SPLITS ALONG THE SECTION LINE.
+  it('keeps the in-system tags, and the tag matcher expands over them', () => {
+    // `resolveComponent` emits `tags` UNCONDITIONALLY, so a GM's tag edit would be reverted
+    // whether or not any scope had authored tags.
     const manager = componentManager(
       { id: 'comp-1', name: 'Ash Salt' },
       { worldDefault: { tags: ['stale-tag'] } }
@@ -455,7 +455,7 @@ describe('the NON-SECTION behaviour keys are re-derived from the in-system recor
     );
   });
 
-  it('(e) keeps the in-system repair requirements', () => {
+  it('keeps the in-system repair requirements', () => {
     const manager = makeManagerWithScope(CraftingSystemManager, {
       toolScope: scopePayload(
         { id: 'tool-1' },
@@ -472,7 +472,7 @@ describe('the NON-SECTION behaviour keys are re-derived from the in-system recor
     });
   });
 
-  it('(f) keeps a GM-DISABLED essence disabled', () => {
+  it('keeps a GM-DISABLED essence disabled', () => {
     // `resolveScopedDefinition` emits `enabled` unconditionally for an enableable scope, so a
     // disabled essence read back USABLE whether or not any membership record authored anything.
     const manager = makeManagerWithScope(CraftingSystemManager, {
@@ -489,7 +489,7 @@ describe('the NON-SECTION behaviour keys are re-derived from the in-system recor
     // against a completely broken probe. The probe has its own describe below.
   });
 
-  it('(g) keeps a GM-DISABLED tool disabled', () => {
+  it('keeps a GM-DISABLED tool disabled', () => {
     const manager = makeManagerWithScope(CraftingSystemManager, {
       toolScope: scopePayload({ id: 'tool-1', name: 'Hammer' }),
     });
@@ -498,14 +498,14 @@ describe('the NON-SECTION behaviour keys are re-derived from the in-system recor
     assert.equal(manager.resolveScopedTools(system)[0].enabled, false);
   });
 
-  it('(h) emits member and inherited, which no shipped record carries and so cannot contest', () => {
+  it('emits member and inherited, which no shipped record carries and so cannot contest', () => {
     const manager = componentManager({ id: 'comp-1' }, { membership: { inherit: { category: false } } });
     const system = { id: SYSTEM_ID, components: [{ id: 'comp-1', name: 'Ash Salt' }] };
 
     const [row] = manager.resolveScopedComponents(system);
 
     assert.equal(row.member, true);
-    // Both component sections since issue 1371 r18-store (M31); the omitted `essences` switch inherits.
+    // Both component sections are reported; the omitted `essences` switch inherits.
     assert.deepEqual(row.inherited, { category: false, essences: true });
   });
 });
@@ -627,9 +627,9 @@ describe('the world identity drift report', () => {
   });
 
   it('is LOGGED at info through the detail helper by the active GM alone, and never toasted', { timeout: 300000 }, async () => {
-    // The drift report is CONSOLE ONLY (maintainer, 2026-09-06): the toast it used to raise read as
-    // an alarm for a state its own copy called harmless. `console.debug` is DevTools' VERBOSE
-    // level, which Chromium hides by default (issue 1737). A drifted world is booted three times.
+    // The drift report is CONSOLE ONLY: a toast would read as an alarm for a state its own copy
+    // calls harmless. `console.debug` is DevTools' VERBOSE level, which Chromium hides by default.
+    // A drifted world is booted three times.
     await withFabricateLifecycleReplay(async ({ ready, loadModule }) => {
       const { default: facade } = await loadModule('/src/main.js');
       // Drift is not a migration event: the audit must run on a boot whose migration pass did not.
@@ -675,8 +675,7 @@ describe('the world identity drift report', () => {
 
   it('is PURE: reported twice, and the reader still answers the in-system value', () => {
     // NARROWER THAN IT LOOKS, and the limit is stated: `reportWorldIdentityDrift` is a shipped pure
-    // function this PR does not modify, so calling it twice only reds if a repair went INSIDE the
-    // detector.
+    // function, so calling it twice only reds if a repair went INSIDE the detector.
     const { craftingSystems, scopeCorpus } = driftedCorpus();
 
     const first = reportWorldIdentityDrift(craftingSystems, scopeCorpus);
@@ -700,10 +699,10 @@ describe('the world identity drift report', () => {
   });
 });
 
-// Criterion 10 — the deliberate exclusions, asserted by STRUCTURE CONTRACT
+// The deliberate exclusions, asserted by STRUCTURE CONTRACT
 
 /**
- * The five reads PR 8a deliberately did NOT repoint, each pinned so a later lane "finishing the
+ * The five reads deliberately NOT repointed, each pinned so a later lane "finishing the
  * sweep" has to argue with a test rather than with a comment. THE LAST ONE IS THE ONE THAT CANNOT
  * BE PINNED ANYWHERE ELSE.
  */
@@ -756,7 +755,7 @@ describe('the deliberate exclusions are unchanged', () => {
   });
 });
 
-// Criterion 6b — the three SECTION keys follow the inherit switch (issue 1372)
+// The three SECTION keys follow the inherit switch
 
 describe('the SECTION keys follow the inherit switch, through the manager seam', () => {
   // THROUGH THE MANAGER, not through `unionScopedDefinitions` directly, and that is the point of
@@ -765,7 +764,7 @@ describe('the SECTION keys follow the inherit switch, through the manager seam',
   // says nothing about whether a seeded store, a memoized union and the unknown-half passthrough
   // still deliver it. `scopePayload` defaults `inherit` to `{}`, which reads as INHERITING.
 
-  it('(b) an INHERITING component takes the world category, and an OVERRIDING one does not', () => {
+  it('an INHERITING component takes the world category, and an OVERRIDING one does not', () => {
     const inheriting = componentManager(
       { id: 'comp-1' },
       { worldDefault: { category: 'world-category' } }
@@ -784,7 +783,7 @@ describe('the SECTION keys follow the inherit switch, through the manager seam',
     );
   });
 
-  it('(c) an INHERITING tool takes the world breakage mode, and an OVERRIDING one does not', () => {
+  it('an INHERITING tool takes the world breakage mode, and an OVERRIDING one does not', () => {
     const system = {
       id: SYSTEM_ID,
       tools: [{ id: 'tool-1', breakage: { mode: 'onFailure', chance: 25 } }],
@@ -806,7 +805,7 @@ describe('the SECTION keys follow the inherit switch, through the manager seam',
     });
   });
 
-  it('(d) an INHERITING tool takes the world onBreak action, and an OVERRIDING one does not', () => {
+  it('an INHERITING tool takes the world onBreak action, and an OVERRIDING one does not', () => {
     const system = { id: SYSTEM_ID, tools: [{ id: 'tool-1', onBreak: { action: 'replace' } }] };
     const inheriting = makeManagerWithScope(CraftingSystemManager, {
       toolScope: scopePayload({ id: 'tool-1' }, { worldDefault: { onBreak: { action: 'delete' } } }),
@@ -822,9 +821,9 @@ describe('the SECTION keys follow the inherit switch, through the manager seam',
     assert.deepEqual(overriding.resolveScopedTools(system)[0].onBreak, { action: 'replace' });
   });
 
-  it('(g) an INHERITING essence takes the world effect source and macro, on the SHIPPED names', () => {
-    // The essence sections are the two that need a PROJECTION: `effectSource` and `macro` are new
-    // names, and every consumer reads `sourceComponentId` and `propertyMacroUuid`.
+  it('an INHERITING essence takes the world effect source and macro, on the SHIPPED names', () => {
+    // The essence sections are the two that need a PROJECTION: `effectSource` and `macro` are
+    // names the shipped fields do not use, and every consumer reads `sourceComponentId` and `propertyMacroUuid`.
     const manager = makeManagerWithScope(CraftingSystemManager, {
       essenceScope: scopePayload(
         { id: 'fire', name: 'Fire' },

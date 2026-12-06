@@ -1,5 +1,5 @@
 /**
- * THE RUNNER, TEAR RECOVERY, THE GM NOTICE AND THE DOWNGRADE DECLARATION (issue 1363, epic 1357).
+ * THE RUNNER, TEAR RECOVERY, THE GM NOTICE AND THE DOWNGRADE DECLARATION.
  */
 
 import assert from 'node:assert/strict';
@@ -144,7 +144,7 @@ function buildEquivalentEssenceCorpus() {
         {
           id: 'sys-b',
           components: [{ id: 'comp-9', refs: ['Item.aaa'] }],
-          // A `crypto.randomUUID()`-shaped id, which is what the retired system-side essence create
+          // A `crypto.randomUUID()`-shaped id, which is what the system-side essence create
           // minted and which is why `1.30.0`'s group-by-id left this world with two "Iron" world essences.
           essences: [{ id: 'kTz9QpLm2xR4vB1a', name: 'Iron' }],
           tools: [],
@@ -189,8 +189,8 @@ test('the untorn pass writes all SEVEN legs, with the re-key map FIRST and the t
     );
   }
   assert.equal(store.get('migrationVersion'), '1.36.0');
-  // The `defaults` sub-key is WRITTEN and POPULATED: since the maintainer's donor ruling it carries
-  // one record per entity whose oldest contributing system authored a liftable section.
+  // The `defaults` sub-key is WRITTEN and POPULATED: it carries one record per entity whose
+  // oldest contributing system authored a liftable section.
   const componentDefaults = store.get('componentScope').defaults;
   assert.equal(typeof componentDefaults, 'object');
   assert.ok(
@@ -203,7 +203,7 @@ test('the untorn pass writes all SEVEN legs, with the re-key map FIRST and the t
   );
 });
 
-// Criterion 5 — tear recovery, all seven legs, through their real seams
+// Tear recovery, all seven legs, through their real seams
 
 for (const leg of LEGS) {
   test(`tear recovery: the ${leg.key} leg (${leg.seam} seam)`, async () => {
@@ -260,8 +260,8 @@ test('the craftingSystems-to-gatheringConfig tear is the one the persisted map e
 
   const torn = makeRunner(worldAt129(), { key: 'gatheringConfig' });
   await torn.runner.run();
-  // `craftingSystems` LANDED and no longer holds the old ids, so a re-derived map would be
-  // EMPTY. Only the persisted map still carries the old-to-new pairs.
+  // `craftingSystems` LANDED with the rewritten ids, so a re-derived map would be EMPTY.
+  // Only the persisted map still carries the id pairs.
   assert.ok(
     Object.keys(torn.store.get('worldScopeRekeyMap')).length > 0,
     'the decision record survived the tear'
@@ -271,7 +271,7 @@ test('the craftingSystems-to-gatheringConfig tear is the one the persisted map e
   assert.deepEqual(
     finalState(rerun.store).gatheringConfig,
     untornFinal.gatheringConfig,
-    "gatheringConfig's old ids must be rewritten by the re-run, from the persisted map alone"
+    "gatheringConfig's stale ids must be rewritten by the re-run, from the persisted map alone"
   );
   assert.deepEqual(finalState(rerun.store), untornFinal);
 });
@@ -327,7 +327,7 @@ test('the map-clear gate uses compareSemver, so a LEXICOGRAPHIC compare cannot d
   assert.equal(mayClearWorldScopeRekeyMap(undefined), false);
 });
 
-// Criterion 4(d) — the runner's version gate blocks re-entry
+// The runner's version gate blocks re-entry
 
 test('a persisted world tool-breakage authority SURVIVES the migration', async () => {
   // The FOURTH `toolScope` sibling.
@@ -348,7 +348,7 @@ test('a persisted world tool-breakage authority SURVIVES the migration', async (
   assert.ok(store.get('toolScope').entities.length > 0, 'and the lift still happened');
 });
 
-test('idempotence (d): a world already at 1.30.0 never re-enters the migration', async () => {
+test('idempotence: a world already at 1.30.0 never re-enters the migration', async () => {
   const initial = worldAt129();
   initial.migrationVersion = '1.30.0';
   const { runner, writes } = makeRunner(initial);
@@ -356,8 +356,8 @@ test('idempotence (d): a world already at 1.30.0 never re-enters the migration',
   // Six entries are pending and none is this one: `1.31.0`, `1.32.0`, `1.33.0`, `1.34.0`,
   // `1.35.0` and `1.36.0` all sit above `1.30.0` on the ladder.
   assert.equal(summary.ran, 6, 'only the six passes above it are pending');
-  // This world claims 1.30.0 with unseeded scopes, so `1.36.0` registers its essence and tool rows
-  // (issue 2554); nothing 1.30.0 owns is written.
+  // This world claims 1.30.0 with unseeded scopes, so `1.36.0` registers its essence and tool rows;
+  // nothing 1.30.0 owns is written.
   assert.deepEqual(
     writes,
     ['essenceScope', 'toolScope', 'migrationVersion'],
@@ -365,7 +365,7 @@ test('idempotence (d): a world already at 1.30.0 never re-enters the migration',
   );
 });
 
-// Criterion 11 — the transient report reaches the summary and is never persisted
+// The transient report reaches the summary and is never persisted
 
 test('the report is threaded through all four legs and is NEVER persisted', async () => {
   const { runner, store } = makeRunner(worldAt129());
@@ -398,7 +398,7 @@ test('the GM notice names every rename, every refusal and every newly-prunable r
   const notice = buildWorldScopeEntityNotice(summary.worldScopeEntityReport, () => undefined);
   assert.ok(notice.message.length > 0, 'the notice must be PRESENT, not inferred');
   assert.equal(notice.severity, 'warn', 'a rename or a prune is a permanent warning');
-  // Named in the console detail; the toast counts them (issue 1737).
+  // Named in the console detail; the toast counts them.
   for (const rename of summary.worldScopeEntityReport.renames) {
     assert.ok(
       notice.detail.includes(rename.oldId) && notice.detail.includes(rename.newId),
@@ -440,9 +440,9 @@ test('a world with nothing to lift produces NO notice and writes NO scope settin
   }
 });
 
-// Criterion 13 — the downgrade declaration is CHECKED, not copied
+// The downgrade declaration is CHECKED, not copied
 
-test('downgrade (a): 1.29.0 neither reads nor writes the three scope settings', () => {
+test('downgrade: 1.29.0 neither reads nor writes the three scope settings', () => {
   // The executable form of the claim. The double is POPULATED and carries write spies — a bare
   // spy would give an UNKNOWN basis and prune nothing, satisfying both assertions vacuously.
   const writeSpy = [];
@@ -487,10 +487,10 @@ test('downgrade (a): 1.29.0 neither reads nor writes the three scope settings', 
   );
 });
 
-test('downgrade (b): the SHIPPED pre-flip normalizer re-mints toolSpecific, and the post-flip one leaves it', () => {
-  // The executable form of the one-way pin the label warns about. The shipped `1.29.0` body is
+test('downgrade: the SHIPPED 1.29.0 normalizer re-mints toolSpecific, and the current one leaves it', () => {
+  // The executable form of the one-way pin the downgrade declaration warns about. The shipped `1.29.0` body is
   // applied as a FIXTURE FUNCTION, because that build is not in this tree.
-  const shippedPreFlipNormalizer = (raw) => {
+  const shipped129Normalizer = (raw) => {
     const authority = ['toolSpecific', 'checkDriven'].includes(raw?.authority)
       ? raw.authority
       : 'toolSpecific';
@@ -500,14 +500,14 @@ test('downgrade (b): the SHIPPED pre-flip normalizer re-mints toolSpecific, and 
   const created = manager._normalizeSystem({ id: 'sys-1', name: 'S' });
   assert.equal('toolBreakage' in created, false, 'a 1.30.0-created system authors no authority');
 
-  const downgraded = shippedPreFlipNormalizer(created.toolBreakage);
+  const downgraded = shipped129Normalizer(created.toolBreakage);
   assert.deepEqual(downgraded, { authority: 'toolSpecific' }, '1.29.0 RE-MINTS a concrete token');
 
   const reUpgraded = manager._normalizeSystem({ ...created, toolBreakage: downgraded });
   assert.deepEqual(
     reUpgraded.toolBreakage,
     { authority: 'toolSpecific' },
-    'and the post-flip normalizer leaves that concrete token in place — the system is now PINNED ' +
+    'and the current normalizer leaves that concrete token in place — the system is PINNED ' +
       'out of any world authority, which is a BEHAVIOUR caveat and not a DATA loss'
   );
 });

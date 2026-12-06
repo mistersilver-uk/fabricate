@@ -1,4 +1,4 @@
-/** Readiness and start blocking for Workpiece Statuses and Every-session Effects (#3016). */
+/** Readiness and start blocking for Workpiece Statuses and Every-session Effects. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -266,7 +266,7 @@ describe('the status readiness codes', () => {
 });
 
 describe('which status and every-session issues refuse a new start', () => {
-  /** `edit` with the cool effect no longer testing molten, so only actions reach a status. */
+  /** `edit` with the cool effect not testing molten, so only actions reach a status. */
   const actionsOnly = (edit) => (lib) => {
     lib.everySession[0].when = { rules: [heatAt(1)] };
     edit(lib);

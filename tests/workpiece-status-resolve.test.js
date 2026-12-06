@@ -1,4 +1,4 @@
-/** Workpiece Statuses in the Iterative Attempt resolver: phase 4, the countdown and `@status` (#3016). */
+/** Workpiece Statuses in the Iterative Attempt resolver: phase 4, the countdown and `@status`. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
