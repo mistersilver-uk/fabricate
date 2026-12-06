@@ -249,6 +249,9 @@ test('a failing run only on page 2 is fetched and refuses', async () => {
     runPages.map((call) => new URL(call.path, 'https://x/').searchParams.get('page')),
     ['1', '2']
   );
+  for (const call of runPages) {
+    assert.equal(new URL(call.path, 'https://x/').searchParams.get('filter'), 'latest');
+  }
   assert.equal(puts(calls).length, 0);
 });
 
