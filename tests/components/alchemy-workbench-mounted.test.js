@@ -165,15 +165,37 @@ describe('Workbench (mounted)', () => {
     assert.deepEqual(calls, [['add', 'emberroot']]);
   });
 
-  it('chip body Enter ADDS one; Shift+Enter REMOVES one', async () => {
+  it('chip Enter/Space ADD one and Shift+Enter/Shift+Space REMOVE one, each claiming the key', async () => {
     const calls = [];
     const target = await mountChip(calls);
     const chip = target.querySelector('[data-alchemy-chip="emberroot"]');
-    chip.dispatchEvent(new globalThis.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    chip.dispatchEvent(
-      new globalThis.window.KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true })
+    const prevented = [
+      ['Enter', false],
+      [' ', false],
+      ['Enter', true],
+      [' ', true],
+    ].map(([key, shiftKey]) => {
+      const event = new globalThis.window.KeyboardEvent('keydown', {
+        key,
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      chip.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    assert.deepEqual(calls, [
+      ['add', 'emberroot'],
+      ['add', 'emberroot'],
+      ['removeOne', 'emberroot'],
+      ['removeOne', 'emberroot'],
+    ]);
+    assert.deepEqual(
+      prevented,
+      [true, true, true, true],
+      "each handled key cancels the button's native click, so one press is one action"
     );
-    assert.deepEqual(calls, [['add', 'emberroot'], ['removeOne', 'emberroot']]);
+    assert.equal(chip.getAttribute('aria-keyshortcuts'), 'Shift+Enter Shift+Space');
   });
 
   it('chip right-click (contextmenu) REMOVES one', async () => {
@@ -184,22 +206,22 @@ describe('Workbench (mounted)', () => {
     assert.deepEqual(calls, [['removeOne', 'emberroot']]);
   });
 
-  it('the `−` control REMOVES one and does NOT also add (stopPropagation)', async () => {
+  it('the `−` control REMOVES one and does NOT also add', async () => {
     const calls = [];
     const target = await mountChip(calls);
     target.querySelector('[data-alchemy-chip-remove-one="emberroot"]').click();
     assert.deepEqual(calls, [['removeOne', 'emberroot']], 'no add fires from the − control');
   });
 
-  it('the `×` control REMOVES all and does NOT also add (stopPropagation)', async () => {
+  it('the `×` control REMOVES all and does NOT also add', async () => {
     const calls = [];
     const target = await mountChip(calls);
     target.querySelector('[data-alchemy-chip-remove="emberroot"]').click();
     assert.deepEqual(calls, [['removeAll', 'emberroot']], 'the × removes all and never adds');
   });
 
-  it('Enter on the focused `×` REMOVES all and does NOT bubble to the chip-body add', async () => {
-    // Regression: without the target===currentTarget guard.
+  it('Enter on the focused `×` REMOVES all and never reaches the chip add', async () => {
+    // The removes sit beside the chip's button, so their keys never reach its handler.
     const calls = [];
     const target = await mountChip(calls);
     const removeAll = target.querySelector('[data-alchemy-chip-remove="emberroot"]');
@@ -209,7 +231,7 @@ describe('Workbench (mounted)', () => {
     assert.deepEqual(calls, [['removeAll', 'emberroot']], 'Enter on × removes all and never adds');
   });
 
-  it('Enter on the focused `−` REMOVES one and does NOT bubble to the chip-body add', async () => {
+  it('Enter on the focused `−` REMOVES one and never reaches the chip add', async () => {
     const calls = [];
     const target = await mountChip(calls);
     const removeOne = target.querySelector('[data-alchemy-chip-remove-one="emberroot"]');
@@ -466,17 +488,18 @@ describe('Workbench primitive adoption', () => {
     );
   });
 
-  it('draws the live status strip as a callout, neutral at rest and toned by mode', async () => {
-    const tones = [];
+  it('keeps the live status strip hand-built, neutral at rest and live in every mode', async () => {
     for (const mode of ['empty', 'assembling', 'ready', 'untried', 'no-reaction']) {
       harness.remount();
       const target = await harness.mount({ mode, benchEmpty: mode === 'empty', benchChips: BENCH });
       const strip = target.querySelector('[data-alchemy-status]');
-      assert.ok(strip.classList.contains('manager-callout'), `${mode}: the strip is the callout`);
-      assert.equal(strip.getAttribute('aria-live'), 'polite', `${mode}: and still announces`);
-      tones.push(strip.getAttribute('data-callout-tone'));
+      assert.equal(strip.getAttribute('aria-live'), 'polite', `${mode}: the strip announces`);
+      assert.ok(
+        !strip.classList.contains('fab-notice') && !strip.classList.contains('manager-callout'),
+        `${mode}: no notice has a neutral tone, so the strip draws itself`
+      );
+      assert.ok(strip.classList.contains(`alchemy-status-${mode}`), `${mode}: its mode class`);
     }
-    assert.deepEqual(tones, ['neutral', 'info', 'success', 'warning', 'danger']);
   });
 
   it('draws the still-needed list as an info well named by its kicker, chips beneath', async () => {
@@ -520,7 +543,8 @@ describe('Workbench primitive adoption', () => {
 
   it('draws the workbench as a card and the bench as the empty panel or a well', async () => {
     const empty = await harness.mount({ mode: 'empty', benchEmpty: true });
-    assert.ok(Boolean(empty.querySelector('.fabricate-card.alchemy-workbench')), 'the card');
+    const body = empty.querySelector('.alchemy-workbench');
+    assert.ok(body.parentElement.classList.contains('fabricate-card'), 'inside the card');
     const zone = empty.querySelector('[data-alchemy-dropzone]');
     assert.ok(Boolean(zone.querySelector(':scope > .manager-empty')), 'empty: the no-state panel');
     assert.ok(!zone.querySelector('.fab-well'), 'and no well');

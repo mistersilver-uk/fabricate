@@ -18,7 +18,7 @@
   keyboard/touch parity: the row's native button ADDS one on click / Enter / Space
   (capped by availability upstream); a right-click, Shift+Enter, or the focus/hover `−`
   control REMOVES one; and the `×` button REMOVES ALL. Both removes sit beside the
-  row's button, never inside it. The status callout is `aria-live="polite"`; the drop
+  row's button, never inside it. The status strip is `aria-live="polite"`; the drop
   zone has an accessible name/role plus a non-color dragover cue (an outline appears).
 -->
 <script>
@@ -86,14 +86,6 @@
     localize(STATUS_KEYS[mode] ?? STATUS_KEYS.empty, { name: targetName })
   );
   const statusIcon = $derived(STATUS_ICONS[mode] ?? STATUS_ICONS.empty);
-  // The resting mode is neutral; every other mode takes the tone its outcome names.
-  const STATUS_TONES = {
-    assembling: 'info',
-    ready: 'success',
-    untried: 'warning',
-    'no-reaction': 'danger',
-  };
-  const statusTone = $derived(STATUS_TONES[mode] ?? 'neutral');
 
   const brewLabel = $derived.by(() => {
     if (mode === 'ready')
@@ -175,197 +167,228 @@
   }
 </script>
 
-<InspectorCard class="alchemy-workbench">
-  <div class="alchemy-workbench-head">
-    <div class="alchemy-workbench-title">
-      <i class="fas fa-mortar-pestle" aria-hidden="true"></i>
-      <h2>{localize('FABRICATE.App.Alchemy.Workbench')}</h2>
-    </div>
-    <Button role="ghost" data-alchemy-clear="" disabled={benchEmpty} onclick={() => onClear?.()}>
-      <i class="fas fa-arrow-rotate-left" aria-hidden="true"></i>
-      {localize('FABRICATE.App.Alchemy.Clear')}
-    </Button>
-  </div>
-  <p class="alchemy-workbench-intro">{localize('FABRICATE.App.Alchemy.WorkbenchIntro')}</p>
+<div class="alchemy-workbench-frame">
+  <InspectorCard>
+    <div class="alchemy-workbench">
+      <div class="alchemy-workbench-head">
+        <div class="alchemy-workbench-title">
+          <i class="fas fa-mortar-pestle" aria-hidden="true"></i>
+          <h2>{localize('FABRICATE.App.Alchemy.Workbench')}</h2>
+        </div>
+        <Button
+          role="ghost"
+          data-alchemy-clear=""
+          disabled={benchEmpty}
+          onclick={() => onClear?.()}
+        >
+          <i class="fas fa-arrow-rotate-left" aria-hidden="true"></i>
+          {localize('FABRICATE.App.Alchemy.Clear')}
+        </Button>
+      </div>
+      <p class="alchemy-workbench-intro">{localize('FABRICATE.App.Alchemy.WorkbenchIntro')}</p>
 
-  <!-- The drop zone draws no box of its own: the empty panel or the well inside it does. -->
-  <div
-    class="alchemy-bench"
-    class:is-dragover={dragOver}
-    class:is-empty={benchEmpty}
-    role="group"
-    aria-label={localize('FABRICATE.App.Alchemy.DropZone')}
-    data-alchemy-dropzone
-    use:dragDrop={{
-      // `is-dragover` is written by the directive above, never by the action: a class only the
-      // action adds can leave the scoped rule matching nothing, and silently in this file.
-      onActiveChange: (active) => (dragOver = active),
-      onDrop: handleDrop,
-    }}
-  >
-    {#if benchEmpty}
-      <EmptyState
-        icon="fas fa-hand-pointer"
-        title={localize('FABRICATE.App.Alchemy.BenchEmptyTitle')}
-        hint={localize('FABRICATE.App.Alchemy.BenchEmptyHint')}
-      />
-    {:else}
-      <Well>
-        <div class="alchemy-bench-grid">
-          {#each benchChips as chip (chip.componentId)}
-            {@const actions = localize('FABRICATE.App.Alchemy.ChipActions', { name: chip.name })}
-            {#snippet essences()}
-              <EssenceChips essences={chip.essences} />
-            {/snippet}
-            {#snippet removes()}
-              <button
-                type="button"
-                class="alchemy-chip-remove-one fab-hit-area"
-                data-alchemy-chip-remove-one={chip.componentId}
-                aria-label={localize('FABRICATE.App.Alchemy.RemoveOneComponent', {
+      <!-- The drop zone draws no box of its own: the empty panel or the well inside it does. -->
+      <div
+        class="alchemy-bench"
+        class:is-dragover={dragOver}
+        role="group"
+        aria-label={localize('FABRICATE.App.Alchemy.DropZone')}
+        data-alchemy-dropzone
+        use:dragDrop={{
+          // `is-dragover` is written by the directive above, never by the action: a class only the
+          // action adds can leave the scoped rule matching nothing, and silently in this file.
+          onActiveChange: (active) => (dragOver = active),
+          onDrop: handleDrop,
+        }}
+      >
+        {#if benchEmpty}
+          <EmptyState
+            icon="fas fa-hand-pointer"
+            title={localize('FABRICATE.App.Alchemy.BenchEmptyTitle')}
+            hint={localize('FABRICATE.App.Alchemy.BenchEmptyHint')}
+          />
+        {:else}
+          <Well>
+            <div class="alchemy-bench-grid">
+              {#each benchChips as chip (chip.componentId)}
+                {@const actions = localize('FABRICATE.App.Alchemy.ChipActions', {
                   name: chip.name,
                 })}
-                onclick={() => onRemoveOne?.(chip.componentId)}
-              >
-                <i class="fas fa-minus" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                class="alchemy-chip-remove fab-hit-area"
-                data-alchemy-chip-remove={chip.componentId}
-                aria-label={localize('FABRICATE.App.Alchemy.RemoveAllComponent', {
-                  name: chip.name,
-                })}
-                onclick={() => onRemoveAll?.(chip.componentId)}
-              >
-                <i class="fas fa-xmark" aria-hidden="true"></i>
-              </button>
-            {/snippet}
-            <ListRow
-              layout="card"
-              class="alchemy-chip"
-              name={chip.name}
-              art={chip.img}
-              icon="fas fa-flask"
+                {#snippet essences()}
+                  <EssenceChips essences={chip.essences} />
+                {/snippet}
+                {#snippet removes()}
+                  <button
+                    type="button"
+                    class="alchemy-chip-remove-one fab-hit-area"
+                    data-alchemy-chip-remove-one={chip.componentId}
+                    aria-label={localize('FABRICATE.App.Alchemy.RemoveOneComponent', {
+                      name: chip.name,
+                    })}
+                    onclick={() => onRemoveOne?.(chip.componentId)}
+                  >
+                    <i class="fas fa-minus" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="alchemy-chip-remove fab-hit-area"
+                    data-alchemy-chip-remove={chip.componentId}
+                    aria-label={localize('FABRICATE.App.Alchemy.RemoveAllComponent', {
+                      name: chip.name,
+                    })}
+                    onclick={() => onRemoveAll?.(chip.componentId)}
+                  >
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                  </button>
+                {/snippet}
+                <ListRow
+                  layout="card"
+                  class="alchemy-chip"
+                  name={chip.name}
+                  art={chip.img}
+                  icon="fas fa-flask"
+                  tint="peach"
+                  markSize={38}
+                  quantity={`×${chip.qty}`}
+                  onOpen={() => onAdd?.(chip.componentId)}
+                  openProps={{
+                    'data-alchemy-chip': chip.componentId,
+                    'aria-label': actions,
+                    'aria-keyshortcuts': 'Shift+Enter Shift+Space',
+                    title: actions,
+                    onkeydown: (event) => handleChipKeydown(event, chip.componentId),
+                    oncontextmenu: (event) => {
+                      event.preventDefault();
+                      onRemoveOne?.(chip.componentId);
+                    },
+                  }}
+                  children={chip.essences?.length ? essences : undefined}
+                  trailing={removes}
+                />
+              {/each}
+            </div>
+            <div class="alchemy-signature">
+              <Kicker as="span">{localize('FABRICATE.App.Alchemy.Signature')}</Kicker>
+              <span class="alchemy-signature-text">{signatureText}</span>
+            </div>
+            {#if benchEssences.length}
+              <div class="alchemy-bench-essences" data-alchemy-bench-essences>
+                <Kicker as="span">{localize('FABRICATE.App.Alchemy.EssenceTotal')}</Kicker>
+                <EssenceChips essences={benchEssences} size="md" />
+              </div>
+            {/if}
+          </Well>
+        {/if}
+      </div>
+
+      <!--
+        The live status strip stays hand-built: a live state strip is a notice, and `Notice` has no
+        neutral tone for this strip's resting mode, so routing it there would paint the empty bench's
+        own instruction as an alert.
+      -->
+      <div
+        class="alchemy-status alchemy-status-{mode}"
+        data-alchemy-status={mode}
+        aria-live="polite"
+      >
+        <i class="fas {statusIcon}" aria-hidden="true"></i>
+        <span>{statusText}</span>
+      </div>
+
+      <!-- `Kicker` declares `margin: 0`, so the separation around the label is this wrapper's. -->
+      <div class="alchemy-produces-slot">
+        <Kicker as="p">{localize('FABRICATE.App.Alchemy.Produces')}</Kicker>
+      </div>
+      {#if showResult}
+        <Well tone={mode === 'ready' ? 'success' : 'accent'} data-alchemy-result="">
+          <div class="alchemy-result">
+            <Medallion
+              art={result.img}
+              alt=""
+              size={38}
+              glyph={15}
               tint="peach"
-              markSize={38}
-              quantity={`×${chip.qty}`}
-              onOpen={() => onAdd?.(chip.componentId)}
-              openProps={{
-                'data-alchemy-chip': chip.componentId,
-                'aria-label': actions,
-                'aria-keyshortcuts': 'Shift+Enter Shift+Space',
-                title: actions,
-                onkeydown: (event) => handleChipKeydown(event, chip.componentId),
-                oncontextmenu: (event) => {
-                  event.preventDefault();
-                  onRemoveOne?.(chip.componentId);
-                },
-              }}
-              children={chip.essences?.length ? essences : undefined}
-              trailing={removes}
+              icon="fas fa-flask"
             />
-          {/each}
+            <div class="alchemy-result-meta">
+              <div class="alchemy-result-name">{result.name}</div>
+              {#if result.essences?.length}
+                <EssenceChips essences={result.essences} size="md" />
+              {/if}
+            </div>
+            <span class="alchemy-result-qty">×{result.quantity}</span>
+          </div>
+        </Well>
+      {:else if showUnknown}
+        <Callout
+          tone="warning"
+          icon="fas fa-question"
+          title={localize('FABRICATE.App.Alchemy.UnknownReactionTitle')}
+          text={localize('FABRICATE.App.Alchemy.UnknownReactionDesc')}
+          data-alchemy-unknown=""
+        />
+      {/if}
+
+      {#if showMissing}
+        <div class="alchemy-missing">
+          <Well
+            tone="info"
+            label={localize('FABRICATE.App.Alchemy.StillNeeded')}
+            data-alchemy-missing=""
+          >
+            <div class="alchemy-missing-rows">
+              {#each missing as row (row.componentId)}
+                <span class="alchemy-missing-chip"
+                  >{localize('FABRICATE.App.Alchemy.MissingRow', {
+                    name: row.name,
+                    need: row.need,
+                  })}</span
+                >
+              {/each}
+            </div>
+          </Well>
         </div>
-        <div class="alchemy-signature">
-          <Kicker as="span">{localize('FABRICATE.App.Alchemy.Signature')}</Kicker>
-          <span class="alchemy-signature-text">{signatureText}</span>
-        </div>
-        {#if benchEssences.length}
-          <div class="alchemy-bench-essences" data-alchemy-bench-essences>
-            <Kicker as="span">{localize('FABRICATE.App.Alchemy.EssenceTotal')}</Kicker>
-            <EssenceChips essences={benchEssences} size="md" />
+      {/if}
+
+      <div class="alchemy-brew-area">
+        {#if lastBrew}
+          <!-- The wrapper carries the caller's own layout, not the notice's geometry: in the plain
+           `.alchemy-brew-area` block this 12px is all that separates the banner from Brew. -->
+          <div class="alchemy-banner">
+            <Notice
+              tone={bannerTone}
+              icon="fas {bannerIcon}"
+              title={bannerText}
+              data-alchemy-banner=""
+              data-alchemy-banner-status={bannerStatus}
+            />
           </div>
         {/if}
-      </Well>
-    {/if}
-  </div>
-
-  <Callout
-    tone={statusTone}
-    icon="fas {statusIcon}"
-    text={statusText}
-    data-alchemy-status={mode}
-    aria-live="polite"
-  />
-
-  <!-- `Kicker` declares `margin: 0`, so the separation around the label is this wrapper's. -->
-  <div class="alchemy-produces-slot">
-    <Kicker as="p">{localize('FABRICATE.App.Alchemy.Produces')}</Kicker>
-  </div>
-  {#if showResult}
-    <Well tone={mode === 'ready' ? 'success' : 'accent'} data-alchemy-result="">
-      <div class="alchemy-result">
-        <Medallion art={result.img} alt="" size={38} glyph={15} tint="peach" icon="fas fa-flask" />
-        <div class="alchemy-result-meta">
-          <div class="alchemy-result-name">{result.name}</div>
-          {#if result.essences?.length}
-            <EssenceChips essences={result.essences} size="md" />
-          {/if}
-        </div>
-        <span class="alchemy-result-qty">×{result.quantity}</span>
+        <Button
+          role="primary"
+          fullWidth
+          data-alchemy-brew=""
+          disabled={!brewEnabled || brewInFlight}
+          onclick={(event) => onBrew?.(event)}
+        >
+          <i class="fas {brewInFlight ? 'fa-spinner fa-spin' : brewIcon}" aria-hidden="true"></i>
+          {brewLabel}
+        </Button>
       </div>
-    </Well>
-  {:else if showUnknown}
-    <Callout
-      tone="warning"
-      icon="fas fa-question"
-      title={localize('FABRICATE.App.Alchemy.UnknownReactionTitle')}
-      text={localize('FABRICATE.App.Alchemy.UnknownReactionDesc')}
-      data-alchemy-unknown=""
-    />
-  {/if}
-
-  {#if showMissing}
-    <Well
-      tone="info"
-      class="alchemy-missing"
-      label={localize('FABRICATE.App.Alchemy.StillNeeded')}
-      data-alchemy-missing=""
-    >
-      <div class="alchemy-missing-rows">
-        {#each missing as row (row.componentId)}
-          <span class="alchemy-missing-chip"
-            >{localize('FABRICATE.App.Alchemy.MissingRow', {
-              name: row.name,
-              need: row.need,
-            })}</span
-          >
-        {/each}
-      </div>
-    </Well>
-  {/if}
-
-  <div class="alchemy-brew-area">
-    {#if lastBrew}
-      <!-- The wrapper carries the caller's own layout, not the notice's geometry: in the plain
-           `.alchemy-brew-area` block this 12px is all that separates the banner from Brew. -->
-      <div class="alchemy-banner">
-        <Notice
-          tone={bannerTone}
-          icon="fas {bannerIcon}"
-          title={bannerText}
-          data-alchemy-banner=""
-          data-alchemy-banner-status={bannerStatus}
-        />
-      </div>
-    {/if}
-    <Button
-      role="primary"
-      fullWidth
-      data-alchemy-brew=""
-      disabled={!brewEnabled || brewInFlight}
-      onclick={(event) => onBrew?.(event)}
-    >
-      <i class="fas {brewInFlight ? 'fa-spinner fa-spin' : brewIcon}" aria-hidden="true"></i>
-      {brewLabel}
-    </Button>
-  </div>
-</InspectorCard>
+    </div>
+  </InspectorCard>
+</div>
 
 <style>
-  /* The card draws the box; this rule only places it as the column's scrolling flex stack. */
-  :global(.fabricate-card.alchemy-workbench) {
+  /* The frame's one stretched row sizes the card to the column without a rule on the card. */
+  .alchemy-workbench-frame {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+  }
+
+  .alchemy-workbench {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -422,27 +445,19 @@
     gap: var(--fab-space-3);
   }
 
-  /* The chip is ListRow's card; its content stands centred under the corner removes. */
-  :global(.alchemy-chip > .fabricate-list-row-open) {
-    align-items: center;
-    text-align: center;
-  }
-
-  :global(.alchemy-chip .fabricate-list-row-head),
-  :global(.alchemy-chip [data-alchemy-essences]) {
-    justify-content: center;
-  }
-
-  /* The removes are pinned to the card's corners, so their wrapper draws no box of its own. */
-  :global(.alchemy-chip > .fabricate-list-row-trailing) {
-    display: contents;
+  /* The trailing wrapper is laid over the whole card, so the removes inside it pin to the card's
+     corners; it keeps its own stacking above the button's overlay and passes other clicks through.
+     The class is doubled so the rule outranks the list sheet's trailing rule whatever the order. */
+  :global(.alchemy-chip.alchemy-chip > .fabricate-list-row-trailing) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
   .alchemy-chip-remove,
   .alchemy-chip-remove-one {
     position: absolute;
     top: 6px;
-    z-index: 2;
     width: 20px;
     height: 20px;
     border-radius: 6px;
@@ -454,6 +469,7 @@
     color: var(--fab-danger-text);
     font-size: 9px;
     cursor: pointer;
+    pointer-events: auto;
   }
 
   .alchemy-chip-remove {
@@ -509,6 +525,43 @@
     flex-wrap: wrap;
   }
 
+  .alchemy-status {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-3);
+    padding: var(--fab-space-3) var(--fab-space-4);
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--fab-border);
+    background: var(--fab-surface-soft);
+    color: var(--fab-text-muted);
+  }
+
+  .alchemy-status-assembling {
+    color: var(--fab-info-text);
+    background: var(--fab-info-soft);
+    border-color: var(--fab-info-border);
+  }
+
+  .alchemy-status-ready {
+    color: var(--fab-success-text);
+    background: var(--fab-success-soft);
+    border-color: var(--fab-success-border);
+  }
+
+  .alchemy-status-untried {
+    color: var(--fab-warning-text);
+    background: var(--fab-warning-soft);
+    border-color: var(--fab-warning-border);
+  }
+
+  .alchemy-status-no-reaction {
+    color: var(--fab-danger-text);
+    background: var(--fab-danger-soft);
+    border-color: var(--fab-danger-border);
+  }
+
   .alchemy-produces-slot {
     margin: var(--fab-space-5) 0 var(--fab-space-3);
   }
@@ -539,7 +592,7 @@
     flex: 0 0 auto;
   }
 
-  :global(.fab-well.alchemy-missing) {
+  .alchemy-missing {
     margin-top: var(--fab-space-3);
   }
 
