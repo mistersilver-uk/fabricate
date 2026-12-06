@@ -2,7 +2,7 @@
 <!--
   Tab strip for the recipe-item editor (Overview / Contents / Limits / Validation).
 
-  A thin caller of the promoted `EditorTabs` primitive (issue 1362): this file owns the tab
+  A thin caller of the shared `EditorTabs` primitive: this file owns the tab
   list and this site's DOM contract — the `data-recipe-item-tab-button` hook, the
   `data-recipe-item-tab-badge` badge hook with its `data-badge-tone` and
   `data-recipe-item-tab-count` on the Contents count, the `recipe-item-tab-*`

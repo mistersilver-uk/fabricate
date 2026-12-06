@@ -1,5 +1,5 @@
 /**
- * The GM-gated write half of the Knowledge surface (issue 785): resolve the nominated actor, copy
+ * The GM-gated write half of the Knowledge surface: resolve the nominated actor, copy
  * and definition, then delegate to the `knowledgeMutations` primitives beside this file. It lives
  * under `src/ui/` rather than `src/systems/` because the gate reads `game.user.isGM` and the
  * lookups read `game.actors`, and the domain roots are armed against a bare Foundry global.
@@ -80,7 +80,7 @@ export async function deleteOwnedRecipeItem({ actorId, itemId } = {}) {
   return await deleteOwnedRecipeItemCopy({ item });
 }
 
-/** Erase one learned recipe through the merged issue 773 primitive. */
+/** Erase one learned recipe through the shared erase primitive. */
 export async function eraseLearnedRecipe({ actorId, recipeId, service } = {}) {
   const { actor, denied } = knowledgeActor(actorId);
   if (denied) return denied;

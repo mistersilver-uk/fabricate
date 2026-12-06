@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The overland-travel inspector: the selected realm on the realms tab, the selected map region and
-  its two party lists on the map tab, each in cards, and each tab's no-selection panel (issue 1707).
+  its two party lists on the map tab, each in cards, and each tab's no-selection panel.
   Its root is a layout column rather than a card, because a card never contains a card.
 
   `travelTab` is `'realms'` or `'map'` and any other value renders an empty column; `realms` is the

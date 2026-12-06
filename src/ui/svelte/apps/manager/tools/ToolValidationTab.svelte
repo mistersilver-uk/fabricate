@@ -1,8 +1,8 @@
 <!--
   The Tool editor's VALIDATION tab, rendering the shared `ScopedValidationTab`. It keeps its
   `manager-tool-tab-stack` class, its `data-tool-validation-tab` hook and its
-  `data-tool-validation-check` row hook; a failed save is the editor's notice, not this tab's
-  (issue 1522). Unlike an essence, a Tool refuses to save while a blocking issue
+  `data-tool-validation-check` row hook; a failed save is the editor's notice, not this tab's.
+  Unlike an essence, a Tool refuses to save while a blocking issue
   stands, which is why its block row reads `BLOCKS ENABLE` — the one thing the two sites disagree
   about, and the only status label either passes.
 

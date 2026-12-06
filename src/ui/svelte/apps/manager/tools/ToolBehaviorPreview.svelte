@@ -127,7 +127,7 @@
   const previewActorName = $derived(
     actorOptions.find((actor) => actor.uuid === previewActorUuid)?.name || ''
   );
-  // The roster the app draws since issue 1510, resting on the no-actor sentinel. No tick: the
+  // The roster the app draws, resting on the no-actor sentinel. No tick: the
   // trigger states the chosen actor and no two actors are cousins.
   const previewActorOptions = $derived([
     { value: '', label: text('FABRICATE.Admin.Manager.Tools.Editor.PreviewNoActor', 'No actor') },
@@ -354,7 +354,8 @@
   </p>
   <section class="fab-stack" data-gap="2" data-tool-actor-preview>
     <!-- The kicker above is a `<p>` rather than a caption, so the trigger keeps its own
-         `aria-label`, which opens with the actor the trigger draws (WCAG 2.5.3, issue 2869); `class` rides the picker root, where the sheet hangs the rail width. -->
+         `aria-label`, which opens with the actor the trigger draws (WCAG 2.5.3); `class` rides the
+         picker root, where the sheet hangs the rail width. -->
     <Select
       size="toolbar"
       class="manager-tool-actor-select"

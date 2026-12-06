@@ -1,5 +1,5 @@
 <!--
-  The gathering task's availability card (issue 1522): biome, time-of-day and weather gates, each an
+  The gathering task's availability card: biome, time-of-day and weather gates, each an
   add menu over a removable chip row with one polite live summary. The menus' open flags are the
   card's own, so leaving the tab closes them. Writes the kind's whole list through `onUpdateTask`.
 -->
@@ -58,7 +58,7 @@
   }
 
   /**
-   * The still-unselected conditions, shaped for `SearchablePopover` (issue 1458). Both `data`
+   * The still-unselected conditions, shaped for `SearchablePopover`. Both `data`
    * hooks are this card's: `data-gathering-task-availability-option` names the menu a row belongs
    * to, since the panel is portaled out of its field, and `data-condition-id` is the attribute the
    * selected pills carry, so one selector reads a choice and its pill.
@@ -177,7 +177,7 @@
     {#each ['biomes', 'timeOfDay', 'weather'] as kind (kind)}
       <Field as="div" data-gathering-task-field={kind}>
         <span>{availabilityFieldLabel(kind)}</span>
-        <!-- `SearchablePopover` (issue 1458). `showSearch={false}` keeps
+        <!-- `SearchablePopover`. `showSearch={false}` keeps
              `triggerHasPopup="listbox"` truthful. -->
         <SearchablePopover
           bind:open={menuOpen[kind]}

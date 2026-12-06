@@ -23,11 +23,11 @@
   import { localizeOr } from '../../../util/localizeOr.js';
 
   let {
-    // The resolution-mode callout, rendered in this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered in this tab's heading block.
     modeCallout = undefined,
     recipe = null,
     isMultiStep = false,
-    // COLLAPSED chain (issue 710): the system's multi-step feature is off but the
+    // Collapsed chain: the system's multi-step feature is off but the
     // recipe still carries authored steps. Step-level tool authoring is gated read-only
     // behind a note; the preserved step data is restored on re-enable.
     collapsed = false,
@@ -164,7 +164,7 @@
 
   <!-- A collapsed chain authors nothing here; the heading block's note says why. -->
   {#if isMultiStep && steps.length > 0 && !collapsed}
-    <!-- The recipe-level tools are GLOBAL — required for every step (§D2). -->
+    <!-- The recipe-level tools are global — required for every step. -->
     <div class="manager-recipe-tools-global" data-recipe-tools-global>
       <div class="manager-recipe-tools-global-head">
         <span class="manager-recipe-tools-global-medallion" aria-hidden="true"

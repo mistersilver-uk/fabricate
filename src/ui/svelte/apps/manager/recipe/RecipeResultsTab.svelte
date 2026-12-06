@@ -21,10 +21,10 @@
   import { recipeResultKinds } from '../../../components/resultRows.js';
 
   let {
-    // The resolution-mode callout, rendered in this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered in this tab's heading block.
     modeCallout = undefined,
     recipe = null,
-    // Alchemy Simple two-slot result editor (issue 554); forwarded to each section.
+    // Alchemy Simple two-slot result editor; forwarded to each section.
     alchemySimple = false,
     // Simple resolution mode with the check enabled uses the SAME two-slot editor.
     simpleFailureSlot = false,
@@ -34,7 +34,7 @@
     // only the explanatory note; the surface is the normal single-step one.
     collapsed = false,
     componentOptions = [],
-    // What a result row may name besides a component (issue 1773): the world's currency units
+    // What a result row may name besides a component: the world's currency units
     // while the system takes part in currency, and the system's recipes while learning is observable.
     currencyUnits = [],
     currencyEnabled = false,
@@ -49,7 +49,7 @@
     // below the recipe's minimum.
     routedMinimum = {},
     outcomeTiersDefined = false,
-    // Issue 1098: threaded on to the section and the single-step group card alike.
+    // Threaded on to the section and the single-step group card alike.
     failureResultsAllowed = false,
     // Progressive systems award results in order; forwarded to each result section.
     progressive = false,

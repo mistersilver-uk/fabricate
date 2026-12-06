@@ -1,5 +1,5 @@
 <!--
-  The gathering task editor's tab strip (issue 1522): a thin caller of `EditorTabs` owning the tab
+  The gathering task editor's tab strip: a thin caller of `EditorTabs` owning the tab
   list, the `data-gathering-task-tab` hook and the `gathering-task-tab-*` / `gathering-task-panel-*`
   id stem whose one panel `GatheringTaskEditView` renders. The selection and the `badges` marks
   (`data-gathering-task-tab-badge`) are the caller's.

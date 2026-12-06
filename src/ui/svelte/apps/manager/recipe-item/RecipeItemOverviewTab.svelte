@@ -51,7 +51,7 @@
   const linkHooks = $derived({
     root: {
       ...(hasLink ? { 'data-recipe-item-link': true } : { 'data-recipe-item-dropzone': true }),
-      // THE CONTROL HALF of the validation row action (issue 1517). The `itemLinked` blocker is
+      // The control half of the validation row action. The `itemLinked` blocker is
       // about THIS zone — the drop target and its unlink action are both inside it, and the zone
       // itself is what a GM drops onto — so `RecipeItemValidationTab` addresses it as
       // `recipe-item-source`. The zone's root is a `<div>`, so it declares BOTH the tabindex
@@ -203,13 +203,10 @@
      case are deliberately released so "· from linked item" reads as an aside rather than as a
      second label.
 
-     THE INK IS INHERITED, NOT RESTATED (issue 1514). This rule used to paint the subtle tone,
-     which was the same ink the kicker around it painted, so label and tail were one colour at
-     two weights. When the mark took the contrast correction to the muted tone, that stopped
-     being true and this declaration became the half left behind — a visible two-tone split
-     inside a single 8.5px line, with the FAILING half the one still showing. Deleting the
-     declaration is the fix rather than narrowing the primitive: the correction is right for all
-     37 of its render sites, and re-breaking them to spare these two would invert the trade. */
+     The ink is inherited, not restated: the tail takes the kicker's muted tone, so label and tail
+     are one colour at two weights. Restating a different tone here would split a single 8.5px
+     line in two colours, and the mark's contrast correction is right for all of its render sites,
+     so the primitive is not narrowed to spare these two. */
   .manager-recipe-item-label-note {
     font-weight: 500;
     letter-spacing: 0;
