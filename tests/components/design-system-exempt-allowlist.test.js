@@ -24,7 +24,7 @@ const OWN_REST = "the spread is this primitive's own rest, forwarded to the root
 const ALLOWLIST = Object.freeze([
   [
     'a composition of the existing InspectorCard member for exactly the gathering task and event ' +
-      'inspectors (issue 1851); it adds no vocabulary of its own, so it is not a primitive candidate.',
+      'inspectors; it adds no vocabulary of its own, so it is not a primitive candidate.',
     { 'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte': 1 },
   ],
   [
@@ -152,7 +152,7 @@ const ALLOWLIST = Object.freeze([
   ],
   [
     'CheckOptionGroup is promoted to a manager-only primitive at target, because the Formula ' +
-      "card's roll-prompt group and its additional-dice group now both draw this well (issue 2008)",
+      "card's roll-prompt group and its additional-dice group both draw this well",
     { 'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte': 1 },
   ],
   [

@@ -10,9 +10,9 @@
   generated secret id, a success toggle and, under `checkDriven`, a break-tools toggle.
 
   Controlled; range parsing lives in `utils/craftingCheckExpression.js`. Outside summed roll-over
-  against a fixed DC (issue 2005, ruling R2) the strip is a read-only picture from
+  against a fixed DC the strip is a read-only picture from
   `checkBandModel.js`, and each row edits the field its evaluation reads through `CheckOutcomeRow`:
-  a counting check's (issue 2006) are `Extra successes`, drawn in net successes.
+  a counting check's are `Extra successes`, drawn in net successes.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -84,7 +84,7 @@
     previewModifierTotal = 0,
     trackMin = null,
     trackMax = null,
-    // The preview's `{ placement, odds }` a counting Formula card composes from (issue 2006).
+    // The preview's `{ placement, odds }` a counting Formula card composes from.
     countPreview = null,
     // An iterative check's copy: `{ tiers, difficultyLead, formulaLead }`.
     tierCopy = null,
@@ -247,7 +247,7 @@
     onSelectPreviewRecord(id);
   }
 
-  // The read-only picture (issues 2005, 2006), painted with the shared band ramp.
+  // The read-only picture, painted with the shared band ramp.
   const previewedTier = $derived(
     recipeTiers.find((tier) => tier.id === selectedPreviewRecordId) ?? null
   );

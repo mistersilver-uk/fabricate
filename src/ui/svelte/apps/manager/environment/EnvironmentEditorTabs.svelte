@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The environment editor's tab strip. A thin caller of the promoted `EditorTabs` primitive
-  (issue 1362): this file owns the TAB LIST and this site's DOM contract — the
+  The environment editor's tab strip. A thin caller of the promoted `EditorTabs` primitive:
+  this file owns the tab list and this site's DOM contract — the
   `data-environment-tab-button` hook, the `environment-tab-*` / `environment-panel-*` id
   stem whose one panel `EnvironmentEditView.svelte` renders, and the strip's own aria-label —
   and nothing else.

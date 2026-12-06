@@ -141,8 +141,8 @@
   });
 </script>
 
-<!-- The tile carries the essence's own colour. `Medallion.tint` recolours the glyph and, since
-     issue 1506, nothing else; unset resolves to the accent, which is the shipped render. -->
+<!-- The tile carries the essence's own colour. `Medallion.tint` recolours the glyph and nothing
+     else; unset resolves to the accent, which is the shipped render. -->
 {#snippet medallionTile()}
   <Medallion
     icon={essence.icon || 'fas fa-mortar-pestle'}
@@ -268,7 +268,7 @@
 <!--
   THE ROW'S EDIT CONTROL, LABELLED IN THE LIST AND ICON-ONLY IN THE GRID CARD: the words say which
   layer it opens, where an unlabelled pencil beside a world-shared name reads as "edit the essence".
-  The labelled form is a `Button` (maintainer ruling, 2026-10-20), its arrow a child because `icon`
+  The labelled form is a `Button`, its arrow a child because `icon`
   draws first; both carry the `data-essence-edit` hook the smoke, View Lab and tests reach it by.
 -->
 {#snippet editButton(labelled = false)}

@@ -1,12 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The validation tab shared by every scoped-entity editor (issue 1362, epic 1357). A
+  The validation tab shared by every scoped-entity editor. A
   GENERALISATION, not a new surface: the essence and tool tabs were already this shape, and
   `checks/ChecksValidationTab` is deliberately not a member — it is a SYSTEM-level route.
   The COUNT and pass / warn labels are identical at both sites and localized here once; only the
   BLOCK label differs and is a prop. `onSelectIssue`, `viewDataAttr` and `viewLabel` are
   FORWARDED and NOT defaulted here, so the row action's name lives in exactly one place.
-  `verdictSummary` is the reference's second face (`proto:4577-4579`), where the hero states the
+  `verdictSummary` is the reference's second face, where the hero states the
   VERDICT derived from the counts; `false` by default, and then `summary` passes through
   byte-identically. The heading-less face needs no prop: `title` and `intro` default to `''`.
 -->
@@ -20,7 +20,7 @@
     summary = {},
     counts = { passing: 0, warnings: 0, blocking: 0 },
     groups = [],
-    // The counts-derived hero of `proto:4577-4579`; `false` keeps `summary` verbatim.
+    // The counts-derived hero of the prototype's second face; `false` keeps `summary` verbatim.
     verdictSummary = false,
     blockLabel = '',
     stackClass = 'manager-scoped-tab-stack',
@@ -118,7 +118,7 @@
   const shownSummary = $derived(verdictSummary ? verdictOf(counts) : summary);
 
   const wrapperAttributes = $derived(hookAttribute ? { [hookAttribute]: hookValue } : {});
-  // THE SHARED VOCABULARY, UNDER ITS OWN NAME AND IN ONE CASING (issue 1517): these five words
+  // The shared vocabulary, under its own name and in one casing: these five words
   // were read from the RECIPE editor's namespace. `block` stays the caller's word.
   const countLabels = $derived({
     passing: text('FABRICATE.Admin.Manager.Validation.CountPassing', 'Passing'),

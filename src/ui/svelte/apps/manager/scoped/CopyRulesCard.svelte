@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  THE `Reuse these rules` CARD (issue 1372, maintainer parity round 7).
+  The `Reuse these rules` card.
 
   The reference closes the system-scope rules editor with a card offering to copy what this
   system authored for the entity into another system's own rules, and the sentence beside it is

@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Tool entry editor (issue 1373, epic 1357). THE SCREEN IS FOUR TABS — `Overview`,
-  `Breakage`, `Requirements`, `Validation` — where it was six: one tab per persisted key rather
-  than one per decision a GM makes. OVERVIEW is where the LINK ITSELF is authored, and the only
+  The world Tool entry editor. The screen is four tabs — `Overview`,
+  `Breakage`, `Requirements`, `Validation` — one tab per decision a GM makes rather than one per
+  persisted key. Overview is where the link itself is authored, and the only
   scope that may be, since identity is world-scoped.
 -->
 <script>
@@ -51,13 +51,13 @@
     // THE GAME-WORLD ITEM ROSTER, for the linked-item card's LIVE name, art and description; the
     // projected entity carries only a SNAPSHOT taken when the link was made.
     worldItems = [],
-    // THE WORLD CHARACTER-PREREQUISITE LIBRARY: world scope itself (issue 1308), which is what
+    // The world character-prerequisite library: world scope itself, which is what
     // makes a world-default `prerequisites.ids` addressable from here at all.
     prerequisiteOptions = [],
     // THE WORLD MODIFIER LIBRARY, world scope for the same reason: a system-local expression
     // would name a modifier the next system to inherit it has never heard of.
     modifierOptions = [],
-    // THE THREE WORLD ROSTERS THE BREAKAGE TAB NAMES (issue 1373).
+    // The three world rosters the Breakage tab names.
     componentOptions = [],
     essenceOptions = [],
     itemTags = [],
@@ -769,7 +769,7 @@
 </script>
 
 <!--
-  THE RAIL IS A SIBLING OF THE TAB COLUMN, NOT OF THE TAB PANEL (issue 1373).
+  The rail is a sibling of the tab column, not of the tab panel.
 -->
 <main class="manager-main" data-scoped-page="world-tool-entry" aria-label={pageTitle}>
   <div class="manager-world-tool-entry-columns">
@@ -825,7 +825,7 @@
             </div>
             <!-- Two lines and one button when linked, as the design's tile draws: no `showUuid`,
                  since a uuid on a third line displaced the hint saying what a drop does. -->
-            <!-- THE ONE SITE NAMING ALL FOUR HOOK REGIONS (issue 1509).
+            <!-- The one site naming all four hook regions.
                  `data-tool-source-layout` carries the STRING `'compact'` rather than `true`,
                  because it is a layout id and not a presence flag, and
                  `data-tool-source-copy-uuid` is stated although this site renders no copy
@@ -953,8 +953,7 @@
           <!-- ONE TAB FOR THE WHOLE BREAKAGE STORY, where three split one decision across three
                panels. THE WORLD BREAK MODE LEADS, READ-ONLY, because it decides whether the
                control under it is consulted at all. -->
-          <!-- IT IS THE DESIGN'S TINTED INFO BAND (`proto:2114`), by a maintainer ruling that
-               took the design over the earlier reduction. -->
+          <!-- It is the design's tinted info band. -->
           <div
             class="manager-world-tool-entry-card manager-world-tool-entry-mode"
             data-world-tool-entry-break-mode
@@ -1008,7 +1007,7 @@
                   <div class="manager-world-tool-entry-field-row">
                     <div class="manager-world-tool-entry-field-copy">
                       <!--
-                        NOT AN EYEBROW: `proto:2134` states this label as a sentence-case title
+                        Not an eyebrow: the prototype states this label as a sentence-case title
                         where every actual eyebrow on this screen is tracked micro-copy.
                       -->
                       <span class="manager-world-tool-entry-field-title"
@@ -1040,7 +1039,7 @@
                 {:else if breakageChoice === 'breakageChance'}
                   <div class="manager-world-tool-entry-chance-head">
                     <div class="manager-world-tool-entry-field-copy">
-                      <!-- NOT AN EYEBROW: `proto:2145` states the same `600 11.5px` /
+                      <!-- Not an eyebrow: the prototype states the same `600 11.5px` /
                            `--text` title the uses label above takes, for the same reason. -->
                       <span class="manager-world-tool-entry-field-title"
                         >{text(
@@ -1056,14 +1055,14 @@
                       >
                     </div>
                     <!-- THE PLAIN-LANGUAGE BAND: `5%` is a quantity, `Rarely breaks` is the
-                       decision. Its five cuts are `proto:4618`'s. -->
+                       decision. Its five cuts are the prototype's. -->
                     <Chip tone={chanceBand.tone} data-world-tool-entry-chance-band={chanceBand.tone}
                       >{chanceBand.label}</Chip
                     >
                   </div>
                   <!--
-                    THE TRACK RUNS THE RAMP, AND AN EARLIER ROUND WAS WRONG TO REMOVE IT: the
-                    design's own markup styles this control with a four-stop ramp (`proto:491`).
+                    The track runs the ramp: the
+                    design's own markup styles this control with a four-stop ramp.
                   -->
                   <ChanceSlider
                     value={defaults.breakage?.breakageChance ?? 0}
@@ -1225,7 +1224,7 @@
           </div>
         {:else}
           <!--
-            NO HEADING AND NO INTRO (`proto:2372`): passing both drew a heading the design does.
+            No heading and no intro: passing both would draw a heading the design does not.
           -->
           <ScopedValidationTab
             summary={validationSummary}
@@ -1290,7 +1289,7 @@
     min-width: 0;
   }
 
-  /* The break-chance card's label line and the band that reads it, on one row — `proto:2144`
+  /* The break-chance card's label line and the band that reads it, on one row — the prototype
      (`display: flex; align-items: center; gap: 12px`), where 12 is `--fab-space-3` exactly. */
   .manager-world-tool-entry-chance-head {
     display: flex;
@@ -1410,7 +1409,7 @@
     font-size: 0.6rem;
   }
 
-  /* THE VALUE EDITOR'S OWN TITLE, WHICH IS NOT AN EYEBROW: `proto:2134` and `proto:2145` state a
+  /* The value editor's own title, which is not an eyebrow: the prototype states a
      sentence-case title against the tracked uppercase micro-label every real eyebrow wears. */
   .manager-world-tool-entry-field-title {
     color: var(--fab-text);
@@ -1432,9 +1431,8 @@
     border-color: var(--fab-danger-border);
   }
 
-  /* THE WORLD BREAKAGE DEFAULT BAND, FULLY TINTED. MAINTAINER RULING (issue 1373, round 2): the
-     design wins over the earlier reduction, which kept the INFO colour as a leading EDGE, and the
-     ruling is recorded here rather than the reasoning it replaced. */
+  /* The world breakage default band, fully tinted as the design draws it, rather than the
+     `info` colour on a leading edge. */
   .manager-world-tool-entry-mode {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1446,7 +1444,7 @@
     background: var(--fab-info-soft);
   }
 
-  /* `font-size: 12px` at `proto:2115`, which is 0.75rem against the 16px root. */
+  /* `font-size: 12px` as the prototype sets it, which is 0.75rem against the 16px root. */
   .manager-world-tool-entry-mode i {
     color: var(--fab-info);
     font-size: 0.75rem;
@@ -1459,14 +1457,14 @@
     min-width: 0;
   }
 
-  /* The mode label at `proto:2116`, the same size the master switch's title takes two cards down. */
+  /* The mode label, the same size the master switch's title takes two cards down. */
   .manager-world-tool-entry-mode-copy strong {
     color: var(--fab-text);
     font-size: 0.78rem;
     font-weight: 600;
   }
 
-  /* `proto:2117`'s cap, where 18rem was half again as wide and let the note take the room the
+  /* The prototype's cap, where 18rem would be half again as wide and let the note take the room the
      mode label is meant to have. */
   .manager-world-tool-entry-mode-note {
     margin: 0 0 0 auto;
@@ -1475,7 +1473,7 @@
     text-align: right;
   }
 
-  /* THE TWO-TRACK WORKSPACE: `minmax(0, 1fr) 326px` is `proto:2073` verbatim, and NO GAP between
+  /* The two-track workspace: `minmax(0, 1fr) 326px` is the prototype's verbatim, and no gap between
      the tracks, because the rail draws its own `border-left` and a gap would open a strip of page
      background between the divider and the panel it divides. */
   .manager-world-tool-entry-columns {
@@ -1501,8 +1499,9 @@
     padding: 0 var(--fab-space-6);
   }
 
-  /* `proto:2079`'s box. The 40px bottom clearance is a literal deliberately: a one-off scroll
-     clearance inside the spec's documented exempt band, not a spacing-scale step. */
+  /* The tab panel's box, as the prototype draws it. The 40px bottom clearance is a literal
+     deliberately: a one-off scroll clearance inside the spec's documented exempt band, not a
+     spacing-scale step. */
   .manager-world-tool-entry-panel {
     display: flex;
     flex-direction: column;
@@ -1513,7 +1512,7 @@
     overflow-y: auto;
   }
 
-  /* THE RAIL'S OWN SURFACE (`proto:2395`), on the exact two values the SYSTEM Tool Studio's rail
+  /* The rail's own surface, on the exact two values the system Tool Studio's rail
      already uses, so the two editors' rails are the same object. */
   .manager-world-tool-entry-columns > :global(.manager-scoped-preview) {
     padding: var(--fab-space-4);

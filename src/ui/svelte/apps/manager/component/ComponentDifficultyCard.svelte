@@ -1,5 +1,5 @@
 <!--
-  "This component's Progressive DC" (issue 676). `component.difficulty` is ONE component-level
+  "This component's Progressive DC". `component.difficulty` is one component-level
   scalar three engines read (progressive recipes, salvage and gathering), so the root gates it on
   `componentDifficultyAxisProgressive`. The Component Rules editor declares it once as a snippet,
   so `data-component-edit-section="difficulty"` resolves to one element, and renders it closing the

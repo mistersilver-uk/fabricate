@@ -9,7 +9,7 @@
   hidden under dynamic. One that throws, returns a non-number or is missing falls back to the
   anchor and never throws mid-craft: a throw inside the engine is a CONSUMING failure, so this
   card's copy promises what `CraftingEngine._resolveSimpleCheckDc` guarantees. Under a character
-  value (issue 2005) the macro receives the target already computed from it instead.
+  value the macro receives the target already computed from it instead.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';

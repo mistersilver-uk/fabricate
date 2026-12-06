@@ -1,5 +1,5 @@
 /**
- * Essence-only world-scope presentation (issue 1372, epic 1357): the three-state per-system cell,
+ * Essence-only world-scope presentation: the three-state per-system cell,
  * the world-default inherit line, the per-section note, and the world-addressability filter.
  */
 

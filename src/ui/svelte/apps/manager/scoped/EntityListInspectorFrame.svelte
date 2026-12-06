@@ -1,8 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The ONE list-plus-inspector composition behind every scoped-entity list (issue 1380, epic 1357).
-  Issue 1050 shipped the SonarCloud duplication gate red at 5.3% with 93 of 98 duplicated lines
-  inside one component, and `.svelte` IS duplication-analysed. So the composition is built once
+  The one list-plus-inspector composition behind every scoped-entity list.
+  `.svelte` files are duplication-analysed, so the composition is built once
   here and configured by its caller; `EntityCatalogueShell` is its caller and may not inline it.
 -->
 <script>
@@ -62,11 +61,11 @@
     rowSecondLine = 'description',
     // The row's INTERACTIVE trailing content, rendered in the meta column beside the actions.
     rowTrailing = undefined,
-    // ── WHAT FOLLOWS THE NAME ON THE NAME LINE (issue 1371 r8-cat) ────────────────────────── An
+    // ── What follows the name on the name line ────────────────────────── An
     // INERT snippet rendered inside the identity `<button>`, directly after the name, which is
-    // where the reference draws a row's source pill and its exception flag (`proto:601`).
+    // where the reference draws a row's source pill and its exception flag.
     rowNameTrailing = undefined,
-    // ── WHETHER THE FRAME DRAWS ITS OWN SOURCE BADGE (issue 1371 r8-cat) ────────────────────
+    // ── Whether the frame draws its own source badge ────────────────────
     // `true` is the shipped behaviour: a `Linked` / `No source item` pill in the trailing column
     // under `'description'`, and the warning half inside the fact run under `'meta'`.
     rowSourceBadge = true,
@@ -87,10 +86,10 @@
     // Whether the toolbar offers the world/system MEMBERSHIP `<select>`. Default ON, so every
     // other caller renders unchanged.
     membershipFilter = true,
-    // ── THE TOOLBAR AS TWO ROWS (issue 1371 r8-cat) ──────────────────────────────────────────
+    // ── The toolbar as two rows ──────────────────────────────────────────
     // `false` keeps the one row every caller renders today.
     splitToolbar = false,
-    // ── THE ROW'S LEADING TILE (issue 1371 r9-cat, UX finding F12) ─────────────────────────── A
+    // ── The row's leading tile ─────────────────────────── A
     // `Medallion` descriptor — `{variant, glyph}`, the primitive's OWN prop names — for the tile
     // at the head of every list row, which is the art ladder's 38 whatever the caller.
     rowMedallion = null,
@@ -101,20 +100,20 @@
     // primitive says `Select all`.
     selectAllLabel = '',
     bulk = undefined,
-    // ── THE RESTING INSPECTOR'S OWN COPY (issue 1373, maintainer feedback round 2) ───────────
+    // ── The resting inspector's own copy ───────────
     // What the panel says while nothing is selected.
     restingTitle = '',
     restingHint = '',
     selectedId = $bindable(''),
     onSelect = () => {},
-    // The first row is inspected on open when a lane asks (M14). Off by default, so the essence and
+    // The first row is inspected on open when a lane asks. Off by default, so the essence and
     // tool catalogues open on the resting inspector.
     autoSelectFirst = false,
-    // The bulk dock reaches the inspector's edges (M24): the flush scroller carries the column's
-    // inset as `--fab-manager-inspector-pad`, so the pinned foot is not clipped short (issue 2500).
+    // The bulk dock reaches the inspector's edges: the flush scroller carries the column's
+    // inset as `--fab-manager-inspector-pad`, so the pinned foot is not clipped short.
     flushBulkDock = false,
     armedToken = $bindable(''),
-    // ── THE LIST'S VIEW-STATE IS LIFTED (issue 1438) ─────────────────────────────────────
+    // ── The list's view-state is lifted ─────────────────────────────────────
     // Search, membership, the lane filters, the sort pair and the page live on an object the
     // MANAGER ROOT owns, threaded here by whichever shell mounts this frame.
     browserState = $bindable(null),
@@ -129,7 +128,7 @@
   const CLEAR_ATTR = 'data-scoped-list-clear-selection';
 
   /**
-   * The scoped list's page window (issue 1373, maintainer feedback round 2).
+   * The scoped list's page window.
    */
   const DEFAULT_PAGE_SIZE = 10;
 
@@ -238,7 +237,7 @@
     if (page.pageIndex !== pageIndex) ui.pageIndex = page.pageIndex;
   });
 
-  // THE FIRST SHOWN ROW, WHEN NOTHING IS CHOSEN AND THE LANE OPTED IN (M14; see the prop note).
+  // The first shown row, when nothing is chosen and the lane opted in (see the prop note).
   // Guarded on the prop FIRST, so an unset frame never reads a row here.
   $effect(() => {
     if (!autoSelectFirst || selectedId !== '') return;
@@ -422,16 +421,16 @@
     }))
   );
 
-  // ── `SYSTEM COUNT` RATHER THAN `SYSTEMS` (issue 1371 r11-cat, UX F-C) ───────────────────── The
-  // reference names this key `System count` on BOTH world catalogues it draws — `proto:5228` for
-  // components and `proto:4775` for tools — and it is what the key sorts by: the number of
+  // ── `System count` rather than `Systems` ── The
+  // reference names this key `System count` on both world catalogues it draws — components
+  // and tools — and it is what the key sorts by: the number of
   // crafting systems holding the record.
   const sortKeyLabels = $derived({
     name: text('FABRICATE.Admin.Manager.Scoped.List.SortKeyName', 'Name'),
     systems: text('FABRICATE.Admin.Manager.Scoped.List.SortKeySystems', 'System count'),
   });
 
-  // ── ONE OPTION MAY STAND FOR A PAIR OF DESCRIPTORS (issue 1371 r8-cat) ──────────────────── A
+  // ── One option may stand for a pair of descriptors ──────────────────── A
   // lane sort shipped as ONE descriptor and therefore as one whole order, which is why the
   // direction toggle inerts against it — `systems-asc` did not exist and nothing said so.
   const sortOptions = $derived([
@@ -444,12 +443,12 @@
     }, []),
   ]);
 
-  /** The sort keys as the shared select's option shape (issue 1504). */
+  /** The sort keys as the shared select's option shape. */
   const sortSelectOptions = $derived(
     sortOptions.map((option) => ({ value: option.id, label: option.label }))
   );
 
-  /** One lane filter's options in the shared select's shape (issue 1504). */
+  /** One lane filter's options in the shared select's shape. */
   function laneFilterOptions(filter) {
     return (filter?.options ?? []).map((option) => ({
       value: option.value,
@@ -463,7 +462,7 @@
       : text('FABRICATE.Admin.Manager.Scoped.List.SortDesc', 'Desc')
   );
 
-  // AND THE GLYPH TURNS WITH IT (issue 1373).
+  // And the glyph turns with it.
   const directionIcon = $derived(
     sortDirection === 'asc' ? 'fas fa-arrow-down-a-z' : 'fas fa-arrow-up-a-z'
   );
@@ -496,14 +495,14 @@
   <!-- `&& available` is load-bearing, not defensive. -->
   <div class="manager-scoped-list-layout" class:has-inspector={Boolean(inspectorBody) && available}>
     <!-- THE COLUMN IS THE MIDDLE TRACK IN BOTH STATES, and the lead is above the branch rather
-         than inside its available half (issue 1373, maintainer feedback round 2). -->
+         than inside its available half. -->
     <div class="manager-scoped-list-column">
       {#if columnLead}
         <div class="manager-scoped-list-column-lead">{@render columnLead()}</div>
       {/if}
       {#if !available}
         <div class="manager-scoped-list-unavailable">
-          <!-- WARNING STANDS (issue 1505). -->
+          <!-- `warning`, not neutral: an unavailable list is live state, not a standing note. -->
           <Callout
             tone="warning"
             text={text(
@@ -524,9 +523,9 @@
           <!--
             THE FILTER ROW HOLDS FILTERS, AND NOTHING THE SELECTION STATE CHANGES.
           -->
-          <!-- ── THE LEAD ROW, WHEN A LANE ASKS FOR TWO (issue 1371 r8-cat) ────────────────
-               `proto:576`-`577` draws the search field and the source-type select on their own
-               row ABOVE the membership/sort row. -->
+          <!-- ── The lead row, when a lane asks for two ────────────────
+               The prototype draws the search field and the source-type select on their own
+               row above the membership/sort row. -->
           {#if splitToolbar}
             <div class="manager-scoped-list-search-row" data-scoped-list-search-row>
               {@render searchField()}
@@ -556,7 +555,7 @@
 
             {#if splitToolbar}
               {@render laneFilterSelects('filters')}
-              <!-- The reference's hairline between the membership control and the sort group (`proto:582`). -->
+              <!-- The reference's hairline between the membership control and the sort group. -->
               <span class="manager-scoped-list-toolbar-divider" aria-hidden="true"></span>
             {:else}
               {@render laneFilterSelects(null)}
@@ -565,7 +564,7 @@
             <span class="manager-scoped-list-sort-label" id="scoped-list-sort-label">
               {text('FABRICATE.Admin.Manager.Scoped.List.SortByLabel', 'Sort by')}
             </span>
-            <!-- The search's row is one 38px shell (issue 1782), so a one-row toolbar's sort takes `form`. -->
+            <!-- The search's row is one 38px shell, so a one-row toolbar's sort takes `form`. -->
             <Select
               size={splitToolbar ? 'toolbar' : 'form'}
               value={sortKey}
@@ -598,8 +597,8 @@
           </div>
 
           <!--
-            ── THE SELECTION STATE IS ITS OWN BAND (issue 1373, maintainer feedback round 4) ────
-            `proto:591`-`597`: a tinted row directly beneath the filter row, rendered ONLY while a
+            ── The selection state is its own band ────
+            The prototype draws a tinted row directly beneath the filter row, rendered only while a
             selection is active, holding the count, a sentence pointing at the inspector, and the
             two text actions at its trailing edge.
           -->
@@ -635,7 +634,7 @@
 
         <div class="manager-scoped-list-rows">
           <!-- WHAT OPENS THE LIST. -->
-          <!-- WRAPPED, AND THE WRAPPER IS WHERE THE GAP LIVES (issue 1373, maintainer feedback round 2). -->
+          <!-- Wrapped, and the wrapper is where the gap lives. -->
           {#if listLead}
             <div class="manager-scoped-list-lead">{@render listLead()}</div>
           {/if}
@@ -699,7 +698,7 @@
                       glyph={rowMedallionSpec.glyph}
                     />
                     <span class="manager-system-copy">
-                      <!-- THE NAME LINE, WHICH MAY CARRY MORE THAN THE NAME (issue 1371 r8-cat). -->
+                      <!-- The name line, which may carry more than the name. -->
                       {#if rowNameTrailing}
                         <span class="manager-scoped-list-row-name-line">
                           <span class="manager-system-name" title={name}>{name}</span>
@@ -802,8 +801,7 @@
         </div>
 
         <!--
-          THE FOOT PAGER RENDERS ONLY WHEN THERE IS MORE THAN ONE PAGE (issue 1372, maintainer
-          parity round 4).
+          The foot pager renders only when there is more than one page.
         -->
         <Pagination
           multiPageOnly={true}
@@ -828,7 +826,7 @@
         aria-label={text('FABRICATE.Admin.Manager.Scoped.List.Inspector', 'Details')}
       >
         {#if bulk && selection.count > 0}
-          <!-- THE CLASS IS ON THE SCROLLER, NOT THE ASIDE (M24). -->
+          <!-- The class is on the scroller, not the aside. -->
           <div class="manager-scoped-list-inspector-scroll" class:is-flush-bulk={flushBulkDock}>
             {@render bulk([...selectedIds], rowContext(null))}
           </div>
@@ -896,7 +894,7 @@
   </div>
 </div>
 
-<!-- THE TWO TOOLBAR CONTROLS THAT MOVE ROW, WRITTEN ONCE (issue 1371 r8-cat). -->
+<!-- The two toolbar controls that move row, written once. -->
 {#snippet searchField()}
   <SearchField
     value={query}
@@ -925,8 +923,8 @@
         </span>
       {/if}
       <!--
-        THE APP'S OWN LIST, AT THIS ROW'S OWN RUNG (issue 1504): `form` on the search's row, so the
-        row is one 38px shell (issue 1782), and `toolbar` on the second.
+        The app's own list, at this row's own rung: `form` on the search's row, so the
+        row is one 38px shell, and `toolbar` on the second.
       -->
       <Select
         size={row === 'filters' ? 'toolbar' : 'form'}
@@ -968,7 +966,7 @@
     column-gap: 0;
   }
 
-  /* No inset, so the rows and pager reach the pane's edges (M21, issue 2373); the sheet insets the filter bar (issue 2546). */
+  /* No inset, so the rows and pager reach the pane's edges; the sheet insets the filter bar. */
   .manager-scoped-list-column {
     display: flex;
     flex-direction: column;
@@ -1032,7 +1030,7 @@
     font-size: 0.76rem;
   }
 
-  /* ── THE TWO-ROW TOOLBAR'S OWN THREE ELEMENTS (issue 1371 r8-cat) ───────────────────────── Each
+  /* ── The two-row toolbar's own three elements ───────────────────────── Each
      renders only under `splitToolbar`, so no caller that keeps the one-row toolbar can reach any
      of them. */
   .manager-scoped-list-search-row {
@@ -1044,7 +1042,7 @@
     min-width: 0;
   }
 
-  /* `proto:582`'s 1px x 18px rule between the membership control and the sort group. */
+  /* The prototype's 1px x 18px rule between the membership control and the sort group. */
   .manager-scoped-list-toolbar-divider {
     flex: 0 0 auto;
     width: 1px;
@@ -1061,7 +1059,7 @@
   }
 
   /* ── THE NAME LINE, WHEN A LANE PUTS SOMETHING AFTER THE NAME ─────────────────────────────
-     `proto:601` is `[name] [source pill] [flag]` on one line with the name allowed to ellipsise
+     The prototype draws `[name] [source pill] [flag]` on one line with the name allowed to ellipsise
      and the pills held at their intrinsic width. */
   .manager-scoped-list-row-name-line {
     display: flex;
@@ -1070,7 +1068,7 @@
     min-width: 0;
   }
 
-  /* AND THE NAME TAKES THE REFERENCE'S 13.5px/600 SERIF (gap-list row 22). */
+  /* The name takes the reference's 13.5px/600 serif. */
   .manager-scoped-list-row-name-line .manager-system-name {
     min-width: 0;
     overflow: hidden;
@@ -1088,12 +1086,6 @@
   /* THE FILTER ROW IS ONE LINE, AND IT TAKES A RULE TO SAY SO. Foundry core sizes every `<select>`
      to `width: 100%`, and neither the global toolbar block nor this one overrode it — so each of
      the three toolbar selects claimed the whole filter row and wrapped onto a line of its own. */
-
-  /* ── TWO RULES USED TO LIVE HERE, AND BOTH WENT WITH THE FLATTENING (issue 1373, round 4) ───
-     `.manager-scoped-list-filter-row.is-selection { display: contents }` removed the register's
-     own wrapper from the box tree so its controls joined the filter row; the `:has()` rule under
-     it then shrank the search field to about 150px whenever that row carried a selection count,
-     because eleven items no longer fitted 1280px. */
 
   /* `SORT BY`, the prototype's tracked micro-label before the key select. */
   .manager-scoped-list-sort-label {
@@ -1120,7 +1112,7 @@
     border: 1px solid var(--fab-border);
     border-radius: 9px;
     /* A FORM CONTROL, so it takes the control rung — the same one the search field and the
-       selects beside it sit on (issue 1372). */
+       selects beside it sit on. */
     background: var(--fab-bg-1);
     color: var(--fab-text);
     font-size: 0.72rem;
@@ -1134,8 +1126,7 @@
     cursor: default;
   }
 
-  /* ── THE WORLD COMPONENT CATALOGUE'S TWO MICRO-TYPE CORRECTIONS (issue 1371 r11-cat) ────── UX
-     round-2 finding F-K. */
+  /* ── The world Component Catalogue's two micro-type rules ── */
   :global(.fabricate-manager[data-manager-view='world-components'])
     .manager-scoped-list-sort-label {
     font-size: 0.531rem;
@@ -1158,7 +1149,7 @@
     white-space: nowrap;
   }
 
-  /* THE SCROLLER RESTS ON A ROW BOUNDARY, NEVER THROUGH ONE (issue 1373). */
+  /* The scroller rests on a row boundary, never through one. */
   .manager-scoped-list-rows {
     flex: 1 1 auto;
     min-height: 0;
@@ -1179,7 +1170,7 @@
     scroll-snap-align: start;
   }
 
-  /* THE ONE GAP UNDER THE LEAD (issue 1373, maintainer feedback round 2). */
+  /* The one gap under the lead. */
   .manager-scoped-list-lead {
     margin-bottom: var(--fab-space-3);
     min-width: 0;
@@ -1197,9 +1188,9 @@
     background: var(--fab-bg-2);
   }
 
-  /* THE BULK PANEL'S SCROLLER TAKES THE COLUMN'S INSET (M24; see `flushBulkDock`): the manager
+  /* The bulk panel's scroller takes the column's inset (see `flushBulkDock`): the manager
      sheet pads it by its own `--fab-manager-inspector-pad`, the token `InspectorPanel`'s foot
-     bleeds by (issue 2500). */
+     bleeds by. */
   .manager-scoped-list-inspector:has(> .manager-scoped-list-inspector-scroll.is-flush-bulk) {
     padding: 0;
   }
@@ -1238,7 +1229,7 @@
   }
 
   /* THE LABELLED ROW ACTION: a small bordered button with a trailing external-link glyph, which is
-     what the design draws at the trailing edge of a catalogue row (`proto:1997`). */
+     what the design draws at the trailing edge of a catalogue row. */
   .manager-scoped-list-row-action {
     appearance: none;
     -webkit-appearance: none;

@@ -9,11 +9,11 @@
   with `BASE DC` and `COMPARISON` alone rather than a chooser that cannot choose. The record noun
   is a PROP, hard-coding one activity's word being how a gathering screen talks about recipes.
 
-  The target source (issue 2005) is a fixed DC or a character value that difficulty adjusts. Every
+  The target source is a fixed DC or a character value that difficulty adjusts. Every
   switch writes only its own field, so the inactive source's DC, expression and adjustments survive
   a round trip. `character` is the Preview-as actor, `{ name, rollData }`.
 
-  A counting check (issue 2006) measures against `Successes needed`, its `pool.required`, with no
+  A counting check measures against `Successes needed`, its `pool.required`, with no
   target source and no Comparison; `countTiers` are the recipe tiers its readiness grades, or null
   where no required count is graded, and its callouts are Validation's own rows.
 -->

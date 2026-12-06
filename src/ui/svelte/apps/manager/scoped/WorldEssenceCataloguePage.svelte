@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world ESSENCE CATALOGUE (issue 1372, epic 1357): one definition per quality — name, icon,
+  The world Essence Catalogue: one definition per quality — name, icon,
   colour, description — and nothing about what an essence DOES, which is a per-system rule. It
   composes `EntityCatalogueShell` and supplies the row meta run, the world-default card copy, the
   enabled roll-up card, the inspector's pinned foot action and its bulk face. The bulk face is
@@ -33,7 +33,7 @@
     systems = [],
     onOpenEntry = () => {},
     onOpenSystemRules = () => {},
-    // The list's lifted view-state (issue 1438), owned by the manager root, which unmounts this page.
+    // The list's lifted view-state, owned by the manager root, which unmounts this page.
     browserState = $bindable(null),
   } = $props();
 

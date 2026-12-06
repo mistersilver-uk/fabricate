@@ -1,7 +1,7 @@
 /**
- * The Difficulty card's callouts for a counting check (issue 2006). The required-count rows are
+ * The Difficulty card's callouts for a counting check. The required-count rows are
  * Validation's own, raised by the readiness evaluator against the same literal base, so the card
- * has no shortfall predicate of its own and never claims more than issue 2004's sentences do.
+ * has no shortfall predicate of its own and never claims more than the readiness sentences do.
  */
 import { checkIssueSentence } from './checksCopy.js';
 import { countRequiredReadiness, literalBaseDice } from './checksReadiness.js';
@@ -15,7 +15,7 @@ const REQUIRED_TONES = Object.freeze({
  * `{ id, tone, icon, text }[]`: the ceiling sentences, where `tiers` are the recipe tiers readiness
  * grades (null when the check grades no required count), then the zero-pool sentence for a literal
  * base the runtime settles to no dice. A pool that reads the character states nothing here, as
- * frame 06 draws it; its tick is Validation's alone.
+ * the prototype draws it; its tick is Validation's alone.
  */
 export function countDifficultyCallouts({ evaluation, thresholdMode, tiers = null }, text) {
   const literal = literalBaseDice(evaluation, thresholdMode);

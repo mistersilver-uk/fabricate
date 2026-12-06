@@ -137,7 +137,7 @@
     gatheringResolutionMode = 'd100',
     gatheringCheckProgressive = null,
     gatheringCheckRouted = null,
-    // The raw records overrides live on, outside any check draft (issue 2078): every managed
+    // The raw records overrides live on, outside any check draft: every managed
     // component (read for salvage) and every gathering task (read for gathering).
     components = [],
     gatheringTasks = [],
@@ -756,7 +756,7 @@
   });
 
   // Transient warnings explain themselves here but never feed a dot, badge or tally. Every notice
-  // is amber, so blocking issues sort first, as the Validation tab orders its rows (issue 2082).
+  // is amber, so blocking issues sort first, as the Validation tab orders its rows.
   const sectionNotices = $derived(
     [...activeReadiness.issues, ...activeReadiness.transient]
       .filter((issue) => sectionForIssue(issue.id) === activeSection)
@@ -795,7 +795,7 @@
   }
 
   /**
-   * Convert a summing counting formula (issue 2006): staged into the draft, so Save applies it and
+   * Convert a summing counting formula: staged into the draft, so Save applies it and
    * Discard restores the summing check, then the roll section opens on `Count successes`.
    */
   function convertCheck(subsystem) {

@@ -1,6 +1,6 @@
 /**
  * The read-only band picture a routed check editor draws when its strip cannot be dragged: the
- * previewed target, the bands and the scale sentence (issues 2005 and 2006). Pure; the editor
+ * previewed target, the bands and the scale sentence. Pure; the editor
  * injects `paint(band, tone, range)`, which owns the fill, and `text` for the copy.
  */
 import { countRequired } from '../../../../../systems/countCheck.js';

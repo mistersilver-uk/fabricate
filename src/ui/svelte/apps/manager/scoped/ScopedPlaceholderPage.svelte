@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The shared body of the seven world scoped-entity routes while they are placeholders (issue 1362).
+  The shared body of the seven world scoped-entity routes while they are placeholders.
   ONE COMPONENT, SEVEN THIN CALLERS: it takes `titleKey`/`titleFallback`, not a resolved string, so
   no caller repeats the `localize` helper. `pageId` is the `data-scoped-page` hook View Lab asserts.
 -->

@@ -187,7 +187,7 @@
 
   /* The mounted card stretches across its grid cell, so the cap keeps the thumbnail from
      stretching to the rail's width and reading as a hero image. The card keeps its name to one
-     line itself (issue 1778), so the two samples stand the same height. */
+     line itself, so the two samples stand the same height. */
   .manager-essence-preview-card {
     max-width: 132px;
   }

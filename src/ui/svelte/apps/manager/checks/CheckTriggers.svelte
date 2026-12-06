@@ -11,8 +11,8 @@
 
   Controlled. Dice groups come from `triggerDiceGroups`, so a `diceGroup` trigger targets a group
   by its evaluated-term index, and `kind` selects which condition types are offered. A counting
-  check reads its pool as the one group and its total as net successes (issue 2006). Each trigger
-  is a collapsible `RuleRow`, and the presets are the unauthored one (issue 1782).
+  check reads its pool as the one group and its total as net successes. Each trigger
+  is a collapsible `RuleRow`, and the presets are the unauthored one.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -70,7 +70,7 @@
 
   const firstD20GroupId = $derived(diceGroups.find((group) => group.sides === 20)?.groupId ?? null);
 
-  // The five converted lists' vocabularies and their picker rows (issue 1510). `conditionTypes`
+  // The five select lists' vocabularies and their picker rows. `conditionTypes`
   // keeps its `{value, labelKey}` shape because `addTrigger` reads the first entry's value.
   const conditionTypes = $derived(conditionTypesFor(kind, { counting }));
   const conditionTypeOptions = $derived(localizedOptions(conditionTypes, localizeOr));
