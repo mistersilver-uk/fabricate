@@ -191,7 +191,7 @@ function judgeAttempt({ base, poolDelta = 0, zeroPoolFails }, reach, { delta, li
 }
 
 /**
- * Judges each footer action as its own attempt (rulings R1, R3, R4). `pool` is `{ base, poolDelta,
+ * Judges each footer action as its own attempt. `pool` is `{ base, poolDelta,
  * zeroPoolFails }` before bought dice, `deltas` maps an action to the dice it adds, and `pending`
  * lists rolled contributions as `{ least, most }` pool dice. A null `reach` judges nothing.
  */

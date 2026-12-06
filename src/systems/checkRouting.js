@@ -120,7 +120,7 @@ export function fixedRangeHolds(outcome, value) {
 
 /**
  * Match a total to a routed tier, or `null`. The best qualifying tier wins. Under, a fixed range
- * matches `total − targetDelta`, so a benefit shifts toward the better, lower end (ruling D3); the
+ * matches `total − targetDelta`, so a benefit shifts toward the better, lower end; the
  * matched value floors, so a whole-number range covers `[start, end + 1)`.
  * With nothing qualifying, Otherwise applies, else `clampToNearest` routes to the least demanding
  * tier; there is no top-end clamp.

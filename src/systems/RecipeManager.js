@@ -296,7 +296,7 @@ export class RecipeManager {
   }
 
   /** Replace the in-memory corpus with a freshly read one, preserving as much identity as the
-   * delta licenses. Shared by {@link RecipeManager#reload} and an async `loadAll()`. */
+   * delta licenses. Used by {@link RecipeManager#reload}. */
   _adoptCorpus(savedRecipes) {
     const next = new Map();
     for (const recipe of savedRecipes) {

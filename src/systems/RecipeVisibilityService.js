@@ -742,7 +742,7 @@ export class RecipeVisibilityService {
    *   recipe and actor set; when it carries `candidateItemCount` the answer is read from it with
    *   no rescan.
    * @param {object|null} [args.snapshot] The per-pass inventory snapshot for the rescan branch,
-   * which `global`/`restricted` systems with book definitions reach per row.
+   *   which `global`/`restricted` systems with book definitions reach per row.
    */
   isKnowledgeItemExhausted({
     recipe,

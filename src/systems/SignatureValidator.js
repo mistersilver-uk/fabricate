@@ -307,7 +307,7 @@ export class SignatureValidator {
   }
 
   /**
-   * The cold build of a reusable `AlchemySignatureReport`: one full audit, the budget per revision;
+   * The cold build of a reusable `AlchemySignatureReport`: one full audit, the one audit allowed per revision;
    * `RecipeManager` owns the revision guard. `null` for an unknown system.
    */
   compileReport(systemId) {
