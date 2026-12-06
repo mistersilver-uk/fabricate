@@ -141,6 +141,15 @@ describe('environment editor localization', () => {
       'Composition.AutomaticHint',
     ];
 
+    for (const path of [
+      'Inspector.ClearAdjustmentNamed',
+      'Inspector.DropRateAdjustmentNamed',
+      'Overview.OpenSceneNamed',
+    ]) {
+      const value = path.split('.').reduce((node, part) => node?.[part], editor);
+      assert.match(value, /\{name\}/, `EnvironmentEditor.${path} interpolates the name`);
+    }
+
     for (const path of expected) {
       const value = path.split('.').reduce((node, part) => node?.[part], editor);
       assert.equal(

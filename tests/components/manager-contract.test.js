@@ -891,6 +891,9 @@ describe('CraftingSystemManager source contract', () => {
     assert.equal(lang.FABRICATE.Admin.Manager.Nav.Components, undefined);
     assert.equal(lang.FABRICATE.Admin.Manager.Nav.Tools, undefined);
     // `Nav.Essences` SURVIVES, and the difference is the point.
+    for (const key of ['EditNamed', 'EnableSystemNamed', 'DisableSystemNamed']) {
+      assert.match(lang.FABRICATE.Admin.Manager[key], /\{name\}/, `${key} interpolates the name`);
+    }
     assert.equal(lang.FABRICATE.Admin.Manager.SystemEdit.EditBadge, undefined);
     for (const key of [
       'SpendStrategy',
