@@ -945,8 +945,8 @@ export function componentBulkApplyLabel(
   );
 }
 
-// The bulk panel's essence axis. A world component has no world-level essence value under
-// M25 — essences are each system's own rules — so this axis writes into every selected component's
+// The bulk panel's essence axis. A world component has no world-level essence value on this axis
+// — essences are each system's own rules — so this axis writes into every selected component's
 // rules in every system holding it. The three helpers below are pure over the raw roster the root
 // already hands the page, so the page never reaches into a system to decide what to write.
 
@@ -998,7 +998,7 @@ export function mergeStagedEssences(carried, staged) {
  * The writes an essence instruction makes: ONE `updateWorldDefaultSection(entityId, 'essences',
  * map)` per selected record whose world map would change, in selection order. The world
  * record carries an `essences` SECTION (`data-models/spec.md` `### Component scope` requirement
- * 2a); M25's in-system route persisted where no world screen could read it. Each merge's base is
+ * 2a), which world screens read, unlike a component's in-system rules. Each merge's base is
  * the record's CURRENT world map, and an unchanged record is skipped.
  */
 export function componentBulkEssencePlan(entityIds, staged, { entries = [], systems = [] } = {}) {
@@ -1365,8 +1365,8 @@ export function componentRulesSubtitle({ systemName, category, salvageModeLabel 
 }
 
 // The row's essences and the toolbar's essence filter both read one map per world component,
-// {@link componentWorldEssenceMap}, so the filter and the chips can never disagree. THE MAP IS THE
-// World record's `essences` section: values beside `category`, inherited by every system
+// {@link componentWorldEssenceMap}, so the filter and the chips can never disagree. The map is the
+// world record's `essences` section: values beside `category`, inherited by every system
 // with rules unless it overrides, `undefined` while unauthored and `{}` as an authored "none". A
 // record with no section falls back to the union of its per-system values.
 

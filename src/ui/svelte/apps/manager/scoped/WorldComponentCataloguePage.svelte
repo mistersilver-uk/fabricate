@@ -2,7 +2,7 @@
 <!--
   The world Component Catalogue. It composes `EntityCatalogueShell` and
   builds no second list; what this file owns is the component-shaped configuration around it.
-  THE ROW CARRIES TWO REACH STATS AND, SINCE M30, ITS ESSENCE CHIPS — the stats are reach facts
+  The row carries two reach stats and its essence chips — the stats are reach facts
   rather than behaviour facts, so neither is a chip, and the chips, the toolbar's essence select
   and the bulk panel's `n/N` all read one map through `componentWorldEssenceMap`. THE STANDING
   NOTE IS NARROWER THAN "NOTHING HERE IS READ": the world `category` IS consumed, while the name,
@@ -47,7 +47,7 @@
     systemId = '',
     // THE GAME-WORLD ITEM ROSTER, for the create zone and for a row with no description of its own.
     worldItems = [],
-    // THE WORLD ESSENCE CATALOGUE'S ROSTER (M25, M30), whose order the chips and filter follow.
+    // The world essence catalogue's roster, whose order the chips and filter follow.
     worldEssences = [],
     onOpenEntry = () => {},
     onOpenSystemRules = null,

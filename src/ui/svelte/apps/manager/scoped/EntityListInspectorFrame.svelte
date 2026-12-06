@@ -237,7 +237,7 @@
     if (page.pageIndex !== pageIndex) ui.pageIndex = page.pageIndex;
   });
 
-  // THE FIRST SHOWN ROW, WHEN NOTHING IS CHOSEN AND THE LANE OPTED IN (M14; see the prop note).
+  // The first shown row, when nothing is chosen and the lane opted in (see the prop note).
   // Guarded on the prop FIRST, so an unset frame never reads a row here.
   $effect(() => {
     if (!autoSelectFirst || selectedId !== '') return;
@@ -1188,7 +1188,7 @@
     background: var(--fab-bg-2);
   }
 
-  /* THE BULK PANEL'S SCROLLER TAKES THE COLUMN'S INSET (M24; see `flushBulkDock`): the manager
+  /* The bulk panel's scroller takes the column's inset (see `flushBulkDock`): the manager
      sheet pads it by its own `--fab-manager-inspector-pad`, the token `InspectorPanel`'s foot
      bleeds by. */
   .manager-scoped-list-inspector:has(> .manager-scoped-list-inspector-scroll.is-flush-bulk) {

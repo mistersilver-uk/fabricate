@@ -131,9 +131,9 @@
   );
   const entity = $derived(entry?.entity ?? null);
   /**
-   * EVERY SECTION THIS EDITOR BUFFERS, IN THE ORDER A SAVE WRITES THEM (M31, M34): category,
-   * tags, essences, aliases. Before M34 three of them wrote through on touch while the identity
-   * fields were buffered, so a `Save entry` a LINKED record could never light. `tags` and
+   * Every section this editor buffers, in the order a save writes them: category, tags,
+   * essences, aliases, all buffered with the identity fields so a linked record's `Save entry`
+   * lights. `tags` and
    * `aliases` are not world-default sections and say so through `readers`/`writers`.
    */
   const DRAFT_SECTIONS = Object.freeze(['category', 'tags', 'essences', 'aliases']);
@@ -594,7 +594,7 @@
             <!--
               THE IDENTITY CARD: for a LINKED record the three values are the Item's, drawn under a
               lock pill. It carries no drop zone — the source card below draws one that does
-              the same thing, and two affordances on one tab for one write is what the ruling cut.
+              the same thing, and two affordances on one tab for one write is one too many.
             -->
             <InspectorCard
               class="manager-component-entry-card manager-component-entry-identity"

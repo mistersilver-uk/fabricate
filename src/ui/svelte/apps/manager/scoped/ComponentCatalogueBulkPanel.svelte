@@ -686,9 +686,9 @@
 
   <!--
     The essence values group, drawn by the inset the system panel also draws. It writes the
-    WORLD SECTION (M31, superseding M25's route): one `updateWorldDefaultSection(id, 'essences',
-    map)` per record whose map changes, which every inheriting system follows at once. M25's write
-    went into each component's IN-SYSTEM rules, which no world screen reads.
+    world section: one `updateWorldDefaultSection(id, 'essences',
+    map)` per record whose map changes, which every inheriting system follows at once, never a
+    component's in-system rules, which no world screen reads.
   -->
   <BulkEditSection
     label={text('FABRICATE.Admin.Manager.BulkEdit.EssenceValues', 'Essence values')}
