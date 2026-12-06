@@ -2248,7 +2248,7 @@ Ingredient = {
 
 1. `quantity` must be positive.
    A requirement amount is always FIXED: there is no `quantityFormula` on this model, because a rolled requirement has no coherent moment to resolve.
-   The `design-system` capability records the ruling under "One requirement row serves both sides of a recipe".
+   The `design-system` capability states the rule under "One requirement row serves both sides of a recipe".
 2. `match.type` is required.
 3. If `match.type === "component"`, `match.componentId` is required.
 4. If `match.type === "tags"`, `match.tags` must contain one or more tag IDs.
