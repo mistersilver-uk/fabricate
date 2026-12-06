@@ -1,6 +1,6 @@
 /**
- * Issues 2257 D3, 2416, 2459 and 2901: the tint palette's selected ring and keyboard cursor,
- * declared and measured, on `TintSwatches`' radios and on the popover's square tiles.
+ * The tint palette's selected ring and keyboard cursor, declared and measured, on
+ * `TintSwatches`' radios and on the popover's square tiles.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -135,7 +135,7 @@ test('the No-colour cell rings in the text ink at 3:1 on its own fill in every t
   assert.deepEqual(short, [], 'a selected No-colour cell would be under WCAG 1.4.11');
 });
 
-test('the No-colour glyph inks secondary and clears 3:1 on its own fill in every theme (issue 2368)', () => {
+test('the No-colour glyph inks secondary and clears 3:1 on its own fill in every theme', () => {
   const own = rulesIn(corpus[SWATCHES]);
   const ink = declaredToken(own, NONE_FILL, 'color', SWATCHES);
   assert.equal(ink, '--fab-text-secondary');
@@ -155,7 +155,7 @@ const TILE_HOVER =
 const outlineOf = (selector, file = SHEET) =>
   ['outline', 'outline-offset'].map((property) => declared(file, selector, property));
 
-test("the inline strip's keyboard cursor declares the picker cursor's outline (issue 2416)", () => {
+test("the inline strip's keyboard cursor declares the picker cursor's outline", () => {
   assert.deepEqual(outlineOf(CURSOR, SWATCHES), outlineOf(PICKER_CURSOR));
 });
 
@@ -174,7 +174,7 @@ function drawnOutlines() {
 }
 
 test("the library draws the shipped popover's cursor and hover as the sheet declares them", () => {
-  // The shipped popover is the picker's grid form (issue 2459): its tiles take the picker's cursor
+  // The shipped popover is the picker's grid form: its tiles take the picker's cursor
   // and the square tile's hover, which the inline strip's hover rule restates.
   assert.deepEqual(drawnOutlines(), [outlineOf(PICKER_CURSOR), outlineOf(TILE_HOVER)]);
   // The strip draws the same ring as a border, 2px wide and 1px clear of its 1px edge, placed from
@@ -208,7 +208,7 @@ function cursorOn(stack, cursor = CURSOR, file = SWATCHES) {
 }
 
 // The popover's cursor sits on a square tile's soft ground over the panel's bg-0, beside the bg-0
-// gap between tiles (issue 2459); the bg-3 box it used to sit on is gone.
+// gap between tiles.
 const PANEL_GROUND = '.fabricate-picker-popover.manager-travel-popover';
 const TILE_GROUND =
   ".fabricate-color-picker-popover.fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] .manager-travel-option[aria-selected='true']";

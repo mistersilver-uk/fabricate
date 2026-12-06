@@ -1,6 +1,6 @@
 /**
- * Issues 2257 D3, 2416, 2459 and 2901: the tint swatch's selected ring, keyboard cursor and hover
- * outline, in a browser — on the popover's square tiles and on the inline strip's radios.
+ * The tint swatch's selected ring, keyboard cursor and hover outline, in a browser — on the
+ * popover's square tiles and on the inline strip's radios.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -452,7 +452,7 @@ describe('the tint trigger and tiles, over a core button transition', () => {
     await page.evaluate(() => globalThis.document.activeElement?.blur());
   }
 
-  it('hovers a tile with its outset outline alone, never a fill (ruling 2026-10-11)', async () => {
+  it('hovers a tile with its outset outline alone, never a fill', async () => {
     await settle();
     const rest = await page.evaluate(stateOf, tile('sage'));
     assert.deepEqual([rest.hover, rest.active], [false, false], 'sage starts at rest');

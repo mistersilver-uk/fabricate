@@ -1,5 +1,5 @@
 /**
- * Issue 2892 — the published `ToggleCard`'s switch described by its sub line, read in Chromium's
+ * The published `ToggleCard`'s switch described by its sub line, read in Chromium's
  * own accessibility tree on the markup the seam draws, under the module sheet: in both semantics
  * the switch's name stays the title and its description is the sub text, and a card with no sub
  * line describes nothing.

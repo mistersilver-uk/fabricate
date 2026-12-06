@@ -1,9 +1,9 @@
 /**
- * Issue 2483: `--fab-text-muted` clears 4.5:1 on the seven grounds hints and captions sit on, in
+ * `--fab-text-muted` clears 4.5:1 on the seven grounds hints and captions sit on, in
  * all seven themes, and `--fab-text-secondary` still reads at least 1.3:1 above it on the soft well.
  * The step is the two inks' contrast ratios divided, on the same flattened ground.
- * Issue 2841: on the danger fill over `--fab-bg-2` the muted ink falls short in four palettes, pinned
- * ratio for ratio. Every fill naming `--fab-danger-soft` in a published component's own block is
+ * On the danger fill over `--fab-bg-2` the muted ink falls short in four palettes, pinned ratio for
+ * ratio. Every fill naming `--fab-danger-soft` in a published component's own block is
  * ledgered with the inks drawn on it, and every muted rule of a ledgered file, or of a component it
  * composes, is a part a ledgered rule overrides on the fill, or off the fill.
  * Limit: the ledger reads the published components' scoped blocks, not the module sheet; it sees a

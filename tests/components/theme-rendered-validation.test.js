@@ -227,7 +227,7 @@ function managerFixture(theme, width, height) {
           <h2 data-contrast-surface>Palette</h2>
           <p class="manager-empty-copy preview-copy">Shared theme tokens drive every mounted Fabricate surface.</p>
           <button type="button" class="fabricate-button is-danger" data-hit data-contrast-solid data-boundary>Delete</button>
-          <!-- The armed half of the inline two-step row confirmation (issue 785). It is
+          <!-- The armed half of the inline two-step row confirmation. It is
                the product's first SOLID fab-danger surface, so it carries its OWN
                contrast probe: contrastSample reads the FIRST node matching a
                selector, and data-contrast-solid already resolves to the primary
@@ -236,12 +236,12 @@ function managerFixture(theme, width, height) {
                foundry-native and is marginal in ironblood-forge, which is why
                fab-on-danger exists at all. -->
           <button type="button" class="fabricate-button is-danger is-armed" data-armed="true" data-contrast-solid-armed data-boundary>Confirm?</button>
-          <!-- The two QUIET roles (issue 1118). Both paint muted ink on no fill at all -
+          <!-- The two QUIET roles. Both paint muted ink on no fill at all -
                is-ghost and is-dashed both take fab-text-muted, is-dashed at 11px -
-               and between them they are now the treatment for every navigational verb and
+               and between them they are the treatment for every navigational verb and
                every content-authoring append verb in the manager, across every theme.
-               Nothing measured either: the three probes above sample surface text, a chip
-               and a SOLID action, and a muted-on-transparent label is none of those. A role
+               The three probes above sample surface text, a chip and a SOLID action,
+               and a muted-on-transparent label is none of those. A role
                whose whole design is to recede is exactly the one a theme's contrast can fail
                quietly, so each carries its own probe. They sit here rather than in the header
                because contrastSample reads the FIRST node matching a selector. -->
@@ -251,7 +251,7 @@ function managerFixture(theme, width, height) {
           ${bulkBookPickCard()}
           <!-- The solid fab-info fill inked by fab-on-info, which no rule in this repository
                paints: the pair belongs to the premium companion's selected segmented-control
-               label, at 10px/600, so the bar is 4.5:1 and not the large-text 3:1 (issue 1765).
+               label, at 10px/600, so the bar is 4.5:1 and not the large-text 3:1.
                Its own hook, because contrastSample reads the first node matching a selector. -->
           <div class="preview-info-baseline">
             <span class="preview-info-solid" data-contrast-info-solid>Gather 3</span>
@@ -299,7 +299,7 @@ function assertRenderedResult(result, theme, surfaceId, width) {
   assert.ok(contrastSample(result, '[data-contrast-soft]') >= 4.5, `${theme}/${surfaceId}/${width} chip/status text contrast should pass WCAG AA`);
   assert.ok(contrastSample(result, '[data-contrast-solid]') >= 4.5, `${theme}/${surfaceId}/${width} solid action contrast should pass WCAG AA`);
   assert.ok(contrastSample(result, '[data-contrast-solid-armed]') >= 4.5, `${theme}/${surfaceId}/${width} armed danger action contrast should pass WCAG AA`);
-  // The two quiet roles, muted ink on no fill (issue 1118). Non-vacuity FIRST.
+  // The two quiet roles, muted ink on no fill. Non-vacuity FIRST.
   for (const [hook, role] of [['[data-contrast-quiet-ghost]', 'ghost'], ['[data-contrast-quiet-dashed]', 'dashed']]) {
     const sample = result.contrastSamples.find(entry => entry.selector === hook);
     assert.ok(sample, `expected a contrast sample for the ${role} role at ${hook}`);
@@ -307,10 +307,10 @@ function assertRenderedResult(result, theme, surfaceId, width) {
     const ratio = contrastSample(result, hook);
     assert.ok(ratio >= 4.5, `${theme}/${surfaceId}/${width} the ${role} role's label should pass WCAG AA against the surface it recedes into, got ${ratio.toFixed(2)}:1`);
   }
-  // The bulk edit panels' muted copy (issue 1015), one probe per COLUMN it renders on.
+  // The bulk edit panels' muted copy, one probe per COLUMN it renders on.
   assertOwnRulePassesAA(result, '[data-contrast-bulk-muted]', `${theme}/${surfaceId}/${width} bulk edit muted copy on the rail fill`);
   assertOwnRulePassesAA(result, '[data-contrast-bulk-bg-muted]', `${theme}/${surfaceId}/${width} bulk edit book pick meta on the card fill`);
-  // The rail's bare-numeral `.manager-nav-count` (issue 1304).
+  // The rail's bare-numeral `.manager-nav-count`.
   const idleCountRatio = contrastSample(result, '[data-contrast-nav-count-idle]');
   assert.ok(idleCountRatio >= 4.5, `${theme}/${surfaceId}/${width} the idle rail's nav count should pass WCAG AA, got ${idleCountRatio.toFixed(2)}:1`);
   const activeCountRatio = contrastSample(result, '[data-contrast-nav-count-active]');

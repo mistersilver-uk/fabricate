@@ -1,5 +1,5 @@
 /**
- * Issue 2424 — `<TierTrack>`: a position along an ordered set of named tiers, drawn as `Chip`
+ * `<TierTrack>`: a position along an ordered set of named tiers, drawn as `Chip`
  * badges in a row or as a ladder in a column, with the state told by text as well as colour.
  */
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ const textOf = (node) => node.textContent.replaceAll(/\s+/g, ' ').trim();
 const chipOf = (li) => li.querySelector('.manager-chip');
 const toneOf = (li) => [...chipOf(li).classList].filter((name) => name.startsWith('is-'));
 
-describe('TierTrack (issue 2424)', () => {
+describe('TierTrack', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());
