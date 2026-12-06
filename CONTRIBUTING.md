@@ -727,7 +727,9 @@ Fix the code, or, when the regression is legitimate, record why at the site with
 `lang-orphan` alone takes no marker, because `lang/en.json` cannot carry a comment, so an orphaned key is wired up or deleted.
 The marker sits on the offending line or in the comment lines right above it, and a family that measures a whole file or unit, such as `file-size` or `comment-share`, also accepts it in the file's head comment.
 A marker with an empty reason fails, and a reviewer reads every marker a diff adds.
+In the look-alike and token-role design-system gates a reasoned marker also excuses a site the base already had, so their carried counts hold only real offenders.
 A new `ratchet-exempt(design-system)` marker must also be added to `tests/components/design-system-exempt-allowlist.test.js` with its reason and the file's marker count, or that test fails.
+The look-alike and token-role design-system gates accept no marker in a file absent at base: a new file meets those gates outright.
 A shrink never fails: it is reported as a `shrank` diagnostic, and the next change is compared with the smaller figure.
 
 A stale `origin/main` can give a false positive: run `git fetch origin main`.
