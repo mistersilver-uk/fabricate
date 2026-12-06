@@ -1,4 +1,4 @@
-/** The GM component library's group headers (issue 676). */
+/** The GM component library's group headers. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -29,7 +29,7 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// ONE MANIFEST FOR THE TWO SUITES THAT MOUNT THIS VIEW (issue 1371 r16-list).
+// One manifest for the two suites that mount this view.
 const { harness: browser } = createComponentsBrowserViewHarness({
   repoRoot,
   tmpPrefix: 'fabricate-components-browser-',
@@ -72,7 +72,7 @@ function groupsOnPage(root) {
 
 /**
  * A multi-category library whose row NAMES are assigned round-robin across the
- * categories, so a global name sort (the pre-issue-801 paginate-then-group order)
+ * categories, so a global name sort (a paginate-then-group order)
  * SCATTERS each category across every page. Only category-major ordering makes a category
  * contiguous — so this fixture is what binds the view's `categoryMajor` wiring.
  */
@@ -97,12 +97,12 @@ afterEach(() => {
   browser.remount();
 });
 
-describe('ComponentsBrowserView group headers (issue 676)', () => {
+describe('ComponentsBrowserView group headers', () => {
   it('pairs the rendered count with the category total when the group spans pages', async () => {
     const root = await browser.mount({ itemCards: manyGeneral(30) });
 
     assert.equal(root.querySelectorAll('.manager-component-row').length, 25, 'the default page holds 25');
-    // A BARE NUMERAL since issue 1371's parity round 4 (`proto:1073`, gap-list row 107).
+    // The count is a bare numeral.
     assert.deepEqual(
       countTexts(root),
       ['25 of 30'],
@@ -154,14 +154,14 @@ describe('ComponentsBrowserView group headers (issue 676)', () => {
   });
 });
 
-// Issue 806 — the editor round-trip. Opening a component editor UNMOUNTS this browser and
+// The editor round-trip. Opening a component editor unmounts this browser and
 // returning REMOUNTS it. The system-change reset must fire on a genuine SYSTEM SWITCH
 // only, so the sentinel lives on the persisted `browserState` (`ui.systemId`), not in
-// component-local `$state` that reset to '' on every mount (the bug). These tests cross a
+// component-local `$state` that would reset to '' on every mount. These tests cross a
 // real remount with a NON-EMPTY `selectedSystemId` and mutate the view-state — including
 // the ESSENCE filter — AFTER the first mount, so they FAIL on revert rather than passing
 // vacuously.
-describe('ComponentsBrowserView editor round-trip (issue 806)', () => {
+describe('ComponentsBrowserView editor round-trip', () => {
   function metalWithFireLibrary() {
     // 15 Metal (each carrying a Fire essence) + 5 Herb.
     const rows = [];
@@ -223,7 +223,7 @@ describe('ComponentsBrowserView editor round-trip (issue 806)', () => {
     assert.equal(shared.categoryFilter, 'all', 'a switch clears the vocabulary-scoped category filter');
     assert.equal(shared.essenceFilter, 'all', 'a switch clears the essence filter too');
     assert.equal(shared.pageIndex, 0, 'a switch returns to the first page');
-    // THE COLLAPSE SET IS NO LONGER THIS SCREEN'S (issue 1371, parity round 4; gap-list row 107).
+    // The collapse set is not this screen's.
     assert.equal(
       shared.collapsedCategories.has('Metal'),
       true,
@@ -235,10 +235,10 @@ describe('ComponentsBrowserView editor round-trip (issue 806)', () => {
   });
 });
 
-// Issue 801 — the LOAD-BEARING components contiguity proof. The util test can only show
+// The load-bearing components contiguity proof. The util test can only show
 // `sortComponents({categoryMajor:true})` yields a flat category-major order; it cannot
 // bind the view (which could pass `categoryMajor:false` and still pass the util test).
-describe('ComponentsBrowserView category-major grouped pagination (issue 801)', () => {
+describe('ComponentsBrowserView category-major grouped pagination', () => {
   it('renders each category contiguously across a page boundary, N of M on both sides', async () => {
     // Herb (6) · Metal (12, the boundary-spanning bucket) · general (4) = 22 rows.
     const root = await browser.mount({
@@ -275,7 +275,7 @@ describe('ComponentsBrowserView category-major grouped pagination (issue 801)', 
   });
 });
 
-// Issue 772 — the multi-select. The rendered-rows control and the whole-results action are
+// The multi-select. The rendered-rows control and the whole-results action are
 // DISTINCT operations and these cases keep them distinct, because conflating them is the
 // defect: a collapsed group's rows are not rendered, so the page control must never reach
 // them while the results link must.
@@ -302,7 +302,7 @@ describeBrowserBulkSelection({
   rowControls: {
     scope: '.manager-action-group',
     count: 1,
-    why: 'the row still carries exactly ONE action — a labelled `Edit rules ↗` since parity round 4'
+    why: 'the row still carries exactly ONE action — a labelled `Edit rules ↗`'
   }
 });
 
@@ -328,7 +328,7 @@ describeBrowserListState({
 // The grouped `pageIds` branch, which the shared cases stopped reaching when this screen's group
 // band stopped being a control. It is the branch that decides which rows the tri-state page box
 // acts on, so it needs a driver of its own rather than a comment saying grouping is on by default.
-describe('ComponentsBrowserView grouped page selection (issue 1371)', () => {
+describe('ComponentsBrowserView grouped page selection', () => {
   it('reaches every rendered row with grouping on, across both categories', async () => {
     const root = await browser.mount({
       itemCards: [
@@ -358,12 +358,10 @@ describe('ComponentsBrowserView grouped page selection (issue 1371)', () => {
   });
 });
 
-// Issue 772, acceptance 13 (row half). The badge used to gate on the CRAFTING resolution
-// mode alone, so on a salvage-only or gathering-only progressive system the bulk panel
-// would have offered a Progressive DC control whose result NO row could display. Nothing
-// asserted the badge's absence before, so the re-gate breaks no test — and gains none
-// unless these two cases are stated.
-describe('ComponentsBrowserView progressive DC badge re-gate (issue 772)', () => {
+// The badge gates on more than the crafting resolution mode: on a salvage-only or
+// gathering-only progressive system the bulk panel would offer a Progressive DC control whose
+// result NO row could display, so these two cases state the badge's absence there.
+describe('ComponentsBrowserView progressive DC badge re-gate', () => {
   const withDifficulty = [makeComponent({ id: 'd1', name: 'Brass Casing', difficulty: 8 })];
 
   it('renders the row DC badge on a system progressive for SALVAGE only', async () => {
@@ -392,8 +390,8 @@ describe('ComponentsBrowserView progressive DC badge re-gate (issue 772)', () =>
   });
 });
 
-// A component's Starting Counter Rules show as a chip beside the salvage pill (issue 3088).
-describe('ComponentsBrowserView Starting counters chip (issue 3088)', () => {
+// A component's Starting Counter Rules show as a chip beside the salvage pill.
+describe('ComponentsBrowserView Starting counters chip', () => {
   it('names the rule count on a member row whose card carries a summary', async () => {
     const root = await browser.mount({
       itemCards: [
@@ -414,8 +412,8 @@ describe('ComponentsBrowserView Starting counters chip (issue 3088)', () => {
   });
 });
 
-/** The hydration REQUEST (issue 1081). */
-describe('ComponentsBrowserView hydration is scoped to the rendered page (issue 1081)', () => {
+/** The hydration request. */
+describe('ComponentsBrowserView hydration is scoped to the rendered page', () => {
   /** Cards carrying a non-enumerable `hydrate` spy, exactly as the projection defines it. */
   function spyLibrary(count, requested) {
     return manyGeneral(count).map((card) => {
@@ -467,8 +465,8 @@ describe('ComponentsBrowserView hydration is scoped to the rendered page (issue 
   });
 });
 
-// -- THE WIDENED MEMBERSHIP COHORT (issue 1371) -----------------------------------------------
-describe('ComponentsBrowserView world cohort (issue 1371)', () => {
+// -- The widened membership cohort -----------------------------------------------
+describe('ComponentsBrowserView world cohort', () => {
   const WORLD_SYSTEMS = [{ id: 'sys-1', name: 'Forge' }];
 
   /** Three world components, NONE of which this system has a record for. */
@@ -511,7 +509,7 @@ describe('ComponentsBrowserView world cohort (issue 1371)', () => {
   }
 
   it('counts each cohort on its own segment, in the mono badge', async () => {
-    // THE CONTROL IS A TWO-SEGMENT TRACK since issue 1371's parity round 4 (gap-list row 145).
+    // The control is a two-segment track.
     const root = await browser.mount({
       itemCards: [],
       scope: ghostScope(),
@@ -680,11 +678,11 @@ describe('ComponentsBrowserView world cohort (issue 1371)', () => {
   });
 
   it('pages the GHOST half through the same window, so the pager and the body agree', async () => {
-    // Reviewer finding 4. The ghost list used to render OUTSIDE the paginated `{#each}` while
-    // `Pagination` was fed the member count alone: on a world with a large component corpus and a
-    // system holding a few, the widened cohort drew every remaining world component in one column
-    // beneath a pager reading `1–10 of 8`. Both halves of that are defects — an unbounded column,
-    // and a count describing a different list from the one under it.
+    // The ghost list renders inside the paginated `{#each}`. Were it outside while `Pagination`
+    // was fed the member count alone, a world with a large component corpus and a system holding
+    // a few would draw every remaining world component in one column beneath a pager reading
+    // `1–10 of 8`: an unbounded column, and a count describing a different list from the one
+    // under it.
     const root = await browser.mount({
       itemCards: manyGeneral(8),
       scope: wideGhostScope(5),
@@ -755,8 +753,8 @@ describe('ComponentsBrowserView world cohort (issue 1371)', () => {
   });
 });
 
-// ── WHAT THE LIST HEAD NO LONGER DRAWS (issue 1371, parity round 4) ──────────────────────────
-describe('ComponentsBrowserView list head (issue 1371, parity round 4)', () => {
+// ── What the list head does not draw ──────────────────────────
+describe('ComponentsBrowserView list head', () => {
   const SYSTEMS = [{ id: 'sys-1', name: 'Forge' }];
 
   function memberScope() {
@@ -806,14 +804,14 @@ describe('ComponentsBrowserView list head (issue 1371, parity round 4)', () => {
   });
 
   it('keeps the drop zone, which is the one licensed subject-only card here', async () => {
-    // Maintainer ruling M2, "KEEP the system-scope one". Stated so the removals above cannot be
+    // The system-scope drop zone is kept. Stated so the removals above cannot be
     // widened into it by a later sweep.
     const root = await browser.mount({ itemCards: CARDS, dropEnabled: true });
     assert.ok(Boolean(root.querySelector('.manager-component-drop-zone')));
   });
 });
 
-describe('ComponentsBrowserView list region drop target (issue 2397)', () => {
+describe('ComponentsBrowserView list region drop target', () => {
   const PAYLOAD = { type: 'Item', uuid: 'Item.x' };
   const LIST = '[data-component-library] > .manager-table-scroll';
 
@@ -909,7 +907,7 @@ describe('ComponentsBrowserView list region drop target (issue 2397)', () => {
   });
 });
 
-// ── C7. THE SYSTEM RULES LIST'S INSPECTOR (issue 1371, parity round 4) ────────────────────────
+// ── The system rules list's inspector ────────────────────────
 const inspector = createComponentScopeHarness({
   repoRoot,
   tmpPrefix: 'fabricate-component-inspector-',
@@ -923,7 +921,7 @@ const inspector = createComponentScopeHarness({
   ],
 });
 
-describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parity round 4)', () => {
+describe('ComponentBrowserInspector — the reference anatomy', () => {
   before(async () => {
     await inspector.setup();
   });
@@ -1015,7 +1013,7 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
   });
 
   it('and the card states no sharing for a component this system alone holds', async () => {
-    // Issue 2218: `coal` is held by Forge alone, `ingot` by Forge and Alchemy.
+    // `coal` is held by Forge alone, `ingot` by Forge and Alchemy.
     const noteOf = (root) =>
       root.querySelector('.manager-component-shared-identity-note').textContent.trim();
 
@@ -1084,7 +1082,7 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
   });
 
   it('inks a WORLD tag blue and the system\u2019s OWN tag purple, as both screens do', async () => {
-    // `proto:5663` inks a world tag blue and `proto:5665` inks the system's own purple.
+    // The reference inks a world tag blue and the system's own purple.
     const root = await mountCoal();
     const chip = (tag) => root.querySelector(`[data-component-tag="${tag}"]`);
 
@@ -1103,7 +1101,7 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
   });
 
   it('and draws BOTH halves of the run at the primitive’s INSPECTOR scale', async () => {
-    // `proto:5663` and `proto:5665` draw the two halves at ONE geometry.
+    // The reference draws the two halves at one geometry.
     const root = await mountCoal();
     const chip = (tag) => root.querySelector(`[data-component-tag="${tag}"]`);
 
@@ -1121,11 +1119,9 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
   });
 
   it('draws the dangling-source warning in a class the stylesheet actually paints', async () => {
-    // A DRIFT GUARD, not a style assertion. On `main` this paragraph carried
-    // `environment-stale-warning` and borrowed that rule's danger ink; the C7 rebuild renamed it
-    // to a panel-local class and never wrote the replacement, so the one thing on this screen a
-    // GM has to act on rendered as unstyled body text. Nothing failed, because a class with no
-    // rule behind it is invisible to every gate that reads the markup alone.
+    // A drift guard, not a style assertion. The paragraph carries a panel-local class, and a
+    // class with no rule behind it is invisible to every gate that reads the markup alone, so
+    // the one thing on this screen a GM has to act on could render as unstyled body text.
     const root = await mountCoal({ selectedComponent: selectedCoal({ sourceMissing: true }) });
     const warning = root.querySelector('[data-component-source-missing]');
     assert.ok(Boolean(warning), 'the remediation paragraph renders in the dangling-link state');
@@ -1160,7 +1156,7 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
     foot.querySelector('[data-component-edit-system-rules]').click();
     flushSync();
     assert.deepEqual(opened, [['coal']]);
-    // The pinned verb is a full-width primary `Button` (issue 1521).
+    // The pinned verb is a full-width primary `Button`.
     assertInspectorVerbs(foot.closest('section'), [['[data-component-edit-system-rules]', 'primary']]);
 
     assert.ok(
@@ -1169,8 +1165,8 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
     );
   });
 
-  it('heads the salvage block with `Salvage in` and the system name as its OWN node (issue 1371 r12-list)', async () => {
-    // `proto:1263` draws `Salvage in {{ d.sysName }}`.
+  it('heads the salvage block with `Salvage in` and the system name as its OWN node', async () => {
+    // The reference draws `Salvage in {{ d.sysName }}`.
     const root = await mountCoal();
     const label = root.querySelector('[data-component-salvage-label]');
     assert.ok(Boolean(label), 'the heading renders');
@@ -1187,9 +1183,9 @@ describe('ComponentBrowserInspector — the reference anatomy (issue 1371, parit
   });
 });
 
-describe('ComponentsBrowserView toolbar control rungs (issue 1371, ruling M12b)', () => {
+describe('ComponentsBrowserView toolbar control rungs', () => {
   /**
-   * The search's row is one 38px shell (issue 1782): the field is 38 by default and both filter
+   * The search's row is one 38px shell: the field is 38 by default and both filter
    * selects take `Select`'s `form` rung, the same box; the second row's sort keeps `toolbar`.
    */
   const FIELD_SELECTOR = '.fabricate-search:not(.is-compact) input';
@@ -1251,11 +1247,10 @@ describe('ComponentsBrowserView toolbar control rungs (issue 1371, ruling M12b)'
   });
 
   it('the row’s leading chip is the BORDERLESS variant the reference draws', async () => {
-    // UX F12 → F-B (r9). The reference's leading chip declares no `border` at all (`proto:1085`),
-    // so it computes `border-style: none`; the shipped tile carries a hairline, and that one
-    // difference measured as three `compare` lines on this row — `borderTopWidth`,
-    // `borderTopStyle` and `borderTopColor`. `Medallion`'s `variant="glyph-chip"` was BUILT for
-    // this site and named it, and was wired at one of the three sites it was built for.
+    // The reference's leading chip declares no `border` at all, so it computes
+    // `border-style: none`, where a tile carrying a hairline differs in `borderTopWidth`,
+    // `borderTopStyle` and `borderTopColor`. `Medallion`'s `variant="glyph-chip"` is built for
+    // this site.
     // Asserted through the class the variant emits rather than through a computed style, because
     // the rule lives in the primitive's own scoped block and a mounted tree carries no sheet: the
     // class IS the seam between the caller and the paint, and its rule is pinned where the
@@ -1296,15 +1291,13 @@ describe('ComponentsBrowserView toolbar control rungs (issue 1371, ruling M12b)'
   });
 });
 
-// ── issue 1371 r12-list ──────────────────────────────────────────────────────────────────────
-describe('ComponentsBrowserView toolbar — the reference’s essence predicates, Tags sort and sort glyph (issue 1371 r12-list)', () => {
+// ── Essence predicates, Tags sort and sort glyph ──────────────────────────────────────────────────
+describe('ComponentsBrowserView toolbar — the reference’s essence predicates, Tags sort and sort glyph', () => {
   /**
-   * The first complete parity `inventory` pass on the `system` screen (`handoff-r11-gates.md` §1)
-   * reported four structural lines on this bar that were real: the reference's essence filter
-   * offers `Carries any essence` and `No essences` besides the per-essence entries (`proto:5533`,
-   * predicates at `proto:5477-5479`); its sort-by list is `Name | Category | Essences | Tags`
-   * (`proto:5536`, the `Tags` comparator at `proto:5485`); and its direction toggle draws
-   * `fa-arrow-down-a-z` / `fa-arrow-up-a-z` (`proto:5538`) where the subject drew
+   * The reference's bar has four structural parts: its essence filter
+   * offers `Carries any essence` and `No essences` besides the per-essence entries; its sort-by
+   * list is `Name | Category | Essences | Tags`, with a `Tags` comparator; and its direction
+   * toggle draws `fa-arrow-down-a-z` / `fa-arrow-up-a-z` rather than
    * `fa-arrow-down-short-wide`. Each control below is ACTED on, not merely found, and the state it
    * changes is the row order the body draws.
    */
@@ -1383,7 +1376,7 @@ describe('ComponentsBrowserView toolbar — the reference’s essence predicates
     assert.deepEqual(rowIds(root), ['ash', 'brimstone', 'cinder', 'dust'], 'and `all` restores');
   });
 
-  it('names each converted toolbar trigger by the `aria-label` its select carried (issue 1510)', async () => {
+  it('names each converted toolbar trigger by the `aria-label` its select carried', async () => {
     const root = await browser.mount({
       itemCards: [
         ...toolbarRows(),
@@ -1453,8 +1446,8 @@ describe('ComponentsBrowserView toolbar — the reference’s essence predicates
     const root = await mountToolbar();
     const toggle = root.querySelector('[data-component-sort-direction]');
     const glyph = () => toggle.querySelector('i').className;
-    assert.match(glyph(), /\bfa-arrow-down-a-z\b/, 'ascending is `fa-arrow-down-a-z` (`proto:5538`)');
-    assert.doesNotMatch(glyph(), /short-wide|wide-short/, 'and not the amount glyphs it drew');
+    assert.match(glyph(), /\bfa-arrow-down-a-z\b/, 'ascending is `fa-arrow-down-a-z`');
+    assert.doesNotMatch(glyph(), /short-wide|wide-short/, 'and not the amount glyphs');
 
     toggle.click();
     flushSync();
@@ -1463,11 +1456,10 @@ describe('ComponentsBrowserView toolbar — the reference’s essence predicates
   });
 });
 
-describe('ComponentsBrowserView auto-selects the first SHOWN row (issue 1371 r13-list, M14)', () => {
+describe('ComponentsBrowserView auto-selects the first SHOWN row', () => {
   /**
-   * Maintainer ruling M14: the library opens with its first component selected. The View Lab's
-   * `manager-components-normal` frame at `60e035d2` shows what the ruling closes — the inspector
-   * describing `Iron Ore`, the manager's STORED-first card, while the list's first row is
+   * The library opens with its first component selected, so the inspector never describes
+   * `Iron Ore`, the manager's stored-first card, while the list's first row is
    * `Chainmail Shirt` and no row is marked at all.
    */
   function threeFirsts() {
@@ -1594,9 +1586,9 @@ describe('ComponentsBrowserView auto-selects the first SHOWN row (issue 1371 r13
     assert.deepEqual(markedRowIds(root), [], 'and no row is marked');
   });
 
-  // ── issue 1371 r17-b ──────────────────────────────────────────────────────────────────────
-  it('selects nothing over ZERO rows: the guard is entered, and not even `` is pushed (quality N2)', async () => {
-    // THE ZERO POINT, and the only place the `pageIds[0] || ''` return can be entered on a real
+  // ── The zero-row guard ──────────────────────────────────────────────────────────────────────
+  it('selects nothing over ZERO rows: the guard is entered, and not even `` is pushed', async () => {
+    // The zero point, and the only place the `pageIds[0] || ''` return can be entered on a real
     // system: a fresh system holds no component, so the page's first id is `undefined` and the
     // effect must return rather than hand the owner an empty selection — which the root would
     // write into the inspector as "nothing", and which would re-fire on every render.

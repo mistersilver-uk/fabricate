@@ -1,6 +1,6 @@
 /**
- * Issue 2005 — the player result boxes state the executed check's Target, Pre-rolled and Margin
- * rows from the result's projection only (Q9), and gain nothing for sum/over/fixed or a withheld roll.
+ * The player result boxes state the executed check's Target, Pre-rolled and Margin
+ * rows from the result's projection only, and gain nothing for sum/over/fixed or a withheld roll.
  */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -70,7 +70,7 @@ const modelTiles = (countDisplay) =>
   tileModel(countDisplay).tiles.map((tile) => [tile.face, tile.marks.join(' ')]);
 
 /**
- * Issue 2008 (frame 39): three d20s at or under 14, the third paid for with 1 Momentum, two
+ * Three d20s at or under 14, the third paid for with 1 Momentum, two
  * qualifying; `countDisplay.bought` marks the last original die and names the Resource.
  */
 const BOUGHT_DISPLAY = Object.freeze({
@@ -144,7 +144,7 @@ describe('RollResultBox evidence rows', () => {
     ]);
   });
 
-  it('offers a break only after each @path dot, with the text unchanged (item 7 ruling)', async () => {
+  it('offers a break only after each @path dot, with the text unchanged', async () => {
     const root = await harness.mount({ result: result(executedCheck()) });
     const value = root.querySelector('[data-check-evidence="target"] .journal-fact-value');
     assert.equal(value.textContent, UNDER_ROWS[0][2], 'copy and read-out carry no stray characters');
@@ -155,7 +155,7 @@ describe('RollResultBox evidence rows', () => {
     assert.ok(!margin.innerHTML.includes('<wbr'), 'a value without a path has none');
   });
 
-  it('reads only the executed record, never what changed after it (Q9)', async () => {
+  it('reads only the executed record, never what changed after it', async () => {
     const data = structuredClone(UNDER_DATA);
     const check = executedCheck(data);
     data.target = 99;
@@ -179,7 +179,7 @@ describe('RollResultBox evidence rows', () => {
     }
   });
 
-  it('gives a sum/over fixed box only the Needed and Margin rows and its sentence (M3)', async () => {
+  it('gives a sum/over fixed box only the Needed and Margin rows and its sentence', async () => {
     const bare = await harness.mount({ result: result(undefined) });
     const bareOrder = [...bare.querySelector('[data-recipe-section]').children].map(
       (child) => child.className.split(' ', 1)[0]
@@ -219,7 +219,7 @@ describe('RollResultBox evidence rows', () => {
     assert.ok(!checkless.querySelector('[data-roll-summary]'), 'a box with no check says nothing');
   });
 
-  it('states the failure sentence only when the failure awarded nothing (F9)', async () => {
+  it('states the failure sentence only when the failure awarded nothing', async () => {
     const failed = (items) => ({ success: false, items, check: executedCheck() });
     const awarded = await harness.mount({ result: failed([{ name: 'Slag', qty: 1 }]) });
     assert.ok(!awarded.querySelector('[data-roll-summary]'), 'failure awards were produced');
@@ -231,7 +231,7 @@ describe('RollResultBox evidence rows', () => {
     );
   });
 
-  it("states a count check's tiles and legend above its count rows (issue 2006)", async () => {
+  it("states a count check's tiles and legend above its count rows", async () => {
     const root = await harness.mount({ result: { ...result(executedCountCheck()), total: 2 } });
     assert.deepEqual(tilesOf(root), [
       [10, 'qualified exploded'],
@@ -240,7 +240,7 @@ describe('RollResultBox evidence rows', () => {
       [8, 'qualified'],
       [9, 'qualified'],
     ]);
-    assert.deepEqual(tilesOf(root), modelTiles(COUNT_DISPLAY), 'the one tile model (N29)');
+    assert.deepEqual(tilesOf(root), modelTiles(COUNT_DISPLAY), 'the one tile model');
     assert.ok(root.querySelector('[data-dice-tiles-legend]'), 'the result box draws the legend');
     assert.deepEqual(rowsOf(root), COUNT_ROWS);
     assert.equal(root.querySelector('[data-roll-summary]').textContent, 'The result set is produced.');
@@ -256,7 +256,7 @@ describe('RollResultBox evidence rows', () => {
     ]);
   });
 
-  it('states a count only from its executed dice, never what changed after (N31)', async () => {
+  it('states a count only from its executed dice, never what changed after', async () => {
     // The engine's own object, not a copy: a projection holding it would see these edits.
     const countDisplay = structuredClone(COUNT_DISPLAY);
     const check = executedCheckDisplay({
@@ -279,7 +279,7 @@ describe('RollResultBox evidence rows', () => {
     }
   });
 
-  it('gives a zero pool no total and no tile, only why nothing was rolled (N32)', async () => {
+  it('gives a zero pool no total and no tile, only why nothing was rolled', async () => {
     const zero = executedCountCheck(ZERO_COUNT_DISPLAY);
     const root = await harness.mount({
       result: { success: false, total: 0, items: [], check: zero, checkResult: { total: 0 } },
@@ -295,7 +295,7 @@ describe('RollResultBox evidence rows', () => {
     assert.equal(rolled.querySelector('[data-roll-total]').textContent, '2', 'positive control');
   });
 
-  it('sets the count and zero-pool sentences as prose, figure rows mono (issue 2134)', async () => {
+  it('sets the count and zero-pool sentences as prose, figure rows mono', async () => {
     const proseOf = (root) =>
       [...root.querySelectorAll('[data-check-evidence]')].map((row) => [
         row.dataset.checkEvidence,
@@ -332,7 +332,7 @@ describe('RollResultBox evidence rows', () => {
     assert.ok(root.querySelector(':scope [data-check-evidence="count"] .journal-fact-row.is-danger'));
   });
 
-  it('marks the bought die on the last original tile and states its row (issue 2008)', async () => {
+  it('marks the bought die on the last original tile and states its row', async () => {
     const root = await harness.mount({ result: { ...result(boughtCheck()), total: 2 } });
     assert.deepEqual(tilesOf(root), [
       [11, 'qualified'],
@@ -364,7 +364,7 @@ describe('RollResultBox evidence rows', () => {
     }
   });
 
-  it('renders nothing at all without a recorded result, which a refusal leaves (Q10)', async () => {
+  it('renders nothing at all without a recorded result, which a refusal leaves', async () => {
     const root = await harness.mount({ result: null });
     assert.ok(!root.querySelector('[data-recipe-section="roll-result"]'));
     assert.ok(!root.querySelector('[data-check-evidence]'));
@@ -375,7 +375,7 @@ describe('SalvageRollSummary evidence rows', () => {
   const harness = createMountedComponentHarness({
     ...SHARED,
     tmpPrefix: 'fabricate-salvage-summary-evidence-',
-    // The shared salvage-failure fallback literal (issue 2092); an omission HANGS this
+    // The shared salvage-failure fallback literal; an omission hangs this
     // suite (# cancelled) rather than failing it.
     rawModules: [...SHARED.rawModules, 'src/systems/salvageMessages.js'],
     compiledModules: [MEDALLION, FACT_ROW, TILES, EVIDENCE, SALVAGE_SUMMARY],
@@ -395,7 +395,7 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.deepEqual(rowsOf(root), UNDER_ROWS);
   });
 
-  it('gives a sum/over fixed salvage only its Needed and Margin rows (M3)', async () => {
+  it('gives a sum/over fixed salvage only its Needed and Margin rows', async () => {
     const base = { state: 'success', message: 'Salvaged.', rollValue: 15 };
     const root = await harness.mount({ result: { ...base, check: executedCheck(OVER_FIXED_DATA) } });
     assert.deepEqual(rowsOf(root), [
@@ -405,7 +405,7 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.ok(!markupOf(root).includes('result set'), 'the outcome sentence is crafting-only');
   });
 
-  it("states a count salvage's tiles and rows, and no roll for a zero pool (issue 2006)", async () => {
+  it("states a count salvage's tiles and rows, and no roll for a zero pool", async () => {
     const root = await harness.mount({
       result: { state: 'success', message: 'Salvaged.', rollValue: 2, check: executedCountCheck() },
     });
@@ -425,7 +425,7 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.ok(!zero.querySelector('[data-dice-tile-face]'));
   });
 
-  it("marks a count salvage's bought die and states its row (issue 2008)", async () => {
+  it("marks a count salvage's bought die and states its row", async () => {
     const root = await harness.mount({
       result: { state: 'success', message: 'Salvaged.', rollValue: 2, check: boughtCheck() },
     });
@@ -438,7 +438,7 @@ describe('SalvageRollSummary evidence rows', () => {
     ]);
   });
 
-  it("names a count salvage's number as net successes, singular and plural (issue 2006)", async () => {
+  it("names a count salvage's number as net successes, singular and plural", async () => {
     const summary = async (net) => {
       harness.remount();
       const root = await harness.mount({
@@ -456,7 +456,7 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.match(await summary(0), /^Salvaged\. with\s+0 net successes$/);
   });
 
-  it('keeps the space between the message and the roll it names (F5)', async () => {
+  it('keeps the space between the message and the roll it names', async () => {
     const root = await harness.mount({
       result: { state: 'success', message: 'Salvaged.', rollValue: 9 },
     });
@@ -464,8 +464,8 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.match(message.trim(), /^Salvaged\. with a roll of\s+9$/);
   });
 
-  // Issue 2092: a failed single salvage shows the same Target/Margin evidence rows as a
-  // failed craft, under a failure box rather than the cleared ribbon it showed before.
+  // A failed single salvage shows the same Target/Margin evidence rows as a
+  // failed craft, under a failure box rather than the cleared ribbon.
   it('states a failed roll-under salvage evidence rows, like a failed craft', async () => {
     const root = await harness.mount({
       result: { state: 'failure', message: 'Salvage check failed.', check: executedCheck() },
@@ -485,10 +485,10 @@ describe('SalvageRollSummary evidence rows', () => {
     }
   });
 
-  // QE fix round 1 (issue 2092): a `perRecord` failure policy can still award items on a
+  // A `perRecord` failure policy can still award items on a
   // failed salvage (`publishSalvageFailure`'s `results`), so the box must not contradict
   // the chat card beside it by dropping them.
-  it('renders items a reserved failure award produced (QE)', async () => {
+  it('renders items a reserved failure award produced', async () => {
     const root = await harness.mount({
       result: {
         state: 'failure',
@@ -501,8 +501,8 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.equal(award.textContent.trim(), 'Slag');
   });
 
-  // Fix round 1: the box no longer states the engine's generic fallback verbatim; it takes
-  // the crafting box's own pattern (RollResultBox F9) instead.
+  // The box does not state the engine's generic fallback verbatim; it takes
+  // the crafting box's own pattern (`RollResultBox`) instead.
   it('states "nothing recovered" only when the generic fallback fired and nothing awarded', async () => {
     const nothing = await harness.mount({
       result: { state: 'failure', message: 'Salvage check failed', awarded: [] },

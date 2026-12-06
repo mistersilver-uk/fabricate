@@ -1,7 +1,7 @@
 /**
- * Issue 2005 — the Studio authors a summed check in either direction. Every control on the Formula,
+ * The Studio authors a summed check in either direction. Every control on the Formula,
  * Difficulty, recipe-tier and outcome cards is driven through its real element, and each switch is
- * proved lossless by a round trip back to the starting record (Q13).
+ * proved lossless by a round trip back to the starting record.
  */
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -145,7 +145,7 @@ function bandList(root, strip) {
   return [...list.querySelectorAll('li')].map((item) => item.textContent.trim());
 }
 
-describe('the routed editor authors an under check losslessly (Q13)', () => {
+describe('the routed editor authors an under check losslessly', () => {
   before(() => routedHarness.setup());
   after(() => routedHarness.teardown());
   afterEach(() => routedHarness.remount());
@@ -340,7 +340,7 @@ describe('the routed editor authors an under check losslessly (Q13)', () => {
     );
   });
 
-  describe('the reading is spoken under a caller that echoes each write (issue 2465)', () => {
+  describe('the reading is spoken under a caller that echoes each write', () => {
     const settle = () => new Promise((done) => setImmediate(done));
     const status = (root) => statusOf(root).textContent;
 
@@ -660,12 +660,12 @@ describe('the routed editor authors an under check losslessly (Q13)', () => {
     assert.ok(!root.querySelector('[data-outcome-row="extreme"] .manager-checks-tier-unit'));
   });
 
-  it('draws a count record read-only, as the runtime grades it (issue 2004), and keeps it on write', async () => {
+  it('draws a count record read-only, as the runtime grades it, and keeps it on write', async () => {
     const count = { ...evaluation(), product: 'count' };
     const state = await mount(routedCheck(count));
     assert.ok(state.root.querySelector('[data-outcome-band-strip]'), 'the strip still draws');
     assert.ok(!state.root.querySelector('[data-outcome-band-strip] [role="slider"]'), 'no handles');
-    // Issue 2006: a count's rows edit Extra successes, never the kept target's multiplier.
+    // A count's rows edit Extra successes, never the kept target's multiplier.
     const extra = state.root.querySelector('[data-outcome-row="extreme"] [data-outcome-dc]');
     assert.equal(extra.getAttribute('aria-label'), 'Extra successes');
     assert.ok(!state.root.querySelector('[data-outcome-row="extreme"] [data-outcome-adjustment]'));

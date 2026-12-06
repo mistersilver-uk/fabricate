@@ -1,4 +1,4 @@
-/** The vocabulary of the retired CONTROL HEIGHTS gate (issue 1391): the ladder and what it scans. */
+/** The vocabulary of the retired control heights gate: the ladder and what it scans. */
 
 /** The rungs the spec publishes. Also asserted to appear, individually, in the spec text. */
 export const LADDER_RUNGS = Object.freeze([26, 28, 30, 34, 38, 44]);

@@ -30,15 +30,15 @@ const harness = createMountedComponentHarness({
     'src/config/gatheringCharacterModifierPresets.js',
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // The direction axis and the roll-prompt group (issue 2005).
+    // The direction axis and the roll-prompt group.
     'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
-    // The advantage rule the roll-prompt group authors (issue 2007).
+    // The advantage rule the roll-prompt group authors.
     'src/systems/normalize/checkAdvantage.js',
     'src/ui/svelte/apps/manager/checks/checkAdvantageCopy.js',
     'src/systems/checkAdvantage.js',
     'src/utils/craftingCheckExpression.js',
-    // The counting pool, its inset and its character-value fields (issue 2006).
+    // The counting pool, its inset and its character-value fields.
     ...COUNT_POOL_RAW_MODULES,
   ],
   compiledModules: [
@@ -69,7 +69,7 @@ const MODIFIERS = [
   { id: 'm-int', name: 'Intelligence', icon: 'fas fa-brain' },
 ];
 
-describe('the formula card states what a roll actually resolves to (issue 1096)', () => {
+describe('the formula card states what a roll actually resolves to', () => {
   it('draws every applied modifier as a chip beside the authored formula', async () => {
     const target = await harness.mount({
       rollFormula: '1d20 + @abilities.int.mod',
@@ -201,7 +201,7 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
 });
 
 // ── The token row, through the rendered control ───────────────────────────────────────
-describe('a formula token inserts its term when clicked (issue 2465)', () => {
+describe('a formula token inserts its term when clicked', () => {
   const TOKEN = '.fab-expr-input-token';
 
   it('joins an authored formula with a +', async () => {
@@ -254,7 +254,7 @@ describe('a formula token inserts its term when clicked (issue 2465)', () => {
   });
 });
 
-describe('the formula card stacks the field, its tokens, the average and the inset (issue 2465)', () => {
+describe('the formula card stacks the field, its tokens, the average and the inset', () => {
   /** Whether `later` follows `earlier` in document order. */
   const follows = (earlier, later) =>
     Boolean(earlier.compareDocumentPosition(later) & globalThis.window.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -295,7 +295,7 @@ describe('the formula card stacks the field, its tokens, the average and the ins
   });
 });
 
-describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
+describe('the formula card under a roll-under check', () => {
   const under = (target = {}) => ({
     product: 'sum',
     direction: 'under',
@@ -313,7 +313,7 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
       node.textContent.trim()
     );
 
-  it('joins the target and the modifier chips with + and joins nothing to the dice (Q14)', async () => {
+  it('joins the target and the modifier chips with + and joins nothing to the dice', async () => {
     for (const thresholdMode of ['meet', 'exceed']) {
       harness.remount();
       const cmp = thresholdMode === 'meet' ? 'at or under' : 'under';
@@ -350,7 +350,7 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
     assert.ok(!target.querySelector('[data-check-formula-target]'));
   });
 
-  it('states only the raw-dice rule under, with or without modifiers (maintainer ruling M2)', async () => {
+  it('states only the raw-dice rule under, with or without modifiers', async () => {
     const raw = lookup('FABRICATE.Admin.Manager.Checks.Evaluation.UnderRule');
     for (const [policy, appliedModifiers] of [
       ['addAll', MODIFIERS],
@@ -416,7 +416,7 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
   });
 });
 
-describe('the counting inset composes against the Preview-as actor (issue 2006)', () => {
+describe('the counting inset composes against the Preview-as actor', () => {
   const countEvaluation = (pool = {}, direction = 'over') => ({
     product: 'count',
     direction,
@@ -431,7 +431,7 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     });
   const actorLine = (root) => root.querySelector('[data-check-count-actor-line]');
 
-  it('grows the pool, or moves the threshold, by the placed benefit (N3)', async () => {
+  it('grows the pool, or moves the threshold, by the placed benefit', async () => {
     const pool = countEvaluation();
     let target = await harness.mount({
       evaluation: pool,
@@ -454,7 +454,7 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     );
   });
 
-  it('floors a fractional pool only after every benefit (N4)', async () => {
+  it('floors a fractional pool only after every benefit', async () => {
     const pool = countEvaluation();
     const target = await harness.mount({
       evaluation: pool,
@@ -480,7 +480,7 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     assert.equal(actorLine(target).textContent.trim(), 'For Idrin: 2d6 + 1d4 dice, each ≥ 5.');
   });
 
-  it('abstains on a path the actor lacks, never reading it as zero (N5)', async () => {
+  it('abstains on a path the actor lacks, never reading it as zero', async () => {
     const pool = countEvaluation({ base: '@skills.lore.rank' });
     const odds = { product: 'count', enumerable: false, reason: 'count-path-unresolved' };
     let target = await harness.mount({
@@ -514,7 +514,7 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     assert.match(reading.textContent, /expected successes\s+1\.33/);
   });
 
-  it('count renders no free-text input, and a sum check keeps avg — (N7)', async () => {
+  it('count renders no free-text input, and a sum check keeps avg —', async () => {
     let target = await harness.mount({
       rollFormula: '2d6cs>=5',
       evaluation: countEvaluation(),

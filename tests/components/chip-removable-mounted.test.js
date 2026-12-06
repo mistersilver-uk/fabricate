@@ -1,10 +1,10 @@
 /**
- * `<Chip removable>` — the editable-set form of the app's one chip (issue 1515).
+ * `<Chip removable>` — the editable-set form of the app's one chip.
  *   - the remove control is a `<button>` OUTSIDE a form, which Foundry's `KeyboardManager#hasFocus`
  *     recognises only by its `form` — it literally returns `!!focused.form`. Without
  *     `data-keyboard-focus="true"` the window reads as unfocused while the control holds focus, so
  *     Space pauses the game and the arrows pan the canvas behind the open application. This is the
- *     same declaration issue 1508 put on `ModifierPillSelect`'s remove button for the same reason;
+ *     same declaration `ModifierPillSelect`'s remove button carries for the same reason;
  *   - focus DIES with the removed button. Deleting the focused element drops focus to `<body>`,
  *     which is that same unfocused state plus a keyboard user stranded at the top of the document,
  *     so the destination is named and taken BEFORE the handler runs;
@@ -125,7 +125,7 @@ function assertFocused(expected, why) {
   assert.ok(active === expected, `the right kind of element holds focus, but not that one: ${why}`);
 }
 
-describe('1515 Chip — the removable membership token', () => {
+describe('Chip — the removable membership token', () => {
   before(async () => {
     await row.setup();
   });
@@ -192,7 +192,7 @@ describe('1515 Chip — the removable membership token', () => {
   });
 });
 
-describe('1515 Chip — focus survives the removal', () => {
+describe('Chip — focus survives the removal', () => {
   before(async () => {
     await row.setup();
   });
@@ -270,7 +270,7 @@ describe('1515 Chip — focus survives the removal', () => {
   });
 });
 
-describe('1515 Chip — removable is REFUSED rather than dropped', () => {
+describe('Chip — removable is REFUSED rather than dropped', () => {
   before(async () => {
     await chip.setup();
   });
@@ -292,7 +292,7 @@ describe('1515 Chip — removable is REFUSED rather than dropped', () => {
   }
 
   it('refuses a control it cannot name, in every falsy spelling of "no name"', async () => {
-    // `removeLabel` defaults to `undefined` rather than to `''` (issue 1515, after the
+    // `removeLabel` defaults to `undefined` rather than to `''` (the
     // required-names gate), so BOTH spellings of an absent name reach this refusal and the
     // `aria-label={removeLabel || undefined}` guard is unreachable rather than a fallback.
     for (const removeLabel of ['', undefined, null]) {
@@ -356,7 +356,7 @@ describe('1515 Chip — removable is REFUSED rather than dropped', () => {
   });
 });
 
-describe('1515 Chip — the geometry the specimen publishes', () => {
+describe('Chip — the geometry the specimen publishes', () => {
   it('states a 20px SQUARE hit box, at every density', () => {
     const rule = ruleFor('.manager-chip-remove');
     assert.match(rule, /width:\s*20px/u, 'the side the specimen publishes');
@@ -417,7 +417,7 @@ describe('1515 Chip — the geometry the specimen publishes', () => {
   });
 });
 
-describe('1515 Chip — the specimen and the shipped props are one API', () => {
+describe('Chip — the specimen and the shipped props are one API', () => {
   /**
    * Every name `Chip.svelte` destructures out of `$props()`, minus the rest spread and `children`.
    *

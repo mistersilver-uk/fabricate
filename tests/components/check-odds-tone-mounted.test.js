@@ -1,4 +1,4 @@
-/** The Checks Studio odds bars take their row's outcome-bounded tone (issue 2185), mounted. */
+/** The Checks Studio odds bars take their row's outcome-bounded tone, mounted. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -30,7 +30,7 @@ async function tones(odds) {
   ]);
 }
 
-describe('CheckOddsPanel bar tones (issue 2185)', () => {
+describe('CheckOddsPanel bar tones', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());

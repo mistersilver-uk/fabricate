@@ -1,4 +1,4 @@
-/** ConsumptionPlanPanel (issue 917). */
+/** ConsumptionPlanPanel, mounted. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -27,10 +27,10 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/apps/crafting/detail/EssenceContribution.svelte',
-    // The shared eyebrow (issue 1505). The panel's title is a `<Kicker>` inside the
+    // The shared eyebrow. The panel's title is a `<Kicker>` inside the
     // panel's own flex row, so omitting it HANGS this suite (# cancelled), never fails it.
     'src/ui/svelte/components/Kicker.svelte',
-    // The shared no-state panel (issue 1514). The panel's nothing-planned line is an
+    // The shared no-state panel. The panel's nothing-planned line is an
     // `EmptyState note`, so omitting it fails this suite by name.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
@@ -73,7 +73,7 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
 
   it('states the empty case rather than an empty list', async () => {
     const target = await harness.mount({ plan: buildConsumptionPlan(null) });
-    // The line is an `EmptyState note` since issue 1514.
+    // The line is an `EmptyState note`.
     assert.match(target.querySelector('.manager-empty.is-note').textContent, /ConsumptionPlan\.Empty/);
     assert.ok(!target.querySelector('[data-consumption-pending]'));
   });
@@ -205,7 +205,7 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
   });
 });
 
-// Issue 1493 — a currency row states its cost in its NAME and reports nothing else.
+// A currency row states its cost in its name and reports nothing else.
 
 function currencyPlanCraftability(overrides = {}) {
   return {
@@ -228,7 +228,7 @@ function currencyPlanCraftability(overrides = {}) {
   };
 }
 
-describe('ConsumptionPlanPanel currency rows (issue 1493)', () => {
+describe('ConsumptionPlanPanel currency rows', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);

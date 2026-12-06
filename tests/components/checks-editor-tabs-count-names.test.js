@@ -1,4 +1,4 @@
-/** The Checks section strip speaks each section's count with the unit it counts (issue 2491). */
+/** The Checks section strip speaks each section's count with the unit it counts. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';

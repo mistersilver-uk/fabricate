@@ -1,4 +1,4 @@
-/** THE DIFFICULTY CARD, DRIVEN THROUGH ITS CONTROLS (issue 1096). */
+/** The difficulty card, driven through its controls. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -14,7 +14,7 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-check-difficulty-',
-  // The count callouts read the readiness evaluator (issue 2006), so the card takes the tree's closure.
+  // The count callouts read the readiness evaluator, so the card takes the tree's closure.
   rawModules: CHECKS_TREE_RAW_MODULES,
   compiledModules: [
     'src/ui/svelte/components/RadioCardGroup.svelte',
@@ -114,7 +114,7 @@ describe('the Difficulty card writes what its controls say', () => {
   });
 });
 
-describe("a counting check's Difficulty card (issue 2006)", () => {
+describe("a counting check's Difficulty card", () => {
   // `text` as the card resolves an unlocalized key: the English fallback.
   const fallback = (key, english) => english;
   const counting = (pool = {}, rest = {}) =>
@@ -133,7 +133,7 @@ describe("a counting check's Difficulty card (issue 2006)", () => {
       node.textContent.trim(),
     ]);
 
-  it('N8: edits Successes needed, with no Comparison and no target source', async () => {
+  it('edits Successes needed, with no Comparison and no target source', async () => {
     const emitted = [];
     const evaluation = counting();
     const root = await harness.mount({
@@ -172,7 +172,7 @@ describe("a counting check's Difficulty card (issue 2006)", () => {
     assert.ok(!root.querySelector('[data-check-count-required]'));
   });
 
-  it("N10: states Validation's own required-count row, word for word, and no impossibility", async () => {
+  it("states Validation's own required-count row, word for word, and no impossibility", async () => {
     const evaluation = counting({
       required: 1,
       explode: { enabled: true, faces: { kind: 'best' }, once: false },
@@ -194,7 +194,7 @@ describe("a counting check's Difficulty card (issue 2006)", () => {
     assert.doesNotMatch(root.textContent, /never succeed|cannot succeed|impossible/i);
   });
 
-  it('a pool that reads the character states no shortfall and no callout, as frame 06 draws it', async () => {
+  it('a pool that reads the character states no shortfall and no callout, as the reference frame draws it', async () => {
     const evaluation = counting({ base: '@skills.craft.value', required: 9 });
     const root = await harness.mount({ evaluation, countTiers: [] });
     assert.deepEqual(calloutTexts(root), [], 'the character-dependent tick is Validation only');

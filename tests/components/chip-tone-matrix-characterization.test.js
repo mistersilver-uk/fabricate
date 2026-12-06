@@ -1,4 +1,4 @@
-/** CHARACTERIZATION suite for `Chip` (issue 1036). */
+/** Characterization suite for `Chip`. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -106,7 +106,7 @@ function authoredClasses(node) {
   return [...node.classList].filter((name) => !name.startsWith('svelte-'));
 }
 
-describe('1036 Chip — tone matrix characterization', () => {
+describe('Chip — tone matrix characterization', () => {
   before(async () => {
     await harness.setup();
   });
@@ -220,8 +220,8 @@ describe('1036 Chip — tone matrix characterization', () => {
   });
 });
 
-/** THE DENSITY SCALE MATRIX (issue 1371). */
-describe('1371 Chip — density scale matrix', () => {
+/** The density scale matrix. */
+describe('Chip — density scale matrix', () => {
   before(async () => {
     await harness.setup();
   });
@@ -291,7 +291,7 @@ describe('1371 Chip — density scale matrix', () => {
   });
 
   it('states the tag-run band in tokens, at the reference values', () => {
-    // `proto:5401` draws `padding: 5px 12px; border-radius: 999px; font: 600 11px`. 5px is off
+    // The reference draws `padding: 5px 12px; border-radius: 999px; font: 600 11px`. 5px is off
     // the published 4px spacing scale, which `spacing-scale-ratchet.test.js` enforces as a
     // ratchet, so the block snaps to `--fab-space-chip` (6px) — the scale's own dense optical
     // step, and the nearer of the two neighbours once the reference's default line-height is
@@ -303,8 +303,8 @@ describe('1371 Chip — density scale matrix', () => {
     assert.match(rule, /font-weight:\s*600/);
   });
 
-  it('draws the tag-run leading glyph at the 9px the library leaves open (ruling 2026-09-28)', async () => {
-    // Epic 1997: the prototype's value, since the library draws no tag-run glyph. A `fa-circle`
+  it('draws the tag-run leading glyph at the 9px the library leaves open', async () => {
+    // The prototype's value, since the library draws no tag-run glyph. A `fa-circle`
     // mark keeps the primitive's own mark size.
     const glyphPx = async (icon) => {
       const target = await harness.mount({ density: 'tag-run', icon });
@@ -314,8 +314,8 @@ describe('1371 Chip — density scale matrix', () => {
     assert.notEqual(await glyphPx('fa-solid fa-circle'), 9, 'a status dot stays a mark');
   });
 
-  it('states the INSPECTOR band in tokens, at the reference values (issue 1371)', () => {
-    // `proto:5663`/`proto:5665` draw the browser inspector's `Tags in effect` run.
+  it('states the INSPECTOR band in tokens, at the reference values', () => {
+    // The reference draws the browser inspector's `Tags in effect` run.
     const rule = ruleFor('is-inspector');
     assert.match(rule, /padding:\s*var\(--fab-space-1\) var\(--fab-space-2\)/);
     assert.match(rule, /border-radius:\s*999px/);
@@ -326,8 +326,8 @@ describe('1371 Chip — density scale matrix', () => {
   });
 });
 
-/** THE EMPHASIS AXIS AND THE QUIET FACT PILL (issue 1371). */
-describe('1371 Chip — the outlined emphasis and the secondary tone', () => {
+/** The emphasis axis and the quiet fact pill. */
+describe('Chip — the outlined emphasis and the secondary tone', () => {
   before(async () => {
     await harness.setup();
   });
@@ -362,7 +362,7 @@ describe('1371 Chip — the outlined emphasis and the secondary tone', () => {
   });
 
   it('composes with a density too, so the plate is not a scale', async () => {
-    // The reference's badge is a MICRO pill on a plate (`proto:1313`).
+    // The reference's badge is a micro pill on a plate.
     const target = await harness.mount({ tone: 'info', emphasis: 'outlined', density: 'list' });
     const classes = [...chipNode(target).classList].filter((name) => name.startsWith('is-'));
     assert.deepEqual(
@@ -392,7 +392,7 @@ describe('1371 Chip — the outlined emphasis and the secondary tone', () => {
   });
 
   it('states the secondary tone in exactly the three reference tokens', () => {
-    // `proto:5721` draws the rules editor's salvage mode pill through the prototype's shared
+    // The reference draws the rules editor's salvage mode pill through the prototype's shared
     // pill helper with the subtle surface, a plain hairline and the SECONDARY ink. `neutral`,
     // its nearest neighbour here, inks the MUTED token and declares no fill at all, so it
     // could not have said this without moving two dozen callers that mean something else.
@@ -408,7 +408,7 @@ describe('1371 Chip — the outlined emphasis and the secondary tone', () => {
 });
 
 /**
- * THE LIT EMPHASIS (issue 1371, parity round 5, UX finding F10).
+ * The lit emphasis.
  * WHY IT IS A SECOND EMPHASIS AND NOT A REPAINT OF `is-tag`. That tone has shipped callers on
  * other screens; a shared primitive taking a second site's treatment takes a PROP. And why it is
  * SELECTED on `is-tag` and `has-swatch` rather than on `.manager-chip.is-lit` alone: those are the
@@ -416,7 +416,7 @@ describe('1371 Chip — the outlined emphasis and the secondary tone', () => {
  * in one. A bare selector would have to invent a fallback fill, and every fallback is still a
  * mix — so a toneless lit chip would lose the fill it shipped with. Unmatched is the only no-op.
  */
-describe('1371 Chip — the lit emphasis', () => {
+describe('Chip — the lit emphasis', () => {
   before(async () => {
     await harness.setup();
   });
@@ -466,7 +466,7 @@ describe('1371 Chip — the lit emphasis', () => {
     assert.match(
       rule,
       /color:\s*var\(--fab-chip-color\)/,
-      'the label takes the family colour at full strength — the line the round-4 record got wrong'
+      'the label takes the family colour at full strength'
     );
     assert.match(
       rule,
@@ -512,8 +512,8 @@ describe('1371 Chip — the lit emphasis', () => {
 });
 
 
-/** THE BARE EMPHASIS, NOW THAT A CALLER DRAWS IT (issue 1506). */
-describe('1506 Chip — the bare emphasis', () => {
+/** The bare emphasis. */
+describe('Chip — the bare emphasis', () => {
   before(async () => {
     await harness.setup();
   });
@@ -625,8 +625,8 @@ describe('1506 Chip — the bare emphasis', () => {
   });
 });
 
-/** THE CLOSED VOCABULARIES ARE PINNED BY EXACT COUNT (issue 1506). */
-describe('1506 Chip — the closed vocabularies, pinned by exact count', () => {
+/** The closed vocabularies are pinned by exact count. */
+describe('Chip — the closed vocabularies, pinned by exact count', () => {
   it('routes exactly SIX densities through a `density === …` branch, and `default` is their absence', () => {
     const branches = densityBranches();
 
@@ -645,7 +645,7 @@ describe('1506 Chip — the closed vocabularies, pinned by exact count', () => {
       branches,
       ['row', 'list', 'action', 'tag-run', 'inspector', 'header'],
       'the six shipped densities are these six, in this order, and `default` is their absence; ' +
-        '`header` is the page header’s 38px rung beside its actions (issue 2257 D10)'
+        '`header` is the page header’s 38px rung beside its actions'
     );
   });
 
@@ -666,13 +666,13 @@ describe('1506 Chip — the closed vocabularies, pinned by exact count', () => {
       ['outlined', 'lit', 'bare', 'solid', 'dashed'],
       'the five shipped emphases are `outlined` (the flat plate), `lit` (the family colour on ' +
         'the ink), `bare` (no edge at all), `solid` (an opaque ground) and `dashed` (a dashed ' +
-        'edge, issue 2858), in this order'
+        'edge), in this order'
     );
   });
 });
 
-/** The solid emphasis (issue 1518): an opaque ground for a chip read over artwork. */
-describe('1518 Chip — the solid emphasis', () => {
+/** The solid emphasis: an opaque ground for a chip read over artwork. */
+describe('Chip — the solid emphasis', () => {
   before(async () => {
     await harness.setup();
   });
@@ -775,7 +775,7 @@ describe('1518 Chip — the solid emphasis', () => {
 });
 
 /**
- * THE ICON-ONLY CHIP, AND THE NAME IT HAS TO CARRY (issue 1506).
+ * The icon-only chip, and the name it has to carry.
  * THE NAME IS REQUIRED AND THE ROLE IS CONDITIONAL, which is the half the shipped badge had
  * wrong. Its glyph is `aria-hidden`, so the only name it ever had was a `title` — a tooltip, not
  * a name — and the badge was effectively unannounced. `aria-label` alone does not fix it on a
@@ -784,7 +784,7 @@ describe('1518 Chip — the solid emphasis', () => {
  * the control's name and an `img` role would announce an operable control as a picture. The role
  * is written BEFORE the rest spread, so a caller that passes its own is never overridden.
  */
-describe('1506 Chip — the icon-only chip', () => {
+describe('Chip — the icon-only chip', () => {
   before(async () => {
     await harness.setup();
   });
@@ -925,8 +925,8 @@ describe('1506 Chip — the icon-only chip', () => {
   });
 });
 
-/** `density="list"` IS SINGLE-LINE (issue 1506, decision G). */
-describe('1506 Chip — the list density is single-line', () => {
+/** `density="list"` is single-line. */
+describe('Chip — the list density is single-line', () => {
   it('states `white-space: nowrap`, as the two densities beside it already do', () => {
     assert.match(
       ruleFor('is-list'),

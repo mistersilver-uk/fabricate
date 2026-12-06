@@ -1,6 +1,6 @@
 /**
  * CHARACTERIZATION suite for the states the GM Checks Studio prototype never depicts
- * (issue 1093's must-not-regress table; landed by issue 1095 task 23).
+ * (the must-not-regress table).
  */
 
 import { after, before, describe, it } from 'node:test';
@@ -15,14 +15,14 @@ import {
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-// The condition-type control is the shared `<Select>` since issue 1510, so its options exist only
-// while the panel is open. Manifest and reader only: the claim below did not move.
+// The condition-type control is the shared `<Select>`, so its options exist only
+// while the panel is open. Manifest and reader only.
 import { selectOptionValues } from '../helpers/select-control.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 // ── the harness-configuration block ──────────────────────────────────────────
-// The ONE part of this file a downstream PR may touch, and issue 1095 moved even that into
+// The one part of this file a downstream PR may touch; the rest lives in
 // the shared constants above.
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -85,7 +85,7 @@ function routedCheck(overrides = {}) {
   };
 }
 
-// ── NAVIGATION ONLY (issue 1096) ──
+// ── Navigation only ──
 function mountChecks(props, section = '') {
   const mounted = harness.mount({
     activity: 'crafting',
@@ -125,7 +125,7 @@ function openTrigger(target, id) {
   return target.querySelector(`[data-trigger="${id}"]`);
 }
 
-describe('1093 must-not-regress — the states the prototype never depicts', () => {
+describe('must-not-regress — the states the prototype never depicts', () => {
   before(async () => {
     await harness.setup();
   });
@@ -180,7 +180,7 @@ describe('1093 must-not-regress — the states the prototype never depicts', () 
     harness.remount();
   });
 
-  // issue 2100 (maintainer ruling): alchemy shares the crafting-check consumption policy, not a
+  // Alchemy shares the crafting-check consumption policy, not a
   // separate alchemy-owned flag, so toggling it must call the SAME update seam crafting uses.
   it('toggling "break tools on a failed brew" writes the shared crafting-check consumption policy', async () => {
     const patches = [];
@@ -369,7 +369,7 @@ describe('1093 must-not-regress — the states the prototype never depicts', () 
 
 // ── the pins that are NOT mounted surface ────────────────────────────────────
 
-describe('1093 must-not-regress — persisted state with no surface', () => {
+describe('must-not-regress — persisted state with no surface', () => {
   const managerSource = readFileSync(
     resolve(repoRoot, 'src/systems/CraftingSystemManager.js'),
     'utf8'
@@ -421,7 +421,7 @@ describe('1093 must-not-regress — persisted state with no surface', () => {
     assert.match(adminStoreSource, /dcOverride: \(\(\) => \{/, '_normalizeGatheringTask emits it');
   });
 
-  // ── task.failureOutcome, THE PIN MOVED BY ISSUE 1098 (CF8) ──────────────────
+  // ── task.failureOutcome is emitted by every rebuild ──────────────────
   it('task.failureOutcome is emitted by ALL THREE gathering-task rebuilds', () => {
     const normalizeLibraryTask = richStateSource.slice(
       richStateSource.indexOf('function normalizeLibraryTask'),
@@ -477,7 +477,7 @@ describe('1093 must-not-regress — persisted state with no surface', () => {
     );
   });
 
-  // ── decision 7: checkOutcomeIds survives a success flip ─────────────────────
+  // ── checkOutcomeIds survives a success flip ─────────────────────
   it('_validRoutedTierIds keys on id existence, never on success', () => {
     const derivation = adminStoreSource.slice(
       adminStoreSource.indexOf('function _validRoutedTierIds'),
@@ -488,7 +488,7 @@ describe('1093 must-not-regress — persisted state with no surface', () => {
     assert.ok(
       !derivation.includes('success'),
       'and it consults `success` nowhere: flipping the flag must not destroy an authored ' +
-        'checkOutcomeIds assignment, which is what decision 7 later depends on'
+        'checkOutcomeIds assignment, which a routed tier assignment depends on'
     );
   });
 });

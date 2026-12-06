@@ -1,5 +1,5 @@
 /**
- * Issue 2445 — the complication row variants, measured in Chromium. The GM read-only variant loses
+ * The complication row variants, measured in Chromium. The GM read-only variant loses
  * its shell and tile and must not regain them; `player` and `authoring` must not move, and no
  * player frame claims `ComplicationSummaryRow.svelte`, so this is the only evidence they did not.
  */
@@ -54,7 +54,7 @@ const VARIANTS = Object.freeze({
 });
 
 /**
- * The computed values, player and authoring frozen before issue 2445, readonly-gm at its
+ * The computed values, player and authoring frozen, readonly-gm at its
  * shell-less row.
  */
 const FROZEN = Object.freeze({
@@ -148,7 +148,7 @@ function measureRemove() {
   };
 }
 
-describe('2445 the complication row variants keep their frozen geometry', () => {
+describe('the complication row variants keep their frozen geometry', () => {
   before(async () => {
     await harness.setup();
     try {
@@ -212,7 +212,7 @@ describe('2445 the complication row variants keep their frozen geometry', () => 
     });
   }
 
-  // RED (issue 2632): the remove control rests quiet, with no edge or fill, subtle ink, 28 square.
+  // RED: the remove control rests quiet, with no edge or fill, subtle ink, 28 square.
   it("RED: the authoring row's remove control rests quiet, with no edge or fill", () => {
     const { subtle, ...rest } = measured.remove;
     assert.deepEqual(rest, {
