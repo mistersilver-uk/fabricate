@@ -83,13 +83,18 @@ function usageError(options) {
   return null;
 }
 
-function report(log, number, reasons) {
+function report({ log, onRefuse }, number, reasons) {
+  onRefuse(reasons);
   log(`pr-merge-guard: refuse #${number}`);
   for (const reason of reasons) log(`  - ${reason.code}: ${reason.detail ?? ''}`);
 }
 
-/** Run the guard; resolves the exit code (0 merged or dry-run clear, 1 refused, 2 usage). */
-export async function run(argv, { gh = ghApi, log = console.log } = {}) {
+/**
+ * Run the guard; resolves the exit code (0 merged or dry-run clear, 1 refused, 2 usage).
+ * `onRefuse` receives the refusal's `{ code, detail }` reasons, the structured form of the report.
+ */
+export async function run(argv, { gh = ghApi, log = console.log, onRefuse = () => {} } = {}) {
+  const out = { log, onRefuse };
   let options;
   try {
     options = parseArgs(argv);
@@ -100,14 +105,14 @@ export async function run(argv, { gh = ghApi, log = console.log } = {}) {
   const usage = usageError(options);
   if (usage) {
     const code = options.expectHead ? REASON.usage : REASON.missingExpectHead;
-    report(log, options.pr, [{ code, detail: usage }]);
+    report(out, options.pr, [{ code, detail: usage }]);
     return 2;
   }
   const { pr: number, expectHead, method, repo } = options;
   try {
     const decision = decide({ ...(await fetchState(gh, options)), expectHead });
     if (!decision.ok) {
-      report(log, number, decision.reasons);
+      report(out, number, decision.reasons);
       return 1;
     }
     if (options.dryRun) {
@@ -121,7 +126,7 @@ export async function run(argv, { gh = ghApi, log = console.log } = {}) {
     log(`pr-merge-guard: merged #${number} at ${expectHead} (${method})`);
     return 0;
   } catch (error) {
-    report(log, number, [{ code: REASON.ghError, detail: error.message }]);
+    report(out, number, [{ code: REASON.ghError, detail: error.message }]);
     return 1;
   }
 }

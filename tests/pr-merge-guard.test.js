@@ -221,19 +221,19 @@ function makeGh(state, { fail } = {}) {
 const ARGV = ['--pr', '12', '--expect-head', HEAD, '--repo', 'o/r'];
 const quiet = () => {};
 const puts = (calls) => calls.filter((call) => call.method === 'PUT');
-const reportedCodes = (lines) =>
-  new Set(lines.map((line) => /^ {2}- ([a-z-]+):/.exec(line)?.[1]).filter(Boolean));
+const codesOf = (reasons) => new Set(reasons.map((reason) => reason.code));
 
 async function runWith(state, { argv = ARGV, fail } = {}) {
   const { gh, calls } = makeGh(state, { fail });
-  const lines = [];
+  const reasons = [];
   const exitCode = await run(argv, {
     gh,
-    log: (line) => {
-      lines.push(line);
+    log: quiet,
+    onRefuse: (refused) => {
+      reasons.push(...refused);
     },
   });
-  return { exitCode, calls, lines };
+  return { exitCode, calls, reasons };
 }
 
 test('a failing run only on page 2 is fetched and refuses', async () => {
@@ -303,24 +303,25 @@ test('every refusal makes no PUT', async () => {
 
 test('any gh error refuses with gh-error and makes no PUT', async () => {
   for (const fail of ['/pulls/12', '/compare/', '/check-runs', '/statuses', '/rules/']) {
-    const { exitCode, calls, lines } = await runWith(makeState(), { fail });
+    const { exitCode, calls, reasons } = await runWith(makeState(), { fail });
     assert.equal(exitCode, 1);
     assert.equal(puts(calls).length, 0);
-    assert.deepEqual(reportedCodes(lines), new Set([REASON.ghError]));
+    assert.deepEqual(codesOf(reasons), new Set([REASON.ghError]));
   }
 });
 
 test('a missing --expect-head is a usage error with no gh call', async () => {
   const { gh, calls } = makeGh(makeState());
-  const lines = [];
+  const reasons = [];
   const exitCode = await run(['--pr', '12'], {
     gh,
-    log: (line) => {
-      lines.push(line);
+    log: quiet,
+    onRefuse: (refused) => {
+      reasons.push(...refused);
     },
   });
   assert.equal(exitCode, 2);
   assert.equal(calls.length, 0);
-  assert.deepEqual(reportedCodes(lines), new Set([REASON.missingExpectHead]));
+  assert.deepEqual(codesOf(reasons), new Set([REASON.missingExpectHead]));
   assert.equal(await run([...ARGV, '--method', 'octopus'], { gh, log: quiet }), 2);
 });
