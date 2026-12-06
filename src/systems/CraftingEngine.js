@@ -2278,8 +2278,9 @@ export class CraftingEngine {
     return effects;
   }
 
-  /** Return a failed stage's start-time spend. Materials are spent when the stage starts, whether
-   * or not a failed check keeps them, so `consumeIngredientsOnFail: false` still hands them back. */
+  /** Return a failed stage's start-time spend. Materials are spent when the stage starts, regardless
+   * of the check's outcome, so a failed check under `consumeIngredientsOnFail: false` still hands
+   * them back. */
   _versionedRefundEffect(actor, prepared, state) {
     const started = prepared.startedConsumption;
     const items = cloneJsonValue(started.consumedSummary) ?? [];
@@ -2309,7 +2310,7 @@ export class CraftingEngine {
   }
 
   _hydrateVersionedStageState(state, receipts) {
-    // A journal may still carry the execute-side extras receipt.
+    // A journal planned before alchemy extras were consumed at stage start may still carry the execute-side extras receipt.
     const consumption = receipts['consume-alchemy-extras'] ?? receipts['consume-ingredients'];
     if (consumption) {
       const snapshots = consumption.consumedItems ?? consumption.items ?? [];
@@ -4296,7 +4297,7 @@ export class CraftingEngine {
   }
 
   /**
-   * Reverse the START consumption of an in-progress run for every step consumed but not
+   * Reverse the start consumption of an in-progress run for every step consumed but not
    * resolved: the shared primitive for player cancel and GM cancel. It
    * never touches the run record. Best-effort; `ok` reports a complete reversal, and
    * `currencyRefund` is a value, so read its `status`.
@@ -6501,7 +6502,7 @@ export class CraftingEngine {
   /**
    * A progressive salvage award's plan inputs: the awarded results plus the whole
    * ordered list and the loop's stop report. Salvage does not zero the budget after a `partial`
-   * tail award, so the loop reports `partialResult` itself. `salvageRun` carries the START
+   * tail award, so the loop reports `partialResult` itself. `salvageRun` carries the start
    * order; no run means authored order, with no settings fallback.
    */
   _resolveProgressiveSalvageAward(component, system, checkResult, salvageRun = null) {

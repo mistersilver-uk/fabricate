@@ -361,8 +361,8 @@ export class GatheringEngine {
   /**
    * Fire the component complications a committed progressive gathering award earned. The award is
    * already on the actor, so planning, triggers, firing and delivery all sit in one `try` and
-   * never throw the attempt; {@link fireComplications} resolves rather than rejects. The delivery writer owns the emit and
-   * the resolution id.
+   * never throw the attempt; {@link fireComplications} resolves rather than rejects. The
+   * delivery writer owns the emit and the resolution id.
    *
    * @param {?object} options.task the runtime task, whose first result group is the ordered stage
    *   list; gathering has no player reorder, so authored order is fire order

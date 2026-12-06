@@ -90,7 +90,8 @@ export class GatheringBlindRunStore {
     return this.isRunActive({ actorUuid: record.actorUuid, runId: record.runId }) === true;
   }
 
-  /** One run's record, or `null` when none is stored (see `_hydrateBlindWaitingRun`). */
+  /** One run's record, or `null` when none is stored, as for a run begun before this store
+   * existed (see `_hydrateBlindWaitingRun`). */
   get(runId) {
     const id = stringOrNull(runId);
     if (!id) return null;
