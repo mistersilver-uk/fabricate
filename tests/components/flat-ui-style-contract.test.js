@@ -80,4 +80,32 @@ describe('Flat UI style contract', () => {
       `product UI files should not contain unapproved gradients, but found: ${offenders.join(', ')}`
     );
   });
+
+  it('uses no blur-based glass in product UI source files', () => {
+    const blurPattern = /backdrop-filter\s*:|filter\s*:[^;]*\bblur\(/;
+    const offenders = productRoots
+      .flatMap((rootPath) => collectProductFiles(rootPath))
+      .filter((filePath) =>
+        blurPattern.test(
+          filePath === resolve(repoRoot, STYLESHEET_ENTRY)
+            ? readStylesheet()
+            : readFileSync(filePath, 'utf8')
+        )
+      )
+      .map((filePath) => relative(repoRoot, filePath))
+      .sort((a, b) => a.localeCompare(b));
+
+    assert.deepEqual(offenders, []);
+  });
+
+  it('loads every font face from the shipped font asset path', () => {
+    const urls = [...readStylesheet().matchAll(/@font-face\s*\{[^}]*\}/g)].flatMap(([block]) =>
+      [...block.matchAll(/url\(\s*["']?([^"')]+)/g)].map(([, url]) => url)
+    );
+    assert.ok(urls.length > 0, 'the sheet declares font faces');
+    assert.deepEqual(
+      urls.filter((url) => !url.startsWith('../assets/fonts/')),
+      []
+    );
+  });
 });

@@ -470,7 +470,7 @@ describe('the world page set is resolved from the tree', () => {
 });
 
 describe('DOMAIN.md no longer claims nothing writes the world identity snapshot', () => {
-  // AC-25. Without the positive half below, DELETING the whole row would pass.
+  // AC-25. Deleting the whole row fails the existence check; the claim check reads the same row.
   const row = termRowText('World Identity Snapshot', {
     domain: read('DOMAIN.md'),
     readNote: (f) => (existsSync(resolve(repoRoot, f)) ? read(f) : null),

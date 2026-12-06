@@ -345,6 +345,12 @@ describe('Theme colour contract', () => {
     }
   });
 
+  it('anchors the end of the theme block on one product rule', () => {
+    const source = readStylesheet();
+    const anchor = '.fabricate :where(.window-content) h1';
+    assert.equal(source.split(anchor).length - 1, 1);
+  });
+
   it('keeps product UI colour literals inside theme token declarations', () => {
     const offenders = findColourLiteralOffenders();
 

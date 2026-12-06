@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
+import { bandCorner } from '../../scripts/lib/radiusLadder.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { INSPECTOR_VERB_SITES } from '../helpers/inspectorVerbRoles.js';
 import { importedModules, literalStrings, walkNodes } from '../helpers/moduleAst.js';
@@ -26,7 +27,7 @@ import { LADDER_RUNGS } from './control-height-known-literals.js';
 const repoRoot = resolve(import.meta.dirname, '../..');
 const css = stripCssComments(readStylesheet());
 
-/** The rung band the radius ladder gives 9px to, and the one below it, both from the spec text. */
+/** The rung band the radius ladder gives 9px to, and the one below it, asserted against the ladder. */
 const BAND_9 = Object.freeze([34, 38]);
 const BAND_7 = Object.freeze([26, 32]);
 
@@ -72,6 +73,8 @@ describe('M12a — a manager button takes the corner its height is on', () => {
 
   it('publishes both ladders, so the numbers below are read and not restated', () => {
     // Non-vacuity for the whole file.
+    for (const rung of BAND_9) assert.equal(bandCorner(rung), 9, `${rung} takes the 9px corner`);
+    for (const rung of BAND_7) assert.equal(bandCorner(rung), 7, `${rung} takes the 7px corner`);
     for (const rung of [...BAND_9, ...BAND_7]) {
       assert.ok(LADDER_RUNGS.includes(rung) || rung === 32, `${rung} still bounds a published band`);
     }

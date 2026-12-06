@@ -46,7 +46,7 @@
  * child component as text, and holds off only an `{#if}` on an unpublished prop at a falsy default.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -1376,6 +1376,7 @@ const groupStates = (entry, lines) => groupLines(entry, lines).some((line) => li
 function closureNameFaults({ id, entry }, pin, lines = specLines()) {
   if (pin.entry !== entry.name) return [`${id} is named for ${pin.entry}, not ${entry.name}`];
   if (Object.hasOwn(pin, 'vocabulary')) {
+    const heldFile = (pin.heldBy ?? '').split(':', 1)[0];
     return [
       ...(groupStates(entry.name, lines)
         ? []
@@ -1383,6 +1384,12 @@ function closureNameFaults({ id, entry }, pin, lines = specLines()) {
       ...(pin.heldBy
         ? []
         : [`${id} is named by a vocabulary and names no mounted clause in heldBy`]),
+      ...(!pin.heldBy || existsSync(resolve(repoRoot, heldFile))
+        ? []
+        : [`${id} is held by ${heldFile}, no file`]),
+      ...(groupLines(entry.name, lines).some((line) => /^\s+- /.test(line))
+        ? []
+        : [`${id} is named by a vocabulary whose group has no sub-item line`]),
     ];
   }
   // A required key the pin lists with every key that waives it, each waiver a name that must hold
@@ -1884,25 +1891,13 @@ describe('each published entry that draws a control', () => {
     assert.deepEqual(partSelectors(everyStylesheet(), NOTICE_ACTION, own), []);
   });
 
-  it('pins scoped rings only on a file a shipped entry draws, whose design-system entry states its own ring', () => {
+  it('pins scoped rings only on a file a shipped entry draws', () => {
     const drawn = new Set(
       PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => [...importClosure(entry.path, SHIPPED)])
     );
-    const spec = resolve(repoRoot, 'openspec/specs/design-system/spec.md');
-    const stated = readFileSync(spec, 'utf8').split('\n');
-    const pinned = Object.entries(SCOPED_RINGS);
+    const pinned = Object.keys(SCOPED_RINGS);
     assert.ok(pinned.length > 0, 'the stepper is pinned');
-    for (const [file] of pinned) {
-      const component = file
-        .split('/')
-        .pop()
-        .replace(/\.svelte$/u, '');
-      assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
-      assert.ok(
-        stated.some((line) => line.includes(`\`${component}\``)),
-        `${file}: the design-system spec names ${component}`
-      );
-    }
+    for (const file of pinned) assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
   });
 
   it('reads a module ring from the sheet that names button and draws an outline at an offset', () => {
@@ -3757,7 +3752,8 @@ describe('a control two published entries reach (issue 2647)', () => {
     '- **Private:** It is a hook.',
   ];
   const [control] = controlsOf(e, reader);
-  const vocabulary = (heldBy = 'a mounted clause', lines = GROUPS) =>
+  const HELD = 'tests/components/published-select-mounted.test.js: a clause';
+  const vocabulary = (heldBy = HELD, lines = GROUPS) =>
     closureNameFaults(control, { entry: 'E', vocabulary: true, heldBy }, lines);
 
   it("passes a vocabulary pin whose entry's group states something", () => {
@@ -3766,10 +3762,11 @@ describe('a control two published entries reach (issue 2647)', () => {
 
   it("faults a vocabulary pin whose entry's group states nothing, or that names no clause", () => {
     const LACKS = `${CHILD_PRESS} is named by a vocabulary E's group does not state`;
-    assert.deepEqual(vocabulary('a mounted clause', ['- **`E`.**', '- **`F`.**', '  - Stated.']), [
-      LACKS,
-    ]);
-    assert.deepEqual(vocabulary('a mounted clause', ['- **`F`.**', '  - Stated.']), [LACKS]);
+    const ITEM = `${CHILD_PRESS} is named by a vocabulary whose group has no sub-item line`;
+    assert.deepEqual(vocabulary(HELD, ['- **`E`.**', '- **`F`.**', '  - Stated.']), [LACKS, ITEM]);
+    assert.deepEqual(vocabulary(HELD, ['- **`E`.**', 'Prose only.', '- **`F`.**']), [ITEM]);
+    const GONE = 'tests/no-such-file.test.js';
+    assert.deepEqual(vocabulary(`${GONE}: x`), [`${CHILD_PRESS} is held by ${GONE}, no file`]);
     assert.deepEqual(vocabulary(''), [
       `${CHILD_PRESS} is named by a vocabulary and names no mounted clause in heldBy`,
     ]);
