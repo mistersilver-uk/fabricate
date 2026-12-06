@@ -1,28 +1,29 @@
 <!--
-  Fabricate's ONE modal-dialog chrome (issue 877), a shared primitive: every centred, portaled
+  Fabricate's one modal-dialog chrome, a shared primitive: every centred, portaled
   dialog renders through it, the manager's and the player roll prompt's alike, so "modal dialog" has
   a single implementation rather than one per feature. It owns the
   chrome only — the portal, the fixed centring and panel surface, the title/subtitle heading, the
   close control and the right-aligned footer rail. Everything between header and footer is the
   caller's `body` snippet, which keeps its own style scope, and `dialogProps` lets a caller keep
   its own stable automation hook on the dialog element without this component knowing the feature.
-  It draws ONE frame, the library's banded Modal measured off the prototype: a 60px `--fab-bg-2`
-  header band, a padded body and a `--fab-bg-2` footer band (maintainer rulings 2026-09-28).
+  It draws one frame, the library's banded Modal: a 60px `--fab-bg-2` header band, a padded body
+  and a `--fab-bg-2` footer band.
 
-  Props added for the roll prompt (issue 2021); each default leaves an earlier caller unchanged:
+  Props beyond the chrome's own `open`, `title`, `subtitle`, `closeLabel`, `width`, `dialogProps`,
+  `onClose`, `body` and `footer`; each default leaves a caller that omits it unchanged:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `closeOnOutsideClick` | boolean | `true` | `false` keeps a stray click, and an Escape outside the dialog, from dismissing; Escape inside it still calls `onClose`. |
-  | `trapFocus` | boolean | `false` | Focus enters on open, Tab cycles inside, the modal owns every key, and focus returns to the opener, or the host while the opener is disabled or is the page, a frame after close and only if focus is then on the page; only then is the dialog `aria-modal` (issue 2662). |
-  | `initialFocus` | string | `''` | `trapFocus` focuses first the first focusable at or in an element whose `data-initial-focus` it equals (issue 2776). |
+  | `trapFocus` | boolean | `false` | Focus enters on open, Tab cycles inside, the modal owns every key, and focus returns to the opener, or the host while the opener is disabled or is the page, a frame after close and only if focus is then on the page; only then is the dialog `aria-modal`. |
+  | `initialFocus` | string | `''` | `trapFocus` focuses first the first focusable at or in an element whose `data-initial-focus` it equals. |
   | `initialFocusSelector` | selector | `''` | Else the element it matches; else the first focusable one. |
   | `footerLayout` | `'end'` \| `'equal'` | `'end'` | `equal` gives every footer box one equal share of the rail, through `display: contents` wrappers. |
-  | `icon` | Font Awesome classes | `''` | A decorative glyph before the title, inked `--fab-accent-text`; `''` draws none (issue 2818). |
+  | `icon` | Font Awesome classes | `''` | A decorative glyph before the title, inked `--fab-accent-text`; `''` draws none. |
   | `size` | `'sm'` \| `'md'` \| `'lg'` | `'md'` | Widths 500px, 560px and 620px, still clamped to 48px short of the box it is centred in (the viewport, or an overlay host that is the containing block of fixed content); a value outside the set draws `md`, and a caller's `width` outranks it. |
   | `onSubmit(event)` | function | none | Wraps body and footer in one form; Enter submits through its first submit button. |
-  | `scrim` | `'none'` \| `'dim'` | `'none'` | `dim` draws a fixed scrim just before the dialog in its host, over what the dialog is centred in; any other value draws none (issue 2859). |
+  | `scrim` | `'none'` \| `'dim'` | `'none'` | `dim` draws a fixed scrim just before the dialog in its host, over what the dialog is centred in; any other value draws none. |
 
-  Invariants (issue 2658):
+  Invariants:
   - Body and footer are drawn once, inside the one `svelte:element` that is a `<form>` when
     `onSubmit` is passed and a `display: contents` `<div>` otherwise.
   - An Escape inside the dialog stops there in every mode, so Foundry's `core.dismiss` never hears it.
@@ -42,17 +43,17 @@
     so does the scrim drawn just before it.
   - A press outside dismisses it only as the primary button's `click` fires, and only where that
     button went down and came up outside the dialog and every panel that counts as inside it;
-    `tests/components/modal-mounted.test.js` and `modal-scrim-rendered.test.js` pin it (issue 2879).
+    `tests/components/modal-mounted.test.js` and `modal-scrim-rendered.test.js` pin it.
   - The dialog is drawn only while the element it was mounted in is in its document, so one in a
     slot an `update` detaches closes with it, calling nothing, and is drawn again as the slot
-    returns (issue 2678).
+    returns.
   - The dialog element is a `tabindex="-1"` focus target held off Foundry's keybindings, so a press
     on its surface focuses it; Tab or Shift+Tab from it moves to its first or its last control in
-    every mode (issue 2661).
+    every mode.
   - The dialog's host is acquired through the overlay chain and given back when it is destroyed.
   - Published through `game.fabricate.api.ui` with `open`, `title`, `subtitle`, `closeLabel`,
     `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose`, `body`
-    and `footer` only (`ui-extension-points`' issue 2656 group): a published dialog moves focus only
+    and `footer` only: a published dialog moves focus only
     with `trapFocus` and states no inline style, and an Escape a companion's slot content does not
     keep stops at it; `tests/components/published-modal-mounted.test.js`.
 
@@ -375,7 +376,7 @@
     display: contents;
   }
 
-  /* The library's canonical Modal, measured off the prototype (maintainer ruling 2026-09-28). */
+  /* The library's canonical Modal, as the prototype draws it. */
   .fabricate-modal {
     position: fixed;
     top: 50%;

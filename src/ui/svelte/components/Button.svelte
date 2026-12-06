@@ -14,9 +14,9 @@
   | `icon` | Font Awesome class string | `''` | The leading glyph, drawn as a hidden `<i>` before `children`; empty draws none. `children` stays the required label, because the icon-only form is `IconButton`. |
   | `busy` | boolean | `false` | An action in flight: writes `aria-busy` and `aria-disabled`, never `disabled`, so focus and arm state survive, and swallows the press. `disabled` beside it still renders disabled. |
   | `unavailable` | boolean | `false` | The readable disabled form: writes `aria-disabled` and `is-unavailable`, never `disabled`, so the control stays focusable and in the tab order, draws the disabled face and swallows the press as `busy` does. The caller states why through `description`. |
-  | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the `is-pressed` face; any other value writes neither (issue 2852). |
+  | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the `is-pressed` face; any other value writes neither. |
   | `ariaLabel` / `tooltip` | pre-localized strings | `''` / `''` | The name that replaces the label, which the published seam holds to containing it, and hint text written as `data-tooltip-text` and opened on keyboard focus as `IconButton`'s is; a blank string writes neither. |
-  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button and named after the caller's own `aria-describedby`; held there beside Foundry's open tooltip, and a blank string writes none (issue 2895). |
+  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button and named after the caller's own `aria-describedby`; held there beside Foundry's open tooltip, and a blank string writes none. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
   | `element` / `children` | bindable / snippet | `null` / `undefined` | The rendered DOM node, since `bind:this` on a component yields the INSTANCE and a caller that must measure or focus the button has no other way to reach it; and the label, a snippet rather than a string because call sites wrap the label in their own spans. |
 
@@ -42,8 +42,8 @@
     `warning` the CAUTION verb, which destroys nothing and proceeds against a flagged rule or breaks
     a reference the GM can re-make exactly; `dashed` the ADD action at the foot of its list;
     `neutral` the empty modifier. `accent` (outlined) and `urgent` (solid) are the published seam's
-    forward verb and the one verb that is due now (issue 2841), and `confirm` (outlined, in the
-    success family) the confirming verb that is not its screen's commit (issue 2890), none with an
+    forward verb and the one verb that is due now, and `confirm` (outlined, in the
+    success family) the confirming verb that is not its screen's commit, none with an
     in-app caller. A control that both destroys and cautions is `danger`, and a per-site visual
     tweak is a pass-through on `class`.
   - THE ROLE-TO-CLASS RELATION IS A NAMED MAPPING, never an `is-${role}` template: the sheet's amber

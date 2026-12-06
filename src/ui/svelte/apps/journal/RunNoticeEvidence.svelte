@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!-- A run notice's evidence: an Iterative Attempt's ledger, the counters a contributing step start
-     began with, each its own node (issue 3088), and the yields a verdict names. -->
+     began with, each its own node, and the yields a verdict names. -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import ListRow from '../../components/ListRow.svelte';

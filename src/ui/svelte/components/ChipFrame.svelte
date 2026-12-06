@@ -1,7 +1,7 @@
 <!--
   `Chip`'s root element and every rule that paints it: the base geometry, each density's rung and
   its icon-only square, the tones and the emphases. Split out of `Chip` so that component stays
-  under the file-size limit (issue 2317); it is internal, and `Chip` is the only importer.
+  under the file-size limit; it is internal, and `Chip` is the only importer.
 
   One component holds all of them because a rule on the root from two scoped blocks would tie on
   specificity and be settled by stylesheet order. `Chip` keeps what paints its own children,

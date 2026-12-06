@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Circumstance a workpiece's session is worked in (issue 3090): a `Well` with a `Chip` in its
-  tint, its description and what follows, or the ended, resting or due step as the well's title
-  (issue 3212). Drawn only while the run's circumstances are on with one listed.
+  The Circumstance a workpiece's session is worked in: a `Well` with a `Chip` in its
+  tint, its description and what follows, or the ended, resting or due step as the well's title.
+  Drawn only while the run's circumstances are on with one listed.
 
   Props:
   | prop | values | default | contract |

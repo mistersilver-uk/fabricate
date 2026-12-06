@@ -2,7 +2,7 @@
   The product's ONE threshold band strip: N ordered, named bands over a value track, with a
   draggable, keyboard-operable handle on every INTERNAL boundary unless `readonly`, so N bands yield
   N−1 handles. It is a VISUALISATION, never the authority: the caller's numeric `Stepper`s edit the
-  same state through the same `onChange`. Markers and an add rail are opt-in (issue 2431).
+  same state through the same `onChange`. Markers and an add rail are opt-in.
 
   Props:
   | prop | values | default | contract |
@@ -123,7 +123,7 @@
   const railAt = $derived(Math.min(railStop, seeds.length - 1));
   const groupLabel = $derived(groupName(ariaLabel, previewLabel));
 
-  /** A gesture's last drag, re-emitted as its commit on release (issue 2431). */
+  /** A gesture's last drag, re-emitted as its commit on release. */
   let pendingCommit = null;
 
   function commit(index, rawValue, phase = 'commit') {
@@ -436,7 +436,7 @@
     outline-offset: 1px;
   }
 
-  /* The specimen's 2×16 seam, its r1 drawn as the pill a 2px width makes it, in `--fab-text-secondary` at full opacity: it clears 3:1 on every band fill in every palette (`time-of-day-bar-contrast.test.js`, issue 2435). */
+  /* The specimen's 2×16 seam, its r1 drawn as the pill a 2px width makes it, in `--fab-text-secondary` at full opacity: it clears 3:1 on every band fill in every palette (`time-of-day-bar-contrast.test.js`). */
   .fab-band-strip-grip {
     display: block;
     width: 2px;

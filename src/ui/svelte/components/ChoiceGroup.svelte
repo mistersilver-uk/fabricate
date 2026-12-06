@@ -11,7 +11,7 @@
   to name. Their wording is `openspec/specs/ui-entity-editors/spec.md` → "Adding a requirement, and
   adding an alternative".
 
-  `side="result"` draws the result-side form (issue 1773): `group` is one result entry and `offer`
+  `side="result"` draws the result-side form: `group` is one result entry and `offer`
   its set's `{ kinds, readonlyKinds, catalogue }`. A flat result is a bare row, whose `or…` converts
   it on a `reward` set; a choice group is the box under `ChoiceGroupAwardHeader`, its rolled members
   carrying `PickerRowRangeCell`, and a member removed down to one unwraps it (`resultGroupEdits.js`).

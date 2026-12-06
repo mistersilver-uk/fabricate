@@ -27,8 +27,8 @@
     is bound to a larger size. Every rung inks the same muted or accent tone, which
     `tests/components/kicker-size-contrast.test.js` holds clear of 4.5:1 for each rung.
   - It states the host's UI face itself, `var(--font-body, var(--font-primary, sans-serif))`, rather
-    than inheriting its parent's, so a kicker inside mono evidence still draws the UI face (issue 2257
-    D21; `tests/components/kicker-face-rendered.test.js`).
+    than inheriting its parent's, so a kicker inside mono evidence still draws the UI face
+    (`tests/components/kicker-face-rendered.test.js`).
 -->
 <script>
   let {

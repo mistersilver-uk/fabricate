@@ -1,5 +1,5 @@
 /**
- * The run controls of an iterative run (issue 3011): no primary and no pause, because the
+ * The run controls of an iterative run: no primary and no pause, because the
  * step is worked card by card; "Start step N" at a boundary; and a cancel whose prompt says, by
  * the refund setting and the step count, what stopping returns, and with refunds on that the
  * materials the step already used up stay spent.

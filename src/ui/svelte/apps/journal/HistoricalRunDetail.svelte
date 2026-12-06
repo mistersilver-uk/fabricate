@@ -1,6 +1,6 @@
 <!-- Renders the builder's entitled historical evidence, with unknowns local to each field. An
      iterative record adds its final workpiece, and on the entry its ending attempt left selected
-     its verdict is the one that attempt froze (`journal.iterative.verdictFor`, issue 3011). -->
+     its verdict is the one that attempt froze (`journal.iterative.verdictFor`). -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import Callout from '../../components/Callout.svelte';
@@ -82,13 +82,13 @@
       ...stage.rewards.map((reward) => ({ ...reward, value: [reward.value].flat().join('') })),
     ];
   }
-  // The transient banner's evidence rows, and WHETHER THERE ARE ANY (issue 1648, M22).
-  // `Notice` renders its evidence band whenever the prop is supplied, and a supplied snippet
-  // that renders nothing still lays out: the band is `flex: 1 1 100%`, so it wrapped onto its
-  // own line and added a row gap under a notice whose bottom padding then read visibly deeper
-  // than its top. A multi-stage run reaches exactly that state — its rows belong to the stage
-  // cards below, so the banner has nothing of its own to show. The band is now withheld rather
-  // than emptied, the same rule M20 applied to the empty essence section.
+  // The transient banner's evidence rows, and whether there are any. `Notice` renders its
+  // evidence band whenever the prop is supplied, and a supplied snippet that renders nothing
+  // still lays out: the band is `flex: 1 1 100%`, so it wraps onto its own line and adds a row
+  // gap under a notice whose bottom padding then reads visibly deeper than its top. A
+  // multi-stage run reaches exactly that state — its rows belong to the stage cards below, so
+  // the banner has nothing of its own to show. The band is withheld rather than emptied, as the
+  // empty essence section is.
   const transientRows = $derived(showTransient && !account.multi && account.mode !== 'd100');
   const hasVerdictEvidence = $derived(
     Boolean(account.verdictCheck) ||

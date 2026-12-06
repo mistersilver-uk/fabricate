@@ -178,7 +178,7 @@
     pointer-events: none;
   }
 
-  /* The picker's inset cursor (issue 2416), inside the hover ring, so a swatch shows both at once. */
+  /* The picker's inset cursor, inside the hover ring, so a swatch shows both at once. */
   .fabricate-tint-swatch:focus-visible {
     outline: 2px solid var(--fab-accent);
     outline-offset: -2px;

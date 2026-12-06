@@ -49,10 +49,10 @@
     armed = false;
   }
 
-  // Arming REPLACES the control row, so a keyboard user was dropped onto `<body>` and a screen
-  // reader was told nothing (issue 1648, UX2-7). Focus lands on the NON-destructive default and
-  // the pair announces itself as a group; `Escape` disarms, as it does for any confirmation. The
-  // handler is on the two BUTTONS rather than on the group: focus is always on one of them while
+  // Arming replaces the control row, so without a focus move a keyboard user would be dropped
+  // onto `<body>` and a screen reader told nothing. Focus lands on the non-destructive default
+  // and the pair announces itself as a group; `Escape` disarms, as it does for any confirmation.
+  // The handler is on the two buttons rather than on the group: focus is always on one of them while
   // the confirmation is up, and a keydown listener on a non-interactive div is an a11y defect.
   let keepControl = $state(null);
   $effect(() => {
@@ -91,10 +91,9 @@
         onclick={() => (armed = false)}>{cancel?.keepLabel}</Button
       >
     </div>
-    <!-- Same shape as the begin side: the prompt is a SIBLING of the decision, rendered after
-         it. Inside the decision the sentence wrapped ABOVE the two buttons and left them
-         left-aligned under it, which the maintainer rejected on both sides of the bar
-         (issue 1648, M16 then M26). -->
+    <!-- Same shape as the begin side: the prompt is a sibling of the decision, rendered after
+         it, because inside the decision the sentence would wrap above the two buttons and
+         leave them left-aligned under it. -->
     {#if cancel?.prompt}
       <p class="fab-run-cancel-prompt" data-run-cancel-prompt>{cancel.prompt}</p>
     {/if}
@@ -167,10 +166,10 @@
             {busy ? begin.busyLabel || begin.label : begin.label}
           </Button>
         </div>
-        <!-- The prompt is a SIBLING of the decision, not a child of it. Inside the decision it
-             wrapped above the button and left the controls bunched at the left; as its own
+        <!-- The prompt is a sibling of the decision, not a child of it. Inside the decision it
+             would wrap above the button and leave the controls bunched at the left; as its own
              full-width row it reads as a callout under a single line of controls, which is
-             where an irreversible act should explain itself (issue 1648, M16). -->
+             where an irreversible act should explain itself. -->
         {#if begin.prompt}
           <p class="fab-run-begin-prompt" data-run-begin-prompt>{begin.prompt}</p>
         {/if}
@@ -250,7 +249,7 @@
      controls read left to right and the irreversible one is the end of that sentence.
      `margin-left: auto` eats the free space rather than a spacer element, so the row still
      collapses correctly when the bar is narrow. Both decisions take it, so beginning and
-     cancelling read the same way (issue 1648, M16 and M26). */
+     cancelling read the same way. */
   .fab-run-begin-decision,
   .fab-run-cancel-decision {
     margin-left: auto;

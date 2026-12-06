@@ -7,7 +7,7 @@
  */
 import { formatNet, formatSignedStep } from '../../../../utils/checkAdjustmentFormat.js';
 
-// The selection-rule hint a roll-under or character-value ladder states (issue 2005).
+// The selection-rule hint a roll-under or character-value ladder states.
 const LADDER_RULE_KEYS = Object.freeze({
   under: 'FABRICATE.App.Journal.Yields.RoutedRuleUnder',
   underStrict: 'FABRICATE.App.Journal.Yields.RoutedRuleUnderStrict',
@@ -87,8 +87,8 @@ export function formatGradedRoll({ formula, total, value, target, margin }, loca
 }
 
 /**
- * A count roll's line (issue 2006): `{net} successes, {required} needed`, its net alone where no
- * required count was recorded, a botch's net with no required count (issue 2133), or the
+ * A count roll's line: `{net} successes, {required} needed`, its net alone where no
+ * required count was recorded, a botch's net with no required count, or the
  * zero-pool sentence for a pool that rolled nothing.
  */
 export function formatCountRoll({ net, required, zeroPool }, localize) {
@@ -110,7 +110,7 @@ export function formatCountRoll({ net, required, zeroPool }, localize) {
 
 /**
  * The recorded roll, preferring the resolved formula and total over a bare value. Outside
- * sum/over/fixed it names the executed target and margin, never a DC (issue 2005), and a count
+ * sum/over/fixed it names the executed target and margin, never a DC, and a count
  * its net successes.
  */
 export function formatRoll(check, localize) {

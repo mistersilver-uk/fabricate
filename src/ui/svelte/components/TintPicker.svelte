@@ -7,13 +7,13 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `layout` | `'popover'` \| `'inline'` | `'popover'` | `inline` renders the strip, `TintSwatches`, instead of the panel. The popover is `SearchablePopover`'s grid form: four columns of square swatch tiles, the query and its count, and the key-hint row (issue 2459). |
+  | `layout` | `'popover'` \| `'inline'` | `'popover'` | `inline` renders the strip, `TintSwatches`, instead of the panel. The popover is `SearchablePopover`'s grid form: four columns of square swatch tiles, the query and its count, and the key-hint row. |
   | `trigger` / `anchor` / `open` / `bounds` | snippet / element or resolver / bindable boolean / selector or resolver | `undefined` / `undefined` / `false` / the primitive's | Forwarded to `SearchablePopover` as they are, so a missing `anchor` is trigger mode. An `anchor` caller binds `open`; a `trigger` caller spreads `attributes` on its own button and names it. |
   | `allowCustom` | boolean | `false` | Whether free-hex entry is offered: the panel's caller footer, or below the strip. Only a caller whose stored model carries a `customColor` sibling (the gathering biome) passes true, because a free hex cannot be guaranteed legible across all seven themes. |
   | `allowNone` / `unset` | booleans | `false` | `allowNone` offers No colour: the strip's leading cell, or the panel's `footerAction`, which clears and closes. `unset` is true when the caller holds no authored colour: `normalizedToken` folds an absent value onto a preset, so without it the palette marks that preset selected for a model that has chosen nothing. |
   | `noneSelected` | boolean or `null` | `null` | Whether the strip's No-colour cell is marked. `null` derives it from `unset`; a bulk-edit stage passes `false` for "leave unchanged", which marks nothing at all. |
   | `onClear` | function or `null` | `null` | The No-colour handler, separate from `onChange` because the two are different instructions; a caller that does not pass it cannot offer No colour. |
-  | `presetGridLabel` / `customHexLabel` / `noneLabel` | pre-localized strings | their English, localized through the `APP_LOCALIZER` context | The palette's name (the strip's `radiogroup`, the panel and its `listbox`), the hex field's caption and No colour's name (issue 2257). |
+  | `presetGridLabel` / `customHexLabel` / `noneLabel` | pre-localized strings | their English, localized through the `APP_LOCALIZER` context | The palette's name (the strip's `radiogroup`, the panel and its `listbox`), the hex field's caption and No colour's name. |
 
   Invariants:
   - No colour is offered only when `allowNone` is true and `onClear` is a function.
@@ -22,7 +22,7 @@
     naming.
   - The strip is `TintSwatches`, a `radiogroup` whose checked radio alone is `aria-checked="true"`;
     the panel's tiles are `option`s and only the selected one is `aria-selected="true"`. Either mark
-    is the inset ring, never the focus outline (issues 2257, 2459 and 2901).
+    is the inset ring, never the focus outline.
 -->
 <script>
   import { getContext } from 'svelte';

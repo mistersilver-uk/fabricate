@@ -1,4 +1,4 @@
-<!-- ratchet-exempt(file-size): the `measureContentWidth` prop and its pass-through (issue 1967) are the panel's one content-width seam, which only Select opts into; the layout lives in iconPickerPopover.js, so there is no cohesive unit to extract here. -->
+<!-- ratchet-exempt(file-size): the `measureContentWidth` prop and its pass-through are the panel's one content-width seam, which only Select opts into; the layout lives in iconPickerPopover.js, so there is no cohesive unit to extract here. -->
 <!--
   THE app's searchable popover picker: a trigger, a portaled panel, an optional query field and a
   `role="listbox"` of options. The panel is portaled to the nearest Fabricate application root

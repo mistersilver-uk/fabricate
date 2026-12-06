@@ -152,7 +152,7 @@
           {#each rows as row, index (rowKey(row, index))}
             {@const selected = selectedKey !== '' && rowKey(row, index) === selectedKey}
             {@const tone = toneOf(row)}
-            <!-- Never focusable (issue 1512): a focusable row is invisible to Foundry's
+            <!-- Never focusable: a focusable row is invisible to Foundry's
                  `KeyboardManager#hasFocus`, so focus entering a cell's control selects it instead. -->
             <tr
               {...rowData(row)}
