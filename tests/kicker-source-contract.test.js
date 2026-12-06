@@ -113,7 +113,6 @@ test('the kicker inks at the muted tone, which is the contrast correction the sp
   );
 });
 
-
 /**
  * A nested child must not re-declare the mark's ink. The remedy is always to delete
  * the child's `color`, never to narrow the primitive: the ink is right for all of its render sites,
@@ -169,8 +168,8 @@ function nodesWhere(node, test, found = []) {
   return found;
 }
 
-/** The size axis is for the published seam: an in-app caller draws the 8.5px scale. */
-test('no in-app caller passes a size, so every Kicker in the app keeps the 8.5px scale', () => {
+/** The size axis is closed: an in-app caller draws the 8.5px scale or names the 9px rung. */
+test('every in-app Kicker draws the default scale or names the 9px rung', () => {
   const callers = sourceAstEntriesUnder('src').flatMap(([path, ast]) =>
     nodesWhere(
       ast.fragment ?? {},
@@ -179,8 +178,15 @@ test('no in-app caller passes a size, so every Kicker in the app keeps the 8.5px
   );
   assert.ok(callers.length >= 50, `the scan found ${callers.length} callers`);
   // StatBox's spread is safe: a label data attribute must start with `data-`, so it cannot be `size`.
-  const offenders = callers
-    .filter(([, node]) => node.attributes.some((attribute) => attribute.name === 'size'))
-    .map(([path]) => path);
-  assert.deepEqual(offenders, [], 'a <Kicker> in the app names `size`; the app draws the default');
+  const sized = callers.flatMap(([path, node]) =>
+    node.attributes
+      .filter((attribute) => attribute.name === 'size')
+      .map((attribute) => [
+        path,
+        attribute.value?.[0]?.data ?? attribute.value?.[0]?.expression?.value,
+      ])
+  );
+  assert.ok(sized.length > 0, 'the 9px rung is in use');
+  const offenders = sized.filter(([, value]) => value !== '9').map(([path]) => path);
+  assert.deepEqual(offenders, [], 'an in-app <Kicker> names a rung other than the 9px one');
 });

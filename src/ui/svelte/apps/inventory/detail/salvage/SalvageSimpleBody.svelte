@@ -21,6 +21,7 @@
   import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
   import Chip from '../../../../components/Chip.svelte';
+  import Well from '../../../../components/Well.svelte';
   import EmptyState from '../../../../components/EmptyState.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
 
@@ -64,18 +65,22 @@
   {:else}
     <ul class="salvage-result-list" data-inventory-salvage-results>
       {#each results as entry, index (entry.id ?? entry.componentId ?? index)}
-        <li class="salvage-result-row" data-inventory-salvage-result={entry.componentId}>
-          <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: a result whose
+        <li data-inventory-salvage-result={entry.componentId}>
+          <Well>
+            <div class="salvage-result-row">
+              <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: a result whose
                component has no authored art renders the house fallback rather than a
                broken-image glyph. -->
-          <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={22} />
-          <span class="salvage-result-name">{entry.name}</span>
-          <span class="salvage-result-qty">×{entry.quantity}</span>
-          {#if !checkUsable}
-            <Chip tone="positive" icon="fas fa-circle-check"
-              >{localize('FABRICATE.App.Inventory.Salvage.Guaranteed')}</Chip
-            >
-          {/if}
+              <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={22} />
+              <span class="salvage-result-name">{entry.name}</span>
+              <span class="salvage-result-qty">×{entry.quantity}</span>
+              {#if !checkUsable}
+                <Chip tone="positive" icon="fas fa-circle-check"
+                  >{localize('FABRICATE.App.Inventory.Salvage.Guaranteed')}</Chip
+                >
+              {/if}
+            </div>
+          </Well>
         </li>
       {/each}
     </ul>
@@ -140,10 +145,6 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .salvage-result-name {

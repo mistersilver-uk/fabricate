@@ -29,23 +29,28 @@
    - trailing: the right-hand snippet described above.
 -->
 <script>
+  import Well from '../../../components/Well.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
 
   let { img = '', name = '', note = '', attrs = {}, trailing = null } = $props();
 </script>
 
-<li class="bulk-row" {...attrs}>
-  <Medallion {...resolveCraftingArt(img)} alt="" size={30} />
-  <span class="bulk-row-text">
-    <!-- The shell's shared leaf, not a private copy: the queue row's name then
-         reads exactly like the inspector's own row names. -->
-    <span class="inventory-detail-row-name">{name}</span>
-    {#if note}<span class="bulk-row-note">{note}</span>{/if}
-  </span>
-  {#if trailing}
-    <span class="bulk-row-trailing">{@render trailing()}</span>
-  {/if}
+<li {...attrs}>
+  <Well>
+    <div class="bulk-row">
+      <Medallion {...resolveCraftingArt(img)} alt="" size={30} />
+      <span class="bulk-row-text">
+        <!-- The shell's shared leaf, not a private copy: the queue row's name then
+             reads exactly like the inspector's own row names. -->
+        <span class="inventory-detail-row-name">{name}</span>
+        {#if note}<span class="bulk-row-note">{note}</span>{/if}
+      </span>
+      {#if trailing}
+        <span class="bulk-row-trailing">{@render trailing()}</span>
+      {/if}
+    </div>
+  </Well>
 </li>
 
 <style>
@@ -53,10 +58,6 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .bulk-row-text {

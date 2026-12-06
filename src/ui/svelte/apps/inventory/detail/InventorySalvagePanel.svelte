@@ -27,6 +27,7 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Callout from '../../../components/Callout.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import SalvageMisconfiguredBody from './salvage/SalvageMisconfiguredBody.svelte';
   import SalvageProgressiveBody from './salvage/SalvageProgressiveBody.svelte';
@@ -223,41 +224,30 @@
   {#if committed}
     <!-- ONE box. The reset is an inline text button INSIDE the ribbon, not a second
          full-width control stacked beneath it: "Salvage again" is a quiet way back, not
-         a second call to action competing with the result it sits under.
-
-         Hand-rolled rather than a `Notice`. This is a just-happened success and
-         `Notice tone="success"` paints exactly that, so the routing is right and the content
-         model is what rules it out. The ribbon's trailing slot holds two different things in its
-         two states, and the primitive can hold neither:
-
-           - `Salvage again` is an inline underlined text link in `--fab-success-text`, and
-             `Notice`'s `action` renders `.fab-notice-button` — a 28px bordered tile on
-             `--fab-surface-soft` in `--fab-text-secondary`. That is precisely the "second
-             call to action competing with the result" the paragraph above refuses by name;
-           - the depleted state's note is a `<span>`, not an action at all, and `Notice`
-             declares no `children` prop, so it has no slot to render into.
-
-         Half the ribbon's states would therefore have nowhere to go. -->
-    <p class="salvage-ribbon" data-inventory-salvage-ribbon role="status">
-      <i class="fas fa-circle-check" aria-hidden="true"></i>
-      <span class="salvage-ribbon-text">{localize('FABRICATE.App.Inventory.Salvage.Ribbon')}</span>
-      {#if canSalvageAgain}
-        <button
-          type="button"
-          class="salvage-again"
-          data-inventory-salvage-again
-          onclick={() => onReset?.()}
+         a second call to action competing with the result it sits under. -->
+    <InspectorCard tone="success" data-inventory-salvage-ribbon="" role="status">
+      <div class="salvage-ribbon">
+        <i class="fas fa-circle-check" aria-hidden="true"></i>
+        <span class="salvage-ribbon-text">{localize('FABRICATE.App.Inventory.Salvage.Ribbon')}</span
         >
-          {localize('FABRICATE.App.Inventory.Salvage.Again')}
-        </button>
-      {:else}
-        <!-- Nothing left to break down: state it plainly instead of inviting an
+        {#if canSalvageAgain}
+          <button
+            type="button"
+            class="salvage-again"
+            data-inventory-salvage-again
+            onclick={() => onReset?.()}
+          >
+            {localize('FABRICATE.App.Inventory.Salvage.Again')}
+          </button>
+        {:else}
+          <!-- Nothing left to break down: state it plainly instead of inviting an
              impossible re-roll. -->
-        <span class="salvage-depleted-note" data-inventory-salvage-depleted>
-          {localize('FABRICATE.App.Inventory.Salvage.Depleted')}
-        </span>
-      {/if}
-    </p>
+          <span class="salvage-depleted-note" data-inventory-salvage-depleted>
+            {localize('FABRICATE.App.Inventory.Salvage.Depleted')}
+          </span>
+        {/if}
+      </div>
+    </InspectorCard>
   {:else if !toolBlocked}
     <!-- A ruled row closing the panel: what pressing the header's action costs. -->
     <div class="salvage-footer">
@@ -346,13 +336,6 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    box-sizing: border-box;
-    margin: 0;
-    min-height: 44px;
-    padding: var(--fab-space-3) var(--fab-space-4);
-    border: 1px solid var(--fab-success-border);
-    border-radius: 11px;
-    background: var(--fab-success-soft);
     color: var(--fab-success-text);
     font-size: 12.5px;
     font-weight: 700;
