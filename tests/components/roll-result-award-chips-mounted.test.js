@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
+import { executedCheck, shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import {
   CHECK_EVIDENCE_RAW_MODULES,
@@ -110,5 +110,24 @@ describe('RollResultBox award chips', () => {
     );
     assert.equal(chipsOf(root).length, 0, 'no award chips');
     assert.ok(!root.querySelector('.crafting-roll-awards'), 'no award list at all');
+  });
+
+  it('draws the item a failed craft still produced, with no failure sentence', async () => {
+    const root = await harness.mount({
+      result: { success: false, results: [createdItem('Slag', 1)], check: executedCheck() },
+    });
+    const chips = chipsOf(root);
+    assert.equal(chips.length, 1, 'one chip for the produced item');
+    assert.equal(chips[0].title, 'Slag');
+    assert.ok(!root.querySelector('[data-roll-summary]'), 'no summary sentence beside an award');
+  });
+
+  it('reads the quantity from the configured stack-quantity path', async (t) => {
+    const quantity = await harness.loadRawModule('src/systems/itemStackQuantity.js');
+    quantity.configureItemStackQuantityPath('system.stock');
+    t.after(() => quantity.resetItemStackQuantityPath());
+    const item = { name: 'Salve', img: null, system: { quantity: 9, stock: 4 } };
+    const root = await harness.mount({ result: successResult([item]) });
+    assert.equal(quantityOf(chipsOf(root)[0]), 4, 'the configured leaf, not the default one');
   });
 });

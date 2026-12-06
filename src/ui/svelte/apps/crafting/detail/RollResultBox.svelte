@@ -35,17 +35,8 @@
   );
   const total = $derived(zeroPool ? null : (result?.total ?? result?.checkResult?.total ?? null));
   const message = $derived(typeof result?.message === 'string' ? result.message : '');
-  // The engine's `results` are the created Item documents: each is read as one award row, with its
-  // art and the stack quantity it holds. The `items` and `awardedResults` shapes stay for other callers.
-  const items = $derived(
-    Array.isArray(result?.results)
-      ? result.results.map(awardRow)
-      : Array.isArray(result?.items)
-        ? result.items
-        : Array.isArray(result?.awardedResults)
-          ? result.awardedResults
-          : []
-  );
+  // The engine's `results` are the created Item documents, each read as one award row.
+  const items = $derived(Array.isArray(result?.results) ? result.results.map(awardRow) : []);
   // What the outcome means for the award, beside the check's evidence; a failure that still
   // awarded items says nothing rather than claim nothing was produced.
   const summary = $derived.by(() => {

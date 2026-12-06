@@ -139,11 +139,17 @@ describe('RollResultBox evidence rows', () => {
   after(harness.teardown);
   afterEach(harness.remount);
 
-  const result = (check) => ({ success: true, items: [{ name: 'Blade', qty: 1 }], check });
+  const result = (check) => ({
+    success: true,
+    results: [{ name: 'Blade', img: null, system: { quantity: 1 } }],
+    check,
+  });
 
   it('keeps each award quantity outside any truncating label, so a long name never hides it', async () => {
     const name = 'An exceedingly long awarded component name that cannot fit one line';
-    const root = await harness.mount({ result: { success: true, items: [{ name, qty: 3 }] } });
+    const root = await harness.mount({
+      result: { success: true, results: [{ name, img: null, system: { quantity: 3 } }] },
+    });
     const award = root.querySelector('.crafting-roll-awards').firstElementChild;
     assert.ok(!award.classList.contains('is-truncated'), 'the chip does not clip its content');
     assert.ok(!award.querySelector('.manager-chip-label'), 'no single ellipsizing label');
@@ -242,7 +248,7 @@ describe('RollResultBox evidence rows', () => {
     assert.equal(head[1].dataset.rollSummary, '', 'directly under the head');
     harness.remount();
     const failed = await harness.mount({
-      result: { ...result(executedCheck()), success: false, items: [] },
+      result: { ...result(executedCheck()), success: false, results: null },
     });
     assert.equal(summaryOf(failed), 'Nothing is produced; the failure policy applies.');
     harness.remount();
@@ -251,11 +257,13 @@ describe('RollResultBox evidence rows', () => {
   });
 
   it('states the failure sentence only when the failure awarded nothing', async () => {
-    const failed = (items) => ({ success: false, items, check: executedCheck() });
-    const awarded = await harness.mount({ result: failed([{ name: 'Slag', qty: 1 }]) });
+    const failed = (results) => ({ success: false, results, check: executedCheck() });
+    const awarded = await harness.mount({
+      result: failed([{ name: 'Slag', img: null, system: { quantity: 1 } }]),
+    });
     assert.ok(!awarded.querySelector('[data-roll-summary]'), 'failure awards were produced');
     harness.remount();
-    const empty = await harness.mount({ result: failed([]) });
+    const empty = await harness.mount({ result: failed(null) });
     assert.equal(
       empty.querySelector('[data-roll-summary]').textContent,
       'Nothing is produced; the failure policy applies.'
@@ -324,7 +332,7 @@ describe('RollResultBox evidence rows', () => {
   it('gives a zero pool no total and no tile, only why nothing was rolled', async () => {
     const zero = executedCountCheck(ZERO_COUNT_DISPLAY);
     const root = await harness.mount({
-      result: { success: false, total: 0, items: [], check: zero, checkResult: { total: 0 } },
+      result: { success: false, total: 0, results: null, check: zero, checkResult: { total: 0 } },
     });
     assert.ok(!root.querySelector('[data-roll-total]'), 'no roll of 0');
     assert.ok(!root.querySelector('[data-dice-tile-face], [data-check-count-tiles]'));
@@ -351,7 +359,7 @@ describe('RollResultBox evidence rows', () => {
     ]);
     harness.remount();
     const zero = await harness.mount({
-      result: { success: false, items: [], check: executedCountCheck(ZERO_COUNT_DISPLAY) },
+      result: { success: false, results: null, check: executedCountCheck(ZERO_COUNT_DISPLAY) },
     });
     assert.deepEqual(proseOf(zero), [
       ['pool', true],
@@ -368,7 +376,7 @@ describe('RollResultBox evidence rows', () => {
   it('says a failed count that netted below zero botched', async () => {
     const botch = { ...COUNT_DISPLAY, net: -1, margin: -3, qualified: 0, cancelled: 1 };
     const root = await harness.mount({
-      result: { success: false, items: [], check: executedCountCheck(botch) },
+      result: { success: false, results: null, check: executedCountCheck(botch) },
     });
     assert.equal(
       root.querySelector('[data-roll-summary]').textContent,

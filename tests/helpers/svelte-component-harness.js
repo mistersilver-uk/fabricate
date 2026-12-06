@@ -644,7 +644,10 @@ export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
   'src/utils/checkAdjustmentFormat.js',
   'src/utils/scalars.js',
-  'src/systems/itemStackQuantity.js', 'src/config/stackQuantityPathPresets.js', 'src/utils/objectPath.js',
+  // The award row's stack quantity reads through the stack accessor.
+  'src/systems/itemStackQuantity.js',
+  'src/config/stackQuantityPathPresets.js',
+  'src/utils/objectPath.js',
 ]);
 
 /**
@@ -787,9 +790,8 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/utils/sourceUuid.js',
   'src/utils/definitionIndex.js',
   'src/utils/sourceReferenceUnion.js',
-  // CraftingListingBuilder imports these category helpers; the builder is already in
-  // the mounted graph, so this transitive dep must be copied too or the mounted crafting tests hang
-  // (# cancelled).
+  // CraftingListingBuilder's category helpers: without this transitive copy the mounted crafting
+  // tests hang (# cancelled).
   'src/utils/recipeCategories.js',
   // The builder derives each progressive stage's cumulative "reached at >=N" threshold through
   // this helper.
@@ -827,10 +829,9 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // Restated as a literal: the allowlist guard follows one spread level, and this list is itself
   // spread by its callers.
   'src/ui/svelte/components/SegmentedControl.svelte',
-  // Select's own compiled closure, spread rather than copied: the crafting browser's
-  // category and system filters are `<Select>`s, so this player-app list reaches `Select`, `Field`,
-  // `SearchablePopover`, the `Button` `SearchablePopover` renders its trigger through, and the
-  // `Chip`/`EmptyState` pair the popover's list renders.
+  // Select's own compiled closure, spread rather than copied: the crafting browser's filters are
+  // `<Select>`s, so this list reaches `Select`, `Field`, `SearchablePopover`, its `Button` and the
+  // `Chip`/`EmptyState` pair its list renders.
   ...SELECT_COMPILED_MODULES,
   // The manager's icon-only push-button.
   'src/ui/svelte/components/IconButton.svelte',
@@ -1004,8 +1005,7 @@ export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules:
       if (target) { target.remove(); target = null; }
     },
     get target() { return target; },
-    // The mounted instance, so a suite can call a component's `export function` — the seam an
-    // application shell reaches for when it must act while the mount target is still connected
+    // The mounted instance, so a suite can call an `export function` while the target is connected
     // (`disposeBeforeRemoval`).
     get component() { return mounted; }
   };

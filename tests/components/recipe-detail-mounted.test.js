@@ -169,7 +169,7 @@ describe('RecipeDetail mounted behavior', () => {
     const again = await harness.mount({
       recipe: recipe(),
       craftability: craftability(),
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     assert.equal(label(again), 'FABRICATE.App.Crafting.Button.CraftAnother');
   });
