@@ -47,13 +47,13 @@ describe('companion check evaluation boundary', () => {
     assert.equal(result.evaluation.pool.additionalDice.label, 'Momentum');
     // The base row: sum/over/fixed, interactive.
     assert.equal(supportsCompanionCheckEvaluation(result.evaluation, true), true);
-    // sum/under/fixed and sum/over/attribute are both published, and both interactive (issue 2005).
+    // sum/under/fixed and sum/over/attribute are both published, and both interactive.
     assert.equal(supportsCompanionCheckEvaluation({ ...result.evaluation, direction: 'under' }), true);
     assert.equal(
       supportsCompanionCheckEvaluation({ ...result.evaluation, direction: 'under' }, true),
       true
     );
-    // count/over/fixed (issue 2004) is published too, and interactive once composed (issue 2006).
+    // count/over/fixed is published too, and interactive once composed.
     assert.equal(supportsCompanionCheckEvaluation({ ...result.evaluation, product: 'count' }), true);
     assert.equal(
       supportsCompanionCheckEvaluation({ ...result.evaluation, product: 'count' }, true),

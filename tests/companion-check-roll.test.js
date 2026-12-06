@@ -1,4 +1,4 @@
-/** The Standalone Check Roll (issue 1293) — `src/systems/companionCheckRoll.js`. */
+/** The Standalone Check Roll — `src/systems/companionCheckRoll.js`. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -86,7 +86,7 @@ function installRoll({ total = 18, throwOnConstruct = false } = {}) {
 }
 
 /**
- * Install the shared term-bearing double (issue 2007) for the advantage tests: `constructions`
+ * Install the shared term-bearing double for the advantage tests: `constructions`
  * are the strings `new Roll` received and `evaluated` each evaluated roll's `_formula`, which the
  * keep assertions read because the keep transform will act on the constructed Roll's terms.
  */
@@ -245,7 +245,7 @@ function assertCheckAnswerShape(result) {
     "the answer's key set (and its order) is the published contract"
   );
   assertLocalizationKey(result.message, `rollActorCheck's ${result.outcome}`);
-  // An additional-dice refusal (issue 2008) speaks in its reason's words from `additionalDice.js`.
+  // An additional-dice refusal speaks in its reason's words from `additionalDice.js`.
   const refused = result.outcome === COMPANION_OUTCOMES.additionalDiceRefused;
   const table = refused ? ADDITIONAL_DICE_REFUSED_KEYS : CHECK_ROLL_MESSAGE_KEYS;
   assertMessageIsFromTable(result, table, "rollActorCheck's answer");
@@ -277,9 +277,9 @@ function assertBulkAnswerShape(result) {
   assertMessageDataCovers(result, `resolveBulkCheckDecision's ${result.outcome} answer`);
 }
 
-// AC-2, AC-9(3) — the dismissal short-circuits BEFORE the roll
+// The dismissal short-circuits before the roll
 
-describe('AC-2 — a dismissed prompt is a refusal, and it refuses before anything rolls', () => {
+describe('a dismissed prompt is a refusal, and it refuses before anything rolls', () => {
   it('constructs NO Roll on a dismissal and exactly one on a confirmation', async () => {
     installChat();
     const dismissed = installRoll();
@@ -315,9 +315,9 @@ describe('AC-2 — a dismissed prompt is a refusal, and it refuses before anythi
   });
 });
 
-// AC-3 — the formula is @-resolved, and no modifier context is passed
+// The formula is @-resolved, and no modifier context is passed
 
-describe('AC-3 — the formula is @-resolved and the modifier context is explicitly null', () => {
+describe('the formula is @-resolved and the modifier context is explicitly null', () => {
   it('answers a resolvedFormula with the placeholders substituted', async () => {
     installChat();
     installRoll();
@@ -354,9 +354,9 @@ describe('AC-3 — the formula is @-resolved and the modifier context is explici
   });
 });
 
-// AC-6 — a missing dice engine, on BOTH arms
+// A missing dice engine, on both arms
 
-describe('AC-6 — a missing dice engine refuses on both arms, and dispatches to neither runner', () => {
+describe('a missing dice engine refuses on both arms, and dispatches to neither runner', () => {
   for (const [arm, extra] of [
     ['graded', { dc: 15 }],
     ['ungraded', {}],
@@ -372,7 +372,7 @@ describe('AC-6 — a missing dice engine refuses on both arms, and dispatches to
       assert.equal(result.outcome, COMPANION_OUTCOMES.engineUnavailable);
       assert.equal(result.success, false);
       // `0` is what the ungraded runner's own free pass would have answered. `null` is the
-      // contract's "no answer", and the difference is the whole criterion.
+      // contract's "no answer", and the difference is the whole point of the test.
       assert.equal(result.total, null);
       assert.deepEqual(result.diceGroups, []);
       assert.equal(result.passed, null);
@@ -382,9 +382,9 @@ describe('AC-6 — a missing dice engine refuses on both arms, and dispatches to
   }
 });
 
-// AC-7 — the pre-resolved decision
+// The pre-resolved decision
 
-describe('AC-7 — a pre-resolved decision drives the roll without opening a dialog', () => {
+describe('a pre-resolved decision drives the roll without opening a dialog', () => {
   it('opens a dialog for a confirmed interactive roll', async () => {
     installChat();
     installRoll();
@@ -394,7 +394,7 @@ describe('AC-7 — a pre-resolved decision drives the roll without opening a dia
 
     assert.equal(result.outcome, COMPANION_OUTCOMES.checkPassed);
     assert.equal(calls.prompt.length, 1, 'the injected prompt was asked');
-    // The resolved actor names the prompt's subtitle; a request carries no recipe (issue 2134).
+    // The resolved actor names the prompt's subtitle; a request carries no recipe.
     assert.equal(calls.prompt[0].actorName, 'Idrin');
     assert.ok(!calls.prompt[0].name, 'no subject beside the actor');
   });
@@ -423,7 +423,7 @@ describe('AC-7 — a pre-resolved decision drives the roll without opening a dia
   });
 
   it('treats a decision carrying confirmed:TRUE as a decision, and still rolls', async () => {
-    // The other half of AC-7's `confirmed` claim, and the COMMON one: the design's whole argument
+    // The other half of the `confirmed` claim, and the COMMON one: the design's whole argument
     // is about a caller that forwarded a whole prompt answer, and a prompt answer is usually a
     // confirmation.
     installChat();
@@ -451,7 +451,7 @@ describe('AC-7 — a pre-resolved decision drives the roll without opening a dia
     assert.match(rolls.constructions[0], /\(\+3\)/);
   });
 
-  it('rolls the default rule’s keep transform on a forwarded Advantage (issue 2007, R2)', async () => {
+  it('rolls the default rule’s keep transform on a forwarded Advantage', async () => {
     installChat();
     const rolls = installTermRoll();
     const { seams, calls } = makeSeams({ real: true });
@@ -469,7 +469,7 @@ describe('AC-7 — a pre-resolved decision drives the roll without opening a dia
     assert.equal(result.outcome, COMPANION_OUTCOMES.checkPassed);
     assert.equal(calls.prompt.length, 0);
     const [rolled] = rolls.evaluated;
-    assert.equal(rolled, '2d12kh1 + 3', 'a standalone roll takes the default rule (R2)');
+    assert.equal(rolled, '2d12kh1 + 3', 'a standalone roll takes the default rule');
   });
 
   it('treats a hand-built decision carrying confirmed:false as a cancel', async () => {
@@ -493,15 +493,15 @@ describe('AC-7 — a pre-resolved decision drives the roll without opening a dia
   });
 });
 
-// AC-8, AC-17, AC-20 — the bulk decision
+// The bulk decision
 
-describe('AC-8 — allowAdvantage is computed over the USABLE subset, all-or-nothing', () => {
+describe('allowAdvantage is computed over the USABLE subset, all-or-nothing', () => {
   for (const [formulas, expected, why] of [
-    // R1 class (a) (issue 2007): a plain 2d10 first group now keeps, so it offers.
+    // A plain 2d10 first group now keeps, so it offers.
     [['1d20+@prof', '2d10+3'], true, 'a plain 2d10 first group keeps under the default rule'],
-    [['1d20+@prof', '(1d20 + 2) * 2'], false, 'a nested d20 cannot honour Advantage (R1 (b2))'],
+    [['1d20+@prof', '(1d20 + 2) * 2'], false, 'a nested d20 cannot honour Advantage'],
     [['1d20+@prof', ''], true, 'the empty formula is not usable and is excluded before the test'],
-    [['2d10', '2d10'], true, 'every usable formula has a plain first group (R1 class (a))'],
+    [['2d10', '2d10'], true, 'every usable formula has a plain first group'],
   ]) {
     it(`${JSON.stringify(formulas)} -> allowAdvantage ${expected}: ${why}`, async () => {
       installChat();
@@ -519,7 +519,7 @@ describe('AC-8 — allowAdvantage is computed over the USABLE subset, all-or-not
   }
 });
 
-describe('AC-17 — covered names the caller OWN indices, and an empty batch decides nothing', () => {
+describe('covered names the caller OWN indices, and an empty batch decides nothing', () => {
   it('answers covered [0, 2] for a batch whose second and fourth entries cannot roll', async () => {
     installChat();
     installRoll();
@@ -577,7 +577,7 @@ describe('AC-17 — covered names the caller OWN indices, and an empty batch dec
   });
 });
 
-describe('AC-20 — the bulk prompt is told the WHOLE batch, not the usable subset', () => {
+describe('the bulk prompt is told the WHOLE batch, not the usable subset', () => {
   it('passes count: 4 for a four-entry batch of which two can roll', async () => {
     installChat();
     installRoll();
@@ -604,11 +604,11 @@ describe('AC-20 — the bulk prompt is told the WHOLE batch, not the usable subs
   });
 });
 
-// AC-14 (bulk half) — a HOSTILE request to the member that reads no actor
+// A hostile request to the member that reads no actor
 
-describe('AC-14 (bulk half) — resolveBulkCheckDecision never throws, whatever formulas is', () => {
-  // AC-14 is `rollActorCheck`-only, so the `Array.isArray` guard on `request.formulas` — the single
-  // line that keeps this member's "a `stable` member NEVER THROWS" promise — is asserted by
+describe('resolveBulkCheckDecision never throws, whatever formulas is', () => {
+  // The request-key allowlist is `rollActorCheck`-only, so the `Array.isArray` guard on `request.formulas` — the
+  // single line that keeps this member's "a `stable` member never throws" promise — is asserted by
   // nothing.
   for (const formulas of ['1d20', { 0: '1d20' }, 42, true, undefined, null]) {
     it(`refuses rather than throwing for formulas ${JSON.stringify(formulas) ?? 'undefined'}`, async () => {
@@ -635,7 +635,7 @@ describe('AC-14 (bulk half) — resolveBulkCheckDecision never throws, whatever 
     const result = await resolveBulkCheckDecision(
       {
         callSite: 'gmAction',
-        // R1 class (b2) (issue 2007): the nested d20 is what refuses, since a plain 2d10 keeps.
+        // The nested d20 is what refuses, since a plain 2d10 keeps.
         formulas: ['1d20', '(1d20 + 2) * 2'],
         // The keys a caller might expect to matter, and the ones that would matter if the
         // request were spread anywhere: this member takes no actor and no `interactive`.
@@ -666,11 +666,11 @@ describe('AC-14 (bulk half) — resolveBulkCheckDecision never throws, whatever 
   });
 });
 
-// AC-9 — the module rolls nothing, proved three ways
+// The module rolls nothing, proved three ways
 
 const MODULE = 'src/systems/companionCheckRoll.js';
 
-describe('AC-9 — the module rolls nothing and reaches nothing it was not given', () => {
+describe('the module rolls nothing and reaches nothing it was not given', () => {
   // An import list is a PROPERTY; a variable-name grep is only a spelling. Admitting checkRoll.js
   // or rollPrompt.js here would let the module bypass the very seams every dismissal assertion
   // depends on. The exact set holds static, re-exported and `import()` specifiers alike.
@@ -684,14 +684,14 @@ describe('AC-9 — the module rolls nothing and reaches nothing it was not given
           '',
           [
             '../utils/craftingCheckExpression.js',
-            // The one advantage offer derivation (issue 2007), called with no dice engine.
+            // The one advantage offer derivation, called with no dice engine.
             './checkAdvantage.js',
-            // The refusal keys an additional-dice refusal answers with (issue 2008); it rolls nothing.
+            // The refusal keys an additional-dice refusal answers with; it rolls nothing.
             './additionalDiceReach.js',
             './checkTarget.js',
             './companionCheckEvaluation.js',
             './companionContract.js',
-            // The default advantage rule a standalone roll rolls under (issue 2007, ruling R2).
+            // The default advantage rule a standalone roll rolls under.
             './normalize/checkAdvantage.js',
             './salvageCheckUsability.js',
           ],
@@ -700,13 +700,13 @@ describe('AC-9 — the module rolls nothing and reaches nothing it was not given
     }
   );
 
-  // The rule "exists once" is canonical, and four members gate on it (issue 1301, D13). A local
+  // The rule "exists once" is canonical, and four members gate on it. A local
   // re-derivation would be invisible to every behavioural case here: both copies would agree on
   // the fixtures at hand, and drift only later.
   defineStructureContract('takes the CALL-SITE rule from the contract', MODULE, {
     importsName: [
       ['./companionContract.js', 'gateCompanionCallSite'],
-      // Buying is the contract's call-site rule too (issue 2008): a broadcast spends nothing.
+      // Buying is the contract's call-site rule too: a broadcast spends nothing.
       ['./companionContract.js', 'additionalDiceCallSiteRefusal'],
     ],
     namesNo: ['COMPANION_CALL_SITES'],
@@ -741,10 +741,10 @@ describe('AC-9 — the module rolls nothing and reaches nothing it was not given
 });
 
 // ---------------------------------------------------------------------------
-// AC-10 — messages are keys, at runtime as well as at rest
+// Messages are keys, at runtime as well as at rest
 // ---------------------------------------------------------------------------
 
-describe('AC-10 — every REAL answer carries a key from its own member table', () => {
+describe('every REAL answer carries a key from its own member table', () => {
   it('covers every outcome rollActorCheck can emit', async () => {
     const emitted = new Set();
     const record = (result) => {
@@ -764,7 +764,7 @@ describe('AC-10 — every REAL answer carries a key from its own member table', 
     );
     record(await rollActorCheck(request({ rollDecision: { bonus: '+1' } }), makeSeams().seams));
     record(await rollActorCheck(request({ evaluation: null }), makeSeams().seams));
-    // A summed check offers no additional dice (issue 2008).
+    // A summed check offers no additional dice.
     record(await rollActorCheck(request({ additionalDice: 1 }), makeSeams().seams));
     record(
       await rollActorCheck(
@@ -860,10 +860,10 @@ describe('AC-10 — every REAL answer carries a key from its own member table', 
 });
 
 // ---------------------------------------------------------------------------
-// AC-11, AC-12 — interactive defaults, and the comparison boundary
+// Interactive defaults, and the comparison boundary
 // ---------------------------------------------------------------------------
 
-describe('AC-11 — interactive defaults to false', () => {
+describe('interactive defaults to false', () => {
   it('opens no prompt and posts no chat message, and still grades', async () => {
     installChat();
     installRoll();
@@ -878,7 +878,7 @@ describe('AC-11 — interactive defaults to false', () => {
   });
 });
 
-describe('AC-12 — compare at the boundary, where total EQUALS dc', () => {
+describe('compare at the boundary, where total EQUALS dc', () => {
   for (const [compare, expected] of [
     ['meet', COMPANION_OUTCOMES.checkPassed],
     ['exceed', COMPANION_OUTCOMES.checkFailed],
@@ -1057,7 +1057,7 @@ describe('evaluation dispatch and executed evidence', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Attribute dispatch and roll-under (issue 2003, QE15, F1, D10)
+// Attribute dispatch and roll-under
 // ---------------------------------------------------------------------------
 
 const SKILLED_ACTOR = {
@@ -1066,7 +1066,7 @@ const SKILLED_ACTOR = {
   getRollData: () => ({ skills: { craft: { value: 55 } } }),
 };
 
-describe('attribute dispatch and roll-under (QE15, F1, D10)', () => {
+describe('attribute dispatch and roll-under', () => {
   it('iterates every published SUM capability row', async () => {
     const sumModes = CHECK_EVALUATION_CAPABILITIES.modes.filter((m) => m.product === 'sum');
     for (const mode of sumModes) {
@@ -1098,7 +1098,7 @@ describe('attribute dispatch and roll-under (QE15, F1, D10)', () => {
     }
   });
 
-  it('iterates every published COUNT capability row (issue 2004), graded against pool.required regardless of target source', async () => {
+  it('iterates every published COUNT capability row, graded against pool.required regardless of target source', async () => {
     // Both faces sit above the threshold (8): `over` qualifies both (net 2, passes a required of
     // 1), `under` qualifies neither (net 0, fails) — a discriminating pair, so the two directions
     // cannot share an outcome by accident.
@@ -1125,7 +1125,7 @@ describe('attribute dispatch and roll-under (QE15, F1, D10)', () => {
     }
   });
 
-  it('rolls an interactive count with additional dice enabled rather than refusing it (issue 2008)', async () => {
+  it('rolls an interactive count with additional dice enabled rather than refusing it', async () => {
     const additional = { additionalDice: { enabled: true, source: 'path', path: '', max: 2 } };
     const cases = [
       ['additional dice, prompted', {}, 1],
@@ -1160,7 +1160,7 @@ describe('attribute dispatch and roll-under (QE15, F1, D10)', () => {
     }
   });
 
-  it('honours a forwarded Advantage or Disadvantage on an interactive count row: the pool grows or shrinks by the default die (issue 2007)', async () => {
+  it('honours a forwarded Advantage or Disadvantage on an interactive count row: the pool grows or shrinks by the default die', async () => {
     // Base pool 2 at threshold 8: Advantage rolls 3 dice, Disadvantage rolls 1, both counted `over`.
     const cases = [
       ['advantage', [9, 9, 9], 3],
@@ -1380,7 +1380,7 @@ describe('attribute dispatch and roll-under (QE15, F1, D10)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Count check rows (issue 2004): pool grading, zero pool and pool refusals
+// Count check rows: pool grading, zero pool and pool refusals
 // ---------------------------------------------------------------------------
 
 describe('count check rows: no formula, ignores the caller dc and target', () => {
@@ -1504,7 +1504,7 @@ describe('count check rows: no formula, ignores the caller dc and target', () =>
 });
 
 // ---------------------------------------------------------------------------
-// AC-14 — the request key allowlist, at BOTH levels, against a HOSTILE request
+// The request key allowlist, at both levels, against a hostile request
 // ---------------------------------------------------------------------------
 
 const RUNNER_KEYS = [
@@ -1519,7 +1519,7 @@ const RUNNER_KEYS = [
   'evaluation',
 ];
 
-describe('AC-14 — nothing a caller supplies reaches the runner or the roll options', () => {
+describe('nothing a caller supplies reaches the runner or the roll options', () => {
   it('pins both key sets, and a HOSTILE request cannot widen either', async () => {
     installChat();
     installRoll();
@@ -1566,7 +1566,7 @@ describe('AC-14 — nothing a caller supplies reaches the runner or the roll opt
       Object.keys(hostileBag.rollOptions),
       Object.keys(cleanBag.rollOptions),
       'as does the NESTED bag — pinning only rollOptions would let a `...request` spread ' +
-        'leak past this criterion at the outer level'
+        'leak past this test at the outer level'
     );
     // `prompt` is a LEGITIMATE key of the composed bag, so a key-set assertion alone cannot
     // see `prompt: request.prompt ?? seams.prompt`. Identity can.
@@ -1582,10 +1582,10 @@ describe('AC-14 — nothing a caller supplies reaches the runner or the roll opt
   });
 });
 
-describe('AC-14 — the rollDecision the caller forwards is read as FOUR NAMED KEYS', () => {
+describe('the rollDecision the caller forwards is read as FOUR NAMED KEYS', () => {
   it('cannot widen the nested decision either, however much it carries', async () => {
     // The third level, and the one the hostile case above cannot reach: a `rollDecision` is
-    // refused outright for a non-interactive roll, so the criterion's own hostile request —
+    // refused outright for a non-interactive roll, so the hostile request above —
     // which carries none — leaves this level entirely unpinned. Replacing the three named
     // reads with `{ ...rollDecision }` is a single substitution that survives every other
     // case in this file, and it reopens exactly the hole the outer key discipline closes:
@@ -1629,10 +1629,10 @@ describe('AC-14 — the rollDecision the caller forwards is read as FOUR NAMED K
 });
 
 // ---------------------------------------------------------------------------
-// AC-15 — a decision supplied for a non-interactive roll is REFUSED
+// A decision supplied for a non-interactive roll is refused
 // ---------------------------------------------------------------------------
 
-describe('AC-15 — invalidRollDecision', () => {
+describe('invalidRollDecision', () => {
   it('refuses rather than silently discarding the caller answer', async () => {
     installChat();
     installRoll();
@@ -1660,7 +1660,7 @@ describe('AC-15 — invalidRollDecision', () => {
 });
 
 // ---------------------------------------------------------------------------
-// AC-16 — the collapses are discriminated, and every cell pins total and diceGroups
+// The collapses are discriminated, and every cell pins total and diceGroups
 // ---------------------------------------------------------------------------
 
 /**
@@ -1694,7 +1694,7 @@ async function driveCell({
   );
 }
 
-describe('AC-16 — six cells per arm, each pinning outcome AND total AND diceGroups', () => {
+describe('six cells per arm, each pinning outcome AND total AND diceGroups', () => {
   it('graded arm', async () => {
     const lowRoll = await driveCell({ graded: true, total: 3 });
     assert.equal(
@@ -1729,7 +1729,7 @@ describe('AC-16 — six cells per arm, each pinning outcome AND total AND diceGr
 
     // NOT the missing-engine cell: `hasDiceEngine()` answers TRUE here, and the evaluator
     // still reports `engine: false` from its SECOND site. Without the usability gate this
-    // answers `checkPassed` with the DC ignored while every other criterion stays green.
+    // answers `checkPassed` with the DC ignored while every other test stays green.
     const shimmed = await driveCell({ graded: true, formula: '@craftingmod' });
     assert.equal(shimmed.outcome, COMPANION_OUTCOMES.noFormula);
     assert.notEqual(shimmed.outcome, COMPANION_OUTCOMES.checkPassed);
@@ -1785,10 +1785,10 @@ describe('AC-16 — six cells per arm, each pinning outcome AND total AND diceGr
 });
 
 // ---------------------------------------------------------------------------
-// AC-18 — the default label reads correctly in the chat flavor
+// The default label reads correctly in the chat flavor
 // ---------------------------------------------------------------------------
 
-describe('AC-18 — the default label composes with the template that appends " check"', () => {
+describe('the default label composes with the template that appends " check"', () => {
   it('renders no undefined and no doubled "check check"', async () => {
     installChat();
     installRoll();
@@ -1805,7 +1805,7 @@ describe('AC-18 — the default label composes with the template that appends " 
     assert.equal(flavor, 'Fabricate check (DC 15)');
   });
 
-  it('names a roll-under final target, never a DC, and a count neither (issue 2005)', async () => {
+  it('names a roll-under final target, never a DC, and a count neither', async () => {
     installChat();
     installRoll({ total: 9 });
     const { seams } = makeSeams({ real: true });
@@ -1846,10 +1846,10 @@ describe('AC-18 — the default label composes with the template that appends " 
 });
 
 // ---------------------------------------------------------------------------
-// AC-19 — the post-shim usability gate, on all three call paths
+// The post-shim usability gate, on all three call paths
 // ---------------------------------------------------------------------------
 
-describe('AC-19 — a formula the retirement shim empties is refused, never rolled', () => {
+describe('a formula the retirement shim empties is refused, never rolled', () => {
   // `'   '` is the cell that makes the `.trim()` in `resolveUsableCheckFormula` load-bearing
   // rather than decorative. The shim answers a whitespace formula VERBATIM — it empties
   // `@craftingmod` and refuses `max(@craftingmod, 2)`, but three spaces are neither — so
@@ -1917,7 +1917,7 @@ describe('AC-19 — a formula the retirement shim empties is refused, never roll
 });
 
 // ---------------------------------------------------------------------------
-// The call-site gate, at the module level (its facade half is criterion AC-4)
+// The call-site gate, at the module level
 // ---------------------------------------------------------------------------
 
 describe('the call-site rule refuses both a missing and an unrecognised declaration', () => {
@@ -1948,7 +1948,7 @@ describe('the call-site rule refuses both a missing and an unrecognised declarat
   });
 });
 
-describe('interactive summed rows compose with the shared prompt and a forwarded decision (issue 2005)', () => {
+describe('interactive summed rows compose with the shared prompt and a forwarded decision', () => {
   /** Each published interactive summed row and source, with the chip its prompt must show. */
   const CHIPS = {
     'over/fixed': 'DC 15 · meet or beat',
@@ -1971,7 +1971,7 @@ describe('interactive summed rows compose with the shared prompt and a forwarded
       extra.seams
     );
 
-  it('publishes every summed row as interactive, and every one opens the real prompt (Q17)', async () => {
+  it('publishes every summed row as interactive, and every one opens the real prompt', async () => {
     assert.deepEqual(Object.keys(CHIPS), cells.map(({ mode, source }) => `${mode.direction}/${source}`));
     for (const cell of cells) {
       const key = `${cell.mode.direction}/${cell.source}`;
@@ -2018,7 +2018,7 @@ describe('interactive summed rows compose with the shared prompt and a forwarded
 });
 
 // ---------------------------------------------------------------------------
-// Additional dice through the standalone check roll (issue 2008)
+// Additional dice through the standalone check roll
 // ---------------------------------------------------------------------------
 
 const MOMENTUM = 'system.resources.momentum.value';
@@ -2126,7 +2126,7 @@ function promptingSeams(answer) {
   return { ...made, offers };
 }
 
-describe('additional dice through the standalone check roll (issue 2008)', () => {
+describe('additional dice through the standalone check roll', () => {
   it('buys a gmAction request its dice, spends them before the roll and reports boughtDice', async () => {
     await withPaidDice([9, 9, 3], async (dice) => {
       const { actor, writes, held } = payingActor(2);
@@ -2333,7 +2333,7 @@ describe('additional dice through the standalone check roll (issue 2008)', () =>
     });
   });
 
-  it('discriminates a refusal before the cancelled shape it shares (AD63)', async () => {
+  it('discriminates a refusal before the cancelled shape it shares', async () => {
     const shared = { success: false, cancelled: true, outcome: null, value: null, data: {} };
     const notice = { dice: 2, limit: 2, available: 1, label: 'Momentum', source: 'path' };
     const refusal = { ...shared, additionalDiceRefusal: 'resourceChanged', additionalDiceNotice: notice };

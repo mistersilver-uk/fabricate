@@ -15,8 +15,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // The workflow-source walkers and the `if:` tokenizer/evaluator this file used to inline now live
-// in tests/helpers/workflow-source.js, shared with tests/forward-port-workflow.test.js (issue
-// #1001).
+// in tests/helpers/workflow-source.js, shared with tests/forward-port-workflow.test.js.
 import {
   children,
   entries,
@@ -33,7 +32,7 @@ import {
 import { createTempGitRepo, envWithoutGitLocation } from './helpers/temp-git-repo.js';
 import { OUTPUT_DIRECTORY } from '../scripts/lib/primitiveLabCapture.js';
 import { COVERAGE_KEY } from '../scripts/lib/primitiveLabUnits.js';
-// The gate's bound defaults are READ, not restated (issue 1133).
+// The gate's bound defaults are read, not restated.
 import {
   GRACE_MS,
   MAX_POLLS,
@@ -123,7 +122,7 @@ test('a red unit-tests job re-prints its failing tests at the END of the job log
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 
   // `node --test`'s TAP reporter emits ~119,000 lines, so every `not ok` on a red run sits past the
-  // bounded tail the log APIs serve (issue 1654).
+  // bounded tail the log APIs serve.
   assert.match(
     workflow,
     /npm run test:shard 2>&1 \| tee "\$RUNNER_TEMP\/unit-tests\.tap"/,
@@ -184,7 +183,7 @@ test('the required unit-tests check is green only when every shard of the suite 
   }
 });
 
-// The screenshot gate's sequencing contract (issue 1133).
+// The screenshot gate's sequencing contract.
 
 const MS_PER_MINUTE = 60_000;
 
@@ -392,7 +391,7 @@ test('the capture workflow publishes only after every shard and the chrome verif
 });
 
 test('the render job runs exactly when the shard plan holds a leg', () => {
-  // Issue 2153: app shards key on `render`, never on the gate; library units add a leg of their own.
+  // App shards key on `render`, never on the gate; library units add a leg of their own.
   const renderIf = unwrap(screenshotJobs().render.if);
   for (const ids of ['', 'case-a']) {
     for (const render of ['false', 'true']) {
@@ -512,7 +511,7 @@ test('select fetches the changed files once, then picks the library units ahead 
   assert.match(cases.run, /echo "primary=\$PRIMARY" >> "\$GITHUB_OUTPUT"/);
 });
 
-test('publish orders the capped body by the primary cases and links the run, both through env (issue 3195)', () => {
+test('publish orders the capped body by the primary cases and links the run, both through env', () => {
   const publish = stepNamed(screenshotJobs().capture, "Publish into the PR's screenshot block");
   assert.equal(publish.env.PRIMARY_CASES, '${{ needs.select.outputs.primary }}');
   assert.equal(
@@ -562,7 +561,7 @@ test("select's apps output is the case ids when they render, and empty when they
   }
 });
 
-test("select splits the selection's three lines into render, ids and primary (issue 3195)", () => {
+test("select splits the selection's three lines into render, ids and primary", () => {
   const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');
   const start = run.indexOf('RENDER=$(');
   const end = run.indexOf('\n', run.indexOf('echo "render='));
@@ -697,7 +696,7 @@ test('the capture workflow grants each write only on the one job that needs it',
   }
 });
 
-// The release config and the workflows that carry its secrets (issue #1761).
+// The release config and the workflows that carry its secrets.
 
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOWS = path.join(REPOSITORY_ROOT, '.github', 'workflows');
@@ -866,7 +865,7 @@ test('every declared tester-path secret reaches release-s3.js through every work
   assert.ok(bindings >= 10, `only ${bindings} publisher/secret bindings were asserted`);
 });
 
-// The mint gate and the deployment-configuration source (issues 1864, 1872).
+// The mint gate and the deployment-configuration source.
 
 /** Evaluate a real `if:`, neutralising `always()` exactly as forward-port-workflow.test.js does. */
 function gateValue(raw, context) {
@@ -1085,7 +1084,7 @@ test('the publisher-invocation matcher sees every spelling of a release-s3 run, 
 });
 
 test('every job that builds a tag runs the workflow ref publisher over a release-source tree', () => {
-  // The tag supplies the built bytes; the publisher tooling runs from the workflow ref (issue 1988).
+  // The tag supplies the built bytes; the publisher tooling runs from the workflow ref.
   // A tag's own publisher cannot read a configuration shape introduced after it, so no job may move
   // its tree to the tag and run the publisher it finds there.
   const visited = [];
@@ -1232,8 +1231,8 @@ const RUNS_REPOSITORY_SCRIPTS = /\bnode\s+(?:\.\/)?scripts\/|\bfrom\s+'\.\/scrip
 const RUNS_NODE = /\bnode\s+(?:--|(?:\.\/)?scripts\/)/;
 
 test('promote-to-early-access runs its scripts from the workflow ref and moves to release only to merge', () => {
-  // The workflow text comes from the dispatch ref and names exports an older `release` could lack
-  // (issue 1988), so the job checks out the workflow ref and only the merge step leaves it.
+  // The workflow text comes from the dispatch ref and names exports an older `release` could lack,
+  // so the job checks out the workflow ref and only the merge step leaves it.
   const source = readFileSync(path.join(WORKFLOWS, 'promote-to-early-access.yml'), 'utf8');
   const { steps } = parseJobs(source).promote;
 

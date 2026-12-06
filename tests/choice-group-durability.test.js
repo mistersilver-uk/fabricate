@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR3, V&A 15: a run that still owes an award choice survives the history trim, and a
+ * A run that still owes an award choice survives the history trim, and a
  * prune forfeits that choice before it would drop the run; the world-time sweep waits on the stage's
  * own predicate and on a settle in flight; the settle write admits only its own operation, once;
  * and claimability is judged against the world, a credit through its writer.
@@ -72,7 +72,7 @@ const historyIds = (manager, actor) => {
   return manager.getRunHistory(actor).map((run) => run.id);
 };
 
-test('1773 V&A 15: a 51st history run never evicts a run that owes a choice', async () => {
+test('a 51st history run never evicts a run that owes a choice', async () => {
   const { actor, manager } = setup();
   const owed = await archived(actor, manager, owedChoice());
   const settled = await archived(
@@ -96,7 +96,7 @@ const PRUNES = Object.freeze({
 });
 
 for (const [name, prune] of Object.entries(PRUNES)) {
-  test(`1773 V&A 15: the ${name} prune forfeits an owed choice where it would drop the run`, async () => {
+  test(`the ${name} prune forfeits an owed choice where it would drop the run`, async () => {
     const { actor, manager } = setup();
     const owed = await archived(actor, manager, owedChoice());
     await archived(actor, manager, owedChoice({ picks: [], settledAt: 1, outcome: 'forfeited' }));
@@ -125,7 +125,7 @@ for (const [name, prune] of Object.entries(PRUNES)) {
   });
 }
 
-test('1773 V&A 15: the world-time sweep asks the stage predicate and waits on a planned settle', async () => {
+test('the world-time sweep asks the stage predicate and waits on a planned settle', async () => {
   const { actor, manager } = setup();
   const run = await manager.createRun(actor, recipe, [actor], 'user-1', { lifecycleVersion: 1 });
   await manager.setCompletionMode(actor, run.id, 'worldTime', { expectedRevision: 0 });
@@ -155,7 +155,7 @@ test('1773 V&A 15: the world-time sweep asks the stage predicate and waits on a 
   assert.deepEqual(manager.listDueVersionedRuns(2000), [], 'a settle in flight holds the sweep');
 });
 
-test('1773: the settle write admits only its own planned operation, and only once', async () => {
+test('the settle write admits only its own planned operation, and only once', async () => {
   const { actor, manager } = setup();
   const runId = await archived(actor, manager, owedChoice());
   const history = actor.flags.fabricate[FLAG].history;
@@ -231,7 +231,7 @@ function claimWorld(overrides = {}) {
   return { system, actor, context };
 }
 
-test('1773 Escalation 12: claimability names why an alternative cannot be picked now', () => {
+test('claimability names why an alternative cannot be picked now', () => {
   const { system, actor, context } = claimWorld();
   const reason = (member, overrides = {}) =>
     memberUnclaimableReason(member, { ...context, seams: { ...context.seams, ...overrides } });
@@ -269,7 +269,7 @@ test('1773 Escalation 12: claimability names why an alternative cannot be picked
   assert.equal(reason({ kind: 'currency', unit: 'gp' }), 'currencyDisabled');
 });
 
-test('1773: a bare Item alternative is judged through fromUuidSync without loading it', () => {
+test('a bare Item alternative is judged through fromUuidSync without loading it', () => {
   const asked = [];
   const saved = globalThis.fromUuidSync;
   const fromUuidSync = (uuid, options) => {
@@ -303,7 +303,7 @@ const pending = (...alternatives) => ({
 });
 const runOwing = (...choices) => ({ steps: [{ pendingAwardChoices: choices }] });
 
-test('1644: owing a claimable pick needs one claimable alternative of any owed choice', () => {
+test('owing a claimable pick needs one claimable alternative of any owed choice', () => {
   const only =
     (...ids) =>
     () =>
@@ -320,7 +320,7 @@ test('1644: owing a claimable pick needs one claimable alternative of any owed c
   assert.equal(owesClaimablePick(runOwing(settled), only('a')), false, 'a settled choice');
 });
 
-test('1644: claimability is asked only of a run that owes a pick', () => {
+test('claimability is asked only of a run that owes a pick', () => {
   let asked = 0;
   const claimability = () => {
     asked += 1;

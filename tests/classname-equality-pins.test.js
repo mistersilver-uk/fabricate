@@ -1,6 +1,6 @@
 /**
  * No suite pins a primitive's root class with an exact `className` equality, except the
- * primitive's own mounted suite (issue 1555).
+ * primitive's own mounted suite.
  *
  * `assert.equal(node.className, 'fabricate-button is-primary')` fails when the primitive adds,
  * reorders or renames a token it owns, in every suite that merely MOUNTS the primitive. A suite
