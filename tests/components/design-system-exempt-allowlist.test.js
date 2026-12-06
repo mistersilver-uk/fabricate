@@ -290,7 +290,7 @@ const ALLOWLIST = Object.freeze({
   },
 });
 
-/** The computed-census rulings, each by selector, and the allowlisted site that states its marker. */
+/** Each computed-census ruling, by selector, and the allowlisted site that states its marker. */
 const RULED_SITES = Object.freeze({
   '.fab-avatar': [
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
@@ -452,6 +452,11 @@ test('every computed-census ruling sits on an allowlisted site', () => {
     [],
     'a `RULED_KINDS` entry in scripts/lib/viewLabComputedCensus.js rounds a box off its band ' +
       'with no marked site. Mark the site that draws the box and name it in RULED_SITES.'
+  );
+  assert.deepEqual(
+    Object.keys(RULED_SITES).sort(byCodePoint),
+    RULED_KINDS.map(({ selector }) => selector).sort(byCodePoint),
+    'RULED_SITES names a selector `RULED_KINDS` no longer rules; drop it.'
   );
 });
 
