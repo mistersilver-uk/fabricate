@@ -33,10 +33,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     // `FillBar` and `Avatar` are the two shared primitives the bar reaches in the crafting phase.
-    // `FillBar` is the stamina track the bar draws directly; `Avatar` arrives through `ComponentSourcesBar` below, whose
-    // two actor portraits are the shared tile now — so the bar pulls a portrait in without
-    // naming one. an omission is named by `SHARED_PRIMITIVES`, and the sentence here used to
-    // deny it on two counts, both false. The naming guard in
+    // `FillBar` is the stamina track the bar draws directly; `Avatar` arrives through
+    // `ComponentSourcesBar` below, whose two actor portraits are the shared tile, so the bar
+    // pulls a portrait in without naming one. `SHARED_PRIMITIVES` names that omission. The
+    // naming guard in
     // `mounted-harness-primitive-allowlist.test.js` exempts nothing: its
     // `createMountedComponentHarness` skip sits on the vacuity ratchet beside it, never on the
     // guard itself. And this roster is a readable literal array, so that guard's region matcher
