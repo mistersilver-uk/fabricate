@@ -1,6 +1,6 @@
 /**
  * The smoke seeds whose world calls `tests/fixtures/smokeForgeSeeds.golden.json` pins, captured
- * from the seeds as they stood before issue 3173 moved them onto the shared rollback helpers.
+ * from the seeds' own recorded calls, which the shared rollback helpers must reproduce.
  */
 import { seedChatCardForge } from '../../scripts/foundry-smoke/pageOps/chatCardCrafts.mjs';
 import { seedIterativeRecipe } from '../../scripts/foundry-smoke/pageOps/iterativeForge.mjs';

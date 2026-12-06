@@ -1,4 +1,4 @@
-/** Shared fakes for the `check-screenshots` gate suites (issue 1133). */
+/** Shared fakes for the `check-screenshots` gate suites. */
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -16,7 +16,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const apiDocs = readFileSync(resolve(__dirname, '../docs/api/index.md'), 'utf8');
 
-describe('the published icon vocabulary (issue 1269)', () => {
+describe('the published icon vocabulary', () => {
   it('publishes every curated definition, in the curated order', () => {
     const published = listCuratedIconVocabulary();
 
@@ -104,7 +104,7 @@ describe('the published icon vocabulary (issue 1269)', () => {
   });
 });
 
-describe('resolving a name to a curated record (issue 1269)', () => {
+describe('resolving a name to a curated record', () => {
   it('resolves the offered name and every alias to the same record', () => {
     const byOfferedName = findCuratedIconRecord('gear');
     const byAlias = findCuratedIconRecord('cog');
@@ -146,7 +146,7 @@ describe('resolving a name to a curated record (issue 1269)', () => {
   });
 });
 
-describe('the icon vocabulary accessors on game.fabricate (issue 1269)', () => {
+describe('the icon vocabulary accessors on game.fabricate', () => {
   it('gates both accessors on readiness by throwing, never by answering empty', () => {
     const facade = new Fabricate();
     assert.throws(() => facade.listCuratedIcons(), /not initialized/);

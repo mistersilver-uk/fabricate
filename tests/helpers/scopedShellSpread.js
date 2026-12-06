@@ -1,4 +1,4 @@
-/** The spread detector for the scoped-entity list shells (issue 1380). */
+/** The spread detector for the scoped-entity list shells. */
 
 /**
  * The value one attribute is given on the FIRST `<Component …>` tag in `source`.

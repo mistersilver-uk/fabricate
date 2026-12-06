@@ -1,7 +1,7 @@
 /**
- * Unit tests for IngredientSet.resultGroupId field (T-004). Covers: AC1: Constructor accepts and
- * persists resultGroupId AC3: toJSON() emits resultGroupId AC4: Canonical routed + ingredientSet
- * resolution routes correctly via resultGroupId (the former `mapped` behavior, now canonical).
+ * Unit tests for IngredientSet.resultGroupId field. Covers: the constructor accepts and
+ * persists resultGroupId; toJSON() emits resultGroupId; canonical routed + ingredientSet
+ * resolution routes correctly via resultGroupId.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -117,9 +117,7 @@ test('toJSON includes resultGroupId when set', () => {
   assert.equal(json.resultGroupId, 'rg-1');
 });
 
-test('1135: toJSON OMITS resultGroupId when null, and absence rebuilds null', () => {
-  // This used to assert the opposite — that the key was always present, even as `null` (issue
-  // 1135).
+test('toJSON OMITS resultGroupId when null, and absence rebuilds null', () => {
   const set = new IngredientSet({});
   const json = set.toJSON();
   assert.ok(!Object.prototype.hasOwnProperty.call(json, 'resultGroupId'),

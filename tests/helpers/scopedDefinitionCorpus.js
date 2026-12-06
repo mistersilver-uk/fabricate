@@ -1,6 +1,6 @@
 /**
  * The crafting-system corpus fixture the Scoped Entity Definitions equivalence guard runs over
- * (issue 1359, part of epic 1357). WHY A SHARED FIXTURE RATHER THAN A LITERAL PER CASE.
+ * WHY A SHARED FIXTURE RATHER THAN A LITERAL PER CASE.
  */
 
 /** The non-vacuousness floors the equivalence suite asserts before it compares anything. */

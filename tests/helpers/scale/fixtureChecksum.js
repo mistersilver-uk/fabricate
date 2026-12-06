@@ -1,6 +1,5 @@
 /**
- * The fixture checksum — the acceptance criterion "a fixture checksum detecting generator drift"
- * (issue 1071).
+ * The fixture checksum, which detects generator drift.
  */
 import { createHash } from 'node:crypto';
 

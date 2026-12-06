@@ -1,4 +1,4 @@
-/** The two readings of a rendered `EditorValidationSurface` that have to agree (issue 1517). */
+/** The two readings of a rendered `EditorValidationSurface` that have to agree. */
 
 /**
  * The rail's tiles, as numbers, keyed by the count each one reports.

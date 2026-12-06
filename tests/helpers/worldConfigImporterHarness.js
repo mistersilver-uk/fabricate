@@ -1,6 +1,6 @@
 /**
  * A `CompendiumImporter` standing over a plain in-memory world-settings object. This file is a
- * HELPER, never a `*.test.js` (issue 1278).
+ * helper, never a `*.test.js`.
  */
 
 import { CompendiumImporter } from '../../src/systems/CompendiumImporter.js';

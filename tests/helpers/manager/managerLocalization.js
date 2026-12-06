@@ -1,6 +1,6 @@
 /**
- * The shipped `lang/en.json` strings, for the manager cases that assert on COPY rather than on
- * behaviour (issue 1669, extracted from `tests/components/manager-mounted.test.js`).
+ * The shipped `lang/en.json` strings, for the manager cases that assert on copy rather than on
+ * behaviour.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

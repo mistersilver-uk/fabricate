@@ -1,4 +1,4 @@
-/** Q3 — importReferenceResolver: all three dispositions. */
+/** importReferenceResolver: all three dispositions. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ function payloadFromFixture() {
     gatheringEnvironments: f.environments,
     // The resolver reads the export shape { system: <slice>, shared }.
     gatheringConfig: { system: f.gatheringConfig.systems[FIXTURE_SYSTEM_ID], shared: {} },
-    // Realms ride the ENVELOPE since issue 1282, so their scene + scene-region UUIDs are
+    // Realms ride the envelope, so their scene + scene-region UUIDs are
     // reachable only from the world travel config.
     travelConfig: f.travelConfig,
   };
@@ -160,7 +160,7 @@ test('resolver: all three dispositions can co-occur', async () => {
   assert.ok(dispositions.has('reported'));
 });
 
-// --- Component complication macros (issue 1286) ---
+// --- Component complication macros ---
 
 test('resolver: a component complication macro is remapped IN PLACE and owned by the component', async () => {
   const payload = payloadFromFixture();
@@ -211,7 +211,7 @@ test('resolver: an absent complication macro is reported, and a malformed list i
   assert.equal(reference.ownerType, 'component');
 });
 
-// --- Copy-mode container rebind (D3: preserve task/event/modifier ids) ---
+// --- Copy-mode container rebind (preserve task/event/modifier ids) ---
 
 test('rebindCopyContainerIds: regenerates env ids, preserves realm + task/event/modifier ids', () => {
   const f = buildFullAuthoringFixture();
@@ -226,7 +226,7 @@ test('rebindCopyContainerIds: regenerates env ids, preserves realm + task/event/
   let counter = 0;
   rebindCopyContainerIds(prepared, { generateId: () => `gen-${++counter}` });
 
-  // Env record ids regenerated. REALM ids are NOT (issue 1282): realms are world scope and the
+  // Env record ids regenerated. realm ids are not: realms are world scope and the
   // destination already owns them, so minting fresh ids here would make a copy-import duplicate
   // the world's geography rather than recognise it — and the env references that cite those ids
   // must stay pointed at the world's own realms.
@@ -240,7 +240,7 @@ test('rebindCopyContainerIds: regenerates env ids, preserves realm + task/event/
     assert.deepEqual(env.includedRealmIds, [FIXTURE_REALM_ID], 'env realm refs left as authored');
   }
 
-  // Task / event / modifier ids PRESERVED (D3) so linkages survive (issue 1117).
+  // Task / event / modifier ids are preserved so linkages survive.
   const slice = prepared.gatheringConfig.system;
   assert.equal(slice.tasks[0].id, f.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].id);
   assert.equal(slice.events[0].id, f.gatheringConfig.systems[FIXTURE_SYSTEM_ID].events[0].id);

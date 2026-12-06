@@ -1,5 +1,5 @@
 /**
- * Measure oversized files and functions (issue 1659). Proved from inside the `npm test` glob by
+ * Measure oversized files and functions. Proved from inside the `npm test` glob by
  * `tests/file-size-ratchet.test.js`. Boundaries come from a PARSE, never a brace-depth scan.
  */
 import { extname } from 'node:path';

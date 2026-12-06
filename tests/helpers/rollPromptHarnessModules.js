@@ -18,12 +18,12 @@ export const ROLL_PROMPT_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/pickerOptionModel.js',
   'src/ui/svelte/util/appLocalizer.js',
   'src/ui/svelte/apps/crafting/rollPromptTarget.js',
-  // The footer note measures its own clipping (issue 2007).
+  // The footer note measures its own clipping.
   'src/ui/svelte/apps/crafting/noteOverflow.js',
-  // The count line settles through the router and the pool's own floor (issue 2006).
+  // The count line settles through the router and the pool's own floor.
   'src/systems/checkModifierRouter.js',
   'src/systems/countEvaluation.js',
-  // The additional-dice control reads its reach through the prompt-safe leaf (issue 2008).
+  // The additional-dice control reads its reach through the prompt-safe leaf.
   'src/ui/presenters/additionalDicePrompt.js',
   'src/ui/presenters/journalRunReasons.js',
   'src/systems/additionalDiceReach.js',

@@ -1,6 +1,6 @@
 /**
- * A DESTINATION WORLD for the world-scope entity import/export suite (issue 1364, epic 1357). THE
- * SETTING SEAM MUST READ BACK, and that is not a convenience
+ * A destination world for the world-scope entity import/export suite. The
+ * setting seam must read back, and that is not a convenience
  */
 
 import { installFoundryEnv } from './foundryEnv.js';

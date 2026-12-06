@@ -1,9 +1,9 @@
 /**
- * The ONE reader of a Svelte 5 `$props()` destructure, shared by every source-contract suite that
- * asks what a component declares (issues 1380, 1372 and 1487).
+ * The one reader of a Svelte 5 `$props()` destructure, shared by every source-contract suite that
+ * asks what a component declares.
  *
  * One scanner splits the body on top-level commas, dropping line and block comments and keeping
- * quoted runs and template holes whole (issue 1487). A regular-expression literal default is read
+ * quoted runs and template holes whole. A regular-expression literal default is read
  * as plain characters and would split on a comma inside it; no shipped prop default holds one.
  *
  * @param {string} source a component's full source text.
