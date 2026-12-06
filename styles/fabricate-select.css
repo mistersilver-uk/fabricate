@@ -1,4 +1,4 @@
-/* === THE APP'S ONE SELECT === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one THAT primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
+/* === the app's one select === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one that primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
 
 /* THE FOUNDRY HOST RESET IS THE FIRST DECLARATIONS, and each answers a core rule rather than a preference. */
 .fabricate-select-trigger {
@@ -109,7 +109,7 @@
   border-radius: 11px;
 }
 
-/* THE BAND IS RESTATED HERE AS THE UNMEASURED FALLBACK, AND ONLY AS THAT. */
+/* The band is restated here as the unmeasured fallback, and only as that. */
 .fabricate-picker-popover.fabricate-select-popover-form {
   min-width: 240px;
   max-width: 340px;
@@ -209,7 +209,7 @@
   margin-inline-start: auto;
 }
 
-/* THE LABELLED FORM. `.fabricate-field` and its first-child `> span` caption are already declared in this sheet, so the column, its gap and the caption's kicker treatment are inherited rather than restated. The note inks muted, a recorded correction of the specimen's subtle `k-hint` that clears 4.5:1 on every ground. */
+/* The labelled form. `.fabricate-field` and its first-child `> span` caption are already declared in this sheet, so the column, its gap and the caption's kicker treatment are inherited rather than restated. The note inks muted, a recorded correction of the specimen's subtle `k-hint` that clears 4.5:1 on every ground. */
 .fabricate-select-note {
   color: var(--fab-text-muted);
   font-size: 10.5px;
@@ -242,7 +242,7 @@
   color-scheme: dark;
 }
 
-/* The recipe row's collapse ladder. Drop order is fixed: (1) description, (2) I/O + steps readout, (3) check pill — and NEVER the lock, enable or edit controls. */
+/* The recipe row's collapse ladder. Drop order is fixed: (1) description, (2) I/O + steps readout, (3) check pill — and never the lock, enable or edit controls. */
 @container fabricate-recipes (max-width: 714px) {
   .fabricate-manager .manager-recipe-row .manager-recipe-description {
     display: none;
@@ -261,7 +261,7 @@
       var(--fab-manager-recipe-col-status) var(--fab-manager-recipe-col-edit) var(--fab-manager-recipe-col-select);
   }
 
-  /* Re-place the header labels onto the tracks this rung left: the template is rewritten here but the placements are authored outside every container query, so without these CHECK sits over the lock, STATUS over status + edit, and EDIT lands on the appended SELECT column. */
+  /* Re-place the header labels onto the tracks this rung left: the template is rewritten here but the placements are authored outside every container query, so without these check sits over the lock, status over status + edit, and edit lands on the appended select column. */
   .fabricate-manager .manager-recipe-head-cell.is-check {
     grid-column: 1;
   }

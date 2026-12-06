@@ -49,7 +49,7 @@
 }
 
 .fabricate.fabricate-app-window {
-  /* THE PLAYER WINDOW'S DRAG-RESIZE FLOOR, ON ITS OWN CLASS rather than on the shared `.fabricate-app` area class: a floor on a shared class matches the ApplicationV2 FRAME the moment a second window adopts it, and a floor beats Foundry's inline width unconditionally. `SvelteFabricateApp`'s `MIN_WINDOW_WIDTH`/`MIN_WINDOW_HEIGHT` carry the same two numbers, `tests/view-lab-app-options-parity.test.js` guards the pair, `assertWindowGeometry` fails any re-added floor that reaches these windows by any selector, and `design-system/spec.md`'s `The Foundry contract binds every primitive` states the rule. */
+  /* The player window's drag-resize floor, on its own class rather than on the shared `.fabricate-app` area class: a floor on a shared class matches the ApplicationV2 frame the moment a second window adopts it, and a floor beats Foundry's inline width unconditionally. `SvelteFabricateApp`'s `MIN_WINDOW_WIDTH`/`MIN_WINDOW_HEIGHT` carry the same two numbers, `tests/view-lab-app-options-parity.test.js` guards the pair, `assertWindowGeometry` fails any re-added floor that reaches these windows by any selector, and `design-system/spec.md`'s `The Foundry contract binds every primitive` states the rule. */
   min-width: 1024px;
   min-height: 640px;
 }
@@ -60,7 +60,7 @@
   overflow: hidden;
 }
 
-/* THE MODULE'S FOCUS-RING CONTRACT, AND IT IS A PAIR: this half suppresses whatever ring Foundry core or the browser would draw, and the `:focus-visible` block below supplies Fabricate's own — so the two element lists MUST stay identical. Rooted at `.fabricate`, written FLAT at (0,2,1): the `:is()` form would take `[tabindex]`'s (0,3,0) and newly beat every component ring in this sheet. See `design-system/spec.md`'s `Every interactive primitive declares its full state set`. */
+/* The module's focus-ring contract, and it is a pair: this half suppresses whatever ring Foundry core or the browser would draw, and the `:focus-visible` block below supplies Fabricate's own — so the two element lists must stay identical. Rooted at `.fabricate`, written flat at (0,2,1): the `:is()` form would take `[tabindex]`'s (0,3,0) and newly beat every component ring in this sheet. See `design-system/spec.md`'s `Every interactive primitive declares its full state set`. */
 .fabricate a:focus,
 .fabricate button:focus,
 .fabricate input:focus,
@@ -77,7 +77,7 @@
   box-shadow: none;
 }
 
-/* The SUPPLYING half of the module-rooted pair above: its element list must stay identical to the suppressing half's, and it is kept at single-class specificity so per-component focus rings still win. */
+/* The supplying half of the module-rooted pair above: its element list must stay identical to the suppressing half's, and it is kept at single-class specificity so per-component focus rings still win. */
 .fabricate a:focus-visible,
 .fabricate button:focus-visible,
 .fabricate input:focus-visible,
@@ -115,7 +115,7 @@
   color: transparent;
 }
 
-/* THE THIRD HALF OF THE PAIR ABOVE, because a programmatic `.focus()` following a pointer activation matches `:focus` and NOT `:focus-visible` — the reset strips the ring and the repaint never supplies one. `validationFocus.js` stamps `data-validation-focused` and this block paints it, written FLAT over the reset's own element list because a single `.fabricate [data-validation-focused]` rule is (0,2,0) and loses to the reset outright. */
+/* The third half of the pair above, because a programmatic `.focus()` following a pointer activation matches `:focus` and not `:focus-visible` — the reset strips the ring and the repaint never supplies one. `validationFocus.js` stamps `data-validation-focused` and this block paints it, written flat over the reset's own element list because a single `.fabricate [data-validation-focused]` rule is (0,2,0) and loses to the reset outright. */
 .fabricate a[data-validation-focused],
 .fabricate button[data-validation-focused],
 .fabricate input[data-validation-focused],
@@ -135,7 +135,7 @@
   outline-offset: -2px;
 }
 
-/* === MODULE UTILITIES === A class that carries no meaning beyond a repeated declaration set — truncation, a column stack, a wrapping cluster — is a UTILITY. */
+/* === module utilities === A class that carries no meaning beyond a repeated declaration set — truncation, a column stack, a wrapping cluster — is a utility. */
 
 .fabricate .fab-truncate {
   min-width: 0;

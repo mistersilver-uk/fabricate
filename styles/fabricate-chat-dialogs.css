@@ -33,7 +33,7 @@
   border-left-color: var(--fab-danger);
 }
 
-/* NO `.fabricate-craft-chat--mixed` rule, deliberately. The aggregated bulk salvage card emits that modifier when some items succeeded and some did not, and the base rule above already paints `--fab-accent-strong` — neutral, neither the green of an unqualified success nor the red of an unqualified failure — which is exactly what "some worked, some did not" should read as. */
+/* No `.fabricate-craft-chat--mixed` rule, deliberately. The aggregated bulk salvage card emits that modifier when some items succeeded and some did not, and the base rule above already paints `--fab-accent-strong` — neutral, neither the green of an unqualified success nor the red of an unqualified failure — which is exactly what "some worked, some did not" should read as. */
 
 /* A gather whose check SUCCEEDED but whose drop rows all missed. Neither green nor red: the attempt worked, it just yielded nothing, and the card has to say so rather than render an empty body that reads as a broken module. */
 .fabricate-gather-chat--empty {
@@ -247,7 +247,7 @@
   white-space: nowrap;
 }
 
-/* ── A FIRED COMPLICATION IS PROSE, NOT A CHIP ── The base `__item` / `__label` treatment above is built for "3x Iron Ingot": the grid packs items into `minmax(140px, 1fr)` tracks and the label is `overflow: hidden; text-overflow: ellipsis; white-space: nowrap`. */
+/* ── A fired complication is prose, not a chip ── The base `__item` / `__label` treatment above is built for "3x Iron Ingot": the grid packs items into `minmax(140px, 1fr)` tracks and the label is `overflow: hidden; text-overflow: ellipsis; white-space: nowrap`. */
 .fabricate-gather-chat__item--complication,
 .fabricate-craft-chat__item--complication {
   grid-column: 1 / -1;
@@ -303,7 +303,7 @@
   opacity: 0.72;
 }
 
-/* ── THE GM-ONLY COMPLICATION ROW IS A STACK, NOT A ROW OF COLUMNS ── Every selector in this block is reached through `.fabricate-craft-chat--gm`, the block modifier ONLY `buildGmComplicationCardContent` emits. */
+/* ── The GM-only complication row is a stack, not a row of columns ── Every selector in this block is reached through `.fabricate-craft-chat--gm`, the block modifier only `buildGmComplicationCardContent` emits. */
 .fabricate-craft-chat--gm .fabricate-craft-chat__item--complication .fabricate-craft-chat__label {
   display: flex;
   flex: 1 1 auto;
@@ -576,7 +576,7 @@
   opacity: 1;
 }
 
-/* The close control rests at `opacity: 0.6`, and `opacity` composites an element's OUTLINE with the element, so the accent focus ring the module-rooted `:focus-visible` block now paints on this toast would render at 60% - measured 2.79:1 against the toast's `--fab-bg-2` fill in `ironblood-forge` and 2.85:1 in `hearth-herb`, below the 3:1 floor WCAG 2.1 SC 1.4.11 sets for a focus indicator. */
+/* The close control rests at `opacity: 0.6`, and `opacity` composites an element's outline with the element, so the accent focus ring the module-rooted `:focus-visible` block now paints on this toast would render at 60% - measured 2.79:1 against the toast's `--fab-bg-2` fill in `ironblood-forge` and 2.85:1 in `hearth-herb`, below the 3:1 floor WCAG 2.1 SC 1.4.11 sets for a focus indicator. */
 .fabricate-interaction-prompt .fabricate-interaction-prompt__close:focus-visible {
   opacity: 1;
 }
@@ -590,14 +590,14 @@
 
 /* ========================================== Manage Interactables panel ========================================== The GM-only scene panel that lists/manages every interactable on the scene and promotes regions. */
 
-/* THE FOUNDRY HOST RESET, and what it reaches after the conversion. */
+/* The Foundry host reset, and what it reaches after the conversion. */
 .fabricate-interactables-manager button {
   justify-content: flex-start;
   height: auto;
   min-height: 1.75rem;
 }
 
-/* THE WINDOW'S SCROLL CONTAINMENT, which is the frame's contract rather than the panel's content layout — the root fills `.window-content` and scrolls inside it. */
+/* The window's scroll containment, which is the frame's contract rather than the panel's content layout — the root fills `.window-content` and scrolls inside it. */
 
 .fabricate-interactables-manager .fabricate-interactables-manager-body {
   display: flex;

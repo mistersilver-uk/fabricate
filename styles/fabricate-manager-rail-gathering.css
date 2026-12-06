@@ -206,7 +206,7 @@
   -webkit-appearance: none;
   display: grid;
 
-  /* FOUR tracks, not three: a Checks child can carry an unsaved marker AND an issue badge beside its label, and a three-track grid put the second one into the icon cell of the row below it. */
+  /* Four tracks, not three: a Checks child can carry an unsaved marker and an issue badge beside its label, and a three-track grid put the second one into the icon cell of the row below it. */
   grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--fab-space-2);
@@ -263,7 +263,7 @@
   opacity: 0.72;
 }
 
-/* The header's premium unlock action. It is deliberately NOT `.is-primary`: that variant is the green Save treatment, and a promotional unlock in Save-green would read as the page's commit action. */
+/* The header's premium unlock action. It is deliberately not `.is-primary`: that variant is the green Save treatment, and a promotional unlock in Save-green would read as the page's commit action. */
 .fabricate-button.fabricate-button.fabricate-button.manager-downtime-unlock {
   padding: 0 var(--fab-space-4);
   border-radius: 9px;
@@ -303,7 +303,7 @@
   line-height: 1;
 }
 
-/* The premium badge on the Downtime parent row — A VEHICLE OF ITS OWN. */
+/* The premium badge on the Downtime parent row — a vehicle of its own. */
 .fabricate-nav .manager-nav-premium {
   min-width: 0;
 
@@ -344,7 +344,7 @@
   letter-spacing: 0.09em;
 }
 
-/* A rail label degrades by WRAPPING AT A SPACE, and then by ELLIPSIS — never by splitting a word. */
+/* A rail label degrades by wrapping at a space, and then by ellipsis — never by splitting a word. */
 .fabricate-nav .manager-nav-label {
   overflow: hidden;
   min-width: 0;
@@ -356,7 +356,7 @@
   word-break: normal;
 }
 
-/* A rail count badge is a BARE NUMERAL, not a badge: mono, tabular, subtle, pushed to the end of the row. */
+/* A rail count badge is a bare numeral, not a badge: mono, tabular, subtle, pushed to the end of the row. */
 .fabricate-nav .manager-nav-count {
   flex: 0 0 auto;
   min-width: 0;
@@ -370,7 +370,7 @@
   overflow-wrap: normal;
 }
 
-/* THE PLANNED-VIEW WORD, and deliberately NOT a member of the Rail Marker Family. */
+/* The planned-view word, and deliberately not a member of the Rail Marker Family. */
 .fabricate-nav .manager-nav-planned {
   min-width: 0;
   color: var(--fab-text-secondary);
@@ -379,7 +379,7 @@
   font-weight: 600;
 }
 
-/* THE GOLD BADGE CHIP, stated once. */
+/* The gold badge chip, stated once. */
 .fabricate-manager .manager-titlebar-badge,
 .fabricate-nav .manager-nav-premium,
 .fabricate-manager .manager-premium-icons-ad-badge {
@@ -413,14 +413,14 @@
   background-image: url("../assets/premium/relic-formula.webp");
 }
 
-/* THE SAME CHIP, MUTED — the rail's Downtime marker once a companion holds the surface. */
+/* The same chip, muted — the rail's Downtime marker once a companion holds the surface. */
 .fabricate-nav .manager-nav-premium.is-installed {
   color: var(--fab-accent);
   background: var(--fab-accent-soft);
   font-weight: 600;
 }
 
-/* THREE distinguishable markers share the rail's trailing column — a record COUNT (a bare mono numeral), an ISSUE count (this filled, bordered pill, whose `aria-label` names its unit) and an UNSAVED marker (a dot, a different SHAPE with its own accessible name) — so 2 and 3 are told apart by shape and by name, never by colour alone. */
+/* Three distinguishable markers share the rail's trailing column — a record count (a bare mono numeral), an issue count (this filled, bordered pill, whose `aria-label` names its unit) and an unsaved marker (a dot, a different shape with its own accessible name) — so 2 and 3 are told apart by shape and by name, never by colour alone. */
 .fabricate-nav .manager-nav-issue-badge {
   flex: 0 0 auto;
   display: inline-flex;
@@ -455,7 +455,7 @@
   display: none;
 }
 
-/* An editor TAB STRIP's two non-chip markers, on the same rule as the rail's: a count is a bare mono numeral and a dot is a shape with a text accessible name. */
+/* An editor tab strip's two non-chip markers, on the same rule as the rail's: a count is a bare mono numeral and a dot is a shape with a text accessible name. */
 .fabricate-tabs .manager-editor-tab-count {
   flex: 0 0 auto;
   color: var(--fab-text-muted);
@@ -803,7 +803,7 @@
   width: 100%;
 }
 
-/* THE FAMILY'S BARE-ELEMENT TYPE BASELINE, and it is a FLOOR rather than an override. */
+/* The family's bare-element type baseline, and it is a floor rather than an override. */
 .fabricate-button,
 .fabricate-icon-button {
   font: inherit;
@@ -829,7 +829,7 @@
   cursor: pointer;
 }
 
-/* THE DISABLED INVARIANT. A switched-off manager button paints from this rule, whatever role it carries, and so does `Button`'s `unavailable` (`is-unavailable`, `aria-disabled` without `disabled`) — so every rule that states a role's RESTING paint is qualified `:not(:disabled, .is-unavailable)`, here and above, and none of them relies on standing later in the sheet than this one. */
+/* The disabled invariant. A switched-off manager button paints from this rule, whatever role it carries, and so does `Button`'s `unavailable` (`is-unavailable`, `aria-disabled` without `disabled`) — so every rule that states a role's resting paint is qualified `:not(:disabled, .is-unavailable)`, here and above, and none of them relies on standing later in the sheet than this one. */
 .fabricate-button.fabricate-button:disabled,
 .fabricate-button.fabricate-button.is-unavailable,
 .fabricate-icon-button.fabricate-icon-button:disabled {
@@ -847,13 +847,13 @@
   font-weight: 700;
 }
 
-/* THE STRIP HALF OF THE FAMILY'S FOCUS CHROME, and it is not optional. */
+/* The strip half of the family's focus chrome, and it is not optional. */
 .fabricate-button:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* THE FAMILY'S OWN FOCUS RING. The MODULE ring above — `.fabricate <element>:focus-visible` — is (0,2,1) and beats this (0,2,0) rule wherever a Fabricate root is an ancestor; the declarations are COPIED from it verbatim rather than re-chosen, so nothing moves there. */
+/* The family's own focus ring. The module ring above — `.fabricate <element>:focus-visible` — is (0,2,1) and beats this (0,2,0) rule wherever a Fabricate root is an ancestor; the declarations are copied from it verbatim rather than re-chosen, so nothing moves there. */
 .fabricate-button:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -881,7 +881,7 @@
   color: var(--fab-danger-text);
 }
 
-/* The armed half of the inline two-step row confirmation. This is the product's first SOLID `--fab-danger` surface, which is why `--fab-on-danger` exists at all: `--fab-on-accent` fails 4.5:1 against `--fab-danger` in foundry-native and is marginal in ironblood-forge, and `--fab-danger-text` fails everywhere. */
+/* The armed half of the inline two-step row confirmation. This is the product's first solid `--fab-danger` surface, which is why `--fab-on-danger` exists at all: `--fab-on-accent` fails 4.5:1 against `--fab-danger` in foundry-native and is marginal in ironblood-forge, and `--fab-danger-text` fails everywhere. */
 .fabricate-button.is-danger.is-armed:not(:disabled, .is-unavailable) {
   border-color: var(--fab-danger);
   color: var(--fab-on-danger);
@@ -894,7 +894,7 @@
   background: var(--fab-danger);
 }
 
-/* The `warning` role's treatment. It has a call site, and that call site CANNOT CURRENTLY RENDER — both halves matter, so both are written down. */
+/* The `warning` role's treatment. It has a call site, and that call site cannot currently render — both halves matter, so both are written down. */
 .fabricate-button.fabricate-button.is-warning-action:not(:disabled, .is-unavailable) {
   border-color: var(--fab-warning-border);
   color: var(--fab-warning-text);
@@ -932,7 +932,7 @@
   background: var(--fab-warning-soft);
 }
 
-/* THE BUSY FACE: an action in flight keeps its tab stop, so it is `aria-disabled` and never `:disabled`, and every role hover above refuses it. Every busy carrier draws it, `ArmedDangerButton` included; only native `disabled` draws the disabled face. */
+/* The busy face: an action in flight keeps its tab stop, so it is `aria-disabled` and never `:disabled`, and every role hover above refuses it. Every busy carrier draws it, `ArmedDangerButton` included; only native `disabled` draws the disabled face. */
 .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled) {
   cursor: progress;
   opacity: 0.7;
@@ -1120,7 +1120,7 @@
   box-shadow: none;
 }
 
-/* The primitive's OWN focus ring. The MODULE ring above — `.fabricate <element>:focus-visible` — is (0,2,1) and reaches every Fabricate window, so it BEATS this (0,2,0) rule wherever a Fabricate root is an ancestor. */
+/* The primitive's own focus ring. The module ring above — `.fabricate <element>:focus-visible` — is (0,2,1) and reaches every Fabricate window, so it beats this (0,2,0) rule wherever a Fabricate root is an ancestor. */
 .fabricate-icon-button:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -1525,7 +1525,7 @@
   overflow: hidden;
 }
 
-/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill BEHIND the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. The requirement row states its own formula and search boxes, so both legs leave them alone. */
+/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. The requirement row states its own formula and search boxes, so both legs leave them alone. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   :is(
@@ -1734,7 +1734,7 @@
   min-width: 0;
 }
 
-/* THE PILL SELECT'S FAMILY, ROOTED AT THE CLASS THE PRIMITIVE EMITS. */
+/* The pill select's family, rooted at the class the primitive emits. */
 .fabricate-pill-select.manager-availability-multi {
   min-width: 0;
 }
@@ -1874,7 +1874,7 @@
   outline: none;
 }
 
-/* HIT AREAS: every pointer target offers at least 24 by 24 pixels (WCAG 2.2 section 2.5.8), the painted box unchanged. The glyph-sized removes are 14-22px, so each lets its overflow show (Foundry clips a `button`'s) and carries an invisible `::before` centred on it and never smaller than 24px; it belongs to the button, so a click on it is the button's, and no gap beside these controls is under the 1px the 22px ones reach into. The rules above carry `position` and `overflow` themselves; `.fabricate .fab-hit-area` is the same pair for a component's own button (`Chip`'s remove, the bulk inset's pager and unstage buttons, the essence filter clear), which sit in a `button` Foundry sizes and clips. */
+/* Hit areas: every pointer target offers at least 24 by 24 pixels (WCAG 2.2 section 2.5.8), the painted box unchanged. The glyph-sized removes are 14-22px, so each lets its overflow show (Foundry clips a `button`'s) and carries an invisible `::before` centred on it and never smaller than 24px; it belongs to the button, so a click on it is the button's, and no gap beside these controls is under the 1px the 22px ones reach into. The rules above carry `position` and `overflow` themselves; `.fabricate .fab-hit-area` is the same pair for a component's own button (`Chip`'s remove, the bulk inset's pager and unstage buttons, the essence filter clear), which sit in a `button` Foundry sizes and clips. */
 .fabricate .fab-hit-area {
   position: relative;
   overflow: visible;
@@ -2467,7 +2467,7 @@
   text-align: center;
 }
 
-/* NO native spinner on the ChanceSlider's number half. */
+/* No native spinner on the ChanceSlider's number half. */
 .fabricate-slider .manager-drop-rate-percent input[type="number"]::-webkit-outer-spin-button,
 .fabricate-slider .manager-drop-rate-percent input[type="number"]::-webkit-inner-spin-button {
   appearance: none;
@@ -2612,13 +2612,13 @@
   background: var(--fab-drop-rate-color);
 }
 
-/* THE SLIDER FAMILY'S STRIP HALF, for the reason spelled out on `.fabricate-search input:focus`: core's `input:focus` paints an orange outline and a 4px glow that the module reset removes inside every Fabricate window, and this family now renders in hosts that have no Fabricate root at all. */
+/* The slider family's strip half, for the reason spelled out on `.fabricate-search input:focus`: core's `input:focus` paints an orange outline and a 4px glow that the module reset removes inside every Fabricate window, and this family now renders in hosts that have no Fabricate root at all. */
 .fabricate-slider input:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* THE SLIDER FAMILY'S OWN KEYBOARD RING, on the range half alone. Declarations copied verbatim from the module ring (`.fabricate <element>:focus-visible`), so this changes nothing wherever a Fabricate root is an ancestor; what it is FOR is the bare host, where a primitive leaning on the module ring would render none. */
+/* The slider family's own keyboard ring, on the range half alone. Declarations copied verbatim from the module ring (`.fabricate <element>:focus-visible`), so this changes nothing wherever a Fabricate root is an ancestor; what it is for is the bare host, where a primitive leaning on the module ring would render none. */
 .fabricate-slider input[type='range']:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -3036,7 +3036,7 @@
   min-height: 85px; /* 13px dot lane + 46px track + 2px rail gap + 24px rail */
 }
 
-/* What is left of `.manager-add-button` once the primitive owns the rest: its HEIGHT, which matches the sibling input at `.manager-condition-add input` below and is the only reason the row's controls line up. */
+/* What is left of `.manager-add-button` once the primitive owns the rest: its height, which matches the sibling input at `.manager-condition-add input` below and is the only reason the row's controls line up. */
 .fabricate-manager .manager-add-button {
   height: 38px;
 }
@@ -3091,7 +3091,7 @@
   overflow: visible;
 }
 
-/* === THE COLOUR PICKER'S OWN ROOTS === `fabricate-color-picker` is written by `components/TintPickerButton.svelte` and `fabricate-color-picker-popover` by `components/TintPicker.svelte`. */
+/* === the colour picker's own roots === `fabricate-color-picker` is written by `components/TintPickerButton.svelte` and `fabricate-color-picker-popover` by `components/TintPicker.svelte`. */
 .fabricate-color-picker .manager-color-swatch,
 .fabricate-color-picker-popover .manager-color-swatch {
   display: inline-flex;
@@ -3189,7 +3189,7 @@
   font-weight: 600;
 }
 
-/* The hex field paints its OWN chrome, which is the one place this family needed a declaration rather than a new root. */
+/* The hex field paints its own chrome, which is the one place this family needed a declaration rather than a new root. */
 
 .fabricate-color-picker-popover .manager-color-custom input {
   appearance: none;

@@ -28,7 +28,7 @@
   min-width: 0;
 }
 
-/* On failure's two flags are TOP-LEVEL cards, not a list inside one, so this wrapper paints and offsets nothing: it takes the stack's own gutter, and the four things on that screen — two flag cards and the closing note — sit at one even rhythm. */
+/* On failure's two flags are top-level cards, not a list inside one, so this wrapper paints and offsets nothing: it takes the stack's own gutter, and the four things on that screen — two flag cards and the closing note — sit at one even rhythm. */
 .fabricate-manager .manager-checks-flag-list[data-failure-consumption] {
   gap: var(--fab-space-3);
   margin-top: 0;
@@ -97,7 +97,7 @@
   text-transform: none;
 }
 
-/* A head whose TITLE ROW carries an action at its right. The prototype puts a card's one action beside its title, not under its body, and the description runs the full head width beneath both. */
+/* A head whose title row carries an action at its right. The prototype puts a card's one action beside its title, not under its body, and the description runs the full head width beneath both. */
 .fabricate-manager .manager-checks-card-head-body {
   flex: 1 1 auto;
   min-width: 0;
@@ -135,7 +135,7 @@
   white-space: nowrap;
 }
 
-/* The INK is split out and qualified, and the split states which of the declarations above are a RESET and which is paint. */
+/* The ink is split out and qualified, and the split states which of the declarations above are a reset and which is paint. */
 .fabricate-button.fabricate-button.fabricate-button.manager-checks-card-head-link:not(:disabled) {
   color: var(--fab-accent);
 }
@@ -186,7 +186,7 @@
   text-transform: none;
 }
 
-/* ── WHAT THIS MODE DOES: the roll section's opening callout ── The prototype opens The roll with a titled explanation of the resolution mode: a glyph in a rounded tile, the mode's name, one paragraph, and a row of three facts. */
+/* ── What this mode does: the roll section's opening callout ── The prototype opens The roll with a titled explanation of the resolution mode: a glyph in a rounded tile, the mode's name, one paragraph, and a row of three facts. */
 .fabricate-manager .manager-checks-mode-callout {
   display: flex;
   align-items: flex-start;
@@ -269,7 +269,7 @@
   font-weight: 600;
 }
 
-/* ── DIFFICULTY: `BASE DC` and `COMPARISON` ── The two fields the prototype draws under the DC-source chooser. */
+/* ── Difficulty: `BASE DC` and `COMPARISON` ── The two fields the prototype draws under the DC-source chooser. */
 .fabricate-manager .manager-checks-difficulty-fields {
   display: flex;
   align-items: flex-end;
@@ -315,7 +315,7 @@
   line-height: normal;
 }
 
-/* ── The bands card's own "Preview against" control ── The rail's `Preview as` is a DIFFERENT control with a different subject. */
+/* ── The bands card's own "Preview against" control ── The rail's `Preview as` is a different control with a different subject. */
 .fabricate-manager .manager-checks-preview-against {
   display: flex;
   align-items: center;
@@ -331,7 +331,7 @@
   text-transform: uppercase;
 }
 
-/* The record control's slot, on the shared `<Select>`'s ROOT: the picker is the row's flex child and the trigger fills it. The `inline` rung paints the box — 30px, radius 7, 11.5px, weight 500 — so what stays here is the growing-but-capped column the row owes it. Left hugging, the row would re-flow every time the GM previewed against a longer record name. */
+/* The record control's slot, on the shared `<Select>`'s root: the picker is the row's flex child and the trigger fills it. The `inline` rung paints the box — 30px, radius 7, 11.5px, weight 500 — so what stays here is the growing-but-capped column the row owes it. Left hugging, the row would re-flow every time the GM previewed against a longer record name. */
 .fabricate-manager .manager-checks-preview-against .fabricate-select {
   flex: 1 1 auto;
   min-width: 0;
@@ -355,7 +355,7 @@
   min-width: 0;
 }
 
-/* The outcome row's own box: swatch, name, stepper, toggle and remove on ONE line inside one bordered card. The tier list draws through `SortableList`, but the outcome list in `CraftingCheckEditor.svelte` still draws these rows itself, so without this rule every child would stack unboxed at content width. The gap and padding sit on the scale. Scoped to the list's own children: the recipe tier rows in `CheckRecipeTiers.svelte` carry this class on a `.fabricate-sortable-list-row`, whose line already owns the box and the padding. */
+/* The outcome row's own box: swatch, name, stepper, toggle and remove on one line inside one bordered card. The tier list draws through `SortableList`, but the outcome list in `CraftingCheckEditor.svelte` still draws these rows itself, so without this rule every child would stack unboxed at content width. The gap and padding sit on the scale. Scoped to the list's own children: the recipe tier rows in `CheckRecipeTiers.svelte` carry this class on a `.fabricate-sortable-list-row`, whose line already owns the box and the padding. */
 .fabricate-manager .manager-checks-tier-list > .manager-checks-tier-row {
   display: flex;
   align-items: center;
@@ -441,7 +441,7 @@
   border-radius: 7px;
 }
 
-/* The fill is SPLIT OUT and qualified, and the split is the whole point. */
+/* The fill is split out and qualified, and the split is the whole point. */
 .fabricate-manager
   .manager-checks-trigger-presets
   .fabricate-button.fabricate-button.is-dashed:not(:disabled) {
@@ -550,7 +550,7 @@
   gap: 0;
 }
 
-/* ── The studio's own gutters ── THREE separate insets would stack into dead space the prototype does not have: the shared editor shell's 12px padding, the workspace grid's 12px gap, and the tab panel's own 12px scrollbar buffer. */
+/* ── The studio's own gutters ── Three separate insets would stack into dead space the prototype does not have: the shared editor shell's 12px padding, the workspace grid's 12px gap, and the tab panel's own 12px scrollbar buffer. */
 .fabricate-manager .manager-environment-editor-shell[data-checks-shell] {
   padding: 0;
 }
@@ -833,7 +833,7 @@
   width: 100%;
 }
 
-/* The "Preview as" ACTOR PICKER is a `SearchablePopover` rather than a native `<select>`, because the list is a world's player characters and a flat native list of them is unusable past a handful. */
+/* The "Preview as" actor picker is a `SearchablePopover` rather than a native `<select>`, because the list is a world's player characters and a flat native list of them is unusable past a handful. */
 .fabricate-button.fabricate-button.manager-checks-preview-actor-trigger {
   width: 100%;
   font-size: 11.5px;
@@ -848,7 +848,7 @@
   min-height: 34px;
 }
 
-/* ── The Modifiers screen's entry rows ── ONE ROW PER ENTRY, ON ONE LINE, and every number below is the prototype's own, its gap and padding (10, 9/11) snapped to the spacing scale — recorded by the `modifier-entry-row` region and its parts in the parity fixture, so the next parity run shows a change here as a drift in that region and property. */
+/* ── The Modifiers screen's entry rows ── One row per entry, on one line, and every number below is the prototype's own, its gap and padding (10, 9/11) snapped to the spacing scale — recorded by the `modifier-entry-row` region and its parts in the parity fixture, so the next parity run shows a change here as a drift in that region and property. */
 .fabricate-manager .manager-checks-card .manager-modifier-readonly-row,
 .fabricate-manager .manager-tool-prerequisite-list .manager-modifier-readonly-row,
 .fabricate-manager .manager-tool-bonus-list .manager-modifier-readonly-row {
@@ -862,7 +862,7 @@
   background: var(--fab-bg-0);
 }
 
-/* The entry's GLYPH TILE, the row's own leading square. Its family is the accent rather than a per-entry tone: a modifier is not a hazard, and the tile exists to make the row scannable by icon, not to grade it. */
+/* The entry's glyph tile, the row's own leading square. Its family is the accent rather than a per-entry tone: a modifier is not a hazard, and the tile exists to make the row scannable by icon, not to grade it. */
 .fabricate-manager .manager-checks-card .manager-modifier-readonly-glyph,
 .fabricate-manager .manager-tool-bonus-list .manager-modifier-readonly-glyph {
   display: flex;
@@ -874,7 +874,7 @@
   border-radius: 7px;
   color: var(--fab-accent);
 
-  /* ONE RUNG ABOVE THE ROW, NOT THREE. The prototype fills this tile `--bg2` over a `--bg1` row, which is our `--fab-bg-1` over the `--fab-bg-0` the block above gives every row that draws it. */
+  /* One rung above the row, not three. The prototype fills this tile `--bg2` over a `--bg1` row, which is our `--fab-bg-1` over the `--fab-bg-0` the block above gives every row that draws it. */
   border: 1px solid var(--fab-border);
   background: var(--fab-bg-1);
   font-size: 11px;
@@ -893,7 +893,7 @@
   text-overflow: ellipsis;
 }
 
-/* THE ONE ELASTIC CELL. The expression takes the row's slack, which is what puts the bounds chip and the eligibility control against the row's right edge with no auto margin anywhere — exactly how the prototype lays the row out. It gives way only past twelve characters, sharing the shrink with the name, so a counting die stays whole and neither cell can push the control out. */
+/* The one elastic cell. The expression takes the row's slack, which is what puts the bounds chip and the eligibility control against the row's right edge with no auto margin anywhere — exactly how the prototype lays the row out. It gives way only past twelve characters, sharing the shrink with the name, so a counting die stays whole and neither cell can push the control out. */
 .fabricate-manager .manager-checks-card .manager-modifier-readonly-expression,
 .fabricate-manager .manager-tool-prerequisite-list .manager-modifier-readonly-expression,
 .fabricate-manager .manager-tool-bonus-list .manager-modifier-readonly-expression {
@@ -909,9 +909,9 @@
   text-overflow: ellipsis;
 }
 
-/* ── THE ROW'S TWO DECLARED VARIANTS ── The reference draws this row twice on the Tool Requirements tab with ONE geometry string and two anatomies. */
+/* ── The row's two declared variants ── The reference draws this row twice on the Tool Requirements tab with one geometry string and two anatomies. */
 
-/* Prototype: a bare 11px accent glyph, with no box of any kind. The tile is what makes the glyph a row's LEADING ANCHOR, and a row that leads with a control already has one — which is why this follows `controlPlacement` rather than taking a prop of its own. */
+/* Prototype: a bare 11px accent glyph, with no box of any kind. The tile is what makes the glyph a row's leading anchor, and a row that leads with a control already has one — which is why this follows `controlPlacement` rather than taking a prop of its own. */
 .fabricate-manager .manager-modifier-readonly-row.is-control-leading > .manager-modifier-readonly-glyph {
   display: flex;
   flex: 0 0 auto;
@@ -934,9 +934,9 @@
   margin-top: var(--fab-space-2xs);
 }
 
-/* THE ROW'S TWO CHIPS ARE NOT STYLED HERE, and that is an OWNERSHIP fact, not merely a cascade one. */
+/* The row's two chips are not styled here, and that is an ownership fact, not merely a cascade one. */
 
-/* THE ELIGIBILITY CONTROL, and the pill IS it. It was a `SelectionCheckbox` with an inert `StatusPill` beside it, on a second line of the row. */
+/* The eligibility control, and the pill is it. It was a `SelectionCheckbox` with an inert `StatusPill` beside it, on a second line of the row. */
 .fabricate-manager .manager-checks-card .manager-modifier-eligibility {
   appearance: none;
   -webkit-appearance: none;
@@ -1078,7 +1078,7 @@
   font-size: 11px;
 }
 
-/* ── The Validation screen ── `EditorValidationSurface` is the ONE implementation of the validation arrangement, shared by seven renderers, so every rule here is scoped to the checks route: same primitive, this studio's metrics. */
+/* ── The Validation screen ── `EditorValidationSurface` is the one implementation of the validation arrangement, shared by seven renderers, so every rule here is scoped to the checks route: same primitive, this studio's metrics. */
 .fabricate-manager .manager-checks-validation-route .manager-recipe-rail-summary {
   gap: var(--fab-space-4);
   padding: var(--fab-space-5);
@@ -1110,7 +1110,7 @@
 
 /* The checks editors' choice selectors (check type, DC source, award mode, alchemy check mode, modifier policy) render through the shared `RadioCardGroup` primitive and draw its face, rooted at `.fabricate-option-cards`; no rule here repaints it. */
 
-/* ── A TRIGGER IS A COLLAPSED CARD ── A trigger card states itself in a HEAD a GM can read at a glance — glyph tile, condition title, effect sentence, result chip, chevron, delete — and hides its controls until that head is clicked. The head, the body and the sentence are `RuleRow`'s, rooted at it; the card's frame is the caller's class. */
+/* ── A trigger is a collapsed card ── A trigger card states itself in a head a GM can read at a glance — glyph tile, condition title, effect sentence, result chip, chevron, delete — and hides its controls until that head is clicked. The head, the body and the sentence are `RuleRow`'s, rooted at it; the card's frame is the caller's class. */
 .fabricate-manager .manager-checks-trigger-route {
   display: grid;
   gap: var(--fab-space-2);
@@ -1411,7 +1411,7 @@
   flex: 0 0 160px;
 }
 
-/* The tier control is the shared `<Select>`, and a trigger hugs its value, so the pinned slot is stated on it: measured, the box shrinks 160px → 106px → 67px as the GM chooses a tier. WIDTH ONLY: the slot's own 32px is not a ladder control height, so the height stays the `inline` rung's 30, which is the ladder's nearest rung. */
+/* The tier control is the shared `<Select>`, and a trigger hugs its value, so the pinned slot is stated on it: measured, the box shrinks 160px → 106px → 67px as the GM chooses a tier. Width only: the slot's own 32px is not a ladder control height, so the height stays the `inline` rung's 30, which is the ladder's nearest rung. */
 .fabricate-manager .manager-checks-trigger-step-operand .fabricate-select-trigger {
   width: 100%;
 }
@@ -1429,7 +1429,7 @@
   margin: 0;
 }
 
-/* ── The FORMULA card ── Stacked parts: the expression field in a field shell, with its row of tokens and the `avg` line beneath, then the `WHAT ACTUALLY GETS ROLLED` inset. */
+/* ── The formula card ── Stacked parts: the expression field in a field shell, with its row of tokens and the `avg` line beneath, then the `WHAT ACTUALLY GETS ROLLED` inset. */
 .fabricate-manager .manager-checks-formula {
   display: flex;
   flex-direction: column;
@@ -1593,7 +1593,7 @@
   overflow-y: auto;
 }
 
-/* ONE right-hand-panel surface for the whole manager. Its inset and fill are tokens a route overrides, so `InspectorPanel`'s foot bleeds by and paints exactly what the aside does. */
+/* One right-hand-panel surface for the whole manager. Its inset and fill are tokens a route overrides, so `InspectorPanel`'s foot bleeds by and paints exactly what the aside does. */
 .fabricate-manager .manager-inspector {
   --fab-manager-inspector-pad: var(--fab-space-3);
   --fab-manager-inspector-bg: var(--fab-bg-2);
@@ -1930,7 +1930,7 @@
   padding: 0 var(--fab-space-3) var(--fab-space-3);
 }
 
-/* ── Icon · Label · Minimum · Maximum, on ONE line ── The bounds pair sits in the name row with the icon and label, not on its own row below the expression. */
+/* ── Icon · Label · Minimum · Maximum, on one line ── The bounds pair sits in the name row with the icon and label, not on its own row below the expression. */
 .fabricate-manager .manager-modifier-name-row {
   display: flex;
   align-items: flex-end;
@@ -2040,7 +2040,7 @@
   margin: 0;
 }
 
-/* The sub-unit AMOUNT, which is not a chip and never was: a number a GM can change is an editable control, so it keeps its own box inside the membership token that carries it. */
+/* The sub-unit amount, which is not a chip and never was: a number a GM can change is an editable control, so it keeps its own box inside the membership token that carries it. */
 .fabricate-manager .manager-currency-subunit-amount {
   width: 56px;
   min-width: 0;

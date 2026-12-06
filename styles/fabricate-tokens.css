@@ -1,6 +1,6 @@
 /* Fabricate v2 - Universal Crafting System Styles */
 
-/* Self-hosted product faces: Signika and Font Awesome come from Foundry core, these two do not. This sheet loads GLOBALLY into the Foundry document, so keep the face/weight list minimal and re-add a face only by PROVING something resolves to it. */
+/* Self-hosted product faces: Signika and Font Awesome come from Foundry core, these two do not. This sheet loads globally into the Foundry document, so keep the face/weight list minimal and re-add a face only by proving something resolves to it. */
 
 @font-face {
   font-family: Spectral;
@@ -37,7 +37,7 @@
 :root {
   /* Fabricate product UI design-system tokens; theme colour literals live only in the `[data-fabricate-theme]` blocks below. INVARIANT: the namespace is ONE generation — no name carries a version or generation marker — and a property declared only under `.fabricate-manager` is AREA-SCOPED and must not be declared or read outside it, by every compound of a rule's selector list. See `design-system/spec.md`'s `The token namespace is one generation and names its purpose`; `tests/token-generation-gate.test.js` holds both halves. */
 
-  /* Typographic faces, in `:root` and NOT in a theme block: `tests/components/theme-colour-contract.test.js` asserts every theme block defines an identical token set, and the faces do not vary by theme. */
+  /* Typographic faces, in `:root` and not in a theme block: `tests/components/theme-colour-contract.test.js` asserts every theme block defines an identical token set, and the faces do not vary by theme. */
   --fab-font-serif: "Spectral", "Georgia", "Times New Roman", serif;
   --fab-font-mono: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;
   --fab-space-1: 4px;
@@ -52,7 +52,7 @@
   /* The one motion: a control's state change. `tests/components/motion-token-gate.test.js` fails any other duration or timing. */
   --fab-motion-control: 140ms ease;
 
-  /* The icon picker's chip and the row that has to contain it, declared together because the row height is DERIVED from the chip plus its own padding and border — `tests/components/icon-picker-layout.test.js` fails if that arithmetic breaks. */
+  /* The icon picker's chip and the row that has to contain it, declared together because the row height is derived from the chip plus its own padding and border — `tests/components/icon-picker-layout.test.js` fails if that arithmetic breaks. */
   --fab-icon-picker-chip: 28px;
   --fab-icon-picker-row: calc(var(--fab-icon-picker-chip) + (2 * var(--fab-space-1)) + 2px);
 
@@ -84,7 +84,7 @@
   --fab-accent-hover: #F1D1B5;
   --fab-accent-strong: #D9B89C;
 
-  /* `--fab-accent-text` completes the accent family: every SEMANTIC family already ships an ink readable on its own soft fill, and accent shipped only `--fab-on-accent`, the ink for the solid button. */
+  /* `--fab-accent-text` completes the accent family: every semantic family already ships an ink readable on its own soft fill, and accent shipped only `--fab-on-accent`, the ink for the solid button. */
   --fab-accent-text: #F1DBC7;
   --fab-accent-soft: rgb(232 198 167 / 16%);
   --fab-accent-border: rgb(232 198 167 / 48%);
@@ -567,7 +567,7 @@
   --fab-text-subtle: rgb(182 180 178 / 60%);
   --fab-text-disabled: rgb(148 143 144 / 50%);
 
-  /* The accent family is a GOLD lane of its own, not the tan one warning and danger already occupy. */
+  /* The accent family is a gold lane of its own, not the tan one warning and danger already occupy. */
   --fab-accent: #D9B06D;
   --fab-accent-hover: #E9C07C;
   --fab-accent-strong: #C09855;
