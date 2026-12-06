@@ -93,6 +93,7 @@ function scanTokenRoles(readFile, files) {
         line: declaration.at,
         id: `${token} (${role}) in ${property} (${propertyRole})`,
         value: `${property}: ${declaration.value}`,
+        facts: { token, role, property, propertyRole },
       });
     }
   }
@@ -122,14 +123,9 @@ const KEEP = rule('.keep', 'color: var(--fab-text)');
 const MARKER = '/* ratchet-exempt(design-system): a probe */';
 const BASE = { [PROBE]: block(KEEP), 'README.md': 'x\n' };
 
-const one = (token, role, property, propertyRole, value) => ({
+const one = (token, role, property, propertyRole) => ({
   count: 1,
-  ids: [
-    {
-      id: `${token} (${role}) in ${property} (${propertyRole})`,
-      value: `${property}: ${value}`,
-    },
-  ],
+  ids: [{ token, role, property, propertyRole }],
 });
 const none = { count: 0, ids: [] };
 const caseOf = (...declarations) => ({
@@ -146,7 +142,7 @@ test('the corpus reaches mapped declarations and roled token reads, and mismatch
 test('each token role is read by the property of its role and refused elsewhere', (t) => {
   const mismatch = (property, token, role, propertyRole) => ({
     ...caseOf(`${property}: var(${token})`),
-    ...one(token, role, property, propertyRole, `var(${token})`),
+    ...one(token, role, property, propertyRole),
   });
   const accepted = (...declarations) => ({ ...caseOf(...declarations), ...none });
   assertGateFindings(t, TOKEN_ROLE_GATE, BASE, [
@@ -184,7 +180,7 @@ test('a mismatch in a fallback or a nested at-rule fails, and a hairline fill is
   assertGateFindings(t, TOKEN_ROLE_GATE, BASE, [
     {
       ...caseOf('color: var(--fab-text, var(--fab-bg-1))'),
-      ...one('--fab-bg-1', 'ground', 'color', 'ink', 'var(--fab-text, var(--fab-bg-1))'),
+      ...one('--fab-bg-1', 'ground', 'color', 'ink'),
     },
     {
       head: {
@@ -193,7 +189,7 @@ test('a mismatch in a fallback or a nested at-rule fails, and a hairline fill is
           '@media (width < 600px) {\n' + rule('.x', 'color: var(--fab-bg-1)') + '\n}'
         ),
       },
-      ...one('--fab-bg-1', 'ground', 'color', 'ink', 'var(--fab-bg-1)'),
+      ...one('--fab-bg-1', 'ground', 'color', 'ink'),
     },
     { ...hairline('1px'), ...none },
     { ...caseOf('width: 1px', 'background: var(--fab-border)'), ...none },

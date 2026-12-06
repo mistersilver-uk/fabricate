@@ -147,6 +147,7 @@ function scanLookAlikes(readFile, files) {
       line,
       id: `${kind[0]} look-alike ${kind[1]}: ${selector}`,
       value: selector,
+      facts: { kind: kind[0], primitive: kind[1], selector },
     });
   }
   return { blocks, rules, findings };
@@ -189,10 +190,10 @@ const KICK = ['text-transform: uppercase', 'letter-spacing: 0.08em', 'font-size:
 const KEEP = rule('.keep', 'color: red');
 const MARKER = '/* ratchet-exempt(design-system): a probe */';
 
-const kind = (name, selector = '.x') => [{ id: `${name}: ${selector}`, value: selector }];
-const WELL_KIND = kind('container look-alike <Well>');
-const CARD_KIND = kind('container look-alike <Card>');
-const KICKER_KIND = kind('kicker look-alike <Kicker>');
+const kind = (lookAlike, primitive, selector = '.x') => [{ kind: lookAlike, primitive, selector }];
+const WELL_KIND = kind('container', '<Well>');
+const CARD_KIND = kind('container', '<Card>');
+const KICKER_KIND = kind('kicker', KICKER_TAG);
 const none = { count: 0, ids: [] };
 const fileWith = (...rules) => block(KEEP, ...rules);
 
@@ -231,12 +232,8 @@ test('a container needs all four legs, and a kicker all three', (t) => {
     { ...container(withDeclaration('border', 'none')), ...none },
     { ...container(withDeclaration('border', '0')), ...none },
     { ...container(withDeclaration('border', '1px solid transparent')), ...none },
-    {
-      ...container(
-        withDeclaration('border', 'none', ['border-left: 1px solid red', ...WELL.slice(1)])
-      ),
-      ...none,
-    },
+    { ...container(['border-left: 1px solid var(--fab-border)', ...WELL.slice(1)]), ...none },
+    { ...container(['border-style: none', ...WELL.slice(1)]), ...none },
     { ...container(withDeclaration('border-radius', '6px')), ...none },
     { ...container(withDeclaration('border-radius', '999px')), ...none },
     { ...container(withDeclaration('border-radius', '11px')), count: 1, ids: CARD_KIND },

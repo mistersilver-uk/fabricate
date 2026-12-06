@@ -244,7 +244,7 @@ export function assertGateCases(t, gate, base, cases) {
 /**
  * Prove a gate's findings against throwaway repositories: each case writes `head` over `base` and
  * expects `count` failures, or the skip named by `skipped`. A case with `ids` also runs the gate's
- * `find` over the head tree and expects exactly those `{ id, value }` entries.
+ * `find` over the head tree and expects exactly those findings' `facts`, the structured form of each finding's id.
  */
 export function assertGateFindings(t, gate, base, cases) {
   for (const { head, count, ids, skipped } of cases) {
@@ -261,7 +261,7 @@ export function assertGateFindings(t, gate, base, cases) {
     const tree = { ...base, ...head };
     const files = Object.keys(tree).filter((file) => gate.include(file));
     const { find } = gate;
-    const found = find((file) => tree[file], files).map(({ id, value }) => ({ id, value }));
+    const found = find((file) => tree[file], files).map(({ facts }) => facts);
     assert.deepEqual(found, ids, label);
   }
 }
