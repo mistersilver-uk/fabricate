@@ -158,8 +158,9 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
 
   it('offers the catalogue records this system does NOT hold, and only those', async () => {
     // The reference filters with `CAT.filter(c => !this.has(c.id, S.sysId))`. The filter is over
-    // the world corpus against THIS system's membership — not over what the list behind the dialog happens
-    // to be showing — so a record the system holds is absent however the list is filtered.
+    // the world corpus against THIS system's membership — not over what the list behind the
+    // dialog happens to be showing — so a record the system holds is absent however the list
+    // is filtered.
     await open();
     assert.ok(Boolean(panel()), 'the dialog renders');
     assert.deepEqual(
@@ -309,8 +310,8 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
 
   it('names the GM’s own search when that is what emptied the offer', async () => {
     // An offer emptied by a SEARCH and an offer that was empty to begin with are different facts,
-    // and only one of them is about the GM's own typing. The two offer-empty states are the case
-    // below.
+    // and only one of them is about the GM's own typing.
+    // The two offer-empty states are the case below.
     await open();
     const search = document.querySelector('[data-component-add-from-catalogue-search]');
     search.value = 'nothing matches this';
@@ -329,7 +330,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     // A subtitle saying "Nothing is inherited from the catalogue." would be false at the write:
     // `worldScopeActions.addToSystem` stamps `inherit: {}`, and
     // `isSectionInherited` reads an ABSENT `inherit.category` as TRUE — so a newly adopted record
-    // inherits the one section this whole change turns on, and the adoption seed copies the
+    // inherits the one section the world scope turns on, and the adoption seed copies the
     // world identity besides. `ui-world-scope/spec.md`'s `## GM World Component Screens`
     // requirement 1 forbids a surface asserting a reach that does not exist; a surface DENYING a
     // reach that does is the same defect run backwards, and its harm is the same shape — a GM

@@ -198,7 +198,7 @@ describe('the system Component Rules editor over the world layer', () => {
       assert.deepEqual(
         opened,
         [['world-component-entry', 'ingot']],
-        'the issue body named `world-component-edit`, which resolves to nothing — and no shipped ' +
+        '`world-component-edit` resolves to nothing — and no shipped ' +
           'test would have said so'
       );
     });
@@ -497,7 +497,7 @@ describe('the system Component Rules editor over the world layer', () => {
     });
 
     it('choosing a concrete category WRITES NOTHING until Save', async () => {
-      // Reviewer 9.2. The choice is TWO facts in two world settings keys.
+      // The choice is two facts in two world settings keys.
       const { target, calls } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
       const concrete = concreteCategory(target);
       chooseCategory(target, concrete);
@@ -700,7 +700,7 @@ describe('the system Component Rules editor over the world layer', () => {
     it('and the card head carries NO action at all', async () => {
       // The reference draws this head as glyph + `h3` + subtitle and nothing else. An
       // `Edit world tags` exit beside the title is not wanted, and neither is a caption naming an
-      // interaction the card does not offer:
+      // interaction the card does not offer. The head carries no action and no caption.
       const { target, opened } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });

@@ -408,9 +408,9 @@ const EXPECTED = {
   'readonly-label': 8.5, // the Field caption is the kicker
   // 12.5px, the shared `<Select>`'s `form` rung. The card's one control is the shared
   // picker, so the role follows the control rather than the markup: the fixture draws the
-  // trigger the product draws, and the
-  // rung states the size itself, so the anti-bleed loop below still proves it is stated rather
-  // than inherited. (px, not rem: a font size is a literal — `design-system/spec.md`.)
+  // trigger the product draws, and the rung states the size itself, so the anti-bleed loop
+  // below still proves it is stated rather than inherited. (px, not rem: a font size is a
+  // literal — `design-system/spec.md`.)
   'field-select': 12.5,
   // ── The identity strip. It is display, not a form.
   'identity-name': 15.04,

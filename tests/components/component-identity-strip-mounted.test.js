@@ -90,7 +90,7 @@ describe('ComponentIdentityStrip — the reference callout', () => {
   });
 
   it('draws ONE callout: the name, the World catalogue pill, the note and one exit', async () => {
-    // Gap-list rows 129 and 131. Two stacked cards became one.
+    // The banner is one callout, not two stacked cards.
     const { props } = track();
     const target = await harness.mount(props);
 

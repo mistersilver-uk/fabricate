@@ -26,9 +26,9 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/ComponentEditView.svelte',
 });
 
-// ToggleCard mounted directly, to constrain the two props that exist only for the Overview
-// status-card retrofit. Neither call site passes them, so without this they would be unverified
-// forward-compatibility seams — present, but not proven to emit anything.
+// ToggleCard mounted directly, to constrain the two props only the Overview status cards pass.
+// `ComponentEditView` passes neither, so without this they would be unverified seams — present,
+// but not proven to emit anything.
 const cardHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-toggle-card-',
@@ -93,7 +93,7 @@ function trackDirty(overrides = {}) {
   };
 }
 
-describe('ToggleCard — the Overview retrofit seams', () => {
+describe('ToggleCard — the Overview status-card seams', () => {
   before(() => cardHarness.setup());
   after(() => cardHarness.teardown());
 
@@ -103,7 +103,7 @@ describe('ToggleCard — the Overview retrofit seams', () => {
   it('toggleTitle emits a tooltip on the SWITCH, not on the card', async () => {
     // The Overview Enabled card's conditional tooltip is the only explanation a GM gets
     // for a validation-disabled switch. Named `toggleTitle` because `title` is already
-    // the card heading — a collision the retrofit would otherwise hit.
+    // the card heading — a collision the Overview card would otherwise hit.
     const target = await mountCard({ toggleTitle: 'Resolve the issues on the Validation tab.', disabled: true });
     const button = target.querySelector('button.fabricate-toggle');
     assert.equal(button.getAttribute('title'), 'Resolve the issues on the Validation tab.');
@@ -314,7 +314,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
   // ── The card must stay a byte-faithful extraction ────────────────────
 
   it('the card reproduces the Overview status-card element tree', async () => {
-    // The Overview Enabled/Locked cards are retrofitted onto this component.
+    // The Overview Enabled/Locked cards are built on this component, so it must keep their tree.
     const target = await harness.mount(props());
     const node = card(target);
     assert.ok(node.classList.contains('manager-recipe-status-card'));

@@ -271,11 +271,11 @@ describe('ComponentEditView — salvage enablement', () => {
 
   it('deleting the LAST group drives the draft to enabled:false and saves it', async () => {
     // THE MUTATION: drop the removal-path coupling in `removeSalvageGroup`. That path
-    // used to be unfloored, and `buildUpdates()` full-spreads — so
-    // enable-at-one-group → delete-that-group → Save persisted
+    // must be floored, because `buildUpdates()` full-spreads — otherwise
+    // enable-at-one-group → delete-that-group → Save persists
     // `{enabled: true, resultGroups: []}`, violating Component Requirement 5 through
     // the sanctioned flow's exact reverse, and THEN disabling the control that would
-    // undo it. Stuck ON: this change's founding defect, inverted.
+    // undo it. Stuck ON: the defect the enable switch exists to prevent, inverted.
     const { drafts, props: mountProps } = track({
       component: { salvage: { enabled: true, resultGroups: RESULT_GROUPS } },
     });
@@ -502,7 +502,7 @@ describe('ComponentEditView — salvage enablement', () => {
   });
 
   it('the persisted `routed` token is DISPLAYED as "Routed by check", never raw', async () => {
-    // `ui-entity-editors` -> Component Studio req 4, added by this change.
+    // `ui-entity-editors` -> Component Studio req 4.
     const target = await harness.mount(props({ salvageResolutionMode: 'routed' }));
     const pill = target.querySelector('[data-salvage-mode]');
     assert.ok(pill, 'the salvage card names its mode');
@@ -516,7 +516,7 @@ describe('ComponentEditView — salvage enablement', () => {
   });
 
   it('and the mode pill is the reference MICRO pill, not the default chip', async () => {
-    // The reference builds it from the prototype's own `pill()` helper:
+    // The reference builds it from the prototype's own `pill()` helper.
     const target = await harness.mount(props({ salvageResolutionMode: 'progressive' }));
     const pill = target.querySelector('[data-salvage-mode]');
     assert.ok(
@@ -563,7 +563,7 @@ describe('ComponentEditView — salvage enablement', () => {
   });
 
   it('the mode pill is EXEMPT from the collapse — it survives salvage being off', async () => {
-    // The pill stays when salvage is off:
+    // The pill stays when salvage is off.
     const off = await harness.mount(
       props({ component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } }, salvageResolutionMode: 'routed' })
     );
