@@ -1,6 +1,6 @@
 /**
  * `CraftingSystemManager._normalizeSystem` must forward to `normalizeSystem` with a basis that is
- * evaluated inside the normalizer (issue 1923), and the split return literal must keep the golden
+ * evaluated inside the normalizer, and the split return literal must keep the golden
  * key order that a deep equality cannot see.
  */
 import assert from 'node:assert/strict';

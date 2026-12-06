@@ -1,6 +1,6 @@
 /**
  * The player services bag built through `createPlayerServices` against the one the shell's
- * forwarder hands back (issue 1906, Phase 4 of issue 1674): the same keys, the same store order,
+ * forwarder hands back: the same keys, the same store order,
  * the same facade calls with the same threaded `presentTools` and `interactableRef`, and the shell
  * state read at call time rather than captured at build time.
  */

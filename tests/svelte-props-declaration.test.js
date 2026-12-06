@@ -1,5 +1,5 @@
 /**
- * The regression proof for `tests/helpers/sveltePropsDeclaration.js` (issue 1487), owned by no
+ * The regression proof for `tests/helpers/sveltePropsDeclaration.js`, owned by no
  * consumer. The fixture carries each hazard that broke the old two-pass reader: a JSDoc block
  * glued to the next prop, a template-literal default whose backtick opened a depth nothing closed,
  * a comma inside a string, and `//` inside a string.

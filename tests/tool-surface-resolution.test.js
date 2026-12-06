@@ -1,7 +1,7 @@
 /**
  * Pins EVERY surface that answers "is this owned item a Tool" against ONE identity table
  * (`tests/helpers/toolSurfaceCases.js`), per `openspec/specs/data-models/spec.md` `## Tool`
- * requirement 12 (issue 561).
+ * requirement 12.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

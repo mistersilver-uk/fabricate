@@ -1,5 +1,5 @@
 /**
- * A browse row's Tool verdict (issue 2306): the summary phase's per-pass probe, and how its
+ * A browse row's Tool verdict: the summary phase's per-pass probe, and how its
  * Tool-ready sets narrow the material term of the row's browse status.
  */
 import assert from 'node:assert/strict';

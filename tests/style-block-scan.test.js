@@ -1,6 +1,6 @@
 /**
- * Direct proof for the CSS declaration scanner in `tests/helpers/styleBlockScan.js` (issue 1391).
- * `min-height: 240px` matched as `40px`, on a substring.
+ * Direct proof for the CSS declaration scanner in `tests/helpers/styleBlockScan.js`.
+ * A value such as `min-height: 240px` is never matched as `40px` on a substring.
  */
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ test('a comment is blanked, and its offsets are kept', () => {
   const across = stripCssComments('.a {\n/* one\ntwo\nthree */\nheight: 30px;\n}');
   assert.equal(declarationsIn('a.css', across).at(-1).line, 5);
 
-  // The CALL SITE, not the function (issue 1506).
+  // The CALL SITE, not the function.
   const superseded = '/* superseded: .old-toolbar { min-height: 40px; } */\n.a { height: 28px; }';
   assert.deepEqual(
     declarationsIn('a.css', styleTextFor('a.css', superseded)).map(
@@ -164,7 +164,7 @@ test('an uppercase property name survives the whole scan, not just the extractio
 });
 
 test('a held-opaque definition is not substituted, but its fallback still is', () => {
-  // The option the spacing ratchet is built on (issue 1448). Both directions are asserted from ONE
+  // The option the spacing ratchet is built on. Both directions are asserted from ONE
   // corpus, because "opaque" only means anything against the answer the same input gives without
   // it.
   const corpus = {
@@ -312,10 +312,9 @@ test('var() resolution runs to a fixed point, not one level', () => {
 });
 
 test('resolution unions the raw text with the resolved text', () => {
-  // Substitution is not monotone. `Stepper.svelte:355` is
-  // `height: var(--fab-stepper-fill-height, 36px)`, the token is defined four times in the real
-  // corpus and NONE of them is 36px, so replacing the reference by a definition deletes the
-  // fallback and with it a real occurrence — the count drops to 85 and a baselined row vanishes.
+  // Substitution is not monotone. Given `height: var(--fab-stepper-fill-height, 36px)` where the
+  // token is defined several times and NONE of the definitions is 36px, replacing the reference
+  // by a definition deletes the fallback and with it a real occurrence.
   const found = candidatesFor('var(--fill, 36px)', { '--fill': ['28px', '34px'] });
 
   assert.deepEqual(found, ['28px', '34px', '36px', 'var(--fill, 36px)']);
@@ -462,7 +461,7 @@ test('the real corpus is both stylesheets, and its custom properties come from b
   );
 
   // ONE definition namespace, fed by both walkers — asserted structurally rather than by naming a
-  // token (issue 1399).
+  // token.
   const stylesheetOnly = collectCustomProperties({
     'styles/fabricate.css': corpus['styles/fabricate.css'],
   });
@@ -482,8 +481,8 @@ test('the real corpus is both stylesheets, and its custom properties come from b
 });
 
 test('the scan reaches a value written only into a token', () => {
-  // END TO END over a synthetic corpus of REAL FILES (issue 1399 — see the fixture note in the
-  // header for why it is no longer the real tree, and why an in-memory corpus will not do).
+  // END TO END over a synthetic corpus of REAL FILES, so `collectStyleCorpus` reads them from
+  // disk by root and extension.
   const root = mkdtempSync(join(tmpdir(), 'fabricate-style-corpus-'));
   try {
     writeFileSync(join(root, 'tokens.css'), ':root {\n  --fixture-thumb: 40px;\n}\n');

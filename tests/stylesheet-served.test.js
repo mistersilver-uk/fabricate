@@ -1,6 +1,6 @@
 /**
  * The fixture server and the View Lab serve the module sheet's entry and each partial raw from
- * `styles/`, and nothing outside it (issue 1711).
+ * `styles/`, and nothing outside it.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
