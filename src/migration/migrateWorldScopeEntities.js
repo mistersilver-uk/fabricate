@@ -397,7 +397,7 @@ export function migrateWorldScopeEntities(data) {
   }
 
   // 3b. The donor-elected world defaults, after the loop whose records the `repairRequirements`
-  // constraint reads.
+  // constraint reads; the spec's stated exception to every section starting overridden.
   const worldComponentIds = new Set(payloads.components.entities.map((entity) => entity.id));
   const isMemberOf = (componentId, systemId) =>
     Boolean(payloads.components.membership[membershipKeyOf(componentId, systemId)]);
