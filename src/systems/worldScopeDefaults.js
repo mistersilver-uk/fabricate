@@ -1,5 +1,5 @@
 /**
- * DONOR-ELECTED WORLD DEFAULTS for the `1.30.0` migration (issue 1363). Spec § World-Scope Entity
+ * DONOR-ELECTED WORLD DEFAULTS for the `1.30.0` migration. Spec § World-Scope Entity
  * Migration requirement 7 owns every rule, CONSTRAINT 0's pre-ordering included. A DECLINED SECTION
  * SIMPLY GETS NO WORLD DEFAULT, so refusing is always the safe answer.
  */
@@ -61,7 +61,7 @@ export function isWorldAddressable(reference, worldComponentIds) {
 
 /**
  * Every component id an ingredient-group list references. EXPORTED so the import-time re-check
- * decides constraint 4 with the SAME enumeration the election used (issue 1364).
+ * decides constraint 4 with the SAME enumeration the election used.
  */
 export function referencedComponentIds(groups, collected = new Set()) {
   for (const group of arrayOf(groups)) {

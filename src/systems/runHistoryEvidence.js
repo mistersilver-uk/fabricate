@@ -41,7 +41,7 @@ export function receiptQuantity(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** The roll a rolled amount awarded (issue 1645): `{formula, total}` and nothing more, because
+/** The roll a rolled amount awarded: `{formula, total}` and nothing more, because
  *  this persists. `total` is the roll as it fell, so it may be negative where `quantity` is 0. */
 function rolledRecord(value) {
   const formula = text(value?.formula);
@@ -71,7 +71,7 @@ export function itemReceipt(entry = {}) {
 const rewardExtras = (entry, keys) =>
   Object.fromEntries(keys.filter((key) => text(entry?.[key])).map((key) => [key, entry[key]]));
 
-/** A step's currency credit (issue 1773), or `null` when malformed; `amount` 0 is an empty award. */
+/** A step's currency credit, or `null` when malformed; `amount` 0 is an empty award. */
 export function currencyCreditRecord(entry) {
   const [resultId, unit, amount] = [text(entry?.resultId), text(entry?.unit), entry?.amount];
   if (!resultId || !unit || !Number.isSafeInteger(amount) || amount < 0) return null;
@@ -93,7 +93,7 @@ function currencySpendRecord(entry) {
   return Number.isFinite(amount) && amount > 0 ? { unit, amount } : null;
 }
 
-/** A step's knowledge grant (issue 1773), or `null` when malformed. */
+/** A step's knowledge grant, or `null` when malformed. */
 export function knowledgeGrantRecord(entry) {
   const [resultId, recipeId] = [text(entry?.resultId), text(entry?.recipeId)];
   if (!resultId || !recipeId || !['granted', 'alreadyKnown'].includes(entry.outcome)) return null;
@@ -129,7 +129,7 @@ export function splitHistoryReceipts(receipts) {
 }
 
 /** Map one `_consumeIngredients` entry to the persisted run-record shape, capturing the item's
- * `name`/`img` at consume time (issue 738) — a consumed item is DELETED immediately. */
+ * `name`/`img` at consume time — a consumed item is deleted immediately. */
 export function mapConsumedIngredientRef({ item, quantity, receipt }) {
   if (receipt) return itemReceipt(receipt);
   return {
@@ -539,7 +539,7 @@ export function attachAwardReceipts(items, receipts) {
   return items;
 }
 
-/** The same carrier for a rolled amount's evidence (issue 1645): the chat poster reads it off the
+/** The same carrier for a rolled amount's evidence: the chat poster reads it off the
  *  awarded array rather than a call site relaying it. Holds a live `Roll` and is never persisted. */
 export function attachRolledAwards(items, awards) {
   Object.defineProperty(items, 'rolledAwards', { value: Object.freeze(list(awards)) });

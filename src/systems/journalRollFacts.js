@@ -7,7 +7,7 @@ import { cardCarriesHandoff, withOfferedHandoff } from './checkCardRolls.js';
 import { checkDisplayForCard } from './craftCardFields.js';
 
 /**
- * A crafting reply's executed check projection for the player's result box (issue 2005), or null:
+ * A crafting reply's executed check projection for the player's result box, or null:
  * a blind roll, which the roller never sees, a non-crafting run and a stage with no rolled check
  * have none. The caller attaches it only for an entitled initiator.
  */
@@ -75,7 +75,7 @@ export async function withEntitledFacts(response, { check, handoff }, authorizat
   // A refused Iterative Attempt changed nothing, so its evaluated roll is never posted.
   if (authorization.request?.action === 'takeAction' && response?.success !== true) return response;
   if (!(handoff || check) || !(await initiatorEntitled(authorization))) return response;
-  // A shown roll also names the routed tier its success went through (issue 1644).
+  // A shown roll also names the routed tier its success went through.
   const outcomeId = check ? authorization.result?.checkResult?.data?.outcomeId : null;
   return {
     ...response,

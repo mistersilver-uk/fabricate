@@ -4,7 +4,7 @@
  * report. It reads only its arguments, never a Foundry global or a store, so the synchronous
  * visibility hot path and the GM Validation tab share it. The evaluators take the admin store's
  * PROJECTED shapes, rebuilt here as the editors build them, and recipes get the policy-conditional
- * `routedOutcomeTierOptions` the recipe editor's picker offers (issue 1098). Importing the
+ * `routedOutcomeTierOptions` the recipe editor's picker offers. Importing the
  * readiness evaluators from `src/ui/svelte/apps/manager/` is a documented layering exception.
  *
  * @typedef {'recipe'|'environment'|'task'|'event'|'salvage'|'system'} IssueKind
@@ -189,7 +189,7 @@ function recipeRoutingProvider(system, mode) {
 
 /** Every recipe's readiness issues, with the routing context the routed warnings need. */
 function collectRecipeIssues(system, recipes, systemComponents) {
-  // POLICY-CONDITIONAL, the SAME set the recipe editor's picker offers (issue 1098): with failure
+  // POLICY-CONDITIONAL, the SAME set the recipe editor's picker offers: with failure
   // results permitted it is the unfiltered tier list, or every failure-tier assignment would read
   // as an unrouted group.
   const routedOutcomeTierOptions = routedTierOptionsForPolicy(
@@ -421,8 +421,8 @@ function collectSystemBlockers(system, recipes, components) {
     }
 
     // Global visibility reveals an alchemy recipe only from `learnedRecipes`, written by
-    // `learnOnCraft` and the GM knowledge grant (issue 1289); with learning off only a GM can fill
-    // it, and brewing still works, so this is a warning (issue 966).
+    // `learnOnCraft` and the GM knowledge grant; with learning off only a GM can fill
+    // it, and brewing still works, so this is a warning.
     const alchemyVisibilityMode = system?.visibilityMode || null;
     if (alchemyVisibilityMode === 'global' && system?.alchemy?.learnOnCraft === false) {
       blockers.push({

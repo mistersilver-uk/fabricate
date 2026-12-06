@@ -1,5 +1,5 @@
 /**
- * THE GM NOTICES for the `1.30.0` world-scope entity migration (issue 1363). PURE COMPOSITION,
+ * THE GM NOTICES for the `1.30.0` world-scope entity migration. PURE COMPOSITION,
  * deliberately not inline in `src/main.js`, which no unit test can execute. THREE notices, because
  * the facts arrive at different moments on different clients' timelines.
  */
@@ -234,7 +234,7 @@ export function buildWorldIdentityDriftNotice(driftEntries, localize) {
   );
 }
 
-// --- The `1.34.0` equivalent-essence merge notice (issue 1654) --------------
+// --- The `1.34.0` equivalent-essence merge notice --------------
 
 /**
  * How many essences the toast names before deferring to the console, for the reason {@link

@@ -1,5 +1,5 @@
 /**
- * The world-level `total` learn pool for recipe items (issue 511). A recipe item whose
+ * The world-level `total` learn pool for recipe items. A recipe item whose
  * `learn.learnScope === 'total'` draws every actor's learns from one budget keyed by the
  * recipe-item definition, across every copy, rather than the per-copy `perInstance` count. Writes
  * are GM-authoritative: a non-GM increment or decrement is skipped and answers `false`, never

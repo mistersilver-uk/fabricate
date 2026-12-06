@@ -32,7 +32,7 @@ export const salvageRefusal = (message, extras = {}) => ({
 const refuse = (message, extras = {}) => ({ result: salvageRefusal(message, extras) });
 
 /** Narrow a resolution's fired complications to the four keys the SALVAGE RUN RECORD stores
- * (issue 1286). Redaction happens HERE, at the write, through `publicComplications`, keyed on
+ *. Redaction happens HERE, at the write, through `publicComplications`, keyed on
  * the AUDIENCE rather than the acting user's role — the container is an ACTOR flag the owning
  * player can read. `resultId` is required: a complication fires per RESULT ENTRY. */
 function salvageRunComplicationRecords(fired) {
@@ -158,11 +158,11 @@ export async function openSalvageRun(engine, ctx) {
       status: 'inProgress',
       startedAt: now,
       usedTools: [],
-      // CAPTURE the starting user's result order onto the run (issue 651 D2) — the ONLY settings
+      // Capture the starting user's result order onto the run — the only settings
       // read on the salvage path. A resumed salvage is driven by the synced `updateWorldTime`
       // hook, which fires on EVERY client, so reading the order from the run is what makes the
       // executing user irrelevant. The key is scoped per (systemId, componentId), because
-      // component ids are NOT globally unique (issue 766), and must match the store's exactly.
+      // component ids are NOT globally unique, and must match the store's exactly.
       resultOrder: engine.getPlayerResultOrder({
         scope: 'salvage',
         id: `${craftingSystemId}:${componentId}`,
@@ -186,8 +186,8 @@ export async function openSalvageRun(engine, ctx) {
       return {
         result: {
           success: true,
-          // The run STARTED and is waiting on world time; nothing has been awarded yet (issue
-          // 859). Additive and purely descriptive, so a caller can tell "started, come back later"
+          // The run started and is waiting on world time; nothing has been awarded yet.
+          // Additive and purely descriptive, so a caller can tell "started, come back later"
           // from "succeeded and awarded" without re-deriving it from `results == null`.
           waiting: true,
           results: null,
@@ -231,7 +231,7 @@ export async function runSalvageCheck(engine, ctx) {
       await salvageRunManager.discardRun(actor, ctx.salvageRun.id);
     }
     const { result: misconfigured } = refuse(checkResult.message, {
-      // Additive discriminator (issue 859): a GM-side config gap, NOT a rolled
+      // Additive discriminator: a GM-side config gap, NOT a rolled
       // failure. `success` is unchanged, so no existing consumer regresses; a caller
       // that cares can now say "not configured — tell your GM" instead of reporting a
       // failed roll that never happened.
@@ -327,7 +327,7 @@ export async function settleSalvageRefusal(ctx, error) {
 
 /**
  * A failed salvage check: the policy's consumption and breakage, then the reserved failure award
- * (issue 1098), which runs after both so the reserved output sees what the attempt spent.
+ *, which runs after both so the reserved output sees what the attempt spent.
  */
 export async function resolveSalvageFailure(engine, ctx) {
   const { actor, checkResult, component, failurePolicy, salvageRun, salvageRunManager } = ctx;
@@ -347,7 +347,7 @@ export async function resolveSalvageFailure(engine, ctx) {
       await engine._recordSalvageConsumption(actor, salvageRunManager, salvageRun, consumedOnFail);
     }
     if (failurePolicy.breakToolsOnFail) {
-      // Salvage parity (issue 419): the FAILURE path breaks required tools only
+      // Salvage parity: the FAILURE path breaks required tools only
       // when `breakToolsOnFail === true` (this gate), matching crafting.
       const salvageFailBreak = engine._resolveSalvageBreakageDecision(system, checkResult);
       // ratchet-exempt(world-scope): not-a-system
@@ -365,7 +365,7 @@ export async function resolveSalvageFailure(engine, ctx) {
   ctx.consumedOnFail = consumedOnFail;
   ctx.usedTools = usedTools;
 
-  // THE FAILURE AWARD (issue 1098, decision 5), which is why `failureResultPolicy: 'never'`
+  // The failure award, which is why `failureResultPolicy: 'never'`
   // is what the 1.25.0 migration seeds onto every existing world. The disposition is
   // EXPLICIT: the default `'success'` would hand back the clamped SUCCESS group instead.
   const failureResultGroups = activityPermitsFailureResults(system, 'salvage')
@@ -419,7 +419,7 @@ export async function publishSalvageFailure(engine, ctx) {
     });
   }
 
-  // Salvage chat parity (issue 675): crafting posts on failure too. Report the
+  // Salvage chat parity: crafting posts on failure too. Report the
   // source forfeited on failure (per the consumption policy) and any tools that
   // broke — merged into one "Consumed on Failure" section by the shared card.
   const forfeitedQuantity = consumedOnFail.reduce(
@@ -432,7 +432,7 @@ export async function publishSalvageFailure(engine, ctx) {
     system,
     component,
     consumedQuantity: forfeitedQuantity,
-    // The card renders these under its own failure-award section (issue 1098);
+    // The card renders these under its own failure-award section;
     // an empty list leaves every existing failure card byte-for-byte unchanged.
     results: failureResultItems,
     usedTools,
@@ -447,12 +447,12 @@ export async function publishSalvageFailure(engine, ctx) {
     result: {
       success: false,
       // `null` when nothing was awarded — that is what every existing caller reads as
-      // "a failed salvage produced nothing", and the bulk-salvage surfaces read THIS
-      // value rather than the run record or the card (issue 1098, AF5/CF9).
+      // "a failed salvage produced nothing", and the bulk-salvage surfaces read this
+      // value rather than the run record or the card.
       results: failureResultItems.length > 0 ? failureResultItems : null,
       message: checkResult.message || SALVAGE_CHECK_FAILED_FALLBACK,
       salvageRun: ctx.salvageRun,
-      // The executed projection, whose visibility the run record never persists (issue 2005).
+      // The executed projection, whose visibility the run record never persists.
       check: checkDisplayForCard(checkResult),
     },
   };
@@ -471,7 +471,7 @@ export async function commitSalvage(engine, ctx) {
   );
   // Captured HERE, beside the resolution it must agree with, because `completeRun`
   // below reassigns `salvageRun` and the ordered list is read off its captured
-  // `resultOrder` (issue 1286). Null for every non-progressive salvage.
+  // `resultOrder`. Null for every non-progressive salvage.
   ctx.complicationInputs = engine._progressiveSalvagePlanInputs(
     component,
     system,
@@ -481,7 +481,7 @@ export async function commitSalvage(engine, ctx) {
   const consumedItems = await consumeSalvageComponents(engine, ctx);
   ctx.consumedItems = consumedItems;
   await engine._recordSalvageConsumption(actor, salvageRunManager, salvageRun, consumedItems);
-  // Salvage parity (issue 419): the SUCCESS path always applies breakage (no
+  // Salvage parity: the SUCCESS path always applies breakage (no
   // `breakToolsOnFail` gate exists here), via the shared seam.
   const salvageSuccessBreak = engine._resolveSalvageBreakageDecision(system, checkResult);
   // ratchet-exempt(world-scope): not-a-system
@@ -515,7 +515,7 @@ export async function commitSalvage(engine, ctx) {
 export async function fireSalvageComplications(engine, ctx) {
   const { actor, checkResult, complicationInputs, craftingSystemId } = ctx;
   const { deferComplicationDelivery, system } = ctx;
-  // Component complications (issue 1286): after the items are on the actor and before the card
+  // Component complications: after the items are on the actor and before the card
   // is posted. It sits BEFORE the run completion because `firedComplications` is written AT
   // WRITE TIME, in the completion payload, and `completeRun` moves the run into `history`,
   // which cannot be amended afterwards.
@@ -572,7 +572,7 @@ export async function publishSalvageSuccess(engine, ctx) {
     });
   }
 
-  // Salvage chat parity (issue 675): the same card crafting posts, reading as a
+  // Salvage chat parity: the same card crafting posts, reading as a
   // salvage analogue — the source broken down, the materials recovered, and any
   // tools that broke. Gated on the same `chatOutput` toggle inside the poster.
   const consumedQuantity = consumedItems.reduce(

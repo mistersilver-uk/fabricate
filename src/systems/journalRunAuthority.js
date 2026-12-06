@@ -45,7 +45,7 @@ export const JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS = 60_000;
 
 /**
  * How long a task may WAIT FOR ITS TURN in the local queue before it refuses, so one task that
- * never settles cannot silently stop every later command on the client (issue 1759). The same 15s
+ * never settles cannot silently stop every later command on the client. The same 15s
  * as `JOURNAL_RUN_COMMAND_TIMEOUT_MS`, not the 60s claim window: a remote caller has already been
  * told `timeout`, and the GM's own command has no other bound. Restated rather than imported so
  * the ledger layer does not pull in the socket layer; `tests/journal-run-authority.test.js` pins
@@ -240,7 +240,7 @@ export function createJournalRunAuthority({
   /**
    * The ONE writer of the cached answer. A refusal is published freely, and its LIFTING is
    * announced, because that is the moment every reading of it became false; otherwise a surface
-   * keeps refusing against a claim that is gone (issue 1648, M25). Event-driven: nothing
+   * keeps refusing against a claim that is gone. Event-driven: nothing
    * re-derives on a timer or per read.
    */
   function publishAvailability(next) {
@@ -394,8 +394,8 @@ export function createJournalRunAuthority({
   /**
    * Serialise a task on this client's one authority chain, bounding the WAIT for a turn, never the
    * task: a started command runs to its own settlement, since abandoning it mid-write is the
-   * uncertainty the claim records, while one that never starts refuses with a named reason (issue
-   * 1759). One timer both answers the caller and forfeits the turn, so a write can never follow a
+   * uncertainty the claim records, while one that never starts refuses with a named reason.
+   * One timer both answers the caller and forfeits the turn, so a write can never follow a
    * "nothing was changed" answer. The refusal reads the holder's name when it REFUSES, set as each
    * task STARTS: a task reaching a free line starts on the next microtask, long before any timer
    * fires, so the name is right by construction, where one captured at enqueue could blame a
@@ -606,7 +606,7 @@ export function createJournalRunAuthority({
   /**
    * Settle a command whose handler answered `response`, then release its claim: the server claim
    * confirmation is read while the settled-state write, which carries the ledger's retention
-   * deletions, is in flight, and the delete is dispatched only after both (issue 3072).
+   * deletions, is in flight, and the delete is dispatched only after both.
    */
   async function settleAndRelease({ request, response, writer, claimId, state }) {
     const settled = recordSettlement(state, request.requestId, response, {
@@ -899,7 +899,7 @@ export function createFoundryJournalRunAuthority({
     // replace. `ledgerResult` refuses a LIVE claim locally, so only two realms that BOTH saw the
     // claim free collide here, as two tabs of the same elected GM can inside the broadcast window;
     // the loser is handled correctly, but `SocketInterface` toasts the server's throw first (a
-    // per-session election would remove it; issue 1648, FI2).
+    // per-session election would remove it).
     createClaim: async (entry, source) => {
       const created = await entry.createEmbeddedDocuments(
         'JournalEntryPage',

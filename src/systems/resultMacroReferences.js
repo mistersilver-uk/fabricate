@@ -20,7 +20,7 @@ function resultsOf(groups) {
 function collectResults(results, owner, ownerType, descriptors) {
   for (const result of results) {
     for (const entry of [result, ...arrayOf(result?.alternatives)]) {
-      // Trimmed as `Result` stores it, so a padded export resolves (issue 3175).
+      // Trimmed as `Result` stores it, so a padded export resolves.
       const referenceValue = trimString(entry?.propertyMacroUuid);
       if (!referenceValue) continue;
       descriptors.push({

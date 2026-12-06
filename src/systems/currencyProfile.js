@@ -58,7 +58,7 @@ export function normalizeCurrencyUnit(entry = {}, randomID = randomId) {
 }
 
 /**
- * The three peer spend strategies (`currencyConfig.spendStrategy`, world scope since issue 1278):
+ * The three peer spend strategies (`currencyConfig.spendStrategy`, world scope):
  * `actorProperty` (default; units by `actorPath`, spent via `actor.update`), `actorInventory` (a
  * provider filtered by `game.system.id` owns the ladder; units by `denomination`) and `macro` (GM
  * `canAfford`/`decrement` macros, units by `abbreviation`; `increment` and `balance` optional).
@@ -68,7 +68,7 @@ const PF2E_DENOMINATIONS = new Set(['pp', 'gp', 'sp', 'cp']);
 
 /**
  * The macro slots, in render order: `canAfford` gates, `decrement` spends, `increment` refunds a
- * player-cancel (issue 848) and `balance` reports holdings (issue 1342). `balance` needs no
+ * player-cancel and `balance` reports holdings. `balance` needs no
  * migration: `CurrencyConfigStore.load()` normalizes every read, so an older world reads
  * `balance: ''`. Keys are appended, never inserted, so `WorldCurrencyTab.svelte` fields keep place.
  */
@@ -96,7 +96,7 @@ function resolveSpendStrategy(currency = {}) {
 }
 
 /**
- * Normalize a raw currency config block. Since issue 1278 it has no persisted shape of its own:
+ * Normalize a raw currency config block. It has no persisted shape of its own:
  * `normalizeWorldCurrencyConfig` strips `enabled` for the world setting, and a legacy per-system
  * block is accepted for the migration and the export upcast. An unknown `spendStrategy` falls back
  * to `actorProperty`. Legacy `provider`/`systemAdapter`/single-macro fields are never re-emitted.
@@ -152,7 +152,7 @@ export function findCurrencyUnit(units = [], unitId = '') {
 /**
  * Every string a unit answers to, in display precedence, declared once and read both ways:
  * `currencyUnitDisplayName` takes the first non-empty and `resolveCurrencyUnitByName` matches all,
- * so a name Fabricate prints is a name it accepts (issue 1342). Reads tolerate `abbr` and `name`
+ * so a name Fabricate prints is a name it accepts. Reads tolerate `abbr` and `name`
  * as `normalizeCurrencyUnit` does.
  */
 const CURRENCY_UNIT_NAME_FIELDS = Object.freeze([
@@ -174,7 +174,7 @@ export function currencyUnitDisplayName(unit) {
 }
 
 /**
- * Resolve a unit from a human-written id, abbreviation or label (issue 1342), the inverse of
+ * Resolve a unit from a human-written id, abbreviation or label, the inverse of
  * `currencyUnitDisplayName`. Two tiers, in order: an exact `id` match wins outright, so id callers
  * are unaffected and a label can never shadow another unit's durable id; otherwise every name
  * folds into one case-insensitive tier, abbreviation level with label, since a caller cannot know
@@ -362,7 +362,7 @@ function buildUnitResolver(byId, errors) {
 }
 
 // `canAfford` and `decrement` are required for macro spending. `increment` stays optional (such a
-// world cannot refund a cancel, which reports the failure), and so does `balance` (issue 1342):
+// world cannot refund a cancel, which reports the failure), and so does `balance`:
 // requiring it would invalidate every existing macro ladder at craft time, while its absence only
 // makes the pooled read answer "cannot see".
 function collectMacroConfigErrors(macros, errors) {
@@ -461,7 +461,7 @@ export function currencyTotalForBase(balances, profile, baseUnitId) {
 }
 
 /**
- * A base-unit amount decomposed into whole coins, largest first (issue 1342): 15003 cp on a
+ * A base-unit amount decomposed into whole coins, largest first: 15003 cp on a
  * `gp -> sp -> cp` ladder is 150 gp, 3 cp. Pooled takes are reported in the terminal base unit,
  * and a share converted to the caller's unit would be fractional; a decomposition is exact and sums
  * back. Ordered as `buildSpendLadders` orders (value descending, then `id`), and restricted to one
@@ -619,7 +619,7 @@ export function buildCurrencySpendUpdates(actor, requirement, units = []) {
 }
 
 /**
- * The `actorProperty` refund payload, the inverse of `buildCurrencySpendUpdates` (issues 847, 848):
+ * The `actorProperty` refund payload, the inverse of `buildCurrencySpendUpdates`:
  * it adds `amount` of the requirement's own denomination back, making no change, so the total
  * base value is restored even if the spend broke higher coins.
  */

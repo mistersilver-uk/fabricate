@@ -1,5 +1,5 @@
 /**
- * The progressive check's preview sandbox (issue 1097): a difficulty order the GM types on the
+ * The progressive check's preview sandbox: a difficulty order the GM types on the
  * check, spent through `resolveProgressiveAward` so the Checks Studio buckets it by award count.
  * It is scratch: the engine never reads it, readiness never validates it, export strips it.
  * Absent `preview` and `{ difficulties: [] }` both survive, and order is the datum. A non-finite

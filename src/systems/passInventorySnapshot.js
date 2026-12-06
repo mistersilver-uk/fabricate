@@ -1,8 +1,8 @@
 /**
- * The one way a read pass builds an inventory snapshot (issue 1228).
+ * The one way a read pass builds an inventory snapshot.
  * `matchesRecipeItem` is not a parameter: there is one recipe-item matcher
  * (`itemMatchesRecipeItemSource`), and a snapshot missing it makes `recipeItemCandidates` return
- * every document unfiltered, a silent regression of issue 1077. `resolveComponent` stays injected:
+ * every document unfiltered, a silent regression. `resolveComponent` stays injected:
  * its absence fails loud (every recipe unavailable), importing it would pull its matcher graph into
  * `CraftingListingBuilder`, and a default would move fixture answers.
  * Every legacy `linkedRecipeItemUuid` in the pass joins the candidate superset, or an un-migrated

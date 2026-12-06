@@ -1,5 +1,5 @@
 /**
- * The invalidation-domain taxonomy (issue 1078; `data-models/spec.md` § Invalidation Domains):
+ * The invalidation-domain taxonomy (`data-models/spec.md` § Invalidation Domains):
  * the seven classes of fact a crafting-data change can belong to and, in one authored table, the
  * stores consuming each. `STORE_DOMAINS` is derived from that table, never authored. An
  * unclassified field or unattributable change resolves to EVERY domain, so a widening is safe and a
@@ -66,8 +66,8 @@ export const INVALIDATION_STORES = Object.freeze({
 const { CRAFTING, INVENTORY, ALCHEMY, JOURNAL, GATHERING } = INVALIDATION_STORES;
 
 /**
- * The one authored mapping: the stores consuming each domain. `journal` skips `narrative` (issue
- * 1078's observable decision). `gathering` takes `materials-and-yield` and `resolution-config`
+ * The one authored mapping: the stores consuming each domain. `journal` skips `narrative`.
+ * `gathering` takes `materials-and-yield` and `resolution-config`
  * because its non-GM listing runs the system-validity gate, whose `blocksSystem` blockers read
  * them; omitting either would keep a system hidden from players after the GM fixed it. It skips
  * `held-inventory`, which reaches it through its own `subscribeInventoryChange`.
@@ -142,8 +142,8 @@ export const SYSTEM_FIELD_DOMAINS = Object.freeze({
   // The array cannot say which class moved, so it carries all three a component can express.
   components: Object.freeze([LABELLING, NARRATIVE, COMPONENT_DEFINITIONS]),
   tools: Object.freeze([LABELLING, NARRATIVE, COMPONENT_DEFINITIONS, RESOLUTION_CONFIG]),
-  // `modifiers` and `characterPrerequisites` left the system (issue 1308), as did `gatheringRealms`
-  // (issue 1282); `settingChangeBridge`'s `characterLibraries` and `travelConfig` legs announce
+  // `modifiers` and `characterPrerequisites` left the system, as did `gatheringRealms`
+  //; `settingChangeBridge`'s `characterLibraries` and `travelConfig` legs announce
   // them. `gatheringRealmSettings` (`{ enabled }`) stays, and participation changes the realm
   // names, realm-gated task availability and realm tools a listing reads.
   gatheringRealmSettings: Object.freeze([LABELLING, COMPONENT_DEFINITIONS, ACCESS_AND_KNOWLEDGE]),

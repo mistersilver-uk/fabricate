@@ -45,7 +45,7 @@ function unknownRealmErrors(environment, label, knownRealmIds) {
 
 /**
  * Realm membership for the gathering environment store: the world library read, the prune of ids
- * whose realm has left it (issue 1848), and the rejection of ids a write introduces. The library
+ * whose realm has left it, and the rejection of ids a write introduces. The library
  * is resolved PER CALL and never memoised, so the prune and the rejection agree because they ask
  * the same store at the same moment — a realm delete strips membership before the realm goes.
  *

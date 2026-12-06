@@ -1,6 +1,6 @@
 /**
  * Read a recipe-id-keyed actor flag map (`learnedRecipes`, `discoveryProgress`) back at its ENTRY
- * boundary (issue 1143): `Document#update` stores a dotted id as a subtree on V13 and V14 alike, so
+ * boundary: `Document#update` stores a dotted id as a subtree on V13 and V14 alike, so
  * ids come from the entries' marker fields, never the top level, `flattenObject` or known-id
  * matching. Repair is best-effort and entries are scalar-only; `recipe-visibility/spec.md`
  * § Reading a recipe-id-keyed flag map owns the rules, both builds' routes and the lost shapes.

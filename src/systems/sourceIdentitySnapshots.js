@@ -1,5 +1,5 @@
 /**
- * Source-identity SNAPSHOTS (issue 1699): the enricher-backed description resolver and the three
+ * Source-identity SNAPSHOTS: the enricher-backed description resolver and the three
  * per-kind source snapshots, extracted from `CraftingSystemManager`. Every collaborator arrives in `io`,
  * rebuilt per call, so a patch to the manager member is still observed. Nothing here reads a Foundry global.
  */
@@ -30,9 +30,9 @@ export function rawSourceDescription(io, source = null) {
   return '';
 }
 
-/** RESOLVE a source document's description through Foundry's enricher, then normalize the
- * enriched HTML to display-safe plain text — the whole point of issue 800, so a label-less
- * `@UUID[…]` becomes the referenced document's real NAME. Async because `enrichHTML` is. */
+/** Resolve a source document's description through Foundry's enricher, then normalize the
+ * enriched HTML to display-safe plain text, so a label-less
+ * `@UUID[…]` becomes the referenced document's real name. Async because `enrichHTML` is. */
 export async function extractSourceDescription(io, source = null) {
   if (!source || typeof source !== 'object') return '';
 
@@ -93,7 +93,7 @@ export async function buildRecipeItemSourceSnapshot(
 ) {
   // Resolve the same union of source refs a component records (live document uuid +
   // canonical compendium uuid + broken-source fallbacks), so a recipe item claims the
-  // full breadth for matching (issue 555). Clone-gated identity is applied inside
+  // full breadth for matching. Clone-gated identity is applied inside
   // `resolveImportedSourceData` (`manager/itemSources.js`), so a duplicated source keys on its
   // own uuid.
   const sourceData = await io.resolveImportedComponentSourceData(itemUuid, source);
@@ -112,7 +112,7 @@ export async function buildRecipeItemSourceSnapshot(
   };
 }
 
-/** Build a first-class Tool's source snapshot from an Item uuid (issue 561): the same union of
+/** Build a first-class Tool's source snapshot from an Item uuid: the same union of
  * source refs a component records, plus the `name` and `img` display snapshot — but NEVER
  * `label`, which is a distinct user-authored override. */
 export async function buildToolSourceSnapshot(io, itemUuid, source = null) {

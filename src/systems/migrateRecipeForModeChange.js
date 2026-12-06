@@ -64,7 +64,7 @@ export function migrateRecipeForModeChange(recipeJSON, fromMode, toMode, _system
 
   // Migrating INTO alchemy clears any stale `resultSelection` and collapses a multi-INGREDIENT-SET
   // recipe to its first set; multi-STEP was already deleted above. The system-level `checkMode` is
-  // seeded separately, and this per-recipe pass never seeds a provider (issue 554).
+  // seeded separately, and this per-recipe pass never seeds a provider.
   if (toMode === 'alchemy') {
     const reasons = [];
     let changed = false;
@@ -239,7 +239,7 @@ function _stepCount(recipe) {
 /**
  * Whether the recipe is "1×1" — exactly one ingredient set and one success result group across
  * every scope; the reserved failure group is not counted. A recipe with explicit steps is never
- * 1×1 (issue 429), although `simple` and `progressive` validate a step at a time.
+ * 1×1, although `simple` and `progressive` validate a step at a time.
  */
 function _isOneByOne(recipe) {
   if (_stepCount(recipe) > 0) return false;
