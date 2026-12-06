@@ -231,7 +231,7 @@ describe('copy mode', () => {
   });
 });
 
-describe('fieldHint (issue 3210)', () => {
+describe('fieldHint', () => {
   it('reads each unit’s own key, and an adjustment’s by its adjustmentKind', async () => {
     const { fieldHint } =
       await import('../src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js');

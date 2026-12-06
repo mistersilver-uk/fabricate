@@ -1,5 +1,5 @@
 /**
- * The pure halves of authoring Action Materials (issue 3070): the option ids `withMaterialOptionIds`
+ * The pure halves of authoring Action Materials: the option ids `withMaterialOptionIds`
  * mints, the marks `materialFaults` draws, which must agree with readiness on what blocks, and the
  * English the screens and the delete copy fall back on, which must read as `lang/en.json` does.
  */

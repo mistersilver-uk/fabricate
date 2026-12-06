@@ -233,7 +233,7 @@ describe('journal run authority ledger', () => {
   });
 
   it('announces a refusal LIFTING, and never the refusal itself', async () => {
-    // M25: availability is read when a surface builds, so a refusal captured while a command held
+    // Availability is read when a surface builds, so a refusal captured while a command held
     // the claim outlives that claim in the rendered view.
     const world = sharedAuthorityWorld();
     let restored = 0;
@@ -1065,8 +1065,8 @@ describe('journal run authority ledger', () => {
   });
 
   it('bounds the queue wait at the command timeout, not at the claim window', () => {
-    // Issue 1759. The two numbers answer different questions and must not be confused: the claim
-    // window asks how long a command may still be RUNNING, and is four times the command timeout so
+    // The two numbers answer different questions and must not be confused: the claim
+    // window asks how long a command may still be running, and is four times the command timeout so
     // a slow command is never misjudged.
     assert.equal(JOURNAL_RUN_QUEUE_WAIT_MS, JOURNAL_RUN_COMMAND_TIMEOUT_MS);
     assert.ok(
@@ -1112,8 +1112,8 @@ describe('journal run authority ledger', () => {
       {
         available: false,
         reason: 'recovery-required',
-        // Issue 1648: the identity a GM needs to reconcile it in the app, rather than only from
-        // a console macro that first had to read the claim page's flags by hand.
+        // The identity a GM needs to reconcile it in the app, rather than only from
+        // a console macro that first reads the claim page's flags by hand.
         retained: {
           claimId: 'kept',
           requestId: 'uncertain-request',
@@ -1487,7 +1487,7 @@ describe('journal run authority ledger', () => {
     const binding = {
       actorUuid: 'Actor.a', runType: 'crafting', runId: 'run-1', expectedRevision: 2,
       privateEvaluation: { formula: 'SECRET_FORMULA', catalogue: ['SECRET_CHOICE'] },
-      // The persisted whitelist keeps the whole advantage offer (issue 2007).
+      // The persisted whitelist keeps the whole advantage offer.
       decisionPolicy: {
         allowsSituationalModifier: true,
         allowAdvantage: true,
@@ -1523,7 +1523,7 @@ describe('journal run authority ledger', () => {
     }
   });
 
-  it('replies with executed evidence naming the typed formula only in its ruled field (Q5)', async () => {
+  it('replies with executed evidence naming the typed formula only in its ruled field', async () => {
     const originalRoll = globalThis.Roll;
     globalThis.Roll = class EvidenceRoll {
       constructor(formula) {
@@ -1568,8 +1568,8 @@ describe('journal run authority ledger', () => {
       ]);
       const hidden = await evaluatePreparedRunCheck(preparation(), actor, {}, { secret: true });
       assert.ok(!Object.hasOwn(hidden.data, 'targetTerms'), 'a secret projection omits them');
-      assert.equal(visible.data.resolvedFormula, '3d6', 'the dice line has its formula (M1)');
-      assert.equal(visible.data.rollFormula, '3d6', 'and its typed formula (G7)');
+      assert.equal(visible.data.resolvedFormula, '3d6', 'the dice line has its formula');
+      assert.equal(visible.data.rollFormula, '3d6', 'and its typed formula');
       assert.ok(!Object.hasOwn(hidden.data, 'resolvedFormula'), 'a secret roll hands back none');
       assert.ok(!Object.hasOwn(hidden.data, 'rollFormula'), 'nor its typed formula');
 
@@ -1581,7 +1581,7 @@ describe('journal run authority ledger', () => {
         () => ({ success: true, check: executedCheckDisplay(visible) })
       );
       assert.equal(reply.check.evidence.target, 11, 'anchor 12, adjustment −2, library +1');
-      // The typed formula is the player-visible fact the prompt already states (maintainer ruling).
+      // The typed formula is the player-visible fact the prompt already states.
       const { targetExpression, ...evidence } = reply.check.evidence;
       assert.equal(targetExpression, '@skills.SECRET_PATH.value');
       const sentinels = /SECRET_PATH|SECRET_LABEL|SECRET_POLICY/;
@@ -1719,8 +1719,8 @@ describe('journal run authority ledger', () => {
   });
 
   /**
-   * An execution grant is a bearer token, so the ONLY thing standing between it and an unrelated
-   * privileged call is the per-field binding comparison and the single-use flag (issue 1648).
+   * An execution grant is a bearer token, so the only thing standing between it and an unrelated
+   * privileged call is the per-field binding comparison and the single-use flag.
    */
   it('redeems an execution grant once, and only for the binding it was issued for', async () => {
     const world = sharedAuthorityWorld();
@@ -1781,8 +1781,8 @@ describe('journal run authority ledger', () => {
   });
 
   it('refuses a command that never gets its turn, instead of waiting for one forever', async () => {
-    // Issue 1759. Every authority command serialises through ONE promise chain, and nothing on it
-    // had a bound of its own: `sendCommand` times out, the queue did not.
+    // Every authority command serialises through one promise chain, so the queue needs a
+    // bound of its own: `sendCommand` times out, and so must the queue.
     const world = sharedAuthorityWorld();
     const authority = world.realm('gm', { queueWaitMs: 25 });
     let releaseWedge = null;
@@ -2162,7 +2162,7 @@ function traceServerCalls(authority, ledger, { events = [], onUpdate = async () 
   return events;
 }
 
-describe('journal run authority settle and release (issue 3072)', () => {
+describe('journal run authority settle and release', () => {
   it('confirms the claim while the settled write is in flight, and deletes only after both', async () => {
     const authority = foundryAuthorityFixture({ randomUUID: () => 'secure-uuid' });
     await authority.setup();

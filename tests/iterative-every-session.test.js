@@ -1,4 +1,7 @@
-/** Every-session Effects in the Iterative Attempt resolver: phase 7 and its snapshot (#3016). */
+/**
+ * Every-session Effects in the Iterative Attempt resolver: the every-session effects phase and
+ * its snapshot.
+ */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

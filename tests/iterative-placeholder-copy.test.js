@@ -1,5 +1,5 @@
 /**
- * The re-parameterised iterative copy (#3161 PR-4): each call site passes exactly the
+ * The parameterised iterative copy: each call site passes exactly the
  * placeholders `lang/en.json` names, and the shipped text reads as it did before the rename.
  */
 import assert from 'node:assert/strict';

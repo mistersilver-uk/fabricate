@@ -1,4 +1,4 @@
-/** Issue 714 — 1.19.0 default-on backfill for the recipe time requirement. */
+/** 1.19.0 default-on backfill for the recipe time requirement. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

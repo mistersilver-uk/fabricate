@@ -1,5 +1,5 @@
 /**
- * The recipe editor Preview's running-face reads (issue 3013, D-6, D-8): the check controls, the
+ * The recipe editor Preview's running-face reads: the check controls, the
  * latest press as an idle line, a Result or a Refusal, and the step's attempts, as
  * `iterativePreviewModel` carries them, over the forge library with the real `lang/en.json`.
  */

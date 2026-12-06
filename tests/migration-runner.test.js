@@ -1,5 +1,5 @@
 /**
- * Tests for T-013: Startup Schema Migration Framework (MigrationRunner). Uses node:test +
+ * Tests for the Startup Schema Migration Framework (MigrationRunner). Uses node:test +
  * node:assert/strict.
  */
 import test from 'node:test';
@@ -637,7 +637,7 @@ test('1.2.0 is idempotent and leaves already-overTime economies untouched (no re
   assert.deepEqual(settings.store.get('gatheringConfig'), alreadyMigrated);
 });
 
-// Group: Fatal migration abort, rollback, and GM recovery guidance (#178)
+// Group: Fatal migration abort, rollback, and GM recovery guidance
 
 /**
  * Capture console.error/console.warn output for the duration of `fn`.
@@ -864,7 +864,7 @@ test('fatal abort emits GM recovery guidance: header, downgrade target, per-docu
     out.includes(
       "Fabricate | Migration aborted. This pass saved nothing: your stored data is exactly as it was before this startup. Reload Foundry to discard this session's partly-migrated copy."
     ),
-    'exact abort header present, scoped to the pass that aborted (issue 1242)'
+    'exact abort header present, scoped to the pass that aborted'
   );
   assert.ok(out.includes('1.2.0'), 'recommended downgrade target present');
   assert.ok(out.includes('downgrade'), 'downgrade recommendation phrased as guidance');
@@ -1067,8 +1067,7 @@ test('every migration whose downgrade LOSES DATA names that in its own label', (
   }
 });
 
-// Group 8: the world currency leg (issue 1278). The runner's settings payload went from FIVE keys
-// to six.
+// Group: the world currency leg.
 
 test('1.26.0 lifts per-system currency into the currencyConfig setting', async () => {
   const { runner, settings } = makeRunner({

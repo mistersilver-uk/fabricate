@@ -1,5 +1,5 @@
 /**
- * The Action Adjustment copy the Journal ledger and a counter's uses read (#3161): each call site
+ * The Action Adjustment copy the Journal ledger and a counter's uses read: each call site
  * passes exactly the placeholders `lang/en.json` names, and the shipped text equals its fallback.
  */
 import assert from 'node:assert/strict';

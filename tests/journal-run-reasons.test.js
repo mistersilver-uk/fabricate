@@ -32,7 +32,7 @@ const AUTHORITY_SOURCE_DIR = 'src/systems';
 const AUTHORITY_SOURCE_PATTERN = /^journalRun[A-Za-z]*\.js$/;
 
 // The EDGES that also mint a refusal a player reads. Named explicitly, because no glob over the
-// authority modules reaches them and every reason minted here was unmapped until issue 1648.
+// authority modules reaches them.
 const EDGE_SOURCES = [
   'src/bootstrap/journalOperations.js',
   'src/systems/alchemyStartSelection.js',
@@ -227,7 +227,7 @@ describe('journal run reason vocabulary', () => {
     for (const text of words) assert.doesNotMatch(text, /\bthis run\b/i, text);
   });
 
-  // Issue 1648, M15: the two causes must not be conflated, so each maps to its own distinct
+  // The two causes must not be conflated, so each maps to its own distinct
   // sentence — an unmade choice is not worded as "complete the current stage requirements".
   it('words an unmade choice apart from a known material shortfall', () => {
     const choiceText = journalRunReasonMessage('choiceRequired', localizeFromLang);
@@ -237,9 +237,9 @@ describe('journal run reason vocabulary', () => {
     assert.notEqual(choiceText, materialsText);
   });
 
-  // Issue 1648, F5. `choiceRequired` fires for an unmade ROUTE, an unmade OPTION pick and an unmade
-  // ESSENCE allocation, and its one sentence named only the first — so a player on a single-route
-  // stage was told to choose a route that has one value while the real gap was an allocation.
+  // `choiceRequired` fires for an unmade route, an unmade option pick and an unmade
+  // essence allocation, so its sentence must not name a route — a player on a single-route
+  // stage would be told to choose a route that has one value while the real gap is an allocation.
   it('gives the route decision its own code and stops the other choices naming a route', () => {
     const routeText = journalRunReasonMessage('routeRequired', localizeFromLang);
     const choiceText = journalRunReasonMessage('choiceRequired', localizeFromLang);
@@ -253,17 +253,16 @@ describe('journal run reason vocabulary', () => {
     );
   });
 
-  // Issue 1648, U4. `SelectionRequired` is reached only for a physical shortfall, and its old
-  // sentence — "Complete the current stage requirements first." — was an instruction to go and
-  // CHOOSE, which is the one thing that cannot help someone who is short of Iron.
+  // `SelectionRequired` is reached only for a physical shortfall, so its sentence must not be
+  // "Complete the current stage requirements first." — an instruction to go and
+  // choose, which is the one thing that cannot help someone who is short of Iron.
   it('tells a player short of materials to acquire them, not to make a choice', () => {
     const materialsText = journalRunReasonMessage('selectionRequired', localizeFromLang);
     assert.match(materialsText, /acquire/i, 'it names the act that fixes it');
     assert.doesNotMatch(materialsText, /^Complete the current stage requirements/i);
   });
 
-  // Issue 1648, D-029/M19. The badge and the filter tab are one vocabulary, and the maintainer's
-  // consequence note is explicit that they must not diverge.
+  // The badge and the filter tab are one vocabulary, and they must not diverge.
   it('keeps the merged badge and the merged filter tab on one word', () => {
     assert.equal(
       langLeaf('FABRICATE.App.Journal.Filters.Status.InProgress'),
@@ -282,7 +281,7 @@ describe('journal run reason vocabulary', () => {
     assert.equal(
       keys.length,
       20,
-      'positive control: every C4, material and supply sentence was read'
+      'positive control: every Iterative Attempt, material and supply sentence was read'
     );
     for (const [reason, key] of keys) {
       const text = langLeaf(key);
@@ -337,7 +336,7 @@ describe('journalRefusalMessage chain', () => {
   });
 });
 
-// Issue 3033: a viewer the recipe is hidden from is told why a stage waits, never what it holds.
+// A viewer the recipe is hidden from is told why a stage waits, never what it holds.
 describe('redacted reason wording', () => {
   const redacted = { redacted: true };
   const notice = (run) => runStateNotice(run, localizeFromLang);
@@ -408,8 +407,8 @@ describe('redacted reason wording', () => {
   });
 });
 
-// Issue 1648: a failed CHECK is an outcome, and reporting it as a refusal told the player
-// "Something went wrong while crafting.
+// A failed check is an outcome, and reporting it as a refusal would tell the player
+// "Something went wrong while crafting."
 describe('isResolvedFailureOutcome', () => {
   it('answers true only for a disposition a stage that RAN can mint', () => {
     assert.equal(isResolvedFailureOutcome({ success: false, disposition: 'failed' }), true);
