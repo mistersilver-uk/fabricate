@@ -202,7 +202,7 @@
   <div class="manager-salvage-dc-copy">
     <span id={titleId} class="manager-salvage-dc-title"><Kicker as="span">{title}</Kicker></span>
     <div class="manager-salvage-dc-controls">
-      <!-- Presets are the SYSTEM'S authored salvage check tiers (decision 7), never a hard-coded list. -->
+      <!-- Presets are the system's authored salvage check tiers, never a hard-coded list. -->
       <Select
         size="toolbar"
         class="manager-salvage-dc-select"
@@ -263,7 +263,7 @@
           />
         {/if}
       {/if}
-      <!-- Kept by decision 7: with no authored tiers, the common case, this is the way forward. -->
+      <!-- With no authored tiers, the common case, this is the way forward. -->
       <Button
         class="manager-salvage-manage-presets"
         data-salvage-manage-presets
