@@ -223,7 +223,7 @@
   {/if}
 
   {#if essences.length > 0}
-    <!-- ratchet-exempt(design-system): DataTable has no frameless form for use inside a card -->
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="essences"
       heading={localize('FABRICATE.App.Crafting.Io.Essences')}
@@ -236,7 +236,7 @@
   {/if}
 
   {#if tools.length > 0}
-    <!-- ratchet-exempt(design-system): DataTable has no frameless form for use inside a card -->
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="tools"
       heading={localize('FABRICATE.App.Crafting.Io.Tools')}
@@ -249,7 +249,7 @@
   {/if}
 
   {#if outputs.length > 0}
-    <!-- ratchet-exempt(design-system): DataTable has no frameless form for use inside a card -->
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="outputs"
       heading={localize('FABRICATE.App.Crafting.Io.Output')}
