@@ -22,7 +22,7 @@ import {
   ruleKey,
   withoutImportant,
 } from './helpers/designSystemRatchet.js';
-import { resolveValueCandidates } from './helpers/styleBlockScan.js';
+import { resolveValueCandidates, varReferencesIn } from './helpers/styleBlockScan.js';
 
 const SCOPE_ROOT = 'src/ui/svelte/';
 const CARD_TAG = '<Card>';
@@ -33,8 +33,14 @@ const EMPTY_TAG = '<Empty>';
 const TONED_TAGS = 'toned <Well> or <Callout>';
 const CONTROL_HEIGHTS = new Set(['26px', '28px', '30px', '34px', '38px', '44px']);
 const STATUS = 'accent|success|info|warning|danger|purple';
-const STATUS_TOKEN = new RegExp(String.raw`--fab-(${STATUS})(?:-[\w-]+)?\b`, 'u');
-const SOFT_TOKEN = new RegExp(String.raw`--fab-(${STATUS})-soft\b`, 'u');
+const EDGE_TOKEN = new RegExp(`^--fab-(${STATUS})-(?:border|strong)$`, 'u');
+const SOFT_TOKEN = new RegExp(`^--fab-(${STATUS})-soft$`, 'u');
+const CASCADE_GROUPS = new Map([
+  ['border', '@edge'],
+  ['border-color', '@edge'],
+  ['background', '@ground'],
+  ['background-color', '@ground'],
+]);
 const RADIUS_PRIMITIVE = new Map([
   ['11px', CARD_TAG],
   ['9px', WELL_TAG],
@@ -90,19 +96,23 @@ const isControl = (declarations) =>
     CONTROL_HEIGHTS.has(plain(lastOf(declarations, name) ?? ''))
   );
 
-/** The status family the first of `values` to read a token matching `pattern` names, or `null`. */
-const familyOf = (values, pattern) =>
-  values.map((value) => value && pattern.exec(value)?.[1]).find(Boolean) ?? null;
+/** The status family a value's first `var()` matching `pattern` names, fallbacks aside, or `null`. */
+const familyOf = (value, pattern) =>
+  varReferencesIn(value ?? '')
+    .map(({ name }) => pattern.exec(name)?.[1])
+    .find(Boolean) ?? null;
 
-/** The near neighbour a boxed rule is when it is not a plain card or well, or `null`. */
-function nearNeighbour(declarations, edges, grounds) {
+/**
+ * The near neighbour a boxed rule is when it is not a plain card or well, or `null`: a control,
+ * then a dashed box, then a box toned by the last edge colour and ground it declares.
+ */
+function nearNeighbour(declarations, edges) {
   if (isControl(declarations)) return ['control', CONTROL_TAGS];
   if (edges.some((value) => value !== undefined && /\bdashed\b/u.test(plain(value)))) {
     return ['container', EMPTY_TAG];
   }
-  const edgeColours = ['border', 'border-color'].map((name) => lastOf(declarations, name));
-  const soft = familyOf(grounds, SOFT_TOKEN);
-  return soft !== null && soft === familyOf(edgeColours, STATUS_TOKEN)
+  const soft = familyOf(lastOf(declarations, '@ground'), SOFT_TOKEN);
+  return soft !== null && soft === familyOf(lastOf(declarations, '@edge'), EDGE_TOKEN)
     ? ['container', TONED_TAGS]
     : null;
 }
@@ -119,7 +129,7 @@ function containerOf(declarations) {
   const drawn = edges.some((value) => value !== undefined && drawsBorder(value));
   const grounded = grounds.some((value) => value !== undefined && hasGround(value));
   if (!drawn || !grounded || !padding.some(spaced)) return null;
-  return nearNeighbour(declarations, edges, grounds) ?? ['container', RADIUS_PRIMITIVE.get(radius)];
+  return nearNeighbour(declarations, edges) ?? ['container', RADIUS_PRIMITIVE.get(radius)];
 }
 
 /** Whether a rule's declarations draw a kicker: upper case, tracked, and small. */
@@ -137,7 +147,10 @@ function isKicker(declarations, definitions) {
 
 const grouped = new WeakMap();
 
-/** Each rule's declarations by property, values in source order, built once per corpus. */
+/**
+ * Each rule's declarations by property, values in source order, built once per corpus; an `@` key
+ * gathers the properties `CASCADE_GROUPS` names, so its last value is the one the cascade keeps.
+ */
 function declarationsByRule(corpus) {
   if (!grouped.has(corpus)) {
     const byRule = new Map();
@@ -146,7 +159,9 @@ function declarationsByRule(corpus) {
       if (!byRule.has(key)) byRule.set(key, new Map());
       const rules = byRule.get(key);
       const name = property.toLowerCase();
-      rules.set(name, [...(rules.get(name) ?? []), bare(value)]);
+      const append = (group) => rules.set(group, [...(rules.get(group) ?? []), bare(value)]);
+      append(name);
+      if (CASCADE_GROUPS.has(name)) append(CASCADE_GROUPS.get(name));
     }
     grouped.set(corpus, byRule);
   }
@@ -244,7 +259,7 @@ test('the corpus reaches the scoped blocks outside the design system, and each k
   for (const name of [CARD_TAG, WELL_TAG, KICKER_TAG]) {
     assertFloor(
       `carried ${name} look-alikes`,
-      findings.filter(({ id }) => id.includes(name)).length,
+      findings.filter(({ facts }) => facts.primitive === name).length,
       1
     );
   }
@@ -349,6 +364,7 @@ test('a non-member row naming a library entry, or whose one caller is a member, 
     { ...part(null, OTHER), count: 1, ids: WELL_KIND },
     { ...part(null, MEMBER, OTHER), count: 1, ids: WELL_KIND },
     { ...part(undefined, PROBE), count: 1, ids: WELL_KIND },
+    { ...part(null), count: 1, ids: WELL_KIND },
   ]);
 });
 
@@ -361,11 +377,23 @@ test('a boxed control, a dashed box and a toned box name their near neighbour an
   const TONED_KIND = kind('container', TONED_TAGS);
   const toned = (edge, ground) =>
     boxed(...withDeclaration('background', ground, withDeclaration('border', `1px solid ${edge}`)));
+  const DASHED = withDeclaration('border', '1px dashed var(--fab-info-border)');
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
     { ...boxed(...WELL, 'cursor: pointer'), count: 1, ids: CONTROL_KIND },
-    { ...boxed(...WELL, 'height: 34px'), count: 1, ids: CONTROL_KIND },
+    ...[26, 28, 30, 34, 38].map((size) => ({
+      ...boxed(...WELL, `height: ${size}px`),
+      count: 1,
+      ids: CONTROL_KIND,
+    })),
     { ...boxed(...WELL, 'min-height: 44px'), count: 1, ids: CONTROL_KIND },
+    {
+      ...boxed(...withDeclaration('border-radius', '11px'), 'height: 44px'),
+      count: 1,
+      ids: CONTROL_KIND,
+    },
     { ...boxed(...WELL, 'cursor: default', 'height: 32px'), count: 1, ids: WELL_KIND },
+    { ...boxed(...DASHED, 'cursor: pointer'), count: 1, ids: CONTROL_KIND },
+    { ...boxed(...DASHED, 'background: var(--fab-info-soft)'), count: 1, ids: EMPTY_KIND },
     {
       ...boxed(...withDeclaration('border', '1px dashed var(--fab-border-strong)')),
       count: 1,
@@ -376,6 +404,33 @@ test('a boxed control, a dashed box and a toned box name their near neighbour an
     { ...toned('var(--fab-info-border)', 'var(--fab-warning-soft)'), count: 1, ids: WELL_KIND },
     { ...toned('var(--fab-info-border)', 'var(--fab-bg-1)'), count: 1, ids: WELL_KIND },
     { ...toned('var(--fab-border)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
+    { ...toned('var(--fab-purple-border)', 'var(--fab-purple-soft)'), count: 1, ids: TONED_KIND },
+    { ...toned('var(--fab-accent-strong)', 'var(--fab-accent-soft)'), count: 1, ids: TONED_KIND },
+    { ...toned('var(--fab-info)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
+    { ...toned('var(--fab-info-border)', 'var(--fab-info-text)'), count: 1, ids: WELL_KIND },
+    {
+      ...toned('var(--fab-border, var(--fab-info-border))', 'var(--fab-info-soft)'),
+      count: 1,
+      ids: WELL_KIND,
+    },
+    {
+      ...boxed(
+        ...WELL,
+        'border-color: var(--fab-warning-border)',
+        'background-color: var(--fab-warning-soft)'
+      ),
+      count: 1,
+      ids: TONED_KIND,
+    },
+    {
+      ...boxed(
+        ...withDeclaration('border', '1px solid var(--fab-info-border)'),
+        'background-color: var(--fab-info-soft)',
+        'background: var(--fab-bg-2)'
+      ),
+      count: 1,
+      ids: WELL_KIND,
+    },
   ]);
 });
 

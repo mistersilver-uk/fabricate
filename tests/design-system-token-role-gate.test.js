@@ -21,7 +21,11 @@ import {
   ruleKey,
   withoutImportant,
 } from './helpers/designSystemRatchet.js';
-import { splitSelectorList, varReferencesIn } from './helpers/styleBlockScan.js';
+import {
+  closingParenthesis,
+  splitSelectorList,
+  varReferencesIn,
+} from './helpers/styleBlockScan.js';
 
 const STATUS = 'accent|success|info|warning|danger';
 const TOKEN_ROLES = [
@@ -52,20 +56,50 @@ const PROPERTY_ROLES = [
 ];
 const HAIRLINE_SIZES = new Set(['height', 'width', 'block-size', 'inline-size']);
 const DATA_MARK = /-(?:fill|share|mark|line|dot|grip)$/u;
-const COMPOUND_BREAK = /[\s>+~]+/u;
+const COMBINATOR = /[\s>+~]/u;
+const GLOBAL = ':global(';
+const PSEUDO_ELEMENT = /::([\w-]+)|:(before|after|first-line|first-letter)\b/iu;
 
-/** The first class of each selector's last compound, or `null` for an item with none. */
+/** One selector with each `:global(…)` replaced by the selector it wraps. */
+function unwrapGlobal(item) {
+  let text = item;
+  for (let at = text.indexOf(GLOBAL); at !== -1; at = text.indexOf(GLOBAL)) {
+    const end = closingParenthesis(text, at);
+    if (end === -1) break;
+    text = `${text.slice(0, at)}${text.slice(at + GLOBAL.length, end - 1)}${text.slice(end)}`;
+  }
+  return text;
+}
+
+/** One selector's last compound, without its parenthesised, bracketed and quoted text. */
+function lastCompound(item) {
+  let compound = '';
+  let depth = 0;
+  let quote = null;
+  for (const character of item.trim()) {
+    if (quote !== null) quote = character === quote ? null : quote;
+    else if (character === '"' || character === "'") quote = character;
+    else if ('(['.includes(character)) depth += 1;
+    else if (')]'.includes(character)) depth = Math.max(0, depth - 1);
+    else if (depth === 0) compound = COMBINATOR.test(character) ? '' : compound + character;
+  }
+  return compound;
+}
+
+/**
+ * Each selector's final class, the first class of its last compound, as `{ name, key }` where `key`
+ * adds its pseudo-element; `null` for a selector with none.
+ */
 const finalClasses = (selector) =>
   splitSelectorList(selector).map((item) => {
-    const compound = item
-      .replaceAll(/\([^()]*\)/gu, '')
-      .trim()
-      .split(COMPOUND_BREAK)
-      .at(-1);
-    return /\.(-?[_a-z][\w-]*)/iu.exec(compound)?.[1] ?? null;
+    const compound = lastCompound(unwrapGlobal(item));
+    const name = /\.(-?[_a-z][\w-]*)/iu.exec(compound)?.[1];
+    if (!name) return null;
+    const pseudo = PSEUDO_ELEMENT.exec(compound);
+    return { name, key: pseudo ? `${name}::${(pseudo[1] ?? pseudo[2]).toLowerCase()}` : name };
   });
 const everyClass = (selector, test) =>
-  finalClasses(selector).every((name) => name !== null && test(name));
+  finalClasses(selector).every((target) => target !== null && test(target));
 
 const roleIn = (roles, name) => roles.find(([, pattern]) => pattern.test(name))?.[0] ?? null;
 
@@ -79,26 +113,34 @@ function tokenReads(value) {
 
 /**
  * Whether a ground declaration may read a token of `role`: an edge token in a rule drawn 1px, or
- * whose final class is one drawn 1px in its file, and an ink token in a member's data-mark rule.
+ * one sized no other way whose final class is drawn 1px in its file, and an ink token in a
+ * member's data-mark rule.
  */
 function fillExcuses(corpus, members) {
-  const drawn = corpus.declarations.filter(
-    ({ property, value }) =>
-      HAIRLINE_SIZES.has(property.toLowerCase()) && withoutImportant(value) === '1px'
+  const sized = corpus.declarations.filter(({ property }) =>
+    HAIRLINE_SIZES.has(property.toLowerCase())
   );
+  const isHairline = ({ value }) => withoutImportant(value) === '1px';
+  const drawn = sized.filter(isHairline);
   const rules = new Set(drawn.map(ruleKey));
+  const thick = new Set(sized.filter((declaration) => !isHairline(declaration)).map(ruleKey));
   const classes = new Set(
-    drawn.flatMap(({ file, selector }) => finalClasses(selector).map((name) => `${file} ${name}`))
+    drawn.flatMap(({ file, selector }) =>
+      finalClasses(selector)
+        .filter(Boolean)
+        .map(({ key }) => `${file} ${key}`)
+    )
   );
   const hairline = (declaration) =>
     rules.has(ruleKey(declaration)) ||
-    everyClass(declaration.selector, (name) => classes.has(`${declaration.file} ${name}`));
+    (!thick.has(ruleKey(declaration)) &&
+      everyClass(declaration.selector, ({ key }) => classes.has(`${declaration.file} ${key}`)));
   return (role, declaration) =>
     role === 'edge'
       ? hairline(declaration)
       : role === 'ink' &&
         members.has(declaration.file) &&
-        everyClass(declaration.selector, (name) => DATA_MARK.test(name));
+        everyClass(declaration.selector, ({ name }) => DATA_MARK.test(name));
 }
 
 /**
@@ -240,15 +282,31 @@ test('a mismatch in a fallback or a nested at-rule fails, and a hairline fill is
 
 test('a variant rule inherits the hairline its final class draws in the same file', (t) => {
   const OTHER = 'src/ui/svelte/Other.svelte';
+  const FILL = 'background: var(--fab-info-border)';
   const base = rule('.page .r', 'height: 1px', 'background: var(--fab-border)');
-  const fill = (selector) => rule(selector, 'background: var(--fab-info-border)');
-  const variant = (selector) => ({ head: { [PROBE]: block(KEEP, base, fill(selector)) } });
+  const fill = (selector, ...sizes) => rule(selector, ...sizes, FILL);
+  const pair = (...rules) => ({ head: { [PROBE]: block(KEEP, ...rules) } });
+  const variant = (selector, ...sizes) => pair(base, fill(selector, ...sizes));
+  const hairlineOf = (selector) => rule(selector, 'height: 1px');
   assertGateFindings(t, TOKEN_ROLE_GATE, BASE, [
     { ...variant('.page.is-world .r'), ...none },
-    { ...variant('.r:hover, .page > .r::after'), ...none },
+    { ...variant('.r:hover, .page > .r.is-on', 'width: 1px'), ...none },
+    { ...variant('.page :global(.r)'), ...none },
+    { ...pair(hairlineOf('.row::after'), fill('.row.is-on::after')), ...none },
+    { ...pair(rule('hr', 'height: 1px', FILL)), ...none },
     { ...variant('.page .q'), ...one('--fab-info-border', 'edge', 'background', 'ground') },
     { ...variant('.r, .q'), count: 1 },
     { ...variant('.r .q'), count: 1 },
+    { ...variant('.r>.q'), count: 1 },
+    { ...variant('.q:not(.p .r)'), count: 1 },
+    { ...variant('.q[title="] .r"]'), count: 1 },
+    { ...variant('.r.is-thick', 'height: 4px'), count: 1 },
+    {
+      ...pair(rule('.r', 'width: 1px'), fill('.page .r.wide', 'width: 40px', 'height: 8px')),
+      count: 1,
+    },
+    { ...pair(hairlineOf('.row::after'), fill('.row')), count: 1 },
+    { ...pair(hairlineOf(':global(.r)'), fill(':global(.q)')), count: 1 },
     {
       head: { [PROBE]: block(KEEP, base), [OTHER]: block(KEEP, fill('.page.is-world .r')) },
       count: 1,
@@ -276,6 +334,8 @@ test('an ink token fills a data mark only in a member file', (t) => {
       ...none,
     })),
     { ...filled('.bar-fill', 'background-color: var(--fab-text-muted)'), ...none },
+    { ...filled('.bar :global(.bar-fill)'), ...none },
+    { ...filled('.bar-line-label'), count: 1 },
     { ...filled('.bar-body'), ...one('--fab-success-text', 'ink', 'background', 'ground') },
     { ...filled('.bar-fill, .bar-body'), count: 1 },
     { ...filled('.bar-fill', 'border-color: var(--fab-text)'), count: 1 },

@@ -48,22 +48,23 @@ export function manifestRows(readFile) {
   return [...(manifest.designSystemPrimitives ?? []), ...(manifest.notAPrimitive ?? [])];
 }
 
+const membersOf = (manifest) =>
+  new Set((manifest.designSystemPrimitives ?? []).map((row) => row.path));
+
 /** The paths of the manifest's member rows, as one side's `readFile` gives them. */
-export function memberPaths(readFile) {
-  const manifest = JSON.parse(readFile(MANIFEST_PATH) ?? '{}');
-  return new Set((manifest.designSystemPrimitives ?? []).map((row) => row.path));
-}
+export const memberPaths = (readFile) => membersOf(JSON.parse(readFile(MANIFEST_PATH) ?? '{}'));
 
 /**
  * The paths inside the design system on one side: each member row, and each non-member row that
  * names a library entry or whose one caller is a member row.
  */
 export function designSystemPaths(readFile) {
-  const members = memberPaths(readFile);
+  const manifest = JSON.parse(readFile(MANIFEST_PATH) ?? '{}');
+  const members = membersOf(manifest);
   const inside = ({ library, callers = [] }) =>
     (library ?? null) !== null || (callers.length === 1 && members.has(callers[0]));
-  const parts = JSON.parse(readFile(MANIFEST_PATH) ?? '{}').notAPrimitive ?? [];
-  return new Set([...members, ...parts.filter(inside).map((row) => row.path)]);
+  const parts = (manifest.notAPrimitive ?? []).filter(inside).map((row) => row.path);
+  return new Set([...members, ...parts]);
 }
 
 /** A trigger set spanning several corpora, for a gate whose measure reads each of them. */
