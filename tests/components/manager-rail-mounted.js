@@ -999,7 +999,7 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The FOUR the issue names, all four declared in `GatheringTaskEditView.svelte`. The
+    // The four searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
     // manager root's own `Search character modifiers to add` box is NOT one of them — it is the
     // shell's modifier picker, a different surface with a different owner, and asserting on it
     // here would have measured something this component does not control.
@@ -1120,8 +1120,8 @@ export function registerRailCases() {
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
     assert.equal(parent.getAttribute('aria-expanded'), 'true');
-    // The row announces itself as the current page on a route inside its own group; this is the
-    // replacement for the source pin `recipe-edit-placeholder.test.js` retired.
+    // The row announces itself as the current page on a route inside its own group; this
+    // replaces the source pin that `recipe-edit-placeholder.test.js` held.
     assert.equal(parent.getAttribute('aria-current'), 'page');
     const submenu = target.querySelector('#manager-crafting-submenu');
     assert.ok(submenu, 'crafting submenu renders when expanded');
@@ -1769,9 +1769,8 @@ export function registerRailCases() {
 
     it('Recipes -> Access clears the library searches', async () => {
       // Access binds the same recipe search pair as the recipe browser and renders its own
-      // box, so this is a real behaviour change on a surface nobody reported. It is the
-      // maintainer's own rule applied literally: the search is preserved for the browser's
-      // detail editor and for nothing else, and Access is a sibling library.
+      // box. The search is preserved for the browser's detail editor and for nothing else,
+      // and Access is a sibling library, so leaving for it clears the searches.
       const calls = [];
       await openRecipeLibrary(calls, { selectedSystemOverrides: { visibilityMode: 'restricted' } });
       const outcome = await clickForClearDelta(calls, () => craftingSubitem('Access'), 'Access');

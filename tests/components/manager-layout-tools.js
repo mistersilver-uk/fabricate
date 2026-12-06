@@ -905,7 +905,7 @@ test('the Tool rule card eyebrow carries the reference type, not the shared kick
 
   // The sheet's own two restatements answer to the same rule. `.manager-tool-rule-card-title h3`
   // out-specifies the shared class at (0,2,1), so the world entry's card head HAS to repeat the
-  // size; the Tool Studio rail does not, and its retired 0.66rem was a third figure with no
+  // size; the Tool Studio rail does not, and a 0.66rem there would be a third figure with no
   // reference behind it (the prototype draws all of those at 8.5px).
   for (const selector of [
     '.fabricate-manager .manager-tool-rule-card-title h3.manager-kicker {',
@@ -1134,14 +1134,12 @@ test('the band-strip hint keeps its 20px separation from the first tier row', as
   );
 });
 
-// The outcome row's box. `SortableList` took the recipe tier list and
-// its conversion deleted the `.manager-checks-tier-row` layout rule with it, but the OUTCOME
-// list in `CraftingCheckEditor.svelte` never converted and still draws these rows itself, so
-// every child (swatch, name, stepper, toggle, remove) stacked unboxed at content width and the
-// capture published it that way. This fixture renders one row of each host against the real
-// sheet: the outcome row must lay its children on ONE line inside one bordered box, and the
-// SortableList-hosted recipe tier row — which carries the same class on a
-// `.fabricate-sortable-list-row` whose line already owns the box — must NOT gain a second one.
+// The outcome row's box. The outcome list in `CraftingCheckEditor.svelte` draws its own rows, so
+// the sheet must box every child (swatch, name, stepper, toggle, remove) on one line. This
+// fixture renders one row of each host against the real sheet: the outcome row must lay its
+// children on ONE line inside one bordered box, and the SortableList-hosted recipe tier row —
+// which carries the same class on a `.fabricate-sortable-list-row` whose line already owns the
+// box — must NOT gain a second one.
 test('an outcome tier row lays its controls on one line inside its own box', async () => {
   const measured = await withBandStripPage(async (page) => {
     await page.setContent(

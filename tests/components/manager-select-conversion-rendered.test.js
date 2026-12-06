@@ -173,8 +173,7 @@ describe('a caption click cannot close a list it is wrapped in a <label> with', 
     assert.equal(
       field.accessibleName,
       'Sort',
-      'and the repair changed no announced name: the trigger was named by `aria-labelledby` to ' +
-        'the caption before it and is named by the same pointer after it'
+      'and the trigger is named by `aria-labelledby` pointing at the caption'
     );
   });
 });
@@ -285,7 +284,7 @@ const CONVERTED_SITES = Object.freeze([
     columnSelector: '.manager-environment-context-field',
     rung: 'form',
   }),
-  // The systems, access and recipe-item browse toolbars. Their filter values
+  // These are the systems, access and recipe-item browse toolbars. Their filter values
   // are component state no `?value=` can seed, so each is `drive`n through its own panel; and their
   // claim is the shared 144px floor under `.manager-filter` rather than a column, because a browse
   // bar's filters hug in a row of siblings. `pinned` is the regression the floor exists to stop: at
@@ -748,7 +747,7 @@ describe('a converted manager trigger keeps the width its native select had', ()
     const hook = '[data-component-category-filter]';
     const category = 'Rare alchemical reagents and tinctures';
     try {
-      assert.equal(category.length, 38, 'the fixture string is the issue`s 38 characters');
+      assert.equal(category.length, 38, 'the fixture string is 38 characters');
       await pressPointerOn(page, hook);
       const measured = await page.evaluate(
         ({ selector, text }) => {

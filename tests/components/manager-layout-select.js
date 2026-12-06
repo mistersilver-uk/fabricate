@@ -68,7 +68,7 @@ test('manager pagination footer uses scoped chrome with stable summary, nav, and
 });
 
 /*
-  The manager's native-select theme went with its last native select.
+  The manager's native-select theme has no native select left to style.
 
   `.fabricate-manager select`, its option rows and the `@supports (appearance: base-select)`
   picker themed a popup the browser draws, and stood as a source assertion because no

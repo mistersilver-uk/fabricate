@@ -784,7 +784,7 @@ export function registerSystemsCases() {
       target.querySelector('[data-system-id="alchemy"]').getAttribute('aria-current'),
       'true'
     );
-    // The Crafting group is still open, and that is the fix rather than a leak:
+    // The Crafting group is still open, so its sub-tabs are listed.
     assert.deepEqual(
       Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
         label.textContent.trim()

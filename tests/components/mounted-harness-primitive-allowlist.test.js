@@ -69,8 +69,8 @@ const SHARED_PRIMITIVES = [
   'src/ui/svelte/components/DataTable.svelte',
   // The typeahead: the recipe-item limits tab and the gathering task and modifier editors.
   'src/ui/svelte/components/Typeahead.svelte',
-  // Three the manager and the player window both render, adjudicated in when the two-root clause
-  // below arrived: the dice faces of a check's evidence and outcome preview, the
+  // Three the manager and the player window both render, adjudicated in by the two-root clause
+  // below: the dice faces of a check's evidence and outcome preview, the
   // segmented choice the browse filters and the Checks Studio share, and the inset well the
   // requirement chooser and the dice prompt draw.
   'src/ui/svelte/components/DiceTiles.svelte',
@@ -123,7 +123,6 @@ const SHARED_PRIMITIVES = [
   'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   // The shared overflow action menu. It is a leaf two rungs down.
   'src/ui/svelte/components/ActionMenu.svelte',
-  // Kicker, StatBox and Notice.
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/StatBox.svelte',
   'src/ui/svelte/components/Notice.svelte',
@@ -131,14 +130,11 @@ const SHARED_PRIMITIVES = [
   // and the player Crafting tab's two tiles render through it, so it is
   // rendered from forty-two files across the manager and crafting trees — a third tree many
   // times over, which is this list's own bar. It is also the entry with the most to gain from
-  // membership: measured beforehand, ZERO of the eleven mounted suites that named a
-  // crafting-thumb path carried a Medallion entry, so every one of them would have taken the
-  // silent `# cancelled` rather than the named "mounts a tree that renders it but never compiles
-  // it" failure. Its sibling `Avatar` deliberately did NOT join at two callers, which was this
-  // list's rule read the other way; that ruling has since been overturned by the caller it named
-  // as its own condition — see the entry below.
+  // membership: without it, none of the eleven mounted suites that name a crafting-thumb path
+  // carries a Medallion entry, so every one of them would take the silent `# cancelled` rather
+  // than the named "mounts a tree that renders it but never compiles it" failure. Its sibling
+  // `Avatar` is on this list too; see its entry below.
   'src/ui/svelte/components/Medallion.svelte',
-  // RadioCardGroup, ToggleCard, ItemDropZone and ArmedDangerButton.
   'src/ui/svelte/components/RadioCardGroup.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',

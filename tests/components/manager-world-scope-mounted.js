@@ -1985,9 +1985,9 @@ export function registerWorldScopeCases() {
       });
 
       it('offers the player characters in the `Preview as` picker, and nothing else', async () => {
-        // Maintainer defect report: the picker offered `No actor` alone. The root read
-        // `services.getWorldActors`, which the narrowed bag it receives never carried, so the
-        // roster was empty in every world. It now reads the store's published `actorOptions`.
+        // The picker offers the player characters and `No actor`. The root reads the store's
+        // published `actorOptions`, because the narrowed services bag it receives carries no
+        // `getWorldActors`.
         await openPickEntry({
           actorOptions: [
             { uuid: 'Actor.mira', id: 'mira', name: 'Mira', img: '', isPlayerCharacter: true },

@@ -74,7 +74,7 @@ const SELECTORS = Object.freeze({
     container: '.clipping-column',
   }),
   // `ActorSelectTopBar`, the primitive's first player-window adopter. `container` is
-  // the element the panel used to be positioned INSIDE — the bar — and is measured so the clipping
+  // the element the panel is positioned inside — the bar — and is measured so the clipping
   // half of the conversion can be asserted rather than assumed.
   actorbar: Object.freeze({
     trigger: 'button.actor-bar-trigger',
