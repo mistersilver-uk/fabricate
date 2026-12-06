@@ -236,9 +236,10 @@
       The pane's fill is the caller's, the panel is the primitive's. This is not a one-line
       note: it is a glyph over a centred sentence standing in for the whole planner column,
       which is the same rendered shape as the inventory inspector's no-selection pane and takes
-      the same answer. `EmptyState` is padding-driven and declares no height, and its documented
-      fill escape is `contextClass`, "whose rules live in the global sheet", which would put a
-      player-view fill in `styles/fabricate.css`. So `.crafting-shopping-empty` is a
+      the same answer. `EmptyState` is padding-driven and declares no height; its `fill` prop
+      stretches the panel itself and `contextClass`, "whose rules live in the global sheet",
+      would put a player-view fill in `styles/fabricate.css`, and neither centres the panel in
+      a growing slot. So `.crafting-shopping-empty` is a
       caller-owned wrapper declaring the fill and the centring and nothing else.
 
       The hook sits on the wrapper, so it renders `data-crafting-shopping-empty=""` rather than

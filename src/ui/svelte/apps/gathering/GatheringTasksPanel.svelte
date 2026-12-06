@@ -76,7 +76,7 @@
   Both restricted-tier statements are `Callout`s. Each is documentation in the routing rule's
   sense — always true of this environment's tier, and still true a moment before and after the
   player acts — which is what separates a callout from a notice. They carry no role, because
-  `Callout` adds `role="note"` only when it is given a title or actions. The strip's edge, fill
+  `Callout` adds `role="note"` only when it is given a title, actions or items. The strip's edge, fill
   and inset make the two statements read as the same kind of thing as the standing statements
   every other player surface draws.
 -->

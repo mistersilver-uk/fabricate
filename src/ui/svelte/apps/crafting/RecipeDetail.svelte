@@ -123,7 +123,8 @@
     centre column that is `--fab-surface-soft` with a border and `overflow: hidden`
     (`CraftingView.svelte`) — visibly darker than the right column beside it.
 
-    So it takes a caller-owned wrapper instead, as the other player views do: the wrapper
+    So it takes a caller-owned wrapper instead, as the planner, the alchemy columns and the
+    gathering environment list do: the wrapper
     declares the fill, the centring and the inset its own container needs, `EmptyState` draws
     the panel, and neither reaches into the other. A `background` prop on the composition is
     not added — one caller is not a variant, and the five roots want the fill they declare.

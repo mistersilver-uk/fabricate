@@ -48,9 +48,10 @@
 
   ── THIS FILE OWNS THE WRAPPER, AND THE FILL WITH IT ────────────────────────────────────────────
   The five blocks are `height: 100%` centred fills. `EmptyState`'s panel is padding-driven and
-  declares no height, and its documented escape for a container that must fill is `contextClass`,
-  "whose rules live in the global sheet" (documented on `EmptyState`) — which would put a
-  player-view fill in `styles/fabricate.css`, while the player app's thumbs, tiles and tracks all
+  declares no height; its `fill` prop stretches the panel itself and `contextClass`,
+  "whose rules live in the global sheet" (documented on `EmptyState`), would put a
+  player-view fill in `styles/fabricate.css`, and neither centres the panel in a growing slot,
+  while the player app's thumbs, tiles and tracks all
   live in component-scoped blocks. So the fill is declared here, in this file's own scoped block,
   and the primitives are nested inside it.
 
@@ -59,7 +60,8 @@
   the design-system spec says "a candidate that decomposes entirely into existing members is a
   COMPOSITION and MUST NOT enter the set", and this decomposes into `EmptyState` and `Notice`
   plus one line of chrome. It cannot take a `notAPrimitive` row either —
-  `tests/design-system-primitives.test.js` caps a recorded non-member at one caller. So it stays an unregistered shared component, which
+  `tests/design-system-primitives.test.js` caps a recorded non-member at one caller. So it
+  stays an unregistered shared component, which
   `tests/design-system-primitives.test.js` holds against the base commit: the register's answer
   for a screen-region composition rather than a gap in it.
 

@@ -58,8 +58,9 @@
       The column's fill is the caller's, the panel is the primitive's. Both branches stand in
       for the whole scrolling list, so each has to grow into the column the rows would have
       filled (`.alchemy-inventory-empty` is `flex: 1 1 auto`). `EmptyState` is padding-driven
-      and declares no height, and its own fill escape is `contextClass`, "whose rules live in
-      the global sheet", which would put a player-view fill in `styles/fabricate.css`. So the
+      and declares no height; its `fill` prop stretches the panel itself and `contextClass`, "whose
+      rules live in the global sheet", would put a player-view fill in `styles/fabricate.css`,
+      and neither centres the panel in a growing slot. So the
       class is a caller-owned wrapper declaring the grow and the centring alone, which is the
       answer `PlayerViewState` and `.gathering-env-empty` both take for the same reason.
     -->
@@ -74,8 +75,8 @@
   {:else if components.length === 0}
     <div class="alchemy-inventory-empty">
       <!--
-        `filtered`, and it carries the hint alone. Every caller of this variant passes one
-        sentence and nothing else, because the variant "deliberately skips the icon/title
+        `filtered`, and it carries the hint alone. One sentence is enough, because the variant
+        "deliberately skips the icon/title
         apparatus". A "No matches" title would say nothing the sentence does not.
       -->
       <EmptyState

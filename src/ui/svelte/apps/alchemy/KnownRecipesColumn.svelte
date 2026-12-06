@@ -98,8 +98,8 @@
     <!--
       The wrapper carries the grow, the panel carries everything else — the same split
       `.alchemy-inventory-empty` and `.gathering-env-empty` take, and for the same reason:
-      `EmptyState` is padding-driven and its only documented fill escape is a rule in the
-      global sheet, which a player-view fill does not belong in.
+      `EmptyState` is padding-driven; its `fill` prop stretches the panel itself and `contextClass`
+      puts the rule in the global sheet, and neither centres the panel in a growing slot.
     -->
     <div class="alchemy-known-empty">
       <!--
@@ -169,9 +169,10 @@
   {/if}
 
   <!--
-    The well is the primitive's, the placement is the caller's. `Callout` declares `margin: 0`
-    and forwards no class, so the wrapper carries two properties that are the column's layout
-    rather than the strip's geometry: `margin-top: 12px` separating it from the list above,
+    The well is the primitive's, the placement is the caller's. `Callout` declares `margin: 0`,
+    and a class it forwards would need `:global(...)` from this scoped block, so the wrapper
+    carries two properties that are the column's layout rather than the strip's geometry: `margin-
+    top: 12px` separating it from the list above,
     and `flex: 0 0 auto` stopping the column's flex from shrinking it.
 
     The count sentence is the `title` and the guidance the `text`, which is the split

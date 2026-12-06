@@ -128,8 +128,9 @@
   // next, and only while that step's time gate is unarmed. A later step's
   // rail would drive a craft it does not describe — and the engine drops any
   // allocation naming the wrong step — while an armed gate means the inputs were
-  // already consumed and the finish path never re-resolves ingredients. When both fields
-  // are absent they compare equal and the rail stays interactive.
+  // already consumed and the finish path never re-resolves ingredients. On a listing
+  // that predates `activeStepTimeGateArmed` and `displayedStepId`, both fields are absent, so
+  // they compare equal and the rail stays interactive.
   const railReadOnly = $derived(
     selectedRecipe?.activeStepTimeGateArmed === true || activeStepId !== displayedStepId
   );

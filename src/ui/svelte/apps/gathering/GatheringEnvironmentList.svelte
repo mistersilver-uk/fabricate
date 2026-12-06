@@ -128,9 +128,10 @@
   <!--
     The column's fill is the caller's, the panel is the primitive's. Both branches stand in
     for the whole scrolling list, so each must grow to the column the cards would have filled.
-    `EmptyState` is padding-driven and declares no height, and its documented fill escape is
-    `contextClass`, "whose rules live in the global sheet", which would put a player-view fill
-    in `styles/fabricate.css`. So `.gathering-env-empty` is a caller-owned wrapper declaring
+    `EmptyState` is padding-driven and declares no height; its `fill` prop stretches the
+    panel itself and `contextClass`, "whose rules live in the global sheet", would put a
+    player-view fill in `styles/fabricate.css`, and neither centres the panel in a growing
+    slot. So `.gathering-env-empty` is a caller-owned wrapper declaring
     the grow and the centring and nothing else, which is the same answer `PlayerViewState`
     takes for the same reason.
   -->

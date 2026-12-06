@@ -183,8 +183,8 @@
      label that would reflow the row.
 
      It dims the button, not the image. The `<img>` is inside `Avatar`, and a caller's scoped
-     block cannot reach a child component's element at all, so the dim sits on the one element
-     this file owns. It is scoped to the removable row by its own published hook rather than
+     block cannot reach a child component's element at all, so the dim sits on the button that wraps it,
+     which this file owns. It is scoped to the removable row by its own published hook rather than
      applied to every source: the required actor renders no "×" to reveal, and dimming it would
      be a hover state for a control that is not there. Everything the filter covers is the tile
      itself; the "×" is a sibling of this button, so it stays at full brightness over it. */

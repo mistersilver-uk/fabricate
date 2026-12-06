@@ -414,8 +414,7 @@
   //
   // `craftingSources` rides with `crafting` and is deliberately NOT a taxonomy store: it holds
   // the selectable component-source ACTORS rather than a definition-derived read model, so it
-  // has no fact class to subscribe to. Keeping it here reloads it on the changes that affect
-  // the actors it lists.
+  // has no fact class to subscribe to. Keeping it here reloads it whenever the `crafting` store reloads.
   //
   // The inventory listing goes through `reloadOnDocumentChange`, never `load(true)`.
   // That store method is the bulk-run suppression: item mutations arrive
@@ -651,7 +650,7 @@
      promotional: it names the provider that failed and says nothing about products,
      offers or subscriptions.
 
-     The strip is `components/Notice.svelte`, not `manager/Callout.svelte`. A callout is a
+     The strip is `components/Notice.svelte`, not `components/Callout.svelte`. A callout is a
      standing statement that stays put, whereas this is a `role="alert"` error state announced
      when it replaces the companion's panel, and `Callout` emits `role="note"` or nothing.
      `Notice` is the primitive that owns that meaning, and `blocking` is the prop that keeps
@@ -660,8 +659,8 @@
      What is left here is layout. `max-width` because the copy is ~650px of text: full-bleed
      across the ~1140px panel at the default window size it reads as a sparse band with a long
      empty tail. The margin separates it from the panel edge. The primitive forwards no class
-     and no style, so both stay on this caller-owned wrapper; everything else the deleted rule
-     declared — the edge, the fill, the corner, the glyph and both type scales — is the
+     and no style, so both stay on this caller-owned wrapper; everything else — the edge, the fill,
+     the corner, the glyph and both type scales — is the
      notice's own. */
   .fabricate-app-extension-fault {
     max-width: 560px;

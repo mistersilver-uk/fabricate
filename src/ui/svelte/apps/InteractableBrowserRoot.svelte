@@ -121,7 +121,7 @@
       .includes(needle);
   }
 
-  // The single `data-models` requirement-13 precedence: authored label, then the
+  // The single tool display-name precedence the `data-models` spec states: authored label, then the
   // registration snapshot, then the managed component, then the localized fallback.
   // The snapshot rung is load-bearing — omitting it renders "Unnamed tool" + the
   // item-bag sentinel for every item-sourced Tool, which carries `componentId: null`

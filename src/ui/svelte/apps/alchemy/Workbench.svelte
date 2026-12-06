@@ -292,7 +292,7 @@
     reading "Place components on the bench to begin." Routing it to `Notice` would paint the
     empty bench's own instruction as a red alert.
 
-    `Callout` has all five tones, `neutral` among them, and cannot express the other half: it
+    `Callout` has every tone this strip draws, `neutral` among them, and cannot express the other half: it
     emits `role="note"` or nothing and no `aria-live`, so it would silence the region this
     strip exists to announce through as the bench fills.
 
@@ -339,8 +339,9 @@
 
   <!--
     The still-needed well is hand-drawn, on content model (recorded on this primitive's row in
-    `scripts/lib/designSystemPrimitives.json`). `Callout` has no children: its props are
-    `title` and `text` as strings plus one `actions` snippet, and `.manager-callout-actions`
+    `scripts/lib/designSystemPrimitives.json`). `Callout` has no children: its content props are
+    `title` and `text` as strings, an `items` list of glyph-led points, and one `actions` snippet,
+    and `.manager-callout-actions`
     is `flex: none; display: inline-flex; align-items: center` — a non-wrapping trailing
     cluster. This well's body is `.alchemy-missing-rows`, a `flex-wrap: wrap` row of N chips
     that sits beneath its label. Through `actions` the chips would move beside the
@@ -349,7 +350,7 @@
     it for the same reason.
 
     `.alchemy-missing-label` stays with it. Its ink is `var(--fab-info)`, and `Kicker`'s tones
-    are `default` (subtle) and `accent`, so a `Kicker` label would leave an info-toned well
+    are `default` (muted) and `accent`, so a `Kicker` label would leave an info-toned well
     with a grey label inside it.
   -->
   {#if showMissing}
@@ -767,8 +768,8 @@
 
   /* The one property that is this caller's layout. The tint, the edge, the radius, the
      padding, the gap and the type are the notice's geometry and belong to the primitive; this
-     rule is the separation between this banner and
-     the Brew button, which `.alchemy-brew-area` does not provide. */
+     rule is the separation between this banner and the Brew button, which `.alchemy-brew-area`
+     does not provide. */
   .alchemy-banner {
     margin-bottom: var(--fab-space-3);
   }

@@ -13,7 +13,8 @@ import { countFaceClauses } from '../manager/checks/countInsetModel.js';
 import { openRollPromptModal } from './rollPromptHost.js';
 import { rollPromptTarget } from './rollPromptTarget.js';
 
-// Legacy tokens on both versions: V14 maps them in Roll#toMessage, and core.messageMode is unregistered on V13, where reading it throws.
+// Legacy tokens on both versions: V14 maps them in Roll#toMessage, and core.messageMode is
+// unregistered on V13, where reading it throws.
 const ROLL_MODES = [
   ['publicroll', 'RollModePublic', 'Public roll'],
   ['gmroll', 'RollModePrivate', 'Private GM roll'],
@@ -394,7 +395,10 @@ export function promptActions(offer, labels) {
   ];
 }
 
-/** A producer that names no offer gets the one rule: keep, both ways. */
+/**
+ * A producer that names no offer gets keep, both ways, when `allowAdvantage` is true, and no
+ * offer otherwise.
+ */
 function viewOffer(data, allowAdvantage) {
   if (data.advantageOffer) return publicAdvantageOffer(data.advantageOffer);
   return allowAdvantage === true
