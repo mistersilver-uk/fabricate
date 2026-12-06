@@ -1,5 +1,5 @@
 /**
- * The WORLD MASTER SWITCH on a Tool (issue 1373, epic 1357). 1. COMPATIBILITY. No world has ever
+ * The WORLD MASTER SWITCH on a Tool. 1. COMPATIBILITY. No world has ever
  * authored this flag, so every persisted world default is missing the key.
  */
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ function toolStore(payload = {}) {
   };
 }
 
-describe('the world master switch on a Tool (issue 1373)', () => {
+describe('the world master switch on a Tool', () => {
   describe('an ABSENT world flag resolves as enabled, on real absent-key data', () => {
     it('survives a real store load with the key still absent, and resolves ON', async () => {
       const { store, seam } = toolStore();

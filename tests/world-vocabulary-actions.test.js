@@ -1,6 +1,5 @@
 /**
- * The World Vocabulary write path, and the GATED two-store deletion cascade (issue 1392, epic 1357,
- * PR 7a).
+ * The World Vocabulary write path, and the GATED two-store deletion cascade.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

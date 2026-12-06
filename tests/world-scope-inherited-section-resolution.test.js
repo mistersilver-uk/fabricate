@@ -1,4 +1,4 @@
-/** AN INHERITING SYSTEM FOLLOWS ITS WORLD DEFAULT (issue 1372, epic 1357). */
+/** AN INHERITING SYSTEM FOLLOWS ITS WORLD DEFAULT. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -42,7 +42,7 @@ const SCOPES = Object.freeze([
     resolve: resolveComponent,
     sections: COMPONENT_SECTIONS,
     entity: { id: 'iron', name: 'Iron' },
-    // `essences` joined `category` at issue 1371 r18-store (M31), and it is read on the SHIPPED
+    // `essences` is a section alongside `category`, and it is read on the SHIPPED
     // field name: the in-system `Component.essences` map is exactly what the section is spelled
     // over, so its writer is an assignment, as `category`'s is.
     legacy: { id: 'iron', name: 'Iron', category: 'system-metal', essences: { iron: 2 } },
@@ -87,10 +87,9 @@ const SCOPES = Object.freeze([
       componentId: 'anvil',
       breakage: { mode: 'system' },
       onBreak: { action: 'system' },
-      // `prerequisites` and `bonus` are the two sections issue 1373 added to `TOOL_SECTIONS`, and
-      // they are READ HERE ON THE SHIPPED FIELD NAMES: a normalized `Tool` carries them under
-      // exactly the section name, which `toolCheckBonus.js` reads as `tool.prerequisites.gateMode`
-      // and `tool.bonus.expression`.
+      // `prerequisites` and `bonus` are two of the `TOOL_SECTIONS`, and they are READ HERE ON THE
+      // SHIPPED FIELD NAMES: a normalized `Tool` carries them under exactly the section name, which
+      // `toolCheckBonus.js` reads as `tool.prerequisites.gateMode` and `tool.bonus.expression`.
       prerequisites: { enabled: true, ids: ['system-prereq'], gateMode: 'bonus' },
       bonus: { enabled: true, expression: '1d4' },
     },

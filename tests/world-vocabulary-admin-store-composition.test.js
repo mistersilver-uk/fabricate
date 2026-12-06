@@ -1,4 +1,4 @@
-/** The world vocabulary's numbers, through the REAL `createAdminStore` (issue 1392, epic 1357). */
+/** The world vocabulary's numbers, through the REAL `createAdminStore`. */
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
 import test from 'node:test';

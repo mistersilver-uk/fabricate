@@ -1,4 +1,4 @@
-/** THE DERIVED MARKER FIXTURE and its completeness closures (issue 1363, criterion 9). */
+/** THE DERIVED MARKER FIXTURE and its completeness closures. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -147,7 +147,7 @@ function producedSystem() {
   });
 }
 
-/** A rolled up-to choice group with repeats, so every group key is emitted (issue 1773). It is
+/** A rolled up-to choice group with repeats, so every group key is emitted. It is
  *  authored before a plain result: the collapsed leaf paths keep the last value, and its carrier's
  *  own `componentId` is null. */
 const choiceGroup = (id) => ({
@@ -395,12 +395,12 @@ const { touched, allLeaves } = componentAndToolLeg;
 
 test('the derived corpus is genuinely maximal — the premise every assertion below rests on', () => {
   // ANTI-VACUITY. A derived corpus that produced nothing would make every closure below pass by
-  // reading zero leaves, which is the shape of vacuity this whole criterion exists to refuse.
+  // reading zero leaves, which is the shape of vacuity this suite exists to refuse.
   assert.ok(allLeaves.size > 80, `the marked corpus must be richly populated (${allLeaves.size})`);
   assert.ok(touched.size > 0, 'the walk must have rewritten something');
   const roots = new Set([...allLeaves.keys()].map((path) => path.split(/[.[]/)[0]));
   assert.deepEqual([...roots].sort(), ['gatheringConfig', 'recipes', 'systems']);
-  // A result-side choice group's members name components too (issue 1773).
+  // A result-side choice group's members name components too.
   for (const prefix of ['recipes[].resultGroups[]', 'recipes[].steps[].resultGroups[]']) {
     const site = `${prefix}.results[].alternatives[].componentId`;
     assert.ok(allLeaves.has(site) && touched.has(site), site);
@@ -461,9 +461,9 @@ const ENUMERATED_SITES = new Set([
 ]);
 
 /**
- * Every leaf key name in the derived corpus that is NOT a reference site. Two names no longer fit
- * that one reason and have moved to {@link ESSENCE_LEG_NON_SITE_KEY_NAMES}: both rested on essence
- * ids never being re-keyed, which `1.34.0` retired (issue 1654).
+ * Every leaf key name in the derived corpus that is NOT a reference site. Two names do not fit
+ * that one reason and are listed in {@link ESSENCE_LEG_NON_SITE_KEY_NAMES}: both assume essence
+ * ids are never re-keyed, which does not hold under `1.34.0`.
  */
 const NON_SITE_KEY_NAMES = new Set([
   'alchemy',
@@ -596,7 +596,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'withReplacement',
 ]);
 
-/** The two leaf key names issue 1654 moved out of {@link NON_SITE_KEY_NAMES}. */
+/** The two leaf key names that do not fit {@link NON_SITE_KEY_NAMES}. */
 const ESSENCE_LEG_NON_SITE_KEY_NAMES = new Set(['essences', ESSENCE_KEY]);
 
 const EVALUATION_NON_SITE_KEY_NAMES = new Set([
@@ -660,7 +660,7 @@ test('the KEY-NAME closure: every leaf key in the derived corpus is a site key o
   assert.deepEqual(
     unused.sort(),
     [],
-    'a non-site exclusion for a key the producers no longer emit is dead weight that hides the next one'
+    'a non-site exclusion for a key the producers do not emit is dead weight that hides the next one'
   );
 });
 
@@ -847,7 +847,7 @@ test('every ESSENCE defensive site is genuinely unproducible, leaf and key posit
   assert.ok(WORLD_SCOPE_ESSENCE_DEFENSIVE_SITES.length > 0, 'the exemption list is not vacuous');
 });
 
-// The essence leg's behaviour, where the derived fixture cannot reach (issue 1654)
+// The essence leg's behaviour, where the derived fixture cannot reach
 
 /** `{ essences }` carriers for the two world-scope rows the derived corpus has no producer for. */
 const scopeRows = () => ({
@@ -862,7 +862,7 @@ const scopeRows = () => ({
 
 const MERGE_FLAME_INTO_FIRE = { flame: 'fire' };
 
-test('an ESSENCE remapper defaults to identity, so every pre-1654 caller is byte-identical', () => {
+test('an ESSENCE remapper defaults to identity, so a caller passing none is byte-identical', () => {
   // The premise the whole leg rests on: `rebindCopyComponentIds` and the `1.30.0` pass hand the
   // walk two remappers and no third, and must keep seeing essence ids they never asked to move.
   const before = buildMarkedCorpus();

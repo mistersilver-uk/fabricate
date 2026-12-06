@@ -1,4 +1,4 @@
-/** `vocabularyShell.js`, the pure leaf both Tags & Categories screens build from (issue 1915). */
+/** `vocabularyShell.js`, the pure leaf both Tags & Categories screens build from. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
