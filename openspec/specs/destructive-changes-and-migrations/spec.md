@@ -802,7 +802,7 @@ This migration gives every activity check a `failureResultPolicy` whose normaliz
 The `1.25.0` settings-data migration (`src/migration/migrateSeedFailureResultPolicy.js`) writes `failureResultPolicy: 'never'` onto every `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` block that already exists on disk.
 
 1. **Its entire purpose is that NO UPGRADED WORLD CHANGES BEHAVIOUR**, and the hazard is concrete rather than theoretical.
-   A salvage component may legally persist a reserved `role: 'failure'` result group carrying results — `_normalizeSalvage` tolerates one whenever the Simple salvage check has an authored roll formula — and until this issue it awarded **nothing**, in every world, always.
+   A salvage component may legally persist a reserved `role: 'failure'` result group carrying results — `_normalizeSalvage` tolerates one whenever the Simple salvage check has an authored roll formula — and before the failure-result policy existed it awarded **nothing**, in every world, always.
    Without the seed, the upgrade would silently turn it on and every failed salvage would start handing out loot the GM authored for a capability that did not exist.
    Only NEWLY-CREATED systems get the `perRecord` default; the GM opts in deliberately, per activity, per system.
 2. **It seeds NOTHING onto a check block that does not exist**, matching the no-storage-churn decisions `migrateMaxModifierPicks`, `migrateRetireProgressiveAllowPlayerReorder` and the `1.22.0` catalogue migration already record.
@@ -964,7 +964,7 @@ It mutates no input, throws no `FatalMigrationError`, and skips a malformed envi
 1. **The FOLD applies to `compositionMode === 'manual'` environments only.**
    Every id in `forcedTaskIds` is appended to `enabledTaskIds` and every id in `forcedEventIds` to `enabledEventIds`, de-duplicated by normalized id, existing entries left byte-identical and in place and new ids appended in the order the force list held them.
    `taskOrder` and `eventOrder` are DISPLAY order and are untouched, so composed order does not move.
-   Without the fold those records would simply stop composing: force add RENDERED in manual mode until this change — that is the defect 1315 reports — so a real world holds manual environments whose entire composed set lives in a force list.
+   Without the fold those records would simply stop composing: force add RENDERED in manual mode until this change — the defect this fold repairs — so a real world holds manual environments whose entire composed set lives in a force list.
 2. **The CLEAR applies to EVERY environment, manual and automatic alike.**
    Force add has never rendered in automatic mode in any released version (`09d8e5f1`, the environment editor's first commit, already gated those branches on the mode their own enclosing section excludes) and `setEnvironmentCompositionMode` clears nothing when a GM flips a mode, so an automatic force entry is residue from a manual editing session or from an imported bundle.
    It composed nothing before this migration and it must compose nothing after it, which is the ONLY thing keeping `docs/gathering/environments.md`'s documented guarantee true: switching from manual to automatic does not silently make force-added non-matching records available.

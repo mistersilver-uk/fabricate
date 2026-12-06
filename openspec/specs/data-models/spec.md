@@ -226,7 +226,7 @@ CraftingSystem = {
     // `bySubject` is a first-class rule, NOT a delegation of authority: a subject chooses
     // WHICH modifiers apply, never HOW they combine. Both selecting rules SUM what was
     // picked and are bounded by `maxModifierPicks` below. An unrecognized value falls
-    // back to "addAll"; a subject never overrides this field. The legacy `byRecipe` is a
+    // back to "addAll"; a subject never overrides this field. The `byRecipe` value is a
     // legacy READ alias for `bySubject` and is never re-emitted. `playerPicks` resolves
     // deterministically to the best legal selection whenever the roll-time prompt is not
     // offered (resolution-modes/spec.md), and is available on all three activities.
@@ -1754,8 +1754,8 @@ Recipe = {
   // It is honoured ONLY under the system's `bySubject` combination rule — rendered "By
   // recipe" on this activity; under `addAll`, `highest` and `playerPicks` a stored pick
   // sits here and is not consulted at all.
-  // ITS SIBLINGS ARE `Component.salvage.checkModifierIds` AND `GatheringTask.checkModifierIds`
-  //: the same authoredness rule, on the other two activities' subjects.
+  // ITS SIBLINGS ARE `Component.salvage.checkModifierIds` AND `GatheringTask.checkModifierIds`:
+  // the same authoredness rule, on the other two activities' subjects.
   // IT CARRIES NO RULE. A recipe chooses WHICH modifiers apply, never HOW they combine,
   // so the combination rule is the system's alone. Older data may carry a `policy` key
   // from the era when a recipe could override it; `Recipe._normalizeCraftingModifier`
@@ -2922,7 +2922,7 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    § Equivalent World Essence Merge merges world essences whose canonicalised `(name, macro, effectSource)` triples are equal, carries its OWN map in `fabricate.worldEssenceMergeMap` rather than a leg on the `1.30.0` one, and rewrites EVERY reference the re-key invalidates.
    So A WORLD ESSENCE ID IS OPAQUE AND MAY BE RETIRED — and once retired is never reissued, on that section's requirement 17 tombstone — and NO READER MAY TREAT IT AS A STABLE SLUG or derive anything from its spelling.
    A membership record that `1.34.0` RE-POINTS carries its previously-INHERITED sections as explicit OVERRIDES, because the re-key moves its world parent and an inherited section would otherwise resolve through a different one.
-   The SECOND ships as, `worldScope.essence.updateWorldDefaultSection`, and it writes OPAQUELY by design: requirement 11's section values are opaque to the store, and the normalizer coerces a section's SHAPE rather than its ADDRESSABILITY, so neither can enforce this.
+   The SECOND writer is `worldScope.essence.updateWorldDefaultSection`, and it writes OPAQUELY by design: requirement 11's section values are opaque to the store, and the normalizer coerces a section's SHAPE rather than its ADDRESSABILITY, so neither can enforce this.
    **The enforcement point is therefore the PICKER.**
    A world-defaults editor offers only world-addressable referents — it lists world components and document UUIDs, and it does not offer a system's own component list — because the layer below it accepts whatever it is handed.
    An essence whose shipped `sourceComponentId` names a component that did not itself become a world component therefore migrates its source onto the SYSTEM side, as an override with the switch off, and never onto the world default.
@@ -2958,7 +2958,7 @@ The decline is what guarantees the transition is safe: the migration writes NO w
    1a.
    **`prerequisites` AND `bonus` JOINED AT `1.31.0`, AND THIS IS THE EXPLICIT AMENDMENT `## CraftingSystem` REQUIREMENT 36 DEMANDS**.
    The design treats a Tool's character gate and its check bonus as WORLD defaults a crafting system inherits and may override, not as per-system-only fields; the shipped model held them per system only, which is what left the world Tool entry with three tabs where the design has four and two rows missing from two separate card stacks.
-   The maintainer ruled for the design.
+   This requirement therefore adopts the design: both fields are world defaults a crafting system inherits and may override.
 
    **AN EMPTY OVERRIDE IS EXPRESSIBLE FOR BOTH, which is what separates them from `breakage` and `onBreak`.**
    `{enabled: false, ids: [], gateMode: "usability"}` and `{enabled: false, expression: ""}` are real values every reader treats as "no prerequisites" and "no bonus", exactly as `### Essence scope`'s `effectSource: {}` means "no source".
