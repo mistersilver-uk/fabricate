@@ -183,7 +183,7 @@
   .fab-selection-check.is-checked {
     border-color: var(--fab-accent);
     background: var(--fab-accent);
-    color: var(--fab-bg-1);
+    color: var(--fab-on-accent);
   }
 
   .fab-selection-check.is-sm.is-checked {
@@ -242,6 +242,7 @@
 
   .fab-selection-checkbox:not(.is-disabled):hover
     .fab-selection-check:not(.is-checked, .is-indeterminate) {
+    /* ratchet-exempt(design-system): the hover edge lifts one rung up the ink ladder the control outline is drawn from */
     border-color: var(--fab-text-muted);
   }
 

@@ -274,7 +274,7 @@
     height: 16px;
     border-radius: 999px;
     background: var(--fab-accent);
-    color: var(--fab-on-accent, var(--fab-surface));
+    color: var(--fab-on-accent);
     font-size: 8px;
   }
 

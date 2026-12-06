@@ -673,6 +673,8 @@
   margin: 0 var(--fab-space-1);
   border-style: solid;
   border-width: 0 2px 2px 0;
+
+  /* ratchet-exempt(design-system): a chevron drawn with borders is a glyph, and glyphs take ink */
   border-color: var(--fab-text-muted);
 
   /* Lifted or lowered by 2px, so the turned square's point sits on the head's centre line. */
@@ -1511,7 +1513,7 @@
 .fabricate-manager .manager-field-error {
   display: block;
   margin-top: var(--fab-space-1);
-  color: var(--fab-danger-border, var(--fab-warning-border));
+  color: var(--fab-danger-text);
   font-size: 0.78rem;
 }
 
