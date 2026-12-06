@@ -448,10 +448,10 @@ test('an extracted commit is measured by its own harness over its own src, and a
   }
 });
 
-// ---- the foundry-only escape hatch (issue 1255) ---------------------------------------------
+// ---- the foundry-only escape hatch ---------------------------------------------
 
 test('no profile claims the foundry-only exemption today', () => {
-  // EMPTY since issue 1265 removed `granular-corpus` with the storage-arrangement axis it was built
+  // Empty: `granular-corpus` was removed with the storage-arrangement axis it was built
   // for.
   assert.deepEqual([...FOUNDRY_ONLY_SCALE_PROFILE_NAMES], []);
   // With the list empty, this assertion is the ONLY load-bearing check on it.

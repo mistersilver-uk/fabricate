@@ -75,7 +75,7 @@ test('buildInteractableBehaviorSchema produces the full field set with a fake fi
   assert.equal(schema.interactableType.kind, 'StringField');
   assert.deepEqual(schema.interactableType.options.choices, ['tool', 'gatheringTask']);
   assert.equal(schema.interactableType.options.blank, false);
-  // Unconfigured-sentinel initials (issue 342) keep the three identity fields required/blank:false
+  // Unconfigured-sentinel initials keep the three identity fields required/blank:false
   // while letting the native empty-system instantiation produce a valid-but-unconfigured behaviour.
   assert.equal(schema.interactableType.options.initial, 'tool');
 

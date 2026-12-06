@@ -1,7 +1,7 @@
 /**
- * Issue 2005 — a roll-under direction authored in every other editable check slot saves through
+ * A roll-under direction authored in every other editable check slot saves through
  * the real route model and store into a real `CraftingSystemManager`, and a fresh route model
- * reopens it (Q18 beyond crafting routed). The crafting simple slot also keeps its evaluation
+ * reopens it (beyond crafting routed). The crafting simple slot also keeps its evaluation
  * across switching the check off and on again.
  */
 import { after, afterEach, before, describe, it } from 'node:test';

@@ -1,4 +1,4 @@
-/** Checks readiness for success-counting pools (issue 2004). */
+/** Checks readiness for success-counting pools. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -381,9 +381,9 @@ describe('the count transient warnings name the Preview-as actor and nothing cou
   });
 });
 
-// ── Issue 2006: the count ids' controls, and the three new rules ─────────────────────────────
+// ── the count ids' controls, and the three new rules ─────────────────────────────
 
-describe('every count id names the control that clears it (N25)', () => {
+describe('every count id names the control that clears it', () => {
   it('maps each registered count id, by kind or input where it has two', () => {
     const counted = CHECK_READINESS_ISSUE_IDS.filter((id) => id.startsWith('count'));
     assert.deepEqual(
@@ -418,7 +418,7 @@ describe('every count id names the control that clears it (N25)', () => {
   });
 });
 
-describe('countTierWithoutSuccesses blocks, and only with a tier present (N25)', () => {
+describe('countTierWithoutSuccesses blocks, and only with a tier present', () => {
   it('is critical with one null tier and silent with none', () => {
     const tiers = [{ id: 'unset', name: 'Unset Work', successes: null }];
     const routed = (list) => ({
@@ -435,7 +435,7 @@ describe('countTierWithoutSuccesses blocks, and only with a tier present (N25)',
   });
 });
 
-describe('countFaceMissing blocks a from face with no value (ruling R2, N26)', () => {
+describe('countFaceMissing blocks a from face with no value', () => {
   const missing = { enabled: true, faces: { kind: 'from', value: null } };
 
   it('is critical, names the rule and reads the approved sentence', () => {
@@ -487,7 +487,7 @@ describe('countFaceMissing blocks a from face with no value (ruling R2, N26)', (
   });
 });
 
-describe('countTriggerGroupUnreachable warns about dead dice triggers (ruling R3, N27)', () => {
+describe('countTriggerGroupUnreachable warns about dead dice triggers', () => {
   const dice = (id, groupId, aggregate, operator, value) => ({
     id,
     condition: { type: 'diceGroup', groupId, aggregate, operator, value },
@@ -550,7 +550,7 @@ describe('countTriggerGroupUnreachable warns about dead dice triggers (ruling R3
   });
 });
 
-describe('freeTextCountingFormula is a summing warning only (N24)', () => {
+describe('freeTextCountingFormula is a summing warning only', () => {
   const summed = (rollFormula, evaluation = { product: 'sum' }) => ({ rollFormula, dc: 2, evaluation });
 
   it('warns on a summing counting formula, never while the check counts', () => {
@@ -595,7 +595,7 @@ describe('the three new ids carry titles', () => {
   });
 });
 
-// ── Issue 2008: the additional-dice rows ──────────────────────────────────────────────────────
+// ── the additional-dice rows ──────────────────────────────────────────────────────
 
 const PATH = 'system.resources.momentum.value';
 const extra = (additionalDice, pool = {}) =>
@@ -622,7 +622,7 @@ function stubFromUuidSync(t, answers) {
 }
 
 describe('countAdditionalDiceSourceMissing blocks additional dice with nothing to pay for them', () => {
-  it('is critical, ticks, and reads frame 22’s title over its sentence', () => {
+  it('is critical, ticks, and reads its title over its sentence', () => {
     const result = evaluateCheckReadiness(extra({ path: '  ' }), { mode: 'simple' });
     assert.deepEqual(described(result, 'countAdditionalDiceSourceMissing', 'countAdditionalDiceSourceSet'), {
       severity: 'critical',

@@ -1,4 +1,4 @@
-/** Issues 2005 and 2006 — the read-only band pictures, drawn from the runtime's own grading. */
+/** The read-only band pictures, drawn from the runtime's own grading. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -69,7 +69,7 @@ describe('bandsAreEditable', () => {
     assert.equal(bandsAreEditable(attribute('over')), false);
   });
 
-  it('keeps a count record read-only, since the runtime grades it as count (issue 2004)', () => {
+  it('keeps a count record read-only, since the runtime grades it as count', () => {
     assert.equal(bandsAreEditable({ ...attribute('under'), product: 'count' }), false);
   });
 });
@@ -490,7 +490,7 @@ describe('targetValueStatus', () => {
   });
 });
 
-describe('resolveCharacterValue (issue 2465)', () => {
+describe('resolveCharacterValue', () => {
   const rollData = { skills: { craft: { value: 55 } } };
 
   it('reduces arithmetic over roll data to its number', () => {
@@ -507,7 +507,7 @@ describe('resolveCharacterValue (issue 2465)', () => {
   });
 });
 
-describe('count bands (issue 2006)', () => {
+describe('count bands', () => {
   const COUNT_NAMES = { ...NAMES, botch: 'Botch' };
   const counting = ({ cancel = true, direction = 'over', ...pool } = {}) => ({
     product: 'count',
@@ -524,7 +524,7 @@ describe('count bands (issue 2006)', () => {
   const countSummary = (bands) =>
     bands.map((band) => `${band.name}: ${describeCountBandRange(band, fallback)}`).join('; ');
 
-  it('N11: states the ladder in net successes at required + dc, a Botch first while cancelling', () => {
+  it('states the ladder in net successes at required + dc, a Botch first while cancelling', () => {
     const bands = buildCountBands({
       evaluation: counting(),
       required: 2,
@@ -542,7 +542,7 @@ describe('count bands (issue 2006)', () => {
     );
   });
 
-  it('N11: drops the Botch band only when cancelling is off', () => {
+  it('drops the Botch band only when cancelling is off', () => {
     const bands = buildCountBands({
       evaluation: counting({ cancel: false }),
       required: 2,
@@ -692,7 +692,7 @@ describe('count bands (issue 2006)', () => {
   });
 });
 
-describe('oddsRowTone (issue 2185)', () => {
+describe('oddsRowTone', () => {
   const failing = (id = 'tier') => ({ id, success: false });
   const succeeding = (id = 'tier') => ({ id, success: true });
   const chart = (rows, options = {}) =>

@@ -291,7 +291,7 @@ sealed('a tool station whose activeCanvasTool cannot be built is denied SOURCE_M
       resolutionDeps: gone,
     }).payload.grant.context.activeCanvasTool.toolId,
     'tool-1',
-    'the library tool id alone still identifies the station (issue 1119)'
+    'the library tool id alone still identifies the station'
   );
   assert.deepEqual(
     buildGrantPayload({

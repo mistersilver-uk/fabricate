@@ -123,7 +123,7 @@ describe('summarizeInteractable', () => {
   });
 });
 
-describe('planConfigureSource (issue 342 — never writes a partial identity)', () => {
+describe('planConfigureSource (never writes a partial identity)', () => {
   it('builds the correct patch for a tool selection', () => {
     const patch = planConfigureSource(null, {
       interactableType: 'tool',

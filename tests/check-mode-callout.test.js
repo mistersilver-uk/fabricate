@@ -1,4 +1,4 @@
-/** The roll section's mode callout (issue 1096). */
+/** The roll section's mode callout. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -51,7 +51,7 @@ test('every mode the studio can render is described', () => {
       `${described.key} has no explanation worth the name`
     );
     // An iterative check's results are each action's effects, so its third fact is the
-    // difficulty each action picks (`proto:5508`).
+    // difficulty each action picks.
     assert.deepEqual(
       described.facts.map((entry) => entry.id),
       ['check', 'outcomes', mode === 'iterative' ? 'difficulty' : 'results'],
@@ -194,7 +194,7 @@ test('the outcome-tier fact reads singular at exactly one tier and plural at 0 a
   }
 });
 
-// The `Check ·` fact reads Optional exactly where the rail draws a live switch (issue 3087): an
+// The `Check ·` fact reads Optional exactly where the rail draws a live switch: an
 // iterative check has one, in its library, and states its difficulty per action instead.
 test('every crafting and salvage callout reads Optional exactly where its activation is optional', async () => {
   const compiler = createSvelteModuleCompiler('fabricate-check-mode-activation-');

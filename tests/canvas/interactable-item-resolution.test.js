@@ -11,7 +11,7 @@ import { resolveItemUuidToTool } from '../../src/canvas/interactableItemResoluti
 import { classifyInteractableDrop } from '../../src/canvas/interactableResolution.js';
 import { deriveToolSourceFromComponents } from '../../src/migration/migrateToolsToFirstClass.js';
 
-// A first-class Tool (issue 561) carries its OWN source refs, derived from its linked
+// A first-class Tool carries its own source refs, derived from its linked
 // component via the SAME shared helper `_normalizeSystem` / the migration uses, so the
 // resolver matches a dropped item against the tool directly, not through a component.
 function systemWith({ id, tools, components }) {
@@ -79,7 +79,7 @@ test('matches via the compendium source-uuid chain (resolveComponentForItem raw-
   assert.deepEqual(match, { systemId: 'sysB', toolId: 'tool-axe' });
 });
 
-test('#559 / issue 561: a dropped item whose durable identity names a DIFFERENT tool is not mis-resolved via an inherited duplicateSource', () => {
+test('a dropped item whose durable identity names a DIFFERENT tool is not mis-resolved via an inherited duplicateSource', () => {
   // The system has tool-axe (source Item.axe-src) and an unrelated tool-other.
   const systems = [systemWith({
     id: 'sysA',

@@ -104,7 +104,7 @@ test('resolveMarkerHidden: locked + disabled → disabled wins (hidden)', () => 
 });
 
 test('visibility decisions tolerate a missing/empty system shape (no throw) and treat it as unconfigured/inert', () => {
-  // Since issue 342 a missing/empty system is UNCONFIGURED ⇒ concealed/inert: no prompt, marker
+  // A missing/empty system is unconfigured ⇒ concealed/inert: no prompt, marker
   // hidden.
   assert.equal(shouldPromptOnEnter(undefined), false);
   assert.equal(shouldPromptOnEnter({}), false);
@@ -112,7 +112,7 @@ test('visibility decisions tolerate a missing/empty system shape (no throw) and 
   assert.equal(resolveMarkerHidden({}), true);
 });
 
-// Unconfigured interactable is inert (issue 342). A `fabricate.interactable` born via the native "+
+// Unconfigured interactable is inert. A `fabricate.interactable` born via the native "+
 // Add Behavior" path carries the unconfigured sentinels and no real id.
 
 function unconfiguredToolSystem(overrides = {}) {

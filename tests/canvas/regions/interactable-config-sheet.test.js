@@ -66,7 +66,7 @@ describe('assignInteractableConfigSheet', () => {
     assert.equal(assignInteractableConfigSheet({ registrar, RegionBehavior: FakeRegionBehavior, SheetClass: FakeSheet }), false);
   });
 
-  describe('reports a refusal to the injected onError (issue 1103)', () => {
+  describe('reports a refusal to the injected onError', () => {
     const reporter = () => {
       const errors = [];
       const onError = (error) => {

@@ -1,5 +1,5 @@
 /**
- * Issue 1644: the engine's automatic-stage refusal and the Journal's "finishes this stage as time
+ * The engine's automatic-stage refusal and the Journal's "finishes this stage as time
  * passes" bolt read one predicate, and the bolt reads the world-time scan's own eligibility, so it
  * cannot promise a completion the engine would refuse.
  */

@@ -1,4 +1,4 @@
-/** Which crafting modes roll the routed check and so draw its tier-routing editor (issue 3009). */
+/** Which crafting modes roll the routed check and so draw its tier-routing editor. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

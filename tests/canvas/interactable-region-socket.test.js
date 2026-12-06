@@ -138,17 +138,17 @@ test('behaviour router applies an inbound update only on the active GM', () => {
   assert.equal(ignored.length, 0);
 });
 
-// --- sender-auth: non-GM behaviour-update allowlist (issue 593) -------------
+// --- sender-auth: non-GM behaviour-update allowlist -------------
 
 test('mayApplyNonGmBehaviorUpdate permits ONLY system.node writes (nested + dot-notation)', () => {
-  // Legitimate issue-302 player scoped-pool decrement.
+  // Legitimate player scoped-pool decrement.
   assert.equal(mayApplyNonGmBehaviorUpdate({ system: { node: { current: 3 } } }), true);
   assert.equal(mayApplyNonGmBehaviorUpdate({ 'system.node.current': 3 }), true);
   assert.equal(mayApplyNonGmBehaviorUpdate({ system: { node: { current: 3, respawn: { at: 1 } } } }), true);
 });
 
 test('mayApplyNonGmBehaviorUpdate refuses every non-node write (fail-closed)', () => {
-  // The forward-link forge (issue 534 step 1).
+  // The forward-link forge.
   assert.equal(mayApplyNonGmBehaviorUpdate({ system: { linkedVisual: { uuid: 'Scene.s1.Tile.t1' } } }), false);
   assert.equal(mayApplyNonGmBehaviorUpdate({ system: { state: { enabled: false } } }), false);
   assert.equal(mayApplyNonGmBehaviorUpdate({ system: { state: { locked: true } } }), false);
@@ -185,7 +185,7 @@ test('behaviour router refuses a NON-GM sender writing system.linkedVisual (forg
     assert.equal(forged.length, 0, 'no forge write reaches the behaviour');
     assert.equal(capturedWarnings.length, 1, 'the refused forge is logged');
 
-    // Non-GM sender writing ONLY system.node → applied (issue-302 gather decrement).
+    // Non-GM sender writing only system.node → applied (gather decrement).
     const applied = [];
     assert.equal(
       routeInteractableBehaviorMessage(

@@ -88,7 +88,7 @@ test('respawnNodeOnce expression: early-breaks once the pool is full (clamp)', (
 
 // --- respawnNodeOnce: accrual-anchor & room===0 branches -------------------
 
-// issue 403: `lastEvaluatedWorldTime` is an ACCRUAL anchor — a high-water mark of the entitlement
+// `lastEvaluatedWorldTime` is an accrual anchor — a high-water mark of the entitlement
 // already granted — so it is monotonic non-decreasing.
 test('respawnNodeOnce backwards/stalled time: freezes the anchor and writes nothing', () => {
   const node = { current: 2, max: 5, respawn: { policy: 'overTime', gainMode: 'guaranteed', intervalUnit: 'hours', intervalAmount: 1, lastEvaluatedWorldTime: 10 * HOUR } };
@@ -156,17 +156,17 @@ test('nextRespawnEta: legacy intervalSeconds node → next anchor strictly after
   assert.equal(eta.secondsUntil, 30 * 60);
 });
 
-// issue 896: `Number(null) === 0` is finite, so the ETA used to count down against an epoch-zero
+// `Number(null) === 0` is finite, so the ETA used to count down against an epoch-zero
 // grid for a pool that has never been evaluated.
 test('nextRespawnEta: a null-anchored pool reports one whole interval (the pending seed), not an epoch-zero remainder', () => {
   const node = { current: 0, max: 5, respawn: { policy: 'overTime', gainMode: 'guaranteed', intervalUnit: 'hours', intervalAmount: 1, lastEvaluatedWorldTime: null } };
   const eta = nextRespawnEta(node, secondsPerHour, 5.5 * HOUR);
   assert.ok(eta);
-  assert.equal(eta.secondsUntil, HOUR, 'issue 896: the pool seeds on the next tick and gains one whole interval after that');
-  assert.equal(eta.nextWorldTime, 6.5 * HOUR, 'issue 896: the countdown runs from the pending seed at now, not from world time 0');
+  assert.equal(eta.secondsUntil, HOUR, 'the pool seeds on the next tick and gains one whole interval after that');
+  assert.equal(eta.nextWorldTime, 6.5 * HOUR, 'the countdown runs from the pending seed at now, not from world time 0');
 });
 
-// REGRESSION PIN, not fix evidence: #403's accrual policy lets the anchor sit AHEAD of `now` (a
+// Regression pin, not fix evidence: the accrual policy lets the anchor sit ahead of `now` (a
 // world-time rewind FREEZES the pool rather than re-anchoring), and `nextRespawnEta`'s `Math.max(0,
 // nowTime - last)` clamp already reports that correctly.
 test('nextRespawnEta: an anchor ahead of now still reports the anchor-relative countdown', () => {
@@ -183,7 +183,7 @@ test('nextRespawnEta: manual policy / at-max → null (never auto-respawns)', ()
   assert.equal(nextRespawnEta(null, secondsPerHour, 0), null);
 });
 
-// issue 301: a permanently-depletable pool is skipped by respawn exactly like
+// A permanently-depletable pool is skipped by respawn exactly like
 // manual — no gain over any elapsed interval, and never a respawn ETA.
 test('nonRegenerating: respawnNodeOnce never gains and nextRespawnEta is null', () => {
   const node = { current: 0, max: 5, respawn: { policy: 'nonRegenerating', intervalUnit: 'hours', intervalAmount: 1, lastEvaluatedWorldTime: 0 } };
@@ -195,7 +195,7 @@ test('nonRegenerating: respawnNodeOnce never gains and nextRespawnEta is null', 
 
 // --- DRIFT GUARD: math vs _respawnNode on a shared fixture ------------------
 
-// `_respawnNode` moved to GatheringNodeService (issue 376) — construct it
+// `_respawnNode` moved to GatheringNodeService — construct it
 // directly here so the drift guard pins the node service's env-path arithmetic
 // against the pure math, with no rich-state parent in the loop.
 function driftService(rolls) {

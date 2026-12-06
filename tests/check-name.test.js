@@ -1,4 +1,4 @@
-/** The Check Name (issue 3210): the crafting routed check's optional, trimmed, capped `name`. */
+/** The Check Name: the crafting routed check's optional, trimmed, capped `name`. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

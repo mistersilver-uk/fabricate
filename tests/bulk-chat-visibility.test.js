@@ -1,6 +1,6 @@
 /**
  * `applyBulkChatVisibility` — the ONE Foundry-version edge that decides whether a blind bulk run's
- * result table is whispered or published (issue 859).
+ * result table is whispered or published.
  */
 
 import { describe, it } from 'node:test';

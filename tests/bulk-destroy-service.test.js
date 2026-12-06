@@ -1,6 +1,5 @@
 /**
- * `BulkDestroyService` — permanently deletes the selected components' WHOLE STACKS on one actor
- * (issue 859).
+ * `BulkDestroyService` — permanently deletes the selected components' whole stacks on one actor.
  */
 
 import { describe, it } from 'node:test';

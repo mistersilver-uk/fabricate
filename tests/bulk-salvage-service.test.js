@@ -1,5 +1,5 @@
 /**
- * `BulkSalvageService` — one player gesture, N salvage attempts, one aggregated card (issue 859).
+ * `BulkSalvageService` — one player gesture, N salvage attempts, one aggregated card.
  */
 
 import { afterEach, beforeEach, describe, it } from 'node:test';
@@ -584,7 +584,7 @@ describe('BulkSalvageService.run: the ONE roll prompt', () => {
     ]);
   });
 
-  it('applies the typed batch bonus per subject, only where its own check offers one (issue 2005)', async () => {
+  it('applies the typed batch bonus per subject, only where its own check offers one', async () => {
     const prompts = [];
     const { seam, calls } = recordingSalvage();
     const service = makeService({
@@ -851,8 +851,8 @@ describe('BulkSalvageService.run: allowAdvantage is all-or-nothing, from the sys
   it('withholds it when ANY usable-check subject does not', async () => {
     // Offering advantage that only some rolls could honour is a lie about half the batch: the
     // keep leaves a nested first group unchanged, so those rows would roll normally under an
-    // Advantage button. A plain `2d6 + 1` now keeps (R1 class (a), issue 2007), so the refusing
-    // subject is a nested d20 (R1 class (b2)).
+    // Advantage button. A plain `2d6 + 1` now keeps, so the refusing
+    // subject is a nested d20.
     const offered = await offeredAdvantage(
       [
         bulkSystem({ id: 'sys-a', rollFormula: '1d20 + 3', components: [ORE] }),
@@ -1334,7 +1334,7 @@ describe('BulkSalvageService.run: progress ticks over EVERY entry', () => {
   });
 });
 
-describe('BulkSalvageService.run: complications are batched, not emitted per row (issue 1286)', () => {
+describe('BulkSalvageService.run: complications are batched, not emitted per row', () => {
   it('DEFERS every row so the engine emits nothing of its own', async () => {
     const { seam, calls } = recordingSalvage({ success: true, results: [] });
     const service = makeService({
@@ -1697,7 +1697,7 @@ describe('BulkSalvageService.run: the aggregate card carries the fired complicat
   });
 });
 
-describe('BulkSalvageService.run: additional dice (issue 2008)', () => {
+describe('BulkSalvageService.run: additional dice', () => {
   const PATH = 'system.resources.momentum.value';
   const PAID = { enabled: true, source: 'path', path: PATH, max: 3, label: 'Momentum' };
   const SCRAP = bulkComponent({ id: 'comp-scrap', name: 'Scrap', img: 'icons/scrap.webp' });
@@ -1735,7 +1735,7 @@ describe('BulkSalvageService.run: additional dice (issue 2008)', () => {
       bulkTarget({ componentId, systemId, actorUuid })
     );
 
-  it('offers one choice over the covered rows and spends it on each of them alone (AD44, AD8)', async () => {
+  it('offers one choice over the covered rows and spends it on each of them alone', async () => {
     const { seam, calls } = recordingSalvage();
     const { service, prompts, reads } = diceService({
       systems: [
@@ -1797,7 +1797,7 @@ describe('BulkSalvageService.run: additional dice (issue 2008)', () => {
     assert.equal(prompts[0].additionalDiceOffer.limit, 1, 'floor(5 / 3), never the 5 available');
   });
 
-  it('offers nothing across two actors or two resources, and reads no budget (AD46)', async () => {
+  it('offers nothing across two actors or two resources, and reads no budget', async () => {
     const elsewhere = { ...PAID, path: 'system.resources.luck.value' };
     for (const [label, systems, picked] of [
       ['two actors', [countSystem()], targets(['comp-ore'], ['comp-hide', 'sys-a', 'Actor.a2'])],
@@ -1824,7 +1824,7 @@ describe('BulkSalvageService.run: additional dice (issue 2008)', () => {
   const STOPPING = ['resourceChanged', 'spendRefused', 'spendUnconfirmed', 'choiceAboveLimit'];
   const UNAVAILABLE = ['resourceMacroFailed', 'resourceOverridden', 'resourceNotWritable', 'resourceUnreadable'];
   for (const reason of [...STOPPING, ...UNAVAILABLE]) {
-    it(`stops the batch when a spend refuses ${reason}, keeping the rolls already made (AD45)`, async () => {
+    it(`stops the batch when a spend refuses ${reason}, keeping the rolls already made`, async () => {
       const notice = { dice: 1, limit: 1, available: 0, label: 'Momentum', source: 'path' };
       const { seam, calls } = recordingSalvage((componentId) =>
         componentId === 'comp-hide'

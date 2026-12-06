@@ -1,4 +1,4 @@
-/** Provenance-aware interactable deletion (issue 533). */
+/** Provenance-aware interactable deletion. */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

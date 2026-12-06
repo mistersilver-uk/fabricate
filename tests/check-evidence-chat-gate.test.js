@@ -1,5 +1,5 @@
 /**
- * Issue 2005 — a result card posted by a real salvage or craft states the executed check's evidence
+ * A result card posted by a real salvage or craft states the executed check's evidence
  * rows only for a public, non-secret roll, on a V13 (`applyRollMode`) and a V14 (`applyMode`) build,
  * and a hostile modifier label posts with no enrichment pattern left in the card.
  */
@@ -257,7 +257,7 @@ async function craftAs(version, rollMode) {
 const readable = (card) => String(card.content).replaceAll(/[\u2060\u200B]/g, '');
 
 for (const version of [13, 14]) {
-  test(`V${version}: a public craft card states the pill, dice line and ruled rows (QE3)`, async () => {
+  test(`V${version}: a public craft card states the pill, dice line and ruled rows`, async () => {
     const { result, cards } = await craftAs(version, 'publicroll');
     assert.equal(result.success, true, 'the 3d6 of 9 stays at or under 13');
     assert.equal(cards.length, 1);
@@ -274,12 +274,12 @@ for (const version of [13, 14]) {
       const { cards } = await craftAs(version, rollMode);
       const content = readable(cards[0]);
       assert.doesNotMatch(content, /evidence|__dice|under the target|Crafter @|__roll-value/);
-      assert.match(content, /fa-circle-check/, 'it keeps its pill (issue 2054)');
+      assert.match(content, /fa-circle-check/, 'it keeps its pill');
     });
   }
 }
 
-test('a failed bulk subject states its own evidence rows on the aggregate card (QE8 G8)', async () => {
+test('a failed bulk subject states its own evidence rows on the aggregate card', async () => {
   const world = salvageRunProbe({
     salvageCraftingCheck: {
       simple: {
