@@ -1,4 +1,4 @@
-/** The Checks mode callout's outcome-tier fact, mounted: singular at exactly one (issue 3030). */
+/** The Checks mode callout's outcome-tier fact, mounted: singular at exactly one. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

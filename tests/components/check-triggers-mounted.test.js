@@ -6,7 +6,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { stepMigratedNumberField } from '../helpers/numericKeyboardStep.js';
-// The five converted controls are driven by open-then-click on a portaled panel (issue 1510).
+// The five converted controls are driven by open-then-click on a portaled panel.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -33,7 +33,7 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-check-triggers-',
   rawModules: [
-    // The popover closure the shared picker composes (issue 1510); it spreads the Foundry bridge.
+    // The popover closure the shared picker composes; it spreads the Foundry bridge.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
@@ -42,9 +42,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
     'src/ui/svelte/apps/manager/checks/checkTriggerSummary.js',
     'src/ui/svelte/apps/manager/checks/checkTriggerPresets.js',
-    // A counting check's pool group reads the normalized pool (issue 2006).
+    // A counting check's pool group reads the normalized pool.
     'src/systems/normalize/checkEvaluation.js',
-    // The studio's converted option vocabularies (issue 1510).
+    // The studio's converted option vocabularies.
     'src/ui/svelte/apps/manager/checks/checksSelectOptions.js',
     'src/utils/randomId.js'
   ],
@@ -52,22 +52,22 @@ const harness = createMountedComponentHarness({
     // The shipped segmented primitive.
     'src/ui/svelte/components/SegmentedControl.svelte',
     // The shared numeric stepper: the condition Value field and the tier-step operand are
-    // both built on it (issue 1050), and the same static-closure rule applies.
+    // both built on it, and the same static-closure rule applies.
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/components/Field.svelte',
     // The shared button primitive: the `Add trigger` control is the prototype's full-width
-    // dashed row under the list rather than a button in the card head (issue 1096).
+    // dashed row under the list rather than a button in the card head.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
     // The shared status card: a trigger's break-tools effect is its own bordered card with an
-    // icon, a sentence and a switch (issue 1096), which is exactly this primitive.
+    // icon, a sentence and a switch, which is exactly this primitive.
     'src/ui/svelte/components/ToggleCard.svelte',
-    // THE SHARED ONE-OF-N PICKER and its whole compiled graph (issue 1510); an omission HANGS this
+    // The shared one-of-N picker and its whole compiled graph; an omission hangs this
     // suite (# cancelled) rather than failing it.
     ...SELECT_COMPILED_MODULES,
-    // Each trigger is a rule row restating itself as a rule sentence (issue 1782).
+    // Each trigger is a rule row restating itself as a rule sentence.
     'src/ui/svelte/components/RuleSentence.svelte',
     'src/ui/svelte/components/RuleRow.svelte',
     'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte'
@@ -101,7 +101,7 @@ function chooseSegment(root, optionDataAttr, value) {
   return radio;
 }
 
-// A trigger's controls live behind a disclosure (issue 1096).
+// A trigger's controls live behind a disclosure.
 function expandTrigger(root, id) {
   const disclosure = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-disclosure]`);
   assert.ok(Boolean(disclosure), `a disclosure renders for trigger ${id}`);
@@ -113,7 +113,7 @@ function expandTrigger(root, id) {
   return body;
 }
 
-// The five converted controls, each by the hook that rode onto its trigger (issue 1510).
+// The five converted controls, each by the hook that rode onto its trigger.
 const CONDITION_TYPE = '[data-trigger-condition-type]';
 const DICE_GROUP = '[data-trigger-group]';
 const AGGREGATE = '[data-trigger-aggregate]';
@@ -636,7 +636,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
     chooseSegment(card, 'data-trigger-tier-step-mode', 'down');
     assert.equal(emitted.at(-1).triggers[0].tierStep.mode, 'down', 'the step is authored');
   });
-  // Issue 1050's keyboard non-regression entry.
+  // Keyboard non-regression entry.
   it('still steps the condition value from the keyboard', async () => {
     const emitted = [];
     const root = await mountSimple([rollTotalTrigger], { onChange: (next) => emitted.push(next) });
@@ -655,7 +655,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
   });
 });
 
-// ── THE COLLAPSED HEAD AND ITS DISCLOSURE (issue 1096) ─────────────────────────────────
+// ── The collapsed head and its disclosure ─────────────────────────────────
 describe('CheckTriggers (mounted): the collapsed head', () => {
   const stepUp = {
     id: 'u1',
@@ -685,8 +685,8 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
 
   it('draws no card around the list: the triggers sit in the pane', async () => {
     const root = await mountPair();
-    // The invented `Check triggers` wrapper is what the structural parity pass reported as an
-    // EXTRA CARD. Its class is the tell: a `fabricate-card` around the whole list.
+    // A `Check triggers` wrapper would be an extra card. Its class is the tell: a
+    // `fabricate-card` around the whole list.
     assert.ok(
       !root.querySelector('.fabricate-card [data-trigger]'),
       'no card wraps the trigger list'
@@ -989,7 +989,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
   });
 });
 
-// ── The common-trigger presets, THROUGH THE RENDERED CONTROL (issue 1096) ──────────────
+// ── The common-trigger presets, through the rendered control ──────────────
 describe('the common-trigger presets author a trigger when CLICKED', () => {
   it('renders a preset button per offered preset for a routed check', async () => {
     const root = await harness.mount({
@@ -1061,7 +1061,7 @@ describe('the common-trigger presets author a trigger when CLICKED', () => {
   });
 });
 
-// ── Preset polarity through the rendered control (issue 2005, Q15) ──────────────────────
+// ── Preset polarity through the rendered control ──────────────────────
 describe('the common-trigger presets follow the check direction', () => {
   const UNDER = { product: 'sum', direction: 'under' };
   const OVER = { product: 'sum', direction: 'over' };
@@ -1141,7 +1141,7 @@ describe('the common-trigger presets follow the check direction', () => {
   });
 });
 
-// ── A counting check's triggers (issue 2006, N13 and N16) ──────────────────────────────────────
+// ── A counting check's triggers ──────────────────────────────────────
 describe('a counting check triggers on its pool and its net successes', () => {
   const cancelling = (enabled) => ({
     product: 'count',

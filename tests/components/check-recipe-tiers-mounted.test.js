@@ -22,7 +22,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/components/stepperLabels.js',
-    // The tier's adjustment labels (issue 2005).
+    // The tier's adjustment labels.
     'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
     'src/utils/checkAdjustmentFormat.js',
@@ -32,7 +32,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/components/Button.svelte',
-    // The tier row is the shared ordered list's row as of issue 1512, and the list renders the
+    // The tier row is the shared ordered list's row and the list renders the
     // icon button and the row disclosure behind it.
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -63,9 +63,9 @@ function names(emitted) {
 }
 
 /**
- * The grip's hook is the shared list's now (issue 1512), not this surface's `[data-tier-grip]`. The
- * five this surface still owns — `data-tier-row`, `data-tier-name`, `data-tier-dc`,
- * `data-remove-tier`, `data-add-tier` — are unchanged.
+ * The grip's hook belongs to the shared list, not to this surface's `[data-tier-grip]`. The
+ * five this surface owns — `data-tier-row`, `data-tier-name`, `data-tier-dc`,
+ * `data-remove-tier`, `data-add-tier` — are its own.
  */
 function gripFor(target, tierId) {
   return target.querySelector(`[data-sortable-grip="${tierId}"]`);
@@ -79,7 +79,7 @@ function pressGrip(target, tierId, key) {
   return grip;
 }
 
-describe('the recipe difficulty tier list (issue 1096)', () => {
+describe('the recipe difficulty tier list', () => {
   it('gives every row a grip, and the grip is a real focusable control', async () => {
     const target = await harness.mount({ tiers: TIERS });
     const grips = [...target.querySelectorAll('[data-sortable-grip]')];
@@ -141,7 +141,7 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
   });
 
   it('draws the chevron rocker as well as the grip, disabled at the ends', async () => {
-    // This is the row that refused the rocker (issue 1096, overturned), so its new controls are
+    // This row draws the rocker, so its controls are
     // asserted here rather than assumed from the primitive's own suite.
     const emitted = [];
     const target = await harness.mount({ tiers: TIERS, onChange: (next) => emitted.push(next) });
@@ -188,7 +188,7 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
     );
   });
 
-  // The adder is the list's own footer AND reachable at zero (issue 1512): satisfying only the
+  // The adder is the list's own footer and reachable at zero: satisfying only the
   // first ships an empty state that says "add one" with nothing to press.
   it('renders the adder as the list footer, and after the empty message at zero', async () => {
     const populated = await harness.mount({ tiers: TIERS });
@@ -256,7 +256,7 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
   });
 });
 
-describe("a counting check's tiers name the successes they need (issue 2006)", () => {
+describe("a counting check's tiers name the successes they need", () => {
   const COUNTING = Object.freeze({ product: 'count', pool: { required: 3 } });
   const COUNT_TIERS = [
     { id: 't-plain', name: 'Plain work', dc: 12 },
@@ -264,7 +264,7 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
   ];
   const stepperOf = (input) => input.closest('.fab-stepper').querySelectorAll('.fab-stepper-adjunct');
 
-  it('N9: never reads a tier DC as its successes, and names a tier that sets none', async () => {
+  it('never reads a tier DC as its successes, and names a tier that sets none', async () => {
     const target = await harness.mount({ tiers: COUNT_TIERS, evaluation: COUNTING });
     const inputs = [...target.querySelectorAll('[data-tier-successes]')];
     assert.deepEqual(
@@ -347,7 +347,7 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
   });
 });
 
-describe('an iterative check’s own tier copy (issue 3087)', () => {
+describe('an iterative check’s own tier copy', () => {
   const COPY = {
     title: 'Action difficulty tiers',
     lead: 'An action picks one of these.',

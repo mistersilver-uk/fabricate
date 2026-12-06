@@ -1,5 +1,5 @@
 /**
- * Issue 2858 — the published icon-only `Chip`'s glyph is a graphic a reader needs, so under each
+ * The published icon-only `Chip`'s glyph is a graphic a reader needs, so under each
  * published `tone` and none it clears 3:1 (WCAG 2.2 §1.4.11) against the chip's own fill over
  * `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in all seven palettes, with no
  * emphasis or `dashed`, which shares that paint, and on the opaque `outlined` and `solid` grounds;
