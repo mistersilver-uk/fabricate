@@ -56,6 +56,8 @@
     formatList = localeFormatList,
     // DOM id namespace, so several rails (a multi-step list) never collide.
     idPrefix = 'fabricate-req',
+    // True inside a step's card, so the plan draws as a well one level down.
+    nested = false,
   } = $props();
 
   const slots = $derived(buildRequirementSlots(craftability, { chosenGroupIds }));
@@ -216,11 +218,12 @@
         {onPickForMe}
         chooser={openStacks.length > 0 || poolOpen ? chooser : null}
       />
-      <ConsumptionPlanPanel {plan} {overshoots} {formatList} />
+      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} />
     </div>
   {/if}
 
   {#if essences.length > 0}
+    <!-- ratchet-exempt(design-system): DataTable has no frameless form for use inside a card -->
     <DataTable
       data-io-group="essences"
       heading={localize('FABRICATE.App.Crafting.Io.Essences')}
@@ -233,6 +236,7 @@
   {/if}
 
   {#if tools.length > 0}
+    <!-- ratchet-exempt(design-system): DataTable has no frameless form for use inside a card -->
     <DataTable
       data-io-group="tools"
       heading={localize('FABRICATE.App.Crafting.Io.Tools')}
@@ -245,6 +249,7 @@
   {/if}
 
   {#if outputs.length > 0}
+    <!-- ratchet-exempt(design-system): DataTable has no frameless form for use inside a card -->
     <DataTable
       data-io-group="outputs"
       heading={localize('FABRICATE.App.Crafting.Io.Output')}

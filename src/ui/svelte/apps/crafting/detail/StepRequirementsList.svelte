@@ -20,7 +20,7 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
-  import Well from '../../../components/Well.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import IoTable from './IoTable.svelte';
 
   let {
@@ -88,7 +88,7 @@
           name: step.label,
         })}
       >
-        <Well>
+        <InspectorCard>
           <div class="crafting-step-body">
             <p class="crafting-step-label" data-recipe-step-label>
               <span class="crafting-step-ordinal" aria-hidden="true">{index + 1}</span>
@@ -113,10 +113,11 @@
               craftability={craftabilityFor(step)}
               result={null}
               idPrefix={`fabricate-req-step-${step.id ?? index}`}
+              nested
               {...railFor(step)}
             />
           </div>
-        </Well>
+        </InspectorCard>
       </li>
     {/each}
   </ol>

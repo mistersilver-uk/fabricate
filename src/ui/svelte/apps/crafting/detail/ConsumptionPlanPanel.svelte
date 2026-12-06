@@ -22,6 +22,7 @@
 -->
 <script>
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import Well from '../../../components/Well.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { formatList as localeFormatList, localize } from '../../../util/foundryBridge.js';
@@ -39,6 +40,8 @@
     // guard would swallow a parent that forwards a dead `null`, which is precisely
     // the defect this default exists to close.
     formatList = localeFormatList,
+    // Inside a card the plan is a well, because a card never contains a card.
+    nested = false,
   } = $props();
 
   const rows = $derived(Array.isArray(plan?.rows) ? plan.rows : []);
@@ -59,7 +62,7 @@
   );
 </script>
 
-<InspectorCard data-recipe-section="consumption-plan">
+{#snippet body()}
   <div class="consumption-plan">
     <p class="consumption-plan-title">
       <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
@@ -129,7 +132,13 @@
       </p>
     {/if}
   </div>
-</InspectorCard>
+{/snippet}
+
+{#if nested}
+  <Well data-recipe-section="consumption-plan">{@render body()}</Well>
+{:else}
+  <InspectorCard data-recipe-section="consumption-plan">{@render body()}</InspectorCard>
+{/if}
 
 <style>
   .consumption-plan {
