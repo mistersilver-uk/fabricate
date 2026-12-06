@@ -489,7 +489,7 @@ test('fetchPublishState refuses a head manifest it cannot read', async () => {
 
 /**
  * A `main()` harness with every world-touching collaborator injected: no Vite build, no zip binary,
- * no AWS (issue 1565).
+ * no AWS.
  *
  * @param {{heads?: Record<string, {status: number, body: string|null}>, exists?: (key: string) =>
  * boolean, distFiles?: Record<string, string>, realArchiveGate?: boolean}} options
@@ -577,7 +577,7 @@ async function makeHarness({
   return { run, runWithBuild, puts, gets, calls, configPath, deps };
 }
 
-// Issue 1565, in the file that owns the "ZERO PutObject" invariant.
+// The file that owns the "ZERO PutObject" invariant.
 test('main() performs ZERO PutObject calls when a staged archive is short a referenced chunk', async () => {
   const missingChunk = 'chunks/absent-DEADBEEF.js';
   const harness = await makeHarness({
@@ -813,7 +813,7 @@ test('runCheckHeads reads every private target of the channel it is asked about'
   assert.equal(report.safety.ok, true);
 });
 
-// Issue 1988 — republishing an already-published version after a tester group is added
+// Republishing an already-published version after a tester group is added
 
 const EA_CHANNEL_MANIFEST = 'modules/fabricate/early-access/latest/module.json';
 const zipKeyOf = (prefix, version) => `${prefix}/versions/${version}/fabricate-${version}.zip`;

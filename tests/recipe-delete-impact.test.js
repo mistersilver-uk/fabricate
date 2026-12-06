@@ -1,4 +1,4 @@
-/** The two shared leaves behind a recipe delete's impact statement (issue 1132). */
+/** The two shared leaves behind a recipe delete's impact statement. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -117,7 +117,7 @@ describe('planRecipeItemMembershipPrune', () => {
 
 describe('buildLearnedRecipeActorIndex', () => {
   it('is scoped to the writable actors through the SAME selector the cascade uses', () => {
-    // The identity pin (issue 1132): one shared collection carrying a non-owned actor, which BOTH
+    // The identity pin: one shared collection carrying a non-owned actor, which BOTH
     // `selectWritableActors` and the learner index must exclude.
     const actors = [learner('a1', ['r1']), learner('a2', ['r1'], { isOwner: false })];
 
@@ -132,7 +132,7 @@ describe('buildLearnedRecipeActorIndex', () => {
 
   it('derives ids at the ENTRY BOUNDARY, so a dotted id agrees with the cascade', () => {
     // `Document#update` dot-expands a recipe id containing a `.` into a SUBTREE, so the persisted
-    // map's top level holds the id's first segment (`imported`) and never the id (issue 1143).
+    // map's top level holds the id's first segment (`imported`) and never the id.
     const nested = { imported: { recipe: { one: { learnedAt: 1, sourceItemUuid: null } } } };
     const dottedLearner = (id) => ({
       id,

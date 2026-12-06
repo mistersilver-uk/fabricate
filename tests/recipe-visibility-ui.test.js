@@ -1,5 +1,5 @@
 /**
- * Unit tests for T-052: Recipe visibility UI Covers: - System normalisation accepts 'global',
+ * Unit tests for the recipe visibility UI. Covers: - System normalisation accepts 'global',
  * 'player', 'knowledge' listModes - Default listMode is 'global' - Recipe validation allows
  * restricted=true with empty allowedUserIds - RecipeManagerApp context exposes recipeVisibility
  * data for template
@@ -100,8 +100,8 @@ test('_normalizeRecipeVisibility - knowledge.mode accepts learned', () => {
   assert.equal(result.knowledge.mode, 'learned');
 });
 
-// consumeOnLearn moved to per-recipe-item caps (issue 511); it is no longer a system-wide knowledge
-// field. See tests/recipe-item-definitions.test.js for its per-item normalization.
+// consumeOnLearn moved to per-recipe-item caps; it is not a system-wide knowledge field. See
+// tests/recipe-item-definitions.test.js for its per-item normalization.
 
 test('_normalizeRecipeVisibility - knowledge.learn.dragDropEnabled defaults true', () => {
   const manager = makeManager();

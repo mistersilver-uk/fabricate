@@ -1,7 +1,7 @@
 /**
- * Issue 651 D12a — the cumulative "reached at ≥N" threshold helper. The centrepiece is the ORACLE
- * TEST: the display's claim is checked against `resolveProgressiveAward` ITSELF, for every award
- * mode and every budget.
+ * The cumulative "reached at ≥N" threshold helper. The centrepiece is the oracle test: the
+ * display's claim is checked against `resolveProgressiveAward` itself, for every award mode and
+ * every budget.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

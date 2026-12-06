@@ -1,8 +1,8 @@
 /**
- * Unit tests for RecipeVisibilityService (T-024). Covers: AC1 - Player mode listing
- * (restricted/allowedUserIds) AC2 - Knowledge mode access (item/learned/itemOrLearned) AC3 - Recipe
- * item matching (UUID and core.sourceId) AC4 - Limited-use exhaustion AC5 - Deterministic item
- * selection AC6 - Learn operation AC7 - Edge cases
+ * Unit tests for RecipeVisibilityService. Covers: player mode listing (restricted/allowedUserIds),
+ * knowledge mode access (item/learned/itemOrLearned), recipe item matching (UUID and
+ * core.sourceId), limited-use exhaustion, deterministic item selection, the learn operation and
+ * edge cases.
  */
 
 import test from 'node:test';
@@ -37,11 +37,11 @@ globalThis.game = { actors: [] };
 
 const { RecipeVisibilityService } = await import('../src/systems/RecipeVisibilityService.js');
 // The Knowledge projection's `spent` predicate, imported HERE so the two can be driven over the
-// same axes and required to agree (issue 785).
+// same axes and required to agree.
 const { isRecipeItemSpent } = await import(
   '../src/ui/svelte/apps/manager/knowledge/knowledgeStudio.js'
 );
-// The entry-boundary reader the service and the GM surfaces share (issue 1143).
+// The entry-boundary reader the service and the GM surfaces share.
 const { readLearnedRecipeEntries, readDiscoveryProgressEntries } = await import(
   '../src/systems/recipeKeyedFlagEntries.js'
 );
@@ -68,7 +68,7 @@ function setPathValue(object, path, value) {
   target[last] = value;
 }
 
-// Value-tree expansion (issue 1143). `Document#update` dot-expands the whole nested VALUE TREE of
+// Value-tree expansion. `Document#update` dot-expands the whole nested VALUE TREE of
 // an `ObjectField`, not just the update path key, so a map key containing a `.` is NOT persisted
 // flat.
 
@@ -92,12 +92,12 @@ function expandValueTree(value, depth = 0) {
 // FakeDocument. Stores state in this._flags = { fabricate: <flagsArg> } getFlag('fabricate',
 // 'fabricate.learnedRecipes') resolves getPathValue(this._flags['fabricate'],
 // 'fabricate.learnedRecipes') = this._flags.fabricate.fabricate.learnedRecipes So to seed
-// 'learnedRecipes', pass flagsArg = { fabricate: { learnedRecipes: value } } (issue 1143).
+// 'learnedRecipes', pass flagsArg = { fabricate: { learnedRecipes: value } }.
 
 class FakeDocument {
   constructor(flagsArg = {}) {
     this._flags = { fabricate: expandValueTree(flagsArg) };
-    // Spies (issue 773): payload-level assertions against the deletion primitive.
+    // Spies: payload-level assertions against the deletion primitive.
     this.updateCalls = [];
     this.setFlagCalls = [];
   }
@@ -188,7 +188,7 @@ class FakeActor extends FakeDocument {
     this.id = id;
     this.name = name;
     this.items = items;
-    // `cleanupLearnedRecipes` only touches actors this client may write (issue 970).
+    // `cleanupLearnedRecipes` only touches actors this client may write.
     this.isOwner = isOwner;
     for (const item of items) {
       if (item && !item.parent) item.parent = this;
@@ -224,7 +224,7 @@ function buildMockSystem(overrides = {}) {
     },
     ...overrides
   };
-  // Per-item caps (issue 511): the service now reads use/learn caps from the recipe's linked recipe
+  // Per-item caps: the service reads use/learn caps from the recipe's linked recipe
   // item definition, not the system-wide knowledge config.
   const knowledge = system.recipeVisibility?.knowledge || {};
   const seededCaps = {
@@ -247,7 +247,7 @@ function buildMockSystem(overrides = {}) {
 function buildService({ system = null, systems = null, recipes = [] } = {}) {
   const recipeManager = {
     getRecipes: () => recipes,
-    // issue 773: per-system reset scopes learned ids via getRecipe(id).craftingSystemId.
+    // Per-system reset scopes learned ids via getRecipe(id).craftingSystemId.
     getRecipe: (id) => recipes.find((recipe) => String(recipe?.id) === String(id)) || null
   };
   const craftingSystemManager = {
@@ -259,9 +259,9 @@ function buildService({ system = null, systems = null, recipes = [] } = {}) {
   return new RecipeVisibilityService(recipeManager, craftingSystemManager);
 }
 
-// AC1 — Player mode listing
+// Player mode listing
 
-test('AC1.1 - player mode: unrestricted recipe is visible to non-GM', () => {
+test('player mode: unrestricted recipe is visible to non-GM', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'player' } });
   const recipe = buildMockRecipe({ visibility: { restricted: false, allowedUserIds: [] } });
   const viewer = { isGM: false, id: 'user-1' };
@@ -273,7 +273,7 @@ test('AC1.1 - player mode: unrestricted recipe is visible to non-GM', () => {
   assert.equal(result.craftable, true);
 });
 
-test('AC1.2 - player mode: restricted recipe visible when viewer is in allowedUserIds', () => {
+test('player mode: restricted recipe visible when viewer is in allowedUserIds', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'player' } });
   const recipe = buildMockRecipe({ visibility: { restricted: true, allowedUserIds: ['user-1'] } });
   const viewer = { isGM: false, id: 'user-1' };
@@ -284,7 +284,7 @@ test('AC1.2 - player mode: restricted recipe visible when viewer is in allowedUs
   assert.equal(result.visible, true);
 });
 
-test('AC1.3 - player mode: restricted recipe hidden when viewer not in allowedUserIds', () => {
+test('player mode: restricted recipe hidden when viewer not in allowedUserIds', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'player' } });
   const recipe = buildMockRecipe({ visibility: { restricted: true, allowedUserIds: ['user-2'] } });
   const viewer = { isGM: false, id: 'user-1' };
@@ -296,7 +296,7 @@ test('AC1.3 - player mode: restricted recipe hidden when viewer not in allowedUs
   assert.equal(result.craftable, false);
 });
 
-test('AC1.4 - player mode: GM always sees restricted recipe', () => {
+test('player mode: GM always sees restricted recipe', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'player' } });
   const recipe = buildMockRecipe({ visibility: { restricted: true, allowedUserIds: [] } });
   const viewer = { isGM: true, id: 'gm-1' };
@@ -307,7 +307,7 @@ test('AC1.4 - player mode: GM always sees restricted recipe', () => {
   assert.equal(result.visible, true);
 });
 
-test('AC1.5 - player mode: getVisibleRecipes filters recipes based on player visibility', () => {
+test('player mode: getVisibleRecipes filters recipes based on player visibility', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'player' } });
   const openRecipe = buildMockRecipe({
     id: 'recipe-open',
@@ -326,7 +326,7 @@ test('AC1.5 - player mode: getVisibleRecipes filters recipes based on player vis
   assert.equal(results[0].recipe.id, 'recipe-open');
 });
 
-test('AC1.6 - global mode: non-GM can see and craft recipe without knowledge access', () => {
+test('global mode: non-GM can see and craft recipe without knowledge access', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'global' } });
   const recipe = buildMockRecipe({
     visibility: { restricted: true, allowedUserIds: [] },
@@ -343,7 +343,7 @@ test('AC1.6 - global mode: non-GM can see and craft recipe without knowledge acc
   assert.equal(result.reason, 'ok');
 });
 
-test('AC1.7 - missing listMode defaults to global visibility behaviour', () => {
+test('missing listMode defaults to global visibility behaviour', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: undefined
@@ -364,9 +364,9 @@ test('AC1.7 - missing listMode defaults to global visibility behaviour', () => {
   assert.equal(result.reason, 'ok');
 });
 
-// AC2 — Knowledge mode access evaluation
+// Knowledge mode access evaluation
 
-test('AC2.1 - knowledge item mode: grants access when matching item exists', () => {
+test('knowledge item mode: grants access when matching item exists', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -389,7 +389,7 @@ test('AC2.1 - knowledge item mode: grants access when matching item exists', () 
   assert.equal(result.hasMatchedItem, true);
 });
 
-test('AC2.2 - knowledge item mode: denies access when no matching item', () => {
+test('knowledge item mode: denies access when no matching item', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -412,7 +412,7 @@ test('AC2.2 - knowledge item mode: denies access when no matching item', () => {
   assert.equal(result.hasMatchedItem, false);
 });
 
-test('AC2.3 - knowledge learned mode: grants access when recipe is learned', () => {
+test('knowledge learned mode: grants access when recipe is learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -438,7 +438,7 @@ test('AC2.3 - knowledge learned mode: grants access when recipe is learned', () 
   assert.equal(result.hasLearned, true);
 });
 
-test('AC2.4 - knowledge learned mode: denies access when recipe not learned', () => {
+test('knowledge learned mode: denies access when recipe not learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -460,7 +460,7 @@ test('AC2.4 - knowledge learned mode: denies access when recipe not learned', ()
   assert.equal(result.hasLearned, false);
 });
 
-test('AC2.5 - knowledge itemOrLearned mode: grants when only item matches', () => {
+test('knowledge itemOrLearned mode: grants when only item matches', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -485,7 +485,7 @@ test('AC2.5 - knowledge itemOrLearned mode: grants when only item matches', () =
   assert.equal(result.hasLearned, false);
 });
 
-test('AC2.6 - knowledge itemOrLearned mode: grants when only learned', () => {
+test('knowledge itemOrLearned mode: grants when only learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -513,9 +513,9 @@ test('AC2.6 - knowledge itemOrLearned mode: grants when only learned', () => {
   assert.equal(result.hasLearned, true);
 });
 
-// AC3 — Recipe item matching
+// Recipe item matching
 
-test('AC3.1 - _isMatchingRecipeItem returns true when item.uuid matches linkedRecipeItemUuid', () => {
+test('_isMatchingRecipeItem returns true when item.uuid matches linkedRecipeItemUuid', () => {
   const service = buildService();
   const recipe = buildMockRecipe({ linkedRecipeItemUuid: 'recipe-item-uuid' });
   const item = new FakeItem({ uuid: 'recipe-item-uuid' });
@@ -523,7 +523,7 @@ test('AC3.1 - _isMatchingRecipeItem returns true when item.uuid matches linkedRe
   assert.equal(service._isMatchingRecipeItem(recipe, item), true);
 });
 
-test('AC3.2 - _isMatchingRecipeItem returns true when flags.core.sourceId matches linkedRecipeItemUuid', () => {
+test('_isMatchingRecipeItem returns true when flags.core.sourceId matches linkedRecipeItemUuid', () => {
   const service = buildService();
   const recipe = buildMockRecipe({ linkedRecipeItemUuid: 'compendium-source-id' });
   // Different uuid but matching sourceId
@@ -532,7 +532,7 @@ test('AC3.2 - _isMatchingRecipeItem returns true when flags.core.sourceId matche
   assert.equal(service._isMatchingRecipeItem(recipe, item), true);
 });
 
-test('AC3.3 - _isMatchingRecipeItem returns false when neither UUID nor sourceId matches', () => {
+test('_isMatchingRecipeItem returns false when neither UUID nor sourceId matches', () => {
   const service = buildService();
   const recipe = buildMockRecipe({ linkedRecipeItemUuid: 'target-uuid' });
   const item = new FakeItem({ uuid: 'other-uuid', sourceId: 'other-source-id' });
@@ -540,7 +540,7 @@ test('AC3.3 - _isMatchingRecipeItem returns false when neither UUID nor sourceId
   assert.equal(service._isMatchingRecipeItem(recipe, item), false);
 });
 
-test('AC3.4 - _collectCandidateItems gathers items from craftingActor and componentSourceActors', () => {
+test('_collectCandidateItems gathers items from craftingActor and componentSourceActors', () => {
   const system = buildMockSystem();
   const service = buildService({ system });
   const recipe = buildMockRecipe({ linkedRecipeItemUuid: 'recipe-item-uuid' });
@@ -559,7 +559,7 @@ test('AC3.4 - _collectCandidateItems gathers items from craftingActor and compon
   assert.equal(matches[1].itemOrder, 0);
 });
 
-// AC4 — Limited-use exhaustion
+// Limited-use exhaustion
 
 // `_filterNonExhausted` resolves each candidate against its OWN book's caps; a
 // match with no `item` resolves to the recipe's first member book, so these
@@ -576,7 +576,7 @@ function buildUseCapService(itemCaps) {
   return { recipe, service: buildService({ system, recipes: [recipe] }) };
 }
 
-test('AC4.1 - _filterNonExhausted keeps items below the matched book maxUses', () => {
+test('_filterNonExhausted keeps items below the matched book maxUses', () => {
   const { recipe, service } = buildUseCapService({ limitUses: true, maxUses: 3 });
   const matches = [{ timesUsed: 2 }];
 
@@ -585,7 +585,7 @@ test('AC4.1 - _filterNonExhausted keeps items below the matched book maxUses', (
   assert.equal(result.length, 1);
 });
 
-test('AC4.2 - _filterNonExhausted removes items at the matched book maxUses', () => {
+test('_filterNonExhausted removes items at the matched book maxUses', () => {
   const { recipe, service } = buildUseCapService({ limitUses: true, maxUses: 3 });
   const matches = [{ timesUsed: 3 }];
 
@@ -594,7 +594,7 @@ test('AC4.2 - _filterNonExhausted removes items at the matched book maxUses', ()
   assert.equal(result.length, 0);
 });
 
-test('AC4.3 - _filterNonExhausted keeps all when the matched book limitUses is false', () => {
+test('_filterNonExhausted keeps all when the matched book limitUses is false', () => {
   const { recipe, service } = buildUseCapService({ limitUses: false, maxUses: 3 });
   const matches = [{ timesUsed: 100 }, { timesUsed: 5 }];
 
@@ -603,7 +603,7 @@ test('AC4.3 - _filterNonExhausted keeps all when the matched book limitUses is f
   assert.equal(result.length, 2);
 });
 
-test('AC4.4 - applyRecipeItemUseOnCraft increments timesUsed and destroys item when exhausted', async () => {
+test('applyRecipeItemUseOnCraft increments timesUsed and destroys item when exhausted', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -633,7 +633,7 @@ test('AC4.4 - applyRecipeItemUseOnCraft increments timesUsed and destroys item w
   assert.equal(item.deleted, true);
 });
 
-test('AC4.5 - applyRecipeItemUseOnCraft skips use-tracking when no actual matching item is present (even for a GM actor)', async () => {
+test('applyRecipeItemUseOnCraft skips use-tracking when no actual matching item is present (even for a GM actor)', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -664,9 +664,9 @@ test('AC4.5 - applyRecipeItemUseOnCraft skips use-tracking when no actual matchi
   assert.equal(nonMatchingItem.deleted, false);
 });
 
-// Issue 511 Phase 1 — per-document learn-count helpers (mirror recipeItemUsage)
+// Per-document learn-count helpers (mirror recipeItemUsage)
 
-test('511.P1.1 - _getRecipeItemLearnCount reads the per-document learn count, defaulting to 0', () => {
+test('_getRecipeItemLearnCount reads the per-document learn count, defaulting to 0', () => {
   const service = buildService();
   const empty = new FakeItem({ uuid: 'book' });
   assert.equal(service._getRecipeItemLearnCount(empty), 0);
@@ -678,7 +678,7 @@ test('511.P1.1 - _getRecipeItemLearnCount reads the per-document learn count, de
   assert.equal(service._getRecipeItemLearnCount(seeded), 2);
 });
 
-test('511.P1.2 - _setRecipeItemLearnCount writes a clamped non-negative integer on the item document', async () => {
+test('_setRecipeItemLearnCount writes a clamped non-negative integer on the item document', async () => {
   const service = buildService();
   const item = new FakeItem({ uuid: 'book' });
 
@@ -689,9 +689,9 @@ test('511.P1.2 - _setRecipeItemLearnCount writes a clamped non-negative integer 
   assert.equal(service._getRecipeItemLearnCount(item), 0);
 });
 
-// AC5 — Deterministic item selection
+// Deterministic item selection
 
-test('AC5.1 - _selectDeterministic selects item with highest timesUsed', () => {
+test('_selectDeterministic selects item with highest timesUsed', () => {
   const service = buildService();
   const itemA = new FakeItem({ uuid: 'item-a' });
   const itemB = new FakeItem({ uuid: 'item-b' });
@@ -706,7 +706,7 @@ test('AC5.1 - _selectDeterministic selects item with highest timesUsed', () => {
   assert.equal(selected.timesUsed, 7);
 });
 
-test('AC5.2 - _selectDeterministic tiebreaks by lower actorOrder when timesUsed is equal', () => {
+test('_selectDeterministic tiebreaks by lower actorOrder when timesUsed is equal', () => {
   const service = buildService();
   const itemA = new FakeItem({ uuid: 'item-a' });
   const itemB = new FakeItem({ uuid: 'item-b' });
@@ -721,7 +721,7 @@ test('AC5.2 - _selectDeterministic tiebreaks by lower actorOrder when timesUsed 
   assert.equal(selected.actorOrder, 0);
 });
 
-test('AC5.3 - _selectDeterministic tiebreaks by lower itemOrder when timesUsed and actorOrder are equal', () => {
+test('_selectDeterministic tiebreaks by lower itemOrder when timesUsed and actorOrder are equal', () => {
   const service = buildService();
   const itemA = new FakeItem({ uuid: 'item-a' });
   const itemB = new FakeItem({ uuid: 'item-b' });
@@ -736,9 +736,9 @@ test('AC5.3 - _selectDeterministic tiebreaks by lower itemOrder when timesUsed a
   assert.equal(selected.itemOrder, 0);
 });
 
-// AC6 — Learn operation
+// Learn operation
 
-test('AC6.1 - learnRecipe writes learnedAt and sourceItemUuid to actor flag', async () => {
+test('learnRecipe writes learnedAt and sourceItemUuid to actor flag', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -770,7 +770,7 @@ test('AC6.1 - learnRecipe writes learnedAt and sourceItemUuid to actor flag', as
   assert.equal(item.deleted, false);
 });
 
-test('AC6.2 - learnRecipe with consumeOnLearn deletes the matched item', async () => {
+test('learnRecipe with consumeOnLearn deletes the matched item', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -795,7 +795,7 @@ test('AC6.2 - learnRecipe with consumeOnLearn deletes the matched item', async (
   assert.equal(item.deleted, true);
 });
 
-test('AC6.3 - learnRecipe rejects when recipe is already learned', async () => {
+test('learnRecipe rejects when recipe is already learned', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -820,7 +820,7 @@ test('AC6.3 - learnRecipe rejects when recipe is already learned', async () => {
   assert.equal(result.message, 'FABRICATE.Knowledge.AlreadyLearned');
 });
 
-test('AC6.4 - learnRecipe rejects when no matching recipe item exists', async () => {
+test('learnRecipe rejects when no matching recipe item exists', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -842,7 +842,7 @@ test('AC6.4 - learnRecipe rejects when no matching recipe item exists', async ()
   assert.equal(result.message, 'FABRICATE.Knowledge.NoMatchingItem');
 });
 
-test('AC6.4a - learnRecipe for a GM succeeds when the GM owns a matching item (despite evaluateKnowledgeAccess matchedItems:[])', async () => {
+test('learnRecipe for a GM succeeds when the GM owns a matching item (despite evaluateKnowledgeAccess matchedItems:[])', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -873,7 +873,7 @@ test('AC6.4a - learnRecipe for a GM succeeds when the GM owns a matching item (d
   assert.equal(learned['recipe-1'].sourceItemUuid, 'recipe-item-uuid');
 });
 
-test('AC6.4b - learnRecipe for a GM rejects with noMatchingItem when the GM owns no matching item', async () => {
+test('learnRecipe for a GM rejects with noMatchingItem when the GM owns no matching item', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -897,7 +897,7 @@ test('AC6.4b - learnRecipe for a GM rejects with noMatchingItem when the GM owns
   assert.ok(!learned || !learned['recipe-1']);
 });
 
-test('AC6.5 - learnRecipe rejects when knowledge mode does not support learning', async () => {
+test('learnRecipe rejects when knowledge mode does not support learning', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -919,7 +919,7 @@ test('AC6.5 - learnRecipe rejects when knowledge mode does not support learning'
   assert.equal(result.message, 'FABRICATE.Knowledge.LearningDisabled');
 });
 
-test('AC6.6 - learnRecipe rejects when recipe has no linkedRecipeItemUuid', async () => {
+test('learnRecipe rejects when recipe has no linkedRecipeItemUuid', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -941,7 +941,7 @@ test('AC6.6 - learnRecipe rejects when recipe has no linkedRecipeItemUuid', asyn
   assert.equal(result.message, 'FABRICATE.Knowledge.LinkedItemRequired');
 });
 
-test('AC6.7 - learnRecipe rejects with a localization key when the crafting system is missing', async () => {
+test('learnRecipe rejects with a localization key when the crafting system is missing', async () => {
   const recipe = buildMockRecipe({ id: 'recipe-1', craftingSystemId: 'missing-system' });
   const craftingActor = new FakeActor({ id: 'actor-1' });
   const viewer = { isGM: false, id: 'user-1' };
@@ -953,7 +953,7 @@ test('AC6.7 - learnRecipe rejects with a localization key when the crafting syst
   assert.equal(result.message, 'FABRICATE.Knowledge.SystemNotFound');
 });
 
-test('AC6.8 - learnRecipesFromOwnedItem anchors learning and deletion to the exact owned item', async () => {
+test('learnRecipesFromOwnedItem anchors learning and deletion to the exact owned item', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -961,7 +961,7 @@ test('AC6.8 - learnRecipesFromOwnedItem anchors learning and deletion to the exa
         mode: 'learned',
         item: { limitUses: false },
         // consumeOnLearn is authored on the recipe item definition (caps), NOT the
-        // system-level field the normalizer strips (#706).
+        // system-level field the normalizer strips.
         learn: { dragDropEnabled: true }
       }
     },
@@ -990,7 +990,7 @@ test('AC6.8 - learnRecipesFromOwnedItem anchors learning and deletion to the exa
   assert.equal(droppedCopy.deleteCount, 1);
 });
 
-test('AC6.9 - learnRecipesFromOwnedItem learns multiple recipes and deletes once after writes', async () => {
+test('learnRecipesFromOwnedItem learns multiple recipes and deletes once after writes', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -998,7 +998,7 @@ test('AC6.9 - learnRecipesFromOwnedItem learns multiple recipes and deletes once
         mode: 'itemOrLearned',
         item: { limitUses: false },
         // consumeOnLearn authored on the definition (caps), not the stripped
-        // system-level field (#706).
+        // system-level field.
         learn: { dragDropEnabled: true }
       }
     },
@@ -1031,7 +1031,7 @@ test('AC6.9 - learnRecipesFromOwnedItem learns multiple recipes and deletes once
   assert.equal(item.deleteCount, 1);
 });
 
-test('AC6.10 - learnRecipesFromOwnedItem does not delete when every matched recipe is already learned', async () => {
+test('learnRecipesFromOwnedItem does not delete when every matched recipe is already learned', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1039,7 +1039,7 @@ test('AC6.10 - learnRecipesFromOwnedItem does not delete when every matched reci
         mode: 'learned',
         item: { limitUses: false },
         // consumeOnLearn authored on the definition (caps), not the stripped
-        // system-level field (#706).
+        // system-level field.
         learn: { dragDropEnabled: true }
       }
     },
@@ -1064,7 +1064,7 @@ test('AC6.10 - learnRecipesFromOwnedItem does not delete when every matched reci
   assert.equal(item.deleted, false);
 });
 
-test('AC6.10b - learnRecipesFromOwnedItem does not delete when learned-flag write fails', async () => {
+test('learnRecipesFromOwnedItem does not delete when learned-flag write fails', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1098,7 +1098,7 @@ test('AC6.10b - learnRecipesFromOwnedItem does not delete when learned-flag writ
   assert.equal(item.deleteCount, 0);
 });
 
-test('AC6.11 - owned-item learning matches canonical recipeItemId definitions and source UUID variants', async () => {
+test('owned-item learning matches canonical recipeItemId definitions and source UUID variants', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1121,7 +1121,7 @@ test('AC6.11 - owned-item learning matches canonical recipeItemId definitions an
   assert.equal(result.learnedRecipes[0].id, 'recipe-1');
 });
 
-test('AC6.12 - owned-item learning retains legacy linkedRecipeItemUuid compatibility', async () => {
+test('owned-item learning retains legacy linkedRecipeItemUuid compatibility', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1143,7 +1143,7 @@ test('AC6.12 - owned-item learning retains legacy linkedRecipeItemUuid compatibi
   assert.equal(result.learnedRecipes[0].id, 'recipe-1');
 });
 
-test('AC6.13 - owned-item learning splits auto and manual scopes by dragDropEnabled', async () => {
+test('owned-item learning splits auto and manual scopes by dragDropEnabled', async () => {
   const autoSystem = buildMockSystem({
     id: 'auto-system',
     recipeVisibility: {
@@ -1186,7 +1186,7 @@ test('AC6.13 - owned-item learning splits auto and manual scopes by dragDropEnab
   assert.deepEqual(manualPreview.learnedRecipes.map(recipe => recipe.id), ['manual-recipe']);
 });
 
-// Issue 511 Phase 2 — recipe-item learn budget (capped books)
+// Recipe-item learn budget (capped books)
 
 function buildCappedSystem({ id = 'system-1', maxRecipes = 2, destroyWhenSpent = false, dragDropEnabled = true, originItemUuid = 'Compendium.world.items.book' } = {}) {
   return buildMockSystem({
@@ -1207,7 +1207,7 @@ function buildCappedRecipe(overrides = {}) {
   return buildMockRecipe({ recipeItemId: 'book', linkedRecipeItemUuid: null, ...overrides });
 }
 
-test('511.P2.1 - getLearnableRecipesFromItem reports remainingBudget = maxRecipes - count and unlearned recipes', () => {
+test('getLearnableRecipesFromItem reports remainingBudget = maxRecipes - count and unlearned recipes', () => {
   const system = buildCappedSystem({ maxRecipes: 3 });
   const recipes = [
     buildCappedRecipe({ id: 'r-a', name: 'A' }),
@@ -1229,7 +1229,7 @@ test('511.P2.1 - getLearnableRecipesFromItem reports remainingBudget = maxRecipe
   assert.deepEqual(state.recipes.map(r => r.id), ['r-a', 'r-b']);
 });
 
-test('511.P2.2 - getLearnableRecipesFromItem returns [] and 0 at the cap', () => {
+test('getLearnableRecipesFromItem returns [] and 0 at the cap', () => {
   const system = buildCappedSystem({ maxRecipes: 2 });
   const recipes = [buildCappedRecipe({ id: 'r-a' }), buildCappedRecipe({ id: 'r-b' })];
   const item = new FakeItem({
@@ -1246,7 +1246,7 @@ test('511.P2.2 - getLearnableRecipesFromItem returns [] and 0 at the cap', () =>
   assert.equal(state.remainingBudget, 0);
 });
 
-test('511.P2.3 - learnOneRecipeFromItem learns one, increments the per-document count, and refuses the (K+1)th', async () => {
+test('learnOneRecipeFromItem learns one, increments the per-document count, and refuses the (K+1)th', async () => {
   const system = buildCappedSystem({ maxRecipes: 2 });
   const recipes = [
     buildCappedRecipe({ id: 'r-a', name: 'A' }),
@@ -1274,7 +1274,7 @@ test('511.P2.3 - learnOneRecipeFromItem learns one, increments the per-document 
   assert.ok(!learned['r-c']);
 });
 
-test('511.P2.4 - learnOneRecipeFromItem refuses an already-learned recipe', async () => {
+test('learnOneRecipeFromItem refuses an already-learned recipe', async () => {
   const system = buildCappedSystem({ maxRecipes: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({ uuid: 'Actor.actor-1.Item.book', sourceId: 'Compendium.world.items.book' });
@@ -1291,7 +1291,7 @@ test('511.P2.4 - learnOneRecipeFromItem refuses an already-learned recipe', asyn
   assert.equal(result.message, 'FABRICATE.Knowledge.AlreadyLearned');
 });
 
-test('511.P2.5 - destroyWhenSpent deletes the item on the final learn, and does NOT when off', async () => {
+test('destroyWhenSpent deletes the item on the final learn, and does NOT when off', async () => {
   const destroySystem = buildCappedSystem({ maxRecipes: 1, destroyWhenSpent: true });
   const recipeD = buildCappedRecipe({ id: 'r-d' });
   const destroyItem = new FakeItem({ uuid: 'Actor.actor-1.Item.book', sourceId: 'Compendium.world.items.book' });
@@ -1315,7 +1315,7 @@ test('511.P2.5 - destroyWhenSpent deletes the item on the final learn, and does 
   assert.equal(keepItem.deleted, false);
 });
 
-test('511.P2.6 - consumeOnLearn is ignored for a capped book (item not consumed on learn)', async () => {
+test('consumeOnLearn is ignored for a capped book (item not consumed on learn)', async () => {
   // consumeOnLearn:true is set, but the cap supersedes it — the book survives.
   const system = buildCappedSystem({ maxRecipes: 3, destroyWhenSpent: false });
   const recipe = buildCappedRecipe({ id: 'r-a' });
@@ -1329,7 +1329,7 @@ test('511.P2.6 - consumeOnLearn is ignored for a capped book (item not consumed 
   assert.equal(item.deleted, false);
 });
 
-test('511.P2.7 - a capped drop does NOT auto-learn, but uncapped recipes in the same drop still auto-learn', async () => {
+test('a capped drop does NOT auto-learn, but uncapped recipes in the same drop still auto-learn', async () => {
   const cappedSystem = buildCappedSystem({ id: 'capped-system', maxRecipes: 2, originItemUuid: 'shared-source' });
   const uncappedSystem = buildMockSystem({
     id: 'uncapped-system',
@@ -1365,7 +1365,7 @@ test('511.P2.7 - a capped drop does NOT auto-learn, but uncapped recipes in the 
   assert.equal(result.notificationKind, 'success');
 });
 
-test('511.P2.8 - DN1: the learn budget accumulates across actors and survives an ownership change', async () => {
+test('the learn budget accumulates across actors and survives an ownership change', async () => {
   const system = buildCappedSystem({ maxRecipes: 2, originItemUuid: 'Compendium.world.items.book' });
   const recipes = [buildCappedRecipe({ id: 'r-a' }), buildCappedRecipe({ id: 'r-b' })];
   // One physical document — its learn-count flag travels with it across holders.
@@ -1394,7 +1394,7 @@ test('511.P2.8 - DN1: the learn budget accumulates across actors and survives an
   assert.equal(spent.remainingBudget, 0);
 });
 
-test('511.P2.9 - regression: an uncapped drop still learns every matched recipe in one operation', async () => {
+test('regression: an uncapped drop still learns every matched recipe in one operation', async () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1421,7 +1421,7 @@ test('511.P2.9 - regression: an uncapped drop still learns every matched recipe 
   assert.equal(service._getRecipeItemLearnCount(item), 0);
 });
 
-test('511.P2.10 - getLearnableRecipesFromItem uses the most permissive cap when two capped systems share one item', () => {
+test('getLearnableRecipesFromItem uses the most permissive cap when two capped systems share one item', () => {
   // A single physical document shares ONE learn-count; when two capped systems
   // link it with different caps, the most-permissive cap governs the budget.
   const systemA = buildCappedSystem({ id: 'sys-a', maxRecipes: 2, originItemUuid: 'shared-source' });
@@ -1441,7 +1441,7 @@ test('511.P2.10 - getLearnableRecipesFromItem uses the most permissive cap when 
   assert.deepEqual(state.recipes.map(r => r.id).sort(), ['a-1', 'b-1']);
 });
 
-test('511.P2.11 - a limitRecipes system with an invalid maxRecipes fails closed to the uncapped learn path (not bricked)', async () => {
+test('a limitRecipes system with an invalid maxRecipes fails closed to the uncapped learn path (not bricked)', async () => {
   // limitRecipes is ON but maxRecipes is missing — the recipe must stay learnable
   // via the normal (unlimited) path rather than yielding a permanent 0 budget.
   const system = buildMockSystem({
@@ -1468,8 +1468,8 @@ test('511.P2.11 - a limitRecipes system with an invalid maxRecipes fails closed 
   assert.equal(service._getRecipeItemLearnCount(item), 0);
 });
 
-test('511.P2.PERITEM - two books in ONE system enforce independent per-item caps', async () => {
-  // The core per-item behaviour (issue 511): caps live on the recipe item DEFINITION, so a system
+test('two books in ONE system enforce independent per-item caps', async () => {
+  // The core per-item behaviour: caps live on the recipe item DEFINITION, so a system
   // can hold a strict 1-recipe scroll and a generous 3-recipe tome side by side.
   const system = buildMockSystem({
     id: 'system-1',
@@ -1508,7 +1508,7 @@ test('511.P2.PERITEM - two books in ONE system enforce independent per-item caps
   assert.equal(service.getLearnableRecipesFromItem({ ownedItem: tomeItem, actor }).remainingBudget, 3);
 });
 
-test('511.P2.FAILCLOSED - a recipe whose recipeItemId resolves to no definition is uncapped', () => {
+test('a recipe whose recipeItemId resolves to no definition is uncapped', () => {
   // Fail-closed convention: an unresolved recipe item definition yields uncapped
   // caps rather than a zero budget or a throw.
   const system = buildMockSystem({
@@ -1525,7 +1525,7 @@ test('511.P2.FAILCLOSED - a recipe whose recipeItemId resolves to no definition 
   assert.equal(service.isKnowledgeItemExhausted({ recipe, craftingActor: null }), false);
 });
 
-test('511.P2.E2E - full flow: capped drop suppressed, pick K, refuse (K+1), destroy-when-spent', async () => {
+test('full flow: capped drop suppressed, pick K, refuse (K+1), destroy-when-spent', async () => {
   const cappedSystem = buildCappedSystem({ id: 'capped-system', maxRecipes: 2, destroyWhenSpent: true, originItemUuid: 'shared-source' });
   const uncappedSystem = buildMockSystem({
     id: 'uncapped-system',
@@ -1584,9 +1584,9 @@ test('511.P2.E2E - full flow: capped drop suppressed, pick K, refuse (K+1), dest
   assert.equal(refused.message, 'FABRICATE.Knowledge.LearnBudgetSpent');
 });
 
-// AC7 — Edge cases
+// Edge cases
 
-test('AC7.1 - evaluateRecipeAccess returns missing-system reason when system not found', () => {
+test('evaluateRecipeAccess returns missing-system reason when system not found', () => {
   // buildService with system=null means getSystem returns null
   const service = buildService({ system: null });
   const recipe = buildMockRecipe({ craftingSystemId: 'nonexistent' });
@@ -1599,7 +1599,7 @@ test('AC7.1 - evaluateRecipeAccess returns missing-system reason when system not
   assert.equal(result.reason, 'missing-system');
 });
 
-test('AC7.2 - locked recipe is visible but not craftable for non-GM', () => {
+test('locked recipe is visible but not craftable for non-GM', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: 'player' } });
   const recipe = buildMockRecipe({
     locked: true,
@@ -1615,7 +1615,7 @@ test('AC7.2 - locked recipe is visible but not craftable for non-GM', () => {
   assert.equal(result.reason, 'locked');
 });
 
-test('AC7.3 - GM bypasses knowledge access and gets granted: true with reason gm', () => {
+test('GM bypasses knowledge access and gets granted: true with reason gm', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1638,7 +1638,7 @@ test('AC7.3 - GM bypasses knowledge access and gets granted: true with reason gm
   assert.equal(result.reason, 'gm');
 });
 
-test('AC7.4 - evaluateRecipeAccess computes knowledge access exactly once per non-GM knowledge-mode call', () => {
+test('evaluateRecipeAccess computes knowledge access exactly once per non-GM knowledge-mode call', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1672,7 +1672,7 @@ test('AC7.4 - evaluateRecipeAccess computes knowledge access exactly once per no
   assert.equal(result.reason, 'ok');
 });
 
-test('AC7.5 - locked recipe remains visible but not craftable in knowledge mode', () => {
+test('locked recipe remains visible but not craftable in knowledge mode', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1702,7 +1702,7 @@ test('AC7.5 - locked recipe remains visible but not craftable in knowledge mode'
   assert.equal(result.knowledge?.granted, true);
 });
 
-test('AC7.6 - cleanupLearnedRecipes removes stale entries and retains valid ones', async () => {
+test('cleanupLearnedRecipes removes stale entries and retains valid ones', async () => {
   // A held book with a non-zero learn budget backs the stale entry, so a regression
   // that flipped the cleanup wiring to freeLearnBudget:true would silently refund it.
   const book = new FakeItem({
@@ -1725,7 +1725,7 @@ test('AC7.6 - cleanupLearnedRecipes removes stale entries and retains valid ones
   });
 
   // Bind the cleanup call site's freeLearnBudget flag directly by capturing the
-  // options object every forgetLearnedRecipes call receives (issue 773 — recipe
+  // options object every forgetLearnedRecipes call receives (recipe
   // deletion is content management, never an in-fiction un-learn, so it must NOT
   // refund budget; a flip to true would ship green without this spy).
   const forgetOptions = [];
@@ -1756,7 +1756,7 @@ test('AC7.6 - cleanupLearnedRecipes removes stale entries and retains valid ones
       'the held book budget is not refunded on recipe deletion'
     );
 
-    // issue 773: cleanup routes through forgetLearnedRecipes, so the stale key is
+    // Cleanup routes through forgetLearnedRecipes, so the stale key is
     // removed with an explicit reload-safe `-=` deletion — asserted at the update
     // PAYLOAD level, not a merge-blind read-back, and NOT via a whole-map _setLearnedMap
     // rebuild (the prior filtered-map setFlag merge never actually deleted keys).
@@ -1788,7 +1788,7 @@ test('AC7.6 - cleanupLearnedRecipes removes stale entries and retains valid ones
   }
 });
 
-// Issue 970: this pass runs on every client at startup and mutates actor flags directly (there is
+// This pass runs on every client at startup and mutates actor flags directly (there is
 // no GM relay).
 test('cleanupLearnedRecipes skips actors this client cannot write', async () => {
   const service = buildService();
@@ -1826,11 +1826,9 @@ test('cleanupLearnedRecipes skips actors this client cannot write', async () => 
   }
 });
 
-// AC3 (T-087) — Recipe item matching via _stats.compendiumSource
+// Knowledge mode: visibility and learnability via formula items
 
-// AC8 — Knowledge mode: visibility and learnability via formula items
-
-test('AC8.1 - learned mode: recipe visible but not craftable when player has matching item but has not learned', () => {
+test('learned mode: recipe visible but not craftable when player has matching item but has not learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1857,7 +1855,7 @@ test('AC8.1 - learned mode: recipe visible but not craftable when player has mat
   assert.equal(result.knowledge.granted, false, 'knowledge should not be granted in learned mode without learning');
 });
 
-test('AC8.2 - learned mode: recipe visible and craftable after learning', () => {
+test('learned mode: recipe visible and craftable after learning', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1884,7 +1882,7 @@ test('AC8.2 - learned mode: recipe visible and craftable after learning', () => 
   assert.equal(result.reason, 'ok');
 });
 
-test('AC8.3 - learned mode: recipe not visible when player has neither item nor learned', () => {
+test('learned mode: recipe not visible when player has neither item nor learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1906,7 +1904,7 @@ test('AC8.3 - learned mode: recipe not visible when player has neither item nor 
   assert.equal(result.craftable, false);
 });
 
-test('AC8.4 - itemOrLearned mode: recipe visible and craftable when player has item but has not learned', () => {
+test('itemOrLearned mode: recipe visible and craftable when player has item but has not learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1930,7 +1928,7 @@ test('AC8.4 - itemOrLearned mode: recipe visible and craftable when player has i
   assert.equal(result.reason, 'ok');
 });
 
-test('AC8.5 - learned mode: canLearn derivation is true when recipe is visible via item but not yet learned', () => {
+test('learned mode: canLearn derivation is true when recipe is visible via item but not yet learned', () => {
   const system = buildMockSystem({
     recipeVisibility: {
       listMode: 'knowledge',
@@ -1959,7 +1957,7 @@ test('AC8.5 - learned mode: canLearn derivation is true when recipe is visible v
   assert.equal(canLearn, true, 'canLearn should be true for visible-but-unlearned recipe with matching item');
 });
 
-// AC9 — Alchemy REVEAL-not-gate (issue 563). `visibilityMode` selects which source(s) REVEAL a
+// Alchemy reveal-not-gate. `visibilityMode` selects which source(s) REVEAL a
 // recipe in the Known list; brewing is NEVER gated by visibility.
 
 function alchemyItemModeSystem() {
@@ -1978,7 +1976,7 @@ function alchemyKnowledgeModeSystem() {
   });
 }
 
-test('AC9.1 - item mode: a HELD linked book reveals the recipe (and it is craftable)', () => {
+test('item mode: a HELD linked book reveals the recipe (and it is craftable)', () => {
   const system = alchemyItemModeSystem();
   const recipe = buildMockRecipe({ id: 'recipe-1', linkedRecipeItemUuid: 'formula-uuid' });
   const formulaItem = new FakeItem({ uuid: 'formula-uuid' });
@@ -1993,7 +1991,7 @@ test('AC9.1 - item mode: a HELD linked book reveals the recipe (and it is crafta
   assert.equal(result.reason, 'alchemy-revealed');
 });
 
-test('AC9.1b - item mode: a book on a COMPONENT SOURCE actor reveals the recipe', () => {
+test('item mode: a book on a COMPONENT SOURCE actor reveals the recipe', () => {
   const system = alchemyItemModeSystem();
   const recipe = buildMockRecipe({ id: 'recipe-1', linkedRecipeItemUuid: 'formula-uuid' });
   const formulaItem = new FakeItem({ uuid: 'formula-uuid' });
@@ -2013,7 +2011,7 @@ test('AC9.1b - item mode: a book on a COMPONENT SOURCE actor reveals the recipe'
   assert.equal(result.craftable, true);
 });
 
-test('AC9.2 - item mode: no linked book held is NOT revealed but stays craftable', () => {
+test('item mode: no linked book held is NOT revealed but stays craftable', () => {
   const system = alchemyItemModeSystem();
   const recipe = buildMockRecipe({ id: 'recipe-1', linkedRecipeItemUuid: 'formula-uuid' });
   const craftingActor = new FakeActor({ id: 'actor-1', items: [] });
@@ -2027,7 +2025,7 @@ test('AC9.2 - item mode: no linked book held is NOT revealed but stays craftable
   assert.equal(result.reason, 'alchemy-unrevealed');
 });
 
-test('AC9.3 - knowledge mode: a LEARNED recipe is revealed; a held-but-unlearned book is NOT', () => {
+test('knowledge mode: a LEARNED recipe is revealed; a held-but-unlearned book is NOT', () => {
   const system = alchemyKnowledgeModeSystem();
   const recipe = buildMockRecipe({ id: 'recipe-1', linkedRecipeItemUuid: 'formula-uuid' });
   const viewer = { isGM: false, id: 'user-1' };
@@ -2050,7 +2048,7 @@ test('AC9.3 - knowledge mode: a LEARNED recipe is revealed; a held-but-unlearned
   assert.equal(held.craftable, true);
 });
 
-test('AC9.4 - Manual (restricted): a per-recipe access grant reveals; without a grant it is unrevealed but craftable', () => {
+test('Manual (restricted): a per-recipe access grant reveals; without a grant it is unrevealed but craftable', () => {
   const system = buildMockSystem({
     resolutionMode: 'alchemy',
     visibilityMode: 'restricted',
@@ -2080,7 +2078,7 @@ test('AC9.4 - Manual (restricted): a per-recipe access grant reveals; without a 
   assert.equal(ungrantedResult.reason, 'alchemy-unrevealed');
 });
 
-test('AC9.5 - GM sees every alchemy recipe revealed and craftable', () => {
+test('GM sees every alchemy recipe revealed and craftable', () => {
   const system = alchemyItemModeSystem();
   const recipe = buildMockRecipe({ id: 'recipe-1', linkedRecipeItemUuid: 'formula-uuid' });
   const gm = { isGM: true, id: 'gm-user' };
@@ -2096,7 +2094,7 @@ test('AC9.5 - GM sees every alchemy recipe revealed and craftable', () => {
   assert.equal(result.reason, 'gm');
 });
 
-test('AC9.6 - discovery-by-brew is unioned across modes: a learned recipe reveals even under item mode with no held book', () => {
+test('discovery-by-brew is unioned across modes: a learned recipe reveals even under item mode with no held book', () => {
   const system = alchemyItemModeSystem();
   const recipe = buildMockRecipe({ id: 'recipe-1', linkedRecipeItemUuid: 'formula-uuid' });
   const craftingActor = new FakeActor({
@@ -2112,9 +2110,9 @@ test('AC9.6 - discovery-by-brew is unioned across modes: a learned recipe reveal
   assert.equal(result.craftable, true);
 });
 
-// AC3 (T-087) — Recipe item matching via _stats.compendiumSource
+// Recipe item matching via _stats.compendiumSource
 
-test('AC3.5 - _isMatchingRecipeItem returns true when _stats.compendiumSource matches linkedRecipeItemUuid', () => {
+test('_isMatchingRecipeItem returns true when _stats.compendiumSource matches linkedRecipeItemUuid', () => {
   const service = buildService();
   const recipe = buildMockRecipe({ linkedRecipeItemUuid: 'Compendium.world.items.abc' });
   // Item has a different uuid but its compendiumSource matches the linked UUID
@@ -2126,7 +2124,7 @@ test('AC3.5 - _isMatchingRecipeItem returns true when _stats.compendiumSource ma
   assert.equal(service._isMatchingRecipeItem(recipe, item), true);
 });
 
-test('AC3.6 - _isMatchingRecipeItem returns false when _stats.compendiumSource does not match', () => {
+test('_isMatchingRecipeItem returns false when _stats.compendiumSource does not match', () => {
   const service = buildService();
   const recipe = buildMockRecipe({ linkedRecipeItemUuid: 'Compendium.world.items.abc' });
   const item = new FakeItem({
@@ -2154,7 +2152,7 @@ function buildUncappedLearnSystem({ consumeOnLearn = true, mode = 'learned' } = 
   });
 }
 
-test('511.INV.1 - learnRecipeFromOwnedBook routes a capped book through the budget-enforced path', async () => {
+test('learnRecipeFromOwnedBook routes a capped book through the budget-enforced path', async () => {
   const system = buildCappedSystem({ maxRecipes: 1 });
   const recipes = [buildCappedRecipe({ id: 'r-a' }), buildCappedRecipe({ id: 'r-b' })];
   const item = new FakeItem({ uuid: 'Actor.a1.Item.book', compendiumSource: 'Compendium.world.items.book' });
@@ -2171,7 +2169,7 @@ test('511.INV.1 - learnRecipeFromOwnedBook routes a capped book through the budg
   assert.equal(second.message, 'FABRICATE.Knowledge.LearnBudgetSpent');
 });
 
-test('511.INV.2 - learnRecipeFromOwnedBook learns one uncapped recipe and never consumes the book', async () => {
+test('learnRecipeFromOwnedBook learns one uncapped recipe and never consumes the book', async () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: true });
   const recipes = [buildCappedRecipe({ id: 'r-a' }), buildCappedRecipe({ id: 'r-b' })];
   const item = new FakeItem({ uuid: 'Actor.a1.Item.book', compendiumSource: 'Compendium.world.items.book' });
@@ -2187,7 +2185,7 @@ test('511.INV.2 - learnRecipeFromOwnedBook learns one uncapped recipe and never 
   assert.equal(item.deleteCount, 0, 'the book is not consumed on an uncapped learn');
 });
 
-test('511.INV.3 - learnRecipeFromOwnedBook refuses an already-learned recipe', async () => {
+test('learnRecipeFromOwnedBook refuses an already-learned recipe', async () => {
   const system = buildUncappedLearnSystem();
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({ uuid: 'Actor.a1.Item.book', compendiumSource: 'Compendium.world.items.book' });
@@ -2203,7 +2201,7 @@ test('511.INV.3 - learnRecipeFromOwnedBook refuses an already-learned recipe', a
   assert.equal(result.message, 'FABRICATE.Knowledge.AlreadyLearned');
 });
 
-test('511.INV.4 - learnRecipeFromOwnedBook refuses when no matching book is owned', async () => {
+test('learnRecipeFromOwnedBook refuses when no matching book is owned', async () => {
   const system = buildUncappedLearnSystem();
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const actor = new FakeActor({ id: 'a1', items: [] });
@@ -2214,7 +2212,7 @@ test('511.INV.4 - learnRecipeFromOwnedBook refuses when no matching book is owne
   assert.equal(result.message, 'FABRICATE.Knowledge.NoMatchingItem');
 });
 
-test('511.INV.5 - learnRecipeFromOwnedBook refuses when the system cannot teach (item-only mode)', async () => {
+test('learnRecipeFromOwnedBook refuses when the system cannot teach (item-only mode)', async () => {
   const system = buildUncappedLearnSystem({ mode: 'item' });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({ uuid: 'Actor.a1.Item.book', compendiumSource: 'Compendium.world.items.book' });
@@ -2226,7 +2224,7 @@ test('511.INV.5 - learnRecipeFromOwnedBook refuses when the system cannot teach 
   assert.equal(result.message, 'FABRICATE.Knowledge.LearningDisabled');
 });
 
-test('511.INV.6 - learnRecipeFromOwnedBook matches a book duplicated from a world template', async () => {
+test('learnRecipeFromOwnedBook matches a book duplicated from a world template', async () => {
   const system = buildUncappedLearnSystem();
   const recipe = buildCappedRecipe({ id: 'r-a' });
   // The owned copy links to the template only via _stats.duplicateSource — its own
@@ -2240,7 +2238,7 @@ test('511.INV.6 - learnRecipeFromOwnedBook matches a book duplicated from a worl
   assert.equal(result.success, true, 'a world-duplicated book resolves for learning');
 });
 
-// Issue 511 PR-B — flat visibilityMode gating (global/restricted/item/knowledge)
+// Flat visibilityMode gating (global/restricted/item/knowledge)
 
 test('MODE.global - every recipe is visible and craftable to a non-GM', () => {
   const system = buildMockSystem({ visibilityMode: 'global' });
@@ -2407,7 +2405,7 @@ test('MODE.knowledge - itemOrLearned semantics override a legacy learned-only kn
   assert.equal(learnedOnly.craftable, true);
 });
 
-test('MODE.legacyFallback - AC1.7 preserved: absent visibilityMode + listMode maps to global', () => {
+test('MODE.legacyFallback - absent visibilityMode + listMode maps to global', () => {
   const system = buildMockSystem({ recipeVisibility: { listMode: undefined } });
   const recipe = buildMockRecipe({ visibility: { restricted: true, allowedUserIds: [] } });
   const service = buildService({ system });
@@ -2421,7 +2419,7 @@ test('MODE.legacyFallback - AC1.7 preserved: absent visibilityMode + listMode ma
   assert.equal(result.craftable, true);
 });
 
-// Issue 511 PR-B — whenSpent: destroyed vs inert on craft exhaustion
+// whenSpent: destroyed vs inert on craft exhaustion
 
 function buildWhenSpentSystem(whenSpent, maxUses = 2) {
   return buildMockSystem({
@@ -2471,7 +2469,7 @@ test('WHENSPENT.inert - the item survives, is flagged inert, and is NOT deleted'
   assert.equal(usage.inert, true);
 });
 
-// Issue 511 PR-B — learning modes (once / ntimes / party shared pool) + prerequisite
+// Learning modes (once / ntimes / party shared pool) + prerequisite
 
 function makeFakePartyPool() {
   const store = {};
@@ -2668,7 +2666,7 @@ test('LEARN.scope=total - getLearnableRecipesFromItem reports remaining from the
   assert.equal(service.getLearnableRecipesFromItem({ ownedItem: copy, actor }).remainingBudget, 2);
 });
 
-test('511.M2M - a recipe in two books is matched via either, with caps read per book', () => {
+test('a recipe in two books is matched via either, with caps read per book', () => {
   const system = buildMockSystem({
     id: 'system-1',
     recipeVisibility: {
@@ -2778,7 +2776,7 @@ test('PREREQ - learning is refused until ALL required-knowledge recipes are lear
   assert.equal(unblocked.success, true);
 });
 
-test('PREREQ - with Limited learning OFF, neither Required Knowledge nor character prerequisites gate learning (issue 544)', async () => {
+test('PREREQ - with Limited learning OFF, neither Required Knowledge nor character prerequisites gate learning', async () => {
   const system = buildMockSystem({
     id: 'system-1',
     characterPrerequisites: [
@@ -2810,7 +2808,7 @@ test('PREREQ - with Limited learning OFF, neither Required Knowledge nor charact
   assert.equal(result.success, true, 'learning is free when Limited learning is off');
 });
 
-test('PREREQ - Required Knowledge blocks the drag-drop bulk learn path (issue 544)', () => {
+test('PREREQ - Required Knowledge blocks the drag-drop bulk learn path', () => {
   const system = buildMockSystem({
     id: 'system-1',
     recipeVisibility: {
@@ -2848,7 +2846,7 @@ test('PREREQ - Required Knowledge blocks the drag-drop bulk learn path (issue 54
   assert.equal(ok.learnedRecipes.some((r) => r.id === 'r-b'), true, 'Required Knowledge met ⇒ r-b bulk-learnable');
 });
 
-test('PREREQ - Required Knowledge blocks the craft-time auto-learn (issue 544)', async () => {
+test('PREREQ - Required Knowledge blocks the craft-time auto-learn', async () => {
   const system = buildMockSystem({
     id: 'system-1',
     resolutionMode: 'alchemy',
@@ -2883,7 +2881,7 @@ test('PREREQ - Required Knowledge blocks the craft-time auto-learn (issue 544)',
   assert.ok(service._getLearnedMap(okActor)?.['r-b'], 'Required Knowledge met ⇒ craft auto-learns');
 });
 
-test('PREREQ - a dangling Required Knowledge id (deleted recipe) fails open (issue 544)', async () => {
+test('PREREQ - a dangling Required Knowledge id (deleted recipe) fails open', async () => {
   const system = buildMockSystem({
     id: 'system-1',
     recipeVisibility: {
@@ -2909,9 +2907,9 @@ test('PREREQ - a dangling Required Knowledge id (deleted recipe) fails open (iss
   assert.equal(result.success, true, 'a deleted prerequisite recipe does not brick the book');
 });
 
-// Issue 555 — R5 tier-4-only bulk auto-learn refusal + R6 cap resolution
+// Tier-4-only bulk auto-learn refusal and cap resolution
 
-test('555 R5 - bulk auto-learn REFUSES a recipe whose owned item matches only via tier 4 (duplicateSource)', () => {
+test('bulk auto-learn REFUSES a recipe whose owned item matches only via tier 4 (duplicateSource)', () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: false });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({ uuid: 'Actor.a1.Item.copy' });
@@ -2924,7 +2922,7 @@ test('555 R5 - bulk auto-learn REFUSES a recipe whose owned item matches only vi
   assert.equal(preview.matchedRecipes.length, 0, 'a tier-4-only match is refused in the bulk auto path');
 });
 
-test('555 R5 - bulk auto-learn GRANTS a tier-1 flagged item', () => {
+test('bulk auto-learn GRANTS a tier-1 flagged item', () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: false });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({
@@ -2938,7 +2936,7 @@ test('555 R5 - bulk auto-learn GRANTS a tier-1 flagged item', () => {
   assert.equal(preview.learnedRecipes.length, 1, 'a tier-1 flagged item still auto-learns');
 });
 
-test('555 R5 - bulk auto-learn GRANTS a tier-3 compendium-source item', () => {
+test('bulk auto-learn GRANTS a tier-3 compendium-source item', () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: false });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({ uuid: 'Actor.a1.Item.copy', compendiumSource: 'Compendium.world.items.book' });
@@ -2949,7 +2947,7 @@ test('555 R5 - bulk auto-learn GRANTS a tier-3 compendium-source item', () => {
   assert.equal(preview.learnedRecipes.length, 1, 'a tier-3 compendium item still auto-learns');
 });
 
-test('555 R5 - the item-sheet picker (mode manual) STILL resolves a tier-4 match', () => {
+test('the item-sheet picker (mode manual) STILL resolves a tier-4 match', () => {
   const system = buildCappedSystem({ maxRecipes: 3 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const item = new FakeItem({ uuid: 'Actor.a1.Item.copy' });
@@ -2961,7 +2959,7 @@ test('555 R5 - the item-sheet picker (mode manual) STILL resolves a tier-4 match
   assert.ok(state.recipes.some((r) => r.id === 'r-a'), 'tier 4 still resolves for the manual picker');
 });
 
-test('555 R6b - _matchDefinitionForItem: a SUPPLIED item matching no member definition yields null (uncapped)', () => {
+test('_matchDefinitionForItem: a SUPPLIED item matching no member definition yields null (uncapped)', () => {
   const system = buildCappedSystem({ maxRecipes: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const service = buildService({ system, recipes: [recipe] });
@@ -2969,7 +2967,7 @@ test('555 R6b - _matchDefinitionForItem: a SUPPLIED item matching no member defi
   assert.equal(service._matchDefinitionForItem(recipe, item), null);
 });
 
-test('555 R6b - _matchDefinitionForItem: an ABSENT item still yields the first member definition', () => {
+test('_matchDefinitionForItem: an ABSENT item still yields the first member definition', () => {
   const system = buildCappedSystem({ maxRecipes: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const service = buildService({ system, recipes: [recipe] });
@@ -2984,7 +2982,7 @@ function buildLegacyLinkedRecipe(uuid) {
   return buildMockRecipe({ id: 'r-legacy', recipeItemId: null, linkedRecipeItemUuid: uuid });
 }
 
-test('555 R5 - bulk auto-learn GRANTS a legacy `linkedRecipeItemUuid` recipe matched at tier 4', () => {
+test('bulk auto-learn GRANTS a legacy `linkedRecipeItemUuid` recipe matched at tier 4', () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: false });
   const recipe = buildLegacyLinkedRecipe('Item.formula');
   const item = new FakeItem({ uuid: 'Actor.a1.Item.copy' });
@@ -3001,7 +2999,7 @@ test('555 R5 - bulk auto-learn GRANTS a legacy `linkedRecipeItemUuid` recipe mat
   );
 });
 
-test('555 R5 - the tier-4 refusal still applies to a REGISTERED definition', () => {
+test('the tier-4 refusal still applies to a REGISTERED definition', () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: false });
   const recipe = buildCappedRecipe({ id: 'r-a' }); // member of the registered `book` definition
   const item = new FakeItem({ uuid: 'Actor.a1.Item.copy' });
@@ -3055,7 +3053,7 @@ function buildInvalidSalvageSystem({ id = 'system-1', componentId = 'invalid-com
   };
 }
 
-test('703 - non-GM craft against a blocksSystem system is rejected at guardCraftStart', () => {
+test('non-GM craft against a blocksSystem system is rejected at guardCraftStart', () => {
   const system = buildBlockedSystem('system-1');
   const recipe = buildMockRecipe({ id: 'r1', craftingSystemId: 'system-1' });
   const service = buildService({ system, recipes: [recipe] });
@@ -3070,7 +3068,7 @@ test('703 - non-GM craft against a blocksSystem system is rejected at guardCraft
   assert.equal(guard.reason, 'system-invalid');
 });
 
-test('703 - a GM bypasses the craft-time system-validity gate', () => {
+test('a GM bypasses the craft-time system-validity gate', () => {
   const system = buildBlockedSystem('system-1');
   const recipe = buildMockRecipe({ id: 'r1', craftingSystemId: 'system-1' });
   const service = buildService({ system, recipes: [recipe] });
@@ -3085,7 +3083,7 @@ test('703 - a GM bypasses the craft-time system-validity gate', () => {
   assert.equal(guard.visible, true);
 });
 
-test('703 - non-GM craft targeting a blocks:visibility entity is rejected; a GM succeeds', () => {
+test('non-GM craft targeting a blocks:visibility entity is rejected; a GM succeeds', () => {
   const system = buildInvalidSalvageSystem({ id: 'system-1', componentId: 'ent-x' });
   // The targeted entity id (`recipe.id`) is the invalid-salvage component id, so it is
   // carried in the system's `hiddenEntityIds`.
@@ -3108,7 +3106,7 @@ test('703 - non-GM craft targeting a blocks:visibility entity is rejected; a GM 
   assert.equal(gmGuard.craftable, true);
 });
 
-test('703 - guardCraftStart evaluates system visibility at most once per craft call', () => {
+test('guardCraftStart evaluates system visibility at most once per craft call', () => {
   let getRecipesCalls = 0;
   const recipeManager = {
     getRecipes: () => {
@@ -3171,7 +3169,7 @@ function buildOwnedBookScenario(visibilityMode) {
 }
 
 for (const flatMode of ['item', 'global', 'restricted']) {
-  test(`704 - learnRecipe refuses a flat '${flatMode}' system carrying the residual itemOrLearned sub-mode`, async () => {
+  test(`learnRecipe refuses a flat '${flatMode}' system carrying the residual itemOrLearned sub-mode`, async () => {
     const { service, recipe, book, actor } = buildOwnedBookScenario(flatMode);
 
     const result = await service.learnRecipe({ recipe, craftingActor: actor });
@@ -3183,7 +3181,7 @@ for (const flatMode of ['item', 'global', 'restricted']) {
     assert.equal(book.deleted, false);
   });
 
-  test(`704 - learnRecipeFromOwnedBook refuses a flat '${flatMode}' system (clean failure, no throw)`, async () => {
+  test(`learnRecipeFromOwnedBook refuses a flat '${flatMode}' system (clean failure, no throw)`, async () => {
     const { service, recipe, book, actor } = buildOwnedBookScenario(flatMode);
 
     const result = await service.learnRecipeFromOwnedBook({ recipe, craftingActor: actor });
@@ -3195,7 +3193,7 @@ for (const flatMode of ['item', 'global', 'restricted']) {
   });
 }
 
-test('704 - a flat knowledge system still learns (positive path)', async () => {
+test('a flat knowledge system still learns (positive path)', async () => {
   const { service, recipe, actor } = buildOwnedBookScenario('knowledge');
 
   const result = await service.learnRecipe({ recipe, craftingActor: actor });
@@ -3205,7 +3203,7 @@ test('704 - a flat knowledge system still learns (positive path)', async () => {
   assert.ok(learned['recipe-1'], 'the recipe is recorded as learned');
 });
 
-test('704 - a legacy knowledge system with no authored flat mode keeps learned behaviour', async () => {
+test('a legacy knowledge system with no authored flat mode keeps learned behaviour', async () => {
   // No `visibilityMode` authored: the legacy `knowledge.mode` governs, so 'learned'
   // still learns exactly as before the flat-mode gate.
   const system = buildMockSystem({
@@ -3255,7 +3253,7 @@ function buildTwoBookSystem({ bookACaps, bookBCaps, visibilityMode = 'knowledge'
   });
 }
 
-test('705 - an item of book B is not judged exhausted by book A caps (evaluateKnowledgeAccess)', () => {
+test('an item of book B is not judged exhausted by book A caps (evaluateKnowledgeAccess)', () => {
   // Book A: unlimited uses (first book). Book B: 2 uses. A book-B item at 2 uses is
   // exhausted by ITS book, so it must not grant a match — even though book A is unlimited.
   const system = buildTwoBookSystem({
@@ -3300,7 +3298,7 @@ test('705 - an item of book B is not judged exhausted by book A caps (evaluateKn
   assert.equal(service.isKnowledgeItemExhausted({ recipe, craftingActor: actorA }), false);
 });
 
-test('705 - applyRecipeItemUseOnCraft tracks a use on book B even when book A does not limit uses', async () => {
+test('applyRecipeItemUseOnCraft tracks a use on book B even when book A does not limit uses', async () => {
   const system = buildTwoBookSystem({
     bookACaps: { item: { limitUses: false }, learn: {} },
     bookBCaps: { item: { limitUses: true, maxUses: 2, whenSpent: 'inert' }, learn: {} },
@@ -3319,7 +3317,7 @@ test('705 - applyRecipeItemUseOnCraft tracks a use on book B even when book A do
   assert.equal(service._getRecipeItemUsage(bookBItem), 1, "book B's use is tracked");
 });
 
-test('705 - applyRecipeItemUseOnCraft does not track a use for an unlimited selected book', async () => {
+test('applyRecipeItemUseOnCraft does not track a use for an unlimited selected book', async () => {
   const system = buildTwoBookSystem({
     bookACaps: { item: { limitUses: false }, learn: {} },
     bookBCaps: { item: { limitUses: false }, learn: {} },
@@ -3335,7 +3333,7 @@ test('705 - applyRecipeItemUseOnCraft does not track a use for an unlimited sele
   assert.equal(service._getRecipeItemUsage(bookAItem), 0, 'nothing to track for an unlimited book');
 });
 
-test('705 - learnRecipe consumes the selected item only when ITS book consumeOnLearn is true', async () => {
+test('learnRecipe consumes the selected item only when ITS book consumeOnLearn is true', async () => {
   const system = buildTwoBookSystem({
     bookACaps: { item: { limitUses: false }, learn: { consumeOnLearn: false } },
     bookBCaps: { item: { limitUses: false }, learn: { consumeOnLearn: true } },
@@ -3453,10 +3451,10 @@ test('706d - the normalized system config carries no legacy consumeOnLearn, yet 
   assert.equal(item.deleted, true, 'consumption is driven by the definition caps');
 });
 
-// Issue 773 — the crafting-knowledge deletion primitive (erase one / reset one system / reset all)
+// The crafting-knowledge deletion primitive (erase one / reset one system / reset all)
 // with reload-safe `-=` deletion, the dotted-id two-step fallback, and learn-budget freeing.
 
-// A fake party pool that records decrements (issue 773 — symmetric with increment).
+// A fake party pool that records decrements (symmetric with increment).
 function makeDecrementablePartyPool(initial = {}) {
   const store = { ...initial };
   const decrements = [];
@@ -3476,7 +3474,7 @@ function makeDecrementablePartyPool(initial = {}) {
   };
 }
 
-// The V13 write lists for the knowledge-deletion primitive (issue 1842 characterisation).
+// The V13 write lists for the knowledge-deletion primitive.
 const LEARNED = 'flags.fabricate.fabricate.learnedRecipes';
 const DISCOVERY = 'flags.fabricate.fabricate.discoveryProgress';
 const ERASE_ONE_GOLDEN = [{ [`${LEARNED}.-=recipe-a`]: null }];
@@ -3498,7 +3496,7 @@ function seedLearnedActor(learned = {}, discovery = {}, items = [], Actor = Fake
   const fabricate = {};
   if (learned) fabricate.learnedRecipes = learned;
   if (discovery) fabricate.discoveryProgress = discovery;
-  return new Actor({ id: 'actor-773', items, flagsArg: { fabricate } });
+  return new Actor({ id: 'actor-deletion', items, flagsArg: { fabricate } });
 }
 
 // `Actor#setFlag` and `Actor#update` as core runs them: a recursive merge that never deletes, so
@@ -3521,7 +3519,7 @@ class MergeFaithfulActor extends FakeActor {
   }
 }
 
-forEachDeletionForm('773 erase-one removes only the learned entry via an explicit forced deletion (payload-level)', async (deletion) => {
+forEachDeletionForm('erase-one removes only the learned entry via an explicit forced deletion (payload-level)', async (deletion) => {
   deletion.apply();
   const service = buildService();
   const actor = seedLearnedActor(
@@ -3549,7 +3547,7 @@ forEachDeletionForm('773 erase-one removes only the learned entry via an explici
   assert.deepEqual(discovery['recipe-a'], { progress: 40 }, 'discovery entry is intact');
 });
 
-forEachDeletionForm('773 erase-one with clearDiscovery: true ALSO clears the discovery entry (opt-in, exposed)', async (deletion) => {
+forEachDeletionForm('erase-one with clearDiscovery: true ALSO clears the discovery entry (opt-in, exposed)', async (deletion) => {
   deletion.apply();
   const service = buildService();
   const actor = seedLearnedActor(
@@ -3566,7 +3564,7 @@ forEachDeletionForm('773 erase-one with clearDiscovery: true ALSO clears the dis
   assert.ok(!('recipe-a' in actor.getFlag('fabricate', 'fabricate.discoveryProgress')));
 });
 
-forEachDeletionForm('773 per-system reset clears only that system\'s entries and leaves an orphan in place', async (deletion) => {
+forEachDeletionForm('per-system reset clears only that system\'s entries and leaves an orphan in place', async (deletion) => {
   deletion.apply();
   const recipes = [
     buildMockRecipe({ id: 'r-sys1', craftingSystemId: 'system-1' }),
@@ -3595,7 +3593,7 @@ forEachDeletionForm('773 per-system reset clears only that system\'s entries and
   assert.ok('r-orphan' in learned, 'an orphan (unresolvable recipe) is left in place per-system');
 });
 
-forEachDeletionForm('773 reset-all clears every learned key INCLUDING the orphan, plus discovery', async (deletion) => {
+forEachDeletionForm('reset-all clears every learned key INCLUDING the orphan, plus discovery', async (deletion) => {
   deletion.apply();
   const recipes = [buildMockRecipe({ id: 'r-sys1', craftingSystemId: 'system-1' })];
   const service = buildService({ recipes });
@@ -3621,7 +3619,7 @@ forEachDeletionForm('773 reset-all clears every learned key INCLUDING the orphan
   assert.deepEqual(discovery, {}, 'every discovery entry is gone after reset-all');
 });
 
-forEachDeletionForm('773 dotted-id fallback is a two-step ORDERED delete-then-write; a co-resident safe entry survives byte-faithfully', async (deletion) => {
+forEachDeletionForm('dotted-id fallback is a two-step ORDERED delete-then-write; a co-resident safe entry survives byte-faithfully', async (deletion) => {
   deletion.apply();
   const service = buildService();
   const dottedId = 'imported.recipe.id';
@@ -3633,7 +3631,7 @@ forEachDeletionForm('773 dotted-id fallback is a two-step ORDERED delete-then-wr
     MergeFaithfulActor
   );
 
-  // The seed is stored NESTED (issue 1143) — this is the shape the two-step actually
+  // The seed is stored NESTED — this is the shape the two-step actually
   // operates on in production, and the shape the old double hid.
   assert.deepEqual(
     actor.getFlag('fabricate', 'fabricate.learnedRecipes').imported.recipe.id,
@@ -3655,7 +3653,7 @@ forEachDeletionForm('773 dotted-id fallback is a two-step ORDERED delete-then-wr
   assert.ok(!('imported' in reloaded), 'the dotted entry subtree is removed post-reload');
 });
 
-forEachDeletionForm('773 an id the deletion helper will not address takes the two-step fallback', async (deletion) => {
+forEachDeletionForm('an id the deletion helper will not address takes the two-step fallback', async (deletion) => {
   deletion.apply();
   const service = buildService();
   const keep = { learnedAt: 2, sourceItemUuid: null };
@@ -3677,15 +3675,15 @@ forEachDeletionForm('773 an id the deletion helper will not address takes the tw
   assert.deepEqual(Object.keys(reloaded), ['keep']);
 });
 
-// Issue 1143 — deleting a recipe destroyed learned knowledge for recipes that still exist, because
-// every reader derived ids from the map's TOP LEVEL while `Document#update` had nested a dotted id
-// into a subtree.
+// `Document#update` nests a dotted recipe id into a subtree, so every reader derives ids from the
+// entry boundary rather than the map's top level; otherwise deleting a recipe destroys learned
+// knowledge for recipes that still exist.
 
 const entryAt = (n, uuid = null) => ({ learnedAt: n, sourceItemUuid: uuid });
 
-test('1143 pins the double against real Foundry V13.351 expandObject output', () => {
-  // Guard against the double drifting back into storing dotted keys verbatim, which is the exact
-  // defect that let issue 1143 ship.
+test('pins the double against real Foundry V13.351 expandObject output', () => {
+  // Guard against the double drifting back into storing dotted keys verbatim, which would hide the
+  // nesting defect.
   const stored = (map) =>
     new FakeActor({ flagsArg: { fabricate: { learnedRecipes: map } } }).getFlag(
       'fabricate',
@@ -3717,7 +3715,7 @@ test('1143 pins the double against real Foundry V13.351 expandObject output', ()
   );
 });
 
-test('1143 AC1 recipe deletion forgets the dotted entry and its siblings SURVIVE (post-reload)', async () => {
+test('recipe deletion forgets the dotted entry and its siblings SURVIVE (post-reload)', async () => {
   const service = buildService();
   const actor = seedLearnedActor({
     'imported.recipe.keep': entryAt(1),
@@ -3747,7 +3745,7 @@ test('1143 AC1 recipe deletion forgets the dotted entry and its siblings SURVIVE
   assert.ok(reloaded.imported, 'the shared `imported` subtree was not deleted wholesale');
 });
 
-test('1143 AC1 a stale id is still forgotten when it is the ONLY entry under its subtree', async () => {
+test('a stale id is still forgotten when it is the ONLY entry under its subtree', async () => {
   const service = buildService();
   const actor = seedLearnedActor({ 'imported.recipe.gone': entryAt(2), plainid: entryAt(3) });
   globalThis.game = { actors: [actor] };
@@ -3758,7 +3756,7 @@ test('1143 AC1 a stale id is still forgotten when it is the ONLY entry under its
   assert.deepEqual([...view.keys()], ['plainid'], 'the orphaned dotted entry is really gone');
 });
 
-test('1143 AC1 cleanup leaves an actor with NO stale ids completely untouched', async () => {
+test('cleanup leaves an actor with NO stale ids completely untouched', async () => {
   const service = buildService();
   const actor = seedLearnedActor({ 'imported.recipe.keep': entryAt(1), plainid: entryAt(3) });
   globalThis.game = { actors: [actor] };
@@ -3769,7 +3767,7 @@ test('1143 AC1 cleanup leaves an actor with NO stale ids completely untouched', 
   assert.equal(actor.setFlagCalls.length, 0, 'and no map rebuild either');
 });
 
-test('1143 the reader stops at the ENTRY boundary, never at flattenObject leaves', () => {
+test('the reader stops at the ENTRY boundary, never at flattenObject leaves', () => {
   // The obvious fix — flatten the stored map and diff against the valid ids — recurses to
   // non-object LEAVES (`plainid.learnedAt`, …), none of which is a recipe id, so every key reads as
   // stale and every actor's whole map is deleted on any recipe deletion.
@@ -3785,7 +3783,7 @@ test('1143 the reader stops at the ENTRY boundary, never at flattenObject leaves
   }
 });
 
-test('1143 the reader is shape-agnostic: a FLAT dotted key resolves to the same id', () => {
+test('the reader is shape-agnostic: a FLAT dotted key resolves to the same id', () => {
   // Belt and braces for a world that somehow holds the un-expanded shape (a write that
   // never went through `Document#update`). Both spellings answer to the same recipe id.
   assert.deepEqual(
@@ -3794,14 +3792,14 @@ test('1143 the reader is shape-agnostic: a FLAT dotted key resolves to the same 
   );
 });
 
-test('1143 the reader preserves the legacy scalar entry shape `{ id: 1 }`', () => {
+test('the reader preserves the legacy scalar entry shape `{ id: 1 }`', () => {
   // `Object.keys` surfaced these and the Books & Scrolls fixtures still use them, so the
   // entry-shape walk must not silently drop a non-object entry.
   const view = readLearnedRecipeEntries({ r1: 1, 'imported.r2': 1 });
   assert.deepEqual([...view.keys()], ['r1', 'imported.r2']);
 });
 
-test('1143 AC2 a strict-prefix id pair resolves each entry to the RIGHT one', async () => {
+test('a strict-prefix id pair resolves each entry to the RIGHT one', async () => {
   const service = buildService();
   // Written a-then-a.b, which is the recoverable order (see the double pin above).
   const actor = seedLearnedActor({ a: entryAt(1, 'Actor.x.Item.prefix'), 'a.b': entryAt(2, 'Actor.x.Item.child') });
@@ -3818,7 +3816,7 @@ test('1143 AC2 a strict-prefix id pair resolves each entry to the RIGHT one', as
   assert.deepEqual(after.get('a'), entryAt(1, 'Actor.x.Item.prefix'), 'and a keeps its own fields');
 });
 
-test('1143 AC2 forgetting the PREFIX id leaves the child entry addressable', async () => {
+test('forgetting the PREFIX id leaves the child entry addressable', async () => {
   const service = buildService();
   const actor = seedLearnedActor({ a: entryAt(1), 'a.b': entryAt(2) });
   globalThis.game = { actors: [actor] };
@@ -3830,7 +3828,7 @@ test('1143 AC2 forgetting the PREFIX id leaves the child entry addressable', asy
   assert.deepEqual(after.get('a.b'), entryAt(2));
 });
 
-test('1143 AC3 the a / a.learnedAt collision is UNRECOVERABLE and is reported as such', () => {
+test('the a / a.learnedAt collision is UNRECOVERABLE and is reported as such', () => {
   // Both ids are written; the merge destroys data before any reader runs, so this
   // documents a loss rather than repairing one.
   const actor = seedLearnedActor({ a: entryAt(1, 'U1'), 'a.learnedAt': entryAt(2, 'U2') });
@@ -3850,7 +3848,7 @@ test('1143 AC3 the a / a.learnedAt collision is UNRECOVERABLE and is reported as
   assert.deepEqual(view.get('a.learnedAt'), entryAt(2, 'U2'), 'recipe a.learnedAt survives whole');
 });
 
-test('1143 AC3 the reversed write order destroys the OTHER id outright, also unrecoverably', () => {
+test('the reversed write order destroys the OTHER id outright, also unrecoverably', () => {
   // `_setLearnedMap` writes the whole map, so insertion order is learn order. Learning
   // `a.b` first and `a` second replaces the node: nothing downstream can recover a.b.
   const actor = seedLearnedActor({ 'a.b': entryAt(2), a: entryAt(1) });
@@ -3860,7 +3858,7 @@ test('1143 AC3 the reversed write order destroys the OTHER id outright, also unr
   assert.ok(!view.has('a.b'), 'and no reader can bring it back — this is why intake refuses dotted ids');
 });
 
-test('1143 AC4 budget refund still resolves the ENTRY OBJECT for a dotted id', async () => {
+test('budget refund still resolves the ENTRY OBJECT for a dotted id', async () => {
   const system = buildLearnModeSystem({ learningMode: 'once', learnScope: 'perInstance', learnsAllowed: 1 });
   const recipe = buildCappedRecipe({ id: 'imported.recipe.id' });
   const book = new FakeItem({
@@ -3885,7 +3883,7 @@ test('1143 AC4 budget refund still resolves the ENTRY OBJECT for a dotted id', a
   );
 });
 
-test('1143 AC4 freeLearnBudget still defaults ON and reset-all still reaches a dotted id', async () => {
+test('freeLearnBudget still defaults ON and reset-all still reaches a dotted id', async () => {
   const system = buildLearnModeSystem({ learningMode: 'once', learnScope: 'perInstance', learnsAllowed: 1 });
   const recipes = [buildCappedRecipe({ id: 'imported.recipe.id' }), buildCappedRecipe({ id: 'safe-id' })];
   const book = new FakeItem({
@@ -3920,7 +3918,7 @@ test('1143 AC4 freeLearnBudget still defaults ON and reset-all still reaches a d
   );
 });
 
-test('1143 AC4 per-system reset reaches a dotted id and leaves the other system alone', async () => {
+test('per-system reset reaches a dotted id and leaves the other system alone', async () => {
   const recipes = [
     buildMockRecipe({ id: 'imported.sys1.recipe', craftingSystemId: 'system-1' }),
     buildMockRecipe({ id: 'imported.sys2.recipe', craftingSystemId: 'system-2' })
@@ -3941,7 +3939,7 @@ test('1143 AC4 per-system reset reaches a dotted id and leaves the other system 
   );
 });
 
-test('1143 discoveryProgress carries the identical defect and is repaired with it', async () => {
+test('discoveryProgress carries the identical defect and is repaired with it', async () => {
   // The same call rewrites TWO recipe-id-keyed maps. `discoveryProgress` nests the same
   // way but has its own entry shape, so the reader is parameterised on the shape.
   const service = buildService();
@@ -3964,7 +3962,7 @@ test('1143 discoveryProgress carries the identical defect and is repaired with i
   );
 });
 
-test('1143 a learned entry is SCALAR-ONLY, which is what the entry-shape walk relies on', async () => {
+test('a learned entry is SCALAR-ONLY, which is what the entry-shape walk relies on', async () => {
   // The walk treats a plain-object-valued field as a nested recipe id, so an entry that grew an
   // object field would silently break the disambiguation.
   const service = buildService();
@@ -3988,7 +3986,7 @@ test('1143 a learned entry is SCALAR-ONLY, which is what the entry-shape walk re
   );
 });
 
-test('773 freeing budget decrements a still-held perInstance book learnedCount (floored at 0)', async () => {
+test('freeing budget decrements a still-held perInstance book learnedCount (floored at 0)', async () => {
   const system = buildLearnModeSystem({ learningMode: 'once', learnScope: 'perInstance', learnsAllowed: 1 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const book = new FakeItem({
@@ -4008,7 +4006,7 @@ test('773 freeing budget decrements a still-held perInstance book learnedCount (
   assert.equal(service._getRecipeItemLearnCount(book), 0, 'the per-copy learn count is freed');
 });
 
-test('773 freeing budget decrements the total party-pool key (GM-authoritative), still-held only', async () => {
+test('freeing budget decrements the total party-pool key (GM-authoritative), still-held only', async () => {
   const system = buildLearnModeSystem({ learningMode: 'party', learnScope: 'total', learnsAllowed: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const book = new FakeItem({ uuid: 'Actor.a1.Item.book', sourceId: 'Compendium.world.items.book' });
@@ -4027,7 +4025,7 @@ test('773 freeing budget decrements the total party-pool key (GM-authoritative),
   assert.equal(pool.get('system-1::book'), 1, 'the pool floors correctly on decrement');
 });
 
-test('773 an orphan entry frees NOTHING — no wrong-key decrement and no per-copy math', async () => {
+test('an orphan entry frees NOTHING — no wrong-key decrement and no per-copy math', async () => {
   const system = buildLearnModeSystem({ learningMode: 'party', learnScope: 'total', learnsAllowed: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const pool = makeDecrementablePartyPool({ 'system-1::book': 1 });
@@ -4046,7 +4044,7 @@ test('773 an orphan entry frees NOTHING — no wrong-key decrement and no per-co
   assert.equal(pool.get('system-1::book'), 1, 'the shared budget is untouched for an orphan');
 });
 
-test('773 a HELD book whose recipe was deleted frees NOTHING (unresolvable-recipe orphan)', async () => {
+test('a HELD book whose recipe was deleted frees NOTHING (unresolvable-recipe orphan)', async () => {
   const system = buildLearnModeSystem({ learningMode: 'party', learnScope: 'total', learnsAllowed: 2 });
   // The learned entry's recipe no longer resolves (recipe deleted) even though the source book is
   // STILL HELD — the `if (!recipe) return` orphan path.
@@ -4077,7 +4075,7 @@ test('773 a HELD book whose recipe was deleted frees NOTHING (unresolvable-recip
   assert.ok(!('deleted-recipe' in actor.getFlag('fabricate', 'fabricate.learnedRecipes')));
 });
 
-test('773 freeLearnBudget: false never touches the party pool (recipe-deletion cleanup path)', async () => {
+test('freeLearnBudget: false never touches the party pool (recipe-deletion cleanup path)', async () => {
   const system = buildLearnModeSystem({ learningMode: 'party', learnScope: 'total', learnsAllowed: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const book = new FakeItem({ uuid: 'Actor.a1.Item.book', sourceId: 'Compendium.world.items.book' });
@@ -4095,7 +4093,7 @@ test('773 freeLearnBudget: false never touches the party pool (recipe-deletion c
   assert.deepEqual(pool.decrements, [], 'freeLearnBudget: false frees no shared budget');
 });
 
-test('773 a degraded (non-GM) pool decrement is awaited without throwing', async () => {
+test('a degraded (non-GM) pool decrement is awaited without throwing', async () => {
   const system = buildLearnModeSystem({ learningMode: 'party', learnScope: 'total', learnsAllowed: 2 });
   const recipe = buildCappedRecipe({ id: 'r-a' });
   const book = new FakeItem({ uuid: 'Actor.a1.Item.book', sourceId: 'Compendium.world.items.book' });
@@ -4112,7 +4110,7 @@ test('773 a degraded (non-GM) pool decrement is awaited without throwing', async
   assert.equal(result.success, true, 'a degraded pool decrement fails closed, not throws');
 });
 
-test('773 auto-learn does not re-fire on a read path after a reset', async () => {
+test('auto-learn does not re-fire on a read path after a reset', async () => {
   const system = buildMockSystem({
     recipeVisibility: { listMode: 'knowledge', knowledge: { mode: 'learned' } }
   });
@@ -4131,18 +4129,18 @@ test('773 auto-learn does not re-fire on a read path after a reset', async () =>
   assert.ok(!('r-a' in after), 'the recipe stays forgotten');
 });
 
-test('773 forgetLearnedRecipes no-ops for an actor without update()', async () => {
+test('forgetLearnedRecipes no-ops for an actor without update()', async () => {
   const service = buildService();
   const result = await service.forgetLearnedRecipes({ getFlag: () => ({}) }, ['r-a']);
   assert.deepEqual(result, { success: false, count: 0 });
 });
 
-// Issue 785 — item-anchored use expenditure.
+// Item-anchored use expenditure.
 
 const OWNED_COPY_ID = 'owned-copy-1';
 const OWNED_COPY_UUID = `Actor.a1.Item.${OWNED_COPY_ID}`;
 
-// One owned-copy builder for every 785 case: the seeded `recipeItemUsage` flag is the only axis
+// One owned-copy builder for every case below: the seeded `recipeItemUsage` flag is the only axis
 // that varies.
 function buildOwnedCopy({ id = OWNED_COPY_ID, usage = null } = {}) {
   const item = new FakeItem({
@@ -4236,7 +4234,7 @@ const APPLY_USE_CASES = [
 ];
 
 for (const useCase of APPLY_USE_CASES) {
-  test(`785 _applyRecipeItemUse — ${useCase.name}`, async () => {
+  test(`_applyRecipeItemUse — ${useCase.name}`, async () => {
     const service = buildService();
     const item = buildOwnedCopy({ usage: useCase.usage });
 
@@ -4255,7 +4253,7 @@ for (const useCase of APPLY_USE_CASES) {
   });
 }
 
-test('785 _capsForDefinition folds the legacy cap fields and treats a missing definition as uncapped', () => {
+test('_capsForDefinition folds the legacy cap fields and treats a missing definition as uncapped', () => {
   const service = buildService();
 
   const legacy = service._capsForDefinition({
@@ -4272,7 +4270,7 @@ test('785 _capsForDefinition folds the legacy cap fields and treats a missing de
   assert.equal(service._capsForDefinition(undefined).item.limitUses, false);
 });
 
-test('785 expendRecipeItemUse resolves the copy by DOCUMENT ID, not uuid', async () => {
+test('expendRecipeItemUse resolves the copy by DOCUMENT ID, not uuid', async () => {
   const service = buildService();
   const item = buildOwnedCopy({ usage: { timesUsed: 0 } });
   const actor = new FakeActor({ id: 'a1', items: [item] });
@@ -4295,7 +4293,7 @@ test('785 expendRecipeItemUse resolves the copy by DOCUMENT ID, not uuid', async
   assert.deepEqual(usageWrites(item), [{ timesUsed: 1 }]);
 });
 
-test('785 expendRecipeItemUse resolves through an EmbeddedCollection-shaped `actor.items`', async () => {
+test('expendRecipeItemUse resolves through an EmbeddedCollection-shaped `actor.items`', async () => {
   const service = buildService();
   const item = buildOwnedCopy({ usage: { timesUsed: 0 } });
   const owned = [item];
@@ -4316,7 +4314,7 @@ test('785 expendRecipeItemUse resolves through an EmbeddedCollection-shaped `act
   assert.deepEqual(usageWrites(item), [{ timesUsed: 1 }]);
 });
 
-test('785 expendRecipeItemUse returns { success: false } for a vanished copy rather than throwing', async () => {
+test('expendRecipeItemUse returns { success: false } for a vanished copy rather than throwing', async () => {
   const service = buildService();
   const definition = buildUseCapDefinition({ limitUses: true, maxUses: 3 });
   const emptyActor = new FakeActor({ id: 'a1', items: [] });
@@ -4335,7 +4333,7 @@ test('785 expendRecipeItemUse returns { success: false } for a vanished copy rat
   }
 });
 
-test('785 expendRecipeItemUse applies NO visibility-mode or knowledge-mode gate (the GM named the copy)', async () => {
+test('expendRecipeItemUse applies NO visibility-mode or knowledge-mode gate (the GM named the copy)', async () => {
   // No crafting system is registered at all and no recipe is involved: the GM path
   // consults neither, so an engine gate would be impossible to satisfy here.
   const service = buildService({ system: null });
@@ -4355,7 +4353,7 @@ test('785 expendRecipeItemUse applies NO visibility-mode or knowledge-mode gate 
   assert.equal(item.deleteCount, 1, 'the legacy destroy cap disposes the copy');
 });
 
-test('785 expendRecipeItemUse writes NOTHING for an uncapped copy', async () => {
+test('expendRecipeItemUse writes NOTHING for an uncapped copy', async () => {
   const service = buildService();
   const item = buildOwnedCopy({ usage: { timesUsed: 1 } });
   const actor = new FakeActor({ id: 'a1', items: [item] });
@@ -4372,7 +4370,7 @@ test('785 expendRecipeItemUse writes NOTHING for an uncapped copy', async () => 
   assert.equal(item.deleteCount, 0);
 });
 
-test('785 expendRecipeItemUse writes NOTHING for an ALREADY-SPENT copy and says so distinctly', async () => {
+test('expendRecipeItemUse writes NOTHING for an ALREADY-SPENT copy and says so distinctly', async () => {
   // The GM path is the one with no `_filterNonExhausted` pre-filter, so a stale row
   // (async re-projection, a second GM window, a macro spending the last charge) is
   // reachable here and MUST NOT destroy the copy while reporting success.
@@ -4398,7 +4396,7 @@ test('785 expendRecipeItemUse writes NOTHING for an ALREADY-SPENT copy and says 
 
 // spent-predicate parity between the engine and the projection. `knowledgeStudio.isRecipeItemSpent`
 // is a hand-written mirror of `_filterNonExhausted`.
-test('785 the projection\'s `spent` is the exact complement of `_filterNonExhausted`', () => {
+test('the projection\'s `spent` is the exact complement of `_filterNonExhausted`', () => {
   const service = buildService();
   const limitUsesAxis = [true, false, undefined];
   const maxUsesAxis = [0, -1, 1, 3, '3', undefined, null, Number.NaN, Number.POSITIVE_INFINITY];
@@ -4437,7 +4435,7 @@ test('785 the projection\'s `spent` is the exact complement of `_filterNonExhaus
 // a value snapshotted onto the candidate record by `_collectCandidateItems`; the extracted core
 // carries no candidate record and re-reads the usage flag itself.
 
-test('785 craft-path parity — the candidate snapshot equals the re-read, and the core does the write', async () => {
+test('craft-path parity — the candidate snapshot equals the re-read, and the core does the write', async () => {
   const system = buildWhenSpentSystem('inert', 5);
   const recipe = buildMockRecipe({ recipeItemId: 'book', linkedRecipeItemUuid: 'recipe-item-uuid' });
   const item = new FakeItem({
@@ -4476,7 +4474,7 @@ test('785 craft-path parity — the candidate snapshot equals the re-read, and t
   assert.equal(item.deleteCount, 0);
 });
 
-test('785 craft-path parity — the core re-reads the document, so a stale candidate snapshot cannot drive the write', async () => {
+test('craft-path parity — the core re-reads the document, so a stale candidate snapshot cannot drive the write', async () => {
   const service = buildService();
   const item = buildOwnedCopy({ usage: { timesUsed: 1 } });
   const itemCaps = service._capsForDefinition(
@@ -4494,7 +4492,7 @@ test('785 craft-path parity — the core re-reads the document, so a stale candi
   );
 });
 
-// D7 learn-budget cases reachable from the Knowledge surface. Erase frees a learn slot ONLY when
+// Learn-budget cases reachable from the Knowledge surface. Erase frees a learn slot only when
 // the source copy is still owned; `_freeLearnBudgetForEntry` early-returns on a falsy or dangling
 // `sourceItemUuid`.
 
@@ -4522,7 +4520,7 @@ const D7_BUDGET_CASES = [
 ];
 
 for (const budgetCase of D7_BUDGET_CASES) {
-  test(`785 D7 erase budget — ${budgetCase.name}`, async () => {
+  test(`erase budget — ${budgetCase.name}`, async () => {
     const system = buildLearnModeSystem({
       learningMode: 'once',
       learnScope: 'perInstance',
@@ -4595,19 +4593,17 @@ test('LEARN.scope=total - a writable pool still reports a genuinely spent budget
   assert.equal(refused.message, 'FABRICATE.Knowledge.LearnBudgetSpent', 'spent is still spent');
 });
 
-// 1289 — the observability predicate, the shared flag key, and the unchanged learn gate it is a
-// SIBLING of.
+// The observability predicate, the shared flag key, and the learn gate it is a sibling of.
 
 const { LEARNED_RECIPES_FLAG_KEY } = await import('../src/config/flags.js');
 
 const VISIBILITY_SERVICE = 'src/systems/RecipeVisibilityService.js';
 
-// A structure row, not a behavioural one, and that is the whole point: issue 1289's D4 WITHDREW a
-// disjunct that an earlier revision would have added to this method, so the proof it shipped as
-// designed is that the method is unchanged, shape for shape. The flat `visibilityMode` is canonical
+// A structure row, not a behavioural one: the proof that this method keeps its designed shape is
+// that it is unchanged, shape for shape. The flat `visibilityMode` is canonical
 // when authored, and a legacy system with no flat mode still honours its sub-mode.
 defineStructureContract(
-  '1289 C8 `_isLearnModeEnabled` is unchanged, and observability is not built on it',
+  '`_isLearnModeEnabled` is unchanged, and observability is not built on it',
   { file: VISIBILITY_SERVICE, member: '_isLearnModeEnabled' },
   {
     contains: [
@@ -4623,7 +4619,7 @@ defineStructureContract(
 
 // Shared so the gate cannot drift between the explicit-learn and drop/picker paths.
 defineStructureContract(
-  '1289 the learn gate is the one the explicit-learn and drop/picker paths share',
+  'the learn gate is the one the explicit-learn and drop/picker paths share',
   VISIBILITY_SERVICE,
   {
     callers: [
@@ -4637,12 +4633,12 @@ defineStructureContract(
 
 // Observability is derived from the reveal switch, never built on the learn gate.
 defineStructureContract(
-  '1289 the two predicates are siblings: neither is expressed in terms of the other',
+  'the two predicates are siblings: neither is expressed in terms of the other',
   { file: VISIBILITY_SERVICE, member: 'isLearnedKnowledgeObservable' },
   { callsNo: ['_isLearnModeEnabled'] }
 );
 
-test('1289 the observability predicate matches the reveal switch, arm by arm', () => {
+test('the observability predicate matches the reveal switch, arm by arm', () => {
   const service = buildService();
   const system = (overrides) => ({ resolutionMode: 'simple', ...overrides });
   const cases = [
@@ -4711,7 +4707,7 @@ test('1289 the observability predicate matches the reveal switch, arm by arm', (
   }
 });
 
-test('1289 the two predicates DISAGREE in both directions, which is why they are two', () => {
+test('the two predicates DISAGREE in both directions, which is why they are two', () => {
   const service = buildService();
   const migrated = {
     resolutionMode: 'simple',
@@ -4733,7 +4729,7 @@ test('1289 the two predicates DISAGREE in both directions, which is why they are
   assert.equal(service._isLearnModeEnabled(alchemyItem), false);
 });
 
-test('1289 the learned-map accessors key on the SHARED constant, not a bare literal', async () => {
+test('the learned-map accessors key on the SHARED constant, not a bare literal', async () => {
   // Behavioural: the write lands where `getFabricateFlag` reads, at the constant's path.
   const service = buildService();
   const actor = new FakeActor({ id: 'a-key' });
@@ -4752,7 +4748,7 @@ test('1289 the learned-map accessors key on the SHARED constant, not a bare lite
 // `'learnedRecipes'` would leave every behavioural test green while re-opening the
 // two-spellings-of-one-persisted-key hazard the constant exists for.
 defineStructureContract(
-  '1289 no bare learned-recipes literal survives on either side of the flag',
+  'no bare learned-recipes literal survives on either side of the flag',
   VISIBILITY_SERVICE,
   {
     callsWith: [
@@ -4766,7 +4762,7 @@ defineStructureContract(
   }
 );
 
-test('1289 C7 neither book learn path writes `granted` or `grantedBy`', async () => {
+test('neither book learn path writes `granted` or `grantedBy`', async () => {
   const system = buildUncappedLearnSystem({ consumeOnLearn: false });
   const recipes = [buildCappedRecipe({ id: 'r-a' }), buildCappedRecipe({ id: 'r-b' })];
   const service = buildService({ system, recipes });
@@ -4804,7 +4800,7 @@ test('1289 C7 neither book learn path writes `granted` or `grantedBy`', async ()
   }
 });
 
-test('1289 C7 craft-time auto-learn writes a null uuid but never `granted`', async () => {
+test('craft-time auto-learn writes a null uuid but never `granted`', async () => {
   // The other null-uuid writer, and the reason the display ladder needs a discriminant
   // beyond the absent uuid.
   const system = buildMockSystem({
@@ -4825,7 +4821,7 @@ test('1289 C7 craft-time auto-learn writes a null uuid but never `granted`', asy
   assert.equal(entry.granted, undefined, 'and no `granted`, which is what tells the two apart');
 });
 
-test('1289 C7 a node carrying only `granted` does not read as an ENTRY', async () => {
+test('a node carrying only `granted` does not read as an ENTRY', async () => {
   // `learnedAt`/`sourceItemUuid` stay the sole markers, so no migration touches the existing
   // corpus and a stray `granted` cannot make a container read as a learned recipe.
   const onlyGranted = readLearnedRecipeEntries({ 'r-x': { granted: true } });

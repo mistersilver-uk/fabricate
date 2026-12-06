@@ -1,4 +1,4 @@
-/** The Recipes library's copy module (issue 3046): sort and chip labels, the setup notice. */
+/** The Recipes library's copy module: sort and chip labels, the setup notice. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

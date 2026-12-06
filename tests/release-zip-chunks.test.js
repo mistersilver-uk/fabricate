@@ -1,4 +1,4 @@
-/** THE ARCHIVE-COMPLETENESS GATE (issue 1565). */
+/** The archive-completeness gate. */
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { writeFileSync } from 'node:fs';

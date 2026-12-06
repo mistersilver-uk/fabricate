@@ -1,4 +1,4 @@
-/** Issue 651 — `progressiveResultOrder.js`: the D5 reconciliation contract. */
+/** `progressiveResultOrder.js`: the reconciliation contract. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -192,8 +192,7 @@ test('index-shaped junk does not reorder results that DO have ids', () => {
   );
 });
 
-// The three order helpers issue 1695 lifted out of `inventoryStore.svelte.js`, where they were
-// module-private and only reachable through the store.
+// The three order helpers: `orderDiffersFromAuthored`, `storedOrderFor` and `playerStageOrder`.
 
 // orderDiffersFromAuthored
 

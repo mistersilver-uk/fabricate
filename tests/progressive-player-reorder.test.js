@@ -1,6 +1,6 @@
 /**
- * Issue 651 Phase 4 — runtime honour of the player's progressive result order. The two caller sites
- * own order (D0: `resolveProgressiveAward` orders nothing).
+ * Runtime honour of the player's progressive result order. The two caller sites own the order
+ * (`resolveProgressiveAward` orders nothing).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,7 +104,7 @@ test('recipe: a null order keeps the authored order', () => {
   assert.deepEqual(awardedIds(service, makeRecipe()), ['r-a', 'r-b', 'r-c']);
 });
 
-test('recipe: an unwired service (no options bag) behaves exactly as pre-651', () => {
+test('recipe: an unwired service (no options bag) awards in the authored order', () => {
   // `new ResolutionModeService()` with no args is a real call site (systemValidation.js).
   assert.doesNotThrow(() => new ResolutionModeService());
   assert.deepEqual(awardedIds(makeService(), makeRecipe()), ['r-a', 'r-b', 'r-c']);
@@ -174,7 +174,7 @@ test('D6: a result id COLLIDING across two steps ranks independently in each', (
   );
 });
 
-// Salvage path — order read from the RUN RECORD (D2)
+// Salvage path — order read from the run record
 
 const SALVAGE_SYSTEM = {
   id: 'sys-1',
@@ -252,14 +252,14 @@ test('salvage: RUNLESS uses the authored order — there is no settings fallback
   );
 });
 
-test('salvage: an unwired engine (no options bag) behaves exactly as pre-651', () => {
+test('salvage: an unwired engine (no options bag) reads no player order', () => {
   // `new CraftingEngine(recipeManager, null, {})` is the shape many tests already use.
   const engine = new CraftingEngine({}, null, {});
   assert.equal(typeof engine.getPlayerResultOrder, 'function');
   assert.equal(engine.getPlayerResultOrder({ scope: 'salvage', id: 'x' }), null);
 });
 
-// D2's capture site — start → resume → award through the PERSISTED run
+// The capture site — start → resume → award through the persisted run
 
 /**
  * An actor whose `setFlag` DEEP-MERGES like Foundry's, and whose `update` honours the `-=` deletion
@@ -358,7 +358,7 @@ function setupSalvageGame({ userId, worldTime, salvageRunManager, actor }) {
   };
 }
 
-test('D2: a world-time resume awards down the order stamped by run.userId, not the executing user', async () => {
+test('a world-time resume awards down the order stamped by run.userId, not the executing user', async () => {
   // The sharp assertion. `createRun` stamps `userId` (the STARTING user), so the resume can be run
   // as somebody else and still be pinned. Mutation this catches: DELETE THE CAPTURE (`resultOrder:`
   // from createRun's payload).
@@ -425,7 +425,7 @@ test('D2: a world-time resume awards down the order stamped by run.userId, not t
   SALVAGE_SYSTEM.components.pop();
 });
 
-// The capture KEY is scoped per (systemId, componentId) — issue 766.
+// The capture KEY is scoped per (systemId, componentId).
 
 test('salvage: the captured order key is scoped per (systemId, componentId), never componentId alone', async () => {
   // Mutation this catches: REVERT the engine's capture key to `salvage:<componentId>` (drop the

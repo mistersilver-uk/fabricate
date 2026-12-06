@@ -1,6 +1,5 @@
 /**
- * Recipe-book membership BASIS — the monotonic `system.membershipResolvesByRecipeIds` marker (issue
- * 1011, absorbed by and landed with issue 1010).
+ * Recipe-book membership basis — the monotonic `system.membershipResolvesByRecipeIds` marker.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,8 +107,6 @@ const LEGACY_MEMBERSHIPS = {
   'r-uuid-a': ['book-a'],
   'r-none': [],
 };
-
-// There is no longer a per-reader expectation map (issue 1155).
 
 const NO_MEMBERSHIPS = { 'r-scalar-a': [], 'r-scalar-b': [], 'r-uuid-a': [], 'r-none': [] };
 
@@ -368,9 +365,9 @@ describe('recipe-book membership basis — the first membership write', () => {
   });
 });
 
-describe('recipe-book membership basis — the dangling-id resolution order (issue 1010)', () => {
+describe('recipe-book membership basis — the dangling-id resolution order', () => {
   // `resolveLegacyMembershipDefinition` (`utils/recipeItemMembership.js`, which the seed in
-  // `_seedMembershipFromLegacyScalars` now asks rather than restating — issue 1155) deliberately
+  // `_seedMembershipFromLegacyScalars` now asks rather than restating) deliberately
   // does NOT fall through to the `linkedRecipeItemUuid` leg when `recipeItemId` is PRESENT but
   // names no definition: only an ABSENT `recipeItemId` falls through.
   it('does NOT seed a recipe whose PRESENT recipeItemId is dangling, even with a matching uuid', async () => {
@@ -470,7 +467,7 @@ describe('recipe-book membership basis — the monotone OR', () => {
 
   it('is never re-derived: the marker is not recomputed from the arrays', async () => {
     // A bare `some(...)` backfill passes every other case in this suite and fails only
-    // here, because it is byte for byte the retired inference.
+    // here, because it is byte for byte the derivation the marker replaces.
     const fixture = await makeFixture({ system: emptyButMarked() });
     for (const definition of fixture.manager.getRecipeItemDefinitions(SYSTEM_ID)) {
       assert.deepEqual(definition.recipeIds, [], `${definition.id} carries no membership`);
@@ -541,7 +538,7 @@ describe('recipe-book membership basis — the write choke point', () => {
   });
 });
 
-describe('recipe-book membership basis — the bulk panel book counts (issue 1010)', () => {
+describe('recipe-book membership basis — the bulk panel book counts', () => {
   /**
    * The Recipe Studio's bulk edit states `holds n of {total} selected` per book, and derives both
    * the Add / Remove labels and their disabled states from it.

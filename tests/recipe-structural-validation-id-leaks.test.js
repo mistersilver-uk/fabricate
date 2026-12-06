@@ -1,11 +1,11 @@
 /**
- * Issue 595: structural / resolution-mode validation errors must be user-facing — localized and
- * free of leaked internal step/set/result ids on EVERY resolution mode.
+ * Structural / resolution-mode validation errors must be user-facing — localized and free of
+ * leaked internal step/set/result ids on every resolution mode.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// A Foundry-shaped random id (16 alphanumerics) — the shape that leaked in #550.
+// A Foundry-shaped random id (16 alphanumerics) — the shape a leaked id takes.
 const FOUNDRY_ID_RE = /\b[A-Za-z0-9]{16}\b/;
 
 // --- Minimal Foundry globals so RecipeManager's save path is reachable. --------
@@ -168,7 +168,7 @@ test('localizeActivationIssue maps a structural code through the localize fn wit
   assert.match(out, /simple mode/);
 });
 
-// --- RecipeManager SAVE path (issue 595): an ordinary update, not an enable. ----
+// --- RecipeManager SAVE path: an ordinary update, not an enable. ----
 
 function makeRoutedManager() {
   const system = { id: 'sys-1', resolutionMode: 'routedByIngredients', features: {} };
@@ -234,7 +234,7 @@ test('localizeRecipePersistenceError returns null for a plain (non-persistence) 
   );
 });
 
-// Base MODEL structural strings (issue 595 review): these ride the same save path +
+// Base MODEL structural strings: these ride the same save path +
 // RecipePersistenceError toast as the resolution-mode strings, so they must be id-free too.
 
 const echo = (key) => key; // Foundry echoes an absent key → built-in fallback used

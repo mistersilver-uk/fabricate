@@ -1,5 +1,5 @@
 // Unit tests for resolveRecipeCheckTierOptions — the pure helper that resolves the recipe editor's
-// "Check tier" dropdown options from the selected system's active crafting-check mode (issue 512).
+// "Check tier" dropdown options from the selected system's active crafting-check mode.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

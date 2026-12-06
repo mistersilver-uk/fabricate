@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Pagination` (issue 2646): the
+ * The module sheet and every component style against the published `Pagination`: the
  * 26 selectors that name its root class, which of them a published pager can match, where those
  * sit and what they draw, the four that name it only inside a host's `:has()`, the classes its file
  * spells on the root, and the keyboard ring the family draws on its arrows, 2px wide and 2px clear,

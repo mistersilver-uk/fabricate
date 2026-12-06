@@ -1,4 +1,4 @@
-/** Issue 2257 (D11): no caller restyles the rail kicker; `Rail.svelte` is its only author. */
+/** No caller restyles the rail kicker; `Rail.svelte` is its only author. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -17,7 +17,7 @@ const reaches = (selector) =>
     REACHES_THE_KICKER.some((pattern) => pattern.test(item))
   );
 
-test('no stylesheet but the primitive styles the rail kicker (issue 2257)', () => {
+test('no stylesheet but the primitive styles the rail kicker', () => {
   const corpus = collectStyleCorpus();
   assert.ok(
     rulesIn(corpus[PRIMITIVE] ?? '').some((rule) => reaches(rule.selector)),
