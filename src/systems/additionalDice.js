@@ -1,5 +1,5 @@
 /**
- * Reads and spends the resource that pays for additional dice (issue 2008). One per-client queue
+ * Reads and spends the resource that pays for additional dice. One per-client queue
  * serializes every spend of one actor's path or one spend macro; a spend stands: nothing refunds.
  */
 import { MacroExecutor } from '../utils/MacroExecutor.js';

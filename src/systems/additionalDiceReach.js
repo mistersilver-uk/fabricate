@@ -1,5 +1,5 @@
 /**
- * The pure half of additional dice (issue 2008): the stored-resource read, the per-roll limit, the
+ * The pure half of additional dice: the stored-resource read, the per-roll limit, the
  * reach facts and per-action judgement, the public offer and the refusal vocabulary. It runs no
  * macro and writes nothing, so the roll prompt imports it without the spend.
  */

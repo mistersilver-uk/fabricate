@@ -15,7 +15,7 @@ const HISTORY_LIMIT = 50;
  */
 export class SalvageRunManager extends RunContainerManagerBase {
   /**
-   * `isPrimaryGM` gates the timed world-time resume (issue 656), so not every client resumes a
+   * `isPrimaryGM` gates the timed world-time resume, so not every client resumes a
    * maturing run and races the broadcast `setFlag`. The default `() => true` fails OPEN for
    * fixtures, and the immediate `CraftingEngine.salvage()` never routes through it, so
    * `src/bootstrap/composeServices.js` wires the real `activeGM` check (load-bearing).
@@ -127,7 +127,7 @@ export class SalvageRunManager extends RunContainerManagerBase {
   /**
    * Archive an active run with a terminal status. `payload` is spread verbatim, NOT allowlisted
    * (`_normalizeContainer` normalizes the container, never a record), which the salvage
-   * `resultOrder` capture and `firedComplications` rely on (issue 1286). `firedComplications`,
+   * `resultOrder` capture and `firedComplications` rely on. `firedComplications`,
    * `[{resultId, componentId, complicationId, buckets}]`, is REDACTED BY THE CALLER through
    * `publicComplications` at the write: the flag replicates to everyone with permission on the
    * actor, so a `gmOnly` complication reaching here has already leaked. Records differing only in
@@ -181,7 +181,7 @@ export class SalvageRunManager extends RunContainerManagerBase {
   }
 
   async processWorldTime(worldTime = this._nowWorldTime(), onReadyRun = null) {
-    // Timed resume only (issue 656), from the synced `updateWorldTime` hook: only the primary GM
+    // Timed resume only, from the synced `updateWorldTime` hook: only the primary GM
     // resumes and writes the broadcast `setFlag`. The immediate `salvage()` never routes here;
     // with only players online the resume waits for the primary GM's startup catch-up.
     if (this._isPrimaryGM() !== true) return;
@@ -208,7 +208,7 @@ export class SalvageRunManager extends RunContainerManagerBase {
    * Startup maintenance: drop salvage runs naming a deleted crafting system or a
    * component that system no longer defines.
    *
-   * Scoped to the actors THIS client may write (issue 970) — it runs on every
+   * Scoped to the actors this client may write — it runs on every
    * client at `initialize()`, where a player owns only their own characters.
    */
   async cleanupInvalidRuns(validSystemIds = new Set(), validComponentIdsBySystem = new Map()) {

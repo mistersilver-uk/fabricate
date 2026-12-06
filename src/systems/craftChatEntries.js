@@ -1,4 +1,4 @@
-/** The plain chat rows the crafting and salvage result cards are built from (issue 1773 extract). */
+/** The plain chat rows the crafting and salvage result cards are built from. */
 import {
   TOOL_IMAGE_SENTINEL,
   resolveToolDisplayImage,
@@ -15,8 +15,8 @@ const componentsById = (system) =>
 
 /**
  * What a card states about an awarded array beyond its Item receipts: the live rolls the message
- * rides on (rolled amounts, then rolled credits), and the rows that are not Items — an empty award
- * (issue 1645), then each currency credit and knowledge grant (issue 1773).
+ * rides on (rolled amounts, then rolled credits), and the rows that are not Items — an empty
+ * award, then each currency credit and knowledge grant.
  */
 export function rolledAwardChatParts(awarded) {
   const awards = awarded?.rolledAwards ?? [];
@@ -28,7 +28,7 @@ export function rolledAwardChatParts(awarded) {
 }
 
 /**
- * The player-safe chat rows for fired complications (issue 1286). `publicComplications`
+ * The player-safe chat rows for fired complications. `publicComplications`
  * filters on the way in, so a `gmOnly` complication has no row on any client, a GM's included.
  * One row per firing, never collapsed, told apart by `position`.
  */
@@ -65,7 +65,7 @@ export function toolChatEntries(tools, system) {
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
     // `data-models` requirement 13: the authored label and the registration snapshot both
-    // outrank the linked component, and the matched item is the last resort (issue 1119).
+    // outrank the linked component, and the matched item is the last resort.
     entries.push({
       name: resolveToolDisplayName(pair.tool, component, '') || pair.item?.name || '',
       img: toolChatImage(pair.tool, component) || pair.item?.img || '',
@@ -77,7 +77,7 @@ export function toolChatEntries(tools, system) {
 /** Chat entries for the tools that broke in this salvage, de-duped by `componentId`. */
 export function brokenToolChatEntries(usedTools, system) {
   const componentById = componentsById(system);
-  // The evidence carries `toolId` (issue 1119) so an item-sourced Tool, with no component,
+  // The evidence carries `toolId` so an item-sourced Tool, with no component,
   // still resolves.
   const toolById = new Map(resolvedToolsFor(system).map((tool) => [tool?.id, tool]));
   const entries = [];

@@ -7,7 +7,7 @@ import { localizeWith } from '../utils/localizeWithFallback.js';
 import { resolveDeterministicExpression } from './checkEvaluation.js';
 import { normalizeCheckEvaluation } from './normalize/checkEvaluation.js';
 
-/** The refusal reasons runtime, preview and readiness share; count evaluation (#2004) extends it. */
+/** The refusal reasons runtime, preview and readiness share; count evaluation extends it. */
 export const CHECK_TARGET_REFUSALS = Object.freeze([
   'expression-missing',
   'unresolved-path',
@@ -187,7 +187,7 @@ export function targetFlavorSuffix(target, localize = foundryLocalize) {
   return ` (${template.replaceAll('{target}', String(target))})`;
 }
 
-/** The chat flavor's ` ({n} successes needed)` suffix (issue 2006), never ` (DC n)`. */
+/** The chat flavor's ` ({n} successes needed)` suffix, never ` (DC n)`. */
 export function countFlavorSuffix(required, localize = foundryFormat) {
   const needed =
     required === 1

@@ -7,13 +7,13 @@ import {
 import { CraftingDefinitionRepository } from './CraftingDefinitionRepository.js';
 
 /**
- * The repository adapter over one `world` setting holding the whole corpus as an array (issue
- * 1089), changing no persisted byte. `game.settings.set` replaces rather than merges, so even a
- * single-record `put` writes and replicates the whole corpus. The corpus is the owning manager's
+ * The repository adapter over one `world` setting holding the whole corpus as an array, changing
+ * no persisted byte. `game.settings.set` replaces rather than merges, so even a single-record
+ * `put` writes and replicates the whole corpus. The corpus is the owning manager's
  * own `Map`, supplied by a thunk and never mirrored: the persisted order is that map's insertion
  * order, which a second map could silently diverge from, and writing `[...corpus().values()]`
  * still flushes every in-place mutation as the pre-seam `save()` did. A document-backed adapter
- * loses that property and must audit the in-place mutation sites (issue 1080).
+ * loses that property and must audit the in-place mutation sites.
  */
 export class SettingsCraftingDefinitionRepository extends CraftingDefinitionRepository {
   /**
@@ -63,7 +63,7 @@ export class SettingsCraftingDefinitionRepository extends CraftingDefinitionRepo
 
   /**
    * Supported: a `world` setting replicates in full to every client (confirmed on 13.351 and
-   * 14.365, issue 1088), and `updateSetting` fires with the new value already in `game.settings`.
+   * 14.365), and `updateSetting` fires with the new value already in `game.settings`.
    */
   readReplicatedSnapshot() {
     const stored = this._getSetting(this.settingKey);
@@ -138,7 +138,7 @@ export class SettingsCraftingDefinitionRepository extends CraftingDefinitionRepo
 }
 
 /**
- * The persisted crafting-system array, read RAW (issue 1370), or `[]`. It lives here because this
+ * The persisted crafting-system array, read raw, or `[]`. It lives here because this
  * module is the one production path to the key (`tests/crafting-definition-repository.test.js`
  * enforces it), and the world identity drift audit reads it before either manager exists. Read
  * only: `put` is the single write path.

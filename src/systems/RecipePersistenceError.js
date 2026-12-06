@@ -1,6 +1,6 @@
 /**
  * Thrown when a recipe cannot be created or updated because it fails structural or
- * reference-integrity validation (issue 595). `.message` stays headless English under the
+ * reference-integrity validation. `.message` stays headless English under the
  * `Invalid recipe` (or, for `action: 'update'`, `Invalid recipe update`) prefix tests pin; the UI
  * localizes the coded `persistenceIssues` through `localizeRecipePersistenceError`.
  *

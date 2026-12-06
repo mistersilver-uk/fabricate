@@ -1,5 +1,5 @@
 /**
- * The world modifier library's check side (issues 770, 1055, 1094, 1095, 1117, 1118): which
+ * The world modifier library's check side: which
  * entries each activity selects, what they reduce to, and how they reach the roll, as DOMAIN.md
  * "Check Modifier" states. Each of `craftingCheck`, `salvageCraftingCheck` and
  * `gatheringCraftingCheck` selects through its own `{defaultModifierPolicy, defaultModifierIds,
@@ -34,7 +34,7 @@ export const MODIFIER_POLICIES = Object.freeze(['addAll', 'highest', 'bySubject'
 const VALID_POLICIES = new Set(MODIFIER_POLICIES);
 
 /** Whether an expression rolls dice, asked of `reduceRollExpression` so the display chip and the
- *  append are one decision (issue 1118). Derived, never authored or persisted. */
+ *  append are one decision. Derived, never authored or persisted. */
 export function isRollExpression(expression) {
   // `@`-paths are neutralized first, or the walk would stop at `@` before reaching a die.
   return reduceRollExpression(neutralExpressionResolver(expression) ?? '').rollsDice;
@@ -43,7 +43,7 @@ export function isRollExpression(expression) {
 /** Re-exported beside the read half; the import-free implementation is `checkModifierPicks.js`. */
 export { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 
-/** The pre-1095 `byRecipe`, accepted on read and never re-emitted. */
+/** The legacy `byRecipe`, accepted on read and never re-emitted. */
 const LEGACY_POLICY_ALIASES = new Map([['byRecipe', 'bySubject']]);
 
 /** Not exported: a frozen Set still mutates, so `policyDefersSelection` is the public reader. */
@@ -95,7 +95,7 @@ function readSubjectModifierIds(activity, subject) {
  * The one context bag the evaluation and display paths both resolve through, so a shown formula
  * cannot disagree with the rolled one. Arity three: `activity` selects which selection triple
  * and subject field are read. `maxModifierPicks` is read raw (`undefined` when never asked).
- * `system` still supplies a surviving legacy library copy on an unmigrated client (issue 1308).
+ * `system` still supplies a surviving legacy library copy on an unmigrated client.
  */
 export function buildCheckModifierContext(
   system,
@@ -106,7 +106,7 @@ export function buildCheckModifierContext(
   const check = system?.[ACTIVITY_CHECK_KEYS.get(activity) ?? ''] ?? {};
   return {
     activity,
-    // The world library (issue 1117); the retired `checkModifiers` keys get no read alias here.
+    // The world library; the retired `checkModifiers` keys get no read alias here.
     catalogue: resolveModifierLibrary(system, characterLibrariesStore),
     systemPolicy: check.defaultModifierPolicy,
     defaultModifierIds: check.defaultModifierIds,
@@ -140,7 +140,7 @@ const REQUIRED_CHECK_MODES = new Set(['routedByCheck', 'progressive']);
  * without `checkUsable` are the two causes a library is inert; an unknown mode reports
  * `slot: null` rather than coercing to `simple`. `alchemyCheckMode` is `null` outside alchemy.
  * `requiresCheck` marks `routedByCheck`, `progressive` and alchemy `simple`/`tiered`. The
- * retired placeholder is stripped before the emptiness test (issue 1094), so a formula holding
+ * retired placeholder is stripped before the emptiness test, so a formula holding
  * only it reads as no formula instead of throwing in `new Roll('')` as a consuming failure.
  */
 export function resolveActiveCraftingCheckFormula(system) {
@@ -172,8 +172,8 @@ const GATHERING_CHECK_SLOTS = new Map([
 ]);
 
 /**
- * The salvage sibling, delegating to `resolveSalvageCheck`, the single salvage derivation
- * (issue 859). `slot` is `null` only for an unsupported mode, a config defect: every supported
+ * The salvage sibling, delegating to `resolveSalvageCheck`, the single salvage derivation.
+ * `slot` is `null` only for an unsupported mode, a config defect: every supported
  * salvage mode rolls a formula, unlike crafting's alchemy `none` (which rolls nothing) and
  * gathering's `d100` (which rolls, but has no formula; cause `noModifierSupport`).
  */
@@ -218,8 +218,8 @@ export function resolveModifierPolicy(context = {}) {
 
 /**
  * The ordered, de-duplicated eligible ids, dropping any the library does not know. Only
- * `bySubject` reads the subject's pick, bounded on read by the check's `defaultModifierIds` mark
- * (issue 1608): nothing is pruned, and an absent (non-array) mark bounds nothing while an
+ * `bySubject` reads the subject's pick, bounded on read by the check's `defaultModifierIds` mark:
+ * nothing is pruned, and an absent (non-array) mark bounds nothing while an
  * authored empty one allows nothing. `bySubject` truncates to `resolveMaxModifierPicks` in
  * authored order; `playerPicks` returns the full offered list; the cap bounds the player's pick.
  */
@@ -283,7 +283,7 @@ export function partitionPickedModifierIds(pickedIds, catalogueOptions, markedId
 }
 
 /**
- * An entry's bounds (issue 1095), absence-preserving: only a finite number is a bound, and `0`
+ * An entry's bounds, absence-preserving: only a finite number is a bound, and `0`
  * is real. `inverted` (`min > max`) blocks the entry, raising `modifierBoundsInverted`, rather
  * than reordering the pair. `unsafe` flags a bound the dice grammar cannot express, which would
  * drop the whole summed `[Modifiers]` term; both make only this entry contribute 0.
@@ -576,7 +576,7 @@ export function evaluateNumericExpression(input) {
 
 /**
  * The real `@` substitution: `Roll.replaceFormulaData` against the actor's roll data, returning
- * text rather than a number so dice survive to the append (issue 1118). An unresolved key, a
+ * text rather than a number so dice survive to the append. An unresolved key, a
  * `NaN`, an absent `Roll` or an empty expression is `null`, contributing nothing.
  */
 export function makeRollDataExpressionResolver(actor, Roll = globalThis.Roll) {
@@ -594,11 +594,11 @@ export function makeRollDataExpressionResolver(actor, Roll = globalThis.Roll) {
 }
 
 /**
- * Place a modifier context by the check's `evaluation` before the formula reaches `Roll` (issues
- * 1094, 1118, 2001): sum/over appends the flat term first, so a dice-free library emits the
- * byte-identical formula it always did, then one term per rolling entry, answering
- * `{ formula, selected }`. The formula is trimmed with or without a context. `craftingModifier`
- * keeps the name every `checkRoll.js` options bag uses.
+ * Place a modifier context by the check's `evaluation` before the formula reaches `Roll`: sum/over
+ * appends the flat term first, so a dice-free library emits the byte-identical formula it always
+ * did, then one term per rolling entry, answering `{ formula, selected }`. The formula is trimmed
+ * with or without a context. `craftingModifier` keeps the name every `checkRoll.js` options bag
+ * uses.
  */
 export function resolveCheckModifierFormula(
   formula,

@@ -1,5 +1,5 @@
 /**
- * Read side of the world character libraries (issue 1308): the character-prerequisite and the
+ * Read side of the world character libraries: the character-prerequisite and the
  * modifier library. A resolver rather than an injected store because the readers are pure
  * functions deep in the call graph; every entry point still accepts an explicit seam. Each read
  * is a Read Union (DOMAIN.md): the world library, once seeded, unioned with the system's

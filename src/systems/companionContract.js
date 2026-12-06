@@ -1,6 +1,6 @@
 /**
  * The vocabulary of `game.fabricate.api.companion`, Fabricate's versioned contract for
- * behavioural consumption by a companion module (issue 1289). The compatibility promise is owned
+ * behavioural consumption by a companion module. The compatibility promise is owned
  * by `openspec/specs/companion-api/spec.md` and `docs/api/index.md` ("Companion Contract").
  * A Foundry-free leaf: version, member table, outcome tokens, message keys and the normalizers a
  * member needs. Members live with their behaviour; `buildApiClasses` in
@@ -64,8 +64,8 @@ const { value: VALUE, method: METHOD, accessor: ACCESSOR } = COMPANION_MEMBER_KI
  * `getCraftingEngine().findComponentItems` takes documents, not ids, a system object as its
  * third argument, and throws on a null actor or component; `awardComponents` is the supported
  * placement route. The pooled pair address actors by UUID: `game.actors.get()` cannot tell an
- * unlinked token actor from its prototype (issue 1342).
- * New rows are appended, never interleaved (issue 1293): four sites, this one included, name
+ * unlinked token actor from its prototype.
+ * New rows are appended, never interleaved: four sites, this one included, name
  * `getCraftingEngine().findComponentItems` "the eighth member".
  */
 export const COMPANION_MEMBERS = Object.freeze(
@@ -119,7 +119,7 @@ export const COMPANION_OUTCOMES = Object.freeze({
   ladderInvalid: 'ladderInvalid',
   checkUnavailable: 'checkUnavailable',
 
-  // rollActorCheck (issue 1293). The `check` prefix says the check failed, not the call.
+  // rollActorCheck. The `check` prefix says the check failed, not the call.
   checkPassed: 'checkPassed',
   checkFailed: 'checkFailed',
   rolled: 'rolled',
@@ -142,7 +142,7 @@ export const COMPANION_OUTCOMES = Object.freeze({
   decided: 'decided',
   nothingToDecide: 'nothingToDecide',
 
-  // awardComponents (issue 1301). `awarded` and `awardFailed` answer at both levels; the rest are
+  // awardComponents. `awarded` and `awardFailed` answer at both levels; the rest are
   // entry-level only (`COMPONENT_AWARD_ENTRY_OUTCOMES`).
   awarded: 'awarded',
   partiallyAwarded: 'partiallyAwarded',
@@ -152,14 +152,14 @@ export const COMPANION_OUTCOMES = Object.freeze({
   multiUnitUnsupported: 'multiUnitUnsupported',
   invalidAwards: 'invalidAwards',
 
-  // creditCurrency (issue 1301). `credited` is the amount, a provable `0` (`creditNotConfigured`)
+  // creditCurrency. `credited` is the amount, a provable `0` (`creditNotConfigured`)
   // or `null` (`creditFailed`, `creditUnavailable`): `0` means provable, `null` means not.
   credited: 'credited',
   creditFailed: 'creditFailed',
   creditUnavailable: 'creditUnavailable',
   creditNotConfigured: 'creditNotConfigured',
 
-  // readPooledHoldings (issue 1342). `read` and `readFailed` answer at both levels; the rest are
+  // readPooledHoldings. `read` and `readFailed` answer at both levels; the rest are
   // reading-level only. Both pooled members fail closed on a set that does not fully resolve:
   // `noActor` when none resolves, `invalidActorUuids` for a bad or partly resolved list.
   // `costTypeUnsupported` is a declared axis not served; `invalidCostType` names no axis.
@@ -172,7 +172,7 @@ export const COMPANION_OUTCOMES = Object.freeze({
   invalidCosts: 'invalidCosts',
   invalidActorUuids: 'invalidActorUuids',
 
-  // consumePooledHoldings (issue 1342). `consumed`, `consumeFailed` and `insufficient` answer at
+  // consumePooledHoldings. `consumed`, `consumeFailed` and `insufficient` answer at
   // both levels; `notAttempted` is row-only. `insufficient` is a refused act, unlike the successful
   // `notAffordable`. The take is all-or-nothing, so there is no `partiallyConsumed`.
   consumed: 'consumed',
@@ -212,7 +212,7 @@ const SUCCESSFUL_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.awarded,
   COMPANION_OUTCOMES.partiallyAwarded,
   COMPANION_OUTCOMES.credited,
-  // `insufficient` and `consumeFailed` are absent: refused or failed acts (issue 1342).
+  // `insufficient` and `consumeFailed` are absent: refused or failed acts.
   COMPANION_OUTCOMES.read,
   COMPANION_OUTCOMES.consumed,
 ]);
@@ -250,13 +250,13 @@ export const AFFORDABILITY_MESSAGE_KEYS = Object.freeze({
 });
 
 /**
- * `rollActorCheck`'s table (issue 1293); namespaces name what they are about, never who asks.
+ * `rollActorCheck`'s table; namespaces name what they are about, never who asks.
  * `RollFailed` is the generic refusal and needs `detail`. The facade refusals, `InvalidCallSite`
  * and `NotElected` interpolate nothing: they are answered before a label exists.
- * `checkPassedTarget`/`checkFailedTarget` (issue 2003) and `checkPassedCount`/`checkFailedCount`/
- * `checkFailedZeroPool` (issue 2004) are auxiliary re-keys, not outcomes: a graded answer stays
+ * `checkPassedTarget`/`checkFailedTarget` and `checkPassedCount`/`checkFailedCount`/
+ * `checkFailedZeroPool` are auxiliary re-keys, not outcomes: a graded answer stays
  * `checkPassed`/`checkFailed` and `checkRollResult` alone decides which key names its total.
- * `AdditionalDiceRefused` (issue 2008) stands in only when a refusal brings no reason key.
+ * `AdditionalDiceRefused` stands in only when a refusal brings no reason key.
  */
 export const CHECK_ROLL_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.checkPassed]: 'FABRICATE.Check.Roll.Passed',
@@ -293,7 +293,7 @@ export const CHECK_ROLL_DEFAULT_LABEL = Object.freeze({
   fallback: 'Fabricate',
 });
 
-/** `resolveBulkCheckDecision`'s table (issue 1293); no `noActor`, as it reads no actor. */
+/** `resolveBulkCheckDecision`'s table; no `noActor`, as it reads no actor. */
 export const BULK_CHECK_DECISION_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.decided]: 'FABRICATE.Check.BulkDecision.Decided',
   [COMPANION_OUTCOMES.nothingToDecide]: 'FABRICATE.Check.BulkDecision.NothingToDecide',
@@ -311,7 +311,7 @@ export const BULK_CHECK_DECISION_MESSAGE_KEYS = Object.freeze({
 const BULK_CHECK_DECISION_FALLBACK_KEY = 'FABRICATE.Check.BulkDecision.Failed';
 
 /**
- * Entry-only award outcomes, as data (issue 1301): the dead-vocabulary sweep needs them in the
+ * Entry-only award outcomes, as data: the dead-vocabulary sweep needs them in the
  * key table, so the call-level set is that table's keys minus this list.
  */
 export const COMPONENT_AWARD_ENTRY_OUTCOMES = Object.freeze([
@@ -321,7 +321,7 @@ export const COMPONENT_AWARD_ENTRY_OUTCOMES = Object.freeze([
 ]);
 
 /**
- * `awardComponents`' table (issue 1301): the union of call- and entry-level vocabularies.
+ * `awardComponents`' table: the union of call- and entry-level vocabularies.
  * `InvalidAwards` interpolates `max`; entry-level keys interpolate nothing, since a placement
  * carries no `messageData`.
  */
@@ -342,7 +342,7 @@ export const COMPONENT_AWARD_MESSAGE_KEYS = Object.freeze({
 });
 
 /**
- * `creditCurrency`'s table (issue 1301), apart from `Currency.Affordability` so a failed credit
+ * `creditCurrency`'s table, apart from `Currency.Affordability` so a failed credit
  * never speaks as a failed check. `LadderInvalid` and the three `Credit*` refusals need `detail`.
  */
 export const CURRENCY_CREDIT_MESSAGE_KEYS = Object.freeze({
@@ -362,7 +362,7 @@ export const CURRENCY_CREDIT_MESSAGE_KEYS = Object.freeze({
 });
 
 /**
- * The cost axes a pooled request may name, as symbols (issue 1342). Which a member serves is its
+ * The cost axes a pooled request may name, as symbols. Which a member serves is its
  * own behaviour: the consume refuses a tool as `costTypeUnsupported`, as wear is out of scope.
  */
 export const POOLED_COST_TYPES = Object.freeze({
@@ -391,7 +391,7 @@ export const POOLED_TOOL_STATES = Object.freeze({
 const POOLED_TOOL_STATE_TOKENS = Object.freeze(Object.values(POOLED_TOOL_STATES));
 
 /**
- * Reading-only outcomes, as data (issue 1342). `balanceNotConfigured` is reading-level on
+ * Reading-only outcomes, as data. `balanceNotConfigured` is reading-level on
  * purpose: it answers `available: null` for a currency cost and blocks nothing else.
  */
 export const POOLED_HOLDINGS_READ_ENTRY_OUTCOMES = Object.freeze([
@@ -405,7 +405,7 @@ export const POOLED_HOLDINGS_READ_ENTRY_OUTCOMES = Object.freeze([
 ]);
 
 /**
- * `readPooledHoldings`' table (issue 1342). `InvalidCosts` and `InvalidActorUuids` interpolate
+ * `readPooledHoldings`' table. `InvalidCosts` and `InvalidActorUuids` interpolate
  * their bound as `max`; reading-level keys interpolate nothing.
  */
 export const POOLED_HOLDINGS_READ_MESSAGE_KEYS = Object.freeze({
@@ -426,7 +426,7 @@ export const POOLED_HOLDINGS_READ_MESSAGE_KEYS = Object.freeze({
 });
 
 /**
- * Row-only consume outcomes (issue 1342). `notAttempted` marks every other row when one shortfall
+ * Row-only consume outcomes. `notAttempted` marks every other row when one shortfall
  * refuses the call; `systemNotFound` is per row because each cost carries its own `systemId`.
  */
 export const POOLED_HOLDINGS_CONSUME_ENTRY_OUTCOMES = Object.freeze([
@@ -440,7 +440,7 @@ export const POOLED_HOLDINGS_CONSUME_ENTRY_OUTCOMES = Object.freeze([
 ]);
 
 /**
- * `consumePooledHoldings`' table (issue 1342). `CreditNotConfigured` interpolates nothing: it is
+ * `consumePooledHoldings`' table. `CreditNotConfigured` interpolates nothing: it is
  * answered up front, when a `macro` world has no `increment` macro to give the coin back.
  */
 export const POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS = Object.freeze({
@@ -479,13 +479,13 @@ export const GRANTED_SOURCE_MESSAGE_KEYS = Object.freeze({
 export const GRANTED_BY_MAX_LENGTH = 64;
 
 /**
- * The longest `awards` list (issue 1301): each entry is a document write. Widening is free under
+ * The longest `awards` list: each entry is a document write. Widening is free under
  * the promise and narrowing is a bump, so it starts bounded; interpolated as `max`.
  */
 export const AWARD_ENTRIES_MAX = 64;
 
 /**
- * The longest pooled `actorUuids` list (issue 1342), lower than `AWARD_ENTRIES_MAX` because the
+ * The longest pooled `actorUuids` list, lower than `AWARD_ENTRIES_MAX` because the
  * work is the product of this and `POOLED_COSTS_MAX`; interpolated as `max`.
  */
 export const POOLED_ACTORS_MAX = 32;
@@ -600,7 +600,7 @@ const ASSESSED_BULK_OUTCOMES = Object.freeze([
 ]);
 
 /**
- * Build `resolveBulkCheckDecision`'s answer (issue 1293), derived as `checkRollResult` is.
+ * Build `resolveBulkCheckDecision`'s answer, derived as `checkRollResult` is.
  * `decision` is set only for `decided` and has no `confirmed` key, which the evaluator reads as
  * a cancellation. `covered` holds indices into the caller's `formulas`, since formulas repeat.
  * `allowAdvantage` is `null` for a refusal and `false` for `nothingToDecide`, where no usable
@@ -642,7 +642,7 @@ function componentAwardPlacement(entry, index) {
 }
 
 /**
- * Build `awardComponents`' answer (issue 1301), derived as `checkRollResult` is. `placements: []`
+ * Build `awardComponents`' answer, derived as `checkRollResult` is. `placements: []`
  * means nothing was attempted. `awarded` is summed from `placements`: `null` before an attempt
  * and `0` for `awardFailed`. Deep-frozen, as `assertContractResult` checks only the top level.
  */
@@ -686,7 +686,7 @@ const PROVABLY_ZERO_CREDIT_OUTCOMES = Object.freeze([
 ]);
 
 /**
- * Build `creditCurrency`'s answer (issue 1301). `credited` is the observed amount for `credited`,
+ * Build `creditCurrency`'s answer. `credited` is the observed amount for `credited`,
  * `0` for a provably-zero outcome, and `null` for `creditFailed`, `creditUnavailable` or an
  * undeclared outcome: `0` means Fabricate can prove it, `null` means it cannot.
  */
@@ -729,7 +729,7 @@ function frozenActorUuids(list) {
 }
 
 /**
- * One frozen cost reading (issue 1342). `available` is the pooled count, or `null` when it cannot
+ * One frozen cost reading. `available` is the pooled count, or `null` when it cannot
  * be proven (a `macro` world with no `balance` macro). `sufficient` is derived from it, except a
  * tool's: `state === 'present'` only. `ambiguous` flags a name matching in several systems.
  */
@@ -757,7 +757,7 @@ function pooledHoldingsReading(entry, index) {
 }
 
 /**
- * Build `readPooledHoldings`' answer (issue 1342), derived and deep-frozen as
+ * Build `readPooledHoldings`' answer, derived and deep-frozen as
  * `componentAwardResult` is. Exact at read time but not a reservation: a caller that must not
  * overdraw calls the consume and reads its refusal.
  */
@@ -787,7 +787,7 @@ const ATTEMPTED_CONSUME_OUTCOMES = Object.freeze([
  * One frozen take line: which document on which actor paid, and how much. `documentUuid` is
  * `null` for a currency settled as an actor property. A currency `quantity` is in the world's
  * terminal base unit, not the caller's denomination, so `unitId` names its unit and `share`
- * decomposes it into whole coins; a component take answers `null` and `[]` (issue 1342).
+ * decomposes it into whole coins; a component take answers `null` and `[]`.
  */
 function pooledConsumptionTake(take) {
   return Object.freeze({
@@ -830,7 +830,7 @@ function pooledConsumptionRow(entry, index) {
 }
 
 /**
- * Build `consumePooledHoldings`' answer (issue 1342), derived as `componentAwardResult` is.
+ * Build `consumePooledHoldings`' answer, derived as `componentAwardResult` is.
  * `ledger: []` means nothing was attempted; beside `consumeFailed` a full ledger means the take
  * rolled back. `consumed` is summed from the rows, `null` before an attempt. Not idempotent: the
  * caller owns not double-consuming.
@@ -851,7 +851,7 @@ export function pooledHoldingsConsumeResult(outcome, messageData = null, record 
 }
 
 /**
- * The call-site rule, existing once for every member that declares one (issue 1301, D13): pure,
+ * The call-site rule, existing once for every member that declares one: pure,
  * with election as a seam, run after the readiness refusal. `invalidCallSite` covers a missing
  * and an unrecognised value alike.
  */
@@ -868,7 +868,7 @@ export function gateCompanionCallSite(request, seams) {
   return null;
 }
 
-/** A purchase's call-site refusal (issue 2008): a broadcast request runs on the elected executor,
+/** A purchase's call-site refusal: a broadcast request runs on the elected executor,
  * never the acting player's own choice, so it buys nothing. */
 export const additionalDiceCallSiteRefusal = (request) =>
   request?.callSite === COMPANION_CALL_SITES.broadcast ? 'broadcastCallSite' : null;
@@ -888,7 +888,7 @@ function resolveOnePooledActor(uuid, seams) {
 }
 
 /**
- * The actor-set rule both pooled members apply, once (issue 1342); the facade owns the GM gate.
+ * The actor-set rule both pooled members apply, once; the facade owns the GM gate.
  * Both halves fail closed: `noActor` when no address resolves, `invalidActorUuids` when the list
  * is absent, empty, over `POOLED_ACTORS_MAX`, non-string, partly resolved, or names one document
  * twice. Duplicates are tested by object identity, never `id`: a linked token's actor and its

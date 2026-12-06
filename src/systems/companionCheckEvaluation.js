@@ -7,7 +7,7 @@ const SUM_OVER_FIXED = Object.freeze({
   interactive: true,
 });
 
-/** An attribute target, always graded; interactive through the shared roll prompt (issue 2005). */
+/** An attribute target, always graded; interactive through the shared roll prompt. */
 const SUM_OVER_ATTRIBUTE = Object.freeze({
   product: 'sum',
   direction: 'over',
@@ -15,7 +15,7 @@ const SUM_OVER_ATTRIBUTE = Object.freeze({
   interactive: true,
 });
 
-/** Roll-under, either target source; interactive through the shared roll prompt (issue 2005). */
+/** Roll-under, either target source; interactive through the shared roll prompt. */
 const SUM_UNDER = Object.freeze({
   product: 'sum',
   direction: 'under',
@@ -24,8 +24,8 @@ const SUM_UNDER = Object.freeze({
 });
 
 /**
- * Success counting (issue 2004), either direction and target source; the target is inert (a count
- * always grades against `pool.required`). Interactive through the shared roll prompt (issue 2006).
+ * Success counting, either direction and target source; the target is inert (a count
+ * always grades against `pool.required`). Interactive through the shared roll prompt.
  */
 const COUNT_OVER = Object.freeze({
   product: 'count',
