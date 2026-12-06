@@ -1,5 +1,5 @@
 /**
- * The Times of day panel's time-of-day bar, start-hour steppers and rail, mounted (issue 2431):
+ * The Times of day panel's time-of-day bar, start-hour steppers and rail, mounted:
  * the edge-case matrix the pure model cannot reach, through the controls a GM operates.
  */
 import assert from 'node:assert/strict';
@@ -167,7 +167,7 @@ const clockAt = (hour, minute) => ({
   getWorldTimeComponents: () => ({ day: 3, hour, minute, hoursPerDay: 24, minutesPerHour: 60 }),
 });
 
-describe('the time-of-day bar in Gathering Settings (issue 2431)', () => {
+describe('the time-of-day bar in Gathering Settings', () => {
   before(async () => {
     Panel = await managerComponent(PANEL);
     View = await managerComponent(VIEW);
@@ -507,7 +507,7 @@ describe('the time-of-day bar in Gathering Settings (issue 2431)', () => {
     ]);
   });
 
-  it('announces the fallback through one persistent live region and clears it when the bar returns (2443)', () => {
+  it('announces the fallback through one persistent live region and clears it when the bar returns', () => {
     const panel = mountPanel();
     const region = () => qa('[data-time-of-day-announce]');
     assert.equal(region().length, 1, 'the region is present from mount');

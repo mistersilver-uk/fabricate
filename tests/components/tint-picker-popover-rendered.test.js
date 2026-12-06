@@ -1,5 +1,5 @@
 /**
- * Issue 2459: the tint popover as the search popover's grid form, in a real browser. The overlay
+ * The tint popover as the search popover's grid form, in a real browser. The overlay
  * host serves the real components through Vite under the real sheet, in the manager's main column:
  * `color` is the New-biome swatch trigger in its form's grid cell, and `tint-anchored` the palette
  * opened from a caller's anchor, as the biome edit palette opens it. The pointer resolves to the
@@ -120,7 +120,7 @@ const focused = (page) =>
     return `.${[...active.classList].join('.')}`;
   });
 
-describe('2459 TintPicker — the swatch trigger and its panel, rendered', () => {
+describe('TintPicker — the swatch trigger and its panel, rendered', () => {
   it('keeps the New-biome trigger box at rest', async () => {
     const page = await openHost('component=color&wrap=biome-add');
     try {
@@ -215,7 +215,7 @@ describe('2459 TintPicker — the swatch trigger and its panel, rendered', () =>
   });
 });
 
-describe('2459 TintPicker — the anchored palette, rendered', () => {
+describe('TintPicker — the anchored palette, rendered', () => {
   it('opens one panel on a real right-click, with the query focused and No colour live', async () => {
     const page = await openHost('component=tint-anchored');
     try {

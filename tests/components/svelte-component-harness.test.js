@@ -25,14 +25,12 @@ function createRecipeBrowserHarness({ rawModules = CRAFTING_APP_RAW_MODULES, com
 }
 
 /**
- * BOTH FIXTURES ARE A MODULE THE CHAIN REALLY REACHES, and issue 1506 had to move both.
- * They were `CraftingThumb.svelte` and, one rung below it, `craftingImageDefaults.js`. That
- * change retired the crafting tiles into the shared `Medallion`, so the thumb is not on disk and
- * neither `.filter()` would remove anything — leaving `assert.rejects` waiting on a setup that
- * SUCCEEDS, which fails these two cases rather than silently passing them. That is the good
- * outcome and it is why they are re-pointed here rather than deleted: this diagnostic is what
- * turns every other mounted suite's missing-module HANG into a named error, so it is the last
- * guard in the repository that should be allowed to go vacuous.
+ * Both fixtures are a module the chain really reaches: `craftingRecipeStatus.js` and the shared
+ * `Medallion`. If a fixture path matched nothing, neither `.filter()` would remove anything and
+ * `assert.rejects` would wait on a setup that SUCCEEDS, which fails these two cases rather than
+ * silently passing them. This diagnostic is what turns every other mounted suite's
+ * missing-module HANG into a named error, so it is the last guard in the repository that
+ * should be allowed to go vacuous.
  */
 describe('createMountedComponentHarness dependency validation', () => {
   it('reports the full importer chain for an omitted indirect raw import before component import', async () => {
@@ -81,7 +79,7 @@ describe('createMountedComponentHarness dependency validation', () => {
     // renamed, or was deleted by a later change — removes nothing, and the two cases then assert
     // that a COMPLETE closure rejects. That reads as a broken diagnostic rather than a silent
     // pass, but it says so in the language of a timeout rather than of the mistake, and it is
-    // exactly what issue 1506 walked into when it retired the tile both fixtures named.
+    // exactly what a re-pointed fixture risks.
     assert.ok(
       CRAFTING_APP_RAW_MODULES.includes('src/ui/svelte/util/craftingRecipeStatus.js'),
       'the raw fixture must be a member of the roster the case filters, or it removes nothing'
@@ -98,8 +96,8 @@ describe('createMountedComponentHarness dependency validation', () => {
  * is resolved against, for every suite built on this harness. Getting it wrong is not a test
  * failure: an ES module that does not provide a named export fails to LINK, before the suite's
  * first test runs, so `node --test` reports `# cancelled N` with `# fail 0` and a gate reading
- * the fail count sees green. That is what issue 1185 was, and what a five-name allowlist routing
- * everything else to `svelte/internal/client` had rebuilt one import away from happening again.
+ * the fail count sees green. A five-name allowlist routing everything else to
+ * `svelte/internal/client` is one import away from reproducing it.
  */
 describe('rewriteClientImports', () => {
   it('routes every `svelte` export to a specifier that actually provides it', async () => {
@@ -135,7 +133,7 @@ describe('rewriteClientImports', () => {
         loaded.get(specifier)[name] !== undefined,
         `rewriteClientImports routes '${name}' to '${specifier}', which does not export it. A `
           + `component importing '${name}' from 'svelte' would report every suite sharing this `
-          + "harness as '# cancelled', never '# fail' — issue 1185's symptom, rebuilt."
+          + "harness as '# cancelled', never '# fail'."
       );
     }
   });
@@ -149,7 +147,7 @@ describe('rewriteClientImports', () => {
       "import Child from './Child.svelte';",
       'import Sibling from "../nested/Sibling.svelte";',
       // A rune module importing another lands at `<path>.js` too, so it gains one `.js` and not
-      // two — the case a relaxed pattern would double-append unnoticed (issue 1673).
+      // two — the case a relaxed pattern would double-append unnoticed.
       "import W from './browseListing.svelte.js';",
       "import { helper } from '../util/helper.js';"
     ].join('\n');

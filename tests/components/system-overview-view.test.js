@@ -211,7 +211,7 @@ describe('SystemOverviewView (mounted)', () => {
   });
 
   // Every issue the recipe editor's checks own can reach this list, so each has its own words
-  // rather than the raw id or the headless fallback (issue 1773).
+  // rather than the raw id or the headless fallback.
   it('labels every recipe readiness issue a check owns', async () => {
     const codes = Object.values(CHECK_TO_ISSUES).flat();
     const target = await harness.mount({
@@ -236,7 +236,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  // ── The deep link is a `ghost`, and the sweep found it painted as a neutral (issue 1118) ──
+  // ── The deep link is a `ghost` ──────────────────────────────────────────────────────────
   it('paints every issue row deep link as the ghost role', async () => {
     const target = await harness.mount({ report: populatedReport, onSelectIssue: () => {} });
     await flushRender();
@@ -372,7 +372,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('lists the unreadable supply policy as Sessions, after Actions and with no link (issue 3081)', async () => {
+  it('lists the unreadable supply policy as Sessions, after Actions and with no link', async () => {
     const target = await harness.mount({
       system: ITERATIVE,
       report: {
@@ -391,7 +391,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('lists Action Adjustment and Recipe Value issues as Statuses, adjustments and values, after Sessions (#3018)', async () => {
+  it('lists Action Adjustment and Recipe Value issues as Statuses, adjustments and values, after Sessions', async () => {
     const target = await mountShipped({
       system: ITERATIVE,
       report: {
@@ -411,7 +411,7 @@ describe('SystemOverviewView (mounted)', () => {
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidAdjustment"]'));
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidRecipeValue"]'));
     const links = [...statuses.querySelectorAll('[data-overview-link]')];
-    assert.equal(links.length, 2, 'each opens the Sessions screen, which holds both (#3088)');
+    assert.equal(links.length, 2, 'each opens the Sessions screen, which holds both');
     for (const link of links) {
       assert.equal(link.getAttribute('data-overview-link'), 'statusesAdjustmentsAndValues');
       assert.match(link.textContent, /Open sessions/);
@@ -419,7 +419,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('heads the group "Statuses, adjustments and values" from en.json and its fallback alike (#3161)', async () => {
+  it('heads the group "Statuses, adjustments and values" from en.json and its fallback alike', async () => {
     const report = {
       ...iterativeReport,
       issues: [...iterativeReport.issues, libraryIssue('recipeValue', 'temper', 'iterativeInvalidRecipeValue')]
@@ -442,7 +442,7 @@ describe('SystemOverviewView (mounted)', () => {
     assert.equal(fallback, 'Statuses, adjustments and values');
   });
 
-  it("reaches the lab's Modifiers Validation case selector from its library's readiness report (#3088)", async () => {
+  it("reaches the lab's Modifiers Validation case selector from its library's readiness report", async () => {
     const lab = CASES.find((entry) => entry.id === 'manager-iterative-validation-modifiers');
     const issues = evaluateIterativeReadiness(
       {
@@ -469,7 +469,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('lists status issues as Statuses, adjustments and values and every-session ones under Sessions (#3016)', async () => {
+  it('lists status issues as Statuses, adjustments and values and every-session ones under Sessions', async () => {
     const target = await mountShipped({
       system: ITERATIVE,
       report: {
@@ -496,7 +496,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  // #3089's statuses group and #3090's circumstance codes under Sessions, each over its lab state.
+  // The statuses group and the circumstance codes under Sessions, each over its lab state.
   for (const [caseId, stateId] of [
     ['manager-system-edit-validation-statuses', 'sessionRulesInvalid'],
     ['manager-system-edit-validation-circumstances', 'circumstancesFaults']
@@ -535,7 +535,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('names the counter or action of a recipe issue, and leaves a library issue unnamed (issue 3038)', async () => {
+  it('names the counter or action of a recipe issue, and leaves a library issue unnamed', async () => {
     const original = globalThis.game.i18n.localize;
     globalThis.game.i18n.localize = shippedString;
     try {
@@ -695,7 +695,7 @@ describe('SystemOverviewView (mounted)', () => {
   });
 });
 
-describe('the Validation deep links to Sessions (#3089)', () => {
+describe('the Validation deep links to Sessions', () => {
   it('opens Sessions for a status and for an every-session issue', () => {
     const opened = [];
     const { selectIssue } = createOverviewDeepLinks({

@@ -1,5 +1,5 @@
 /**
- * `ToggleCard`'s switch described by its sub line in Fabricate's own use (issue 2892), mounted
+ * `ToggleCard`'s switch described by its sub line in Fabricate's own use, mounted
  * directly with the in-app props the published seam does not take: a non-blank `sub` is the
  * switch's `aria-describedby`, disabled too, and a non-blank `toggleTitle` keeps the native title
  * as the description and writes none. An unavailable switch keeps its tab stop and refuses the

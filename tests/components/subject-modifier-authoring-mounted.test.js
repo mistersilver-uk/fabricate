@@ -1,4 +1,4 @@
-/** The SALVAGE and GATHERING check-modifier AUTHORING path, end to end (issue 1095). */
+/** The SALVAGE and GATHERING check-modifier AUTHORING path, end to end. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -170,12 +170,12 @@ describe('salvage check-modifier pick — the ComponentEditView host', () => {
     salvageHarness.remount();
   });
 
-  // THE SAME HOST→PICKER HOP, now carrying a SECOND job (issue 1608). `inheritedIds` was
-  // only ever read for the inherit note above, so a host that wired it correctly for that
-  // reading proved nothing about the new one — and the bound is the half a GM cannot see
+  // The same host→picker hop carries a second job. `inheritedIds` is also read for the
+  // inherit note above, so a host that wired it correctly for that reading proves nothing
+  // about the bound — and the bound is the half a GM cannot see
   // going wrong, because a picker offering too much looks exactly like a picker offering
   // the right amount until you know what the check marked.
-  it('bounds the salvage pick by the SALVAGE mark, keeping an un-marked pick on the record (issue 1608)', async () => {
+  it('bounds the salvage pick by the SALVAGE mark, keeping an un-marked pick on the record', async () => {
     const { target } = await mountSalvage({
       salvageModifierDefaultIds: ['med'],
       // `alch` was picked while it was marked; the salvage check has since un-marked it.
@@ -227,9 +227,9 @@ describe('salvage check-modifier pick — the ComponentEditView host', () => {
     salvageHarness.remount();
   });
 
-  // ISSUE 651, VERBATIM. A field the salvage signature does not see never marks the editor
-  // dirty, so Save never enables and the edit is discarded on exit — with persistence working
-  // perfectly the whole time.
+  // A field the salvage signature does not see never marks the editor dirty, so Save never
+  // enables and the edit is discarded on exit — with persistence working perfectly the whole
+  // time.
   it('marks the editor DIRTY when the GM authors a pick', async () => {
     const { target, dirtyEvents } = await mountSalvage();
     assert.ok(!dirtyEvents.includes(true), 'nothing is dirty before the GM touches anything');
@@ -293,7 +293,7 @@ const gatheringHarness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-gathering-modifier-pick-',
   runeModules: TYPEAHEAD_RUNE_MODULES,
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/systems/characterLibraries.js',
     'src/systems/checkModifierResolver.js',
@@ -311,8 +311,8 @@ const gatheringHarness = createMountedComponentHarness({
     'src/ui/svelte/util/dropRateTier.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // The availability menus and `ModifierPillSelect`'s add menu are `SearchablePopover`
-    // now (issue 1458), which portals its panel and lays it out against the trigger.
+    // The availability menus and `ModifierPillSelect`'s add menu are `SearchablePopover`s,
+    // which portal their panel and lay it out against the trigger.
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
@@ -323,13 +323,13 @@ const gatheringHarness = createMountedComponentHarness({
     'src/ui/svelte/util/overlayHost.js',
     'src/gatheringImageDefaults.js',
     'src/ui/model/complicationSummary.js',
-    // The result card's stage-list vocabularies (issue 2446).
+    // The result card's stage-list vocabularies.
     'src/ui/svelte/apps/manager/complicationVocabularies.js',
     'src/systems/characterPrerequisites.js',
-    // The gathering host's seven converted option vocabularies (issue 1510).
+    // The gathering host's seven converted option vocabularies.
     'src/ui/svelte/apps/manager/gatheringTaskSelectOptions.js',
     ...GATHERING_TASK_EDITOR_RAW_MODULES,
-    // The task check override reads the evaluation and formats an adjustment (issue 2005).
+    // The task check override reads the evaluation and formats an adjustment.
     'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
     'src/utils/checkAdjustmentFormat.js',
@@ -342,12 +342,12 @@ const gatheringHarness = createMountedComponentHarness({
     'src/utils/localizeWithFallback.js',
     'src/ui/svelte/apps/manager/checks/previewActorId.js',
     'src/ui/svelte/apps/manager/component/overridePlayerSees.js',
-    // A count check's override and line (issue 2006): its copy, and the count description.
+    // A count check's override and line: its copy, and the count description.
     'src/ui/svelte/apps/manager/component/taskOverrideCopy.js',
     'src/systems/countCheck.js',
     'src/systems/countEvaluation.js',
     ...RESULT_ROW_RAW_MODULES,
-    // Issue 2511: the recipe results section's set drafts, routing model and routing edits.
+    // The recipe results section's set drafts, routing model and routing edits.
     'src/ui/svelte/apps/manager/recipe/setDrafts.js',
     'src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js',
     'src/ui/svelte/apps/manager/recipe/recipeRoutingEdits.js',
@@ -360,7 +360,7 @@ const gatheringHarness = createMountedComponentHarness({
     'src/ui/svelte/components/ChanceSlider.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
@@ -368,14 +368,14 @@ const gatheringHarness = createMountedComponentHarness({
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
-    // The result group card renders the product's ONE ordered list (issue 1512) and the stage's
+    // The result group card renders the product's ONE ordered list and the stage's
     // complication band through it.
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/manager/StageComplicationList.svelte',
     'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
     'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
     ...RESULT_ROW_COMPILED_MODULES,
-    // Issue 2512: the set card and the routing line every result set draws.
+    // The set card and the routing line every result set draws.
     'src/ui/svelte/components/SetCard.svelte',
     'src/ui/svelte/components/RouteSources.svelte',
     'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
@@ -389,7 +389,7 @@ const gatheringHarness = createMountedComponentHarness({
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
-    // The task's identity and depleted-marker art (issue 1522).
+    // The task's identity and depleted-marker art.
     'src/ui/svelte/components/ArtPicker.svelte',
     ...GATHERING_TASK_EDITOR_COMPILED_MODULES,
     GATHERING_PATH,
@@ -401,7 +401,7 @@ async function mountGathering(overrides = {}) {
   const updates = [];
   const target = await gatheringHarness.mount({
     task: { id: 'task-1', name: 'Forage', dropRows: [] },
-    // The pick is a Requirements card (issue 1522).
+    // The pick is a Requirements card.
     activeTab: 'requirements',
     resolutionMode: 'routed',
     checkModifierOptions: CATALOGUE,
@@ -491,9 +491,8 @@ describe('CraftingSystemManagerRoot threads each host its OWN activity’s selec
       assert.match(
         wiring,
         /selectedSystemModifiers/,
-        'the library is ONE list since issue 1117 and WORLD scope since issue 1308, read off the ' +
-          'view state rather than the selection; an empty literal here renders a picker with ' +
-          'nothing in it'
+        'the library is ONE list at WORLD scope, read off the view state rather than the ' +
+          'selection; an empty literal here renders a picker with nothing in it'
       );
       assert.ok(
         !/defaultModifierIds|ModifierDefaultIds/.test(wiring),

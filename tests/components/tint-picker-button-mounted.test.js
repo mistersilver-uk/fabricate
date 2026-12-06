@@ -1,4 +1,4 @@
-/** `TintPickerButton` mounted (issue 1521): the trigger paints the caller's token, not the default. */
+/** `TintPickerButton` mounted: the trigger paints the caller's token, not the default. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -75,7 +75,7 @@ describe('TintPickerButton swatch', () => {
     assert.equal(
       button.getAttribute('data-keyboard-focus'),
       'true',
-      'so Foundry’s Tab binding never takes the Tab it lets through (issue 2598)'
+      'so Foundry’s Tab binding never takes the Tab it lets through'
     );
     assert.ok(
       Boolean(button.closest('.fabricate-color-picker.manager-color-picker')),
@@ -83,7 +83,7 @@ describe('TintPickerButton swatch', () => {
     );
   });
 
-  it('opens a palette named in the default label when the caller passes none (issue 2257)', async () => {
+  it('opens a palette named in the default label when the caller passes none', async () => {
     const root = await openPalette();
     const list = globalThis.document.querySelector(`${PANEL} [role="listbox"]`);
     assert.ok(Boolean(list), 'the trigger opened the palette');
@@ -91,7 +91,7 @@ describe('TintPickerButton swatch', () => {
     assert.equal(trigger(root).getAttribute('aria-expanded'), 'true');
   });
 
-  it('opens a palette with no free-hex field when the caller does not opt in (issue 2352)', async () => {
+  it('opens a palette with no free-hex field when the caller does not opt in', async () => {
     await openPalette();
     assert.ok(Boolean(globalThis.document.querySelector(PANEL)), 'the trigger opened the palette');
     assert.ok(
