@@ -1,5 +1,5 @@
 /**
- * A suite's published `ListRow` through `publishedEntrySeam` (issues 2850 and 2851). Calling it
+ * A suite's published `ListRow` through `publishedEntrySeam`. Calling it
  * registers the suite's hooks, which assert that nothing escaped the seam and nothing was reported.
  */
 import { publishedEntrySeam } from './publishedEntrySeam.js';

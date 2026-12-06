@@ -1,5 +1,5 @@
 /**
- * Synthetic recipe corpora for the scale profiles (issue 1071). Everything here emits PLAIN recipe
+ * Synthetic recipe corpora for the scale profiles. Everything here emits plain recipe
  * payloads — the wire shape that comes out of the `recipes` world setting — never `Recipe`
  * instances.
  */
@@ -255,7 +255,7 @@ export function buildGraphCorpus({ count, systemId, components, random, layerCou
 }
 
 /**
- * THE DEPTH AXIS: a strictly linear dependency chain of exactly `count` recipes (issue 1082).
+ * The depth axis: a strictly linear dependency chain of exactly `count` recipes.
  *
  * @param {number} options.count Chain depth, in recipes.
  */

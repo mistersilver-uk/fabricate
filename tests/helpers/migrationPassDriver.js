@@ -1,6 +1,6 @@
 /**
  * Drive the real startup migration pass (`runMigrations` in `src/bootstrap/migrations.js`) over one
- * runner summary, recording what reached the GM's notifications and the console (issue 1933). The
+ * runner summary, recording what reached the GM's notifications and the console. The
  * runner is stubbed on its prototype, the one seam the pass constructs rather than receives.
  */
 import { runMigrations } from '../../src/bootstrap/migrations.js';

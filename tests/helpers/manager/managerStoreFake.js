@@ -1,6 +1,5 @@
 /**
- * The manager store double every manager mount suite drives (issue 1669, extracted verbatim from
- * `tests/components/manager-mounted.test.js`).
+ * The manager store double every manager mount suite drives.
  */
 import { get, writable } from 'svelte/store';
 
@@ -9,7 +8,7 @@ import { createIterativeLibrarySection } from '../../../src/ui/svelte/stores/adm
 
 /**
  * A copy of `card` carrying the projection's non-enumerable `hydrate()` seam, recording its own id
- * in `requests` when a view asks for it (issue 1081).
+ * in `requests` when a view asks for it.
  */
 function withHydrateSpy(card, requests) {
   const copy = { ...card };
@@ -27,7 +26,7 @@ function withHydrateSpy(card, requests) {
 const VALID_TASK = { valid: true, errors: [], nameErrors: [], resultErrors: [] };
 
 /**
- * A task validation fixture held to the store's contract (issue 1522): `valid` is "no errors", and
+ * A task validation fixture held to the store's contract: `valid` is "no errors", and
  * `nameErrors` is a part of `errors`. A fixture breaking it could block Save with no blocking row.
  */
 function taskValidation(result) {
@@ -70,7 +69,7 @@ function applyRecipeKnowledgeMode(system, mode) {
 }
 
 // Merge a selected currency config onto the alchemy fixture so applySelectedSystem (which re-reads
-// systemDetails) preserves the currency config across an Edit click (issue 1278).
+// systemDetails) preserves the currency config across an Edit click.
 function applySelectedCurrency(systemDetails, selectedCurrency) {
   if (!selectedCurrency) return;
   systemDetails.alchemy = {
@@ -92,7 +91,7 @@ function worldCurrencyFrom(selectedCurrency) {
   };
 }
 
-// Per-system crafting visibility/resolution modes (issue 1151), keyed by system id. Opt-in: with no
+// Per-system crafting visibility/resolution modes, keyed by system id. Opt-in: with no
 // option the shared default fixture is untouched.
 function applySystemCraftingModes(systemDetails, modesById) {
   for (const [id, modes] of Object.entries(modesById || {})) {
@@ -167,7 +166,7 @@ function createStore(calls = [], options = {}) {
   const selectedFeatures = options.selectedFeatures || {
     essences: true,
     effectTransfer: true,
-    // The essence property-macro gate (issue 1036).
+    // The essence property-macro gate.
     propertyMacros: true,
     itemTags: true,
     gathering: true,
@@ -175,7 +174,7 @@ function createStore(calls = [], options = {}) {
     salvage: true,
   };
   // Mirrors `adminStore._buildManagedItemOptions`, which is the source of the real
-  // `selectedSystem.managedItemOptions` (issue 676).
+  // `selectedSystem.managedItemOptions`.
   const alchemyManagedItemOptions = options.emptyComponents
     ? []
     : [
@@ -219,22 +218,21 @@ function createStore(calls = [], options = {}) {
       name: 'Alchemy',
       description: 'Potion and essence work',
       resolutionMode: options.alchemyResolutionMode || 'alchemy',
-      // System-level alchemy check mode (issue 554).
+      // System-level alchemy check mode.
       alchemy: options.alchemyConfig ?? {
         checkMode: 'simple',
         learnOnCraft: true,
         consumeOnFail: true,
         showAttemptHistoryToPlayers: false,
       },
-      // `enabled` defaults ON in this fixture (issue 1096), and a test that supplies its own still
-      // wins.
+      // `enabled` defaults on in this fixture, and a test that supplies its own still wins.
       craftingCheck: { enabled: true, ...(options.craftingCheck || {}) },
-      // The ONE modifier library (issues 1095, 1117) is NOT here any more: issue 1308 moved it to
-      // WORLD scope, so it rides the view state's `worldModifiers` slice below.
+      // The modifier library is not here: it is world scope, so it rides the view state's
+      // `worldModifiers` slice below.
       salvageResolutionMode: options.salvageResolutionMode || 'simple',
       salvageCraftingCheck: { enabled: true, ...(options.salvageCraftingCheck || {}) },
       gatheringCraftingCheck: { enabled: true, ...(options.gatheringCraftingCheck || {}) },
-      // Travel & Realms PARTICIPATION (issue 1282).
+      // Travel & Realms participation.
       gatheringRealmSettings: { enabled: options.gatheringRealmsEnabled === true },
       features: selectedFeatures,
       // Overridable so a test can supply its own component set (the Tool display
@@ -242,10 +240,9 @@ function createStore(calls = [], options = {}) {
       // the alchemy list every other test relies on.
       managedItemOptions: options.managedItemOptions ?? alchemyManagedItemOptions,
       componentTagOptions: options.componentTagOptions,
-      // System-level recipe visibility config (issue 511).
+      // System-level recipe visibility config.
       recipeVisibility: options.recipeVisibility,
-      // Recipe items (cook books / scrolls) surfaced by the Books & Scrolls management surface
-      // (issue 511).
+      // Recipe items (cook books / scrolls) surfaced by the Books & Scrolls management surface.
       recipeItemDefinitions: options.recipeItemDefinitions ?? [
         {
           id: 'ri1',
@@ -285,7 +282,7 @@ function createStore(calls = [], options = {}) {
       ],
       itemTags: ['herb', 'mineral', 'ore'],
       categories: ['potions'],
-      // The COMPONENT category vocabulary (issue 676) — a SIBLING of `categories`, kept
+      // The component category vocabulary — a sibling of `categories`, kept
       // deliberately disjoint from it here so a test asserting one can never pass on
       // the other's data.
       componentCategories: ['Reagent'],
@@ -334,7 +331,7 @@ function createStore(calls = [], options = {}) {
         img: 'icons/commodities/metal/ore-chunk-grey.webp',
         description: 'Unrefined metal.',
         tags: ['ore', 'metal'],
-        // Component category (issue 676) — the browser's grouping/filter axis.
+        // Component category — the browser's grouping/filter axis.
         category: 'Reagent',
         essences: [{ id: 'earth', name: 'Earth', icon: 'fas fa-mountain', quantity: 2 }],
         registeredItemUuidDisplay: 'Compendium.fabricate.items.iron-ore',
@@ -521,9 +518,9 @@ function createStore(calls = [], options = {}) {
     ],
   };
   // `gatheringEventFactEnvironments` is opt-in only: every other test keeps reading the
-  // fixed two-environment fixture below, and only the site-10 discrimination test (issue
-  // 1321) supplies its own set to make the "Active environments" event fact distinguish
-  // `kind: 'event'` from `'task'` and a correct `conditionSettings` shape from a wrong one.
+  // fixed two-environment fixture below, and only the site-10 discrimination test supplies
+  // its own set to make the "Active environments" event fact distinguish `kind: 'event'`
+  // from `'task'` and a correct `conditionSettings` shape from a wrong one.
   const environments = options.emptyEnvironments
     ? []
     : options.gatheringEventFactEnvironments || [
@@ -562,7 +559,7 @@ function createStore(calls = [], options = {}) {
     baseSelectedSystem,
     options.recipeKnowledgeMode
   );
-  // Flat visibilityMode (issue 511, PR-B) + any other per-test system overrides.
+  // Flat visibilityMode + any other per-test system overrides.
   const selectedSystem = selectedSystemWithMode
     ? { ...selectedSystemWithMode, ...(options.selectedSystemOverrides || {}) }
     : selectedSystemWithMode;
@@ -584,7 +581,7 @@ function createStore(calls = [], options = {}) {
         associatedItemName: 'Iron Ore',
         sourceName: 'Iron Ore',
         sourceState: 'linked',
-        // Issue 1036. `earth` is the ENABLED, fully-configured essence: a colour, a linked source,
+        // `earth` is the enabled, fully-configured essence: a colour, a linked source,
         // a property macro, and both usage axes non-zero.
         enabled: true,
         colorToken: 'rose',
@@ -640,7 +637,7 @@ function createStore(calls = [], options = {}) {
             featureCount: 3,
             componentCount: alchemyManagedItemOptions.length,
             recipeCount: 2,
-            // The REAL projection carries participation as a flat boolean (issue 1278): the
+            // The real projection carries participation as a flat boolean: the
             // system list is an allowlist that does not include `requirements`, so a double that
             // omitted this would be looser than the projection it stands for — and the World >
             // Currency subtitle counts exactly this field.
@@ -711,7 +708,7 @@ function createStore(calls = [], options = {}) {
               locked: true,
               incomplete: true,
               // This suite hand-builds projected rows rather than running the real
-              // `_buildRecipeList`, so the projection's `enableBlocked` (issue 1010) has to be
+              // `_buildRecipeList`, so the projection's `enableBlocked` has to be
               // stated here.
               enableBlocked: true,
               isSimple: false,
@@ -740,8 +737,7 @@ function createStore(calls = [], options = {}) {
       { name: 'potions', count: 1 },
     ],
     // The recipe half of the Tags & Categories reference count, published as DATA by the real store
-    // (issue 1081) so the always-mounted nav badge does not have to walk the rows' detail tier for
-    // it.
+    // so the always-mounted nav badge does not have to walk the rows' detail tier for it.
     recipeTagPlaceholderCounts: options.recipeTagPlaceholderCounts,
     recipeSearchTerm: '',
     itemSearchTerm: options.itemSearchTerm || '',
@@ -801,7 +797,7 @@ function createStore(calls = [], options = {}) {
           conditions: {
             weather: {
               enabled: true,
-              // Opt-in override (issue 1321): the site-10 discrimination test moves this off
+              // Opt-in override: the site-10 discrimination test moves this off
               // its default so a `conditionSettings`-shape bug (passing the converted
               // `{weather, timeOfDay}` current shape instead of the settings shape) is
               // observable — the wrong shape falls back to `conditionSettingsToCurrent`'s
@@ -931,7 +927,7 @@ function createStore(calls = [], options = {}) {
         },
       },
     },
-    // THE WORLD SCOPE PROJECTION, seeded from the same tool roster (issue 1373).
+    // The world scope projection, seeded from the same tool roster.
     worldScope: {
       ...(options.worldEssencePreviewCarrier && {
             essence: {
@@ -970,12 +966,12 @@ function createStore(calls = [], options = {}) {
       },
     },
     // Participation is the SELECTED SYSTEM's answer; the reveal/visibility pair beside it is
-    // the world's (issue 1282).
+    // the world's.
     gatheringRealmSettings: { enabled: options.gatheringRealmsEnabled === true },
     // `memberActorUuids` is carried by the REAL projection — `adminStore` spreads the stored party
     // before adding `memberCards` — and the card body and the page-header subtitle both read it.
     worldCurrency: worldCurrencyFrom(options.selectedCurrency),
-    // The two character libraries are WORLD scope since issue 1308, so they ride the view state
+    // The two character libraries are world scope, so they ride the view state
     // beside the currency ladder rather than the selected system.
     worldModifiers: options.modifiers || [],
     worldCharacterPrerequisites: options.characterPrerequisites || [],
@@ -1008,7 +1004,7 @@ function createStore(calls = [], options = {}) {
     ],
     partyRealmOverridesAvailable:
       options.partyRealmOverridesAvailable ?? options.gatheringRealmsEnabled === true,
-    // The WORLD's realm library (issue 1282) — one library, whichever system is selected.
+    // The world's realm library — one library, whichever system is selected.
     worldRealms: projectedWorldRealms(
       options.worldRealms || [
         {
@@ -1032,12 +1028,12 @@ function createStore(calls = [], options = {}) {
       blocksSystem: false,
     },
   });
-  // The real store publishes the unfiltered roster beside the searched rows (issue 1773).
+  // The real store publishes the unfiltered roster beside the searched rows.
   viewState.update((state) => ({
     ...state,
     recipeRoster:
       options.recipeRoster ?? state.recipes.map(({ id, name, img }) => ({ id, name, img })),
-    // The roster's count of recipes needing iterative setup, which no search narrows (issue 3046).
+    // The roster's count of recipes needing iterative setup, which no search narrows.
     iterativeSetupCount: options.iterativeSetupCount ?? 0,
   }));
 
@@ -1047,7 +1043,7 @@ function createStore(calls = [], options = {}) {
       ...state,
       selectedSystem: nextSelected,
       // `worldRealms` is deliberately NOT re-projected here: the realm library does not change
-      // when the selected crafting system does (issue 1282).
+      // when the selected crafting system does.
       gatheringRealmSettings: {
         enabled: nextSelected?.gatheringRealmSettings?.enabled === true,
       },
@@ -1074,7 +1070,7 @@ function createStore(calls = [], options = {}) {
           ? { ...item, sourceMissing: true, sourceOrigin: 'missing', sourceOriginLabel: 'Missing' }
           : item
       )
-      // Issue 1081: the real projection hands out cards carrying a NON-ENUMERABLE `hydrate()` that
+      // The real projection hands out cards carrying a non-enumerable `hydrate()` that
       // resolves the card's linked source document — the "Missing" verdict and the live description
       // fallback — only when a view asks for it.
       .map((item) =>
@@ -1082,7 +1078,7 @@ function createStore(calls = [], options = {}) {
           ? withHydrateSpy(item, options.componentHydrationRequests)
           : item
       );
-    // `itemCards` is the SEARCH-FILTERED list (issue 676).
+    // `itemCards` is the search-filtered list.
     const search = String(options.itemSearchTerm || '')
       .trim()
       .toLowerCase();
@@ -1240,7 +1236,7 @@ function createStore(calls = [], options = {}) {
     toggleRequirement: (requirement, enabled) => {
       calls.push(['toggleRequirement', requirement, enabled]);
     },
-    // Nor on these: both character libraries are world scope since issue 1308. The two `add`
+    // Nor on these: both character libraries are world scope. The two `add`
     // stubs RETURN a created entry, because the root's cross-copy reads its id to open the new
     // row on the destination page — a stub answering `undefined` would make the copy look like a
     // no-op and hide the very composition these are here to exercise.
@@ -1252,7 +1248,7 @@ function createStore(calls = [], options = {}) {
       calls.push(['addModifier', partial]);
       return { id: 'created-modifier', ...partial };
     },
-    // No system id on any of these: currency is world scope since issue 1278, so the store's
+    // No system id on any of these: currency is world scope, so the store's
     // currency actions address the ONE world config rather than a crafting system.
     setCurrencySpendStrategy: async (strategy) => {
       calls.push(['setCurrencySpendStrategy', strategy]);
@@ -1302,10 +1298,10 @@ function createStore(calls = [], options = {}) {
       return options.deleteRecipeResult ?? true;
     },
     setItemSearch: (term) => calls.push(['setItemSearch', term]),
-    // Called by the root's route effect on every scope change (issue 1462).
+    // Called by the root's route effect on every scope change.
     clearLibrarySearches: () => calls.push(['clearLibrarySearches']),
     deleteComponent: (id) => calls.push(['deleteComponent', id]),
-    // The set delete (issue 1129). `describeComponentDelete` is a SYNCHRONOUS selector the
+    // The set delete. `describeComponentDelete` is a synchronous selector the
     // root `$derived`s the panel's impact from, so the double returns a literal rather than a
     // promise — an async double here would render an unresolved impact and the panel would
     // silently show zeroes.
@@ -1336,7 +1332,7 @@ function createStore(calls = [], options = {}) {
       if (options.updateComponentReject) return Promise.reject(new Error('update failed'));
       return options.updateComponentResult ?? true;
     },
-    // The set-apply bulk write (issue 772).
+    // The set-apply bulk write.
     applyComponentBulkEdit: (componentIds, edit) => {
       const ids = [...(componentIds || [])];
       calls.push(['applyComponentBulkEdit', ids, edit]);
@@ -1348,8 +1344,8 @@ function createStore(calls = [], options = {}) {
       }
       return { updated: ids.length, componentIds: ids };
     },
-    // The recipe twin (issue 1010). Its result carries SIX counts, and the two book ones
-    // count membership EDGES rather than the definitions `booksUpdated` counts — the
+    // The recipe twin. Its result carries six counts, and the two book ones
+    // count membership edges rather than the definitions `booksUpdated` counts — the
     // post-apply toast composes a sentence out of them.
     applyRecipeBulkEdit: (recipeIds, edit) => {
       const ids = [...(recipeIds || [])];
@@ -1359,7 +1355,7 @@ function createStore(calls = [], options = {}) {
       }
       return { updated: ids.length, recipeIds: ids };
     },
-    // The recipe set delete (issue 1132).
+    // The recipe set delete.
     describeRecipeDelete: (recipeIds) => {
       const ids = [...(recipeIds || [])];
       return (
@@ -1387,7 +1383,7 @@ function createStore(calls = [], options = {}) {
         }
       );
     },
-    // The essence actions issue 1036 adds.
+    // The essence actions.
     setEssenceEnabled: (id, enabled) => {
       calls.push(['setEssenceEnabled', id, enabled]);
       return { updated: true, invalidatedRecipes: 0 };
@@ -1408,7 +1404,7 @@ function createStore(calls = [], options = {}) {
       calls.push(['deleteEssences', ids]);
       if (options.deleteEssencesReject) return Promise.reject(new Error('delete failed'));
       // `recipesDisabled` is in the default, not just the explicit results, because the real
-      // `adminStore.deleteEssences` always returns it (issue 1144).
+      // `adminStore.deleteEssences` always returns it.
       return (
         options.deleteEssencesResult ?? {
           deleted: ids.length,
@@ -1427,8 +1423,7 @@ function createStore(calls = [], options = {}) {
       if (options.updateEssenceReject) return Promise.reject(new Error('update failed'));
       return options.updateEssenceResult ?? true;
     },
-    // Renamed from `removeEssence` in issue 1036 so the singular delete pairs with the new
-    // `deleteEssences` set delete.
+    // The singular delete pairs with the `deleteEssences` set delete.
     deleteEssence: (id) => {
       calls.push(['deleteEssence', id]);
       return true;
@@ -1440,7 +1435,7 @@ function createStore(calls = [], options = {}) {
     },
     removeCategory: (value) => calls.push(['removeCategory', value]),
     setCategoryIcon: (name, icon) => calls.push(['setCategoryIcon', name, icon]),
-    // The COMPONENT category vocabulary (issue 676).
+    // The component category vocabulary.
     addComponentCategory: (value, icon) => {
       calls.push(['addComponentCategory', value, icon]);
       return options.addComponentCategoryResult ?? true;
@@ -1509,7 +1504,7 @@ function createStore(calls = [], options = {}) {
       // A store save that REFUSES, mirroring `saveSystemDetails`/`updateEssence`.
       return options.saveCraftingCheckSimpleResult;
     },
-    // The Checks Studio's three-way route-exit prompt (issue 1096).
+    // The Checks Studio's three-way route-exit prompt.
     confirmDiscardDirtyChecksDraft: (activities) => {
       calls.push(['confirmDiscardDirtyChecksDraft', activities]);
       return options.confirmDiscardChecksResult ?? true;
@@ -1610,8 +1605,8 @@ function createStore(calls = [], options = {}) {
       calls.push(['updateGatheringVocabularyValue', ...args]),
     deleteGatheringVocabularyValue: (...args) =>
       calls.push(['deleteGatheringVocabularyValue', ...args]),
-    // Issue 1707 phase 2: the ten Gathering Rules selects and two drop-limit steppers had no
-    // handler here, so no write could act on that column; this republishes the aggregate.
+    // The Gathering Rules selects and drop-limit steppers write through this handler, which
+    // republishes the aggregate.
     updateGatheringRules: (systemId, updates = {}) => {
       calls.push(['updateGatheringRules', systemId, updates]);
       viewState.update((state) => {
@@ -1646,7 +1641,7 @@ function createStore(calls = [], options = {}) {
       }));
       return true;
     },
-    // Participation is a CRAFTING SYSTEM write since issue 1282, so the double republishes BOTH
+    // Participation is a crafting system write, so the double republishes both
     // projections of it: the System Settings tile reads `selectedSystem.gatheringRealmSettings` and
     // the travel view-model carries its own copy.
     setGatheringRealmsEnabled: (systemId, enabled) => {
@@ -1729,7 +1724,7 @@ function createStore(calls = [], options = {}) {
     updateGatheringLibraryTask: (systemId, taskId, updates = {}) => {
       calls.push(['updateGatheringLibraryTask', systemId, taskId, updates]);
       // The two failure branches the root's save path can take. Without these the fixture
-      // could only ever return `true`, so the failed-save alert was undrivable (issue 919).
+      // could only ever return `true`, so the failed-save alert could not be driven.
       if (options.updateGatheringLibraryTaskReject) {
         return Promise.reject(new Error('update gathering task failed'));
       }
@@ -1757,8 +1752,8 @@ function createStore(calls = [], options = {}) {
       });
       return true;
     },
-    // Also absent until issue 919. The root optional-chains to `undefined` and reads that as
-    // "proceed", so the cancel branch of the save was undrivable and nothing pinned what a
+    // The root optional-chains to `undefined` and reads that as "proceed", so without this
+    // handler the cancel branch of the save cannot be driven and nothing pins what a
     // cancellation must leave on screen.
     confirmGatheringLibraryTaskCompositionLoss: (systemId, taskId, draft) => {
       calls.push(['confirmGatheringLibraryTaskCompositionLoss', systemId, taskId, draft]);
@@ -1769,10 +1764,10 @@ function createStore(calls = [], options = {}) {
       return { id: 'task-copy', name: 'Gather Moon Herbs (Copy)', dropRows: [] };
     },
     deleteGatheringLibraryTask: (...args) => calls.push(['deleteGatheringLibraryTask', ...args]),
-    // The gathering-EVENT library had no handler here at all before issue 919, so the
-    // root's `store.updateGatheringLibraryEvent?.(…)` optional-chained to `undefined` — and
-    // because the root treats anything other than a literal `false` as success, every
-    // mounted event save passed unconditionally. Mirrors the task handler above.
+    // Without a handler here the root's `store.updateGatheringLibraryEvent?.(…)`
+    // optional-chains to `undefined` — and because the root treats anything other than a
+    // literal `false` as success, every mounted event save would pass unconditionally.
+    // Mirrors the task handler above.
     updateGatheringLibraryEvent: (systemId, eventId, updates = {}) => {
       calls.push(['updateGatheringLibraryEvent', systemId, eventId, updates]);
       if (options.updateGatheringLibraryEventReject) {
@@ -1881,7 +1876,7 @@ function createStore(calls = [], options = {}) {
       }));
       return options.deleteToolDraftResult ?? true;
     },
-    // THE TWO IMMEDIATE-PERSISTENCE WRITES THE RULES EDITOR PERFORMS (issue 1373): stop using a
+    // The two immediate-persistence writes the rules editor performs: stop using a
     // Tool in this system, and move one world-default section between inheriting and overriding.
     removeToolFromSystem: (...args) => {
       calls.push(['removeToolFromSystem', ...args]);

@@ -1,6 +1,5 @@
 /**
- * The two SOURCE-READ contracts every validation row action has to satisfy, written once (issue
- * 1517).
+ * The two source-read contracts every validation row action has to satisfy, written once.
  */
 
 import assert from 'node:assert/strict';
@@ -46,7 +45,7 @@ export function readManagerSource(relativePath) {
 function spellingsOf(source, address) {
   return {
     written: source.includes(`data-validation-target="${address}"`),
-    // An attribute bag, or a quoted literal handed to a prop the primitive stamps (issue 2006).
+    // An attribute bag, or a quoted literal handed to a prop the primitive stamps.
     bagged: new RegExp(`['"]${address}['"]`, 'u').test(source),
   };
 }
@@ -249,8 +248,7 @@ export function describeValidationHostContract({
     });
 
     it('writes the route BEFORE it hands over, and hands the announcement to the shared leaf', () => {
-      // THE ORDER IS THE MECHANISM, and since issue 1517's review round the host owns only the
-      // first half of it.
+      // The order is the mechanism, and the host owns only the first half of it.
       const signature = String.raw`(?:async )?function ${handler}\([\s\S]*?\n {2}\}`;
       const body = new RegExp(signature, 'u').exec(host);
       assert.ok(Boolean(body), 'the row-action handler could not be located');

@@ -26,7 +26,7 @@ export const evaluateArgs = [];
 
 /**
  * Stub Foundry's `Roll`: `evaluate()` resolves to a fixed total and dice terms, each `{ number,
- * faces, total, results }` (mirroring an evaluated DiceTerm) (issue 419).
+ * faces, total, results }` (mirroring an evaluated DiceTerm).
  */
 export function stubRoll(total, dice = []) {
   evaluateArgs.length = 0;
@@ -179,7 +179,7 @@ function captureChatMessages(speakerAlias) {
 
 /**
  * Drive a whole `craft()` through the REAL routed check to the posted result chat card, and return
- * the `ChatMessage.create` payloads it produced (issue 975).
+ * the `ChatMessage.create` payloads it produced.
  *
  * @param {object} routed - The routed crafting-check config (see {@link defaultRouted}).
  */
@@ -229,7 +229,7 @@ const CHAT_SALVAGE_COMPONENT = Object.freeze({
 
 /**
  * Drive a whole `salvage()` through the REAL routed salvage check to the posted chat card, and
- * return the `ChatMessage.create` payloads it produced (issue 975).
+ * return the `ChatMessage.create` payloads it produced.
  *
  * @param {object} salvageCraftingCheck - The system's salvage check config.
  */

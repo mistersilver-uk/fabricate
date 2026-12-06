@@ -49,7 +49,7 @@ function collectScannedFiles(directory) {
   return files;
 }
 
-/** Every scanned file; the module sheet is read once, as its partials joined (issue 1711). */
+/** Every scanned file; the module sheet is read once, as its partials joined. */
 function scannedSources() {
   return SCANNED_ROOTS.flatMap((root) => collectScannedFiles(path.join(REPOSITORY_ROOT, root)))
     .map((absolute) => path.relative(REPOSITORY_ROOT, absolute).split(path.sep).join('/'))

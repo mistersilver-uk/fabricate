@@ -1,6 +1,6 @@
 /**
- * Where a published `slot` key's render tags can draw, judged on a component's parsed template
- * (issue 2843). A key's _sites_ are its render tags, each counted once per `{@render}` call of the
+ * Where a published `slot` key's render tags can draw, judged on a component's parsed template.
+ * A key's _sites_ are its render tags, each counted once per `{@render}` call of the
  * snippet that holds it. A key passes when no two of its sites can be live together: they lie in
  * different branches of one `{#if}` chain, `{:else if}` and `{:else}` included. Anything the analysis
  * cannot place fails closed.

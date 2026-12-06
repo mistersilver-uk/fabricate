@@ -1,5 +1,5 @@
 /**
- * Source contract: the manager's card shell is written in ONE place (issue 1427).
+ * Source contract: the manager's card shell is written in one place.
  * A hand-written card class was a CSS convention, like the hand-written button class
  * `manager-button-source-contract.test.js` closes.
  */
@@ -15,8 +15,7 @@ const PRIMITIVE = 'src/ui/svelte/components/InspectorCard.svelte';
 
 /**
  * The `.svelte` files under `src/` that may write the class, each with its reason and the exact
- * number of times it writes it. Issue 1777 converted the last 29 deferred cards, which issues 1707
- * and 1721 had relocated into seven inspector files, so the primitive is the only writer.
+ * number of times it writes it. The primitive is the only writer.
  */
 const CLASS_EXCEPTIONS = Object.freeze([
   Object.freeze({
@@ -24,10 +23,10 @@ const CLASS_EXCEPTIONS = Object.freeze([
     count: 1,
     why:
       'the primitive itself, which writes the class once so that no call site has to remember ' +
-      'it. The count was 2 while a `//` note on the `class` prop naming the token in prose ' +
-      'counted alongside the emission; issue 1515 taught the shared reader to blank `//` ' +
-      'comments inside `<script>` — quote-aware, and confined to script so a bare URL in markup ' +
-      'survives — so the count is now exactly the one place that writes it',
+      'it. The shared reader blanks `//` comments inside `<script>` — quote-aware, and ' +
+      'confined to script so a bare URL in markup survives — so a `//` note naming the token ' +
+      'in prose never counts alongside the emission, and the count is exactly the one place ' +
+      'that writes it',
   }),
 ]);
 
@@ -38,7 +37,7 @@ const contract = definePrimitiveSourceContract({
   primitive: PRIMITIVE,
   exemptions: CLASS_EXCEPTIONS,
 
-  // 37 components render the primitive at issue 1777 (19 as it landed); 14 is a real floor.
+  // Many components render the primitive; 14 is a real floor.
   callSiteFloor: 14,
 
   primitiveEmits: {

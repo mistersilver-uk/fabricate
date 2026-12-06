@@ -1,5 +1,5 @@
 /**
- * What the published component gates share (issue 2452): the three parses a gate reads of a file,
+ * What the published component gates share: the three parses a gate reads of a file,
  * an entry's import closure, a component's declared props, the pinned tags of each
  * `svelte:element`, admission rule 9's scan of one component with each element's hook and guards,
  * every stylesheet a published root's selectors are read from, and the ancestor and Foundry
@@ -496,7 +496,7 @@ export function componentTags(file, ast) {
  * non-empty) may spread its rest local, which holds `data-*` keys alone (M13), and hand on one of
  * its own props the seam does not publish, which a closure can never set, when that prop's default
  * is absent or a literal naming one of the child's pinned tags. A tag `drawn` answers no published
- * closure draws is not judged (issue 2454).
+ * closure draws is not judged.
  */
 function passedFaults(file, ast, defaulted, published, drawn) {
   const rest = published.size > 0 ? restLocal(ast) : null;
@@ -601,7 +601,7 @@ function distinctIds(elements) {
 }
 
 /**
- * Whether a form control's `name` is unique to its mount (issue 2601): its value, through a
+ * Whether a form control's `name` is unique to its mount: its value, through a
  * top-level `const` or `$derived` and either branch of a conditional, is a template that reads the
  * component's `$props.id()` local, or `<prop> || <such a value>` where the prop is a local outside
  * `published` whose default is `''`, each such local added to `blank`. `published` is the
@@ -715,7 +715,7 @@ function blankNameFaults(child, keys, files, reader, publishedOf) {
 }
 
 /**
- * Admission rule 9 over the component files of `path`'s closure (issue 2646): the root is judged
+ * Admission rule 9 over the component files of `path`'s closure: the root is judged
  * under `rootPublished`, a file that is another published entry's own path under that entry's
  * published locals, and any other file under none. Where a published child's form control is named
  * through a prop's blank default, each closure file drawing the child passes that prop only as
@@ -1285,7 +1285,7 @@ export function foundryReads(file, reader) {
 
 /**
  * The root a gate judges `entry`'s closure and focus mark at: `'fabricate'` for one the seam draws
- * under the standalone style root, whose `.fabricate` the module sheet styles it by (issue 2456).
+ * under the standalone style root, whose `.fabricate` the module sheet styles it by.
  */
 export const gatedRoot = (entry) => (entry.standaloneRoot === true ? 'fabricate' : entry.root);
 

@@ -77,9 +77,8 @@ test('icon picker popover width shrinks to fit very small viewports', () => {
   assert.equal(layout.left, 16);
 });
 
-// Whole-row flooring (issue 1280) ---------------------------------------------------- The
-// popover's max height comes from the viewport, so the space left for the list after the search
-// field and the popover's padding is an arbitrary number of pixels.
+// Whole-row flooring: the popover's max height comes from the viewport, so the space left for
+// the list after the search field and the popover's padding is an arbitrary number of pixels.
 
 const TRIGGER = { top: 120, bottom: 152, left: 220, right: 420, width: 200, height: 32 };
 const VIEWPORT = { width: 1280, height: 900 };
@@ -145,10 +144,10 @@ test('the flooring rides both placements, since either can be the short one', ()
   );
 });
 
-// HEIGHT RENDERED INSIDE THE LIST (issue 1503) --------------------------------------- `rowPitch`
-// is a row's BORDER BOX plus the list's `row-gap`, so a box the sheet puts between the rows that
-// sits OUTSIDE a border box — an outer margin, which is how the icon picker separates its pinned
-// resolved row from the alphabetical list — is height the list renders and the pitch cannot see.
+// Height rendered inside the list: `rowPitch` is a row's border box plus the list's `row-gap`,
+// so a box the sheet puts between the rows that sits outside a border box — an outer margin,
+// which is how the icon picker separates its pinned resolved row from the alphabetical list — is
+// height the list renders and the pitch cannot see.
 
 // The SHIPPED pinned-row case, measured off the composed panel rather than invented: a 38px row
 // at a 6px gap (pitch 44), 6+6 panel padding, a 4px column gap and a 30px search field (chrome
@@ -195,7 +194,7 @@ test('the in-list margin can cost a ROW as well as gaining the list its own heig
   );
 });
 
-test('contentWidth is opt-in: absent or zero leaves every width as before (issue 1967)', () => {
+test('contentWidth is opt-in: absent or zero leaves every width unchanged', () => {
   const rect = { top: 120, bottom: 152, left: 220, right: 420, width: 200, height: 32 };
   const viewport = { width: 1280, height: 900 };
   const baseline = computeIconPickerPopoverLayout(rect, viewport, { minWidth: 160, maxWidth: 320 });
@@ -210,7 +209,7 @@ test('contentWidth is opt-in: absent or zero leaves every width as before (issue
   }
 });
 
-test('contentWidth grows the panel past the trigger and clamps at maxWidth (issue 1967)', () => {
+test('contentWidth grows the panel past the trigger and clamps at maxWidth', () => {
   const rect = { top: 120, bottom: 152, left: 220, right: 420, width: 200, height: 32 };
   const viewport = { width: 1280, height: 900 };
   const bands = { minWidth: 160, maxWidth: 320 };

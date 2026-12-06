@@ -1,5 +1,5 @@
 /**
- * The system-normalizer corpus (issue 1713): the per-member ARGUMENT TUPLES the equivalence pin and
+ * The system-normalizer corpus: the per-member ARGUMENT TUPLES the equivalence pin and
  * the delegate-forwarding proof both run over, so the two suites share one source of truth. Every
  * export is a function returning fresh values, because several members are handed a `Set` or an
  * options bag a caller may mutate. A row carrying `alternatives` is the forwarding row for its
@@ -314,11 +314,11 @@ function systemFieldScenarios() {
       args: [{ currency: { enabled: true } }],
     },
 
-    // The pre-1278 sibling keys the allowlist rebuild sheds; a spread of `currency` before
+    // The legacy sibling keys the allowlist rebuild sheds; a spread of `currency` before
     // `{ enabled }` would carry them through.
     {
       member: '_normalizeCurrencyConfig',
-      name: 'currencyConfigPre1278Siblings',
+      name: 'currencyConfigLegacySiblings',
       args: [{ enabled: true, unit: 'gp', abbreviation: 'gp', denominations: [{ id: 'gp', rate: 1 }] }],
       alternatives: [{ enabled: false, unit: 'gp' }],
     },

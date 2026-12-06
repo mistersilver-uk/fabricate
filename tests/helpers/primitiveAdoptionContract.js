@@ -1,5 +1,5 @@
 /**
- * The shared spine of a primitive's ADOPTION contract (issues 1428, 1039). WHY THIS IS SHARED
+ * The shared spine of a primitive's adoption contract. WHY THIS IS SHARED
  * RATHER THAN WRITTEN THREE TIMES ──────────────────────────────────
  * `tests/helpers/primitiveSourceContract.js` already owns one spine, and it is a DIFFERENT
  * question.
@@ -108,7 +108,7 @@ export function callSitesIn(file, source, tag) {
     );
     callSites.push({
       file,
-      // THE NODE ITSELF, AND ITS SNIPPET CHILDREN (issue 1503).
+      // The node itself, and its snippet children.
       node,
       snippetSource: (name) => {
         const snippet = (node.fragment?.nodes ?? []).find(
