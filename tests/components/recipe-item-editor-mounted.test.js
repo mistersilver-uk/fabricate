@@ -71,6 +71,8 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
     // The actor portrait.
     'src/ui/svelte/components/Avatar.svelte',
     // The identity row `InventoryDetailHeader` composes.

@@ -1110,7 +1110,7 @@ A card never contains a card.
 The 8px rung draws `0.11em` tracking and the 9px rung `0.12em`; every rung keeps weight 700, upper case, the UI face and a line height of 1.3.
 The number 8 or 9 is read as its string, and any other value outside the set draws the default rung.
 Every rung inks the muted tone, or `--fab-accent` for `accent`, and a rung MUST NOT state a `color`, so the 4.5:1 floor measured for the default holds at each rung.
-No in-app caller passes `size`: the axis exists for the published `Kicker`, whose companion draws 8px labels and 9px section heads.
+An in-app caller passes `size` only to keep a measured 9px section head or caption at that rung; every other in-app kicker draws the default, and the 8px rung is the published companion's.
 The 8px and 9px rungs are read from that companion's measured scales; a new rung is a design ruling and widens the closed set, never a free number.
 
 #### Scenario: A caller passes no size
