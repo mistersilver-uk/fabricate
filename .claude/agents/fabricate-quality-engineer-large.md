@@ -1,7 +1,7 @@
 ---
 name: fabricate-quality-engineer-large
 description: Scan Fabricate for likely defects, edge cases, testing gaps, and unreliable UI behavior, then record actionable issues. Use for bug hunts, reliability audits, regression-risk analysis, or creating GitHub issues instead of directly implementing fixes. Use for a large scan of cross-module failure modes, reliability risk, or test strategy spanning multiple files. The workflow driver selects the model tier; do not self-select.
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, Artifact
 model: claude-opus-5-5
 ---
 
