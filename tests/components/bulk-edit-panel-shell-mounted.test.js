@@ -89,7 +89,7 @@ const BLOCKED = Object.freeze([
   { id: 'starmetal', reason: 'Starmetal is in use by a running craft.' },
 ]);
 
-describe('BulkEditPanelShell lists blocked rows and reports the write (issue 1782)', () => {
+describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
   /** The rows a region lists, as `[id, reason]` pairs in order. */
   const listed = (region) =>
     [...region.querySelectorAll('[data-bulk-blocked-row]')].map((row) => [
@@ -247,8 +247,8 @@ describe('BulkEditPanelShell lists blocked rows and reports the write (issue 178
   });
 });
 
-describe('BulkEditPanelShell takes its per-site parameters (issue 1371)', () => {
-  it('renders the dock as the InspectorPanel foot, Apply first (issue 2500)', async () => {
+describe('BulkEditPanelShell takes its per-site parameters', () => {
+  it('renders the dock as the InspectorPanel foot, Apply first', async () => {
     // The sheet's danger rules, the published-component manifest and the pinning probe all key on
     // `.fab-bulk-edit-dock`, so the primitive's foot has to keep wearing it.
     const plain = await shell.mount({ ...BASE });
@@ -280,17 +280,17 @@ describe('BulkEditPanelShell takes its per-site parameters (issue 1371)', () => 
   });
 
   it('renders the caller Clear label over the shipped phrase', async () => {
-    // `proto:626` reads `Clear` where this panel reads `Clear selection`.
+    // The prototype reads `Clear` where this panel reads `Clear selection`.
     const root = await shell.mount({ ...BASE, clearLabel: 'Clear' });
     const clear = root.querySelector('[data-component-bulk-clear]');
     assert.equal(clear.textContent.trim(), 'Clear', 'the caller label was ignored');
     // THE GLYPH SURVIVES THE SWAP. Replacing a label and deleting the `<i>` beside it look alike
-    // in a diff, and `proto:626` draws the xmark.
+    // in a diff, and the prototype draws the xmark.
     assert.ok(Boolean(clear.querySelector('i.fa-xmark')), 'Clear lost its leading glyph');
   });
 
   it('renders the caller hero sentence over the shipped one', async () => {
-    // `proto:628` names the staging that panel actually offers.
+    // The prototype names the staging that panel actually offers.
     const copy = 'Pick the systems to add them to, stage a category or tags, then commit below.';
     const root = await shell.mount({ ...BASE, hint: copy });
     assert.equal(root.querySelector('.fab-bulk-edit-hero-hint').textContent.trim(), copy);
@@ -303,9 +303,9 @@ describe('BulkEditPanelShell takes its per-site parameters (issue 1371)', () => 
   });
 
   it('renders a dockFoot snippet INSIDE the dock, under Apply', async () => {
-    // `proto:791-796` puts the destructive action and its consequence note in the same bordered,
+    // The prototype puts the destructive action and its consequence note in the same bordered,
     // pinned foot as the primary action — not above it and not in the scrolling body. WHERE it
-    // renders is the whole ruling, so position is asserted rather than mere presence.
+    // renders is the whole contract, so position is asserted rather than mere presence.
     const root = await shell.mount({
       ...BASE,
       dockFoot: dockFootSnippet
@@ -331,7 +331,7 @@ describe('BulkEditPanelShell takes its per-site parameters (issue 1371)', () => 
     );
   });
 
-  it('stacks the foot`s two children on the 8px column rhythm (proto:791)', async () => {
+  it('stacks the foot`s two children on the 8px column rhythm', async () => {
     const root = await shell.mount({ ...BASE, dockFoot: dockFootSnippet });
     const sheet = Object.assign(document.createElement('style'), { textContent: readStylesheet() });
     document.head.append(sheet);
@@ -339,7 +339,7 @@ describe('BulkEditPanelShell takes its per-site parameters (issue 1371)', () => 
       const style = getComputedStyle(root.querySelector('.fab-bulk-edit-dock'));
       assert.equal(style.display, 'flex', 'the foot is a flex container');
       assert.equal(style.flexDirection, 'column', 'Apply and the delete stack');
-      assert.equal(style.gap, '8px', '`proto:791` draws the foot on an 8px column rhythm');
+      assert.equal(style.gap, '8px', 'the prototype draws the foot on an 8px column rhythm');
     } finally {
       sheet.remove();
     }

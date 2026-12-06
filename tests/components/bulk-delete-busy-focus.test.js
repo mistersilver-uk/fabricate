@@ -1,4 +1,4 @@
-/* In a real browser: disabling the focused delete control blurs it, and its busy face does not (issue 1132). */
+/* In a real browser: disabling the focused delete control blurs it, and its busy face does not. */
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
@@ -12,7 +12,7 @@ const CARD_PATH = 'src/ui/svelte/apps/manager/BulkDeleteCard.svelte';
 const card = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-focus-',
-  // The card's ONE shared leaf (issue 1157).
+  // The card's one shared leaf.
   rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
@@ -127,7 +127,7 @@ before(async () => {
   }
 });
 
-describe('1132 disabling the focused delete control fires blur in a real browser', () => {
+describe('disabling the focused delete control fires blur in a real browser', () => {
   it('renders a real, focusable control from the product markup', () => {
     // Anti-vacuity, asserted before anything it bounds.
     assert.ok(
@@ -137,7 +137,7 @@ describe('1132 disabling the focused delete control fires blur in a real browser
     assert.ok(measured.focusedBefore, 'the control did not take focus, so the disable below cannot blur it');
   });
 
-  // Issue 1157's guard: `BulkDeleteCard` restores focus after a write only when it is still on
+  // The guard: `BulkDeleteCard` restores focus after a write only when it is still on
   // `document.body`, so a GM who tabbed elsewhere keeps their place. That is the right guard only
   // if `<body>` is where a native disable leaves the keyboard; the mounted suite enters that
   // state by hand, so only a browser can say.

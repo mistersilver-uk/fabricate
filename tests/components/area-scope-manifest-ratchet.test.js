@@ -1,5 +1,5 @@
 /**
- * The area-scope gate's primitive list against the design-system manifest (issue 1607), as a
+ * The area-scope gate's primitive list against the design-system manifest, as a
  * PARTIAL ratchet: the full cross-check is blocked on the shared primitives that have no entry in
  * `tests/components/searchable-popover-area-scope.test.js` yet.
  *
@@ -36,11 +36,11 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-  // Issue 3013: the iterative card, attempt table and ledger, shared with the recipe Preview.
+  // The iterative card, attempt table and ledger, shared with the recipe Preview.
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
-  // Issue 3144: shared by the published seam and the recipe Preview's outcome chooser.
+  // Shared by the published seam and the recipe Preview's outcome chooser.
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Modal.svelte',
@@ -69,7 +69,7 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/ArtPicker.svelte',
   'src/ui/svelte/components/Rail.svelte',
-  // Issue 3088: shared once the Sessions screen's Modifier summary became its second caller; no
+  // Shared once the Sessions screen's Modifier summary became its second caller; no
   // stylesheet rule paints `fabricate-rule-sentence`, so it has no area paint to measure.
   'src/ui/svelte/components/RuleSentence.svelte',
 ]);

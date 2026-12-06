@@ -1,5 +1,5 @@
 /**
- * Issue 772 — the component browser's pure bulk selection + staging model. Everything the bulk edit
+ * The component browser's pure bulk selection + staging model. Everything the bulk edit
  * feature can be reasoned about without a DOM lives in `src/ui/model/componentBulkEditModel.js`; the
  * Svelte surfaces are wiring.
  */
@@ -29,7 +29,7 @@ import {
 /** A projected `itemCards` row, essences-as-ARRAY exactly as the admin store emits them. */
 const card = (id, essences = []) => ({ id, name: id, essences });
 
-describe('component bulk edit model (issue 772) — the staged draft', () => {
+describe('component bulk edit model — the staged draft', () => {
   it('createComponentBulkDraft returns a FRESH, wholly unstaged draft each call', () => {
     const first = createComponentBulkDraft();
     const second = createComponentBulkDraft();
@@ -152,7 +152,7 @@ describe('component bulk edit model (issue 772) — the staged draft', () => {
   });
 });
 
-describe('component bulk edit model (issue 772) — has-changes and the emitted edit', () => {
+describe('component bulk edit model — has-changes and the emitted edit', () => {
   it('a fresh draft is no change', () => {
     assert.equal(bulkDraftHasChanges(createComponentBulkDraft()), false);
     assert.deepEqual(toBulkComponentEdit(createComponentBulkDraft()), {});
@@ -215,7 +215,7 @@ describe('component bulk edit model (issue 772) — has-changes and the emitted 
   });
 });
 
-describe('component bulk edit model (issue 772) — the essence-overwrite warning count', () => {
+describe('component bulk edit model — the essence-overwrite warning count', () => {
   const selected = [
     card('a', [{ id: 'fire', quantity: 2 }]),
     card('b', [{ id: 'earth', quantity: 1 }]),
@@ -260,7 +260,7 @@ describe('component bulk edit model (issue 772) — the essence-overwrite warnin
   });
 });
 
-describe('component browser state (issue 772)', () => {
+describe('component browser state', () => {
   it('createComponentBrowserState carries a FRESH bulk selection Set', () => {
     const first = createComponentBrowserState();
     const second = createComponentBrowserState();
@@ -273,11 +273,11 @@ describe('component browser state (issue 772)', () => {
   });
 });
 
-// The system bulk panel's inset anatomy (issue 1371 r16-list, maintainer rulings M23/M24). The
+// The system bulk panel's inset anatomy. The
 // panel draws each axis as the reference's inline inset — a search well, a fixed window of rows
 // each carrying an `n/N` count of how many SELECTED components already carry the value, and a pager
 // — and its foot names the staged axes.
-describe('component bulk edit model (issue 1371 r16-list) — the staged-axis list the foot names', () => {
+describe('component bulk edit model — the staged-axis list the foot names', () => {
   it('names no axis on a fresh draft, and each axis in the reference’s order once staged', () => {
     assert.deepEqual(stagedBulkAxes(createComponentBulkDraft()), []);
     let draft = setBulkCategory(createComponentBulkDraft(), 'Metal');
@@ -301,7 +301,7 @@ describe('component bulk edit model (issue 1371 r16-list) — the staged-axis li
   });
 });
 
-describe('component bulk edit model (issue 1371 r16-list) — the `n/N` carrier counts', () => {
+describe('component bulk edit model — the `n/N` carrier counts', () => {
   const cards = [
     { id: 'a', category: 'Metal', tags: ['ore', 'raw'], essences: [{ id: 'fire', quantity: 2 }] },
     { id: 'b', category: 'Metal', tags: ['ore'], essences: [] },
@@ -335,7 +335,7 @@ describe('component bulk edit model (issue 1371 r16-list) — the `n/N` carrier 
   });
 });
 
-describe('component bulk edit model (issue 1371 r16-list) — the inset’s search and page window', () => {
+describe('component bulk edit model — the inset’s search and page window', () => {
   const items = ['Earth', 'Flame', 'Metal', 'Reclaimed', 'Refined', 'Water'].map((name) => ({
     id: name.toLowerCase(),
     name,

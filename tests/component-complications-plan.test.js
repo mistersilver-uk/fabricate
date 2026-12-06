@@ -1,6 +1,6 @@
 /**
- * `src/utils/complicationPlan.js` — the PURE decision half of progressive component complications
- * (issue 1286), and the two player-facing projections that live beside it.
+ * `src/utils/complicationPlan.js` — the PURE decision half of progressive component complications,
+ * and the two player-facing projections that live beside it.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -61,7 +61,7 @@ function bucketsByResultId(plan) {
 
 // ── stage classification ────────────────────────────────────────────────────
 
-test('1286: a five-stage salvage whose budget dies at stage 2 misses stages 3-5', () => {
+test('a five-stage salvage whose budget dies at stage 2 misses stages 3-5', () => {
   const components = ['a', 'b', 'c', 'd', 'e'].map((id) =>
     component(id, [complication({ when: { stageMissed: true } })])
   );
@@ -90,7 +90,7 @@ test('1286: a five-stage salvage whose budget dies at stage 2 misses stages 3-5'
   );
 });
 
-test('1286: an invalid cost AFTER the halt is skipped, not unreached, and fires nothing', () => {
+test('an invalid cost AFTER the halt is skipped, not unreached, and fires nothing', () => {
   const missed = complication({ when: { stageMissed: true } });
   const components = ['a', 'b', 'c', 'd'].map((id) => component(id, [missed]));
   const stages = components.map((produced, index) => stage(`r${index + 1}`, produced));
@@ -112,7 +112,7 @@ test('1286: an invalid cost AFTER the halt is skipped, not unreached, and fires 
   );
 });
 
-test('1286: a partial tail matches stagePartial and NEITHER stageAwarded NOR stageMissed', () => {
+test('a partial tail matches stagePartial and NEITHER stageAwarded NOR stageMissed', () => {
   const tail = component('tail', [
     complication({ when: { stagePartial: true } }),
     complication({ when: { stageAwarded: true } }),
@@ -138,7 +138,7 @@ test('1286: a partial tail matches stagePartial and NEITHER stageAwarded NOR sta
   );
 });
 
-test('1286: a budget that covers the whole list halts nothing and misses nothing', () => {
+test('a budget that covers the whole list halts nothing and misses nothing', () => {
   const missed = complication({ when: { stageMissed: true } });
   const stages = [stage('r1', component('a', [missed])), stage('r2', component('b', [missed]))];
   const award = runAward(stages, { r1: 4, r2: 4 }, { budget: 20 });
@@ -151,7 +151,7 @@ test('1286: a budget that covers the whole list halts nothing and misses nothing
   assert.deepEqual(plan.firings, []);
 });
 
-test('1286: stagePartial never matches under equal, and the exceed boundary halts where equal awards', () => {
+test('stagePartial never matches under equal, and the exceed boundary halts where equal awards', () => {
   const partial = complication({ when: { stagePartial: true } });
   const stages = [stage('r1', component('a', [partial])), stage('r2', component('b', [partial]))];
 
@@ -178,7 +178,7 @@ test('1286: stagePartial never matches under equal, and the exceed boundary halt
   assert.equal(bucketsByResultId(exceedPlan).r2, 'halted');
 });
 
-test('1286: every stage lands in exactly one of the five declared buckets', () => {
+test('every stage lands in exactly one of the five declared buckets', () => {
   const stages = ['r1', 'r2', 'r3', 'r4'].map((id, index) => stage(id, component(`c${index}`)));
   const award = runAward(stages, { r1: 2, r2: 0, r3: 2, r4: 2 }, { budget: 3 });
   const plan = planComplications({ activity: 'salvage', stages, award });
@@ -194,7 +194,7 @@ test('1286: every stage lands in exactly one of the five declared buckets', () =
 
 // ── the per-RESULT-ENTRY firing rule ────────────────────────────────────────
 
-test('1286: a component staged three times fires its matching complication THREE times', () => {
+test('a component staged three times fires its matching complication THREE times', () => {
   const shrapnel = complication({ when: { stageMissed: true, stageAwarded: true } });
   const repeated = component('iron', [shrapnel]);
   const stages = [stage('r1', repeated), stage('r2', repeated), stage('r3', repeated)];
@@ -219,7 +219,7 @@ test('1286: a component staged three times fires its matching complication THREE
   );
 });
 
-test('1286: a stageMissed complication never fires against an entry the loop AWARDED', () => {
+test('a stageMissed complication never fires against an entry the loop AWARDED', () => {
   const missed = complication({ when: { stageMissed: true } });
   const repeated = component('iron', [missed]);
   const stages = [stage('r1', repeated), stage('r2', repeated), stage('r3', repeated)];
@@ -240,7 +240,7 @@ test('1286: a stageMissed complication never fires against an entry the loop AWA
   );
 });
 
-test('1286: firings come back in RESULT ENTRY order, interleaved across components', () => {
+test('firings come back in RESULT ENTRY order, interleaved across components', () => {
   const missed = () => complication({ when: { stageMissed: true } });
   const iron = component('iron', [missed()]);
   const coal = component('coal', [missed()]);
@@ -260,7 +260,7 @@ test('1286: firings come back in RESULT ENTRY order, interleaved across componen
   );
 });
 
-test('1286: a complication authored TWICE on one component fires once per entry, not twice', () => {
+test('a complication authored TWICE on one component fires once per entry, not twice', () => {
   const shrapnel = complication({ when: { stageMissed: true } });
   // The same authored record listed twice — the one dedupe that survives, scoped to the entry.
   const repeated = component('iron', [shrapnel, shrapnel]);
@@ -276,7 +276,7 @@ test('1286: a complication authored TWICE on one component fires once per entry,
   );
 });
 
-test('1286: each firing carries its entry\u2019s PLACE in the ordered list, gaps and all', () => {
+test('each firing carries its entry\u2019s PLACE in the ordered list, gaps and all', () => {
   // The list the player is looking at: iron at 1, a bare stage at 2 that authors nothing,
   // iron again at 3. Nothing about the numbering is derived from the FIRINGS \u2014 the
   // complication-free stage at 2 is what makes that observable, because a dense 1..N over the
@@ -303,7 +303,7 @@ test('1286: each firing carries its entry\u2019s PLACE in the ordered list, gaps
   );
 });
 
-test('1286: a SKIPPED entry fires nothing, even for a trigger that matched', () => {
+test('a SKIPPED entry fires nothing, even for a trigger that matched', () => {
   const triggered = complication({ when: { checkTrigger: 'nat1' } });
   const repeated = component('iron', [triggered]);
   const stages = [stage('r1', repeated), stage('r2', repeated), stage('r3', repeated)];
@@ -326,7 +326,7 @@ test('1286: a SKIPPED entry fires nothing, even for a trigger that matched', () 
   );
 });
 
-test('1286: a firing decided only by a condition roll still names an occurrence', () => {
+test('a firing decided only by a condition roll still names an occurrence', () => {
   const diceOnly = component('iron', [
     complication({ rollCondition: { enabled: true, expr: '1d20', cmp: 'eq', value: '1' } }),
   ]);
@@ -344,7 +344,7 @@ test('1286: a firing decided only by a condition roll still names an occurrence'
 
 // ── activities ──────────────────────────────────────────────────────────────
 
-test('1286: a salvage-only complication fires on salvage and nothing on a craft of the same component', () => {
+test('a salvage-only complication fires on salvage and nothing on a craft of the same component', () => {
   const salvageOnly = component('iron', [
     complication({
       activities: { salvage: true, crafting: false, gathering: false },
@@ -359,7 +359,7 @@ test('1286: a salvage-only complication fires on salvage and nothing on a craft 
   assert.deepEqual(planComplications({ activity: 'gathering', stages, award }).firings, []);
 });
 
-test('1286: an unknown activity token fires nothing rather than everything', () => {
+test('an unknown activity token fires nothing rather than everything', () => {
   const anywhere = component('iron', [
     complication({
       activities: { salvage: true, crafting: true, gathering: true },
@@ -374,7 +374,7 @@ test('1286: an unknown activity token fires nothing rather than everything', () 
 
 // ── when.checkTrigger ───────────────────────────────────────────────────────
 
-test('1286: a named trigger fires regardless of its breakTools/outcome/tierStep values', () => {
+test('a named trigger fires regardless of its breakTools/outcome/tierStep values', () => {
   const named = component('iron', [complication({ when: { checkTrigger: 'nat1' } })]);
   const stages = [stage('r1', named)];
   const award = runAward(stages, { r1: 4 }, { budget: 6 });
@@ -391,7 +391,7 @@ test('1286: a named trigger fires regardless of its breakTools/outcome/tierStep 
   assert.deepEqual(plan.firings[0].matchedConditions, ['checkTrigger']);
 });
 
-test('1286: an authored trigger no complication names acquires no fourth effect', () => {
+test('an authored trigger no complication names acquires no fourth effect', () => {
   const unrelated = component('iron', [complication({ when: { stageAwarded: true } })]);
   const stages = [stage('r1', unrelated)];
   const award = runAward(stages, { r1: 40 }, { budget: 6 });
@@ -407,7 +407,7 @@ test('1286: an authored trigger no complication names acquires no fourth effect'
   assert.deepEqual(plan.firings, [], 'a matched trigger fires nothing on its own');
 });
 
-test('1286: a trigger id the activity does not own is INERT, never a validation error', () => {
+test('a trigger id the activity does not own is INERT, never a validation error', () => {
   const stale = complication({ when: { checkTrigger: 'deleted', stageAwarded: true } });
   const stages = [stage('r1', component('iron', [stale]))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 });
@@ -431,7 +431,7 @@ test('1286: a trigger id the activity does not own is INERT, never a validation 
   assert.deepEqual(plan.firings[0].matchedConditions, ['stageAwarded']);
 });
 
-test('1286: a complication whose ONLY clause is an unowned trigger never fires', () => {
+test('a complication whose ONLY clause is an unowned trigger never fires', () => {
   const orphan = complication({ when: { checkTrigger: 'deleted' } });
   const stages = [stage('r1', component('iron', [orphan]))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 });
@@ -450,7 +450,7 @@ test('1286: a complication whose ONLY clause is an unowned trigger never fires',
 
 // ── match ───────────────────────────────────────────────────────────────────
 
-test('1286: `all` needs every enabled clause, `any` needs one, nothing enabled never fires', () => {
+test('`all` needs every enabled clause, `any` needs one, nothing enabled never fires', () => {
   const stages = [stage('r1', component('iron'))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 }); // r1 is `full`
 
@@ -468,7 +468,7 @@ test('1286: `all` needs every enabled clause, `any` needs one, nothing enabled n
   assert.deepEqual(plan('all', {}), [], 'nothing enabled, under `all` too');
 });
 
-test('1286: a DISABLED rollCondition contributes nothing and cannot make `all` unsatisfiable', () => {
+test('a DISABLED rollCondition contributes nothing and cannot make `all` unsatisfiable', () => {
   const stages = [stage('r1', component('iron'))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 });
   const authored = complication({
@@ -487,7 +487,7 @@ test('1286: a DISABLED rollCondition contributes nothing and cannot make `all` u
   assert.equal(plan.firings[0].needsDice, false, 'no dice are needed for a disabled condition');
 });
 
-test('1286: under `any`, a clause that already matched settles it without a roll', () => {
+test('under `any`, a clause that already matched settles it without a roll', () => {
   const stages = [stage('r1', component('iron'))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 });
   const authored = complication({
@@ -509,7 +509,7 @@ test('1286: under `any`, a clause that already matched settles it without a roll
   );
 });
 
-test('1286: under `all`, the settled clauses gate the roll and the roll is deferred', () => {
+test('under `all`, the settled clauses gate the roll and the roll is deferred', () => {
   const stages = [stage('r1', component('iron'))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 }); // `full`
   const authored = (when) =>
@@ -536,7 +536,7 @@ test('1286: under `all`, the settled clauses gate the roll and the roll is defer
 
 // ── the misconfiguration abort ──────────────────────────────────────────────
 
-test('1286: a resolution aborted by invalidCost `fail` fires nothing', () => {
+test('a resolution aborted by invalidCost `fail` fires nothing', () => {
   const missed = complication({
     activities: { gathering: true },
     when: { stageMissed: true, stageAwarded: true },
@@ -554,7 +554,7 @@ test('1286: a resolution aborted by invalidCost `fail` fires nothing', () => {
 
 // ── the two player projections ──────────────────────────────────────────────
 
-test('1286: forecastComplications projects only VISIBLE complications for the activity', () => {
+test('forecastComplications projects only VISIBLE complications for the activity', () => {
   const authored = component('iron', [
     complication({ visibility: 'visible', name: 'Shrapnel', when: { stageMissed: true } }),
     complication({ visibility: 'gmOnly', name: 'Curse', when: { stageMissed: true } }),
@@ -574,7 +574,7 @@ test('1286: forecastComplications projects only VISIBLE complications for the ac
   );
 });
 
-test('1286: the forecast excludes complications that provably cannot fire', () => {
+test('the forecast excludes complications that provably cannot fire', () => {
   const authored = component('iron', [
     complication({ visibility: 'visible', name: 'No clause' }),
     complication({ visibility: 'visible', name: 'Orphan trigger', when: { checkTrigger: 'gone' } }),
@@ -598,7 +598,7 @@ test('1286: the forecast excludes complications that provably cannot fire', () =
   );
 });
 
-test('1286: neither player projection ever emits when, rollCondition, effectRoll or macroUuid', () => {
+test('neither player projection ever emits when, rollCondition, effectRoll or macroUuid', () => {
   const secretive = complication({
     visibility: 'visible',
     name: 'Shrapnel',
@@ -641,7 +641,7 @@ test('1286: neither player projection ever emits when, rollCondition, effectRoll
   });
 });
 
-test('1286: publicComplications drops every gmOnly complication, whoever the acting user is', () => {
+test('publicComplications drops every gmOnly complication, whoever the acting user is', () => {
   const stages = [stage('r1', component('iron'))];
   const award = runAward(stages, { r1: 4 }, { budget: 6 });
   const fired = planComplications({
@@ -666,7 +666,7 @@ test('1286: publicComplications drops every gmOnly complication, whoever the act
   );
 });
 
-test('1286: the run-record keys are a subset of the public projection', () => {
+test('the run-record keys are a subset of the public projection', () => {
   const authored = complication({ visibility: 'visible', when: { stageAwarded: true } });
   const [projected] = publicComplications([
     {
@@ -688,14 +688,14 @@ test('1286: the run-record keys are a subset of the public projection', () => {
 // The `manager-color-tokens.js` precedent asserts ZERO imports, which would fail a module that
 // legitimately imports one thing. The exact set holds static, re-exported and `import()` forms.
 defineStructureContract(
-  '1286: complicationPlan.js imports NOTHING but the frozen vocabularies',
+  'complicationPlan.js imports NOTHING but the frozen vocabularies',
   'src/utils/complicationPlan.js',
   { importSpecifiers: [['', ['./componentComplications.js']]] }
 );
 
 // The allowlist is only worth anything while the allowed module is a leaf.
 defineStructureContract(
-  '1286: componentComplications.js, the module it imports, is itself import-free',
+  'componentComplications.js, the module it imports, is itself import-free',
   'src/utils/componentComplications.js',
   {
     importSpecifiers: [['', []]],

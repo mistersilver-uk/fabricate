@@ -1,8 +1,8 @@
 /**
  * The published `Button` in Chromium, on the markup the seam draws, under the module sheet, in all
- * seven palettes: the `confirm` role (issue 2890) at rest, under the pointer, disabled, busy, under
+ * seven palettes: the `confirm` role at rest, under the pointer, disabled, busy, under
  * keyboard focus and under forced colours; and every role's label, edge and tile composited over the
- * five tinted fills on the four grounds (issue 2898), pinning which clear 4.5:1 and 3:1 there.
+ * five tinted fills on the four grounds, pinning which clear 4.5:1 and 3:1 there.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -114,7 +114,7 @@ function readings(face, surround) {
   };
 }
 
-describe('the published Button confirm role, rendered (issue 2890)', () => {
+describe('the published Button confirm role, rendered', () => {
   before(openPage);
 
   it('draws no fill at rest, the success text label inside the strong success edge, and the soft success fill under the pointer', async () => {
@@ -258,7 +258,7 @@ describe('the published Button confirm role, rendered (issue 2890)', () => {
   }
 });
 
-describe('every Button role on the tinted fills (issue 2898)', () => {
+describe('every Button role on the tinted fills', () => {
   /** `shortfalls[role][state][measure]`: each `palette tint over ground` under its floor. */
   const shortfalls = {};
   const floors = {};

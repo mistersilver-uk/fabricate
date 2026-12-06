@@ -1,5 +1,5 @@
 /**
- * The Checks Studio's count readiness on the route (issue 2006, N21, N25): each count notice's
+ * The Checks Studio's count readiness on the route: each count notice's
  * Review lands on the control that clears it, and a summing counting formula's notice converts.
  * It needs the whole ChecksView, which owns the routing, focus and the staged draft writers.
  */
@@ -84,7 +84,7 @@ async function act(root, id) {
   return root.ownerDocument.activeElement;
 }
 
-describe('Review lands on the count control that clears the notice (N25)', () => {
+describe('Review lands on the count control that clears the notice', () => {
   const missing = { enabled: true, faces: { kind: 'from', value: null } };
 
   for (const [id, pool, extra, address] of [
@@ -157,7 +157,7 @@ describe('Review lands on the count control that clears the notice (N25)', () =>
   });
 });
 
-describe('the roll section converts a summing counting formula (N21)', () => {
+describe('the roll section converts a summing counting formula', () => {
   const summed = {
     rollFormula: '2d20cs<=@skills.survival.value',
     dc: 12,
@@ -219,7 +219,7 @@ describe('the roll section converts a summing counting formula (N21)', () => {
   });
 });
 
-describe('the Validation tab converts through each activity draft writer (N21)', () => {
+describe('the Validation tab converts through each activity draft writer', () => {
   const summed = {
     rollFormula: '6d10cs>=8',
     dc: 12,

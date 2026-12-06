@@ -30,8 +30,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/dragDrop.js'
   ],
   compiledModules: [
-    // The shared notice the last-brew banner composes (issue 1505) plus the tile and the label
-    // the bench and the Produces heading draw (issue 1514), as ONE spread. A compiled component
+    // The shared notice the last-brew banner composes plus the tile and the label
+    // the bench and the Produces heading draw, as one spread. A compiled component
     // missing from this list does not fail the suite, it HANGS it (# cancelled).
     ...PLAYER_APP_COMPILED_MODULES,
     'src/ui/svelte/apps/alchemy/EssenceChips.svelte',
@@ -84,7 +84,7 @@ describe('Workbench (mounted)', () => {
     assert.equal(target.querySelector('[data-alchemy-status]').getAttribute('aria-live'), 'polite');
   });
 
-  // Issue 1518: the shared button family at its shipped geometry; no ready pulse.
+  // The shared button family at its shipped geometry; no ready pulse.
   it('draws Brew as the bench’s one full-width primary and Clear as a ghost, with no pulse', async () => {
     const target = await harness.mount({
       mode: 'ready',
@@ -281,7 +281,7 @@ describe('Workbench (mounted)', () => {
     assert.ok(essence, 'the Produces result surfaces essence chips');
     assert.ok(essence.textContent.includes('×2'));
   });
-  // THE LAST-BREW BANNER, ALL FOUR TONES (issue 1505). No published View Lab case reaches
+  // The last-brew banner, all four tones. No published View Lab case reaches
   // `{#if lastBrew}` — `lastBrew` initialises null and is set only inside the brew flow, none
   // of the three alchemy cases clicks `[data-alchemy-brew]`, and the smoke's alchemy walk does
   // not brew — so the conversion of this banner onto the shared `Notice` is UNPHOTOGRAPHED and
@@ -329,7 +329,7 @@ describe('Workbench (mounted)', () => {
       });
     }
 
-    // Issue 2574: a run the call left live reads from its own copy, never the time-gated one.
+    // A run the call left live reads from its own copy, never the time-gated one.
     for (const [status, key] of [
       ['started', 'FABRICATE.App.Alchemy.Banner.Started'],
       ['interrupted', 'FABRICATE.App.Alchemy.Banner.Interrupted'],
@@ -395,7 +395,7 @@ describe('Workbench (mounted)', () => {
 });
 
 /** The Workbench's adoption of the shared tile and label. */
-describe('Workbench primitive adoption (issue 1514)', () => {
+describe('Workbench primitive adoption', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   beforeEach(() => harness.remount());

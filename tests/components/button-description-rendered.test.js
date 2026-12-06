@@ -1,5 +1,5 @@
 /**
- * Issue 2895 — the published `Button`'s and `IconButton`'s `description`, read in Chromium's own
+ * The published `Button`'s and `IconButton`'s `description`, read in Chromium's own
  * accessibility tree on the markup the seam draws, under the module sheet and an important host
  * rule that sets `display` on every span in a button: the name stays the label or `ariaLabel`, the
  * description is the text, after the caller's own hint on `Button`, at rest, disabled and busy,

@@ -1,5 +1,5 @@
 /**
- * Issue 1286 — the GM-authoritative complication delivery channel. Two properties matter here, and
+ * The GM-authoritative complication delivery channel. Two properties matter here, and
  * the first is not confidentiality: the `craftingSystems` world setting replicates unfiltered, so a
  * determined player can already READ a `gmOnly` complication.
  */
@@ -339,7 +339,7 @@ test('a flood from one sender is throttled, and a refused message costs no budge
   assert.equal(applied.length, COMPLICATION_RATE_LIMIT + 1);
 });
 
-test('1286: the budget admits the FANNED-OUT worst case a legitimate player can produce', () => {
+test('the budget admits the FANNED-OUT worst case a legitimate player can produce', () => {
   // The limiter is sized from the bulk SELECTION CAP, not from "one message per run". This is
   // asserted as BEHAVIOUR rather than as `COMPLICATION_RATE_LIMIT === 100`, which would only
   // restate the constant.
@@ -386,7 +386,7 @@ test('1286: the budget admits the FANNED-OUT worst case a legitimate player can 
   assert.equal(sequence, 90, 'and that worst case is what was actually driven');
 });
 
-test('1286: the budget is still FINITE, so a scripted flood is still useless', () => {
+test('the budget is still FINITE, so a scripted flood is still useless', () => {
   const allowSender = createComplicationRateLimiter({ now: () => 0 });
   const route = (index) =>
     routeComplicationDeliveryMessage(message({ resolutionId: `flood-${index}` }), {
@@ -493,7 +493,7 @@ test('the de-duplication key is the resolution, the stage occurrence and the com
   );
 });
 
-test('1286: an addressed complication that does not exist is DROPPED, never defaulted', () => {
+test('an addressed complication that does not exist is DROPPED, never defaulted', () => {
   const components = [authoredComponent()];
 
   assert.deepEqual(
@@ -541,7 +541,7 @@ test('1286: an addressed complication that does not exist is DROPPED, never defa
   );
 });
 
-test('1286: the script gate is a COMPLETE discriminant over the macro type vocabulary', () => {
+test('the script gate is a COMPLETE discriminant over the macro type vocabulary', () => {
   assert.equal(isRunnableComplicationMacro({ type: 'script', command: 'return 1;' }), true);
   assert.equal(
     isRunnableComplicationMacro({ type: 'chat', command: '/roll 1d6' }),
@@ -553,7 +553,7 @@ test('1286: the script gate is a COMPLETE discriminant over the macro type vocab
   assert.equal(isRunnableComplicationMacro(null), false);
 });
 
-test('1286: an unresolvable entry runs NOTHING and costs the resolution none of the others', async () => {
+test('an unresolvable entry runs NOTHING and costs the resolution none of the others', async () => {
   const components = [authoredComponent()];
   const ran = [];
   const applied = await applyAuthoredComplications({
@@ -585,7 +585,7 @@ test('1286: an unresolvable entry runs NOTHING and costs the resolution none of 
   assert.deepEqual(applied[0].report, { ok: true });
 });
 
-test('1286: a macro that throws on the GM side is CONTAINED, not merely stepped over', async () => {
+test('a macro that throws on the GM side is CONTAINED, not merely stepped over', async () => {
   const ran = [];
   const applied = await applyAuthoredComplications({
     components: [authoredComponent()],
@@ -610,7 +610,7 @@ test('1286: a macro that throws on the GM side is CONTAINED, not merely stepped 
   assert.deepEqual(applied[1].report, { ok: true });
 });
 
-test('1286: entries apply SEQUENTIALLY — entry 2 does not start until entry 1 settles', async () => {
+test('entries apply SEQUENTIALLY — entry 2 does not start until entry 1 settles', async () => {
   // Property 3 of `applyAuthoredComplications`'s docblock, and the one an order assertion alone
   // cannot hold: both of the tests above push synchronously at the top of their executor, so their
   // `deepEqual` on the recorded order passes just as well under `Promise.all`.
@@ -659,7 +659,7 @@ test('1286: entries apply SEQUENTIALLY — entry 2 does not start until entry 1 
   );
 });
 
-test('1286: the macro scope is built from the AUTHORED record, never from the wire', () => {
+test('the macro scope is built from the AUTHORED record, never from the wire', () => {
   const component = authoredComponent();
   const context = buildComplicationMacroContext({
     craftingSystemId: 'system-1',
@@ -701,7 +701,7 @@ test('1286: the macro scope is built from the AUTHORED record, never from the wi
   assert.equal(context.bucket, 'stageMissed', 'the client CLAIM is passed as reported');
 });
 
-// The elected-GM apply path, driven through `applyComplicationDelivery` itself (issue 1933). The
+// The elected-GM apply path, driven through `applyComplicationDelivery` itself. The
 // route onto the shared channel, its budget and its de-duplication are read from a real boot's
 // `socketRoutes` in `tests/fixtures/fabricateBootContract.golden.json`.
 
@@ -767,7 +767,7 @@ function gmApplyWorld({
     getSystem: (id) => ({ id, features: { chatOutput } }),
   };
   // Where a real boot puts each: the facade on `game.fabricate`, and on `globalThis.fabricate`
-  // only the macro API, which holds no manager (issue 2153).
+  // only the macro API, which holds no manager.
   globalThis.game.fabricate = { craftingSystemManager };
   globalThis.fabricate = { listCraftingSystems: () => [] };
   return { log, actor };
@@ -815,7 +815,7 @@ test('the elected GM re-reads the authored complication from its own world setti
   assert.ok(card.content.includes('Shrapnel'), 'the card names the AUTHORED complication');
 });
 
-test('1286: a gmOnly complication posts ONE GM-only card: speaker, then gmroll, then create', async () => {
+test('a gmOnly complication posts ONE GM-only card: speaker, then gmroll, then create', async () => {
   const { log } = gmApplyWorld();
   await deliverAsSender();
 
@@ -839,7 +839,7 @@ test('1286: a gmOnly complication posts ONE GM-only card: speaker, then gmroll, 
   assert.equal(card.author, 'user-gm');
 });
 
-test('1286: chatOutput selects the card rows, and never gates the macro', async () => {
+test('chatOutput selects the card rows, and never gates the macro', async () => {
   const quiet = gmApplyWorld({ chatOutput: false });
   await deliverAsSender();
   assert.deepEqual(
@@ -868,7 +868,7 @@ test('1286: chatOutput selects the card rows, and never gates the macro', async 
   }
 });
 
-test('1286: a chatOutput-off card holds ONLY the faulted rows of a delivery', async () => {
+test('a chatOutput-off card holds ONLY the faulted rows of a delivery', async () => {
   const BOTH = [entry(), entry({ complicationId: 'complication-2', resultId: 'result-2' })];
   const FAILING = { type: 'script', command: "throw new Error('authored bug')" };
   const cardFor = async (chatOutput) => {
@@ -903,7 +903,7 @@ test('a GM-side apply refuses a sender who owns nothing, whatever the running us
   assert.ok(warnings.some((text) => text.includes('the sender does not own the addressed actor')));
 });
 
-test('1286: a delivery dropped because the actor is not permission-testable is REPORTED', async () => {
+test('a delivery dropped because the actor is not permission-testable is REPORTED', async () => {
   const { log } = gmApplyWorld({ permissionTestable: false });
   const { applied, warnings } = await deliverAsSender();
 
@@ -912,7 +912,7 @@ test('1286: a delivery dropped because the actor is not permission-testable is R
   assert.ok(warnings.some((text) => text.includes('permission-testable document')));
 });
 
-test('1286: bulk salvage relays through the writer it reads at call time', () => {
+test('bulk salvage relays through the writer it reads at call time', () => {
   const delivered = [];
   const facade = new Fabricate();
   const service = facade._getBulkSalvageService();

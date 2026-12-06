@@ -1,5 +1,5 @@
 /**
- * Issue 2855 — the published `Callout`'s `actionsPlacement`, measured in Chromium on the markup the
+ * The published `Callout`'s `actionsPlacement`, measured in Chromium on the markup the
  * seam draws, a published full-width `Button` in its actions slot: at `'below'` the actions host is
  * a column beneath the glyph and body, as wide as the strip's content box, at 320px and at 180px,
  * the button filling it and nothing leaving the strip; at the default `'inline'` the host stays
@@ -47,7 +47,7 @@ async function drawn(props, fullWidth) {
   return markup;
 }
 
-describe('Callout actionsPlacement, rendered (issue 2855)', () => {
+describe('Callout actionsPlacement, rendered', () => {
   let browser;
   let tab;
 

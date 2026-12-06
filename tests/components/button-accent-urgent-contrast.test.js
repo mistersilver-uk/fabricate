@@ -1,11 +1,11 @@
 /**
- * Issue 2841: the published `Button`'s `accent` and `urgent` roles, read off the module sheet in all
+ * The published `Button`'s `accent` and `urgent` roles, read off the module sheet in all
  * seven palettes on the four grounds its group names. The outlined accent label inks
  * `--fab-accent-text` on no fill at rest and on `--fab-accent-soft` under the pointer, and the urgent
  * label `--fab-on-accent` on the solid `--fab-accent`, each clearing 4.5:1; the accent edge and the
  * urgent tile, both `--fab-accent`, clear 3:1 on the four grounds; the accent label also clears on
  * every tone's tinted fill at rest and under the pointer; and neither face draws a ring of its own.
- * The outlined `confirm` label (issue 2890) inks `--fab-success-text` on no fill at rest and on
+ * The outlined `confirm` label inks `--fab-success-text` on no fill at rest and on
  * `--fab-success-soft` under the pointer inside a `--fab-success-strong` edge that clears 3:1.
  */
 import assert from 'node:assert/strict';

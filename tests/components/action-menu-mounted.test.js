@@ -1,4 +1,4 @@
-/** THE ACTION MENU'S CONTRACT (issue 1477). */
+/** The action menu's contract. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -87,7 +87,7 @@ async function open(target) {
   return target;
 }
 
-describe('1477 ActionMenu announces a MENU, never a listbox', () => {
+describe('ActionMenu announces a MENU, never a listbox', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -99,7 +99,7 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
     assertClassSet(
       button,
       'fabricate-icon-button',
-      'the trigger IS the shared IconButton, root class first (issue 1502)'
+      'the trigger IS the shared IconButton, root class first'
     );
     assert.equal(
       button.getAttribute('aria-label'),
@@ -116,7 +116,7 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
   it('the trigger’s tooltip is `triggerTitle`, else its name, and never a native title', async () => {
     const titled = trigger(await harness.mount({ ...props(), triggerTitle: 'Row actions' }));
     assert.equal(titled.getAttribute('data-tooltip-text'), 'Row actions');
-    assert.ok(!titled.hasAttribute('title'), '`triggerTitle` routes to the tooltip (issue 2541)');
+    assert.ok(!titled.hasAttribute('title'), '`triggerTitle` routes to the tooltip');
     harness.remount();
     const named = trigger(await harness.mount(props()));
     assert.equal(named.getAttribute('data-tooltip-text'), 'More actions');
@@ -188,7 +188,7 @@ describe('1477 ActionMenu announces a MENU, never a listbox', () => {
   });
 });
 
-describe('1477 ActionMenu keyboard contract (APG menu button)', () => {
+describe('ActionMenu keyboard contract (APG menu button)', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -310,7 +310,7 @@ describe('1477 ActionMenu keyboard contract (APG menu button)', () => {
   });
 });
 
-describe('1516 ActionMenu trigger snippet, heading and item tone', () => {
+describe('ActionMenu trigger snippet, heading and item tone', () => {
   before(() => hostHarness.setup());
   after(() => hostHarness.teardown());
 
@@ -452,7 +452,7 @@ describe('1516 ActionMenu trigger snippet, heading and item tone', () => {
   });
 });
 
-describe('2667 ActionMenu marks the focus it moves', () => {
+describe('ActionMenu marks the focus it moves', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -545,7 +545,7 @@ describe('2667 ActionMenu marks the focus it moves', () => {
   }
 });
 
-describe('2671 ActionMenu closes a menu whose root leaves the document', () => {
+describe('ActionMenu closes a menu whose root leaves the document', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 

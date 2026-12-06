@@ -1,5 +1,5 @@
 /**
- * The Alchemy rows in Chromium (issues 675, 1778), drawn from the real view's markup with ListRow's
+ * The Alchemy rows in Chromium, drawn from the real view's markup with ListRow's
  * sheet and the Medallion's own styles, under Foundry's fixed button height: a known recipe's name
  * renders whole beside a long signature and clips from the right when it is itself too long, every
  * row and card grows its button to hold its content, and a disabled component row drops its grab.
@@ -185,7 +185,7 @@ const measureRecipe = (id) =>
     };
   }, id);
 
-describe('Alchemy rows, rendered (issues 675, 1778)', () => {
+describe('Alchemy rows, rendered', () => {
   it('renders a recipe name whole beside a long raw-essence-id signature, which alone clips', async () => {
     const raw = await measureRecipe('raw');
     const short = await measureRecipe('short');
@@ -424,7 +424,7 @@ describe('Alchemy rows, rendered (issues 675, 1778)', () => {
   });
 });
 
-describe('Alchemy rows, live under real keys (issue 1778)', () => {
+describe('Alchemy rows, live under real keys', () => {
   const fixtureServer = createViteFixtureServer({ styleMountPrefix: '/@alchemy-rows-styles/' });
   let live;
 

@@ -1,4 +1,4 @@
-/** Issue 2420 — the library's `<AppTitleBar>`: the manager's title band, its mark and its caption. */
+/** The library's `<AppTitleBar>`: the manager's title band, its mark and its caption. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -66,7 +66,7 @@ describe('AppTitleBar', () => {
     assert.equal(stop.textContent, '.', 'a full stop ends the read name');
   });
 
-  it('reads the mark name and the status prefix as two phrases, not one run-on (issue 2422)', async () => {
+  it('reads the mark name and the status prefix as two phrases, not one run-on', async () => {
     const root = await harness.mount({ premiumInstalled: true, statusLabel: 'Simple' });
     const read = barOf(root).textContent.replaceAll(/\s+/g, ' ').trim();
     const name = WORDS['FABRICATE.Admin.Manager.Titlebar.PremiumStatus'];

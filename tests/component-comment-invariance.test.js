@@ -1,5 +1,5 @@
 /**
- * A COMMENT-ONLY EDIT TO `src/ui/svelte/components/` CHANGES NO EXECUTABLE CONSTRUCT (issue 1678).
+ * A comment-only edit to `src/ui/svelte/components/` changes no executable construct.
  * Epic 1656 rewrites the headers of 52 components at once.
  */
 import assert from 'node:assert/strict';

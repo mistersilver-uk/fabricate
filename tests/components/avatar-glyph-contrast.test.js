@@ -1,5 +1,5 @@
 /**
- * Issue 2813: an `Avatar` glyph inherits the tile's `--fab-text` ink with no colour of its own, and
+ * An `Avatar` glyph inherits the tile's `--fab-text` ink with no colour of its own, and
  * that ink clears 4.5:1 on the tile's `--fab-bg-3` ground in all seven themes, so the glyph reads
  * at least as well as the initials it replaces at every portrait rung.
  */

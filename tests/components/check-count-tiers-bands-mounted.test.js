@@ -1,5 +1,5 @@
 /**
- * Issue 2006 — a counting check's Difficulty card, recipe-tier successes, `Extra successes` outcome
+ * A counting check's Difficulty card, recipe-tier successes, `Extra successes` outcome
  * rows and read-only count strips, composed in the real editors. Each control is acted on through
  * its element, and each composed reading is compared with the model or readiness it must share.
  */
@@ -110,14 +110,14 @@ function validationCeiling(value, mode) {
     .map((issue) => [issue.id, checkIssueSentence(issue.id, issue.data, english)]);
 }
 
-describe('the routed editor authors a counting check (issue 2006)', () => {
+describe('the routed editor authors a counting check', () => {
   before(() => routedHarness.setup());
   after(() => routedHarness.teardown());
   afterEach(() => routedHarness.remount());
 
   it('the tier Successes the GM steps reach the Difficulty card as Validation states them', async () => {
     const state = await mountControlled(routedHarness, check(), { section: 'roll' });
-    assert.ok(!state.root.querySelector('[data-threshold-mode]'), 'N8: no Comparison while counting');
+    assert.ok(!state.root.querySelector('[data-threshold-mode]'), 'no Comparison while counting');
     assert.deepEqual(calloutsOf(state.root), [], 'the default 2 fits the base pool of 2');
     for (let step = 0; step < 3; step += 1) {
       await state.act((root) => increment(root, '[data-tier-successes]'));
@@ -152,7 +152,7 @@ describe('the routed editor authors a counting check (issue 2006)', () => {
     assert.ok(!Object.hasOwn(added, 'adjustment'), 'and carries no multiplier');
   });
 
-  it('N11: draws the strip read-only in net successes, Botch first only while cancelling', async () => {
+  it('draws the strip read-only in net successes, Botch first only while cancelling', async () => {
     const state = await mountControlled(routedHarness, check(), { section: 'outcomes' });
     assert.ok(!state.root.querySelector('[role="slider"]'), 'no handle on a count strip');
     assert.deepEqual(texts(state.root, '[data-band-strip-band-list] li'), [
@@ -162,7 +162,7 @@ describe('the routed editor authors a counting check (issue 2006)', () => {
       'Fine: 3–4',
       'Masterwork: 5 or more',
     ]);
-    assert.deepEqual(texts(state.root, '.fab-band-strip-tick'), ['<0', '0', '2', '3', '5'], 'frame 13');
+    assert.deepEqual(texts(state.root, '.fab-band-strip-tick'), ['<0', '0', '2', '3', '5']);
     assert.equal(
       state.root.querySelector('[data-outcome-band-scale]').textContent.trim(),
       'Measured in successes. The count must reach 2. A net below zero is a botch.'
@@ -205,7 +205,7 @@ describe('the routed editor authors a counting check (issue 2006)', () => {
   });
 });
 
-describe('the simple editor authors a counting check (issue 2006)', () => {
+describe('the simple editor authors a counting check', () => {
   before(() => simpleHarness.setup());
   after(() => simpleHarness.teardown());
   afterEach(() => simpleHarness.remount());
@@ -255,7 +255,7 @@ describe('the simple editor authors a counting check (issue 2006)', () => {
   });
 });
 
-describe('the progressive editor (issue 2006)', () => {
+describe('the progressive editor', () => {
   before(() => progressiveHarness.setup());
   after(() => progressiveHarness.teardown());
   afterEach(() => progressiveHarness.remount());
