@@ -331,7 +331,7 @@
     background: var(--fab-bg-0);
   }
 
-  /* `proto:2570`: `font: 600 11.5px var(--sans)`. */
+  /* The prototype sets `font: 600 11.5px var(--sans)` here. */
   .manager-tool-inspector-inherit-row > span {
     min-width: 0;
     color: var(--fab-text);

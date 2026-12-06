@@ -1,6 +1,6 @@
 <!-- ratchet-exempt(design-system): the gathering task editor's own card, the chrome and header snippet its view carried at base, shared by that editor's tabs and cards rather than offered as a vocabulary member -->
 <!--
-  One gathering task editor card (issue 1522): the section chrome the resolution, stamina, check,
+  One gathering task editor card: the section chrome the resolution, stamina, check,
   node and result cards share, opened by an `<h3>` title over an optional muted hint. `class`
   names the card, which picks its chrome; the rest spread carries the card's hooks.
 -->

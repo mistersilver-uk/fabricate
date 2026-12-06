@@ -23,11 +23,11 @@
   import { ingredientStartRulesContext } from '../component/startRuleEdits.js';
 
   let {
-    // The resolution-mode callout, rendered in this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered in this tab's heading block.
     modeCallout = undefined,
     recipe = null,
     isMultiStep = false,
-    // COLLAPSED chain (issue 710): the system's multi-step feature is off but the
+    // Collapsed chain: the system's multi-step feature is off but the
     // recipe still carries authored steps. Step-level ingredient authoring is gated
     // read-only; the note points the GM back to the feature toggle. The step data is
     // preserved and restored on re-enable.
@@ -45,9 +45,9 @@
     // The system's `{ id, tags }` components, which the tag adder counts each tag over.
     componentTagOptions = [],
     // Whether the system mode allows more than one ingredient set. Forwarded to each
-    // section to gate the "Add ingredient set" promotion affordance (issue 643).
+    // section to gate the "Add ingredient set" promotion affordance.
     canAddSet = false,
-    // Drives the mode-adaptive heading + intro (§B5): 'ingredientSet' routing reads
+    // Drives the mode-adaptive heading + intro: 'ingredientSet' routing reads
     // as "Ingredient sets", everything else as "Ingredients".
     routingProvider = null,
     onUpdateIngredientSets = () => {},
@@ -70,7 +70,7 @@
   const tagComponentCounts = $derived(countComponentsByTag(componentTagOptions));
   const startRules = $derived(ingredientStartRulesContext(iterative, recipe, componentOptions));
 
-  // Per-mode heading + intro OUTSIDE any card (§B5), mirroring the Results tab.
+  // Per-mode heading + intro outside any card, mirroring the Results tab.
   const heading = $derived(
     isMultiStep
       ? {

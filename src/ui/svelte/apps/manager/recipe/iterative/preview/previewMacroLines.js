@@ -1,5 +1,5 @@
 /**
- * The Preview's result-macro lines (issue 3020): one entry per distinct `propertyMacroUuid` on the
+ * The Preview's result-macro lines: one entry per distinct `propertyMacroUuid` on the
  * ended `group`'s component results and choice members (the set `macroSlots` names, never a choice
  * wrapper or a reward), in first-seen order. Pure over the model's context: `reader.one(result).name`
  * names an item, `state.counters` is the dry run's final `[{ counterId, value }]` hidden ones

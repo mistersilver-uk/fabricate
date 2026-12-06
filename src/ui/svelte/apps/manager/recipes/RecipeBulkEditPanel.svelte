@@ -10,7 +10,7 @@
   so this panel and the Component Studio's render the same controls rather than two implementations
   of one meaning. What is here is about RECIPES: the category, status, lock, check-tier and book axes.
 
-  The book axis is a picker, not a chip run (maintainer-decided): a chip per book stops being
+  The book axis is a picker, not a chip run: a chip per book stops being
   readable at the eight-plus recipe items a real system carries. It is a search-and-pick control
   over one book at a time with a staged list accumulating the answers; the chrome and the staged
   shape match the Component Studio's. Edit and Duplicate live only in `RecipeBrowserInspector`, so
@@ -990,7 +990,7 @@
 </BulkEditPanelShell>
 
 <!--
-  The DELETE card rides the dock under Apply (maintainer ruling 2026-10-14). `busy` is `deleting`,
+  The delete card rides the dock under Apply. `busy` is `deleting`,
   kept out of `disabled` for the in-flight face; `applying` inerts it so apply and delete never race.
 -->
 {#snippet deleteCard()}

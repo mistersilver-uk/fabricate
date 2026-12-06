@@ -43,8 +43,8 @@
     // field is threaded; this page announces the move once the store op resolves.
     onReorder = async () => {},
     onSeedPresets = async () => {},
-    // Cross-library copy (issue 768, re-seated by issue 1311). The RAW entry goes out and
-    // nothing else happens here: the destination list is a sibling ROUTE now, so completing
+    // Cross-library copy. The raw entry goes out and
+    // nothing else happens here: the destination list is a sibling route, so completing
     // the copy is a navigation, which only the router above this page can perform. It owns
     // the mapping, the destination add, the route change and the announcement.
     onCopyToPrerequisite = () => {},
@@ -62,7 +62,7 @@
   let editingId = $state('');
   let pageRoot = $state(null);
 
-  // Manual reorder (issue 768). The chevrons reflow the list, so without sight of it the move
+  // Manual reorder. The chevrons reflow the list, so without sight of it the move
   // is only observable through this polite live region — it travels with the list it serves
   // rather than staying behind on the Settings tab.
   let reorderAnnouncement = $state('');
@@ -94,7 +94,7 @@
     row.querySelector?.('input, select, textarea')?.focus?.();
   }
 
-  // Asked of the SHARED predicate (issue 1117), not of a local pattern. Two patterns lived
+  // Asked of the shared predicate, not of a local pattern. Two patterns lived
   // in the repo while two libraries did, and they were complementary rather than
   // duplicates — one matched `1d6` and missed `d20`, the other the reverse — so one library
   // with two readers would have disagreed about whether the same entry rolls. The
@@ -146,9 +146,8 @@
     return bounds.unsafe ? 'unsafe' : '';
   }
 
-  // VERBATIM, sigil included. An earlier reading stripped the leading `@` while the editor
-  // below rendered that sigil as a separate cap, so the list and the field agreed. The field
-  // is a plain input now (maintainer ruling) and the GM writes the `@` themselves, so a list
+  // Verbatim, sigil included: the editor below is a plain input the GM writes the `@` into. The field
+  // is a plain input and the GM writes the `@` themselves, so a list
   // that hid it would be showing a value nobody typed — and hiding, on the one screen that
   // teaches the requirement, exactly the character the requirement is about.
   function modifierExpressionDisplay(entry) {
@@ -212,7 +211,7 @@
           )}
         </p>
       </div>
-      <!-- Both header verbs go through the shared primitive (issue 1096). `Add modifier`
+      <!-- Both header verbs go through the shared primitive. `Add modifier`
            keeps its primary role; `Seed presets` stays NEUTRAL, which is what its bare
            hand-written button class already rendered. -->
       <div class="manager-character-modifier-card-header-actions">
@@ -351,8 +350,8 @@
                   id={`world-modifier-body-${entry.id}`}
                   data-world-modifier-editor={entry.id}
                 >
-                  <!-- Icon, label, minimum and maximum on ONE line, ahead of the expression
-                       (issue 1096, maintainer round). The four are the entry's short scalars;
+                  <!-- Icon, label, minimum and maximum on one line, ahead of the expression.
+                       The four are the entry's short scalars;
                        the expression is the one field whose content is long, so it gets the
                        full width below them rather than competing with three neighbours for
                        it. The row wraps at narrow manager widths — the bounds pair wraps as a
@@ -380,8 +379,8 @@
                           onUpdate(entry.id, { label: event.currentTarget.value })}
                       />
                     </Field>
-                    <!-- The bounds pair rides the SAME line as icon and label since issue
-                         1096. It keeps its own wrapper — and its own bounds hook — so the two
+                    <!-- The bounds pair rides the same line as icon and label.
+                         It keeps its own wrapper — and its own bounds hook — so the two
                          steppers stay one flex item and wrap together, and so the View Lab
                          case that anchors on that hook still resolves. -->
                     <div class="manager-modifier-bounds-row" data-world-modifier-bounds={entry.id}>
@@ -411,10 +410,9 @@
                       </Field>
                     </div>
                   </div>
-                  <!-- The bounds hint sits DIRECTLY under the bounds it explains (issue 1096,
-                       maintainer round). Below the expression and its suggestion chips it read
-                       as a note about the expression, which is the one thing it says nothing
-                       about. -->
+                  <!-- The bounds hint sits directly under the bounds it explains: below the
+                       expression and its suggestion chips it would read as a note about the
+                       expression, which it says nothing about. -->
                   <p class="manager-muted manager-modifier-bounds-hint">
                     {text(
                       'FABRICATE.Admin.Manager.Modifiers.BoundsHint',
@@ -455,7 +453,7 @@
                     </small>
                   </Field>
                   {#if modifierIsRoll(entry)}
-                    <!-- A roll-shaped expression is legal EVERYWHERE (issue 1118): a drop row
+                    <!-- A roll-shaped expression is legal everywhere: a drop row
                          applies its result and a check appends the dice to its formula. The
                          note stays because two consequences are worth stating where the
                          expression is authored — the dice are rolled once with the check and
@@ -467,10 +465,9 @@
                       {rollNote(entry)}
                     </p>
                   {/if}
-                  <!-- Both verbs carried a bare hand-written button class before issue 1096: `Delete
-                       modifier` was painted as a neutral action while the identical verb in
-                       the Tool Studio is danger. The roles are copied from `ToolEditView`'s
-                       header rather than chosen here. -->
+                  <!-- Both verbs go through the shared `Button` primitive: `Delete modifier` is danger,
+                       like the identical verb in the Tool Studio. The roles are copied from
+                       `ToolEditView`'s header rather than chosen here. -->
                   <div class="manager-character-modifier-actions">
                     <Button
                       role="ghost"

@@ -2,7 +2,7 @@
 <!--
   World > Currency.
 
-  The currency configuration is WORLD scope (issue 1278), not per crafting system: a world runs
+  The currency configuration is world scope, not per crafting system: a world runs
   exactly one Foundry game system, so there is exactly one way actors store coins. Spend strategy,
   provider and the coin ladder therefore cannot meaningfully differ between two crafting systems,
   and this is the one place they are authored.
@@ -32,7 +32,7 @@
 
   let {
     currencyUnits = [],
-    // The world profile's `validateCurrencyProfile` errors (issue 1493), computed in `adminStore`
+    // The world profile's `validateCurrencyProfile` errors, computed in `adminStore`
     // and threaded in as plain data. This component does NOT import `currencyProfile.js`: the
     // heavier systems module stays out of the Svelte layer (see `presenters/recipeCurrency.js`).
     currencyValidationErrors = [],
@@ -60,7 +60,7 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // Manual reorder (issue 768). The Move up/down chevrons reflow the list, so without sight of
+  // Manual reorder. The Move up/down chevrons reflow the list, so without sight of
   // it the move is only observable through this polite live region — it travels with the list it
   // serves rather than staying behind on the Settings tab.
   let reorderAnnouncement = $state('');
@@ -132,7 +132,7 @@
       hintKey: 'FABRICATE.Admin.Manager.CurrencyUnits.MacroDecrementHint',
       hintFallback: 'Runs after a successful craft to spend the currency cost.',
     },
-    // The fourth key (issue 1342), and the only one that ASKS rather than acts. It is what lets a
+    // The fourth key, and the only one that asks rather than acts. It is what lets a
     // macro world answer a companion's pooled holdings question at all; without it Fabricate can
     // spend a macro world's coins but cannot see them, and every holdings read answers "cannot
     // see" rather than a number. Optional, on the increment precedent — a world that never
@@ -147,7 +147,7 @@
     },
   ];
 
-  // Each configured macro UUID follows its Macro as a { name, img, missing } display (issue 3147).
+  // Each configured macro UUID follows its Macro as a { name, img, missing } display.
   // The effect keys on the four trimmed uuids, and seeds only a field whose uuid is unchanged.
   let currencyMacroDocs = $state({});
   const macroKey = $derived(
@@ -240,10 +240,10 @@
     });
   }
 
-  // THE THREE OPTION LISTS THE CONVERTED SELECTS SPEAK (issue 1510). Each is the `<option>` set
-  // it replaced, mapped to the shared `<Select>`'s `{value, label}` shape and nothing else: same
-  // order, same values, same rendered text. The strategy list localises at derivation time
-  // rather than in the template, which is where the `<option>` did it.
+  // The three option lists the selects speak, mapped to the shared `<Select>`'s
+  // `{value, label}` shape and nothing else: the same order, values and rendered text as the
+  // `<option>` set they carry. The strategy list localises at derivation time rather than in
+  // the template.
   const currencySpendStrategyOptions = $derived(
     CURRENCY_SPEND_STRATEGY_OPTIONS.map((option) => ({
       value: option.value,
@@ -463,10 +463,10 @@
 
     <div id="manager-section-body-currency" class="manager-section-body">
       <div class="manager-currency-strategy" data-world-currency-strategy>
-        <!-- A `Field as="div"` RATHER THAN THE `as="label"` THIS WAS (issue 1510), because the
-             select is the shared `<Select>` now and a `<label>` forwards a caption click into the
+        <!-- A `Field as="div"` rather than `as="label"`, because the
+             select is the shared `<Select>` and a `<label>` forwards a caption click into the
              trigger it names — which, with the panel open, dismisses it on `mousedown` and
-             re-opens it on the forwarded click. The wrapper is NOT deleted in favour of the
+             re-opens it on the forwarded click. The wrapper stays instead of the
              primitive's own `label=` form, because it holds a third child this control does not
              own: the `[data-world-currency-strategy-hint]` line, whose copy changes with the
              chosen strategy and which the smoke and the case registry both address. -->
@@ -483,7 +483,7 @@
             triggerProps={{ 'data-world-currency-strategy-select': '' }}
             onChange={(next) => onSetCurrencySpendStrategy(next)}
           />
-          <!-- THE PRIMITIVE'S OWN NOTE, MARKUP AND ALL (issue 1510). The provider below renders
+          <!-- The primitive's own note, markup and all. The provider below renders
                its hint through `hint=`, which draws a `<span class="fabricate-select-note">`;
                this one is drawn here because its copy changes with the chosen strategy, so it
                is written as the same element with the same class and the two hints in one card
@@ -503,12 +503,9 @@
         </Field>
 
         {#if currencyShowProviderBranch}
-          <!-- THE WRAPPER IS GONE, not demoted (issue 1510). It existed only to caption the
-               select and to carry a hint beneath it, and the shared `<Select>`'s own labelled
-               form renders exactly that column — a visible caption span, the trigger, then the
-               hint — so the caller keeps neither a class nor a hook here and the two strings
-               ride `label=` and `hint=` instead. This is the first caller of `hint` in the
-               corpus. -->
+          <!-- No wrapper: the shared `<Select>`'s own labelled form renders a visible caption
+               span, the trigger, then the hint, so the caller keeps neither a class nor a hook
+               here and the two strings ride `label=` and `hint=`. -->
           <Select
             value={currencyProviderId}
             options={currencyProviderSelectOptions}
@@ -868,8 +865,7 @@
                       </Field>
                       {#if subUnitOptions.length > 0}
                         <div class="manager-currency-subunit-builder">
-                          <!-- THE WRAPPER IS GONE, not demoted (issue 1510): it captioned the
-                               select and held nothing else, so the caption rides `label=` on the
+                          <!-- No wrapper: the caption rides `label=` on the
                                shared `<Select>`'s own labelled form. The option labels are
                                carried verbatim, abbreviation parenthetical and all. -->
                           <Select
@@ -926,7 +922,7 @@
                       <p class="manager-card-title manager-currency-subunit-heading">
                         {text('FABRICATE.Admin.Manager.CurrencyUnits.SubUnits', 'Sub-units')}
                       </p>
-                      <!-- THE AMOUNT IS NOT A CHIP, and the chip around it is (issue 1515).
+                      <!-- The amount is not a chip, and the chip around it is.
                            A number a GM can change is a stepper and never a badge, so the
                            `<input type="number">` keeps its own control and only its class
                            moves out of the retiring availability family; what carries it is a
@@ -1080,7 +1076,7 @@
 </div>
 
 <style>
-  /* Issue 1493. The region's silent state is NOT styled here. It takes the shipped
+  /* The region's silent state is not styled here. It takes the shipped
      `.visually-hidden` utility from `styles/fabricate.css`, so there is no local rule to keep in
      step with it and nothing that can be emitted with a scope hash matching nothing. */
   .currency-validation-copy {
@@ -1094,11 +1090,11 @@
     padding-inline-start: var(--fab-space-4);
   }
 
-  /* THE WIDTH THE ELEMENT-TYPED SHEET RULE NO LONGER SUPPLIES (issue 1510), for EVERY converted
-     control in this component. `.fabricate-field.fabricate-field select { width: 100% }`
-     (the `.fabricate-field.fabricate-field select` rule in `styles/fabricate-manager-tool-editor-environments.css` and its siblings) painted them until they became `<button>`s, and
-     `.fabricate-select-trigger` declares no width at all — a trigger's box belongs to the row it
-     sits in. Without this rule the spend strategy measured 68.73px on "Macro" and 118.78px on
+  /* The width of every select control in this component. `.fabricate-select-trigger` declares
+     no width at all — a trigger's box belongs to the row it sits in — and the element-typed
+     `.fabricate-field.fabricate-field select` rule (in
+     `styles/fabricate-manager-tool-editor-environments.css` and its siblings) does not reach a
+     `<button>`. Without this rule the spend strategy measured 68.73px on "Macro" and 118.78px on
      "Actor data path" in a 654px column, the provider 214.64px, and the add-sub-unit control
      90.27px on "Silver (sp)" and 142.38px on "Electrum piece (ep)" in a 266px column, so the
      card's controls sat at whatever width the chosen value happened to need. Measured in Chromium

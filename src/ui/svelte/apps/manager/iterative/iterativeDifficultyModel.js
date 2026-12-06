@@ -1,5 +1,5 @@
 /**
- * The Action Difficulty pick's pure model (issue 3087): what its Select offers, what a choice
+ * The Action Difficulty pick's pure model: what its Select offers, what a choice
  * writes, the bands and outcome ladder at a difficulty, and which actions a recipe may override.
  * It reads `resolveActionDifficulty` and `difficultyField`, so no screen resolves a difficulty twice.
  */

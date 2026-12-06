@@ -1,5 +1,5 @@
 /**
- * The recipe editor's tab record counts (issue 643 §F1): a multi-step recipe sums each tab's count
+ * The recipe editor's tab record counts: a multi-step recipe sums each tab's count
  * across its steps, and a single-step one reads the recipe's own arrays. Tools in multi-step mode
  * also counts the recipe-level tools.
  */

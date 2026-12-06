@@ -407,7 +407,7 @@
     disabled={saving}
     onToggle={onToggleInherited}
   >
-    <!-- THE CONTROL HALF, for the `bonus` check (issue 1517). Same shape and same reason as the
+    <!-- The control half, for the `bonus` check. Same shape and same reason as the
          prerequisites section above; `toolStudio.js` addresses it as `tool-bonus`. -->
     <section
       class="manager-tool-requirements-section fab-stack"

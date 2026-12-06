@@ -4,8 +4,8 @@
   (Year / Month / Day / Hour / Minute), each an up-chevron / big mono value /
   down-chevron built on the shared Stepper, plus an optional compact mono label
   pill ("2 hr", "30 min", "1 day", "Instant"). Used by the Overview tab's Duration
-  card (single-step) and each multi-step step card — the popover is no longer the
-  sole path to editing a duration (issue 643 §10).
+  card (single-step) and each multi-step step card, so the popover is not the sole path to
+  editing a duration.
 
   Editing emits `onChange(nextTimeRequirement | null)` — `null` when every field is
   0, so an all-zero duration clears rather than persisting empty fields.

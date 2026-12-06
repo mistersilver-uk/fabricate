@@ -1,6 +1,6 @@
 /**
  * The Recipes library row's status pills, labelled. Both authoring states read ONE predicate,
- * `recipe.enableBlocked` (issue 1010), so the pilled rows, the bulk panel's pre-flight count and
+ * `recipe.enableBlocked`, so the pilled rows, the bulk panel's pre-flight count and
  * the set-apply write are the same set by construction. An iterative row adds its status from
  * `ITERATIVE_STATUS`, the table the editor headers read. Every key is a literal, because
  * `lang-keys-no-orphans` cannot see a built one.

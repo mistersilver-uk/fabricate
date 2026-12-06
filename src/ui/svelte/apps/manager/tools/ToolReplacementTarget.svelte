@@ -224,7 +224,7 @@
      it the shared component-picker box, which is what drew the select; anchoring each rule below
      on TWO classes this component writes puts it deeper than that sheet's, so nothing depends on
      injection order. `:global()` is required because `SearchablePopover` writes the picker root,
-     the button and the portrait. The trigger renders through `Button` (issue 2540), whose root
+     the button and the portrait. The trigger renders through `Button`, whose root
      keeps Foundry's own `.application button` rule, and its label-cropping fixed height, off it. */
   .manager-tool-replacement
     .manager-tool-replacement-tile

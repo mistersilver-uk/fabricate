@@ -237,10 +237,10 @@
     content, through a non-`visible` overflow or a definite-height flex/grid root that shrinks its
     children. Height alone does not remove the fallback.
 
-    Measured at panel client height 707: auto-height root with a tall child scrolls (2550);
-    definite-height flex column with a SHRINKABLE child does not (707, squashed to 671); the same
-    with a non-shrinking child does (2526); definite `display: block` does (2526); a root with its
-    own `overflow: auto` does not (707). A probe concluding "full height kills the scroller" has
+    Measured at panel client height 707: auto-height root with a tall child scrolls (height 2550);
+    definite-height flex column with a shrinkable child does not (height 707, squashed to 671); the
+    same with a non-shrinking child does (height 2526); definite `display: block` does (height
+    2526); a root with its own `overflow: auto` does not (height 707). A probe concluding "full height kills the scroller" has
     measured `flex-shrink: 1`, not height.
   */
   .downtime-preview-scroll,

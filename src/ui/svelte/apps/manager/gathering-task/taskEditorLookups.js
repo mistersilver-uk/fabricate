@@ -1,5 +1,5 @@
 /**
- * The gathering task editor's record lookups, shared by its tabs and cards (issue 1522): a managed
+ * The gathering task editor's record lookups, shared by its tabs and cards: a managed
  * component by id, and a condition option's id, label and icon.
  */
 

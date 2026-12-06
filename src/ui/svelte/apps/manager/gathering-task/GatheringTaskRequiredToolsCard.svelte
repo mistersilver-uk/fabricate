@@ -1,5 +1,5 @@
 <!--
-  The gathering task's Required Tools card (issue 1522): the attached tools as removable chips over
+  The gathering task's Required Tools card: the attached tools as removable chips over
   a searchable, paged grid of the system's unattached library tools. The search and page are bound
   from the view, so they survive a tab switch. Calls `onAddToolReference(id)` and
   `onRemoveToolReference(id)`.
@@ -74,7 +74,7 @@
   }
 
   // Display precedence, per `data-models` `## Tool` requirement 13 and `toolStudio.js`: authored
-  // label, the registration snapshot, the linked component, then the fallback (issues 561, 976).
+  // label, the registration snapshot, the linked component, then the fallback.
   function toolDisplayLabel(tool) {
     const label = String(tool?.label || '').trim();
     if (label) return label;
@@ -122,7 +122,7 @@
   </div>
 
   <div class="manager-task-required-tools-attached" data-gathering-task-required-tools-attached>
-    <!-- The last rung of the chip's focus ladder (issue 1515), so it renders in both states: a row
+    <!-- The last rung of the chip's focus ladder, so it renders in both states: a row
          present only beside chips would be focused and replaced in the same removal. -->
     <div
       class="manager-chip-row"
@@ -191,7 +191,7 @@
 
   {#if libraryToolList.length > 0}
     <div class="manager-task-required-tools-search">
-      <!-- The focus hook rides `inputProps` (issue 1515): the rest spread lands on the `<label>`,
+      <!-- The focus hook rides `inputProps`: the rest spread lands on the `<label>`,
            and the input is the control the GM lands on. -->
       <SearchField
         density="compact"

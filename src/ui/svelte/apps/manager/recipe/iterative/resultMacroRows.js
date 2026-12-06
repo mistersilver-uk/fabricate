@@ -1,5 +1,5 @@
 /**
- * The rows of an iterative result set's "Result macros" block (issue 3020): one per component
+ * The rows of an iterative result set's "Result macros" block: one per component
  * result and component choice-group member, in authored order, and the set with one row's macro
  * written. Currency and knowledge results have no row, because `Result.validate` refuses a macro
  * on them.

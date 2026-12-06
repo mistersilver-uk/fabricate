@@ -1,5 +1,5 @@
 <!--
-  The gathering task editor's Overview tab (issue 1522): the task's identity, its resolution mode and
+  The gathering task editor's Overview tab: the task's identity, its resolution mode and
   its resource node. A legacy Progressive task is told, before the mode card, that leaving it is
   one-way. Every write goes through `onUpdateTask(patch)`.
 -->
@@ -54,7 +54,7 @@
     },
   ];
 
-  // The caption ids the name input and the default-environment picker are named by (issue 1510).
+  // The caption ids the name input and the default-environment picker are named by.
   const instanceId = $props.id();
   const captionIds = {
     name: `${instanceId}-name`,
@@ -165,7 +165,7 @@
           value={task.description || ''}
           oninput={(event) => onUpdateTask({ description: event.currentTarget.value })}></textarea>
       </Field>
-      <!-- A `<div>`, not a `<label>`: `Select.svelte`'s host invariant (issue 1510). -->
+      <!-- A `<div>`, not a `<label>`: `Select.svelte`'s host invariant. -->
       <Field as="div">
         <span id={captionIds.defaultEnvironment}
           >{text(

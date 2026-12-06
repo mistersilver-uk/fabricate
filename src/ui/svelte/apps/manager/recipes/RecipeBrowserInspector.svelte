@@ -9,7 +9,7 @@
   a PRODUCES list of icon-chip + name + mono quantity rows, then the recipe actions. Produces is not
   garnish — an inspector that cannot say what a recipe makes is unfinished — so an empty list is a
   DANGER row reading "a successful craft makes nothing" rather than a blank, UNLESS the step paged to
-  is a non-terminal step of a multi-step recipe that was authored to award nothing there (issue 1907),
+  is a non-terminal step of a multi-step recipe that is authored to award nothing there,
   which instead reads a neutral note that the step only advances the craft.
 
   The walk over execution scopes → sets → groups → options lives in the pure `recipeBrowserModel.js`,
@@ -54,7 +54,7 @@
     componentOptions = [],
     essenceOptions = [],
     // The system's recipes ({id, name}) and the world's currency units, read only to name a
-    // knowledge or currency result (issue 1773).
+    // knowledge or currency result.
     recipeOptions = [],
     currencyUnits = [],
     showRecipeCategories = false,
@@ -190,7 +190,7 @@
     );
   }
 
-  // Routed-by-check tier sections are collapsible and start COLLAPSED (issue 643): a Set
+  // Routed-by-check tier sections are collapsible and start collapsed: a Set
   // of expanded group ids, re-seeded empty whenever the inspected recipe changes.
   let expandedTiers = $state(new Set());
   $effect(() => {
@@ -247,7 +247,7 @@
   const successRows = $derived(visibleProduceRows.filter((row) => !row.failure));
 
   // Multi-step recipes paginate one step at a time: each step's own Requires / Produces,
-  // stepped through with prev/next and an (x / y) position hint (issue 643).
+  // stepped through with prev/next and an (x / y) position hint.
   const stepModel = $derived(
     selectedRecipe
       ? buildRecipeStepModel(selectedRecipe, { ...produceRosters, essenceOptions })
@@ -292,7 +292,7 @@
   const activeSuccessEmpty = $derived(
     isMultiStep ? !currentStepHasSuccess : successRows.length === 0
   );
-  // Neutral when an earlier step declares a group (issue 1907) or `resultGroupRequired` waives it.
+  // Neutral when an earlier step declares a group or `resultGroupRequired` waives it.
   const isTerminalStep = $derived(!isMultiStep || currentStepIndex === stepModel.length - 1);
   const stepAwardsNothingDeliberately = $derived(
     !resultGroupRequired(currentStepIndex, stepModel.length, resolutionMode === 'iterative') ||
@@ -467,7 +467,7 @@
 
       {#if isMultiStep}
         <!-- Multi-step: paginate one step at a time — the step's own Requires / Produces —
-           with prev/next, the step name, and an (x / y) position hint (issue 643). -->
+           with prev/next, the step name, and an (x / y) position hint. -->
         <div class="manager-recipe-step-pager" data-recipe-step-pager>
           <IconButton
             class="manager-recipe-step-nav"
@@ -533,7 +533,7 @@
         </div>
       {/snippet}
       <!-- The ONE empty-outcome note this panel draws, in both tones: danger, because an outcome that
-       awards nothing is a gap, and neutral for a step that only advances the craft (issue 1907). -->
+       awards nothing is a gap, and neutral for a step that only advances the craft. -->
       {#snippet emptyNote(hook, label, neutral = false)}
         {#if neutral}
           <p class="manager-muted" {...hook}>{label}</p>
