@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR3: a result-side choice group's award logic (`choiceGroupAward.js`) against a Roll
+ * A result-side choice group's award logic (`choiceGroupAward.js`) against a Roll
  * double scripted by formula: N once, the selection once per award against the crafting
  * character, the ladder read with a clamp and never a gap, repeats, the cap, and the pick rules.
  */
@@ -57,7 +57,7 @@ async function award(group, script, { actor = crafter, role } = {}) {
   return { ...answer, awarded, counts: roll.counts, rollData: roll.rollData };
 }
 
-test('1773 V&A 8: up to 3 by roll draws three distinct rungs in order, the count rolled apart', async () => {
+test('up to 3 by roll draws three distinct rungs in order, the count rolled apart', async () => {
   const { awarded, counts, groupAwards } = await award(rolledGroup(), {
     '1d3': [3],
     '1d20': [1, 9, 15],
@@ -84,7 +84,7 @@ test('1773 V&A 8: up to 3 by roll draws three distinct rungs in order, the count
   ]);
 });
 
-test('1773 V&A 8: an exhausted draw rolls no more than the members it has', async () => {
+test('an exhausted draw rolls no more than the members it has', async () => {
   const group = rolledGroup({ awardCountFormula: null, awardCount: 5 });
   const { awarded, counts } = await award(group, { '1d20': [20, 20, 20, 20, 20] });
   assert.deepEqual(
@@ -94,7 +94,7 @@ test('1773 V&A 8: an exhausted draw rolls no more than the members it has', asyn
   assert.deepEqual(counts, { '1d20': 3 }, 'three members, three selection rolls');
 });
 
-test('1773 V&A 9: without repeats each later roll reads the members not yet awarded', async () => {
+test('without repeats each later roll reads the members not yet awarded', async () => {
   const { awarded } = await award(rolledGroup(), { '1d3': [3], '1d20': [1, 1, 1] });
   assert.deepEqual(
     awarded.map(([id]) => id),
@@ -103,7 +103,7 @@ test('1773 V&A 9: without repeats each later roll reads the members not yet awar
   );
 });
 
-test('1773 V&A 9: with repeats the count is exact and a member may repeat', async () => {
+test('with repeats the count is exact and a member may repeat', async () => {
   const group = rolledGroup({ withReplacement: true, awardCountFormula: null, awardCount: 4 });
   const { awarded, counts } = await award(group, { '1d20': [1, 1, 9, 1] });
   assert.deepEqual(
@@ -113,7 +113,7 @@ test('1773 V&A 9: with repeats the count is exact and a member may repeat', asyn
   assert.equal(counts['1d20'], 4);
 });
 
-test('1773 scenario "A selection roll lands between two ranges": the hole falls to the rung below', () => {
+test('a selection roll lands between two ranges: the hole falls to the rung below', () => {
   const ladder = selectionLadder(LADDER);
   assert.deepEqual(
     ladder.map((entry) => entry.id),
@@ -125,7 +125,7 @@ test('1773 scenario "A selection roll lands between two ranges": the hole falls 
   assert.equal(pick(7), 'a');
 });
 
-test('1773 V&A 8: rolls at a start and an end, below every start and above every end clamp', () => {
+test('rolls at a start and an end, below every start and above every end clamp', () => {
   const ladder = selectionLadder(LADDER);
   const pick = (total) => selectFromLadder(ladder, total).id;
   assert.equal(pick(1), 'a', 'at the lowest start');
@@ -139,7 +139,7 @@ test('1773 V&A 8: rolls at a start and an end, below every start and above every
   assert.equal(selectFromLadder(withoutLowest, 1).id, 'b', 'clamps to the new lowest rung');
 });
 
-test('1773 V&A 8: the selection reads the crafting character roll data', async () => {
+test('the selection reads the crafting character roll data', async () => {
   const actor = { getRollData: () => ({ who: 'crafting character' }) };
   const { rollData } = await award(rolledGroup(), { '1d3': [1], '1d20': [4] }, { actor });
   assert.deepEqual(
@@ -148,14 +148,14 @@ test('1773 V&A 8: the selection reads the crafting character roll data', async (
   );
 });
 
-test('1773 V&A 8: a count above 64 is capped at 64', async () => {
+test('a count above 64 is capped at 64', async () => {
   const group = rolledGroup({ withReplacement: true, awardCountFormula: '100' });
   const { groupAwards, counts } = await award(group, { 100: [100], '1d20': [1] });
   assert.equal(groupAwards[0].count, 64);
   assert.equal(counts['1d20'], 64);
 });
 
-test('1773 scenario "A rolled count comes up zero": nothing is awarded and no choice is left', async () => {
+test('a rolled count comes up zero: nothing is awarded and no choice is left', async () => {
   for (const chooser of ['rolled', 'playerChooses']) {
     const group = rolledGroup({ chooser, awardCountFormula: '1d4-4' });
     const answer = await award(group, { '1d4-4': [-2] });
@@ -167,7 +167,7 @@ test('1773 scenario "A rolled count comes up zero": nothing is awarded and no ch
   }
 });
 
-test('1773 scenario "A player picks a reward at award time": the group awards nothing yet', async () => {
+test('a player picks a reward at award time: the group awards nothing yet', async () => {
   const group = rolledGroup({ chooser: 'playerChooses', awardCountFormula: null, awardCount: 2 });
   const { awarded, groupAwards, pendingAwardChoices } = await award(group, {});
   assert.deepEqual(awarded, []);
@@ -183,7 +183,7 @@ test('1773 scenario "A player picks a reward at award time": the group awards no
   ]);
 });
 
-test('1773 V&A 8: a failure-role set awards its group on the same terms', async () => {
+test('a failure-role set awards its group on the same terms', async () => {
   const { awarded } = await award(
     rolledGroup({ awardStrategy: 'anyOne' }),
     { '1d20': [9] },
@@ -194,7 +194,7 @@ test('1773 V&A 8: a failure-role set awards its group on the same terms', async 
   assert.deepEqual(awarded, [['b', 'carrier']]);
 });
 
-test('1773 V&A 8: a draw without a selection formula refuses rather than awarding nothing', async () => {
+test('a draw without a selection formula refuses rather than awarding nothing', async () => {
   const roll = scriptedFormulaRoll({});
   await assert.rejects(
     drawRolledAwards(rolledGroup({ selectionFormula: null }), crafter, {
@@ -205,7 +205,7 @@ test('1773 V&A 8: a draw without a selection formula refuses rather than awardin
   );
 });
 
-test('1773: a group with no alternatives left draws nothing, even with repeats', async () => {
+test('a group with no alternatives left draws nothing, even with repeats', async () => {
   const roll = scriptedFormulaRoll({ '1d20': [5] });
   const empty = rolledGroup({ alternatives: [], withReplacement: true });
   assert.deepEqual(await drawRolledAwards(empty, crafter, { Roll: roll.Roll, count: 2 }), []);
@@ -220,14 +220,14 @@ const choice = (extra = {}) => ({
   ...extra,
 });
 
-test('1773 scenario "A player picks fewer than N": one or two picks settle, a third is refused', () => {
+test('a player picks fewer than N: one or two picks settle, a third is refused', () => {
   const claimable = () => true;
   assert.equal(awardPickRefusal(choice(), ['a'], claimable), null);
   assert.equal(awardPickRefusal(choice(), ['a', 'b'], claimable), null);
   assert.match(awardPickRefusal(choice(), ['a', 'b', 'c'], claimable), /Too many/);
 });
 
-test('1773 V&A 12: the pick rules refuse what a settle cannot honour', () => {
+test('the pick rules refuse what a settle cannot honour', () => {
   const claimable = (entry) => entry.id !== 'c';
   const refused = (picks, extra = {}) => awardPickRefusal(choice(extra), picks, claimable);
   assert.match(refused([]), /Pick a reward/, 'zero picks while a member is claimable');
@@ -248,7 +248,7 @@ test('1773 V&A 12: the pick rules refuse what a settle cannot honour', () => {
   );
 });
 
-test('1773 V&A 15: history trimming keeps a run that still owes an award choice', () => {
+test('history trimming keeps a run that still owes an award choice', () => {
   const owed = { id: 'owed', steps: [{ pendingAwardChoices: [choice()] }] };
   const settled = {
     id: 'settled',
@@ -274,7 +274,7 @@ test('1773 V&A 15: history trimming keeps a run that still owes an award choice'
   assert.equal(holdsUnsettledAwardChoice(owed.steps[0]), true, 'a step answers for itself');
 });
 
-test('1773: the group records persist their shape and drop what is malformed', () => {
+test('the group records persist their shape and drop what is malformed', () => {
   assert.equal(groupAwardRecord({ choiceId: 'g', count: -1, selections: [] }), null);
   assert.deepEqual(
     groupAwardRecord({

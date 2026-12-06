@@ -1,5 +1,5 @@
 /**
- * `creditCurrency`'s behaviour — the Currency Credit the companion contract publishes (issue 1301).
+ * `creditCurrency`'s behaviour — the Currency Credit the companion contract publishes.
  */
 
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ const GM = { id: 'user-gm', isGM: true };
 
 /**
  * A `game` global, because `resolveCoinSpender` reads a BARE `game.fabricate?.…` on both of its
- * accessor fallbacks (`currencyAffordance.js:144`, `:152`) rather than the `globalThis.game?.` the
+ * accessor fallbacks in `currencyAffordance.js` rather than the `globalThis.game?.` the
  * ladder reader uses one function above it, whose own docblock records why: a bare reference throws
  * `ReferenceError` in any context without the Foundry global.
  */
@@ -165,9 +165,9 @@ function inventorySpender({ balances = [1000, 1000], refund } = {}) {
   };
 }
 
-// AC-10 — ONE denomination resolution, not two
+// One denomination resolution, not two
 
-describe('AC-10 — the check and the credit resolve the same coin the same way', () => {
+describe('the check and the credit resolve the same coin the same way', () => {
   it('hands both spenders the same unit, priced at the same base value', async () => {
     const seen = [];
     const seams = creditSeams({
@@ -218,9 +218,9 @@ describe('AC-10 — the check and the credit resolve the same coin the same way'
   );
 });
 
-// AC-11 / AC-13 — the right macro, and never `refundCurrencySpends`
+// The right macro, and never `refundCurrencySpends`
 
-describe('AC-11 — the credit runs the INCREMENT macro, as an award', () => {
+describe('the credit runs the INCREMENT macro, as an award', () => {
   it('invokes the increment uuid with caller "award", a null recipe and a null system', async () => {
     const ran = [];
     const result = await credit(
@@ -248,7 +248,7 @@ describe('AC-11 — the credit runs the INCREMENT macro, as an award', () => {
   });
 });
 
-describe('AC-13 — `refundCurrencySpends` is not on the path', () => {
+describe('`refundCurrencySpends` is not on the path', () => {
   defineStructureContract(
     'never names it in the member’s own body',
     { file: AFFORDANCE, fn: 'creditWorldCurrency' },
@@ -267,9 +267,9 @@ describe('AC-13 — `refundCurrencySpends` is not on the path', () => {
   });
 });
 
-// AC-12 — the credit discrimination, driven from every producer
+// The credit discrimination, driven from every producer
 
-describe('AC-12 — every producer of a failed credit is discriminated', () => {
+describe('every producer of a failed credit is discriminated', () => {
   const macroSeams = (extra) =>
     creditSeams({ spendStrategy: 'macro', macros: MACROS, resolveMacro: runnableMacro, ...extra });
 
@@ -409,9 +409,9 @@ describe('AC-12 — every producer of a failed credit is discriminated', () => {
   });
 });
 
-// AC-14 — the integer rule, and the deliberate asymmetry with the check
+// The integer rule, and the deliberate asymmetry with the check
 
-describe('AC-14 — the credit refuses what it cannot write exactly', () => {
+describe('the credit refuses what it cannot write exactly', () => {
   const REFUSED = [
     ['a fraction', 2.5],
     ['a negative', -1],
@@ -463,9 +463,9 @@ describe('AC-14 — the credit refuses what it cannot write exactly', () => {
   });
 });
 
-// AC-16 / AC-17 — the election, and the gate order
+// The election, and the gate order
 
-describe('AC-16 — the election gate is ZERO WRITES for the credit too', () => {
+describe('the election gate is ZERO WRITES for the credit too', () => {
   it('refuses an unelected broadcast without invoking the spender', async () => {
     const { spender, calls } = recordingSpender();
     const result = await credit(
@@ -492,7 +492,7 @@ describe('AC-16 — the election gate is ZERO WRITES for the credit too', () => 
   });
 });
 
-describe('AC-17 — the two published gate-order consequences hold for the credit', () => {
+describe('the two published gate-order consequences hold for the credit', () => {
   function standUp({ ready = true, actors = [] } = {}) {
     installFacadeGame({ user: GM, actors });
     const { spender, calls } = recordingSpender();
@@ -535,9 +535,9 @@ describe('AC-17 — the two published gate-order consequences hold for the credi
   });
 });
 
-// AC-18 — every outcome, in this member's OWN words
+// Every outcome, in this member's own words
 
-describe('AC-18 — the driven vocabulary equals the declared vocabulary', () => {
+describe('the driven vocabulary equals the declared vocabulary', () => {
   async function driveEveryOutcome() {
     const answers = [];
     const macroSeams = (extra) =>
@@ -658,9 +658,9 @@ describe('AC-18 — the driven vocabulary equals the declared vocabulary', () =>
   });
 });
 
-// AC-28 / AC-32 — the credit is VERIFIED, and reaches the gate-resolved actor
+// The credit is verified, and reaches the gate-resolved actor
 
-describe('AC-28 (D0) — the credit is argument-accurate and observed', () => {
+describe('the credit is argument-accurate and observed', () => {
   it('(a) hands the spender the RESOLVED request, not a re-derived one', async () => {
     const { spender, calls } = recordingSpender();
     await credit(actor(), creditSeams({ actorPropertyCoinSpender: spender }));
@@ -708,7 +708,7 @@ describe('AC-28 (D0) — the credit is argument-accurate and observed', () => {
   });
 });
 
-describe('AC-32 (D0) — the actorInventory credit is an OBSERVATION', () => {
+describe('the actorInventory credit is an OBSERVATION', () => {
   const inventorySeams = (spender) =>
     creditSeams({
       units: INVENTORY_LADDER,
@@ -729,7 +729,7 @@ describe('AC-32 (D0) — the actorInventory credit is an OBSERVATION', () => {
   });
 
   it('(b) NO observed change answers creditFailed / null, outside the zero-mutation set', async () => {
-    // The criterion's whole content: the shipped spender returns `{ valid: true }` over a VOID
+    // The whole content of this test: the shipped spender returns `{ valid: true }` over a VOID
     // `addCoins`, so without the observation the member reports a credit it never saw.
     const { spender } = inventorySpender({ balances: [1000, 1000] });
 
@@ -775,9 +775,9 @@ describe('AC-32 (D0) — the actorInventory credit is an OBSERVATION', () => {
   });
 });
 
-// AC-34 / AC-35 — the macro gate, and the shipped zero-update refund
+// The macro gate, and the shipped zero-update refund
 
-describe('AC-34 — four spellings of "the macro never ran", answered identically', () => {
+describe('four spellings of "the macro never ran", answered identically', () => {
   const SPELLINGS = [
     ['a uuid resolving to nothing', null],
     ['a document with no string command', { type: 'script' }],
@@ -810,7 +810,7 @@ describe('AC-34 — four spellings of "the macro never ran", answered identicall
   // The executor half is tests/macro-executor.test.js's "reads the command and never the macro type" row.
 });
 
-describe('AC-35 — the shipped ZERO-UPDATE refund still succeeds', () => {
+describe('the shipped ZERO-UPDATE refund still succeeds', () => {
   it('answers valid without ever calling actor.update', async () => {
     // `buildCurrencyRefundUpdates` answers `{ valid: true, updates: {} }` for a non-positive
     // amount.

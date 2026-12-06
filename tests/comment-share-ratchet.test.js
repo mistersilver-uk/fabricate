@@ -1,7 +1,7 @@
 /**
  * Bounds the comment-line share of each directory against the base commit: no directory may cross
  * `COMMENT_SHARE_CAP`, and one already over it may not rise above its base share. Each
- * `src/systems` file is capped at the same share outright (issue 1934).
+ * `src/systems` file is capped at the same share outright.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
@@ -83,7 +83,7 @@ function advanceInsideQuote(line, index, state, syntax) {
 function classifyLine(line, state, syntax) {
   // Only a template literal legally spans a line, so `'` and `"` state never carries: an
   // unbalanced quote inside a regex character class would otherwise open a string that swallows
-  // the rest of the file, which is how this gate went silently blind for four files (issue 1657).
+  // the rest of the file, which is how this gate went silently blind for four files.
   if (state.quote && state.quote !== '`') state.quote = null;
 
   const trimmed = line.trimStart();
@@ -423,7 +423,7 @@ test('no src/systems file is over the comment-share cap', () => {
     scanSystemsFiles().filter(overSystemsCap).map(describeCounts),
     [],
     `over ${COMMENT_SHARE_CAP}% comment share with more than ${SYSTEMS_FILE_COMMENT_FLOOR} ` +
-      'comment lines: trim the file under the comment policy (issue 1657)'
+      'comment lines: trim the file under the comment policy'
   );
 });
 
@@ -548,7 +548,7 @@ test('a reasoned marker in the file head of a file in the directory exempts it; 
   ]);
 });
 
-test('the module sheet split into partials under a commented entry is one file (issue 1711)', () => {
+test('the module sheet split into partials under a commented entry is one file', () => {
   const sheet = [
     ...Array.from({ length: 3 }, (_, index) => `/* note ${index} */`),
     '.fabricate .a {',

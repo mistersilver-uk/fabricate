@@ -1,5 +1,5 @@
 /**
- * The two pooled members' CONTRACT half (issue 1342) — the result factories
+ * The two pooled members' contract half — the result factories
  * `pooledHoldingsReadResult` and `pooledHoldingsConsumeResult`, their outcome vocabulary, their two
  * key tables and the two bounds their refusals interpolate.
  */
@@ -328,7 +328,7 @@ test('a consume ledger sums its own takes, and the call sums its rows', () => {
   assert.ok(Object.isFrozen(result));
 });
 
-test('a take names the unit its quantity is counted in, and says it in coins (issue 1342)', () => {
+test('a take names the unit its quantity is counted in, and says it in coins', () => {
   const result = pooledHoldingsConsumeResult('consumed', null, {
     actorUuids: ['Actor.a', 'Actor.b'],
     ledger: [
@@ -387,7 +387,7 @@ test('a take names the unit its quantity is counted in, and says it in coins (is
   }
 });
 
-test('a take normalises a share nobody could have meant (issue 1342)', () => {
+test('a take normalises a share nobody could have meant', () => {
   const result = pooledHoldingsConsumeResult('consumed', null, {
     actorUuids: ['Actor.a'],
     ledger: [

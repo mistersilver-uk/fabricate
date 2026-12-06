@@ -1,5 +1,5 @@
 /**
- * The companion reward effect executor (issue 1954) under fault injection: the real operation
+ * The companion reward effect executor under fault injection: the real operation
  * store over a Foundry-shaped ledger, the real run and companion authorities where the claim
  * matters, and world actors whose writes land on `_source`.
  */
