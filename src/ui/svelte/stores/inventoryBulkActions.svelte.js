@@ -332,7 +332,7 @@ export function createBulkActions({
       });
       const salvage = participation?.salvage ?? null;
       const blockedReason = bulkBlockedReasonFor(row, participation);
-      // Decision 8 parity: the first owned actor holding the acting participation's
+      // Parity with salvage: the first owned actor holding the acting participation's
       // documents, falling back to the card's own first source for a row with no
       // salvage config at all (essence/recipeItem/salvageDisabled) — destroy still
       // needs a target actor for those.

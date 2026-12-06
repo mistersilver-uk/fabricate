@@ -33,7 +33,7 @@
  *   (`componentScope.js`) is what folds the world set, the muted list and the system's own
  *   tags into an effective one, and nothing in this module calls it, because a write path has
  *   no reason to resolve. Said plainly because the earlier wording implied this module had
- *   shipped the read, which PR 6a would have built on.
+ *   shipped the read, which a later lane would have built on.
  *
  * ## `setEnabled` DOES NOT EXIST on the component type
  *

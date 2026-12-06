@@ -617,9 +617,9 @@ function _countRecipeCategories(roster) {
  * present and reads identically; the detail half simply computes on first access, so a caller
  * that renders 25 of 10,000 rows performs 25 rows' worth of expensive projection.
  *
- * One cohort fetch, three derivations: `getRecipes` runs once for the rows and the category
- * counts, and `options.roster` lets a caller supply the array it already holds. The derivations
- * stay distinct, and each one answers a different question:
+ * One cohort read, three derivations: the roster comes from `getRecipes` once, or from the
+ * caller's `options.roster` when supplied, and the rows and the category counts both read it.
+ * The derivations stay distinct, and each one answers a different question:
  *
  * - `recipeCategories` counts the UNFILTERED roster (a category chip that disappeared when the
  *   GM typed in the search box would be a different feature);

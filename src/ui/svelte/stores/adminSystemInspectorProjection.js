@@ -512,7 +512,7 @@ export function buildSelectedSystemViewData(
         : null,
       // Failure consumption policy, so the checks editor can read it back. Mirror the manager
       // normalizer's defaults so a system authored with `consumeIngredientsOnFail: false` seeds
-      // OFF, not the default ON — a dropped default-true field is inverted, not merely absent.
+      // off, not the default on — a dropped default-true field is inverted, not merely absent.
       consumption: {
         consumeIngredientsOnFail:
           selectedSystem.craftingCheck?.consumption?.consumeIngredientsOnFail !== false,
@@ -520,7 +520,7 @@ export function buildSelectedSystemViewData(
           (selectedSystem.craftingCheck?.consumption?.breakToolsOnFail ??
             selectedSystem.craftingCheck?.consumption?.consumeCatalystsOnFail) === true,
       },
-      // The failure-result policy: the orthogonal produce axis, a SIBLING of
+      // The failure-result policy: the orthogonal produce axis, a sibling of
       // `consumption` rather than a member of it — which is why `saveCraftingCheckConsumption`
       // cannot carry it and each activity gets its own saver. Read through the shared
       // normalizer so the projection and the manager normalizer cannot disagree about what

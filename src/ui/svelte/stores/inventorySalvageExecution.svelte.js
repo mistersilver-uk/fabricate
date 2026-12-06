@@ -163,7 +163,7 @@ export function createSalvageExecution({
   // The last salvage outcome, held against the component it belongs to. Cleared by
   // "Salvage again" or by selecting another item.
   let salvageResult = $state(null);
-  // Decision 11: hold the SALVAGED row selected while its ribbon is up. Salvaging the
+  // Hold the salvaged row selected while its ribbon is up. Salvaging the
   // last copy drops the row from the listing, and the browse store's `selectedItem` would
   // fall through to `visibleItems[0]` — rendering the success ribbon against the wrong
   // component. This is the common case (the smoke fixture seeds a single copy), not an edge.
@@ -283,7 +283,7 @@ export function createSalvageExecution({
         return { success: false, message: orderAnnouncement?.() ?? '' };
       }
       const result = await services?.salvageComponent?.({
-        // Decision 8: the first OWNED actor holding the acting participation's documents.
+        // The first owned actor holding the acting participation's documents.
         actorId: participation.salvage?.targetActorId ?? null,
         systemId,
         componentId,
