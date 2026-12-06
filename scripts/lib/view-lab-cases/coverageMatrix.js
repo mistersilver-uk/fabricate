@@ -639,7 +639,7 @@ export const CASES = Object.freeze([
   // last original tile, while the odds and the inset reading stay at the base pool.
   managerCase({
     id: 'manager-checks-count-simulator-bought',
-    label: 'Manager — Checks count preview, a simulated roll with one bought die (frame 07 rail)',
+    label: 'Manager — Checks count preview, a simulated roll with one bought die, in the rail',
     smokeLabels: [],
     reaches: 'beyond',
     query: { system: 'lab-smithing', checkPreviewState: 'dice-pool-faults' },

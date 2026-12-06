@@ -33,9 +33,9 @@ export async function loadScaleFixtureModule({
     return await importModule(specifier);
   } catch (error) {
     throw new Error(
-      `The Foundry perf profile seeds issue 1071's scale fixtures and could not load ` +
-        `${SCALE_FIXTURE_MODULE}. That file is issue 1071's deliverable; this checkout does not ` +
-        `have it. Land or rebase onto issue 1071 before running the perf profile — do NOT add a ` +
+      `The Foundry perf profile seeds the shared scale fixtures and could not load ` +
+        `${SCALE_FIXTURE_MODULE}; this checkout does not have it. Land or rebase onto the ` +
+        `scale fixtures before running the perf profile — do not add a ` +
         `second fixture generator, because two generators make the Foundry and headless numbers ` +
         `incomparable, which is the only reason to run both.`,
       { cause: error }
@@ -55,8 +55,8 @@ export async function loadHostEnvelopeModule({
     return await importModule(specifier);
   } catch (error) {
     throw new Error(
-      `The Foundry perf run record reuses issue 1071's run envelope and could not load ` +
-        `scripts/lib/benchmarkEnvelope.js. Land or rebase onto issue 1071 before running the perf ` +
+      `The Foundry perf run record reuses the headless benchmark's run envelope and could not ` +
+        `load scripts/lib/benchmarkEnvelope.js. Land or rebase onto it before running the perf ` +
         `profile.`,
       { cause: error }
     );

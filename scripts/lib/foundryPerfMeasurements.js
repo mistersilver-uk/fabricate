@@ -125,7 +125,7 @@ export const PERF_MEASUREMENTS = Object.freeze([
     status: MEASUREMENT_STATUS.IMPLEMENTED,
     detail:
       'A bounded import through the public import path. Bounded deliberately: import is quadratic ' +
-      'today (issue 1086 owns the fix), so a full-corpus import would not complete. The recipe ' +
+      'today, so a full-corpus import would not complete. The recipe ' +
       'count imported and the resulting corpus size are class 1.',
   },
   {
@@ -143,16 +143,14 @@ export const PERF_MEASUREMENTS = Object.freeze([
     title: 'Cross-client propagation to a client that has NOT loaded the record',
     classes: [MEASUREMENT_CLASS.TIMING, MEASUREMENT_CLASS.INVARIANT],
     status: MEASUREMENT_STATUS.DEFERRED,
-    blockedBy:
-      'issues 1080 and 1089 — no Documents-backed adapter exists to be un-hydrated against',
+    blockedBy: 'no Documents-backed adapter exists to be un-hydrated against',
     detail:
-      'ISSUE 1073 IS WRONG ABOUT TODAY. It requires timing "both the hydrated and un-hydrated ' +
-      'receiver". That distinction is a property of the DOCUMENTS backend issue 1088 probed: a ' +
-      'compendium client holding only the connect-time index gets no update hook on 14.365. The ' +
-      'shipped backend is world SETTINGS, which issue 1088 Q4 confirmed replicate IN FULL to every ' +
-      'client at connect — so on this backend there is no un-hydrated receiver to time, and a ' +
-      'number reported here would be the hydrated one under a second name. The scenario is ' +
-      'declared so the gap is visible and so issue 1092 has a named slot to fill.',
+      'Timing an un-hydrated receiver is a property of a Documents backend: a compendium client ' +
+      'holding only the connect-time index gets no update hook on 14.365. The shipped backend is ' +
+      'world settings, which replicate in full to every client at connect, so on this backend ' +
+      'there is no un-hydrated receiver to time, and a number reported here would be the ' +
+      'hydrated one under a second name. The scenario is declared so the gap is visible and a ' +
+      'Documents-backed adapter has a named slot to fill.',
   },
   {
     id: 'heap-samples',
@@ -166,17 +164,16 @@ export const PERF_MEASUREMENTS = Object.freeze([
   },
   {
     id: 'persistence-experiments',
-    title: 'Persistence comparison experiments from issue 1079',
+    title: 'Persistence comparison experiments',
     classes: [MEASUREMENT_CLASS.TIMING, MEASUREMENT_CLASS.INVARIANT],
     status: MEASUREMENT_STATUS.DEFERRED,
     blockedBy:
-      'issue 1080 — issue 1079 HAS run and chose a backend, but its prototypes were ' +
-      'deliberately not versioned (see ADR 0001, Provenance), so there is no adapter here to ' +
-      'measure until 1080 implements the selected one',
+      'a persistence backend was chosen, but the comparison prototypes were deliberately not ' +
+      'versioned (see ADR 0001, Provenance), so there is no adapter here to measure until the ' +
+      'selected one is implemented',
     detail:
-      'Issue 1073 asks for these "where prototyped". Nothing is prototyped: issue 1079 has not ' +
-      'run, and issue 1089 (the repository abstraction the alternatives would plug into) has not ' +
-      'landed. The settings arm is measured by `definition-edit` above, which is the control any ' +
+      'Measured only where prototyped. Nothing is prototyped in this checkout, and the ' +
+      'repository abstraction the alternatives would plug into has not landed. The settings arm is measured by `definition-edit` above, which is the control any ' +
       'later prototype is compared against.',
   },
 ]);

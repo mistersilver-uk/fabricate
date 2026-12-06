@@ -2180,7 +2180,7 @@ export const CASES = Object.freeze([
   rolledCase({
     id: 'manager-checks-count-botch-rescued',
     label: 'a botch rescued by a trigger',
-    frame: 'ruling 3',
+    frame: 'rescued botch',
     state: 'dice-pool-rescued',
     nav: 'gathering',
     steps: [],
