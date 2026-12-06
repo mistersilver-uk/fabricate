@@ -1145,9 +1145,9 @@ describe('EditorValidationSurface row action (mounted)', () => {
   });
 });
 
-// The host half of the contract, registered for the recipe editor. Deferring
-// `activeTab = route` into a microtask, which is precisely the mistake the ordering exists to
-// prevent, fails here. The clauses are the same five, over this host's own facts.
+// The host half of the contract, registered for the recipe editor. The route write must precede
+// the handover in the handler's source, which a deferral of `activeTab = route` placed after it
+// breaks. The clauses are the same five, over this host's own facts.
 describeValidationHostContract({
   title: 'RecipeEditView wires the row action in the order the mechanism needs',
   hostFile: 'RecipeEditView.svelte',

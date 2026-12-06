@@ -80,8 +80,8 @@ describe('ItemDropZone emits the namespace root its rules are anchored on', () =
   });
 
   it('renders the two faces of its DERIVED hook bag, one per link state, never both', async () => {
-    // `data-recipe-item-link` and `data-recipe-item-dropzone` come from one `hookAttrs` bag inside
-    // the primitive. They key on `item`, not on the caller's id, so this site's bag is
+    // `data-recipe-item-link` and `data-recipe-item-dropzone` come from the one `hookAttrs` bag the
+    // caller hands the primitive. They key on `item`, not on the caller's id, so this site's bag is
     // `$derived` on its own link state; a static object here would render both or neither, and
     // that is a state no mount of a single face can see.
     const linked = await harness.mount({
@@ -176,7 +176,7 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     dropzone.dispatchEvent(drop);
     assert.deepEqual(calls, ['Compendium.fabricate.items.Item.primer']);
 
-    // Still rejects every payload that is not an Item naming a document.
+    // Rejects every payload that is not an Item naming a document.
     for (const payload of [
       { type: 'Actor', uuid: 'Actor.hero' },
       { type: 'Macro', uuid: 'Macro.dc' },

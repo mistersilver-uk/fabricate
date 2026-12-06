@@ -330,9 +330,9 @@ const EXPECTED = {
   muted: 10.24, // 0.64rem — recipe-view-scoped
   // ── The flat result row's name: the requirement row's pill, at the same size as
   // a stage row's name below. If these ever diverge, the sharing broke.
-  // The requirement row's plate is a neutral 28px tile at 12px carrying the kind's tinted glyph,
-  // as the prototype and premium's `RewardRow` both draw it. It does not share a number with the
-  // pickers below: a plate is a mark and a picker trigger is a control naming a thing.
+  // The requirement row's plate is a neutral tile carrying the kind's type-tinted glyph at 12px.
+  // It does not share a number with the pickers below: a plate is a mark and a picker trigger is
+  // a control naming a thing.
   'option-lead': 12, // 0.75rem — the neutral plate's type-tinted glyph
   'flat-picker-name': 11.52, // 0.72rem — the requirement row pill's name
   'or-trigger': 11, // the specimen dashed button's 11px
