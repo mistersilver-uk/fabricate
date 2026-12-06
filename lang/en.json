@@ -5724,8 +5724,6 @@
             "Drops": "Drops",
             "DropsSummary": "Drops summary",
             "NoDropsConfigured": "No drops configured yet.",
-            "UsedInEnvironments": "Used in {count} environments",
-            "UsedInOneEnvironment": "Used in 1 environment",
             "UsedInEnvironmentsCard": "Used in environments",
             "NotUsedInEnvironments": "Not used in any environments yet.",
             "OneDrop": "1 drop",
