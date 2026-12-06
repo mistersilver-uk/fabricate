@@ -42,7 +42,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/pickerOptionModel.js',
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/overlayHost.js',
-    // InlineVocabularyAdd imports IconPicker STATICALLY (issue 878).
+    // InlineVocabularyAdd imports IconPicker statically.
     'src/ui/svelte/util/essenceIcons.js',
     'src/ui/labelInName.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
@@ -51,29 +51,29 @@ const harness = createMountedComponentHarness({
     'src/ui/model/matchFolderVocabulary.js',
   ],
   compiledModules: [
-    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
+    // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
+    // The manager's one chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The shared no-state primitive (issue 785). A `.svelte` the tree renders but
+    // The shared no-state primitive. A `.svelte` the tree renders but
     // the harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    // The manager's ONE selection control (issue 772). The match-by-name toggle renders
+    // The manager's one selection control. The match-by-name toggle renders
     // through it now rather than as a raw checkbox wearing Foundry's control chrome.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
-    // Issue 2512: each row's tags are the set picker's token run.
+    // Each row's tags are the set picker's token run.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/Avatar.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
     'src/ui/svelte/components/IconPicker.svelte',
     'src/ui/svelte/apps/manager/InlineVocabularyAdd.svelte',
-    // The shared modal chrome (issue 877): portal, centring, title/subtitle.
+    // The shared modal chrome: portal, centring, title/subtitle.
     'src/ui/svelte/components/Modal.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // THE manager's labelled push-button (issue 1118). Skip, New, the footer pair and InlineVocabularyAdd`s Add all render it.
+    // The manager's labelled push-button. Skip, New, the footer pair and InlineVocabularyAdd`s Add all render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/ImportFolderMappingModal.svelte',
@@ -138,7 +138,7 @@ describe('ImportFolderMappingModal (mounted)', () => {
 
   it('match-by-name (ON by default) pre-fills the category of a name-matched folder only', async () => {
     const root = await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
-    // THE TRIGGER'S RENDERED VALUE, not an element `.value` (issue 1510). The control is a
+    // The trigger's rendered value, not an element `.value`. The control is a
     // `<button>` drawing the app's own option list, so what the GM reads is the label rather
     // than the value — and the unassigned row reads "General", which is what its empty-string
     // value means at this call site.
@@ -239,7 +239,7 @@ describe('ImportFolderMappingModal (mounted)', () => {
     assert.equal(commitButton().disabled, true);
   });
 
-  // The close control now belongs to the shared Modal chrome (issue 877).
+  // The close control belongs to the shared Modal chrome.
   it('calls onClose from the shared modal close button', async () => {
     let closed = 0;
     await harness.mount({ open: true, folders: FOLDERS, ...VOCAB, onClose: () => (closed += 1) });
@@ -254,7 +254,7 @@ describe('ImportFolderMappingModal (mounted)', () => {
     const root = dialog();
     assert.ok(root, 'expected the dialog root');
     assert.ok(root.hasAttribute('data-manager-modal'), 'renders through the shared chrome');
-    // Maintainer rulings 2026-09-28: Modal draws one frame, the library's banded Modal.
+    // Modal draws one frame, the library's banded Modal.
     assert.ok(root.querySelector('.manager-modal-body > [data-import-mapping-match]'), 'in a padded body');
     const close = document.querySelector('[data-manager-modal-close]');
     assert.ok(close.classList.contains('is-size-26'), 'with the banded frame’s 26px close');
@@ -265,7 +265,7 @@ describe('ImportFolderMappingModal (mounted)', () => {
     assert.equal(root.getAttribute('role'), 'dialog');
   });
 
-  it('traps focus: in on open at match-by-name, Tab wraps, Escape closes, focus returns (issue 2682)', async () => {
+  it('traps focus: in on open at match-by-name, Tab wraps, Escape closes, focus returns', async () => {
     await assertTrapsFocus({
       open: (onClose) => harness.mount({ open: true, folders: FOLDERS, ...VOCAB, onClose }),
       close: () => harness.setProps({ open: false }),
@@ -323,7 +323,7 @@ describe('Escape in the mapping modal', () => {
   });
 });
 
-describe('a panel the mapping modal opens counts as inside it (issue 2660)', () => {
+describe('a panel the mapping modal opens counts as inside it', () => {
   const press = (node) => pressPointer(node);
   const escapeOn = (node) =>
     node.dispatchEvent(
@@ -386,7 +386,7 @@ describe('a panel the mapping modal opens counts as inside it (issue 2660)', () 
   });
 });
 
-describe('ImportFolderMappingModal: tags through the set picker (issue 2512)', () => {
+describe('ImportFolderMappingModal: tags through the set picker', () => {
   const tokens = (index) =>
     [...rows()[index].querySelectorAll('[data-set-picker-token]')].map((token) =>
       token.getAttribute('data-set-picker-token')
@@ -457,7 +457,7 @@ describe('ImportFolderMappingModal: tags through the set picker (issue 2512)', (
   });
 });
 
-describe('Tab and Escape on the mapping modal’s pickers (issues 2598, 2677)', () => {
+describe('Tab and Escape on the mapping modal’s pickers', () => {
   const press = (node, key, shiftKey = false) => {
     const event = new document.defaultView.KeyboardEvent('keydown', {
       key,
@@ -515,7 +515,7 @@ describe('Tab and Escape on the mapping modal’s pickers (issues 2598, 2677)', 
     assert.equal(result.closes, 0, 'onClose is not called');
   });
 
-  it('closes the modal once on Escape on a closed category select’s trigger (issue 2677)', async () => {
+  it('closes the modal once on Escape on a closed category select’s trigger', async () => {
     const { root, result } = await mountWithTags();
     press(panel().querySelector('input'), 'Escape');
     await settle();

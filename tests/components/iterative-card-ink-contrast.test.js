@@ -1,5 +1,5 @@
 /**
- * Issue 3013: the iterative action card's quiet text and the attempt ledger's keys ink
+ * The iterative action card's quiet text and the attempt ledger's keys ink
  * `--fab-text-secondary`, the first of muted and secondary that clears 4.5:1 on every ground they
  * are drawn on (design-system spec, small text): the card's hover fill, and a Notice's tone fill.
  */

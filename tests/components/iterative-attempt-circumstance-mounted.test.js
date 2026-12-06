@@ -1,4 +1,4 @@
-// Mounted coverage for the Actions taken table (#3212): a foreign row names its circumstance before
+// Mounted coverage for the Actions taken table: a foreign row names its circumstance before
 // "(other window)", and a row without a circumstance keeps "{action} (other window)".
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

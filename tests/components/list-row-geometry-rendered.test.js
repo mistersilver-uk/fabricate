@@ -1,5 +1,5 @@
 /**
- * Issue 2850 — the geometry `ListRow` publishes, measured in Chromium: each `markSize` rung's mark
+ * The geometry `ListRow` publishes, measured in Chromium: each `markSize` rung's mark
  * and the row height it sets, at the dense row's and the selectable form's inset; the default
  * density's inset; a truncated name ellipsizing on one line in a four-column board; and the card
  * layout's column, which holds its mark above its name inside the card's inset.
@@ -122,7 +122,7 @@ const rowsOf = (caseId) =>
     });
   }, caseId);
 
-describe('ListRow markSize, rendered (issue 2850)', () => {
+describe('ListRow markSize, rendered', () => {
   for (const size of RUNGS) {
     it(`draws the ${size}px rung at its corner, the row standing the mark plus its inset`, async () => {
       const [dense] = await rowsOf(`dense-${size}`);
@@ -142,7 +142,7 @@ describe('ListRow markSize, rendered (issue 2850)', () => {
   }
 });
 
-describe('ListRow density, rendered (issue 2850)', () => {
+describe('ListRow density, rendered', () => {
   it('insets a default row 12px by 16px with a 12px gap and an 11px corner', async () => {
     const [row] = await rowsOf('default');
     assert.deepEqual([row.padding, row.gap, row.corner], [['12px', '16px'], '12px', '11px']);
@@ -150,7 +150,7 @@ describe('ListRow density, rendered (issue 2850)', () => {
   });
 });
 
-describe('ListRow truncateName in a four-column board, rendered (issue 2850)', () => {
+describe('ListRow truncateName in a four-column board, rendered', () => {
   it('ellipsizes each name on one line inside its cell, keeping its whole text', async () => {
     const rows = await rowsOf('truncated');
     const line = await oneLine();
@@ -178,7 +178,7 @@ describe('ListRow truncateName in a four-column board, rendered (issue 2850)', (
   });
 });
 
-describe('ListRow layout card, rendered (issue 2850)', () => {
+describe('ListRow layout card, rendered', () => {
   it('stacks the mark above the name on the card ground at an 11px corner', async () => {
     const cards = await rowsOf('cards');
     const ground = await tab.evaluate(() => {

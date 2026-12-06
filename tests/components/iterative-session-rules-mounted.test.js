@@ -1,5 +1,5 @@
 /**
- * The Sessions screen's Every session and Statuses cards (issue 3089), mounted over the real route
+ * The Sessions screen's Every session and Statuses cards, mounted over the real route
  * model and library section: writes as they are made, the name rule and the argument list `commit`
  * forwards, the warned delete, the empty states and a library newer than this build.
  */

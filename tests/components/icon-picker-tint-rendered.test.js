@@ -1,5 +1,5 @@
 /**
- * Issue 2841 — the published `IconPicker`'s `tint` in Chromium, on the trigger markup the seam
+ * The published `IconPicker`'s `tint` in Chromium, on the trigger markup the seam
  * draws, under the module sheet: a tinted trigger's glyph resolves to the `--fab-tag-*` colour its
  * key names in the real cascade, over the accent the untinted trigger keeps, and its tile, label and
  * caret are drawn as the untinted trigger's are.
@@ -29,7 +29,7 @@ const CASES = Object.freeze([
   ['unknown', { tint: 'crimson' }],
 ]);
 
-describe('the published IconPicker tint, rendered (issue 2841)', () => {
+describe('the published IconPicker tint, rendered', () => {
   let browser;
   let tab;
 

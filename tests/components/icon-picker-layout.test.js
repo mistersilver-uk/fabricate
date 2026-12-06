@@ -20,7 +20,7 @@ test('manager establishes a positioning root for portaled picker overlays', () =
 });
 
 test('essence icon picker popover uses an absolute layered overlay', () => {
-  // RETARGETED (issue 1503). Both pickers render through `SearchablePopover` now.
+  // Both pickers render through `SearchablePopover`.
   const match = css.match(/\.fabricate-picker-popover\.manager-travel-popover \{[\s\S]*?\}/);
 
   assert.ok(match, 'the shared picker panel block should exist');
@@ -29,13 +29,13 @@ test('essence icon picker popover uses an absolute layered overlay', () => {
   assert.ok(block.includes('position: absolute;'), 'popover should be removed from scroll-layout flow and anchored to its trigger');
   assert.ok(block.includes('z-index: 4000;'), 'the panel takes the SHARED stacking rung, not the caller`s old 120');
   assert.ok(block.includes('overflow: hidden;'), 'popover should clip its own interior scroll region');
-  // The governing width ceiling, which is what bounds the inline `width: Npx` the layout writes
-  // (criterion 3(a)(i)). It is also the reason a caller asking for more than 340 gets 340.
+  // The governing width ceiling, which is what bounds the inline `width: Npx` the layout writes.
+  // It is also the reason a caller asking for more than 340 gets 340.
   assert.ok(block.includes('max-width: 340px;'), 'the shared panel is what bounds the inline width the layout writes');
 });
 
 test('essence icon picker options use a fixed icon column with compact padding', () => {
-  // DEEPENED (issue 1503). The row is the primitive's element now and carries
+  // The row is the primitive's element and carries
   // `manager-travel-option` beside `essence-icon-picker-option`; the shared row rule ties the
   // caller's old (0,2,0) and wins on source order, so the box the caller keeps is written at
   // (0,3,0) — the caller's own two roots on the panel compound.
@@ -74,7 +74,7 @@ test('essence icon picker trigger shares the option icon column and padding', ()
   );
 });
 
-// --- Row metrics (issue 1280) -----------------------------------------------------------
+// --- Row metrics -----------------------------------------------------------
 // The row must be able to CONTAIN the chip it draws. This is arithmetic, not taste, and it is
 // guarded because it silently broke once: the chip is 28px, the row carried `min-height: 34px`,
 // and 4px of padding plus a 1px border on each edge needs 38px. `align-items: center` centres
@@ -143,7 +143,7 @@ test('the chip column is the chip token too, so the grid cannot narrow it indepe
 });
 
 test('the chip itself is square and sized from the token', () => {
-  // TWO selectors share this block, and both are load-bearing (issue 1470).
+  // Two selectors share this block, and both are load-bearing.
   const selector = '.fabricate-icon-picker-popover .essence-icon-picker-preview {';
   assert.ok(
     /\.fabricate-icon-picker \.essence-icon-picker-preview,\s*\.fabricate-icon-picker-popover \.essence-icon-picker-preview \{/.test(
@@ -156,7 +156,7 @@ test('the chip itself is square and sized from the token', () => {
   assert.equal(declaration(selector, 'height'), 'var(--fab-icon-picker-chip)');
 });
 
-// --- What the shared primitive now owns (issue 1503) ------------------------------------
+// --- What the shared primitive owns ------------------------------------
 // Three rules the pickers depend on that no frame can photograph, pinned in this file's own
 // idiom — a sheet-TEXT read of the global sheet — because that is the only instrument that
 // reaches a `styles/fabricate.css` rule at all. A mounted harness compiles components with
@@ -164,7 +164,7 @@ test('the chip itself is square and sized from the token', () => {
 // `document.styleSheets` walk cannot see any of them, and happy-dom cannot compute a cascade.
 
 test('the keyboard cursor is an inset outline, and composes over the fill it does not own', () => {
-  // CRITERION 3(b). The cursor cannot be photographed.
+  // The cursor cannot be photographed.
   const selector =
     ".fabricate-picker-popover.manager-travel-popover .manager-travel-option[data-active-option='true']";
   assert.ok(
@@ -190,7 +190,7 @@ test('the keyboard cursor is an inset outline, and composes over the fill it doe
 });
 
 test('the grid form is EMITTED by the sheet, not by an inline style', () => {
-  // CRITERION 3(a)(i). `anchoredPopover` writes the list's whole `style` attribute with
+  // `anchoredPopover` writes the list's whole `style` attribute with
   // `setAttribute('style', …)` whenever a caller registers `targets.list`, so neither the grid
   // template nor the column count may ride an inline style — they would be replaced on the first
   // measure. The primitive stamps `data-picker-as` and `data-picker-columns` on the list element
@@ -212,7 +212,7 @@ test('the grid form is EMITTED by the sheet, not by an inline style', () => {
 });
 
 test('the whole-row flooring counts every box the sheet puts between the rows', () => {
-  // A HAND-MAINTAINED MIRROR, and this is the gate that stops it rotting (issue 1503).
+  // A hand-maintained mirror, and this is the gate that stops it rotting.
   // WHAT THIS CLAUSE DOES NOT DO, and why the arithmetic is not here. A text-presence check
   // proves a term is mentioned, never that the sum is right: folding the margin into
   // `chromeHeight` mentions it, and leaves the list exactly one margin too short, because chrome

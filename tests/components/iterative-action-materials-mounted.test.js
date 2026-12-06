@@ -1,5 +1,5 @@
 /**
- * Action Materials in the Crafting Action editor's Costs card (issue 3070): each material a
+ * Action Materials in the Crafting Action editor's Costs card: each material a
  * `ChoiceGroup` offering component and currency only, the Material adder, the minted option ids,
  * removal and focus, and each fault mark against the blocking Notice; and the two `ChoiceGroup`
  * props, absent on every shipped caller.

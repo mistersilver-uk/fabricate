@@ -1,4 +1,4 @@
-/** `InfoStrip` mounted (issue 1521): the read-only strip of current values and its one name. */
+/** `InfoStrip` mounted: the read-only strip of current values and its one name. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -43,7 +43,7 @@ const labelOf = (element) =>
 const normalizedMarkup = (element) =>
   element.outerHTML.replaceAll(/svelte-[a-z0-9]+/gu, 'svelte-HASH').replaceAll(/\bc\d+-/gu, 'cN-');
 
-/** Captured from the strip before `detail` existed (issue 3210); a strip with no detail must match it. */
+/** The plain strip's markup; a strip with no detail must match it. */
 const PLAIN_STRIP_BASELINE =
   '<div class="fabricate-info-strip svelte-HASH" role="group" aria-labelledby="cN-kicker"><div class="fabricate-info-strip-head svelte-HASH"><span id="cN-kicker"><!----><span class="fab-kicker svelte-HASH"><!---->Check</span><!----></span><!----> <!----><span class="manager-chip is-neutral svelte-HASH"><!----><!----><!----><!----><!---->Optional<!----></span><!----></div><!----> <!----> <div class="fabricate-info-strip-facts svelte-HASH"><span data-fact-dc="" class="fabricate-info-strip-fact svelte-HASH"><i aria-hidden="true" class="fas fa-bullseye svelte-HASH"></i><!----> <!----> <span class="fabricate-info-strip-value svelte-HASH">DC 15</span></span><span title="1d20 + @prof" class="fabricate-info-strip-fact svelte-HASH"><i aria-hidden="true" class="fas fa-dice-d20 svelte-HASH"></i><!----> <span class="fabricate-info-strip-label">Roll</span><!----> <span class="fabricate-info-strip-value svelte-HASH">1d20 + 2</span></span></div><!----></div>';
 

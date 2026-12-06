@@ -1,4 +1,4 @@
-/** Issue 877 — the post-import reference report. */
+/** The post-import reference report. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -22,16 +22,16 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/util/modalFocus.js',
     'src/ui/svelte/actions/scrim.js',
-    // The shared portal-host resolver (issue 1466).
+    // The shared portal-host resolver.
     'src/ui/svelte/util/overlayHost.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
+    // The manager's one chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/Modal.svelte',
-    // THE manager's labelled push-button (issue 1118). The footer Close renders it.
+    // The manager's labelled push-button. The footer Close renders it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/ImportReportModal.svelte',
@@ -210,7 +210,7 @@ describe('ImportReportModal (mounted)', () => {
     assert.equal(closed, 2);
   });
 
-  it('traps focus: in on open at the close control, Tab wraps, Escape closes, focus returns (issue 2682)', async () => {
+  it('traps focus: in on open at the close control, Tab wraps, Escape closes, focus returns', async () => {
     await assertTrapsFocus({
       open: (onClose) => harness.mount({ open: true, content: REPORTED_CONTENT, onClose }),
       close: () => harness.setProps({ open: false }),
@@ -220,7 +220,7 @@ describe('ImportReportModal (mounted)', () => {
     });
   });
 
-  it('returns focus to the manager window on close when nothing held focus as it opened (issue 2682)', async () => {
+  it('returns focus to the manager window on close when nothing held focus as it opened', async () => {
     await new Promise((settle) => document.defaultView.requestAnimationFrame(settle));
     document.activeElement?.blur?.();
     assert.ok(document.activeElement === document.body, 'nothing holds focus');
@@ -252,7 +252,7 @@ describe('ImportReportModal (mounted)', () => {
     const root = modal();
     assert.ok(!root.querySelector('form'), 'no form wraps body and footer without onSubmit');
     assert.ok(!root.querySelector('.manager-modal-footer').classList.contains('is-equal'));
-    // Maintainer rulings 2026-09-28: Modal draws one frame, the library's banded Modal.
+    // Modal draws one frame, the library's banded Modal.
     assert.ok(root.querySelector('.manager-modal-body > .manager-import-report-list'), 'in a padded body');
     const close = root.querySelector('[data-manager-modal-close]');
     assert.ok(close.classList.contains('is-size-26'), 'the banded frame’s 26px close');

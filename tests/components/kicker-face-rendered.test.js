@@ -1,4 +1,4 @@
-/** Issue 2257 D21: every `Kicker` draws its window's UI face, measured in View Lab cases under Foundry's harvested sheet. */
+/** Every `Kicker` draws its window's UI face, measured in View Lab cases under Foundry's harvested sheet. */
 import assert from 'node:assert/strict';
 import { createServer as createNetServer } from 'node:net';
 import { resolve } from 'node:path';

@@ -1,5 +1,5 @@
 /**
- * The Action Difficulty picker and its two homes (issue 3087): the Action editor's Check card and
+ * The Action Difficulty picker and its two homes: the Action editor's Check card and
  * the recipe Overview's Action difficulty card, each driven through its own controls over the
  * routed check's tiers.
  */
@@ -226,7 +226,7 @@ describe('Action editor: the difficulty field', () => {
     assert.ok(!$('p.manager-iterative-difficulty-title'));
   });
 
-  it('stands the caption and its hint, the picker and notes in a Well, then bands and ladder (issue 3210)', async () => {
+  it('stands the caption and its hint, the picker and notes in a Well, then bands and ladder', async () => {
     await open(RELATIVE, { difficulty: { tierId: 'gone', successes: 3 } });
     const section = $('[data-iterative-difficulty-section]');
     const well = section.querySelector(':scope > .fab-well');
@@ -259,7 +259,7 @@ describe('Action editor: the difficulty field', () => {
     ]);
   });
 
-  it('describes the picker by its fault, when it has one, then by the hint (issue 3210)', async () => {
+  it('describes the picker by its fault, when it has one, then by the hint', async () => {
     await open(RELATIVE);
     const hintId = $('[data-iterative-difficulty-hint]').id;
     assert.ok(hintId, 'the hint carries an id');
@@ -274,7 +274,7 @@ describe('Action editor: the difficulty field', () => {
     assert.ok(Boolean($(`[id="${hint.replace(/-hint$/, '-fault')}"]`)), 'the fault id resolves');
   });
 
-  it('names what the number is under each unit (issue 3210)', async () => {
+  it('names what the number is under each unit', async () => {
     const hints = [
       [RELATIVE, /^The total to meet or beat\. .* or set your own DC\.$/],
       [UNDER, /^The total to stay at or under\. .* or set your own target\.$/],

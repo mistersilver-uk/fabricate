@@ -1,5 +1,5 @@
 /**
- * An iterative result set's Result macros (issue 3020, D-7), mounted over the manager tree through
+ * An iterative result set's Result macros, mounted over the manager tree through
  * `IterativeResultsSection`: absent while Property macros is off, one zone per component result
  * and member, a script drop links, a chat or unresolved drop is refused with its reason, unlink
  * writes `null`, and a retype away from component drops the macro while a re-pick keeps it.

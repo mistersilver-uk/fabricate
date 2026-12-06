@@ -1,4 +1,4 @@
-/** The gathering task editor's seven migrated numeric fields, MOUNTED (issue 1050). */
+/** The gathering task editor's seven migrated numeric fields, mounted. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -13,7 +13,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
-// The editor's seven converted pickers are opened and clicked through the shared helper (issue 1510).
+// The editor's seven converted pickers are opened and clicked through the shared helper.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -45,9 +45,9 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-gathering-task-stepper-',
   runeModules: TYPEAHEAD_RUNE_MODULES,
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
-    // The SHARED subject check-modifier picker's resolver (issue 1095).
+    // The shared subject check-modifier picker's resolver.
     'src/systems/characterLibraries.js',
     'src/systems/checkModifierResolver.js',
     'src/systems/checkModifierRouter.js',
@@ -60,14 +60,14 @@ const harness = createMountedComponentHarness({
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
-    // The result card's stage-list vocabularies (issue 2446).
+    // The result card's stage-list vocabularies.
     'src/ui/svelte/apps/manager/complicationVocabularies.js',
     'src/ui/svelte/components/stepperLabels.js',
     'src/ui/svelte/util/dropRateTier.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // The availability menus and `ModifierPillSelect`'s add menu are `SearchablePopover`
-    // now (issue 1458), which portals its panel and lays it out against the trigger.
+    // The availability menus and `ModifierPillSelect`'s add menu are `SearchablePopover`,
+    // which portals its panel and lays it out against the trigger.
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
@@ -79,10 +79,10 @@ const harness = createMountedComponentHarness({
     'src/gatheringImageDefaults.js',
     'src/ui/model/complicationSummary.js',
     'src/systems/characterPrerequisites.js',
-    // The seven converted option vocabularies (issue 1510).
+    // The seven converted option vocabularies.
     'src/ui/svelte/apps/manager/gatheringTaskSelectOptions.js',
     ...GATHERING_TASK_EDITOR_RAW_MODULES,
-    // The task check override reads the evaluation and formats an adjustment (issue 2005).
+    // The task check override reads the evaluation and formats an adjustment.
     'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
     'src/utils/checkAdjustmentFormat.js',
@@ -95,12 +95,12 @@ const harness = createMountedComponentHarness({
     'src/utils/localizeWithFallback.js',
     'src/ui/svelte/apps/manager/checks/previewActorId.js',
     'src/ui/svelte/apps/manager/component/overridePlayerSees.js',
-    // A count check's override and line (issue 2006): its copy, and the count description.
+    // A count check's override and line: its copy, and the count description.
     'src/ui/svelte/apps/manager/component/taskOverrideCopy.js',
     'src/systems/countCheck.js',
     'src/systems/countEvaluation.js',
     ...RESULT_ROW_RAW_MODULES,
-    // Issue 2511: the recipe results section's set drafts, routing model and routing edits.
+    // The recipe results section's set drafts, routing model and routing edits.
     'src/ui/svelte/apps/manager/recipe/setDrafts.js',
     'src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js',
     'src/ui/svelte/apps/manager/recipe/recipeRoutingEdits.js',
@@ -113,7 +113,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/components/ChanceSlider.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
@@ -121,17 +121,17 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
-    // The result group card renders the product's ONE ordered list (issue 1512) and the stage's
+    // The result group card renders the product's one ordered list and the stage's
     // complication band through it.
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/manager/StageComplicationList.svelte',
     'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
     'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
     ...RESULT_ROW_COMPILED_MODULES,
-    // Issue 2512: the set card and the routing line every result set draws.
+    // The set card and the routing line every result set draws.
     'src/ui/svelte/components/SetCard.svelte',
     'src/ui/svelte/components/RouteSources.svelte',
-    // The SHARED subject check-modifier picker (issue 1095) and the two primitives it
+    // The shared subject check-modifier picker and the two primitives it
     // renders. Omitting a `.svelte` the tree reaches HANGS the suite (# cancelled).
     'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -145,7 +145,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
-    // The task's identity art and its depleted-marker art (issue 1522).
+    // The task's identity art and its depleted-marker art.
     'src/ui/svelte/components/ArtPicker.svelte',
     ...GATHERING_TASK_EDITOR_COMPILED_MODULES,
     EDITOR_PATH,
@@ -297,7 +297,7 @@ const NEVER_RECEIVES_NULL = [
   },
 ];
 
-describe('Gathering task editor steppers (issue 1050)', () => {
+describe('Gathering task editor steppers', () => {
   // ── Two adds on one screen, two roles.
   it('paints Add modifier as a dashed append and Add drop rule as the toolbar primary', async () => {
     const { root, showTab } = await mountEditor('d100', 'requirements');
@@ -386,7 +386,7 @@ describe('Gathering task editor steppers (issue 1050)', () => {
   });
 
   it('still steps from the keyboard, which is native number-input behaviour', async () => {
-    // Phase 3's keyboard non-regression check. `Stepper` has no keydown handler of its own.
+    // Keyboard non-regression check. `Stepper` has no keydown handler of its own.
     const { field, updates, sync } = await mountEditor('routed', 'requirements');
     const dc = field('[data-gathering-task-dc-override]');
     assert.equal(
@@ -447,7 +447,7 @@ describe('Gathering task editor steppers (issue 1050)', () => {
     assert.match(rule[0], /width: auto/, 'and it is the width that is being released');
   });
 
-  // ── The seven converted pickers (issue 1510), each driven rather than read.
+  // ── The seven converted pickers, each driven rather than read.
   const CONVERTED = [
     {
       id: 'default environment',
@@ -545,7 +545,7 @@ describe('Gathering task editor steppers (issue 1050)', () => {
 
   it('describes the default-environment picker by the hint that sits beside it', async () => {
     // The `Field` host is a `<div>` now, so the hint is no longer part of the computed name and
-    // has to be referenced explicitly (issue 1510).
+    // has to be referenced explicitly.
     const { root } = await mountEditor();
     const picker = '[data-gathering-task-field="defaultEnvironmentId"]';
     const trigger = root.querySelector(picker);
@@ -600,8 +600,8 @@ describe('Gathering task editor steppers (issue 1050)', () => {
   });
 });
 
-// ── Issue 2005 (R3): one override field, labelled for the routed check's target ─────────
-describe('the task check override follows the routed check evaluation (issue 2005)', () => {
+// ── One override field, labelled for the routed check's target ─────────
+describe('the task check override follows the routed check evaluation', () => {
   const evaluation = ({ direction = 'under', source = 'attribute', kind = 'add' } = {}) => ({
     product: 'sum',
     direction,
@@ -681,14 +681,14 @@ describe('the task check override follows the routed check evaluation (issue 200
     );
     assert.equal(view.label(), 'Target');
     assert.equal(view.input().placeholder, 'System default');
-    assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'R3: no preset Select');
+    assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'no preset Select');
     assert.equal(
       view.kept(),
       'A difficulty adjustment override of +2 is kept on this task. This system does not read it, so it is not shown for editing.'
     );
     assert.ok(
       view.root.querySelector('[data-gathering-task-override-kept]').classList.contains('manager-callout'),
-      'the kept value is a standing Callout, as frame 24 draws it'
+      'the kept value is a standing Callout'
     );
 
     view.input().value = '12';
@@ -762,7 +762,7 @@ describe('the task check override follows the routed check evaluation (issue 200
     assert.deepEqual(view.updates.at(-1), { adjustmentOverride: 0.65 });
   });
 
-  it('a roll-high fixed DC reads as frame 23 and names a kept adjustment', async () => {
+  it('a roll-high fixed DC names a kept adjustment', async () => {
     const view = await mountOverride(
       { dcOverride: 14, adjustmentOverride: -2 },
       { evaluation: evaluation({ direction: 'over', source: 'fixed' }) }
@@ -775,7 +775,7 @@ describe('the task check override follows the routed check evaluation (issue 200
       view.kept(),
       'A difficulty adjustment override of −2 is kept on this task. This system does not read it, so it is not shown for editing.'
     );
-    assert.equal(view.sees(), 'Riverbed Ore · DC 14', 'frame 23: every check shows the line');
+    assert.equal(view.sees(), 'Riverbed Ore · DC 14', 'every check shows the line');
   });
 
   it('a fixed-range routed check is graded by its ranges, so it shows no Player sees line', async () => {
@@ -843,7 +843,7 @@ describe('the task check override follows the routed check evaluation (issue 200
     assert.ok(!view.input().hasAttribute('aria-invalid'));
   });
 
-  // Issue 2006: a count check reads `successesOverride`; the retained target's overrides lie dormant.
+  // A count check reads `successesOverride`; the retained target's overrides lie dormant.
   const countConfig = (required = 2) => ({
     evaluation: {
       ...evaluation(),
@@ -854,7 +854,7 @@ describe('the task check override follows the routed check evaluation (issue 200
   });
   const successesInput = (view) => view.card().querySelector('[data-gathering-task-successes-override]');
 
-  it('a count check edits the successes override in the one Stepper, with no presets (R3)', async () => {
+  it('a count check edits the successes override in the one Stepper, with no presets', async () => {
     const view = await mountOverride({ dcOverride: 14, adjustmentOverride: -2 }, countConfig());
     assert.equal(view.card().dataset.gatheringTaskOverrideField, 'successesOverride');
     assert.equal(view.heading(), 'Successes needed override');
@@ -866,11 +866,11 @@ describe('the task check override follows the routed check evaluation (issue 200
     assert.ok(!view.input(), 'neither dormant override is offered for editing');
     assert.equal(successesInput(view).placeholder, 'System default');
     assert.equal(successesInput(view).getAttribute('aria-label'), 'Successes needed');
-    assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'R3: no preset Select');
+    assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'no preset Select');
     assert.equal(
       view.card().querySelectorAll('button').length,
       2,
-      'R3: the Stepper\'s own − and + are the card\'s only buttons, so no preset buttons'
+      'the Stepper\'s own − and + are the card\'s only buttons, so no preset buttons'
     );
     assert.deepEqual(
       [...view.root.querySelectorAll('[data-gathering-task-override-kept]')].map((node) =>
@@ -907,7 +907,7 @@ describe('the task check override follows the routed check evaluation (issue 200
   });
 });
 
-describe('the gathering task result row is the requirement row (issue 1516)', () => {
+describe('the gathering task result row is the requirement row', () => {
   const RESULTS = [
     { id: 'results', name: 'Ore', results: [{ id: 'ore', componentId: 'cmp-ore', quantity: 3 }] },
   ];
@@ -954,7 +954,7 @@ describe('the gathering task result row is the requirement row (issue 1516)', ()
   });
 });
 
-describe('the depleted-marker art picker (issue 1522)', () => {
+describe('the depleted-marker art picker', () => {
   /** A node task whose depleted marker shows `swapImage`, recording every `onUpdateTask` patch. */
   async function mountDepleted(swapImage, pickedPath = null) {
     const updates = [];
@@ -1001,7 +1001,7 @@ describe('the depleted-marker art picker (issue 1522)', () => {
   });
 });
 
-describe('the task identity art picker (issue 1522)', () => {
+describe('the task identity art picker', () => {
   it('draws the task art under its name, and a pick writes the chosen path', async () => {
     const updates = [];
     const opened = [];
@@ -1034,7 +1034,7 @@ describe('the task identity art picker (issue 1522)', () => {
   });
 });
 
-describe('the task editor`s four tabs (issue 1522)', () => {
+describe('the task editor`s four tabs', () => {
   // The cards each tab draws, under a routed task with every gated card on.
   const TAB_CARDS = {
     overview: [
@@ -1164,7 +1164,7 @@ describe('the task editor`s four tabs (issue 1522)', () => {
   });
 });
 
-describe('the Results tab`s notices and authoring (issue 1522)', () => {
+describe('the Results tab`s notices and authoring', () => {
   const ROUTED_TIERS = [{ id: 'tier-rich', name: 'Rich' }];
   const row = (id, extra = {}) => ({ id, componentId: 'c1', quantity: 1, dropRate: 10, ...extra });
 
@@ -1244,7 +1244,7 @@ describe('the Results tab`s notices and authoring (issue 1522)', () => {
     assert.deepEqual(validationMarks(root), [['warning', '1']], 'a d100 reward rule');
   });
 
-  it('draws both routed result sets when two of them repeat an id (issue 2713)', async () => {
+  it('draws both routed result sets when two of them repeat an id', async () => {
     const group = (name) => ({
       id: 'dup',
       name,
@@ -1349,7 +1349,7 @@ describe('the Results tab`s notices and authoring (issue 1522)', () => {
     assert.ok(Boolean(view.root.querySelector('[data-gathering-task-drop-id="drop-new"]')));
   });
 
-  // Each card clamps its own page once the list it pages shrinks under it (decision 5).
+  // Each card clamps its own page once the list it pages shrinks under it.
   it('returns each paged list to its first page when its last page empties', async () => {
     const drops = Array.from({ length: 7 }, (_, index) =>
       row(`drop-${index}`, { name: index < 4 ? `Moss ${index}` : `Ash ${index}` })
@@ -1423,7 +1423,7 @@ describe('the Results tab`s notices and authoring (issue 1522)', () => {
     ]);
   });
 
-  // The drop rules are a `DataTable` (issue 1782): a rank is the row's place in the whole list.
+  // The drop rules are a `DataTable`: a rank is the row's place in the whole list.
   const twelveRanked = () =>
     mountControlled({
       task: {
@@ -1510,7 +1510,7 @@ describe('the Results tab`s notices and authoring (issue 1522)', () => {
     assert.equal(ranks(view.root).length, 10);
   });
 
-  // Decision 5: a page the list no longer reaches returns to the FIRST page, not the previous one.
+  // A page the list does not reach returns to the first page, not the previous one.
   it('returns to the first page when the rules left exactly fill it, or end before the page', async () => {
     const named = (count) =>
       Array.from({ length: count }, (_, index) =>
@@ -1603,7 +1603,7 @@ describe('the Results tab`s notices and authoring (issue 1522)', () => {
     assert.deepEqual(imports, [['drop-b', 'Item.imported']]);
   });
 
-  // Focus entering a row selects it (issue 1782); a click inside one of its controls is no second pick.
+  // Focus entering a row selects it; a click inside one of its controls is no second pick.
   it('selects a row once as focus enters its controls, never again from their clicks', async () => {
     const view = await mountControlled({
       task: { ...taskFixture(), dropRows: [row('drop-a'), row('drop-b'), row('drop-c')] },

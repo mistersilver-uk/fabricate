@@ -1,5 +1,5 @@
 /*
- * The system inspectors' pinned foot (issue 2498), on the four real inspectors mounted live through
+ * The system inspectors' pinned foot, on the four real inspectors mounted live through
  * Vite (`tests/fixtures/inspector-foot/`) in the manager's rail at 1280x820. For each, overflowing
  * and short: the foot carries the record verbs, sits flush on the rail's bottom edge at its full
  * inner width at the top and the end of the scroll range, takes at most a quarter of the rail, a
@@ -126,7 +126,7 @@ function focusFootVerb() {
   return aside.scrollTop;
 }
 
-describe('the system inspectors pin their record verbs to the rail foot (issue 2498)', () => {
+describe('the system inspectors pin their record verbs to the rail foot', () => {
   before(() => fixture.start());
   after(() => fixture.stop());
 

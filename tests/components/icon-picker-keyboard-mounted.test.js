@@ -1,4 +1,4 @@
-/** THE ICON PICKER KEEPS DOM FOCUS ON ONE ELEMENT (issue 1503). */
+/** The icon picker keeps DOM focus on one element. */
 
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -53,7 +53,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
-    // Rendered by `SearchablePopover`'s `triggerButton` form (issue 1371).
+    // Rendered by `SearchablePopover`'s `triggerButton` form.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
@@ -100,7 +100,7 @@ async function openFourRowPanel() {
   return { root, panel, rows };
 }
 
-describe('1503 IconPicker — the listbox focus model', () => {
+describe('IconPicker — the listbox focus model', () => {
   it('holds focus on the query field and announces the row the cursor is on', async () => {
     const { panel, rows } = await openFourRowPanel();
     const holder = holderOf(panel);
@@ -285,7 +285,7 @@ describe('1503 IconPicker — the listbox focus model', () => {
     );
   });
 
-  it('closes on Tab in the query field with focus on the trigger, for the browser to move on (issue 2676)', async () => {
+  it('closes on Tab in the query field with focus on the trigger, for the browser to move on', async () => {
     chosen.length = 0;
     const { root } = await openPanel();
     const event = pressKey('Tab');

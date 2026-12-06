@@ -1,8 +1,8 @@
 /**
- * The Journal's prepared check prompt carrying additional dice (issue 2008), composed through the
+ * The Journal's prepared check prompt carrying additional dice, composed through the
  * real `promptJournalStageCheck` adapter, prompt and Modal host: the GM-described offer
  * reaches the control, the player's bought die is the decision the command sends, and a redacted
- * prompt with no reach never blocks or states a shortfall (R3).
+ * prompt with no reach never blocks or states a shortfall.
  */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -90,7 +90,7 @@ async function promptFor(descriptor, options = undefined) {
 
 const text = (root, hook) => root.querySelector(`[${hook}]`)?.textContent.trim() ?? null;
 
-describe('the Journal-prepared prompt offers additional dice (issue 2008)', () => {
+describe('the Journal-prepared prompt offers additional dice', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -143,7 +143,7 @@ describe('the Journal-prepared prompt offers additional dice (issue 2008)', () =
   });
 
   // The GM read nothing to spend, and a rolled Tool bonus may lift a zero pool.
-  it('keeps Roll enabled while a rolled Tool bonus could still lift a zero pool (R1)', async () => {
+  it('keeps Roll enabled while a rolled Tool bonus could still lift a zero pool', async () => {
     const offer = { ...DESCRIPTOR.additionalDiceOffer, available: 0, limit: 0 };
     const zero = { ...DESCRIPTOR, pool: 0, required: 1, additionalDiceOffer: offer };
     const blocked = await promptFor(zero);
@@ -164,7 +164,7 @@ describe('the Journal-prepared prompt offers additional dice (issue 2008)', () =
     }
   });
 
-  it('never blocks a redacted prompt, nor states what it needs (R3)', async () => {
+  it('never blocks a redacted prompt, nor states what it needs', async () => {
     const { dialog, answer, restore } = await promptFor(REDACTED);
     try {
       assert.ok(dialog.querySelector('[data-roll-prompt-additional-dice-group]'), 'the control');

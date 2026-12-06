@@ -1,4 +1,4 @@
-// Mounted coverage for the Workpiece's circumstance banner beneath its statuses row (issue 3212):
+// Mounted coverage for the Workpiece's circumstance banner beneath its statuses row:
 // each banner state over a library with statuses, drawn by `RunDetail` from the lab's real runs,
 // the unworked states titled on the well with no chip and the ended step still showing its row.
 import assert from 'node:assert/strict';

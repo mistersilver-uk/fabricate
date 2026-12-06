@@ -1,5 +1,5 @@
 /**
- * The Crafting Action editor, mounted over the real route model and library section (issue 3009):
+ * The Crafting Action editor, mounted over the real route model and library section:
  * its five cards, staged edits and Save, the field marks against the readiness evaluation, Check,
  * Costs, Effects, categories, and the delete confirmation.
  */
@@ -214,11 +214,11 @@ describe('the Crafting Action editor', () => {
     iterativeMaterialCurrencyOff: (d) => {
       d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
     },
-    // E6 (#3018): an amount reading an undefined Recipe Value; its field mark arrives with E6b.
+    // An amount reading an undefined Recipe Value; it has no field mark of its own.
     iterativeUnknownRecipeValue: (d) => {
       d.costs[0].amount = '@recipe.ghost';
     },
-    // E4 (#3016): a status rule naming no status; its field mark arrives with E4b's status source.
+    // A status rule naming no status; it has no field mark of its own.
     iterativeUnknownStatus: (d) => {
       d.availability.rules = [{ source: 'status', op: 'in', statusIds: ['ghost'] }];
     },
@@ -261,9 +261,9 @@ describe('the Crafting Action editor', () => {
     const routedCheckCodes = ['iterativeActionCheckUnavailable'];
     // Raised on the action's own difficulty, which the Check card's difficulty field marks.
     const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
-    // E6 (#3018): library rows of Modifiers, Recipe Values and start rules, a step value, and the
-    // action's prerequisites, which have no editor field until E6b's Prerequisites section.
-    const e6Codes = [
+    // Library rows of Modifiers, Recipe Values and start rules, a step value, and the
+    // action's prerequisites, which have no editor field.
+    const libraryRowCodes = [
       'iterativeInvalidAdjustment',
       'iterativeAdjustmentMatchesNothing',
       'iterativeInvalidRecipeValue',
@@ -271,9 +271,9 @@ describe('the Crafting Action editor', () => {
       'iterativeInvalidStartRule',
       'iterativeUnknownPrerequisite',
     ];
-    // E4 (#3016): a status library row, which has no editor until E4b's Statuses section.
-    const e4Codes = ['iterativeStatusNameInvalid'];
-    // Raised on the circumstance library or a recipe; an action's circumstance rule field is E5b's.
+    // A status library row, which has no editor.
+    const statusRowCodes = ['iterativeStatusNameInvalid'];
+    // Raised on the circumstance library or a recipe.
     const circumstanceCodes = Object.keys(CIRCUMSTANCE_READINESS_MESSAGES);
     assert.deepEqual(
       new Set([
@@ -282,8 +282,8 @@ describe('the Crafting Action editor', () => {
         ...recipeOrSystem,
         ...routedCheckCodes,
         ...difficultyCodes,
-        ...e6Codes,
-        ...e4Codes,
+        ...libraryRowCodes,
+        ...statusRowCodes,
         ...circumstanceCodes,
       ]),
       new Set(ITERATIVE_READINESS_CODES)

@@ -24,7 +24,7 @@ const chanceSliderPath = resolve(repoRoot, 'src/ui/svelte/components/ChanceSlide
 const editorSource = readFileSync(editorPath, 'utf8');
 const chanceSliderSource = readFileSync(chanceSliderPath, 'utf8');
 const rootSource = readFileSync(rootPath, 'utf8');
-// The header's action toolbar moved out of the root in issue 1720.
+// The header's action toolbar is its own component, not part of the root.
 const gatheringActionsSource = readFileSync(
   resolve(repoRoot, 'src/ui/svelte/apps/manager/ManagerHeaderGatheringActions.svelte'),
   'utf8'
@@ -96,7 +96,7 @@ describe('GatheringEventEditView source contract', () => {
       editorSource.includes("import { dropRateTierClass, dropRateTierColor } from '../../util/dropRateTier.js';"),
       'editor should import the drop-rate tier helpers'
     );
-    // Issue 883: the widget is the shared `ChanceSlider`, not a local re-derivation of it.
+    // The widget is the shared `ChanceSlider`, not a local re-derivation of it.
     assert.ok(
       editorSource.includes("import ChanceSlider from '../../components/ChanceSlider.svelte';"),
       'editor should import the shared chance slider'
@@ -142,7 +142,7 @@ describe('GatheringEventEditView source contract', () => {
 
   // The two hook pins this block opened with are asserted in the DOM now — at the event route by
   // `manager-gathering-mounted.js`, at both subjects by `manager-environments-mounted.js` — because
-  // issue 1707 computes every hook name from `subject` and no root literal spells them.
+  // every hook name is computed from `subject` and no root literal spells them.
   // Application mode is a single global system setting, so no per-modifier mode reaches the update.
   defineStructureContract(
     'handles the event modifier inspector (time, weather, character)',

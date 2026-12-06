@@ -1,4 +1,4 @@
-// Mounted coverage for a closed iterative run's history (issue 3011, D-13): the lab's real
+// Mounted coverage for a closed iterative run's history: the lab's real
 // `workpiece` runs driven to their step end by the lab's own resolver, built by the real
 // `RunJournalBuilder` and drawn by `RunDetail`, with the verdict a press froze handed in.
 import assert from 'node:assert/strict';

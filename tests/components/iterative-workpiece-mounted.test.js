@@ -1,4 +1,4 @@
-// Mounted coverage for the Workpiece view (issue 3011, D-5 to D-11): an active iterative run's
+// Mounted coverage for the Workpiece view: an active iterative run's
 // detail, built from the lab's real `workpiece` runs by the real `RunJournalBuilder`, acted on
 // through its own controls against a journal whose iterative store is a recording fake.
 import assert from 'node:assert/strict';

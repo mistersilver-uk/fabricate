@@ -1,5 +1,5 @@
 /**
- * The iterative recipe editor's Requirements tab (issue 3088), mounted over the real route model
+ * The iterative recipe editor's Requirements tab, mounted over the real route model
  * and the real manager services: the world library's rows and their staged writes, a requirement
  * the library no longer holds, and "Who can attempt it" judged on each player character's live
  * roll data with the Access tab's controller sub-line.

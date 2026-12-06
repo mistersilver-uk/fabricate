@@ -33,12 +33,12 @@ function resolveLangKey(key) {
 
 describe('FabricateAppRoot Journal wiring', () => {
   it('renders JournalView on the journal tab (every tab now routes to a real view)', () => {
-    // Structural rather than textual, so an import reorder cannot red it (issue 1658).
+    // Structural rather than textual, so an import reorder cannot red it.
     assert.ok(
       importsModule(parseComponent(rootSource), './journal/JournalView.svelte'),
       'imports JournalView'
     );
-    // `tab.tabId`, not `tab.id`: a rail entry is addressed by its ROUTE KEY since issue 1198
+    // `tab.tabId`, not `tab.id`: a rail entry is addressed by its route key
     // and carries the bare tab id separately, so a Core branch reads the bare id.
     assert.ok(rootSource.includes("tab.tabId === 'journal'"), 'branches on the journal tab');
     assert.ok(rootSource.includes('<JournalView {services} />'), 'renders JournalView with services');
@@ -102,7 +102,7 @@ describe('JournalView layout + effects', () => {
     );
     assert.ok(/<SearchField[\s/>]/.test(viewSource));
     assert.ok(viewSource.includes('class="journal-search-control"'));
-    // The journal search is the 38px shell like every non-compact search (issue 1782, D3): the
+    // The journal search is the 38px shell like every non-compact search: the
     // `size="30"` it passed named no rung and is gone.
     assert.ok(
       !/<SearchField\b(?:(?!\/>)[\s\S])*?\bsize=/.test(viewSource),
@@ -142,12 +142,12 @@ describe('JournalView layout + effects', () => {
 describe('Journal status vocabulary + actions', () => {
   it('mirrors the RuntimeStatePill vocabulary (ready=green play, in progress=info gear)', () => {
     assert.ok(statusSource.includes('fa-circle-play'), 'ready uses the play icon');
-    // Issue 1648, D-029: `waiting` no longer has a look of its own. It shares the `inProgress`
+    // `waiting` has no look of its own. It shares the `inProgress`
     // descriptor object outright, so the warning hourglass it used to wear is gone from the map
     // rather than merely unreferenced.
     assert.ok(statusSource.includes('fa-gear'), 'the merged active badge uses the gear icon');
     // The hourglass survives only on the two attention members a resting step and an empty supply
-    // wear (issue 3081); the status map itself no longer holds it.
+    // wear; the status map itself does not hold it.
     const attentionStart = statusSource.indexOf('RESTING_ATTENTION');
     assert.equal(statusSource.slice(0, attentionStart).includes('fa-hourglass-half'), false, 'the retired waiting icon is gone from the status map');
     assert.ok(statusSource.includes('waiting: IN_PROGRESS_PRESENTATION'), 'and it is the SAME object, not a copy');
@@ -169,7 +169,7 @@ describe('Journal label mirrors resolve in lang/en.json (drift guard)', () => {
   it('resolves literal UI copy and every dynamic authority and progressive-mode label', () => {
     const sources = [viewSource, detailSource, actionsSource, stepSource];
     const literals = sources.flatMap((source) => [...source.matchAll(/'(FABRICATE\.App\.Journal\.[A-Za-z.]+)'/g)].map((match) => match[1]));
-    // Issue 1648 moved the authority vocabulary out of ActionsPanel into the UI-free
+    // The authority vocabulary lives in the UI-free
     // `journalRunReasons.js` the player stores share. Imported rather than read as source
     // text: the map is exported, so a pin would be strictly weaker and costs a ledger entry.
     const reasons = Object.values(JOURNAL_RUN_REASON_KEYS);
@@ -289,7 +289,7 @@ describe('Journal label mirrors resolve in lang/en.json (drift guard)', () => {
 describe('Journal global CSS treatments', () => {
   it('delegates primary controls to RunActionBar and retires the unused Journal button skin', () => {
     assert.ok(actionsSource.includes('<RunActionBar'), 'the shared primitive owns action chrome');
-    // Issue 3011: the Workpiece view's begin and cancel are the same bar, so it keeps ONE caller.
+    // The Workpiece view's begin and cancel are the same bar, so it keeps one caller.
     const graph = measureImporters(resolve(__dirname, '../..'));
     assert.deepEqual(graph.importersOf('src/ui/svelte/components/RunActionBar.svelte'), [
       'src/ui/svelte/apps/journal/ActionsPanel.svelte',
