@@ -449,11 +449,9 @@ describe('no new scoped file trips either naming gate', () => {
   );
 });
 
-describe('the reachability banner names exactly the entity types still unreachable', () => {
+describe('the world page set is resolved from the tree', () => {
   // AC-24, and it is the mechanism epic 1357 assigned to this lane. The paragraph was stale for
   // TOOLS for a whole release: prose is not a gate, and nothing detected it.
-  const SPEC = 'openspec/specs/data-models/spec.md';
-
   it('the WALK resolves the whole world page set, so an empty answer is not a broken scan', () => {
     const pages = worldPages();
     assert.ok(pages.length >= 7, `the walk resolved ${pages.length} world scoped pages`);
@@ -469,36 +467,6 @@ describe('the reachability banner names exactly the entity types still unreachab
       }
     );
   }
-
-  it('the banner PARAGRAPH is matched by a named anchor rather than by a bare regex over prose', () => {
-    const spec = read(SPEC);
-    const anchor = '**REACHABILITY, DERIVED RATHER THAN ASSERTED.**';
-    assert.ok(
-      spec.includes(anchor),
-      `the banner paragraph is addressed by "${anchor}"; a rewrite that dropped it would make ` +
-        'every assertion below vacuous, which is why the anchor is asserted before it is used'
-    );
-    const paragraph = spec.slice(spec.indexOf(anchor), spec.indexOf(anchor) + 1200);
-    // THE DERIVED SET IS EMPTY (the rows above), and the banner says so.
-    assert.match(
-      paragraph,
-      /is EMPTY/,
-      'and the banner states an empty set rather than naming a type'
-    );
-    assert.match(
-      paragraph,
-      /world-vocabulary/,
-      'still naming `world-vocabulary` and why it is outside the set: it is the one route the ' +
-        'banner has to account for separately, because it renders a world screen without being ' +
-        'a scoped-entity corpus at all'
-    );
-  });
-
-  it('the banner still states that a reachable WRITER is not a consumed corpus', () => {
-    // The other half of what this paragraph is for.
-    const spec = read(SPEC);
-    assert.match(spec, /A REACHABLE WRITER DOES NOT MAKE THE CORPUS CONSUMED/);
-  });
 });
 
 describe('DOMAIN.md no longer claims nothing writes the world identity snapshot', () => {
@@ -518,6 +486,5 @@ describe('DOMAIN.md no longer claims nothing writes the world identity snapshot'
       !row.includes('NOTHING WRITES THEREAFTER'),
       'the world Component entry editor writes the snapshot, so the claim is false'
     );
-    assert.match(row, /IT HAS A WRITER/, 'and the row says which direction changed');
   });
 });

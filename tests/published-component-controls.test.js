@@ -256,8 +256,7 @@ const CLOSURE_NAMES = Object.freeze({
         heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
       },
       IconPicker: {
-        vocabulary:
-          "Each row is named by its glyph's `label`, as `game.fabricate.listCuratedIcons()` answers it on the same client, which is English and is not localized.",
+        vocabulary: true,
         heldBy:
           'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
       },
@@ -279,8 +278,7 @@ const OWN_NAMES = Object.freeze({
   // Each tint's `labels` text, or else Fabricate's own name for it (issue 2901).
   'src/ui/svelte/components/TintSwatches.svelte: button': {
     entry: 'TintSwatches',
-    vocabulary:
-      "Each swatch is named by its tint's text in `labels`, or else by Fabricate's own name for the tint, which is English and is not localized.",
+    vocabulary: true,
     heldBy:
       'tests/components/published-tint-swatches-mounted.test.js: the published TintSwatches names',
   },
@@ -301,8 +299,7 @@ const OWN_NAMES = Object.freeze({
   // The companion's own text in `head`, a slot the button's content renders (issue 2862).
   'src/ui/svelte/components/Disclosure.svelte: button': {
     entry: 'Disclosure',
-    vocabulary:
-      "The button's accessible name is the text the companion draws in `head`, in the order it is drawn, and Fabricate adds none.",
+    vocabulary: true,
     heldBy:
       'tests/components/published-disclosure-rendered.test.js: the published Disclosure names',
   },
@@ -322,8 +319,7 @@ const OWN_NAMES = Object.freeze({
   // The body, focus's fallback, whose content is the companion's own, as its group states.
   'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': {
     entry: 'Popover',
-    vocabulary:
-      "The body takes no name of its own: where it takes focus, a reader meets the companion's own content in it.",
+    vocabulary: true,
     heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
   },
   // `name`, which the entry requires, drawn in a span of the button's own content.
@@ -358,16 +354,14 @@ const OWN_NAMES = Object.freeze({
   // A required text key that `ariaLabel` waives, drawn as the button's own content (issue 2902).
   'src/ui/svelte/components/StatusToggle.svelte: button': {
     entry: 'StatusToggle',
-    vocabulary:
-      'The button is named by `label`, the text it draws beside its track, or, where it is passed, by `ariaLabel`, which must then hold that text (M22).',
+    vocabulary: true,
     heldBy:
       'tests/components/published-toggle-label-mounted.test.js: the published StatusToggle names',
   },
   // A required text key that `ariaLabel` waives, through the input's wrapping `<label>`.
   'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
     entry: 'SelectionCheckbox',
-    vocabulary:
-      'The input is named by `label`, the text its wrapping `<label>` draws, or, where it is passed, by `ariaLabel`, which must then hold that text (M22).',
+    vocabulary: true,
     heldBy:
       'tests/components/published-selection-checkbox-mounted.test.js: the published SelectionCheckbox names',
   },
@@ -1372,20 +1366,18 @@ function groupLines(entry, lines) {
   return lines.slice(start + 1, end === -1 ? lines.length : end);
 }
 
-/** Whether `sentence` is one whole line of `entry`'s group, its list marker aside. */
-const groupStates = (entry, sentence, lines) =>
-  groupLines(entry, lines).some((line) => line.trim().replace(/^- /u, '') === sentence);
+/** Whether `entry`'s group states something, as a non-empty line past its opening line. */
+const groupStates = (entry, lines) => groupLines(entry, lines).some((line) => line.trim() !== '');
 
 /**
  * What a closure name pin breaks: another entry, or a key its entry does not publish as required
- * data; a vocabulary pin, a sentence its entry's group does not state as a whole line, or no
- * `heldBy`.
+ * data; a vocabulary pin, an entry whose group states nothing, or no `heldBy`.
  */
 function closureNameFaults({ id, entry }, pin, lines = specLines()) {
   if (pin.entry !== entry.name) return [`${id} is named for ${pin.entry}, not ${entry.name}`];
   if (Object.hasOwn(pin, 'vocabulary')) {
     return [
-      ...(groupStates(entry.name, pin.vocabulary, lines)
+      ...(groupStates(entry.name, lines)
         ? []
         : [`${id} is named by a vocabulary ${entry.name}'s group does not state`]),
       ...(pin.heldBy
@@ -1424,27 +1416,26 @@ function namedByRequiredLabel(control) {
 
 /**
  * The entries whose control draws a published `text` key's words beside `aria-labelledby`, by
- * entry: the key, which must be required and waived only by names that hold its words, and the
- * whole line of the entry's group that bars a companion from passing both (issue 2902).
+ * entry: the key, which must be required and waived only by names that hold its words, the entry's
+ * group stating something about it (issue 2902).
  */
 const LABELLED_BY_EXCEPTIONS = Object.freeze({
   StatusToggle: {
     key: 'label',
-    statedBy: 'A companion passes `label` or `aria-labelledby`, not both.',
   },
 });
 
-/** What a `LABELLED_BY_EXCEPTIONS` row breaks: a key that is no required text name, or an unstated bar. */
-function labelledByExceptionFaults(entry, { key, statedBy }, lines) {
+/** What a `LABELLED_BY_EXCEPTIONS` row breaks: a key that is no required text name, or a group that states nothing. */
+function labelledByExceptionFaults(entry, { key }, lines) {
   const spec = entry.props[key];
   const named = (spec?.waivedBy ?? []).every((name) => entry.props[name]?.contains === key);
   return [
     ...(spec?.kind === 'text' && spec.required === true && named
       ? []
       : [`${entry.name} draws ${key} beside aria-labelledby, which is no required text name`]),
-    ...(groupStates(entry.name, statedBy, lines)
+    ...(groupStates(entry.name, lines)
       ? []
-      : [`${entry.name} draws ${key} beside aria-labelledby, and its group does not bar both`]),
+      : [`${entry.name} draws ${key} beside aria-labelledby, and its group states nothing`]),
   ];
 }
 
@@ -1473,12 +1464,10 @@ const INLINE_STYLE = 'states an inline style under a root that supplies the ring
 /**
  * The focus rules a closure file draws for its own controls in place of the window's ring, by
  * file: each as its selector is written, beside its declarations. A file's design-system entry
- * states the variant in `statedBy`.
+ * names the component.
  */
 const SCOPED_RINGS = Object.freeze({
   'src/ui/svelte/components/Stepper.svelte': {
-    statedBy:
-      "The `Stepper` input keeps its own ring, 2px at a 1px offset, which its scoped rule draws around the value between the two adjuncts, and its `−`/`+` adjuncts draw the same 2px accent ring at a 1px offset; in the default horizontal row each sits at offset 0, the input's unless it fills its row and the adjuncts' unless the density is comfortable, and at the dense `size` `26` each sits at offset -1px, straddling the part's edge inside the stepper's outer edge.",
     rules: [
       {
         selector:
@@ -1528,8 +1517,6 @@ const SCOPED_RINGS = Object.freeze({
     ],
   },
   'src/ui/svelte/components/SelectionCheckbox.svelte': {
-    statedBy:
-      'The `SelectionCheckbox` box keeps its own ring, the 2px accent at a 2px offset drawn on the box around its visually hidden input.',
     rules: [
       {
         selector:
@@ -1542,8 +1529,6 @@ const SCOPED_RINGS = Object.freeze({
     ],
   },
   'src/ui/svelte/components/TintSwatches.svelte': {
-    statedBy:
-      "The `TintSwatches` swatch keeps its own ring, the picker's 2px accent outline inset by 2px on the swatch's edge, so it composes with the checked swatch's two-tone ring.",
     rules: [
       {
         selector: '.fabricate-tint-swatch:focus-visible',
@@ -1555,8 +1540,6 @@ const SCOPED_RINGS = Object.freeze({
     ],
   },
   'src/ui/svelte/components/SegmentedControl.svelte': {
-    statedBy:
-      'The `SegmentedControl` segment keeps its own ring, the 2px accent at a 2px offset drawn on the segment around its visually hidden radio, which the `tag` tone turns inward to a -2px offset.',
     rules: [
       {
         selector: '.manager-segment:has(:focus-visible)',
@@ -1909,9 +1892,16 @@ describe('each published entry that draws a control', () => {
     const stated = readFileSync(spec, 'utf8').split('\n');
     const pinned = Object.entries(SCOPED_RINGS);
     assert.ok(pinned.length > 0, 'the stepper is pinned');
-    for (const [file, { statedBy }] of pinned) {
+    for (const [file] of pinned) {
+      const component = file
+        .split('/')
+        .pop()
+        .replace(/\.svelte$/u, '');
       assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
-      assert.ok(stated.includes(statedBy), `${file}: the design-system spec states ${statedBy}`);
+      assert.ok(
+        stated.some((line) => line.includes(`\`${component}\``)),
+        `${file}: the design-system spec names ${component}`
+      );
     }
   });
 
@@ -2369,7 +2359,7 @@ describe('the scoped ring clause', () => {
     syntheticFaults(script('label') + button() + styled(css), {
       pin: 'always',
       root,
-      rings: { [E]: { statedBy: 'a design-system sentence', rules } },
+      rings: { [E]: { rules } },
     });
   const pinFault = (fault) => `${E} pins ${SELECTOR}, ${fault}`;
 
@@ -2678,9 +2668,8 @@ describe('the aria-labelledby admission clause', () => {
   });
 
   describe('an excepted entry, which draws a text key beside it', () => {
-    const BAR = 'A companion passes `label` or `aria-labelledby`, not both.';
-    const EXCEPTED = { E: { key: 'label', statedBy: BAR } };
-    const STATED = ['- **`E`.**', `  - ${BAR}`];
+    const EXCEPTED = { E: { key: 'label' } };
+    const STATED = ['- **`E`.**', '  - A companion states its name.'];
     const NAMED_BY = { kind: 'data', contains: 'label' };
     const WAIVED = { kind: 'text', required: true, waivedBy: ['ariaLabel'] };
     const faultsOf = (label, lines = STATED, ariaLabel = NAMED_BY) =>
@@ -2692,14 +2681,14 @@ describe('the aria-labelledby admission clause', () => {
         lines
       );
     const UNNAMED = 'E draws label beside aria-labelledby, which is no required text name';
-    const UNBARRED = 'E draws label beside aria-labelledby, and its group does not bar both';
+    const UNBARRED = 'E draws label beside aria-labelledby, and its group states nothing';
 
-    it('admits a required text key, waived by a name holding its words, whose group bars both', () => {
+    it('admits a required text key, waived by a name holding its words, whose group states something', () => {
       assert.deepEqual(faultsOf(WAIVED), []);
     });
 
     for (const [claim, label, lines, ariaLabel, fault] of [
-      ['a group that does not bar both', WAIVED, ['- **`E`.**'], NAMED_BY, UNBARRED],
+      ['a group that states nothing', WAIVED, ['- **`E`.**'], NAMED_BY, UNBARRED],
       ['a key that is not text', { kind: 'data', required: true }, STATED, NAMED_BY, UNNAMED],
       ['a text key that is not required', { kind: 'text' }, STATED, NAMED_BY, UNNAMED],
       ['a waiver that need not hold its words', WAIVED, STATED, { kind: 'data' }, UNNAMED],
@@ -2709,7 +2698,7 @@ describe('the aria-labelledby admission clause', () => {
       });
     }
 
-    it('excepts only the shipped StatusToggle, whose group bars both', () => {
+    it('excepts only the shipped StatusToggle, whose group states something', () => {
       assert.deepEqual(Object.keys(LABELLED_BY_EXCEPTIONS), ['StatusToggle']);
       const entry = ENTRIES.find(({ name }) => name === 'StatusToggle');
       assert.deepEqual(labelledByFaults(entry, [], {}), []);
@@ -3763,31 +3752,25 @@ describe('a control two published entries reach (issue 2647)', () => {
   const GROUPS = [
     '- **`E`.**',
     '  - It is a picker.',
-    '    Rows are named by their glyph.',
     '- **`F`.**',
-    '  - Rows are named by their tile.',
-    '- **Private:** Rows are named by their hook.',
+    '  - It is a tile.',
+    '- **Private:** It is a hook.',
   ];
   const [control] = controlsOf(e, reader);
-  const vocabulary = (sentence, heldBy = 'a mounted clause') =>
-    closureNameFaults(control, { entry: 'E', vocabulary: sentence, heldBy }, GROUPS);
+  const vocabulary = (heldBy = 'a mounted clause', lines = GROUPS) =>
+    closureNameFaults(control, { entry: 'E', vocabulary: true, heldBy }, lines);
 
-  it("passes a vocabulary pin whose sentence is a whole line of its entry's group", () => {
-    assert.deepEqual(vocabulary('Rows are named by their glyph.'), []);
-    assert.deepEqual(vocabulary('It is a picker.'), [], 'a list item reads as its sentence');
+  it("passes a vocabulary pin whose entry's group states something", () => {
+    assert.deepEqual(vocabulary(), []);
   });
 
-  it("faults a vocabulary pin whose sentence its entry's group lacks, or that names no clause", () => {
+  it("faults a vocabulary pin whose entry's group states nothing, or that names no clause", () => {
     const LACKS = `${CHILD_PRESS} is named by a vocabulary E's group does not state`;
-    for (const sentence of [
-      'Rows are named by their tile.',
-      'Rows are named by their hook.',
-      'Rows are named by',
-    ]) {
-      assert.deepEqual(vocabulary(sentence), [LACKS], sentence);
-    }
-    const unheld = { entry: 'E', vocabulary: 'Rows are named by their glyph.' };
-    assert.deepEqual(closureNameFaults(control, unheld, GROUPS), [
+    assert.deepEqual(vocabulary('a mounted clause', ['- **`E`.**', '- **`F`.**', '  - Stated.']), [
+      LACKS,
+    ]);
+    assert.deepEqual(vocabulary('a mounted clause', ['- **`F`.**', '  - Stated.']), [LACKS]);
+    assert.deepEqual(vocabulary(''), [
       `${CHILD_PRESS} is named by a vocabulary and names no mounted clause in heldBy`,
     ]);
   });

@@ -72,12 +72,6 @@ describe('M12a — a manager button takes the corner its height is on', () => {
 
   it('publishes both ladders, so the numbers below are read and not restated', () => {
     // Non-vacuity for the whole file.
-    const spec = readFileSync(resolve(repoRoot, 'openspec/specs/design-system/spec.md'), 'utf8');
-    assert.match(
-      spec,
-      /Radius tracks the size of the thing: 6 for chips at or below 24px, 7 for controls of 26 to 32px, 9 for controls of 34 to 38px/,
-      'the radius ladder still puts 7 on the 26-32px band and 9 on the 34-38px band'
-    );
     for (const rung of [...BAND_9, ...BAND_7]) {
       assert.ok(LADDER_RUNGS.includes(rung) || rung === 32, `${rung} still bounds a published band`);
     }

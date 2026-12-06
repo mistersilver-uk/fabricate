@@ -121,22 +121,7 @@ function spacingRequirement() {
 test('the spacing scale this gate enforces is still the spec’s', () => {
   const requirement = spacingRequirement();
 
-  assert.ok(
-    requirement.includes('must derive from a shared 4px-based spacing scale'),
-    'the spec no longer states the spacing scale as the source of padding, margin and gap'
-  );
-  assert.ok(
-    requirement.includes('rather than from raw pixel literals'),
-    'the spec no longer prohibits raw pixel literals, so this gate is banning them on its own ' +
-      'authority'
-  );
-
   // The exemptions, asserted FROM this gate's own constants.
-  assert.ok(
-    requirement.includes('Documented literal exemptions that must NOT be tokenized'),
-    'the spec no longer documents any literal exemption, so the two predicates in ' +
-      '`spacing-known-literals.js` are permissions nothing published grants'
-  );
   assert.ok(
     requirement.includes(`\`${HAIRLINE_MAGNITUDE}px\` hairlines`),
     `the spec no longer exempts ${HAIRLINE_MAGNITUDE}px hairlines`

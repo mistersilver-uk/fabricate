@@ -97,7 +97,8 @@ function lineNumber(source, index) {
 function isInsideApprovedThemeBlock(filePath, source, index) {
   if (filePath !== cssPath) return false;
 
-  const productStylesStart = source.indexOf('/* ==========================================');
+  // The theme block ends where the first product rule begins.
+  const productStylesStart = source.indexOf('.fabricate :where(.window-content) h1');
   return productStylesStart !== -1 && index < productStylesStart;
 }
 
