@@ -1035,7 +1035,7 @@ const evidenceRow = (id, label, text) =>
   `<dt class="fabricate-craft-chat__evidence-label">${label}</dt>` +
   `<dd class="fabricate-craft-chat__evidence-value">${text}</dd></div>`;
 
-test('a public sum/over fixed card differs from the bare card only by its evidence', () => {
+test('a public sum/over fixed card differs from the bare card in dice line and evidence', () => {
   const data = {
     ...OVER_FIXED_DATA,
     resolvedFormula: '1d20 + 3',

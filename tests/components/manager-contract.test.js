@@ -882,8 +882,8 @@ describe('CraftingSystemManager source contract', () => {
   it('uses localized manager copy keys', () => {
     assert.ok(lang.FABRICATE.Admin.Manager, 'English localization should define manager copy');
     // `Nav.Components`, `Nav.Tools` and `Component.Title` are absent. The three
-    // system screens are titled `Component Rules` / `Essence Rules` / `Tool Rules` after the
-    // prototype, and the relabel is the screen's name everywhere it names the SCREEN — the
+    // system screens are titled `Component Rules` / `Essence Rules` / `Tool Rules`, and the
+    // relabel is the screen's name everywhere it names the SCREEN — the
     // rail entry, the page title, the breadcrumb crumb and the browser's `<main>` accessible
     // name — because a page titled `Component Rules` whose accessible name said `Components`
     // is the WCAG 2.5.3 Label in Name hazard. The keys have no consumer, so they are
@@ -2340,8 +2340,8 @@ describe('CraftingSystemManager source contract', () => {
     spellsNo: ['data-tool-editor-delete'],
   });
 
-  // The bonus takes its value from the world library: the prototype draws a single-select
-  // `World modifiers` list, so a modifier is not typed as an expression. The two absent
+  // The bonus takes its value from the world library: it is picked from a single-select
+  // `World modifiers` list, not typed as an expression. The two absent
   // eyebrows are headings the design merged into one sentence.
   defineStructureContract('takes the bonus from the world modifier library', TOOL_REQUIREMENTS, {
     renders: ['ModifierLibraryRow', 'SelectionCheckbox', 'ToolInheritCard'],
@@ -2369,8 +2369,8 @@ describe('CraftingSystemManager source contract', () => {
     );
     assert.equal(optedIn.length, 1, 'only one opts in — the bonus list keeps the shipped face');
     const [prerequisite] = optedIn;
-    assert.equal(propLiteral(prerequisite, 'controlPlacement'), 'leading', 'the prototype leads');
-    assert.equal(propLiteral(prerequisite, 'textLayout'), 'stacked', 'the prototype stacks');
+    assert.equal(propLiteral(prerequisite, 'controlPlacement'), 'leading', 'the row leads');
+    assert.equal(propLiteral(prerequisite, 'textLayout'), 'stacked', 'the row stacks');
     assert.ok(
       literalStrings(prerequisite).includes('data-tool-prerequisite-row'),
       'and it is the prerequisite list, not the bonus list, that took them'
@@ -2486,7 +2486,7 @@ describe('CraftingSystemManager source contract', () => {
       lang.FABRICATE.Admin.Manager.Tools && typeof lang.FABRICATE.Admin.Manager.Tools === 'object',
       'lang should expose a FABRICATE.Admin.Manager.Tools block'
     );
-    // `Tool Rules`, not `Tools`. The rail entry.
+    // `Tool Rules` is the rail entry's name, not `Tools`.
     assert.equal(
       lang.FABRICATE.Admin.Manager.Tools.Editor.WhichPrerequisites,
       undefined,
@@ -2495,7 +2495,7 @@ describe('CraftingSystemManager source contract', () => {
     assert.equal(
       lang.FABRICATE.Admin.Manager.Tools.Editor.RequiredAll,
       'All selected prerequisites are required (AND). When a character fails them:',
-      'the prototype states the AND rule and introduces the gate pair in ONE sentence'
+      'one sentence states the AND rule and introduces the gate pair'
     );
     // The gate group keeps its accessible name — the heading is hidden, not deleted.
     assert.equal(
@@ -2630,7 +2630,7 @@ describe('CraftingSystemManager source contract', () => {
     attributes: [['role', 'tabpanel']],
   });
 
-  // A real focusable button, not the prototype's span affordance.
+  // A real focusable button, not a span affordance.
   defineStructureContract('arms a real button rather than a span', ARMED_DANGER_BUTTON, {
     renders: ['Button'],
     binds: ['element'],

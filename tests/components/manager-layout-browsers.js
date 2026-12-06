@@ -1545,7 +1545,7 @@ test('manager system edit view defines scoped stable form and toggle layout', ()
   );
 });
 
-// The GM Knowledge surface.
+// The GM Knowledge surface's layout.
 test('the Knowledge surface owns its third column and wraps its row action clusters', () => {
   const bodyBlock = blockFor('.fabricate-manager[data-manager-view="knowledge"] .manager-body');
   const collapsedBlock = blockFor(
