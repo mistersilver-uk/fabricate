@@ -1,5 +1,5 @@
 /**
- * Issue 2860: the published `Typeahead`'s inks, read off the sheet, over its own grounds in all
+ * The published `Typeahead`'s inks, read off the sheet, over its own grounds in all
  * seven themes. The list paints its own opaque `--fab-bg-2`, so whatever it floats over, a row's
  * label, the data form's detail and its no-match note clear 4.5:1 on it, under the hover fill and
  * on the current row's fill, and the cursor's ring and the tick clear 3:1; the detail takes the secondary ink
@@ -40,7 +40,7 @@ const panel = token(LIST, 'background');
 const hover = token(HOVER, 'background');
 const CURRENT = `${ROW}.fabricate-typeahead-option-rich.is-current`;
 const current = token(CURRENT, 'background');
-// The list's own ground, a row under the pointer, and the current row's fill (issue 2860).
+// The list's own ground, a row under the pointer, and the current row's fill.
 const PANEL_STACKS = Object.freeze([[panel], [hover, panel], [current, panel]]);
 
 test('the list paints its own opaque ground in every theme, so the page beneath it never shows', () => {

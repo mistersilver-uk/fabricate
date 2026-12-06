@@ -1,5 +1,5 @@
 /**
- * Issue 2412 — `<ViewToggle>`: `SegmentedControl`'s icon-only form over the closed list and grid
+ * `<ViewToggle>`: `SegmentedControl`'s icon-only form over the closed list and grid
  * pair, and the one place the product passes `iconOnly` to it.
  */
 import assert from 'node:assert/strict';
@@ -65,7 +65,7 @@ function choose(root, view) {
   flushSync();
 }
 
-describe('ViewToggle (issue 2412)', () => {
+describe('ViewToggle', () => {
   before(() => harness.setup());
   afterEach(() => {
     destroyBeside();
@@ -159,7 +159,7 @@ describe('ViewToggle (issue 2412)', () => {
     assert.ok(!group.classList.contains('is-compact'), 'density is not the caller’s');
   });
 
-  it('keeps the default surface and height when rest names surface or size (issue 2856)', async () => {
+  it('keeps the default surface and height when rest names surface or size', async () => {
     const root = await harness.mount({ ...LABELS, surface: 'panel', size: 34 });
     const group = root.querySelector('[role="radiogroup"]');
     assert.ok(!group.classList.contains('is-panel'), 'surface is not the caller’s');

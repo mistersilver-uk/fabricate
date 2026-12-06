@@ -1,4 +1,4 @@
-/** The system Tool Rules inspector, mounted (issue 1373, epic 1357). */
+/** The system Tool Rules inspector, mounted. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { dirname, resolve } from 'node:path';
@@ -18,11 +18,11 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     ...TOOL_TREE_COMPILED_MODULES,
     'src/ui/svelte/components/EmptyState.svelte',
-    // THE PANEL'S CARD IS THE SHARED PRIMITIVE (issue 1427).
+    // The panel's card is the shared primitive.
     'src/ui/svelte/components/InspectorCard.svelte',
-    // Its two rule groups are rail sections (issue 1782).
+    // Its two rule groups are rail sections.
     'src/ui/svelte/components/Rail.svelte',
-    // The filling root and pinned foot the record verbs render through (issue 2498).
+    // The filling root and pinned foot the record verbs render through.
     'src/ui/svelte/apps/manager/InspectorPanel.svelte',
     'src/ui/svelte/apps/manager/tools/ToolBrowserInspector.svelte',
   ],
@@ -45,7 +45,7 @@ const UNADOPTED = {
   defaults: { id: 'pick', breakage: { mode: 'breakageChance', breakageChance: 8 } },
 };
 
-describe('the system Tool Rules inspector (issue 1373)', () => {
+describe('the system Tool Rules inspector', () => {
   before(async () => {
     await harness.setup();
   });
@@ -83,7 +83,7 @@ describe('the system Tool Rules inspector (issue 1373)', () => {
     );
   });
 
-  it('draws an ADOPTED Tool as two named rail groups, rules then inheritance (issue 1782)', async () => {
+  it('draws an ADOPTED Tool as two named rail groups, rules then inheritance', async () => {
     const target = await harness.mount({
       tool: MEMBER_TOOL,
       managedItems: [{ id: 'c1', name: 'Iron Ore' }],
@@ -158,8 +158,7 @@ describe('the system Tool Rules inspector (issue 1373)', () => {
       panel.querySelector('[data-tool-inspector-rule="breakage"]').textContent,
       /8% break/
     );
-    // ONE rail section, named by that heading; a Tool with no rules record inherits nothing
-    // (issue 1782).
+    // ONE rail section, named by that heading; a Tool with no rules record inherits nothing.
     const sections = [...panel.querySelectorAll('.fab-rail')];
     assert.deepEqual(
       sections.map((section) => section.dataset.toolInspectorSection),

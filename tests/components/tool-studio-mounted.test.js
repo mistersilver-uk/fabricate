@@ -36,7 +36,7 @@ import {
   describeValidationHostContract,
 } from '../helpers/validationAddressContracts.js';
 
-/** The `Preview as` roster's trigger, which the conversion moved its hook onto (issue 1510). */
+/** The `Preview as` roster's trigger, a shared select trigger carrying its own hook. */
 const PREVIEW_ACTOR = '.fabricate-select-trigger[data-tool-preview-actor]';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -45,12 +45,12 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-tool-editor-',
   rawModules: [
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
     'src/config/flags.js',
     'src/models/Ingredient.js',
-    // Ingredient filters its payload through the shared omitted-when-default machinery
-    // (issue 1135). Same rule as every other entry here: omit it and the suite hangs.
+    // Ingredient filters its payload through the shared omitted-when-default machinery.
+    // Same rule as every other entry here: omit it and the suite hangs.
     'src/models/reconstructibleDefaults.js',
     'src/models/IngredientGroup.js',
     'src/models/componentStartRules.js',
@@ -66,7 +66,7 @@ const harness = createMountedComponentHarness({
     'src/systems/characterModifierPrerequisiteCopy.js',
     'src/systems/characterPrerequisites.js',
     'src/utils/plainTextDescription.js',
-    // The add-new essence offer projection (issue 1036).
+    // The add-new essence offer projection.
     'src/ui/model/essenceValidation.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -79,18 +79,18 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/dragDrop.js',
     // RecipeItemEditor/ToolEditView/EssenceEditView resolve.
     'src/ui/svelte/apps/manager/validationFocus.js',
-    // …and the announcement half beside it (issue 1517, review r1).
+    // …and the announcement half beside it.
     'src/ui/svelte/apps/manager/validationAnnouncement.js',
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/apps/manager/tools/toolStudio.js',
-    // The repair block's plain-language readback (issue 1373, maintainer round 5).
+    // The repair block's plain-language readback.
     'src/ui/svelte/apps/manager/tools/toolRepairSummary.js',
-    // The ONE ingredient-kind table (issue 1373, round 8).
+    // The ONE ingredient-kind table.
     'src/ui/svelte/components/pickerRowKinds.js',
     // `toolStudio.js` delegates the Tool display precedence to this layering-neutral leaf
-    // so the engines and chat cards can reuse it too (issue 1119).
+    // so the engines and chat cards can reuse it too.
     'src/models/toolDisplay.js',
-    // THE WORLD SCOPE CLOSURE, and it is new to this tree (issue 1373). The rules editor draws
+    // The world scope closure. The rules editor draws
     // its inherit/override cards through the shared `scoped/InheritRow`, whose row set comes
     // from the SCOPE DESCRIPTOR — `scopedStudio.js` -> `toolScope.js` + `worldScopeProjection.js`
     // and everything they reach. Imported from the shared manifest rather than re-typed: a copy
@@ -102,18 +102,18 @@ const harness = createMountedComponentHarness({
   ],
   runeModules: TYPEAHEAD_RUNE_MODULES,
   compiledModules: [
-    // The shared side-panel icon fact row (issue 881).
+    // The shared side-panel icon fact row.
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
     'src/ui/svelte/components/ChanceSlider.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/Stepper.svelte',
-    // The shared selection control (issue 772). `ModifierLibraryRow` below trails it after
-    // the conversion, so it is in this tree's static graph; the harness's closure validator
-    // throws for a shared-harness suite that omits it.
+    // The shared selection control. `ModifierLibraryRow` below trails it, so it is in this
+    // tree's static graph; the harness's closure validator throws for a shared-harness suite
+    // that omits it.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
-    // The shipped segmented primitive (issue 975).
+    // The shipped segmented primitive.
     'src/ui/svelte/components/SegmentedControl.svelte',
     // The world modifier library's row.
     'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
@@ -124,7 +124,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/components/RollDataExpressionInput.svelte',
     'src/ui/svelte/components/ToggleCard.svelte',
-    // THE FOUR NEW LEAVES OF THE RULES EDITOR (issue 1373).
+    // The leaves of the rules editor.
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
@@ -138,39 +138,38 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Field.svelte',
     ...KIND_MENU_COMPILED_MODULES,
     ...CHOICE_GROUP_COMPILED_MODULES,
-    // Issue 2512: every ingredient set is drawn in the set card.
+    // Every ingredient set is drawn in the set card.
     'src/ui/svelte/components/SetCard.svelte',
     'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
-    // The shared scoped-entity patterns the Tool Studio is converted onto (issue 1362).
+    // The shared scoped-entity patterns the Tool Studio is built on.
     'src/ui/svelte/apps/manager/scoped/ScopedEntityPreview.svelte',
     'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
     'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte',
-    // `ToolBehaviorPreview` renders the shipped pager for its `Required for` region since
-    // issue 1373's parity round. This editor passes no `requiredForPageSize`, so it draws no
+    // `ToolBehaviorPreview` renders the shipped pager for its `Required for` region.
+    // This editor passes no `requiredForPageSize`, so it draws no
     // pager - but the import is STATIC, so it is in this tree's graph either way and the
     // harness's closure validator throws for a shared-harness suite that omits it.
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/apps/manager/tools/ToolBreakageTab.svelte',
     'src/ui/svelte/apps/manager/tools/ToolEditorTabs.svelte',
-    // `ToolEditorTabs` is a thin caller of the shared strip primitive (issue 1038).
+    // `ToolEditorTabs` is a thin caller of the shared strip primitive.
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
-    // The shared `REPLACEMENT COMPONENT` card (issue 1373, maintainer round 2). The system
-    // editor's own bespoke block became a caller of it, so it is in this tree's static graph
-    // and an omission HANGS this suite rather than failing it.
+    // The shared `REPLACEMENT COMPONENT` card. The system editor calls it, so it is in this tree's
+    // static graph and an omission HANGS this suite rather than failing it.
     'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
-    // The shared world-modifier ROW (issue 1373, maintainer round 4). Both the Tool bonus
+    // The shared world-modifier ROW. Both the Tool bonus
     // list and the Checks Studio catalogue render it, so it is static in this tree's graph
     // and an omission HANGS this suite rather than failing it.
     'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte',
     'src/ui/svelte/apps/manager/tools/ToolValidationTab.svelte',
-    // The failed-save notice at the editor's notice position (issue 1522).
+    // The failed-save notice at the editor's notice position.
     'src/ui/svelte/components/Notice.svelte',
-    // The editor's header (issue 1777).
+    // The editor's header.
     'src/ui/svelte/components/PageHeader.svelte',
     'src/ui/svelte/apps/manager/ToolEditView.svelte',
   ],
@@ -200,7 +199,7 @@ const worldItems = [
     description: 'Still useful.',
   },
 ];
-// THE WORLD CHARACTER-PREREQUISITE LIBRARY (issue 1308).
+// The world character-prerequisite library.
 const prerequisites = [
   { id: 'expert', name: 'Expert Crafter', icon: 'fas fa-star', path: 'prof', op: 'gte', value: 4 },
   {
@@ -319,7 +318,7 @@ function props(overrides = {}) {
     tool: tool(),
     validation: { valid: true, errors: [] },
     dirty: false,
-    // `breakage`, not `overview`: the system rules editor has no Overview tab (issue 1373).
+    // `breakage`, not `overview`: the system rules editor has no Overview tab.
     activeTab: 'breakage',
     systemId: 'sys-forge',
     systemName: 'The Herbalist',
@@ -350,7 +349,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(buttons.length > 0, 'the cluster draws its buttons');
     assert.ok(
       buttons.every((button) => button.classList.contains('is-size-38')),
-      'every header action stands at the 38 rung (issue 2257 D10)'
+      'every header action stands at the 38 rung'
     );
   });
 
@@ -360,7 +359,7 @@ describe('Tool Studio editor (mounted)', () => {
       props({
         systemName: 'The Herbalist',
         // The argument count is recorded: the shell's `selectSystemAndShowBrowser(systemId)`
-        // must not receive a click event as its system id (issue 1777).
+        // must not receive a click event as its system id.
         onOpenSystems: (...args) => {
           navigation.push(['systems', args.length]);
         },
@@ -398,7 +397,7 @@ describe('Tool Studio editor (mounted)', () => {
       ['tools', 0],
     ]);
     assert.match(root.querySelector('[data-tool-editor-image]').getAttribute('src'), /hammer/);
-    // THE SUBTITLE STATES SCOPE, NOT THE LINK (issue 1373). `Linked game-world Item` is the
+    // The subtitle states scope, not the link. `Linked game-world Item` is the
     // WORLD editor's subtitle and describes the one thing this screen cannot change.
     assert.equal(
       root.querySelector('[data-tool-editor-source-context]').textContent,
@@ -426,7 +425,7 @@ describe('Tool Studio editor (mounted)', () => {
     const tabPanel = root.querySelector('[role="tabpanel"]');
     assert.equal(tabPanel.id, 'tool-panel-breakage');
     assert.equal(tabPanel.getAttribute('aria-labelledby'), 'tool-tab-breakage');
-    // `-1`, NOT `0` (issue 1517, review r1). The panel is the ROUTE-ONLY validation row's focus
+    // `-1`, NOT `0`. The panel is the ROUTE-ONLY validation row's focus
     // destination and must be focusable programmatically; it is not a tab STOP, which is what `0`
     // made it — an empty scroll container in the Tab order between the strip and the first field,
     // which no other editor panel in the manager is.
@@ -447,7 +446,7 @@ describe('Tool Studio editor (mounted)', () => {
   it('opens Breakage with the two system-scope controls and no standing explainer', async () => {
     const root = await harness.mount(props());
 
-    // THERE IS NO OVERVIEW TAB, so there is no overview panel (issue 1373). The two controls a
+    // There is no overview tab, so there is no overview panel. The two controls a
     // crafting system genuinely authors that are not rules — its enable switch and its
     // display-label OVERRIDE — open the Breakage tab as a band, which is where the design puts
     // the one it draws (`Enabled in <System>`).
@@ -544,7 +543,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.deepEqual(patches, [], 'the broken preview writes nothing');
   });
 
-  // THE PREVIEW SHOWS THE CONSEQUENCE, NOT A WORD FOR IT (issue 1373, maintainer round 2).
+  // The preview shows the consequence, not a word for it.
   it('empties the inventory tile when the Tool is DESTROYED on break', async () => {
     const root = await harness.mount(props({ tool: tool({ onBreak: { mode: 'destroy' } }) }));
     const broken = root.querySelector('[data-tool-player-broken]');
@@ -756,11 +755,11 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('states the display label as an override inside the screen own inherit idiom', async () => {
-    // THE DEFECT THIS PINS (issue 1373). The card was the only overridable fact on the screen
-    // with no state pill, no world-default line and no globe row, wearing the NAME-AUTHORING
-    // field treatment with the world Tool own name as its placeholder - on a screen whose
-    // subtitle and whose tab strip both say a crafting system authors no identity. A blank
-    // field showing a greyed name is indistinguishable from a field that lost one.
+    // The display label is stated as an override inside the screen's own inherit idiom: a state
+    // pill, a world-default line and a globe row, not the NAME-AUTHORING field treatment with the
+    // world Tool's own name as its placeholder. The subtitle and the tab strip both say a
+    // crafting system authors no identity, and a blank field showing a greyed name is
+    // indistinguishable from a field that lost one.
     const patches = [];
     const root = await harness.mount(props({ onPatch: (patch) => patches.push(patch) }));
 
@@ -807,7 +806,7 @@ describe('Tool Studio editor (mounted)', () => {
 
 
   it('offers NO route to re-point the linked Item, at any of its three former controls', async () => {
-    // The negative half of issue 1373's relocation.
+    // The negative half: this screen offers no route to re-point the linked Item.
     const root = await harness.mount(props());
 
     assert.ok(!root.querySelector('[data-tool-source-card]'), 'no drop target');
@@ -852,7 +851,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
 
     assert.ok(root.querySelector('[data-tool-name]') === null);
-    // The field exists only on the OVERRIDING face of the label card (issue 1373).
+    // The field exists only on the OVERRIDING face of the label card.
     const label = root.querySelector('[data-tool-label]');
     label.value = 'Display-only name';
     label.dispatchEvent(new Event('input', { bubbles: true }));
@@ -928,7 +927,7 @@ describe('Tool Studio editor (mounted)', () => {
     const root = await harness.mount(
       props({ activeTab: 'breakage', onPatch: (patch) => patches.push(patch) })
     );
-    // FOUR, and `unlimited` leads them (issue 1373). It is not a fourth `breakage.mode`.
+    // FOUR, and `unlimited` leads them. It is not a fourth `breakage.mode`.
     assert.deepEqual(
       Array.from(root.querySelectorAll('input[name="tool-breakage-mode"]')).map(
         (input) => input.value
@@ -957,8 +956,8 @@ describe('Tool Studio editor (mounted)', () => {
       root.querySelector('[data-tool-breakage-authority-explanation]').textContent,
       /settings for both models/
     );
-    // The bare `manager-tool-section-heading` block is gone: every behaviour section is a
-    // `ToolInheritCard` now, and the card's own head carries the title (issue 1373).
+    // Every behaviour section is a `ToolInheritCard` and the card's own head carries the title,
+    // so there is no bare `manager-tool-section-heading` block.
     assert.ok(!root.querySelector('[data-tool-breakage-method-heading]'));
     assert.match(
       root.querySelector('[data-tool-rule-card="breakage"] h3').textContent,
@@ -966,8 +965,8 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.ok(root.querySelector('[data-tool-breakage-config-divider]'));
     assert.ok(root.querySelector('[data-tool-limited-uses-stepper]'));
-    // NO PER-COPY EXPLAINER CARD (issue 1373). `Each copy tracks its own remaining uses` restated
-    // a fact the rail states one column over, in a card the reference does not draw.
+    // No per-copy explainer card: `Each copy tracks its own remaining uses` would restate a fact
+    // the rail states one column over.
     assert.ok(!root.querySelector('[data-tool-limited-uses-info]'));
     root.querySelector('input[value="breakageChance"]').click();
     root.querySelector('input[value="diceExpression"]').click();
@@ -1051,14 +1050,13 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('draws a null maxUses as Unlimited uses on every surface of the editor', async () => {
-    // THE DEFECT THIS PINS (issue 1373). `breakage: { mode: "limitedUses", maxUses: null }` is a
-    // valid saved state - `src/models/Tool.js:23` documents the null as UNLIMITED, the runtime
-    // short-circuits on it, `normalizeBreakage` reads the retired `mode: "immune"` forward onto
-    // it, and `Tool#validate` accepts it. Every READING surface said `Unlimited uses`. The
-    // editor did not: the radio group had no option for the state, so it fell to `Limited uses`,
-    // and the stepper beside it printed `tool.breakage.maxUses ?? 1` as `1`. The pane and the
-    // rail therefore stated DIFFERENT RULES for one saved Tool, with Save disabled, and the
-    // Validation tab called it `All clear`.
+    // `breakage: { mode: "limitedUses", maxUses: null }` is a valid saved state: the model
+    // treats the null as UNLIMITED (the break check skips it), `normalizeBreakage` reads the
+    // legacy `mode: "immune"` forward onto it, and `Tool#validate` accepts it. Every READING
+    // surface says `Unlimited uses`, so the editor must too: the radio group selects an
+    // `unlimited` option for the state rather than falling to `Limited uses`, and no stepper
+    // prints `tool.breakage.maxUses ?? 1` as `1`. Otherwise the pane and the rail state DIFFERENT
+    // RULES for one saved Tool.
     const root = await harness.mount(
       props({ tool: tool({ breakage: { mode: 'limitedUses', maxUses: null } }) })
     );
@@ -1112,11 +1110,9 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('hides a switched-off requirements section rather than greying its controls', async () => {
-    // THE DEFECT THIS PINS (issue 1373). The card head said `Character prerequisites` +
-    // `Overridden` with the inherit switch at the right margin; the body opened with a SECOND
-    // full card heading, restating the head own hint verbatim, with a second switch at the same
-    // margin - and below it five greyed rows, a greyed summary line and a greyed radio pair. A
-    // GM reading a card that says `Overridden` over a greyed-out body cannot tell which of the
+    // A switched-off section keeps its switch and drops its body: no greyed checklist, radios or
+    // bonus field, and no second card heading restating the head's hint beside a second switch.
+    // A GM reading a card that says `Overridden` over a greyed-out body cannot tell which of the
     // two switches greyed it.
     const root = await harness.mount(
       props({
@@ -1322,7 +1318,7 @@ describe('Tool Studio editor (mounted)', () => {
     outside.remove();
   });
 
-  it('counts the system’s components per tag in the repair tag adder (issue 2430)', async () => {
+  it('counts the system’s components per tag in the repair tag adder', async () => {
     const root = await harness.mount(
       props({
         tool: tool({
@@ -1352,7 +1348,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
   });
 
-  it('offers no new-tag footer on a repair tag row (issue 2515)', async () => {
+  it('offers no new-tag footer on a repair tag row', async () => {
     const root = await harness.mount(
       props({
         tool: tool({
@@ -1381,7 +1377,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(!document.querySelector('[data-recipe-tag-create]'), 'and no footer offers it');
   });
 
-  it('reads a zero for a vocabulary tag named like an Object.prototype member (issue 2430)', async () => {
+  it('reads a zero for a vocabulary tag named like an Object.prototype member', async () => {
     const root = await harness.mount(
       props({
         tool: tool({
@@ -1448,7 +1444,7 @@ describe('Tool Studio editor (mounted)', () => {
     await tick();
     document.querySelector('[data-recipe-add="alternative-essence"]').click();
     await tick();
-    // BORN UNNAMED since issue 1373's maintainer round 5.
+    // A new alternative essence option starts unnamed.
     assert.deepEqual(patches.at(-1).repairRequirements[0].options[1].match, {
       type: 'essence',
       essenceId: '',
@@ -1628,13 +1624,10 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   // Whitespace between sibling elements is significant in Svelte markup: a newline in the
-  // template becomes a text node in the DOM. Adding `.svelte` to Prettier's scope (issue 923)
-  // reflowed 211 components, and these two tabs are the only ones whose compiled template
-  // changed — eight whitespace text nodes appeared between the kicker/heading/prose blocks
-  // and between the info strip's glyph and its paragraph. A Chromium geometry comparison of
-  // the pre- and post-format renders showed no layout difference (block containers collapse
-  // the run, and the one node that lands directly in a flex container generates no flex item),
-  // so the reformat shipped rather than being fenced off with `<!-- prettier-ignore -->`.
+  // template becomes a text node in the DOM. These two tabs' compiled templates carry whitespace
+  // text nodes between the kicker/heading/prose blocks and between the info strip's glyph and
+  // its paragraph; block containers collapse the run, and a node that lands directly in a flex
+  // container generates no flex item.
   //
   // Nothing else in the suite can see that class of change: every other assertion here reads a
   // single element's own text, and `manager-layout.test.js` exercises a hand-authored fixture
@@ -1657,9 +1650,9 @@ describe('Tool Studio editor (mounted)', () => {
 
   // ── THE DESIGN'S OWN TREATMENTS.
   it('draws both header verbs as one treatment, and keeps the primary primary', async () => {
-    // `proto:2601` and `proto:2602` are ONE style string - transparent over a border - so the
-    // two verbs that leave this screen render alike. `World Tool` took the neutral role, which
-    // is a FILLED control, standing beside a ghost `Back to Tool Rules`.
+    // The two verbs that leave this screen render alike, in one transparent-over-a-border style.
+    // `World Tool` must not take the neutral role, which is a FILLED control standing beside a
+    // ghost `Back to Tool Rules`.
     const root = await harness.mount(props());
     for (const hook of ['[data-tool-editor-world-tool]', '[data-tool-editor-back]']) {
       assert.ok(
@@ -1667,26 +1660,25 @@ describe('Tool Studio editor (mounted)', () => {
         `${hook} takes the design's transparent-over-a-border treatment`
       );
     }
-    // The green Save is a standing maintainer ruling and is not what this converges.
+    // Save stays the primary verb.
     assert.ok(root.querySelector('[data-tool-editor-save]').classList.contains('is-primary'));
   });
 
   it('draws the two breakage configuration labels as titles rather than eyebrows', async () => {
-    // `proto:2645` and `proto:2656` state both as `font: 600 11.5px var(--sans);
-    // color: var(--text)` - sentence case in the body ink. Both were `.manager-kicker`, which
-    // is the uppercase micro-label the reference keeps for a SECTION head; neither heads one.
+    // Both labels are sentence-case titles, not `.manager-kicker`, which is the uppercase
+    // micro-label kept for a SECTION head; neither heads one.
     const root = await harness.mount(props());
     const usesTitle = root.querySelector('[data-tool-limited-uses-copy] > p');
     assert.equal(usesTitle.textContent.trim(), 'Uses per copy');
     assert.ok(
       !usesTitle.classList.contains('manager-kicker'),
-      '`proto:2645` draws a title, not an eyebrow'
+      'the label is a title, not an eyebrow'
     );
     assert.ok(usesTitle.classList.contains('manager-tool-breakage-config-title'));
   });
 
   it('sizes the repair count pill as the design’s in-line count chip', async () => {
-    // `proto:4696`: `padding: 1px 8px; border-radius: 999px; font: 600 9px var(--sans)`.
+    // The in-line count chip takes the `is-list` density.
     const root = await harness.mount(
       props({ tool: tool({ onBreak: { mode: 'flagBroken' }, repairRequirements: [] }) })
     );
@@ -1697,9 +1689,8 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('states the inheritance pill in the design’s two colour families', async () => {
-    // `proto:4912` builds this pill from the INFO family while a section inherits and from the
-    // WARNING family once it is overridden, and the Tool Rules list inspector already reads that
-    // string. This card read `neutral` / `accent` - one model, two vocabularies, one click apart.
+    // The pill is drawn from the INFO family while a section inherits and from the WARNING family
+    // once it is overridden, not from `neutral` / `accent`.
     const inheriting = await harness.mount(
       props({
         activeTab: 'requirements',
@@ -1721,14 +1712,14 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('opens the Requirements card with the scope strip the design gives system scope', async () => {
-    // `proto:2855`. It is the ONE element distinguishing this card from the world entry's
+    // The scope strip is the ONE element distinguishing this card from the world entry's
     // otherwise identical one, and `world-tool-entry-mounted` asserts its absence there.
     const root = await harness.mount(
       props({ activeTab: 'requirements', systemName: 'The Herbalist' })
     );
     const strip = root.querySelector('[data-tool-requirements-intro]');
     assert.ok(Boolean(strip), 'the system Requirements card opens with the scope strip');
-    // NEUTRAL since issue 1505, and the tone is the assertion rather than an incidental. The
+    // NEUTRAL, and the tone is the assertion rather than an incidental. The
     // design system reserves the info tint for a note about LIVE state, and this sentence
     // describes how system scope works — it is true of this card before the GM touches
     // anything. It reads as the specimen's quiet standing statement, not as a signal.
@@ -1747,19 +1738,17 @@ describe('Tool Studio editor (mounted)', () => {
   it('separates the breakage tab sibling blocks with exactly one whitespace run', async () => {
     const root = await harness.mount(props({ activeTab: 'breakage' }));
 
-    // `[data-tool-limited-uses-info]` is GONE with the explainer card it wrapped (issue 1373),
-    // and `[data-tool-authority-copy]` is a single block now that the mode row states its
-    // provenance in its own element rather than as a third paragraph inside the copy column.
+    // Only `[data-tool-limited-uses-copy]` needs the join check: `[data-tool-authority-copy]` is a
+    // single block, because the mode row states its provenance in its own element rather than as
+    // a third paragraph inside the copy column.
     for (const hook of ['[data-tool-limited-uses-copy]']) {
       const element = root.querySelector(hook);
       assert.ok(element, `${hook} must render`);
       joinedByOneSpace(element, hook);
     }
 
-    // THE ON-BREAK LEGEND IS GONE (issue 1373). It was a `<span>` label welded to a `<small>`
-    // reading `Always fires` — a badge that was never news, in the slot the design uses for the
-    // inheritance pill. The card above the fieldset carries the title and the pill now, so the
-    // fieldset has no legend at all and the join it used to pin does not exist.
+    // The on-break fieldset has no legend: the card above it carries the title and the
+    // inheritance pill, so there is no `Always fires` badge and no such join to pin.
     assert.ok(!root.querySelector('[data-tool-on-break-legend]'), 'no on-break legend');
     assert.doesNotMatch(root.textContent, /Always fires/);
   });
@@ -1774,7 +1763,7 @@ describe('Tool Studio editor (mounted)', () => {
     }
   });
 
-  // ── E3 AT SYSTEM SCOPE (issue 1373, maintainer round 2) ─────────────────────────────────
+  // ── THE REQUIREMENTS CARD AT SYSTEM SCOPE ─────────────────────────────────
   it('heads both sections with an eyebrow inside ONE card, and keeps the system enable row', async () => {
     const root = await harness.mount(props({ activeTab: 'requirements' }));
     const card = root.querySelector('.manager-tool-requirements-card');
@@ -1881,7 +1870,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(patches.some((patch) => patch.bonus?.expression === '1d4'));
   });
 
-  // ── THE BONUS SECTION IS THE WORLD MODIFIER LIBRARY (issue 1373, maintainer round 3) ──────
+  // ── THE BONUS SECTION IS THE WORLD MODIFIER LIBRARY ──────
   it('draws the world modifier library as a single-select ROW list, one row per entry', async () => {
     const root = await harness.mount(props({ activeTab: 'requirements' }));
 
@@ -1915,7 +1904,7 @@ describe('Tool Studio editor (mounted)', () => {
         row.querySelector('.manager-modifier-readonly-expression').textContent.trim()
       ),
       ['@prof', '@abilities.int.mod', '1d4'],
-      'and its expression, in the row’s own mono cell (`proto:2363`)'
+      'and its expression, in the row’s own mono cell'
     );
     assert.deepEqual(
       rows.map((row) => row.querySelector('input[type="radio"]').checked),
@@ -1927,7 +1916,7 @@ describe('Tool Studio editor (mounted)', () => {
       ['tool-bonus-modifier'],
       'one radio group name across the rows, so arrow keys traverse it as one control'
     );
-    // NO THIRD LINE. The design's rows carry an authored `note`.
+    // No third line: the expression follows the name directly.
     assert.equal(
       rows[0].querySelector('.manager-modifier-readonly-label').nextElementSibling.tagName,
       'CODE',
@@ -1936,7 +1925,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(
       root.querySelector('[data-tool-bonus-note]').textContent.trim(),
       'Applies @prof to any check this tool is used for, in the way that check applies bonuses.',
-      '`proto:4755`'
+      'the bonus note states the picked expression'
     );
   });
 
@@ -1954,11 +1943,11 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(
       root.querySelector('[data-tool-bonus-note]').textContent.trim(),
       'Nothing is added to the check until you pick a modifier.',
-      '`proto:4755`'
+      'the bonus note states that nothing is added'
     );
   });
 
-  // ── WHERE THE BONUS LANDS (issue 2005): a benefit, per kind of check ───────────────────────
+  // ── WHERE THE BONUS LANDS: a benefit, per kind of check ───────────────────────
   it('previews the bonus as a benefit for each kind of check, and updates with the pick', async () => {
     const rows = (root) =>
       [...root.querySelectorAll('[data-tool-bonus-behaviour-row]')].map((row) => [
@@ -2064,7 +2053,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
   });
 
-  // ── THE PREREQUISITE LIST IS THE SAME ROW AS THE BONUS LIST (issue 1373, round 5) ────────
+  // ── THE PREREQUISITE LIST IS THE SAME ROW AS THE BONUS LIST ────────
   it('draws the prerequisite list as the shared modifier row, with a checkbox', async () => {
     const patches = [];
     const root = await harness.mount(
@@ -2098,7 +2087,7 @@ describe('Tool Studio editor (mounted)', () => {
       assert.ok(row.querySelector('.fab-selection-check.is-sm'));
     }
 
-    // AND THE ROW IS A ROW, not the retired checklist card.
+    // AND THE ROW IS A ROW, not the checklist card.
     assert.equal(
       root.querySelectorAll('.manager-checklist-card-row').length,
       0,
@@ -2132,9 +2121,9 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(rows[1].classList.contains('is-active'), false);
 
-    // ── AND NEITHER HEADING THE REFERENCE DOES NOT DRAW IS EMITTED ─────────────────────────
-    // `proto:2326` runs from the section header row straight into the list at `proto:2328`, and
-    // `proto:2334` is one muted sentence that states the AND rule AND introduces the gate pair.
+    // ── NEITHER A LIST EYEBROW NOR A GATE-PAIR LEGEND IS DRAWN ─────────────────────────────
+    // The section header row runs straight into the list, and one muted sentence states the AND
+    // rule AND introduces the gate pair.
     const cardText = root.querySelector('[data-tool-rule-card="prerequisites"]').textContent;
     assert.equal(cardText.includes('Which prerequisites'), false, 'no list eyebrow');
     // `RadioCardGroup` hides its legend through the sheet unless `legendVisible` is set.
@@ -2159,7 +2148,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(patches.some((patch) => patch.prerequisites?.ids?.includes('smith')));
   });
 
-  // -- THE TWO ROWS ARE ONE COMPONENT WITH TWO DECLARED VARIANTS (issue 1373, round 6) ------
+  // -- THE TWO ROWS ARE ONE COMPONENT WITH TWO DECLARED VARIANTS ------
   it('leads the prerequisite row with its control and stacks its text, and trails the bonus row', async () => {
     const root = await harness.mount(
       props({
@@ -2180,7 +2169,7 @@ describe('Tool Studio editor (mounted)', () => {
       assert.equal(
         box.compareDocumentPosition(glyph) & 4,
         4,
-        '`proto:2331` puts the checkbox FIRST, before the glyph — round 5 trailed it'
+        'the checkbox comes FIRST, before the glyph'
       );
       // The literal first child is `SelectionCheckbox`'s real input.
       assert.equal(
@@ -2192,7 +2181,7 @@ describe('Tool Studio editor (mounted)', () => {
       const label = row.querySelector('.manager-modifier-readonly-label');
       const expression = row.querySelector('.manager-modifier-readonly-expression');
       const stack = row.querySelector('.manager-modifier-readonly-text');
-      assert.ok(Boolean(stack), '`proto:2333` sets the name over the expression in one text block');
+      assert.ok(Boolean(stack), 'the name sits over the expression in one text block');
       assert.equal(label.parentElement, stack, 'the name is inside that block');
       assert.equal(expression.parentElement, stack, 'and so is the expression');
       assert.ok(
@@ -2209,7 +2198,7 @@ describe('Tool Studio editor (mounted)', () => {
       assert.equal(
         row.lastElementChild,
         dot,
-        '`proto:2364` trails the dot — the bonus row keeps the shipped trailing slot'
+        'the dot trails — the bonus row keeps the shipped trailing slot'
       );
       const label = row.querySelector('.manager-modifier-readonly-label');
       const expression = row.querySelector('.manager-modifier-readonly-expression');
@@ -2298,11 +2287,11 @@ describe('Tool Studio editor (mounted)', () => {
         focusValidationNonce: 1,
       })
     );
-    // FIVE CHECKS, NOT SIX. `A game-world Item is linked` was a check on IDENTITY under a
-    // `LINKED ITEM` heading, on a screen that cannot link one (issue 1373). It is stated as a
-    // routed notice now, and only when the link is genuinely missing.
+    // FIVE CHECKS, NOT SIX. `A game-world Item is linked` is not a check under a `LINKED ITEM`
+    // heading on a screen that cannot link one; it is a routed notice, and only when the link is
+    // genuinely missing.
     assert.equal(root.querySelectorAll('[data-tool-validation-check]').length, 5);
-    // BLOCKING ROWS FIRST, then the studio's authored order (issue 1517). `repair` is the second
+    // BLOCKING ROWS FIRST, then the studio's authored order. `repair` is the second
     // blocking check on this fixture and it is authored third, so the surface's in-group sort
     // lifts it above `on-break`; the three non-blocking checks keep the order this tab wrote
     // them in, because everything that does not block shares one rank.
@@ -2342,10 +2331,9 @@ describe('Tool Studio editor (mounted)', () => {
       /Break chance must be between 0% and 100%/
     );
     assert.doesNotMatch(root.textContent, /breakage\.breakageChance|breakageChance/);
-    // NO IN-PANE PAGE HEADING (issue 1373). It was the only one of the three tabs to carry an
-    // `<h2>` and an intro, and the reference draws neither on any of them - the strip above
-    // names the tab, the header above that names the Tool, and the summary card below already
-    // states the outcome. `blocking issue` moved to that card, which is asserted next.
+    // No in-pane page heading: the strip above names the tab, the header above that names the
+    // Tool, and the summary card below states the outcome. `blocking issue` is in that card, which
+    // is asserted next.
     assert.ok(!root.querySelector('.manager-recipe-tab-title'), 'no in-pane page heading');
     assert.ok(!root.querySelector('.manager-recipe-tab-intro'), 'and no intro block');
     assert.match(
@@ -2357,7 +2345,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelectorAll('[data-tool-preview-rule] i').length, 4);
     assert.ok(!root.querySelector('[data-tool-preview-live-update]'), 'no live-update strip');
-    // Issue 881: every effective-rule row is the shared icon fact row.
+    // Every effective-rule row is the shared icon fact row.
     assert.equal(
       root.querySelectorAll('[data-tool-preview-rule] > .manager-icon-fact-row').length,
       4
@@ -2458,9 +2446,8 @@ describe('Tool Studio editor (mounted)', () => {
       '1 prerequisite'
     );
     assert.equal(root.querySelector('[data-tool-preview-bonus]').textContent, 'Adds @prof to any check');
-    // THE IDENTITY CARD CARRIES NEITHER OF THOSE ANSWERS ANY MORE (issue 1373). Its two chips
-    // restated the first and fourth effective-rules rows one line below them, and the design
-    // draws a thumbnail, a name and a scope sentence.
+    // The identity card carries neither of those answers: they would restate the first and
+    // fourth effective-rules rows one line below them.
     assert.doesNotMatch(
       root.querySelector('[data-tool-preview-identity]').textContent,
       /5 uses|@prof/
@@ -2520,7 +2507,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.match(blockers, /Repair group 3 is incomplete/);
     assert.match(blockers, /Some Tool settings are incomplete/);
     assert.doesNotMatch(blockers, /componentId|repairRequirements|unexpected internal/);
-    // The failed save is the editor's blocking notice at its notice position (issue 1522).
+    // The failed save is the editor's blocking notice at its notice position.
     const saveFailed = root.querySelector(
       ':scope [data-notice-position="page"] > [data-tool-save-error]'
     );
@@ -2534,11 +2521,11 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('routes out of the identity notice to the world Tool, from inside the callout body', async () => {
-    // ACTS, rather than seeing (issue 1505). This control is the ONLY route out of "it cannot be
-    // saved until that link is restored", and the conversion re-parented it from a sibling
-    // `<div>` into a snippet the shared `Callout` renders — which is exactly when a handler
-    // binding is lost silently. The header's `[data-tool-editor-world-tool]` route above is a
-    // DIFFERENT button, so nothing else in the tree presses this one.
+    // This control ACTS, rather than only rendering. It is the ONLY route out of "it cannot be
+    // saved until that link is restored", and it sits in a snippet the shared `Callout` renders,
+    // which is where a handler binding is lost silently. The header's
+    // `[data-tool-editor-world-tool]` route above is a DIFFERENT button, so nothing else in the
+    // tree presses this one.
     const routed = [];
     const root = await harness.mount(
       props({
@@ -2646,8 +2633,8 @@ describe('Tool Studio editor (mounted)', () => {
   });
 });
 
-// ── THE ROW ACTION MOVES FOCUS, AND SAYS SO (issue 1517) ────────────────────────────────────
-describe('ToolEditView — the validation row action reaches the control (issue 1517)', () => {
+// ── THE ROW ACTION MOVES FOCUS, AND SAYS SO ────────────────────────────────────
+describe('ToolEditView — the validation row action reaches the control', () => {
   // Identity, asserted as a BOOLEAN. Handing a live happy-dom element to `node:assert` renders
   // its subtree, its parents and its owner document when the assertion fails, which takes the
   // process out with a heap OOM — a real failure wearing a crash's costume.
@@ -2677,10 +2664,10 @@ describe('ToolEditView — the validation row action reaches the control (issue 
   }
 
   /**
-   * Wait for a sentence that is QUEUED BEHIND A FOCUS UTTERANCE (issue 1157, adopted here at
-   * 1517's review round). A `polite` region is queued speech and a focus change CANCELS queued
-   * speech, so the sentence is written after the move — the rule
-   * `src/ui/svelte/util/announceAfterFocus.js` owns for the whole module. The delay is IMPORTED:
+   * Wait for a sentence that is QUEUED BEHIND A FOCUS UTTERANCE. A `polite` region is queued
+   * speech and a focus change CANCELS queued speech, so the sentence is written after the move —
+   * the rule `src/ui/svelte/util/announceAfterFocus.js` owns for the whole module. The delay is
+   * IMPORTED from there.
    */
   async function flushAnnouncement() {
     await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_AFTER_FOCUS_MS + 40));
@@ -2849,7 +2836,7 @@ describe('ToolEditView — the validation row action reaches the control (issue 
     );
   });
 });
-// ── THE PAIR, AND THE HOST THAT JOINS IT (issue 1517, review r1) ────────────────────────────
+// ── THE PAIR, AND THE HOST THAT JOINS IT ────────────────────────────
 describeValidationAddressPairing({
   title: 'every Tool address the producer emits is carried by a real control',
   producerFile: 'tools/toolStudio.js',

@@ -1,5 +1,5 @@
 /**
- * The published `Typeahead`'s `openOnEmpty` in Chromium (issue 2885), mounted live through a fresh
+ * The published `Typeahead`'s `openOnEmpty` in Chromium, mounted live through a fresh
  * seam by `tests/fixtures/published-typeahead/`, whose companion yields the whole set for a blank
  * query under `openOnEmpty`: the list opening on Tab and on a press into the empty field with no
  * row active, read off the accessibility tree; the lit border; the Escape sequence and ArrowDown

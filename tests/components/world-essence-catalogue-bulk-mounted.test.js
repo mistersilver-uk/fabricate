@@ -1,4 +1,4 @@
-/** The world Essence Catalogue's bulk face, mounted (issue 2485; `ui-world-scope` essence req 22). */
+/** The world Essence Catalogue's bulk face, mounted (`ui-world-scope` essence req 22). */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -131,7 +131,7 @@ async function apply(target) {
   await drain();
 }
 
-describe('the world Essence Catalogue bulk face (issue 2485)', () => {
+describe('the world Essence Catalogue bulk face', () => {
   const notified = [];
   let previousUi;
 

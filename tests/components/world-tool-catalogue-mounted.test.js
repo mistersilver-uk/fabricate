@@ -1,4 +1,4 @@
-/** The world Tools Catalogue, mounted (issue 1373, epic 1357). */
+/** The world Tools Catalogue, mounted. */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -30,12 +30,12 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-world-tool-catalogue-',
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldToolCataloguePage.svelte',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...TOOL_TREE_RAW_MODULES,
     ...WORLD_TOOL_SCOPE_RAW_MODULES,
-    // THE DROP ZONE'S TWO LEAVES (issue 1373). The catalogue now renders `ItemDropZone`.
+    // The drop zone's two leaves: the catalogue renders `ItemDropZone`.
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
     // The list model this page's rows, pager and bulk bar are derived from.
@@ -48,7 +48,7 @@ const harness = createMountedComponentHarness({
     ...TOOL_TREE_COMPILED_MODULES,
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
-    // THE BULK PANEL AND THE SHARED CHROME IT COMPOSES (issue 1373, maintainer feedback round 2).
+    // The bulk panel and the shared chrome it composes.
     'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
     'src/ui/svelte/apps/manager/InspectorPanel.svelte',
     'src/ui/svelte/components/Notice.svelte',
@@ -63,18 +63,18 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/scoped/MembershipActions.svelte',
     // THE `SYSTEM RULES n / m` PANEL.
     'src/ui/svelte/apps/manager/scoped/SystemRulesRoster.svelte',
-    // The design-system primitives the frame and the roster render (issues 1422 and 1040).
+    // The design-system primitives the frame and the roster render.
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
-    // THE CARD SHELL the world break-mode card is now written as (issue 1427).
+    // The card shell the world break-mode card is written as.
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
-    // THE MEMBERSHIP FILTER IS A SEGMENTED TRACK NOW (issue 1373), not a `<select>`.
+    // The membership filter is a segmented track, not a `<select>`.
     'src/ui/svelte/components/SegmentedControl.svelte',
     'src/ui/svelte/components/Medallion.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/SelectionCheckbox.svelte',
   ],
@@ -131,7 +131,7 @@ function scopeFor(options) {
   });
 }
 
-describe('world Tools Catalogue (issue 1373)', () => {
+describe('world Tools Catalogue', () => {
   before(async () => {
     await harness.setup();
   });
@@ -141,10 +141,9 @@ describe('world Tools Catalogue (issue 1373)', () => {
   });
 
   it('flags the record with NO source Item, and says nothing about the ones that have one', async () => {
-    // THE EXCEPTION, NOT THE RULE (issue 1373). This asserted a `Linked` badge on every linked
-    // row; the design's catalogue carries none, and it is a catalogue whose whole premise is
-    // that each record IS a game-world Item — so the badge stated the rule on every row and the
-    // one record that resolves to nothing in an inventory looked like all the others.
+    // The exception, not the rule: linked rows carry no `Linked` badge, since each record is a
+    // game-world Item, and a badge on every row would make the one record that resolves to
+    // nothing in an inventory look like all the others.
     const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
 
     assert.ok(
@@ -183,11 +182,10 @@ describe('world Tools Catalogue (issue 1373)', () => {
     assert.ok(Boolean(action), 'the row still offers its entry action');
     assert.match(action.textContent, /Edit tool/, 'and it NAMES the verb and the noun');
 
-    // THE `All / In a system / Unused` TRACK IS GONE (issue 1373's parity round). It sat between
-    // the search box and `SORT BY`, the design's toolbar has no such control, and its width was
-    // what pushed `Asc` and the result count onto a second row — orphaning the count from the
-    // controls it qualifies. `membershipFilter={false}` is the frame's own opt-out, which the
-    // essence catalogue already takes for the same reason.
+    // The toolbar draws no `All / In a system / Unused` track: the design's toolbar has no such
+    // control, and its width would push `Asc` and the result count onto a second row,
+    // orphaning the count from the controls it qualifies. `membershipFilter={false}` is the
+    // frame's own opt-out, which the essence catalogue also takes.
     assert.ok(
       !target.querySelector('[data-scoped-list-membership]'),
       'the extra segmented filter is gone rather than merely narrowed'
@@ -236,7 +234,7 @@ describe('world Tools Catalogue (issue 1373)', () => {
       actions: {},
       worldItems: [{ uuid: entry.entity.originItemUuid, name: 'Smith’s Hammer' }],
     });
-    // THE ENTRY EDITOR DRAWS THAT LABEL AS OPTIONAL (issue 1373's parity round).
+    // The entry editor draws that label as optional.
     assert.match(
       target.querySelector('[data-scoped-list-row="hammer"]').textContent,
       /Smith’s Hammer/
@@ -304,7 +302,7 @@ describe('world Tools Catalogue (issue 1373)', () => {
     );
   });
 
-  // ── THE CREATION SURFACE MOVED HERE (issue 1373) ───────────────────────────────────────
+  // ── THE CREATION SURFACE ───────────────────────────────────────
   describe('the create-from-drop zone', () => {
     it('raises a world-sidebar Item payload to the page owner, RAW', async () => {
       const dropped = [];
@@ -356,7 +354,7 @@ describe('world Tools Catalogue (issue 1373)', () => {
     });
   });
 
-  // ── THE WORLD MASTER SWITCH ON THE ROW (issue 1373) ────────────────────────────────────
+  // ── THE WORLD MASTER SWITCH ON THE ROW ────────────────────────────────────
   describe('the row master switch', () => {
     it('draws ON for a record that has never authored the flag', async () => {
       const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
@@ -414,13 +412,13 @@ describe('world Tools Catalogue (issue 1373)', () => {
     });
   });
 
-  // ── THE MAINTAINER'S FEEDBACK ROUND (issue 1373) ──────────────────────────────────────────
+  // ── LAYOUT, INSPECTOR AND BULK EDIT ──────────────────────────────────────────
 
   describe('the scope band sits in the LIST column, not across the whole route', () => {
-    // FINDING 2b AND FINDING 6, WHICH ARE ONE STRUCTURE. The page drew the world breakage card as
-    // a SIBLING of the shell in its own grid row, which spans the content area edge to edge - so
-    // the band stood over the inspector's track as well as the list's, and the inspector started
-    // a card's height below the app header bar instead of running the whole route.
+    // The world breakage card sits inside the list column, not as a SIBLING of the shell in its
+    // own grid row. A sibling row would span the content area edge to edge, so the band would
+    // stand over the inspector's track as well as the list's, and the inspector would start a
+    // card's height below the app header bar instead of running the whole route.
     it('renders the breakage card inside the list column and not beside the inspector', async () => {
       const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
       const card = target.querySelector('[data-world-tool-break-mode]');
@@ -481,16 +479,16 @@ describe('world Tools Catalogue (issue 1373)', () => {
       /Smith Hammer/,
       'the inspector does not describe the auto-selected Tool'
     );
-    // Its one verb is a full-width primary `Button` (issue 1521).
+    // Its one verb is a full-width primary `Button`.
     assertInspectorVerbs(target.querySelector('[data-scoped-list-inspector]'), [
       ['[data-scoped-tool-open-entry]', 'primary'],
     ]);
   });
 
   it('states the TOOL verb at rest, not the page subtitle a second time', async () => {
-    // FINDING 2a. The resting inspector read `Nothing selected` over the catalogue's own
-    // SUBTITLE - the sentence the header prints a few pixels above it - so on an empty catalogue
-    // the one column that could have said what the panel is for repeated the header instead.
+    // The resting inspector must not repeat the catalogue's own SUBTITLE, the sentence the header
+    // prints a few pixels above it: on an empty catalogue it is the one column that can say what
+    // the panel is for.
     const target = await harness.mount({
       scope: projectWorldScopeEntity({
         entityType: 'tool',
@@ -524,7 +522,7 @@ describe('world Tools Catalogue (issue 1373)', () => {
       input.click();
     }
 
-    // THE FINDING ITSELF (finding 4). Rows selected, the toolbar counting them.
+    // With rows selected, the toolbar counts them.
     it('swaps the inspector to the bulk panel, and the two counts agree', async () => {
       const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
       await harness.setProps({});
@@ -681,8 +679,8 @@ describe('world Tools Catalogue (issue 1373)', () => {
     assert.deepEqual(calls, ['checkDriven']);
   });
 
-  /** ── THE TOOLBAR, WHICH NOTHING HAD EVER LOOKED AT (issue 1373) ─────────────────────────── */
-  describe('the filter, sort and direction controls (issue 1373)', () => {
+  /** ── THE TOOLBAR ─────────────────────────── */
+  describe('the filter, sort and direction controls', () => {
     /**
      * The row ids currently on the page, in the order they are drawn.
      *
@@ -718,7 +716,7 @@ describe('world Tools Catalogue (issue 1373)', () => {
      * @returns {Promise<void>}
      */
     async function sortBy(target, value) {
-      // Issue 1504: the sort key is a shared `<Select>`.
+      // The sort key is a shared `<Select>`.
       chooseSelectOption(target, '[data-scoped-list-sort]', value);
       await harness.setProps({});
     }
@@ -776,7 +774,7 @@ describe('world Tools Catalogue (issue 1373)', () => {
       await harness.setProps({});
       assert.deepEqual(rowIds(target), ['orphan', 'hammer'], 'name descending');
       assert.match(direction.textContent, /Desc/);
-      // THE GLYPH TURNS WITH IT. `proto:1971` binds this icon to a per-direction value.
+      // The glyph turns with it: the icon is bound to a per-direction value.
       assert.notEqual(
         direction.querySelector('i').className,
         ascendingGlyph,
