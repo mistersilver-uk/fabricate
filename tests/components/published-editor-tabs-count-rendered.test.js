@@ -1,5 +1,5 @@
 /**
- * Issue 2896: a published `EditorTabs` tab's `count`, laid under the module sheet in Chromium. The
+ * A published `EditorTabs` tab's `count`, laid under the module sheet in Chromium. The
  * real strip is mounted with the published keys alone and tabs carrying counts, then read for its
  * accessibility tree, the mark's ink on the selected, an unselected and a hovered tab over the
  * strip's four admitted grounds in all seven palettes, and forced colours.

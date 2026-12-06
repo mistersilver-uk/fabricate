@@ -1,5 +1,5 @@
 /**
- * The published `StatBox`'s `layout` and `note` (issue 2819) on Fabricate's real Svelte runtime,
+ * The published `StatBox`'s `layout` and `note` on Fabricate's real Svelte runtime,
  * through a fresh seam registered with the adapter's own table, into a companion target under no
  * Fabricate ancestor: the order each layout draws and announces, what a value outside the closed
  * set draws, the note in both layouts, an `update` that removes either key, and the default form

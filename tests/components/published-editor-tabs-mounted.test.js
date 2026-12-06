@@ -1,7 +1,7 @@
 /**
- * The published `EditorTabs` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `EditorTabs` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root and the standalone style
- * root it is drawn under in a companion's own shell (issue 2679): the tablist and its native tab
+ * root it is drawn under in a companion's own shell: the tablist and its native tab
  * buttons, the ids built from `idStem` that a companion's panels answer, each tab named by its
  * `label`, a press and the four keys its group names with the one `id` its `onSelect` takes, focus
  * moved first and the selection drawn only on the companion's `update`, `activePanelOnly`, every

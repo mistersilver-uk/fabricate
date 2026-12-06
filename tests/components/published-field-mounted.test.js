@@ -1,9 +1,9 @@
 /**
- * The published `Field` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `Field` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the column root and its
  * content slot, a companion's caption and text input inside it, an `update` that keeps focus on
  * that input, the host element `as` draws, every refusal the entry adds, and the standalone style
- * root it is drawn under in a companion's own shell (issue 2679).
+ * root it is drawn under in a companion's own shell.
  * Limit: happy-dom computes no accessible name and shows no focus ring, so a name is read off
  * `aria-labelledby` and a rule's reach off `matches`.
  */

@@ -533,7 +533,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(outputName(targetB), 'Steel Boss', 'Produces follows the selected route (set-b)');
   });
 
-  it('reads the terminal-step product for a MULTI-step routed recipe (issue 1907)', async () => {
+  it('reads the terminal-step product for a MULTI-step routed recipe', async () => {
     // Every projected set resolves against the first step, whose group may legally be empty on a
     // multi-step recipe, so the headline follows `result.items` instead of the selected route.
     const routed = (stepCount) =>
@@ -567,7 +567,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(hint(single), 'FABRICATE.App.Crafting.Detail.IngredientRoutingHint');
   });
 
-  // Issue 1644: the tiers are the shared `OutcomeLadder`, its rows `data-tier-success`-hooked.
+  // The tiers are the shared `OutcomeLadder`, its rows `data-tier-success`-hooked.
   const routedRecipe = (outcomeTiers) =>
     recipe({
       modeToken: 'routedByCheck',
@@ -667,7 +667,7 @@ describe('RecipeDetail mounted behavior', () => {
   });
 
   it('marks the row a live craft result names, and none for a failed one', async () => {
-    // The engine's own result shape: a successful stage records its routed tier (issue 1644).
+    // The engine's own result shape: a successful stage records its routed tier.
     const run = { id: 'run-1', status: 'completed', runRevision: 2, currentStepIndex: null };
     const live = (success) =>
       versionedTransitionResult(run, {
@@ -810,7 +810,7 @@ describe('RecipeDetail mounted behavior', () => {
       '1d20 + @prof',
       'the raw formula stays visible in the error state'
     );
-    // Issue 1521: the error is a danger notice after the strip, inside the check section, and the
+    // The error is a danger notice after the strip, inside the check section, and the
     // strip itself is never tinted.
     const error = target.querySelector(
       ':scope [data-recipe-section="check"] > .fabricate-info-strip + .fab-notice.is-danger[data-check-formula-error]'
@@ -1085,7 +1085,7 @@ describe('RecipeDetail mounted behavior', () => {
   });
 
   it('shows the authored craft duration chip before crafting for a timed recipe', async () => {
-    // Issue 846: a player choosing a timed recipe must see how long it takes BEFORE
+    // A player choosing a timed recipe must see how long it takes BEFORE
     // starting the craft, not only as a countdown once it is underway. The chip reads
     // the recipe's dedicated authored duration and formats it with the shared
     // compact formatter the manager uses.
@@ -1166,7 +1166,7 @@ describe('RecipeDetail mounted behavior', () => {
     const target = await harness.mount({ recipe: null });
     const empty = target.querySelector('[data-crafting-detail-state="empty"]');
     assert.ok(Boolean(empty), 'empty hint rendered');
-    // A PANE, NOT A VIEW ROOT, AND THE FRAME MOVE IS PUBLISHED HERE (issue 1514).
+    // A pane, not a view root, and the frame move is published here.
     assert.ok(
       Boolean(empty.querySelector('.manager-empty')),
       'the pane draws the shared no-state panel rather than a bare glyph over a paragraph'
@@ -1197,7 +1197,7 @@ describe('RecipeDetail mounted behavior', () => {
 
     const blocking = target.querySelector('[data-recipe-blocking]');
     assert.ok(Boolean(blocking), 'blocking notice rendered');
-    // THE WELL IS A NON-BLOCKING `Notice` (issue 1514).
+    // The well is a non-blocking `Notice`.
     assert.equal(blocking.getAttribute('role'), 'status', 'the status role survives the conversion');
     assert.equal(
       blocking.getAttribute('aria-live'),
@@ -1257,7 +1257,7 @@ describe('RecipeDetail mounted behavior', () => {
       header.querySelector('.player-detail-header-meta [data-crafting-status]') === null,
       'the labelled status badge is dropped in favour of the pip'
     );
-    // The well is a non-blocking `Notice` since issue 1514.
+    // The well is a non-blocking `Notice`.
     assert.equal(
       header.querySelector('[data-recipe-blocking]').getAttribute('data-notice-tone'),
       'danger',
@@ -1346,7 +1346,7 @@ describe('RecipeDetail mounted behavior', () => {
   });
 
   it('draws that badge as the shared chip, in the tone the map routes it to', async () => {
-    // Issue 1506: `AVAILABLE` returns `tone: 'success'`.
+    // `AVAILABLE` returns `tone: 'success'`.
     const target = await harness.mount({
       recipe: recipe({ browseStatus: 'available' }),
       selectedSetId: recipe().defaultSetId,

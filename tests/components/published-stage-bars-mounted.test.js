@@ -1,5 +1,5 @@
 /**
- * The published `StageBars` (issue 2455) on Fabricate's real Svelte runtime, through a fresh seam
+ * The published `StageBars` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, into a bare companion target: the group and its bars
  * named as its group states, an empty `stages`, and its caption drawn from its own stylesheet.
  */

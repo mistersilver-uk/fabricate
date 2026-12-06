@@ -1,9 +1,9 @@
 /**
- * The published `Well` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `Well` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table: the well root in a Fabricate window, its kicker and
  * group name, its content slot drawn in normal flow, its two fills, an `update` that keeps the slot
  * and focus in place, a well nested in a published `InspectorCard`, its refusals, and the
- * standalone style root it is drawn under in a companion's own shell (issue 2456).
+ * standalone style root it is drawn under in a companion's own shell.
  * Limit: happy-dom computes no accessible name and draws no frame, so a name is read off
  * `aria-label` and a fill off the computed `background-color`.
  */

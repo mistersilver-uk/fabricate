@@ -1,5 +1,5 @@
 /**
- * The published `StatusToggle`'s `label` (issues 2902, 2795) on Fabricate's real Svelte runtime,
+ * The published `StatusToggle`'s `label` on Fabricate's real Svelte runtime,
  * through a fresh seam registered with the adapter's own table: the label drawn inside the one
  * button beside the track, so a press on its words is a press on the switch; the name it gives
  * the button, or the `ariaLabel` that must hold its words (M22); the M9 that asks for one of the
@@ -143,7 +143,7 @@ describe('the published StatusToggle names', () => {
     handle.destroy();
   });
 
-  it('writes no aria-label for a name that is blank or no string (issue 2882)', async () => {
+  it('writes no aria-label for a name that is blank or no string', async () => {
     for (const ariaLabel of [true, {}, ' ']) {
       const { handle, button } = mountToggle(labelled({ ariaLabel }));
       await settle();

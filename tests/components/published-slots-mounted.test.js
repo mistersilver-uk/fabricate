@@ -1,5 +1,5 @@
 /**
- * The published component seam's content slots on Fabricate's real Svelte runtime (issue 2451),
+ * The published component seam's content slots on Fabricate's real Svelte runtime,
  * drawing the test-only probe into bare companion-owned targets: the slot element inside its
  * private wrapper, its detach and re-attach, a host element replaced around it, the teardown of a
  * published mount nested in it, a teardown that throws during the unmount, and the required

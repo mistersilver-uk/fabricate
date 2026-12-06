@@ -1,5 +1,5 @@
 /**
- * The published `Typeahead` on Fabricate's real Svelte runtime (issue 2860), through a fresh seam
+ * The published `Typeahead` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table: its description and refusals, an older Fabricate's
  * refusal of the entry, its names, the query a companion holds, a choice and free text by pointer
  * and by key, the current tick, the no-match line and its status region, the error state, its

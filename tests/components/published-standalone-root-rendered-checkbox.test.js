@@ -1,11 +1,11 @@
 /**
- * The standalone style root's admission clause for the published `SelectionCheckbox` (issue 2836),
+ * The standalone style root's admission clause for the published `SelectionCheckbox`,
  * in Chromium: its specimens mounted through the real seam in happy-dom into the player window's
  * `.window-content` and into a bare ApplicationV2 one, then drawn in one page per palette with
  * `<html>` naming the other. Every element computes the same compared properties, pseudo elements
  * and border box in both hosts at rest, under keyboard focus, under the pointer, under reduced
  * motion and under forced colours, and its specimens draw every value of the keys the box reads,
- * the decorative form and the success tone among them (issue 2881).
+ * the decorative form and the success tone among them.
  * It is a file of its own so the shards of `standaloneRootMeasurement.js` stay inside the
  * per-file timeout; it repeats their minimum, the target face, the core-min sheets and the
  * per-element read, without panels, slots or the harvested arm, which no checkbox draws or needs.
@@ -70,7 +70,7 @@ const SPECIMENS = Object.freeze([
     { checked: true, decorative: true, tone: 'success', density: 'compact' },
   ],
 ]);
-/** The specimens that draw the box alone, with no wrapper or input (issue 2881). */
+/** The specimens that draw the box alone, with no wrapper or input. */
 const DECORATIVE = new Set(
   SPECIMENS.filter(([, props]) => props.decorative === true).map(([id]) => id)
 );

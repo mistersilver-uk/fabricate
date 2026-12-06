@@ -1,5 +1,5 @@
 /**
- * Issue 2862 — the published `Disclosure` on Fabricate's real runtime in Chromium, mounted through
+ * The published `Disclosure` on Fabricate's real runtime in Chromium, mounted through
  * the page-session seam by `tests/fixtures/disclosure/mount.js` under a Vite dev server: what Enter,
  * Space and a held Enter call, a disabled head's Tab stop and focus, focus kept when an update
  * disables the focused head, and focus dropped to the page when an update closes a body that holds

@@ -1,5 +1,5 @@
 /**
- * The published `Stepper`'s `size` (issues 2841 and 2903) on Fabricate's real Svelte runtime, through
+ * The published `Stepper`'s `size` on Fabricate's real Svelte runtime, through
  * a fresh seam registered with the adapter's own table, under a Fabricate window root: `26` and
  * `'26'` write the dense rung's one class and `34` and `'34'` the toolbar rung's, any other value
  * writes none and nothing is coerced, each rung outranks `comfortable`, keeps `fill`, and an update

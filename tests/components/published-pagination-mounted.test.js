@@ -1,7 +1,7 @@
 /**
- * The published `Pagination` on Fabricate's real Svelte runtime (issue 2646), through a fresh seam
+ * The published `Pagination` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root and the standalone style
- * root it is drawn under in a companion's own shell (issue 2679): the named region, navigation,
+ * root it is drawn under in a companion's own shell: the named region, navigation,
  * arrows and radiogroup, each the companion's text, the filled templates, a page turn and a size
  * choice with the one argument each callback takes, a declined size put back, the focus Fabricate
  * moves off an arrow an update disables, in a second document too, the held Enter it cancels there

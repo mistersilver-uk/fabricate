@@ -1,5 +1,5 @@
 /**
- * Issue 2862 — the published `Disclosure`, measured in Chromium on the markup the seam draws, its
+ * The published `Disclosure`, measured in Chromium on the markup the seam draws, its
  * slots filled as a companion fills them, under core's button rules and the module sheet: the
  * heading, button, name and expanded state Chromium's accessibility tree gives it, an icon-only
  * head's name, its body left out of the tree and the Tab order while closed, a long name's wrap,

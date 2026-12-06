@@ -1,5 +1,5 @@
 /**
- * Each published overlay entry inside a `<dialog>` opened with `showModal()` (issue 2884), as a
+ * Each published overlay entry inside a `<dialog>` opened with `showModal()`, as a
  * Foundry DialogV2 with `modal: true` is, mounted live through a fresh seam by
  * `tests/fixtures/published-top-layer/`: the panel is drawn inside the dialog, so it is not inert,
  * `elementFromPoint` reaches it, Chromium's accessibility tree holds its rows, and Escape and a
@@ -149,7 +149,7 @@ describe('a published overlay entry in a dialog opened with showModal()', () => 
     });
   }
 
-  // Issue 2917: these panels prevent the Escape that closes them, so the modal dialog stays open.
+  // These panels prevent the Escape that closes them, so the modal dialog stays open.
   for (const entry of ['Select', 'IconPicker', 'ActionMenu']) {
     it(`keeps the dialog open when Escape closes a ${entry} panel in it, and a second Escape closes the dialog`, async () => {
       const result = await within(entry, {}, async (page) => {

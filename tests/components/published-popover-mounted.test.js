@@ -1,5 +1,5 @@
 /**
- * The published `Popover` on Fabricate's real Svelte runtime (issue 2861), through a fresh seam
+ * The published `Popover` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, with the module sheet loaded: `open` and the anchor
  * deciding whether the panel is drawn, the anchor followed by id as it is removed, re-rendered and
  * returned, the names the companion's strings give the dialog, every refusal the entry adds,

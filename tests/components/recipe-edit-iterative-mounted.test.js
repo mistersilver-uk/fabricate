@@ -1,5 +1,5 @@
 /**
- * The iterative recipe editor's Overview (issue 3010), mounted over the lab's authored Ironworks:
+ * The iterative recipe editor's Overview, mounted over the lab's authored Ironworks:
  * the Counters table's writes, faults, adder and empty states, the mode callout, the header status,
  * each step's actions, hide and lock and end rules, the per-step chips, and a Save that keeps
  * `Recipe.iterative.step` through the real store's projection.

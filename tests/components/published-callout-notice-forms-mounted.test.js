@@ -1,6 +1,6 @@
 /**
- * The published `Callout`'s `actionsPlacement` and the published `Notice`'s `assertive` (issue
- * 2855): `'below'` writes its one class and keeps the actions after the body, any other value draws
+ * The published `Callout`'s `actionsPlacement` and the published `Notice`'s `assertive`:
+ * `'below'` writes its one class and keeps the actions after the body, any other value draws
  * `'inline'`; `assertive` draws `role="alert"` at the `danger` tone for the boolean `true` alone,
  * inserted already holding its text, and the role an update finds is the one the mount drew.
  * Limit: happy-dom lays nothing out, so the stacked actions' geometry is

@@ -1,5 +1,5 @@
 /**
- * The published component seam's `value` kind on Fabricate's real Svelte runtime (issue 2453),
+ * The published component seam's `value` kind on Fabricate's real Svelte runtime,
  * drawing the test-only probe into bare companion-owned targets with a `flush` that counts each
  * call: the one `on<Key>Change` call per change, the resync flushes around it, a transform or a
  * revert made inside the callback, `update`'s silence and its keep-current rule, two independent

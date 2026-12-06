@@ -1,5 +1,5 @@
 /**
- * The published `SearchField`'s `density` and `countLabel` (issue 2849): each published density
+ * The published `SearchField`'s `density` and `countLabel`: each published density
  * writes its class on the shell and an update removes it in the same root; a value outside its set
  * draws the default shell, and the seam withholds `'compact'`, so it never draws the compact box;
  * and the count is a polite status region after the input, drawn empty without a count, whose text

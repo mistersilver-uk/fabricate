@@ -1,5 +1,5 @@
 /**
- * The standalone style root (issues 2456, 2679, 2680) on Fabricate's real Svelte runtime: each
+ * The standalone style root on Fabricate's real Svelte runtime: each
  * widened entry draws under one in a target with no Fabricate root and under none in a Fabricate
  * window, judged through the content slots that own a target, a stepper in a bare field's slot
  * included; an entry at the `'fabricate'` root, which no shipped entry states, nested there is

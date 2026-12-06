@@ -1,5 +1,5 @@
 /**
- * The published component seam on Fabricate's real Svelte runtime (issue 2426), drawing the
+ * The published component seam on Fabricate's real Svelte runtime, drawing the
  * test-only probe into bare companion-owned targets: replace-not-merge on one root node, the
  * microtask timing, a `text` key's one element, the target claim, a batch through `mountMany`,
  * three fault paths and their `onFault` notice, destroy on a removed target, ancestor independence,

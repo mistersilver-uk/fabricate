@@ -1,4 +1,4 @@
-/** The per-stage complication band on the shared progressive stage list (issue 1286, PR 2). */
+/** The per-stage complication band on the shared progressive stage list. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -10,7 +10,7 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// Mounted through the salvage body, the one caller that draws both tenses (issue 2381).
+// Mounted through the salvage body, the one caller that draws both tenses.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-stage-complications-',
@@ -74,7 +74,7 @@ const tenseOf = (root, id) =>
   bandIn(root, id).getAttribute('data-progressive-stage-complication-tense');
 const badgeIn = (root, id) => bandIn(root, id).querySelectorAll('.manager-chip')[0];
 
-describe('the per-stage complication band (issue 1286)', () => {
+describe('the per-stage complication band', () => {
   // ── The row flip is gated on CONTENT ───────────────────────────────────────────
 
   it('flips ONLY the row that has content, never every row in the list', async () => {

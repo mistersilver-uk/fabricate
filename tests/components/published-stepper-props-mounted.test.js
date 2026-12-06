@@ -1,5 +1,5 @@
 /**
- * The published `Stepper`'s `disabled`, `allowUnset`, `fill` and `density` (issue 2782) on
+ * The published `Stepper`'s `disabled`, `allowUnset`, `fill` and `density` on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * under a Fabricate window root: the disabled input and buttons, the unset field and the `null` it
  * reports, the stretched root, the comfortable density, what a value outside a closed set draws,

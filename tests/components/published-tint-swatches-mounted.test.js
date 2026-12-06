@@ -1,5 +1,5 @@
 /**
- * The published `TintSwatches` on Fabricate's real Svelte runtime (issue 2901), through a fresh
+ * The published `TintSwatches` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, under a Fabricate window root: the radio group and
  * its radios, the swatches `tints` offers, the names `ariaLabel` and `labels` give them, the
  * checked radio and its one Tab stop, a press, Space and the arrow, Home and End keys and their

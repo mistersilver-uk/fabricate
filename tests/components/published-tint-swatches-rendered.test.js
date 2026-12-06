@@ -1,5 +1,5 @@
 /**
- * Issue 2901 — the published `TintSwatches` on Fabricate's real runtime in Chromium, mounted through
+ * The published `TintSwatches` on Fabricate's real runtime in Chromium, mounted through
  * the page-session seam by `tests/fixtures/tint-swatches/mount.js` under a Vite dev server, in a
  * frame with no Fabricate root: the radio group and each radio's name and checked state in
  * Chromium's own accessibility tree, its one Tab stop, the arrow, Home, End and Space keys left to

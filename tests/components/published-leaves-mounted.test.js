@@ -1,12 +1,12 @@
 /**
- * Issue 2448's seven published leaves, and issue 2451's `Kicker`, `Chip`, `Rail`, `InspectorCard`,
+ * The seven published leaves, and `Kicker`, `Chip`, `Rail`, `InspectorCard`,
  * `EmptyState` and `Notice`, on Fabricate's real Svelte runtime, each through a fresh seam
  * registered with the adapter's own table, into a bare companion target or the shell its root
- * needs, and `InspectorCard` under the standalone style root in a bare one (issue 2456): mount,
+ * needs, and `InspectorCard` under the standalone style root in a bare one: mount,
  * update on one root and destroy; the seam's refusal of an unpublished or missing
  * prop; a `text` key drawn as text and a `slot` key filled, omitted and requested again; what
  * each `any` leaf draws from its own stylesheet under no Fabricate ancestor; and `Notice`'s action
- * button with its `onAction` callback (issue 2452). The published `Button`, `StatusToggle`,
+ * button with its `onAction` callback. The published `Button`, `StatusToggle`,
  * `Stepper`, `SearchField`, `StageBars`, `IconButton`, `EditorTabs`, `Pagination`, `IconPicker`,
  * `ActionMenu`, `Modal` and `ListRow` mount here as leaves; what each draws and refuses is
  * `published-button-mounted.test.js`'s,

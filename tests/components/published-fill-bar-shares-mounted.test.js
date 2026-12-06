@@ -1,5 +1,5 @@
 /**
- * The published `FillBar`'s `shares` (issue 2783) on Fabricate's real Svelte runtime, through a
+ * The published `FillBar`'s `shares` on Fabricate's real Svelte runtime, through a
  * fresh seam registered with the adapter's own table, into a companion target under no Fabricate
  * ancestor: the shares drawn in proportion inside the value-wide fill, the closed tone set a share
  * takes, the weights read as 0, the entries that draw the one fill, and an `update` that rewrites

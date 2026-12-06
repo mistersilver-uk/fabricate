@@ -1,5 +1,5 @@
 /**
- * The published `Kicker`'s `size` (issue 2815) on Fabricate's real Svelte runtime, through a fresh
+ * The published `Kicker`'s `size` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, into a companion target under no Fabricate
  * ancestor: the class each rung writes beside the root, the type each rung draws, what a value
  * outside the closed set draws, and an `update` that removes the rung.

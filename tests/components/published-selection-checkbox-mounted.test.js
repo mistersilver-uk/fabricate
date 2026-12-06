@@ -1,5 +1,5 @@
 /**
- * The published `SelectionCheckbox` on Fabricate's real Svelte runtime (issue 2836), through a
+ * The published `SelectionCheckbox` on Fabricate's real Svelte runtime, through a
  * fresh seam registered with the adapter's own table, under a Fabricate window root: the label
  * wrapper, input, box and visible label it draws, the name `label` and `ariaLabel` give it, its
  * three states and `density`, a press and its `onChange`, the input held on `checked` until an
@@ -146,7 +146,7 @@ describe('the published SelectionCheckbox draws', () => {
     });
   }
 
-  it('writes no aria-label for a name that is blank or no string (issue 2882)', async () => {
+  it('writes no aria-label for a name that is blank or no string', async () => {
     for (const ariaLabel of [true, {}, ' ']) {
       const { handle, input, text } = mountBox({ ariaLabel });
       await settle();
@@ -438,7 +438,7 @@ function mountDecorative(props = {}, under = 'fabricate') {
   return { target, handle, box: () => target.querySelector('.fab-selection-check') };
 }
 
-describe('the published SelectionCheckbox’s decorative form (issue 2881)', () => {
+describe('the published SelectionCheckbox’s decorative form', () => {
   it('draws the box alone, hidden, with no label, input or focusable element, and needs no name or onChange', async () => {
     const { target, handle, box } = mountDecorative({ checked: true });
     await settle();
@@ -543,7 +543,7 @@ describe('the published SelectionCheckbox’s decorative form (issue 2881)', () 
   });
 });
 
-describe('the published SelectionCheckbox’s tone (issue 2881)', () => {
+describe('the published SelectionCheckbox’s tone', () => {
   it('marks a ticked success box, on the labelled and the decorative form, at every density', async () => {
     const held = ['compact', 'default', 'comfortable'].flatMap((density) => [
       mountBox({ checked: true, tone: 'success', density }),

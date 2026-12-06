@@ -1,10 +1,10 @@
 /**
- * The published `StageBars`' stage `shares` and `track` (issue 2837) on Fabricate's real Svelte
+ * The published `StageBars`' stage `shares` and `track` on Fabricate's real Svelte
  * runtime, through a fresh seam registered with the adapter's own table: two or more shares draw
  * a stage's fill in their own tones in place of its state's paint, fewer draw the state's, a
  * share's raw `color` never reaches the bar, `thin` draws each bar's track as `FillBar`'s thin
  * one and any other `track` the default, and an `update` rewrites and removes both. A stage's
- * `title` (issue 2857) is its bar's `data-tooltip-text`, numbered or not, on no focusable element.
+ * `title` is its bar's `data-tooltip-text`, numbered or not, on no focusable element.
  * Limit: happy-dom lays nothing out, so the drawn heights, edges, widths and colours are
  * `stage-bars-forms-rendered.test.js`'s.
  */
@@ -257,7 +257,7 @@ describe('the published StageBars, track', () => {
   }
 });
 
-describe('the published StageBars, a stage’s title (issue 2857)', () => {
+describe('the published StageBars, a stage’s title', () => {
   const tooltips = (group) =>
     [...group.querySelectorAll('[role="progressbar"]')].map((bar) =>
       bar.getAttribute('data-tooltip-text')
