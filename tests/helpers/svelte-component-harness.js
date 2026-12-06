@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): the award rows read a created item's quantity, so three more modules join the result-box closure; this flat allowlist has no cohesive group to extract.
 // Shared harness for mounted Svelte component tests.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -176,9 +175,8 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
     writeFileSync(destination, readFileSync(resolve(repoRoot, modulePath), 'utf8'));
   }
 
-  // Compile a runes `.svelte.js` store/module (which cannot run un-compiled) into
-  // the SAME temp tree as the mounted component, so a real store instance shares
-  // the component's Svelte signal runtime.
+  // Compile a runes `.svelte.js` store/module (which cannot run un-compiled) into the SAME temp
+  // tree as the mounted component, so a real store instance shares its Svelte signal runtime.
   function writeCompiledModule(modulePath) {
     const source = readFileSync(resolve(repoRoot, modulePath), 'utf8');
     const compiled = compileModule(source, { filename: modulePath, generate: 'client', dev: true });
@@ -646,10 +644,7 @@ export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
   'src/utils/checkAdjustmentFormat.js',
   'src/utils/scalars.js',
-  // An award row reads its quantity off the created item.
-  'src/systems/itemStackQuantity.js',
-  'src/config/stackQuantityPathPresets.js',
-  'src/utils/objectPath.js',
+  'src/systems/itemStackQuantity.js', 'src/config/stackQuantityPathPresets.js', 'src/utils/objectPath.js',
 ]);
 
 /**
