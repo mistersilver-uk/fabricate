@@ -14,7 +14,7 @@ import {
 import { managerCase } from './caseFactories.js';
 
 export const CASES = Object.freeze([
-  // Every case below carries the same `sourceMatches` set (issue 1372).
+  // Every case below carries the same `sourceMatches` set.
   managerCase({
     id: 'manager-essences-normal',
     label: 'Manager — Essences normal',
@@ -23,7 +23,7 @@ export const CASES = Object.freeze([
     query: {},
     steps: [{ selector: '#manager-nav-essence-rules' }],
     expectView: 'essences',
-    // The sort Select and its sort-direction `Button` at one weight (issue 2257 D8).
+    // The sort Select and its sort-direction `Button` at one weight.
     expectLayout: {
       controls: [
         { selector: '[data-essence-sort]', styles: 'font-size: 11.5px; font-weight: 600' },
@@ -34,7 +34,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/Essence(?:Browser|Edit)View\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\//,
-      // The `SYSTEM RULES n / m` panel, composed from the world catalogue's own component (issue 1372).
+      // The `SYSTEM RULES n / m` panel, composed from the world catalogue's own component.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/SystemRulesRoster\.svelte$/,
       // The shared studio-library shelf — scroll section, empty states, list-or-grid `<ul>`, pager — is on every browser frame.
       /^src\/ui\/svelte\/apps\/manager\/library\/LibraryShelf\.svelte$/,
@@ -49,7 +49,7 @@ export const CASES = Object.freeze([
     id: 'manager-essences-stacked',
     label: 'Manager — Essences stacked',
     smokeLabels: ['manager-essences-stacked'],
-    // Repointed, not duplicated (issue 1036).
+    // Repointed, not duplicated.
     reaches: 'exact',
     query: {},
     steps: [{ selector: '#manager-nav-essence-rules' }],
@@ -94,8 +94,8 @@ export const CASES = Object.freeze([
     // Beyond the smoke: no smoke step scrolls an essence inspector to its verbs.
     reaches: 'beyond',
     smokeLabels: [],
-    // The rail's four verbs: Edit and Delete pinned in its foot (issue 2498), and Copy and Unlink
-    // beside Source, which sits below the fold on every other essence frame (issue 1521).
+    // The rail's four verbs: Edit and Delete pinned in its foot, and Copy and Unlink
+    // beside Source, which sits below the fold on every other essence frame.
     query: {},
     steps: [
       { selector: '#manager-nav-essence-rules' },
@@ -131,7 +131,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: the walk selects no essence row, so there is no counterpart frame.
     reaches: 'beyond',
     smokeLabels: [],
-    // The other picker this epic re-platformed, and the one that had no frame at all (issue 1503).
+    // The other picker this epic re-platformed, and the one that had no frame at all.
     query: {},
     steps: [
       { selector: '#manager-nav-essence-rules' },
@@ -249,16 +249,16 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/EssenceEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\/Essence(?:EditorTabs|IdentityTab|OnCraftTab|ValidationTab|BehaviorPreview)\.svelte$/,
-      // The rail's two synthetic tiles come from this pure helper, and the rail renders on every editor tab (issue 1124).
+      // The rail's two synthetic tiles come from this pure helper, and the rail renders on every editor tab.
       /^src\/ui\/svelte\/util\/essencePreviewRow\.js$/,
-      // The world-scope model this editor renders since issue 1372: inherit switches, membership cluster, pure leaf.
+      // The world-scope model this editor renders: inherit switches, membership cluster, pure leaf.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:InheritRow|MembershipActions)\.svelte$/,
-      // The two cards issue 1372 gives the rules tab: the shared-definition callout and the copy-to-systems action.
+      // The two cards the rules tab shows: the shared-definition callout and the copy-to-systems action.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:CopyRulesCard|SharedDefinitionCallout)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/essenceScoped\.js$/,
     ],
   }),
-  // Issue 1522: the refused save's blocking notice, first in the form above the tab panel.
+  // The refused save's blocking notice, first in the form above the tab panel.
   managerCase({
     id: 'manager-essence-edit-save-failed',
     label: 'Manager — Essence edit save failed',
@@ -295,11 +295,11 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/EssenceEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\/Essence(?:EditorTabs|IdentityTab|OnCraftTab|ValidationTab|BehaviorPreview)\.svelte$/,
-      // The rail's two synthetic tiles come from this pure helper, and the rail renders on every editor tab (issue 1124).
+      // The rail's two synthetic tiles come from this pure helper, and the rail renders on every editor tab.
       /^src\/ui\/svelte\/util\/essencePreviewRow\.js$/,
-      // The world-scope model this editor renders since issue 1372: inherit switches, membership cluster, pure leaf.
+      // The world-scope model this editor renders: inherit switches, membership cluster, pure leaf.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:InheritRow|MembershipActions)\.svelte$/,
-      // The two cards issue 1372 gives the rules tab: the shared-definition callout and the copy-to-systems action.
+      // The two cards the rules tab shows: the shared-definition callout and the copy-to-systems action.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:CopyRulesCard|SharedDefinitionCallout)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/essenceScoped\.js$/,
     ],
@@ -352,21 +352,21 @@ export const CASES = Object.freeze([
     expectView: 'essence-edit',
     kinds: ['manager', 'essences'],
     sourceMatches: [
-      // The shared scoped-entity validation shell (issue 1362), claimed on the two frames that photograph one.
+      // The shared scoped-entity validation shell, claimed on the two frames that photograph one.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/ScopedValidationTab\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/EssenceEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\/Essence(?:EditorTabs|IdentityTab|OnCraftTab|ValidationTab|BehaviorPreview)\.svelte$/,
-      // The rail's two synthetic tiles come from this pure helper, and the rail renders on every editor tab (issue 1124).
+      // The rail's two synthetic tiles come from this pure helper, and the rail renders on every editor tab.
       /^src\/ui\/svelte\/util\/essencePreviewRow\.js$/,
-      // The world-scope model this editor renders since issue 1372: inherit switches, membership cluster, pure leaf.
+      // The world-scope model this editor renders: inherit switches, membership cluster, pure leaf.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:InheritRow|MembershipActions)\.svelte$/,
-      // The two cards issue 1372 gives the rules tab: the shared-definition callout and the copy-to-systems action.
+      // The two cards the rules tab shows: the shared-definition callout and the copy-to-systems action.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/(?:CopyRulesCard|SharedDefinitionCallout)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/scoped\/essenceScoped\.js$/,
     ],
   }),
 
-  // The system-scope essence states issue 1372 adds, and the one it cannot photograph.
+  // The system-scope essence states, and the one it cannot photograph.
   managerCase({
     id: 'manager-essences-membership-all',
     label: 'Manager — Essences all world essences',
@@ -376,7 +376,7 @@ export const CASES = Object.freeze([
     query: {},
     steps: [
       { selector: '#manager-nav-essence-rules' },
-      // The membership filter is a `SegmentedControl` (issue 1372), driven by clicking its option rather than `selectOption`.
+      // The membership filter is a `SegmentedControl`, driven by clicking its option rather than `selectOption`.
       { selector: '[data-essence-membership-option="all"]' },
     ],
     expectView: 'essences',

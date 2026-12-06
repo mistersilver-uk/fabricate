@@ -19,10 +19,10 @@ import {
 } from './caseConstants.js';
 import { chooseSelectOption, managerCase, previewAsActor } from './caseFactories.js';
 
-/** The complication trigger sentence every complication row draws (issue 1790). */
+/** The complication trigger sentence every complication row draws. */
 const COMPLICATION_SUMMARY_MATCH = /^src\/ui\/model\/complicationSummary\.js$/;
 
-/** A simple salvage's result rows (issue 1516), all of them and the `n`th from the page. */
+/** A simple salvage's result rows, all of them and the `n`th from the page. */
 const SALVAGE_LIST = '[data-salvage-group] .manager-recipe-ingredient-set-groups';
 const SALVAGE_ROWS = `${SALVAGE_LIST} > [data-salvage-result]`;
 const SALVAGE_ROW = (n) => `${SALVAGE_ROWS}:nth-child(${n})`;
@@ -93,10 +93,10 @@ const salvageSteps = (componentId) => [
 ];
 
 /**
- * The salvage check override states (issue 2005), one per state the approved prototype's frames 23
- * and 24 depict, on Smithing's Longsword under `checkOverride` (`tests/view-lab/world/labWorld.js`).
+ * The salvage check override states, one per state the approved prototype depicts, on Smithing's
+ * Longsword under `checkOverride` (`tests/view-lab/world/labWorld.js`).
  * `sees` is the Player sees state; a `resolved` case chooses a character in its Preview-as picker,
- * and `claim` adds the field's own state. The `count-*` states are issue 2006's frame 25: a
+ * and `claim` adds the field's own state. The `count-*` states show a
  * counting check's successes needed override beside a kept DC override it never reads.
  */
 const OVERRIDE_PREVIEW = '[data-salvage-dc-override] [data-override-preview-actor]';
@@ -127,7 +127,7 @@ const overrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
     ],
   });
 
-/** The component editor's Starting counters card and its sources (issue 3088). */
+/** The component editor's Starting counters card and its sources. */
 const START_RULES_CARD = '[data-component-edit-section="starting-counters"]';
 const START_RULES_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/component\/(IterativeStartingCountersCard|StartRuleRows)\.svelte$/,
@@ -165,7 +165,7 @@ function startRulesCase({
   });
 }
 
-/** The Starting counters card's states, and the browser row's rules chip (issue 3088). */
+/** The Starting counters card's states, and the browser row's rules chip. */
 function startRulesCases() {
   return [
     startRulesCase({
@@ -249,7 +249,7 @@ export const CASES = Object.freeze([
     // compact at 1280: the full face waits for the 1320 rung.
     expectSelector: `${COMPONENT_RULES_ACTIONS} > [data-premium-icons-ad]:first-child`,
     expectVisible: '[data-premium-icons-ad]',
-    // Issue 1371 r13-list — the list opens on its first drawn row (maintainer ruling M14).
+    // The list opens on its first drawn row.
     expectContained: [
       {
         container: '.manager-table-scroll',
@@ -260,8 +260,8 @@ export const CASES = Object.freeze([
         target: '[data-component-inspector-kicker]',
       },
     ],
-    // The rail's one verb on the manager button's rung, in the success family (issue 1521), and
-    // the sort Select and its sort-direction `Button` at one weight (issue 2257 D8).
+    // The rail's one verb on the manager button's rung, in the success family, and
+    // the sort Select and its sort-direction `Button` at one weight.
     expectLayout: {
       controls: [
         {
@@ -279,14 +279,14 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/components?\//,
       /^src\/ui\/model\/(?:component|entity)BrowserModel\.js$/,
       WORLD_SCOPE_MODEL_PATTERN,
-      // Builds the attribution note the inspector's Shared identity card draws (issue 2218).
+      // Builds the attribution note the inspector's Shared identity card draws.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/componentScoped\.js$/,
       PREMIUM_ICONS_AD_PATTERN,
       BROWSER_LIST_STATE_MATCH,
     ],
   }),
   managerCase({
-    // Issue 2220: the header once a GM dismisses the advert, which only the × reaches.
+    // The header once a GM dismisses the advert, which only the × reaches.
     id: 'manager-components-premium-ad-dismissed',
     label: 'Manager — Components with the Premium advert dismissed',
     reaches: 'beyond',
@@ -301,7 +301,7 @@ export const CASES = Object.freeze([
     sourceMatches: [PREMIUM_ICONS_AD_PATTERN],
   }),
   managerCase({
-    // Issue 2220: the advert's compact face, three icons and no subline, beside the action.
+    // The advert's compact face, three icons and no subline, beside the action.
     id: 'manager-components-premium-ad-compact',
     label: 'Manager — Components with the compact Premium advert',
     reaches: 'beyond',
@@ -335,7 +335,7 @@ export const CASES = Object.freeze([
     sourceMatches: [PREMIUM_ICONS_AD_PATTERN],
   }),
   managerCase({
-    // Issue 2220: the advert's full face, six icons and the subline, above the 1320 rung.
+    // The advert's full face, six icons and the subline, above the 1320 rung.
     id: 'manager-components-premium-ad-full',
     label: 'Manager — Components with the full Premium advert',
     reaches: 'beyond',
@@ -351,7 +351,7 @@ export const CASES = Object.freeze([
     sourceMatches: [PREMIUM_ICONS_AD_PATTERN],
   }),
   managerCase({
-    // Issue 1371 r18-colour — the row badges in the essence's own colour (maintainer ruling M29).
+    // The row badges in the essence's own colour.
     id: 'manager-components-essence-chips',
     label: 'Manager — Components essence chips',
     reaches: 'beyond',
@@ -381,7 +381,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/components\/ComponentBrowserInspector\.svelte$/,
     ],
   }),
-  // The component toolbar's open-panel frame (issue 1510), on the tightest list in the phase:
+  // The component toolbar's open-panel frame, on the tightest list in the phase:
   // `Carries any essence` in the 116px a ticked row leaves inside the call site's 168px panel
   // floor.
   managerCase({
@@ -407,7 +407,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The inheriting rules editor (issue 1371): the only state that renders the category note in its info tone.
+    // The inheriting rules editor: the only state that renders the category note in its info tone.
     id: 'manager-component-edit-inheriting',
     label: 'Manager — Component edit inheriting',
     reaches: 'beyond',
@@ -418,7 +418,7 @@ export const CASES = Object.freeze([
       { selector: '[data-component-edit]' },
     ],
     expectView: 'component-edit',
-    // The category control is one select, not an `InheritRow` (issue 1371): its first option inherits, with the note under it.
+    // The category control is one select, not an `InheritRow`: its first option inherits, with the note under it.
     expectSelector: '[data-component-edit-category]',
     expectContained: [
       // The info-tone branch: `sm-iron-ingot` inherits, while `manager-component-edit-normal` opens a row that overrides.
@@ -426,12 +426,12 @@ export const CASES = Object.freeze([
         container: 'main.manager-component-edit-main',
         target: '[data-component-edit-category-note="inherited"]',
       },
-      // And the one identity callout the two stacked cards collapsed into (D3).
+      // And the one identity callout the two stacked cards collapsed into.
       {
         container: 'main.manager-component-edit-main',
         target: '[data-component-edit-section="identity"]',
       },
-      // The essence section's inherit choice (issue 1371 r18-entry, maintainer ruling M31).
+      // The essence section's inherit choice.
       {
         container: '[data-component-edit-section="essences"]',
         target: '[data-scoped-inherit-toggle="essences"]',
@@ -441,17 +441,17 @@ export const CASES = Object.freeze([
         target: '[data-component-edit-essence-note="inherited"]',
       },
     ],
-    // The switch is a new control on this card (issue 1371), so it owns a real pointer hit rather than a DOM assertion.
+    // The switch is a new control on this card, so it owns a real pointer hit rather than a DOM assertion.
     expectCenterHit: '[data-scoped-inherit-toggle="essences"]',
     kinds: ['manager', 'components'],
     sourceMatches: [
       ...COMPONENT_EDITOR_MATCHES,
       WORLD_SCOPE_MODEL_PATTERN,
-      // Builds the attribution note the identity callout draws (issue 2218).
+      // Builds the attribution note the identity callout draws.
       /^src\/ui\/svelte\/apps\/manager\/scoped\/componentScoped\.js$/,
     ],
   }),
-  // The first open-panel frame in the component studio (issue 1510): the option list exists only
+  // The first open-panel frame in the component studio: the option list exists only
   // while the panel is open, so a closed-state frame cannot double for it (the portal occludes
   // the screen behind it). The category card's control is the widest `form` trigger, and its
   // list is unticked, the polarity the ticked recipe frame beside it does not draw.
@@ -479,7 +479,7 @@ export const CASES = Object.freeze([
     sourceMatches: [...COMPONENT_EDITOR_MATCHES, ...ANCHORED_POPOVER_SOURCES],
   }),
   managerCase({
-    // The rules editor's read-only world tag card (issue 1371, round 3), which no frame reached.
+    // The rules editor's read-only world tag card, which no frame reached.
     id: 'manager-component-edit-world-tags',
     label: 'Manager — Component edit world tags',
     reaches: 'beyond',
@@ -512,14 +512,14 @@ export const CASES = Object.freeze([
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
   managerCase({
-    // The widened membership cohort (issue 1371): the ghost rows, their Add, and the toolbar counting the widened set.
+    // The widened membership cohort: the ghost rows, their Add, and the toolbar counting the widened set.
     id: 'manager-components-world-cohort',
     label: 'Manager — Components world cohort',
     reaches: 'beyond',
     smokeLabels: [],
     steps: [
       { selector: '#manager-nav-component-rules' },
-      // The cohort switch is a `SegmentedControl` (issue 1371): one `<label>` per option, and the track stamps `true`.
+      // The cohort switch is a `SegmentedControl`: one `<label>` per option, and the track stamps `true`.
       { selector: '[data-component-membership-option="all"]' },
       // Scroll to the cohort: it sits below every member row, so an unscrolled frame photographs the wrong rows.
       { selector: '.manager-component-row[data-component-member="false"]', scroll: true },
@@ -541,7 +541,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The `Add from catalogue` picker, open and multi-selected (issue 1371, M9).
+    // The `Add from catalogue` picker, open and multi-selected.
     id: 'manager-components-add-from-catalogue',
     label: 'Manager — Components add from catalogue',
     reaches: 'beyond',
@@ -573,7 +573,7 @@ export const CASES = Object.freeze([
       { selector: 'label:has(input[data-component-select="sm-iron-ore"])' },
       { selector: 'label:has(input[data-component-select="sm-copper-ore"])' },
       { selector: '[data-component-bulk-essences] [data-stepper-increment]' },
-      // The tag inset pages over the system's tags (issue 1371), so each tag is reached through its search well and the well then cleared.
+      // The tag inset pages over the system's tags, so each tag is reached through its search well and the well then cleared.
       { selector: '[data-bulk-inset-search="tags"]', fill: 'ore' },
       { selector: '[data-bulk-tag="ore"]' },
       { selector: '[data-bulk-inset-search="tags"]', fill: 'ingot' },
@@ -619,7 +619,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Components bulk delete idle',
     reaches: 'beyond',
     smokeLabels: [],
-    // The unarmed face of the set remove (issue 1129), and the frame that photographs its consequence note.
+    // The unarmed face of the set remove, and the frame that photographs its consequence note.
     query: {},
     steps: [
       { selector: '#manager-nav-component-rules' },
@@ -643,7 +643,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Components bulk delete armed',
     reaches: 'beyond',
     smokeLabels: [],
-    // The armed half of the set remove (issue 1129), the twin of `manager-essences-bulk-delete-armed`.
+    // The armed half of the set remove, the twin of `manager-essences-bulk-delete-armed`.
     query: {},
     steps: [
       { selector: '#manager-nav-component-rules' },
@@ -759,9 +759,9 @@ export const CASES = Object.freeze([
     query: {},
     steps: [{ selector: '#manager-nav-component-rules' }, { selector: '[data-component-edit]' }],
     expectView: 'component-edit',
-    // The tab strip's pointer hit, moved here from the stacked twin (issue 1976).
+    // The tab strip's pointer hit, moved here from the stacked twin.
     expectCenterHit: '[data-component-edit-tab="rules"]',
-    // The shared rail in this frame (issue 1371): the editor renders the world entry's rail at system scope.
+    // The shared rail in this frame: the editor renders the world entry's rail at system scope.
     expectContained: [
       {
         container: 'main.manager-component-edit-main',
@@ -773,10 +773,10 @@ export const CASES = Object.freeze([
       },
     ],
     kinds: ['manager', 'components'],
-    // The three complication components are claimed by the four complication and stage-strip cases below (issue 1286).
+    // The three complication components are claimed by the four complication and stage-strip cases below.
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // Issue 1522: the refused save's blocking notice, a row of the entry column above the scroller.
+  // The refused save's blocking notice, a row of the entry column above the scroller.
   managerCase({
     id: 'manager-component-edit-save-failed',
     label: 'Manager — Component edit save failed',
@@ -796,7 +796,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'components'],
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // Issue 1522: the Validation tab, whose failing rows each draw a View routed to the Rules tab.
+  // The Validation tab, whose failing rows each draw a View routed to the Rules tab.
   managerCase({
     id: 'manager-component-edit-validation',
     label: 'Manager — Component edit validation',
@@ -819,7 +819,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // The other consumer of the shared frame, stacked (issue 1371 r19-entry2).
+    // The other consumer of the shared frame, stacked.
     id: 'manager-component-edit-stacked',
     label: 'Manager — Component edit stacked',
     reaches: 'beyond',
@@ -827,7 +827,7 @@ export const CASES = Object.freeze([
     steps: [
       { selector: '#manager-nav-component-rules' },
       { selector: '[data-component-edit]' },
-      // The bounded frame scrolls itself, so the stacked preview tile is below its fold (issue 1976).
+      // The bounded frame scrolls itself, so the stacked preview tile is below its fold.
       { selector: '[data-scoped-entry-preview-tile]', scroll: true },
     ],
     expectView: 'component-edit',
@@ -836,7 +836,7 @@ export const CASES = Object.freeze([
       containerSelector: '.fabricate-manager',
       gridSelector: 'main.manager-component-edit-main',
       expectedTracks: 1,
-      // The side rail runs the body's full height beside the stacked frame (issue 1976).
+      // The side rail runs the body's full height beside the stacked frame.
       fillSelector: '.manager-rail',
     },
     expectCenterHit: '[data-scoped-entry-preview-tile]',
@@ -865,22 +865,22 @@ export const CASES = Object.freeze([
       { selector: '[data-salvage-routing]', scroll: true },
     ],
     expectView: 'component-edit',
-    // The routing well's rows are the routing overview's (issue 2513).
+    // The routing well's rows are the routing overview's.
     expectSelector: '[data-salvage-routing] .fabricate-routing-overview [data-salvage-route]',
-    // The flat row in view after the scroll; its amount toggle is the requirement row's (issue 1516).
+    // The flat row in view after the scroll; its amount toggle is the requirement row's.
     expectCenterHit:
       '[data-salvage-group="rw-salv-partial"] [data-salvage-result] [data-recipe-option-amount-mode="rolled"]',
-    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight (issue 2257 D8).
+    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight.
     expectLayout: {
       controls: [
         { selector: '[data-salvage-dc-preset]', styles: 'font-size: 11.5px; font-weight: 600' },
       ],
     },
     kinds: ['manager', 'components'],
-    // The shared subject check-modifier picker does not render here, and this list used to claim it did (issue 1095).
+    // The shared subject check-modifier picker does not render here, and this list used to claim it did.
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // The routing well at the declared floor (issue 2513): Masterwork re-pointed to the set Standard
+  // The routing well at the declared floor: Masterwork re-pointed to the set Standard
   // already routes to, so both rows say the set is shared and the rows fit the narrow card.
   managerCase({
     id: 'manager-component-edit-salvage-routed-narrow',
@@ -927,7 +927,7 @@ export const CASES = Object.freeze([
     expectView: 'component-edit',
     expectSelector:
       '.fabricate-manager .fabricate-sortable-list-row[data-salvage-result] [data-sortable-move="up"]',
-    // The second stage's Edit link, in view after the scroll, is the row's trailing control (issue 1516).
+    // The second stage's Edit link, in view after the scroll, is the row's trailing control.
     expectLayout: SALVAGE_STAGE_GEOMETRY,
     expectCenterHit: `${SALVAGE_STAGES}[data-salvage-stage="2"] [data-salvage-result-edit]`,
     position: { width: 1024, height: 640 },
@@ -938,7 +938,7 @@ export const CASES = Object.freeze([
       PROGRESSIVE_STAGE_LIST_MATCH,
     ],
   }),
-  // The Progressive DC card closing the stage list (issue 1522), which no frame above scrolls to.
+  // The Progressive DC card closing the stage list, which no frame above scrolls to.
   managerCase({
     id: 'manager-component-edit-salvage-progressive-dc',
     label: 'Manager — Component edit progressive salvage, the DC card closing the stage list',
@@ -959,7 +959,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'components'],
     sourceMatches: [...COMPONENT_EDITOR_MATCHES, PROGRESSIVE_STAGE_LIST_MATCH],
   }),
-  // A stage's read-only complication list at the declared floor (issues 1522, 2445).
+  // A stage's read-only complication list at the declared floor.
   managerCase({
     id: 'manager-component-edit-salvage-stages-narrow',
     label: 'Manager — Component edit progressive salvage, a stage’s complication list at the floor',
@@ -1019,7 +1019,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'components'],
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // The fixed-or-rolled amount on salvage results (issue 1516): Steel Ingot Fixed, Tanned Leather
+  // The fixed-or-rolled amount on salvage results: Steel Ingot Fixed, Tanned Leather
   // rolled, a third row opened on Rolled with nothing typed, and a fourth holding an unrollable
   // expression, captured after the field loses focus so its invalid paint is the resting one.
   managerCase({
@@ -1074,9 +1074,9 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'components', 'responsive'],
     sourceMatches: COMPONENT_EDITOR_MATCHES,
   }),
-  // A cleared stage searches again in place (issue 1516): its suggestion list opens beneath it,
+  // A cleared stage searches again in place: its suggestion list opens beneath it,
   // inside the editor's form, and its first suggestion must own its pointer target. A long list
-  // scrolls inside the panel, so its last row may sit below the fold (issue 2960).
+  // scrolls inside the panel, so its last row may sit below the fold.
   managerCase({
     id: 'manager-component-edit-salvage-suggestions',
     label: 'Manager — Component edit salvage, a cleared stage row’s suggestion list open',
@@ -1101,7 +1101,7 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // A salvage row's kind select, open (issue 1516): one option, Component, ticked.
+  // A salvage row's kind select, open: one option, Component, ticked.
   managerCase({
     id: 'manager-component-edit-salvage-kind-list',
     label: 'Manager — Component edit salvage, a result row’s kind list open',
@@ -1127,7 +1127,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-component-complications-empty',
     label: 'Manager — Component complications empty',
-    // The section's empty state is `EmptyState`'s `inline` variant (issue 1286), which exists on no other screen.
+    // The section's empty state is `EmptyState`'s `inline` variant, which exists on no other screen.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1194,7 +1194,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager [data-complication="hb-comp-dust-cloud"] ' +
       '[data-complication-disclosure][aria-expanded="true"]',
-    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight (issue 2257 D8).
+    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight.
     expectLayout: {
       controls: [
         {
@@ -1296,7 +1296,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'component-edit',
     expectSelector: '[data-complication="hb-comp-dust-cloud"] [data-complication-trigger]',
-    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight (issue 2257 D8).
+    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight.
     expectLayout: {
       controls: [
         { selector: '[data-complication-trigger]', styles: 'font-size: 11.5px; font-weight: 600' },
@@ -1309,7 +1309,7 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
-    // Issue 1865: the one system that authors `checkBreakage.triggers`, so the clause is available and its scoped rules render.
+    // The one system that authors `checkBreakage.triggers`, so the clause is available and its scoped rules render.
     id: 'manager-component-complications-check-trigger-runework',
     label: 'Manager — Component complications check trigger (Runework)',
     reaches: 'beyond',
@@ -1363,7 +1363,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-component-complications-salvage-stage-strip',
     label: 'Manager — Component complications salvage stage strip',
-    // The read-only complication list nested in a progressive salvage stage row (issue 2445).
+    // The read-only complication list nested in a progressive salvage stage row.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
@@ -1486,7 +1486,7 @@ export const CASES = Object.freeze([
     frame: 24,
     sees: 'resolved',
   }),
-  // A kind switch left this kept override invalid (issue 2078); the field itself names it.
+  // A kind switch left this kept override invalid; the field itself names it.
   overrideCase({
     id: 'manager-component-edit-salvage-override-invalid',
     label: 'character value, a kept override invalid for its kind',

@@ -13,7 +13,7 @@ const SAVE = { selector: '[data-iterative-supply-save]' };
 const CIRCUMSTANCE = (id) => `[data-iterative-circumstance-row="${id}"]`;
 const BONUS_STEPPER = `${CIRCUMSTANCE('good')} [data-iterative-circumstance-field="bonus"] [data-stepper-increment]`;
 
-/** One Sessions screen frame (issue 3081): Ironworks in `state`, reached through the rail. */
+/** One Sessions screen frame: Ironworks in `state`, reached through the rail. */
 const sessionsCase = ({ suffix, label, state = 'sessions', steps = [], ...entry }) =>
   iterativeCase({
     id: `manager-iterative-sessions${suffix}`,
@@ -157,7 +157,7 @@ function sessionsCases() {
 const EVERY_SESSION = (id) => `[data-iterative-every-session="${id}"]`;
 const STATUS = (id) => `[data-iterative-status="${id}"]`;
 
-/** The Every session and Statuses cards (issue 3089), over the status library in `labWorkpieceStatuses.js`. */
+/** The Every session and Statuses cards, over the status library in `labWorkpieceStatuses.js`. */
 function sessionRulesCases() {
   const rules = ({ suffix, label, state = 'sessionRules', ...entry }) =>
     sessionsCase({
@@ -237,7 +237,7 @@ function sessionRulesCases() {
 
 const CIRCUMSTANCES_CARD = { selector: '[data-iterative-circumstances]', scroll: true };
 
-/** The Circumstances card (issue 3090), over the Ironworks states in `labIterativeCircumstances.js`. */
+/** The Circumstances card, over the Ironworks states in `labIterativeCircumstances.js`. */
 function circumstancesCases() {
   const card = ({ suffix, label, state = 'circumstancesOn', steps = [], ...entry }) =>
     sessionsCase({
@@ -339,7 +339,7 @@ const CHECK_CARD = '[data-iterative-section="check"]';
 const DIFFICULTY_PICK = `${CHECK_CARD} [data-iterative-difficulty-select]`;
 const TO_CHECK_CARD = { selector: CHECK_CARD, scroll: true };
 
-/** One Action editor frame on the Check card (issue 3087): `open` in check `state`, scrolled to it. */
+/** One Action editor frame on the Check card: `open` in check `state`, scrolled to it. */
 const difficultyCase = ({
   suffix,
   label,
@@ -435,7 +435,7 @@ const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
 const MODIFIERS_CARD = { selector: '[data-iterative-adjustments-card]', scroll: true };
 const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
 
-/** The action editor's Character prerequisites (issue 3088), over `labIterativeRequirements.js`. */
+/** The action editor's Character prerequisites, over `labIterativeRequirements.js`. */
 function prerequisiteCases() {
   const CARD = '[data-iterative-action-prerequisites]';
   const card = ({ suffix, label, state, ...entry }) =>
@@ -496,7 +496,7 @@ function prerequisiteCases() {
   ];
 }
 
-/** The Adjustments and Recipe values cards (issue 3088), over the Ironworks states in `labIterativeModifiers.js`. */
+/** The Adjustments and Recipe values cards, over the Ironworks states in `labIterativeModifiers.js`. */
 function modifiersCases() {
   const card = ({ id, label, state = 'modifiers', steps = [], ...entry }) =>
     iterativeCase({
@@ -617,9 +617,9 @@ function modifiersCases() {
 }
 
 export const CASES = Object.freeze([
-  // Issue 3081: the Sessions screen over the workpiece library (`labIterativeSupply.js`).
+  // The Sessions screen over the workpiece library (`labIterativeSupply.js`).
   ...sessionsCases(),
-  // Issue 3089: the Every session and Statuses cards (`labWorkpieceStatuses.js`).
+  // The Every session and Statuses cards (`labWorkpieceStatuses.js`).
   ...sessionRulesCases(),
   iterativeCase({
     id: 'manager-system-edit-validation-iterative-ready',
@@ -684,10 +684,10 @@ export const CASES = Object.freeze([
     sourceMatches: [ITERATIVE_SOURCES, /^src\/ui\/svelte\/apps\/manager\/checks\//],
   }),
   ...difficultyCases(),
-  // Issue 3090: the Circumstances card (`labIterativeCircumstances.js`).
+  // The Circumstances card (`labIterativeCircumstances.js`).
   ...circumstancesCases(),
-  // Issue 3088: the Adjustments and Recipe values cards (`labIterativeModifiers.js`).
+  // The Adjustments and Recipe values cards (`labIterativeModifiers.js`).
   ...modifiersCases(),
-  // Issue 3088: the action editor's Character prerequisites (`labIterativeRequirements.js`).
+  // The action editor's Character prerequisites (`labIterativeRequirements.js`).
   ...prerequisiteCases(),
 ]);

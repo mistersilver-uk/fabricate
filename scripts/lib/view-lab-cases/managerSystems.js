@@ -46,14 +46,14 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/ManagerTitleBar\.svelte$/,
       /^src\/ui\/svelte\/stores\/adminStore\.js$/,
-      // `SystemsBrowserView` alone (issue 1515).
+      // `SystemsBrowserView` alone.
       /^src\/ui\/svelte\/apps\/manager\/SystemsBrowserView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/SystemBrowserInspector\.svelte$/,
       BROWSER_LIST_STATE_MATCH,
     ],
   }),
   managerCase({
-    // A browse row's overflow menu, open (issue 1515).
+    // A browse row's overflow menu, open.
     id: 'manager-systems-row-menu-open',
     label: 'Manager — System library row menu open',
     reaches: 'beyond',
@@ -69,7 +69,7 @@ export const CASES = Object.freeze([
     // The panel's own accessible name is the assertion, not merely the panel.
     expectSelector:
       '.fabricate-manager .fabricate-action-menu-panel[role="menu"][aria-label^="System actions for"]',
-    // The panel at 11 and its items at 7, concentric with its 4px padding (issue 2257).
+    // The panel at 11 and its items at 7, concentric with its 4px padding.
     expectLayout: {
       controls: [
         { selector: '.fabricate-action-menu-panel', styles: 'border-radius: 11px' },
@@ -83,7 +83,7 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/SystemsBrowserView\.svelte$/],
   }),
   managerCase({
-    // The startup form: the manager is open but Fabricate has not finished starting (issue 2548).
+    // The startup form: the manager is open but Fabricate has not finished starting.
     id: 'manager-systems-loading',
     label: 'Manager — System library loading',
     // `beyond`: the smoke opens the manager after startup finishes.
@@ -113,7 +113,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager:has(.manager-table-scroll .manager-empty:not([data-systems-loading]))' +
       ' .manager-setup-card',
-    // The hero panel pads the specimen's 16 on every side (issue 2257 D9).
+    // The hero panel pads the specimen's 16 on every side.
     expectLayout: {
       controls: [{ selector: '.manager-table-scroll > .manager-empty', styles: 'padding: 16px' }],
     },
@@ -145,7 +145,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/SystemBrowserInspector\.svelte$/,
     ],
   }),
-  // The library inspector's weather shortcut open (issue 1777), in the inspector's narrow column
+  // The library inspector's weather shortcut open, in the inspector's narrow column
   // with a long authored value, which the GM adds on Gathering settings before returning.
   managerCase({
     id: 'manager-selected-condition-select-long-option',
@@ -252,14 +252,14 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'system-edit'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/,
-      // `ResolutionModeCard` went at issue 1509; the shim's four call sites render `RadioCardGroup` directly.
+      // `ResolutionModeCard` is gone; the shim's four call sites render `RadioCardGroup` directly.
       /^src\/ui\/svelte\/apps\/manager\/ItemPageInspector\.svelte$/,
     ],
   }),
   managerCase({
     id: 'manager-system-edit-blocked',
     label: 'Manager — System edit blocked',
-    // Issue 1522: the system blocker is a warning notice in the stacking region above the first card.
+    // The system blocker is a warning notice in the stacking region above the first card.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', systemBlocked: '1' },
@@ -306,7 +306,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-system-edit-validation',
     label: 'Manager — System edit validation tab',
-    // The validation tab, which had no frame at all (issue 1515).
+    // The validation tab, which had no frame at all.
     reaches: 'beyond',
     smokeLabels: [],
     // `lab-smithing` stated rather than inherited: the frame's whole content is that system's validation report.
@@ -367,7 +367,7 @@ export const CASES = Object.freeze([
       { selector: '[data-world-modifiers] .manager-card-title', scroll: true },
     ],
     expectView: 'world-modifiers',
-    // The one authoring surface (issue 1117): the open row's `min` Stepper proves the check-only bounds pair reached this card.
+    // The one authoring surface: the open row's `min` Stepper proves the check-only bounds pair reached this card.
     expectSelector:
       '.fabricate-manager [data-world-modifiers]' +
       ':has([data-world-modifier-bounds] [data-world-modifier-field="min"])',
@@ -375,10 +375,10 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/world\/WorldModifiersTab\.svelte$/,
-      // The icon vocabulary the shared picker lists (issue 1269).
+      // The icon vocabulary the shared picker lists.
       /^src\/ui\/svelte\/util\/(?:essenceIcons|foundryIconVocabulary|foundryIconCatalogue)\.js$/,
       /^src\/ui\/svelte\/util\/foundryIconCatalogue\.json$/,
-      // The positioning seam the open picker's panel is placed by (issue 1500).
+      // The positioning seam the open picker's panel is placed by.
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
@@ -388,7 +388,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: the walk opens no modifier entry, and `manager-system-edit-lists` opens a flat one.
     reaches: 'beyond',
     smokeLabels: [],
-    // The state issue 1118 creates.
+    // The world modifiers view with one modifier entry opened.
     steps: [
       { selector: '#manager-world-nav-rules', press: 'Enter' },
       { selector: '#manager-rules-nav-modifiers', press: 'Enter' },

@@ -14,7 +14,7 @@ import {
 } from './caseConstants.js';
 import { chooseSelectOption, managerCase } from './caseFactories.js';
 
-/** The access rail's player and character rows (issue 1790). */
+/** The access rail's player and character rows. */
 const RECIPE_ACCESS_ROSTER_MATCH = /^src\/ui\/model\/recipeAccessRoster\.js$/;
 
 /** A component row's name field: the two other kinds that share the field mark themselves. */
@@ -60,7 +60,7 @@ const ADD_COMPONENT_RESULT = (row, name) => [
   { selector: `${RESULT_ROW(row)} [data-recipe-option-search]`, press: 'Enter' },
 ];
 
-/** The horseshoe's results with a currency and two knowledge rewards authored (issue 1773). */
+/** The horseshoe's results with a currency and two knowledge rewards authored. */
 const REWARD_RESULTS_STEPS = Object.freeze([
   'Crafting',
   { selector: '[data-recipe-edit="sm-r-horseshoe"]' },
@@ -73,7 +73,7 @@ const REWARD_SOURCES = Object.freeze([
 ]);
 const BOUNTY_ROW = '[data-recipe-result-item]:has([data-recipe-reward-body])';
 
-/** A result choice group's box, by its group id (issue 1773). */
+/** A result choice group's box, by its group id. */
 const RESULT_GROUP = (id) => `[data-recipe-result-group="${id}"]`;
 /** What only some cells draw: N, repeats and a member's range cell. */
 const CELL_CONTROLS =
@@ -91,10 +91,10 @@ const GROUP_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/recipe\//,
 ]);
 
-/** The two-slot editor's failed-check set (issue 2512): both reserved slots are `is-reserved`. */
+/** The two-slot editor's failed-check set: both reserved slots are `is-reserved`. */
 const FAILURE_SET = '[data-recipe-set-role="failure"]';
 
-/** A routed recipe's Results tab, with the lab world seeded into `state` (issue 2512). */
+/** A routed recipe's Results tab, with the lab world seeded into `state`. */
 const ROUTED_RESULTS = (system, recipeId, state) => ({
   query: state ? { system, resultRowState: state } : { system },
   steps: [
@@ -130,7 +130,7 @@ const DURATION_HITS = Object.freeze([
   '[data-recipe-section="duration"] [data-recipe-duration-unit] [data-stepper-input]',
 ]);
 
-/** A routed recipe's Overview scrolled to its routing card (issue 2513), the lab world seeded. */
+/** A routed recipe's Overview scrolled to its routing card, the lab world seeded. */
 const ROUTING_CARD = '[data-recipe-section="routing"]';
 const ROUTING_OVERVIEW = (system, recipeId, state, lastRow = '') => ({
   query: state ? { system, resultRowState: state } : { system },
@@ -169,7 +169,7 @@ const STAGE_RESULT_GEOMETRY = Object.freeze({
   minInlineSize: { selector: `${STAGE_ROWS} .manager-recipe-option-name-field`, pixels: 180 },
 });
 
-/** The Ironworks recipe editor (issue 3010): every case seeds its recipes and claims the editor. */
+/** The Ironworks recipe editor: every case seeds its recipes and claims the editor. */
 const ITERATIVE_RECIPE_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\/(?!preview\/)/,
@@ -182,7 +182,7 @@ const STEPS_CARD = '[data-recipe-section="steps"]';
 const STEP_ROW = (id) => `${STEPS_CARD} [data-recipe-step-id="${id}"]`;
 const STEP_END = (end) => `[data-iterative-step-end="${end}"]`;
 const ACTION_OPTION = (id) => `.fabricate-set-picker-popover [data-popover-option="${id}"]`;
-/** A step's rest editor, under `scope`, and the duration steppers it draws (issue 3081). */
+/** A step's rest editor, under `scope`, and the duration steppers it draws. */
 const REST = (scope) => `${scope} [data-iterative-step-rest]`;
 const REST_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeDurationSteppers\.svelte$/,
@@ -250,12 +250,12 @@ function iterativeRecipeCase({
   });
 }
 
-/** One result's macro drop zone in an iterative result set (issue 3020). */
+/** One result's macro drop zone in an iterative result set. */
 const MACRO_ZONE = (id) =>
   `[data-iterative-result-macro="${id}"][data-item-drop-zone="iterative-result-macro"]`;
 const MACRO_UNLINK = (id) => `${MACRO_ZONE(id)} [data-iterative-result-macro-unlink]`;
 
-/** Issue 3020: each set's Result macros, linked, empty, missing, on members, and while off. */
+/** Each set's Result macros, linked, empty, missing, on members, and while off. */
 function resultMacroCases() {
   const results = (id, zone, entry) =>
     iterativeRecipeCase({
@@ -321,7 +321,7 @@ const DIFFICULTY_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/iterative\/(ActionDifficultyPick\.svelte|iterativeDifficultyModel\.js)$/,
 ]);
 
-/** One Ironworks recipe Overview frame in check `state` (issue 3087), scrolled to the Action difficulty card. */
+/** One Ironworks recipe Overview frame in check `state`, scrolled to the Action difficulty card. */
 const difficultyCase = ({
   suffix,
   label,
@@ -431,7 +431,7 @@ const REQUIREMENTS_SOURCES = Object.freeze([
 ]);
 const REQUIREMENTS_TAB = '[data-recipe-tab="requirements"]';
 
-/** The Requirements tab and a step's Recipe values (issue 3088), over `labIterativeRequirements.js`. */
+/** The Requirements tab and a step's Recipe values, over `labIterativeRequirements.js`. */
 function requirementsCases() {
   const tab = ({ suffix, label, recipes, steps = [], ...entry }) =>
     iterativeRecipeCase({
@@ -512,7 +512,7 @@ const START_RULES_SOURCES = Object.freeze([
 ]);
 const START_RULES_LINE = (source) => `[data-iterative-start-rules="${source}"]`;
 
-/** Tempered Blade's Iron Bar ingredient and its Starting counters line (issue 3088). */
+/** Tempered Blade's Iron Bar ingredient and its Starting counters line. */
 function ingredientStartRulesCases() {
   const ingredient = ({
     suffix,
@@ -612,7 +612,7 @@ export const CASES = Object.freeze([
       CHECKS_ROUTE_MODEL_PATTERN,
     ],
   }),
-  // Issue 1522: the refused save's blocking notice, in the page position above the scrolling panel.
+  // The refused save's blocking notice, in the page position above the scrolling panel.
   managerCase({
     id: 'manager-recipe-edit-save-failed',
     label: 'Manager — Recipe edit save failed',
@@ -633,7 +633,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/],
   }),
-  // Issue 2005 (T6): the Check tier select names a roll-under Target, or a character value's adjustment.
+  // The Check tier select names a roll-under Target, or a character value's adjustment.
   ...[
     [
       'manager-recipe-edit-check-tier-under',
@@ -673,7 +673,7 @@ export const CASES = Object.freeze([
       ],
     })
   ),
-  // Issue 2006: a counting check's tier options name each tier's successes needed, and the default's.
+  // A counting check's tier options name each tier's successes needed, and the default's.
   managerCase({
     id: 'manager-recipe-edit-check-tier-count',
     label: 'Manager — Recipe edit check tier list, success-counting check',
@@ -759,7 +759,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // The suppressed-pick state (issue 1608): the same custom set, after one pick is un-marked on the Checks tab.
+  // The suppressed-pick state: the same custom set, after one pick is un-marked on the Checks tab.
   managerCase({
     id: 'manager-recipe-edit-crafting-modifier-suppressed',
     label: 'Manager — Recipe edit crafting modifier suppressed pick',
@@ -906,7 +906,7 @@ export const CASES = Object.freeze([
       { selector: '#manager-checks-nav-crafting' },
       { selector: '#checks-section-modifiers' },
       { selector: '[data-crafting-modifier-policy-option="bySubject"] input' },
-      // Back to The roll to clear the formula: the field and the catalogue it makes inert are two sections apart (issue 1096).
+      // Back to The roll to clear the formula: the field and the catalogue it makes inert are two sections apart.
       { selector: '#checks-section-roll' },
       { selector: '[data-check-roll-formula]', fill: '' },
       { selector: '[data-checks-save]' },
@@ -976,7 +976,7 @@ export const CASES = Object.freeze([
       { selector: '#recipe-tab-ingredients' },
     ],
     expectView: 'recipe-edit',
-    // The converged row, named (issue 1373), at the library specimen's figures (issue 2515).
+    // The converged row, named, at the library specimen's figures.
     expectSelector: '[data-recipe-option] [data-recipe-option-kind]',
     expectLayout: {
       controls: [
@@ -1009,7 +1009,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // Only reachable frame for the open kind panel (issue 1510): the option list renders only while
+  // Only reachable frame for the open kind panel: the option list renders only while
   // open, and the portal occludes the closed-state frame behind it.
   managerCase({
     id: 'manager-recipe-edit-ingredients-kind-list',
@@ -1037,7 +1037,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/recipe\//, ...ANCHORED_POPOVER_SOURCES],
   }),
-  // The name field's suggestion list, open over the tab panel that used to clip it (issue 2157).
+  // The name field's suggestion list, open over the tab panel that used to clip it.
   // The walk clicks the last suggestion first, which a clipped row cannot receive, then reopens the
   // list for the frame; clearing the row also lights the header's dirty chip.
   managerCase({
@@ -1061,7 +1061,7 @@ export const CASES = Object.freeze([
     expectContained: [
       { container: '.fabricate-manager', target: '.manager-recipe-option-suggestions' },
     ],
-    // Focused in this frame, so the search measures its full-accent focus face (issue 2515).
+    // Focused in this frame, so the search measures its full-accent focus face.
     expectLayout: {
       controls: [
         {
@@ -1177,7 +1177,7 @@ export const CASES = Object.freeze([
     id: 'manager-recipe-edit-tag-picker',
     label: 'Manager — Recipe edit, the tag picker open over a system vocabulary',
     smokeLabels: [],
-    // No case in the registry opened this popover (issue 1373), which is why it went on drawing a panel that is not the design's.
+    // No case in the registry opened this popover, which is why it went on drawing a panel that is not the design's.
     reaches: 'beyond',
     query: { system: 'lab-herbalism' },
     steps: TAG_PICKER_STEPS,
@@ -1210,7 +1210,7 @@ export const CASES = Object.freeze([
     ],
   }),
   // A second tag picked from the catalogue, the panel closed through the tab so the pointer leaves
-  // `+ Tag`: two `#` chips and the adder at the choice-group drawing's figures (issue 2534).
+  // `+ Tag`: two `#` chips and the adder at the choice-group drawing's figures.
   managerCase({
     id: 'manager-recipe-edit-ingredients-tag-row-two-tags',
     label: 'Manager — Recipe edit ingredients, a tag row holding two tags',
@@ -1256,7 +1256,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // The panel's footer offers the absent query as a new tag (issue 2515).
+  // The panel's footer offers the absent query as a new tag.
   managerCase({
     id: 'manager-recipe-edit-tag-picker-new-tag',
     label: 'Manager — Recipe edit, the tag picker offering a new tag',
@@ -1300,7 +1300,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit ingredients, the "or…" menu open',
     reaches: 'beyond',
     smokeLabels: [],
-    // No case had opened this menu (issue 1373), which is why it shipped as four full sentences with no header and no colour.
+    // No case had opened this menu, which is why it shipped as four full sentences with no header and no colour.
     query: { system: 'lab-herbalism' },
     steps: [
       'Crafting',
@@ -1316,7 +1316,7 @@ export const CASES = Object.freeze([
     expectContained: [{ container: '.fabricate-manager', target: '.manager-recipe-or-menu' }],
     // …and it is actually on top: a menu drawn under its row is contained, visible and useless.
     expectCenterHit: '.manager-recipe-or-menu [data-recipe-add="alternative-component"]',
-    // The shared panel's 11 and items' 7, which the kind menu inherits (issue 2257).
+    // The shared panel's 11 and items' 7, which the kind menu inherits.
     expectLayout: {
       controls: [
         { selector: '.manager-recipe-or-menu', styles: 'border-radius: 11px' },
@@ -1363,7 +1363,7 @@ export const CASES = Object.freeze([
     expectLayout: {
       containerSelector: '.manager-recipe-ingredients-section',
       alignedLeft: '[data-recipe-add="alternative"][aria-expanded="true"], .manager-recipe-or-menu',
-      // The shared panel's 11 and items' 7, which the kind menu inherits (issue 2257).
+      // The shared panel's 11 and items' 7, which the kind menu inherits.
       controls: [
         { selector: '.manager-recipe-or-menu', styles: 'border-radius: 11px' },
         {
@@ -1445,7 +1445,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // Routed by check (issue 2512): every ingredient set is named in its card, the unnamed one "Set 2".
+  // Routed by check: every ingredient set is named in its card, the unnamed one "Set 2".
   managerCase({
     id: 'manager-recipe-edit-ingredients-check-rename',
     label: 'Manager — Recipe edit ingredients, two sets named in a recipe routed by check',
@@ -1493,7 +1493,7 @@ export const CASES = Object.freeze([
       { selector: '#recipe-tab-validation' },
     ],
     expectView: 'recipe-edit',
-    // A representative frame for `EditorValidationSurface` since issue 1517, which had no assertion at all until then.
+    // A representative frame for `EditorValidationSurface`.
     expectSelector: '[data-recipe-tab="validation"] [data-recipe-issue-view]',
     kinds: ['manager', 'recipes'],
     sourceMatches: [
@@ -1524,7 +1524,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-step-open',
     label: 'Manager — Recipe edit step open',
-    // The AFTER frame for the step row's moved geometry (issue 1512): the chevron is the sole opener
+    // The AFTER frame for the step row's moved geometry: the chevron is the sole opener
     // now, so this is the only case that reaches an OPEN step row and the only one that proves the
     // disclosure leads while the rocker trails.
     reaches: 'beyond',
@@ -1563,7 +1563,7 @@ export const CASES = Object.freeze([
     expectView: 'recipe-edit',
     expectSelector:
       '.fabricate-manager .fabricate-sortable-list-row[data-recipe-step-id] [data-sortable-grip]',
-    // The editor's own main, not the body, scrolls below the 1120px rung (issue 1976).
+    // The editor's own main, not the body, scrolls below the 1120px rung.
     expectScrollable: 'main.manager-recipe-edit-main',
     position: { width: 1024, height: 640 },
     kinds: ['manager', 'recipes', 'responsive'],
@@ -1638,7 +1638,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-results-empty-step',
     label: 'Manager — Recipe edit results, empty intermediate step',
-    // Issue 1907: `sm-r-pattern-blade` steps 1 and 2 carry authored empty result groups, and the
+    // `sm-r-pattern-blade` steps 1 and 2 carry authored empty result groups, and the
     // card explains them instead of flagging a gap. The terminal step keeps the danger panel.
     reaches: 'beyond',
     smokeLabels: [],
@@ -1665,7 +1665,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // The fixed-or-rolled amount on recipe results (issue 1516): the horseshoe's own row Fixed, a
+  // The fixed-or-rolled amount on recipe results: the horseshoe's own row Fixed, a
   // second rolled, a third opened on Rolled with nothing typed, and a fourth holding an unrollable
   // expression, captured after the field loses focus so its invalid paint is the resting one.
   ...[
@@ -1765,7 +1765,7 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // Result kinds (issue 1773): a component, a labelled rolled bounty and two taught recipes, under a
+  // Result kinds: a component, a labelled rolled bounty and two taught recipes, under a
   // Smithing that takes part in currency and observes learning, so every kind is offered.
   ...[
     { suffix: '', position: null },
@@ -1854,7 +1854,7 @@ export const CASES = Object.freeze([
       containerSelector: '.manager-recipe-results-section',
       oneLineRows: `${RESULT_ROWS}:not(:has([data-recipe-reward-body], [data-recipe-knowledge-hint]))`,
       alignedLeft: '[data-recipe-add="result-item"], .manager-recipe-result-menu',
-      // The shared panel's 11 and items' 7, which the result menu inherits (issue 2257).
+      // The shared panel's 11 and items' 7, which the result menu inherits.
       controls: [
         { selector: '.manager-recipe-result-menu', styles: 'border-radius: 11px' },
         {
@@ -1870,7 +1870,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes'],
     sourceMatches: [...REWARD_SOURCES, ...ANCHORED_POPOVER_SOURCES],
   }),
-  // Result choice groups (issue 1773): a reward row converted through its `or…` opens on any one
+  // Result choice groups: a reward row converted through its `or…` opens on any one
   // of with the player choosing, and draws no N, no repeats and no range cell.
   managerCase({
     id: 'manager-recipe-edit-results-group-player-anyone',
@@ -2151,7 +2151,7 @@ export const CASES = Object.freeze([
       { selector: '[data-recipe-section="collapsed-steps"]', scroll: true },
     ],
     expectView: 'recipe-edit',
-    // The routing card draws the final step alone (issue 2513).
+    // The routing card draws the final step alone.
     expectSelector: '[data-recipe-section="routing"] [data-recipe-routing-scope="jw-step-chase"]',
     kinds: ['manager', 'recipes'],
     sourceMatches: [
@@ -2159,7 +2159,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // Issue 1522: on the tabs a collapsed chain empties, its note is lede text in the heading block.
+  // On the tabs a collapsed chain empties, its note is lede text in the heading block.
   ...[
     ['manager-recipe-edit-ingredients-collapsed', 'ingredients', 'data-recipe-collapsed-note'],
     ['manager-recipe-edit-results-collapsed', 'results', 'data-recipe-collapsed-results-note'],
@@ -2197,10 +2197,10 @@ export const CASES = Object.freeze([
       { selector: '#recipe-tab-results' },
     ],
     expectView: 'recipe-edit',
-    // The roll-budget strip states that no stage offers a choice, and no stage converts (issue 1773).
+    // The roll-budget strip states that no stage offers a choice, and no stage converts.
     expectSelector:
       '[data-recipe-tab="results"]:has([data-recipe-info-strip]):not(:has(.manager-recipe-or-trigger))',
-    // The stage row's Edit link sits in the requirement row's trailing controls (issue 1516).
+    // The stage row's Edit link sits in the requirement row's trailing controls.
     expectCenterHit: '[data-recipe-result-row] [data-recipe-result-edit]',
     expectLayout: STAGE_RESULT_GEOMETRY,
     kinds: ['manager', 'recipes'],
@@ -2211,7 +2211,7 @@ export const CASES = Object.freeze([
       PROGRESSIVE_STAGE_LIST_MATCH,
     ],
   }),
-  // A progressive set's adder appends an unnamed stage, whose name field takes focus (issue 1773).
+  // A progressive set's adder appends an unnamed stage, whose name field takes focus.
   managerCase({
     id: 'manager-recipe-edit-results-progressive-adder',
     label: 'Manager — Recipe edit results progressive, a stage added',
@@ -2253,7 +2253,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
-  // The two-slot editor at the declared floor (issue 2512): both reserved slots, neither overflowing.
+  // The two-slot editor at the declared floor: both reserved slots, neither overflowing.
   managerCase({
     id: 'manager-recipe-edit-results-alchemy-narrow',
     label: 'Manager — Recipe edit results alchemy, the reserved pair at the declared floor',
@@ -2267,7 +2267,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes', 'responsive'],
     sourceMatches: [...SET_SOURCES],
   }),
-  // The failure-results opt-in (issue 2514), off on a recipe with no failure set.
+  // The failure-results opt-in, off on a recipe with no failure set.
   managerCase({
     id: 'manager-recipe-edit-results-failure-optin',
     label: 'Manager — Recipe edit results, the failure-results toggle off',
@@ -2349,7 +2349,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes', 'responsive'],
     sourceMatches: [...SET_SOURCES],
   }),
-  // Routed by ingredients (issue 2512): the gold route also reaches the Ring, so the Ring names two
+  // Routed by ingredients: the gold route also reaches the Ring, so the Ring names two
   // sources and says it is shared, and nothing reaches the Amulet.
   managerCase({
     id: 'manager-recipe-edit-results-routed-shared',
@@ -2483,7 +2483,7 @@ export const CASES = Object.freeze([
       sourceMatches: [...SET_SOURCES, ...ANCHORED_POPOVER_SOURCES],
     })
   ),
-  // The Overview's routing card (issue 2513), routed by ingredients: the gold route shares the
+  // The Overview's routing card, routed by ingredients: the gold route shares the
   // Ring with the silver one, and both adders close the list.
   managerCase({
     id: 'manager-recipe-edit-overview-routing-ingredients',
@@ -2608,7 +2608,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/AccessTabView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/GrantAccessInspector\.svelte$/,
-      // The manager router and the Crafting entry model (issue 1151), as `manager-books-scrolls-normal` records.
+      // The manager router and the Crafting entry model, as `manager-books-scrolls-normal` records.
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/crafting\/craftingNav\.js$/,
       RECIPE_ACCESS_ROSTER_MATCH,
@@ -2617,7 +2617,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-access-inspector',
     label: 'Manager — Recipe access inspector, a recipe selected',
-    // The inspector no frame filled (issue 1513).
+    // The inspector no frame filled.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-alchemy' },
@@ -2639,7 +2639,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-access-recipe-selected',
     label: 'Manager — Recipe access rosters for a selected recipe',
-    // The populated half of the access inspector (issue 1515).
+    // The populated half of the access inspector.
     reaches: 'beyond',
     smokeLabels: [],
     // `lab-alchemy` is `restricted`, which is what renders the Access rail entry, and `al-r-elixir` is on the resting page.
@@ -2664,7 +2664,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-access-recipe-roster-paged',
     label: 'Manager — Recipe access players roster paged',
-    // The roster's pager, which no case could reach (issue 1515).
+    // The roster's pager, which no case could reach.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-alchemy', manyPlayers: '1' },
@@ -2689,7 +2689,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-access-recipe-roster-no-match',
     label: 'Manager — Recipe access players roster no match',
-    // The per-roster no-match line (issue 1515): a roster of one has nothing a query can miss that the screen does not show.
+    // The per-roster no-match line: a roster of one has nothing a query can miss that the screen does not show.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-alchemy', manyPlayers: '1' },
@@ -2712,7 +2712,7 @@ export const CASES = Object.freeze([
       // No `EmptyState.svelte` pattern: it is a broad signal, so the pattern could never be consulted.
     ],
   }),
-  // Issue 3010: the Ironworks recipe Overview's Counters table, header chip, subline and callout.
+  // The Ironworks recipe Overview's Counters table, header chip, subline and callout.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative',
     label: 'Manager — Recipe edit iterative counters',
@@ -2815,7 +2815,7 @@ export const CASES = Object.freeze([
     // The table scrolls inside its frame, so the frame stays inside the card at 880px.
     expectContained: [{ container: COUNTERS_CARD, target: '.fabricate-data-table-scroll' }],
   }),
-  // Issue 3010: a single step's Working the recipe card.
+  // A single step's Working the recipe card.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-step-all',
     label: 'Manager — Recipe edit iterative step, all actions',
@@ -2885,7 +2885,7 @@ export const CASES = Object.freeze([
     steps: [SCROLL_TO(`${STEP_CARD} [data-iterative-step-part="counters"]`)],
     expectSelector: `${STEP_CARD} [data-iterative-step-counter="temper"] [data-iterative-step-lock="temper"]:checked`,
   }),
-  // Issue 3081: a step's rest after its goal is met.
+  // A step's rest after its goal is met.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-rest',
     label: 'Manager — Recipe edit iterative step, a rest set and named',
@@ -2921,7 +2921,7 @@ export const CASES = Object.freeze([
     expectCenterHit: `${REST(STEP_CARD)} [data-recipe-duration-unit="days"] [data-stepper-increment]`,
     sourceMatches: [...ITERATIVE_RECIPE_SOURCES, ...REST_SOURCES],
   }),
-  // Issue 3090: a step's Circumstances in this step.
+  // A step's Circumstances in this step.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-step-circumstances',
     label: 'Manager — Recipe edit iterative steps, circumstances in each step',
@@ -2949,7 +2949,7 @@ export const CASES = Object.freeze([
     expectSelector: `${STEP_ROW('iw-sword-etch')} [data-iterative-step-circumstances] [data-issue-code="iterativeStepNoCircumstance"]`,
     sourceMatches: ITERATIVE_STEPS_SOURCES,
   }),
-  // Issue 3010: a multi-step recipe's Steps card.
+  // A multi-step recipe's Steps card.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-multistep',
     label: 'Manager — Recipe edit iterative steps, hide, lock and ends when',
@@ -3029,7 +3029,7 @@ export const CASES = Object.freeze([
     },
     sourceMatches: ITERATIVE_STEPS_SOURCES,
   }),
-  // Issue 3211: a multi-step recipe's Ingredients tab opens every step's body, with no disclosure.
+  // A multi-step recipe's Ingredients tab opens every step's body, with no disclosure.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-ingredients-multistep',
     label: 'Manager — Recipe edit iterative ingredients, every step open',
@@ -3044,7 +3044,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeIngredientsTab\.svelte$/,
     ],
   }),
-  // Issue 3010: an iterative recipe's Results, each set's Produced when lines.
+  // An iterative recipe's Results, each set's Produced when lines.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-results',
     label: 'Manager — Recipe edit iterative results, produced when and the failure set',
@@ -3100,7 +3100,7 @@ export const CASES = Object.freeze([
     sourceMatches: ITERATIVE_RESULTS_SOURCES,
   }),
   ...resultMacroCases(),
-  // Issue 3010: an iterative recipe's Validation, and the mid-run banner.
+  // An iterative recipe's Validation, and the mid-run banner.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-validation',
     label: 'Manager — Recipe edit iterative validation, blocking',

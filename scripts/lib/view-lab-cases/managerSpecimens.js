@@ -1,6 +1,6 @@
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
- * `tests/view-lab/fixtures/`, for props no shipped caller passes yet (issue 1782). A specimen frame
+ * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
  * depicts a state no GM can reach today, so each label says so; it is not a smoke counterpart.
  */
 
@@ -550,7 +550,7 @@ const optionCard = (value) => `${CARDS_FIELDSET} [data-radio-card-option="${valu
 /** A card selector made relative to `CARDS_GROUND`, for a `:has()` hung off the ground. */
 const within = (selector) => `> ${selector.slice(CARDS_GROUND.length + 3)}`;
 const optionRadio = (value) => `${optionCard(value)} input[type="radio"]`;
-/** The manual group's ground, target and fieldset beneath it (issue 2889), and a card and radio. */
+/** The manual group's ground, target and fieldset beneath it, and a card and radio. */
 const MANUAL_GROUND = '[data-lab-option-cards-manual]';
 const MANUAL_TARGET = `${MANUAL_GROUND} > [data-lab-option-cards-manual-target]`;
 const MANUAL_FIELDSET = `${MANUAL_TARGET} > fieldset`;
@@ -835,7 +835,7 @@ const CHECKBOX_KEYS = Object.freeze([
 /** Sized to the fixture's two columns and the first one's seventeen rows. */
 const CHECKBOXES_WINDOW = Object.freeze({ width: 740, height: 640 });
 
-/** The objective rows' ground, a row by its key, and the decorative box inside it (issue 2881). */
+/** The objective rows' ground, a row by its key, and the decorative box inside it. */
 const CHECKBOX_ROWS = '[data-lab-checkbox-rows]';
 const OBJECTIVE_ROW = (key) => `${CHECKBOX_ROWS} > [data-lab-checkbox-row="${key}"]`;
 const OBJECTIVE_BOX = (key) => `${OBJECTIVE_ROW(key)} .fab-selection-check`;
@@ -854,7 +854,7 @@ const OBJECTIVE_KEYS = Object.freeze([
 /** Sized to the fixture's 420px column and its eight rows. */
 const CHECKBOX_ROWS_WINDOW = Object.freeze({ width: 520, height: 460 });
 
-/** The labelled switches' ground, a row by its key, and the button and label it draws (issue 2902). */
+/** The labelled switches' ground, a row by its key, and the button and label it draws. */
 const TOGGLE_LABELS = '[data-lab-toggle-labels]';
 const TOGGLE_LABEL_ROW = (key) => `${TOGGLE_LABELS} > [data-lab-toggle-label="${key}"]`;
 const TOGGLE_LABEL_BUTTON = (key) => `${TOGGLE_LABEL_ROW(key)} button.fabricate-toggle`;
@@ -1104,7 +1104,7 @@ const STANDALONE_IN_WINDOW = `${FABRICATE_WINDOW} ${STANDALONE_GROUND}:not(:has(
 
 /**
  * Wide enough for the three columns, and tall enough for the longest: the second column's nine
- * targets measured 629px against a 602px content area at 640 (issue 2860), so 760 leaves its content
+ * targets measured 629px against a 602px content area at 640, so 760 leaves its content
  * about 90px of headroom, under the viewport's 1002px ceiling.
  */
 const STANDALONE_WINDOW = Object.freeze({ width: 1200, height: 760 });
@@ -1301,9 +1301,9 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 860 },
     kinds: ['manager', 'specimen'],
     // Every component mounted here is a broad signal, routed here by its override: the seven
-    // leaves (issue 2448), then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and
-    // `Notice` (issue 2451), then `Button` (issue 2452), then `ListRow` (issue 2784), then the
-    // truncated `Chip` (issue 2817).
+    // leaves, then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and
+    // `Notice`, then `Button`, then `ListRow`, then the
+    // truncated `Chip`.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
@@ -1700,7 +1700,7 @@ export const CASES = Object.freeze([
       controls: [
         // Each filled trigger as wide as its 240px column at its rung's height, the long value's
         // ellipsis, and the list grown past the filled form trigger's 240px floor to the long
-        // label's own width, inside the form rung's 340px ceiling (issue 1967).
+        // label's own width, inside the form rung's 340px ceiling.
         {
           selector: SELECT_FILL_PART('inline-long', SELECT_TRIGGER),
           styles: 'width: 240px; height: 30px',
@@ -1828,7 +1828,7 @@ export const CASES = Object.freeze([
     },
     position: STAGE_BARS_FORMS_WINDOW,
     kinds: ['manager', 'specimen'],
-    // The palettes where the thin track and the state paints read weakest (issue 2837).
+    // The palettes where the thin track and the state paints read weakest.
     themeVariants: ['foundry-native', 'hearth-herb'],
     // `StageBars.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
@@ -1891,7 +1891,7 @@ export const CASES = Object.freeze([
     },
     position: FILL_BAR_BANDS_WINDOW,
     kinds: ['manager', 'specimen'],
-    // The palettes where the neutral ink reads weakest against the thin track (issue 2863).
+    // The palettes where the neutral ink reads weakest against the thin track.
     themeVariants: ['foundry-native', 'hearth-herb'],
     // `FillBar.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
@@ -2539,7 +2539,7 @@ export const CASES = Object.freeze([
     expectLayout: {
       controls: [
         // The focused, selected tab's ring, ink and underline, the unselected tab at rest, the
-        // selected tab's count in the muted ink (issue 2896), and the strip's rule.
+        // selected tab's count in the muted ink, and the strip's rule.
         {
           selector: `${OUTPUTS_TAB}:focus-visible`,
           styles:
