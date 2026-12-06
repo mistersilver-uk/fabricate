@@ -1,5 +1,5 @@
 /**
- * The environment overview tab's option vocabularies (issue 1510): the id and label normalisers its
+ * The environment overview tab's option vocabularies: the id and label normalisers its
  * three converted pickers share, and the sentinel row both membership add-lists open on.
  */
 

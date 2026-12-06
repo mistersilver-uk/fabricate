@@ -2,7 +2,7 @@
 <!--
   The gathering-task inspector column: the selected task's identity, details, drops-summary and
   environment-usage cards while browsing, the selected drop's rate, count and shared modifier
-  panel while the task editor is open, and the no-selection empty state (issue 1707).
+  panel while the task editor is open, and the no-selection empty state.
 
   `editing` is the task-editor route rather than a route token, and `task` being null renders the
   empty state alone. Every writer arrives from the shell; the eight `*Drop*Modifier*` ones take
@@ -123,7 +123,7 @@
           <!-- `{' '}` is the separator, not a literal space: a literal one is the last token -->
           <!-- inside the `{#if}` and Svelte trims block-trailing whitespace, rendering "3Biome". -->
           <!-- `prettier-ignore` preserves the LINE ANCHOR of the directive below, not -->
-          <!-- the render (issue 923): Prettier splits a `<span>` holding an `{#if}` -->
+          <!-- the render: Prettier splits a `<span>` holding an `{#if}` -->
           <!-- across several lines whatever the width, which moves the mustache off -->
           <!-- the line `eslint-disable-next-line` is anchored to, so the suppression -->
           <!-- stops applying and the violation resurfaces. The fence must be the LAST -->
@@ -257,7 +257,7 @@
                   )}</span
                 >
                 <!--
-        The shared control (issue 883).
+        The shared control.
       -->
                 <ChanceSlider
                   value={gatheringDropRateValue(selectedDrop)}

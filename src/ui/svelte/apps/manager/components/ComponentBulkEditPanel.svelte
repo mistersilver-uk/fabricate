@@ -494,12 +494,9 @@
   <!-- The standing explanation, directly under the hero: it says what CANNOT be bulk-edited, so it
        belongs before the groups a GM is about to read.
 
-       INFO IS RETAINED AND THE JUDGEMENT IS RECORDED. `openspec/specs/ui-visual-style/spec.md` →
-       "Standing statements" would put a permanent explanation at neutral, and the prototype asks
-       for the tint here and on the world twin at `scoped/ComponentCatalogueBulkPanel.svelte`. The
-       two panels carrying this note without that anchor are already quieted, so the open question
-       is only whether a prototype anchor outranks the tone rule — issue 1580's, and this pair
-       moves under it together or not at all. -->
+       `info` is retained. `openspec/specs/ui-visual-style/spec.md` → "Standing statements"
+       would put a permanent explanation at neutral, and the prototype asks for the tint here and
+       on the world twin at `scoped/ComponentCatalogueBulkPanel.svelte`. -->
   <Callout
     tone="info"
     text={text(
@@ -878,7 +875,7 @@
     font-size: 0.68rem;
   }
 
-  /* The note under a control, in the reference's 10px subtle ink (`proto:1164`). */
+  /* The note under a control, in the reference's 10px subtle ink. */
   .fab-component-bulk-note {
     margin: 0;
     color: var(--fab-text-subtle);

@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world ESSENCE ENTRY editor (issue 1372, epic 1357): one essence's shared identity, its two
+  The world essence entry editor: one essence's shared identity, its two
   world defaults, and the crafting systems that hold it. ONLY TWO FIELDS TAKE A WORLD DEFAULT —
   `effectSource` and `macro`, exactly `ESSENCE_SECTIONS`. THE PICKER IS THE ENFORCEMENT POINT
   for `### Essence scope` requirement 5, because the store writes the section opaquely and the
@@ -56,7 +56,7 @@
     entityId = '',
     onBackToCatalogue = () => {},
     onOpenSystemRules = null,
-    // THE BUFFERED EDIT'S THREE WIRES TO THE SHELL (issue 1372), which owns the header pair and
+    // The buffered edit's three wires to the shell, which owns the header pair and
     // the route-exit cascade because `.manager-header` is a SIBLING of `.manager-main`.
     // `onDraftChange` reports a LIVE handle, read at click time where a snapshot can be a turn
     // behind; `onDirtyChange` and `onDraftIdentityChange` are the reactive halves, the second
@@ -234,7 +234,7 @@
     onDirtyChange(dirty);
   });
 
-  // THE CHROME ABOVE THIS PAGE FOLLOWS THE DRAFT (issue 1372): the heading, the last crumb and the
+  // The chrome above this page follows the draft: the heading, the last crumb and the
   // medallion resolve out of the published corpus, which is not what the GM is editing. REPORTED
   // rather than read off the handle, which never re-renders, and a NEW OBJECT every time, since
   // Svelte 5 does not proxy a value that crossed a prop boundary.
@@ -847,7 +847,7 @@
               </section>
             </div>
 
-            <!-- THE LIVE NOTE IS ON (`proto:3537`), as it is at the foot of every one of the
+            <!-- The live note is on, as it is at the foot of every one of the
                reference's six editors. Suppressed here, the one panel that DOES recompute on
                every keystroke said nothing about it; the browser inspector, which legitimately
                suppresses it, is read-only. -->
@@ -1040,7 +1040,7 @@
     padding: var(--fab-space-4);
     border: 1px solid var(--fab-border);
     border-radius: 11px;
-    /* NO FILL (issue 1372). See the essence surface-ladder block in `styles/fabricate.css`: the
+    /* No fill. See the essence surface-ladder block in `styles/fabricate.css`: the
        prototype draws every card in the content area on the pane's own surface and separates
        them with the border alone. */
     background: transparent;
@@ -1113,7 +1113,7 @@
     padding: var(--fab-space-4);
     border: 1px solid var(--fab-border);
     border-radius: 11px;
-    /* NO FILL (issue 1372). See the essence surface-ladder block in `styles/fabricate.css`: the
+    /* No fill. See the essence surface-ladder block in `styles/fabricate.css`: the
        prototype draws every card in the content area on the pane's own surface and separates
        them with the border alone. */
     background: transparent;

@@ -73,7 +73,7 @@
 
   const salvageHeading = $derived(componentSalvageInLabel(systemName, text));
   const systemTags = $derived(Array.isArray(selectedComponent?.tags) ? selectedComponent.tags : []);
-  // The DRAWN run, for `ComponentRow`'s reason (issue 1371 r22-store4): the card's `essences` is
+  // The drawn run, for `ComponentRow`'s reason: the card's `essences` is
   // the whole resolved map the component editor is seeded from, and `essenceChips` is what the
   // shared chip model draws from it.
   const essenceRun = $derived(selectedComponent?.essenceChips ?? selectedComponent?.essences);
@@ -206,7 +206,7 @@
         </div>
       </div>
 
-      <!-- THE ESSENCE RUN (issue 1371 r18-colour, maintainer ruling M29). The subline above counts
+      <!-- The essence run. The subline above counts
            the essences and, before this revision, that count was the whole of what the inspector
            said about them: `1 essence`, in plain text, for a fact the rules library's row draws as
            a chip and the world bulk panel draws in colour. Each essence is now drawn under the
@@ -333,8 +333,7 @@
       {/if}
 
       <div class="manager-component-inspector-block">
-        <!-- `Salvage in` and the name as TWO nodes, as `proto:1263` draws them (issue 1371
-             r12-list). No whitespace between the parts: the lead carries its own trailing
+        <!-- `Salvage in` and the name as two nodes, as the prototype draws them. No whitespace between the parts: the lead carries its own trailing
              space, so the sentence is byte-identical to the one-string form it replaces. -->
         <p class="manager-micro-label" data-component-salvage-label>
           {salvageHeading.lead}<span data-component-salvage-system>{salvageHeading.name}</span

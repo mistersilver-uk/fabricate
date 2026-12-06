@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): CheckOptionGroup is promoted to a manager-only primitive at target, because the Formula card's roll-prompt group and its additional-dice group now both draw this well (issue 2008) -->
+<!-- ratchet-exempt(design-system): CheckOptionGroup is promoted to a manager-only primitive at target, because the Formula card's roll-prompt group and its additional-dice group both draw this well -->
 <!--
   One titled option group on the Formula card, drawn in the shared `<Well>`: named by its title,
   with an optional `action` at the head's end and a rule over the body only when one is given.

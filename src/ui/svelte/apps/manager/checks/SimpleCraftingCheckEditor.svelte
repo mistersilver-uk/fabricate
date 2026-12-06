@@ -9,8 +9,8 @@
   `showDcSource` (default true) renders the DC-SOURCE half. Salvage and gathering reuse this
   editor with it off, having no records to pick a tier from and no dynamic-DC macro, and take a
   per-entity DC override elsewhere. Controlled through `onChange`. Outside summed roll-over against
-  a fixed DC (issue 2005, ruling R2) the two-band strip is a read-only picture of the target, and a
-  counting check's (issue 2006) is drawn in net successes.
+  a fixed DC the two-band strip is a read-only picture of the target, and a
+  counting check's is drawn in net successes.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -72,13 +72,13 @@
     previewCharacter = null,
     // The previewed actor's flat check-modifier total; a roll-under strip adds it to the target.
     previewModifierTotal = 0,
-    // The preview's `{ placement, odds }` a counting Formula card composes from (issue 2006).
+    // The preview's `{ placement, odds }` a counting Formula card composes from.
     countPreview = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
 
-  // Minted per instance (issue 1510): the Preview-against caption names its own trigger by id, and
+  // Minted per instance: the Preview-against caption names its own trigger by id, and
   // salvage and gathering mount this editor beside the crafting one.
   const instanceId = $props.id();
 
@@ -108,7 +108,7 @@
   const comparison = $derived(value?.thresholdMode === 'exceed' ? 'exceed' : 'meet');
   const targetChip = $derived(checkTargetChip(evaluation, dc, text));
 
-  // The read-only picture (issue 2005): the previewed record's target, graded by the runtime.
+  // The read-only picture: the previewed record's target, graded by the runtime.
   const previewedTier = $derived(
     (Array.isArray(value?.tiers) ? value.tiers : []).find((tier) => tier.id === previewRecordId) ??
       null

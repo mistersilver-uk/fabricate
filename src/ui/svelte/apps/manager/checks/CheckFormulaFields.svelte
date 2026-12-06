@@ -18,7 +18,7 @@
   2005). Under, the dice stay as rolled and modifiers raise the target, so the inset joins the
   target chip and the modifier chips with `+` and joins nothing to the dice.
 
-  `What the roll produces` (issue 2006) writes only `evaluation.product`. Counting replaces the
+  `What the roll produces` writes only `evaluation.product`. Counting replaces the
   input, its reading, the inset and the token row with `CheckCountPoolFields`; nothing is rewritten.
 -->
 <script>

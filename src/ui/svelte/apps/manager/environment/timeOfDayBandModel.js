@@ -1,5 +1,5 @@
 /**
- * The time-of-day bar's pure model (issue 2431): the periods over one calendar day, rotated so the
+ * The time-of-day bar's pure model: the periods over one calendar day, rotated so the
  * axis starts at the first-listed period's start hour, the tiling verdict, the world-clock and
  * current markers, each band's rail seed and the add form's default start hour.
  */

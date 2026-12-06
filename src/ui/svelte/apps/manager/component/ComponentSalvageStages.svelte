@@ -13,7 +13,7 @@
 <script>
   import Button from '../../../components/Button.svelte';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
-  // The ordered stage list, shared with the Recipe Studio's progressive stages (issue 2511).
+  // The ordered stage list, shared with the Recipe Studio's progressive stages.
   import ProgressiveStageList from '../ProgressiveStageList.svelte';
   import {
     complicationMacroNames,
@@ -51,7 +51,7 @@
      because in that state this IS the add-group control: it takes a progressive component
      from zero groups to one, which the normalizer's clamp requires before `enabled` can
      ever be true. One definition, rendered as the list's footer while there are stages and
-     under the empty message otherwise (issue 1512). -->
+     under the empty message otherwise. -->
 {#snippet salvageStageAdder()}
   <Button
     role="dashed"
@@ -71,7 +71,7 @@
 <span class="manager-component-readonly-label">
   <span>{text('FABRICATE.Admin.Manager.Component.SalvageEditor.Results', 'Results')}</span>
 </span>
-<!-- The shared ordered stage list (issues 1512, 2511). Every control it draws is an
+<!-- The shared ordered stage list. Every control it draws is an
      `IconButton`, so each carries `type="button"` — this is the one site inside a `<form>`, where
      a control without it submits the draft on a keyboard move. `removeData` keeps
      `data-remove-salvage-result`, the hook the mounted suite addresses a stage's delete by. The
@@ -126,7 +126,7 @@
   <p class="manager-muted">
     {text('FABRICATE.Admin.Manager.Component.SalvageEditor.NoResultsYet', 'No results yet.')}
   </p>
-  <!-- The adder follows the empty message (issue 1512): with no stages there is no
+  <!-- The adder follows the empty message: with no stages there is no
        list to be a footer of, and an empty state that says "add one" with nothing
        to press is a dead end. -->
   {@render salvageStageAdder()}

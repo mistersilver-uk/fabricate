@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The WORLD-SCOPE catalogue shell (issue 1380, epic 1357): one entity-agnostic component behind
+  The world-scope catalogue shell: one entity-agnostic component behind
   the Component, Essence and Tool catalogues. It composes `EntityListInspectorFrame` and adds an
   INSPECTOR COLUMN (every world route is full width, so the shared aside is suppressed), the
   PER-SECTION INHERIT COUNTS, and the PER-SYSTEM MEMBERSHIP ROWS — from `entry.systems`, the
@@ -46,7 +46,7 @@
     selectAllScope = 'results',
     selectAllLabel = '',
     onOpenSystemRules = null,
-    // The list's lifted view-state (issue 1438), OWNED by the manager root: opening an entry
+    // The list's lifted view-state, owned by the manager root: opening an entry
     // unmounts this shell, so a slot held here would be destroyed by the trip it must survive.
     browserState = $bindable(null),
     selectedId = $bindable(''),
@@ -224,7 +224,7 @@
     </section>
   {/if}
 
-  <!-- THE SYSTEM LIST IS `SystemRulesRoster`, COMPOSED RATHER THAN INLINED (issue 1372). -->
+  <!-- The system list is `SystemRulesRoster`, composed rather than inlined. -->
   <SystemRulesRoster
     rows={Array.isArray(entry?.systems) ? entry.systems : []}
     memberCount={Number(entry?.membershipCount) || 0}

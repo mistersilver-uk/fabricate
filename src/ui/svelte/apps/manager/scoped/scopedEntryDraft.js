@@ -1,5 +1,5 @@
 /**
- * The BUFFERED EDIT one world entry editor holds between two Saves (issue 1372, epic 1357); the
+ * The buffered edit one world entry editor holds between two Saves; the
  * rules are `ui-world-scope/spec.md` `## Scoped entity editor patterns` requirement 14.
  */
 

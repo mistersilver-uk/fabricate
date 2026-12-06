@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Component Catalogue (issue 1371, epic 1357). IT COMPOSES `EntityCatalogueShell` AND
-  BUILDS NO SECOND LIST; what this file owns is the component-shaped configuration around it.
+  The world Component Catalogue. It composes `EntityCatalogueShell` and
+  builds no second list; what this file owns is the component-shaped configuration around it.
   THE ROW CARRIES TWO REACH STATS AND, SINCE M30, ITS ESSENCE CHIPS — the stats are reach facts
   rather than behaviour facts, so neither is a chip, and the chips, the toolbar's essence select
   and the bulk panel's `n/N` all read one map through `componentWorldEssenceMap`. THE STANDING
@@ -86,7 +86,7 @@
   const TITLE_FALLBACK = 'Component catalogue';
 
   /**
-   * THE ROW'S LEADING TILE (`proto:600`): a borderless slate square. A MODULE CONSTANT rather
+   * The row's leading tile: a borderless slate square. A module constant rather
    * than an inline literal, because a fresh object every render re-runs the frame's merge and
    * re-diffs every medallion on every keystroke. No `tint`: a world category is a bare string.
    */
@@ -112,7 +112,7 @@
   // THE SOURCE FILTER TAKES THE ITEM ROSTER: `Broken link` is a RESOLUTION question.
   const filters = $derived([
     ...componentSourceFilters({ worldItems }, phrase),
-    // THE ESSENCE, THEN CATEGORY, FILTERS FOLLOW THE SOURCE SELECT ON THE LEAD ROW (M30, issue 2440).
+    // The essence, then category, filters follow the source select on the lead row.
     ...componentEssenceFilter({ essences: worldEssences, systems }, phrase),
     ...componentCategoryFilter({ categories: categoryOptions, entries }, phrase),
     ...componentMembershipScopeFilter({ systemId, systemName: addressedSystemName }, phrase),
@@ -276,7 +276,7 @@
 
 <!--
   THE THREE PRIMITIVE SEAMS THIS SCREEN CONSUMES, each wired below rather than restyled in place
-  so the essence and tool catalogues do not move: `rowMedallion` (`proto:600`'s borderless tile),
+  so the essence and tool catalogues do not move: `rowMedallion` (the prototype's borderless tile),
   `rosterRecessed`, and `autoSelectFirst`.
 -->
 <main class="manager-main" data-scoped-page="world-components" aria-label={catalogueTitle}>
@@ -467,7 +467,7 @@
         data-world-component-global-tags={entry.id}
       >
         <!--
-          THE WORLD TAG IS A LIT MICRO PILL, AND IT TAKES BOTH OF `Chip`'S AXES (`proto:757`):
+          The world tag is a lit micro pill, and it takes both of `Chip`'s axes:
           `emphasis="lit"` is the PAINT and `density="list"` the SCALE, the shipped one rather
           than a new value a pixel from it. NOT `tag-run`, which is a CONTROL; this is a badge.
         -->
@@ -502,7 +502,7 @@
 {/snippet}
 
 <!--
-  THE NAME LINE'S TWO PILLS (`proto:601`). It renders INSIDE the identity `<button>`, so neither
+  The name line's two pills. It renders inside the identity `<button>`, so neither
   may be interactive; the frame's own badge answered a different question.
 -->
 {#snippet componentRowNameTrailing(entry)}
@@ -510,7 +510,7 @@
   {@const broken = componentSourceBroken(entry, worldItems)}
   <span class="manager-world-component-row-source" data-world-component-row-source-pill={entry.id}>
     <!--
-      THE BARE FACE (`proto:601`): an UNBORDERED stadium, against a shipped pill that measured six
+      The bare face: an unbordered stadium, against a shipped pill that measured six
       lines against it — all declared inside the primitive's UNLAYERED scoped block, which no
       page rule could beat. IT KEEPS THE TONE, and takes `density="list"` for its height floor.
     -->
@@ -524,7 +524,7 @@
   {#if broken}
     <!--
       THE ONE EXCEPTION FLAG THE REFERENCE PUTS IN THIS SLOT. It does NOT take `emphasis="bare"`:
-      `proto:3893` draws the flag with a REAL edge, and one that lost it would read as the badge
+      the prototype draws the flag with a real edge, and one that lost it would read as the badge
       beside it. `density="list"` FOR THE PAIR.
     -->
     <span class="manager-world-component-row-flag" data-world-component-row-flag={entry.id}>
@@ -558,7 +558,7 @@
 {/snippet}
 
 <!--
-  THE TRAILING STAT CLUSTER (`proto:606`-`608`): two right-aligned columns, each a mono numeral
+  The trailing stat cluster: two right-aligned columns, each a mono numeral
   over a micro-label, where a sentence inside the identity button was unscannable down a list. It
   renders through `rowTrailing` because the row's second line is now the DESCRIPTION.
 -->
@@ -584,7 +584,7 @@
   /* STATIC class names, so `lint:svelte:warnings` stays at zero. The flattened ROW state is NOT
      here and cannot be: those rows are the frame's, so a page-scoped rule never matches them. */
 
-  /* THE ROW'S TWO STAT COLUMNS (`proto:606`-`608`): right-aligned and 60px at minimum, with
+  /* The row's two stat columns: right-aligned and 60px at minimum, with
      `tabular-nums` to stop them jittering as the list re-sorts. */
   .manager-world-component-row-stats {
     display: inline-flex;

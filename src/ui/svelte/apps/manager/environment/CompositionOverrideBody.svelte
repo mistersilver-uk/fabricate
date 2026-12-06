@@ -1,6 +1,5 @@
 <!--
-  One composition row's per-environment overrides, opened in place in that row whatever its section
-  (issue 1522): the node count, the drop-rate switch and the drop-rate adjustments. Every writer
+  One composition row's per-environment overrides, opened in place in that row whatever its section: the node count, the drop-rate switch and the drop-rate adjustments. Every writer
   patches the environment through `onUpdateEnvironment` and never the reusable source record, and
   the inspector rail beside the list only reads them. `text(key, fallback, data)` is the host's
   localizer.

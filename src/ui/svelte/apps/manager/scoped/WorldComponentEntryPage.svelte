@@ -1,13 +1,13 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Component entry editor (issue 1371, epic 1357), the first surface here that writes
+  The world Component entry editor, the first surface here that writes
   world-scope component identity — and what it writes is consumed UNEVENLY: the world `category`
   IS read by every inheriting system, while the NAME, ART, DESCRIPTION and TAG LIST are not.
-  THE PAGE FRAME IS TWO GRID COLUMNS and the RAIL is the second (`proto:822`), each with its own
-  scroller. IDENTITY IS READ-ONLY FOR A LINKED RECORD (`proto:834-841`). THE EDIT IS BUFFERED
-  through `scopedEntryDraft.js` and the header pair that flushes it is the SHELL'S, while
-  MEMBERSHIP, the TAG WRITES and the DELETE are not. DELETING IS A CARD AT THE FOOT and it
-  REFUSES — `deleteEntity` does not, so epic decision 7's refusal is AUTHORED here.
+  The page frame is two grid columns and the rail is the second, each with its own
+  scroller. Identity is read-only for a linked record. The edit is buffered
+  through `scopedEntryDraft.js` and the header pair that flushes it is the shell's, while
+  membership, the tag writes and the delete are not. Deleting is a card at the foot and it
+  refuses — `deleteEntity` does not, so the refusal is authored here.
 -->
 <script>
   import { localize, notifyError, notifyWarn } from '../../../util/foundryBridge.js';
@@ -44,7 +44,7 @@
   } from './componentScoped.js';
   import { componentScopeValidationPresentation } from '../../../../model/componentScopeValidation.js';
   import { visibleEssenceOptions } from '../../../../model/essenceValidation.js';
-  // issue 1371 r20-entry3: the refused-save sentence is composed in the shared studio module, so
+  // The refused-save sentence is composed in the shared studio module, so
   // the three world entry editors cannot drift on what a step of a Save is called.
   import { reportRefusedScopedEntrySave } from './scopedStudio.js';
   import {
@@ -322,7 +322,7 @@
   );
 
   /**
-   * THE PICKER'S OPTION LIST, unset option FIRST (`proto:891`), because a picker of authored
+   * The picker's option list, unset option first, because a picker of authored
    * values cannot express "this record has none". Its `dataId` is a reserved token, since
    * `data-popover-option` is stamped only for a TRUTHY value.
    */
@@ -331,9 +331,9 @@
     ...categoryOptions.map((option) => ({ id: option, label: option, dataId: option })),
   ]);
 
-  // THE WORLD TAG VOCABULARY THE CARD TOGGLES OVER; the reference draws no add field here
-  // (`proto:899-901`), because authoring is behind `Edit world vocabulary ↗`. IT IS THE
-  // VOCABULARY THE WORLD AUTHORS, NOT THE UNION OF WHAT THE CORPUS APPLIES (M18): that union
+  // The world tag vocabulary the card toggles over; the reference draws no add field here,
+  // because authoring is behind `Edit world vocabulary ↗`. It is the vocabulary the world
+  // authors, not the union of what the corpus applies: that union
   // offered a migrated default's tags as the world's and denied a fresh vocabulary existed.
   const tagVocabulary = $derived(worldVocabularyComponentTags(scope));
   // THE APPLIED-BUT-UNAUTHORED TAGS (M33): the STAGED list minus the vocabulary, drawn after the
@@ -439,7 +439,7 @@
   }));
 
   /**
-   * The Validation tab's badge. THE CLEAR STATE IS A TICK, NOT AN ABSENCE (`proto:824`): a tab
+   * The Validation tab's badge. The clear state is a tick, not an absence: a tab
    * that badges only its failures cannot tell "checked and clear" from "not checked". An
    * early-return chain rather than a nested ternary (S3358).
    */
@@ -507,7 +507,7 @@
 
   /**
    * Apply or clear one world tag: a TOGGLE over the vocabulary rather than removable chips beside
-   * an add field (`proto:899-901`). STAGED (M34), so `Save entry` writes the list.
+   * an add field. Staged, so `Save entry` writes the list.
    */
   function toggleWorldTag(tag) {
     const applied = worldTags.includes(tag);
@@ -611,8 +611,8 @@
                       >
                       <span data-scoped-entry-linked-pill>
                         <!--
-                          THE REFERENCE'S LOCK PILL (`proto:834`) IS A SHIPPED PAIR, NOT AN
-                          EMPHASIS (issue 1506). It passes no `emphasis`, because the word means
+                          The reference's lock pill is a shipped pair, not an
+                          emphasis. It passes no `emphasis`, because the word means
                           the opposite thing on this chip and would draw the wrong face silently.
                         -->
                         <Chip tone="secondary" density="list" icon="fas fa-lock">{sourceLabel}</Chip
@@ -661,8 +661,8 @@
                     ></textarea>
                   {/if}
                   <!--
-                    THE SENTENCE IS THE REFERENCE'S OWN LITERAL (`proto:847`), AND THE MECHANISM
-                    IS HONEST FOR ONE OF THE TWO LINKED BRANCHES: a COMPENDIUM address is never
+                    The sentence is the reference's own literal, and the mechanism
+                    is honest for one of the two linked branches: a compendium address is never
                     in `worldItems`, so its values fall back to the stored snapshot permanently.
                     The fix is a `fromUuid` read, carried as a named follow-up.
                   -->
@@ -690,7 +690,7 @@
               onRemoveAlias={removeAlias}
             />
 
-            <!-- ONE `World classification` CARD, NOT TWO: `proto:881-910` draws category and tags
+            <!-- One `World classification` card, not two: the prototype draws category and tags
                  in one grid under one head. -->
             <InspectorCard
               class="manager-component-entry-card manager-component-entry-classification"
@@ -718,7 +718,7 @@
                     )}
                   </p>
                 </div>
-                <!-- THE VOCABULARY EXIT, a bare accent-ink text action (`proto:886`) routed through
+                <!-- The vocabulary exit, a bare accent-ink text action routed through
                      the OWNER, whose `setView` runs the unsaved-changes guard before it moves. -->
                 {#if onOpenWorldVocabulary}
                   <button
@@ -781,7 +781,7 @@
                     {text('FABRICATE.Admin.Manager.Scoped.Component.Entry.TagsLabel', 'Tags')}
                   </p>
                   <!--
-                    THE TAG RUN IS A CONTROL RUN, NOT A BADGE RUN (`proto:5401`), and
+                    The tag run is a control run, not a badge run, and
                     `density="tag-run"` is the only way to say it: the chip's own scoped style is
                     unlayered and beats this module's layered sheet. THE LIT CHIP IS `tone="tag"
                     emphasis="lit"`, and the two ride the SAME branch, since `lit` is selected on
@@ -852,8 +852,8 @@
             </InspectorCard>
 
             <!--
-              THE `Essence contribution` CARD (M31), on the rules editor's card shape
-              (`proto:1343-1356`), one row per WORLD essence. THE STEPPERS ARE DRAFT-BUFFERED.
+              The `Essence contribution` card, on the rules editor's card shape, one row per world
+              essence. The steppers are draft-buffered.
             -->
             <InspectorCard
               class="manager-component-entry-card manager-component-entry-essences"
@@ -934,7 +934,7 @@
               {onOpenSystemRules}
             />
 
-            <!-- DELETION IS A CARD AT THE FOOT, NOT A HEADER BUTTON (`proto:928-936`), which is
+            <!-- Deletion is a card at the foot, not a header button, which is
                  what lets the reach — or the REFUSAL — be stated as visible body copy. -->
             <InspectorCard
               class="manager-component-entry-card manager-scoped-entry-danger"
@@ -996,9 +996,9 @@
             </InspectorCard>
           {:else}
             <!--
-              NO `title` AND NO `intro`, AND THE HERO STATES THE VERDICT (`proto:957-960`),
-              SUPPRESSED BY OMISSION: both default to `''` and the surface then draws no head
-              block. THE BLOCK LABEL IS STILL THIS FAMILY'S OWN, `Blocking` (`proto:4573`).
+              No `title` and no `intro`, and the hero states the verdict,
+              suppressed by omission: both default to `''` and the surface then draws no head
+              block. The block label is this family's own, `Blocking`.
             -->
             <ScopedValidationTab
               verdictSummary

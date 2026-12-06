@@ -3,7 +3,7 @@
   The count that appears under a gathering rule row when its selection mode is `limitedDrops`:
   how many successful drops are granted, or how many triggered events are applied.
 
-  Extracted in issue 1050 because those two are ONE control written twice in
+  Those two are one control written twice in
   `CraftingSystemManagerRoot` — same `.manager-rule-stepper` wrapper, same `fill` Stepper, same
   `min={1}`, same one-key patch — differing only in which rules field they read and write and in
   which four authored strings name them. Migrating them onto `Stepper` turned two copies of a

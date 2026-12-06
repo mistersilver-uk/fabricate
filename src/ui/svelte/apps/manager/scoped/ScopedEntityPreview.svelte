@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The player-preview shell shared by the scoped-entity editors (issue 1362, epic 1357): four
+  The player-preview shell shared by the scoped-entity editors: four
   regions in a fixed ORDER — kicker, identity block, live note, effective-rules list.
   What each holds is the caller's; this component resolves no value. `EssenceBehaviorPreview` is
   DEFERRED, because folding its different shape in would make this a union of two layouts.

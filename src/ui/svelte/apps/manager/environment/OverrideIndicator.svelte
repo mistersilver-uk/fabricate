@@ -30,7 +30,7 @@
 
 <!-- The OFF state carries no tone. It used to carry `is-muted`, which matched no rule
      anywhere in the sheet, so it already rendered as the default chip; naming a tone here
-     would be a visual change, not a faithful conversion (issue 883). -->
+     would be a visual change, not a faithful conversion. -->
 <Chip
   tone={active ? 'active' : ''}
   class="manager-environment-override-indicator"

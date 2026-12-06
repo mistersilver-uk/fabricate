@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Component Catalogue's BULK EDIT panel (issue 1371, epic 1357).
+  The world Component Catalogue's bulk edit panel.
 
   FOUR STAGING GROUPS. A world component has three axes whose value is closed and means the same
   thing across a selection: which systems hold it, its world category and its world tags.
@@ -8,15 +8,15 @@
   one keystroke apart and destructive in one direction only. Identity is NOT here, and the panel
   says so rather than leaving a short panel to read as an unfinished one.
 
-  EACH GROUP IS AN INLINE INSET, NOT A POPOVER TRIGGER (`proto:628`-`697`): a popover hides the
+  Each group is an inline inset, not a popover trigger: a popover hides the
   corpus behind a click, so a GM cannot see that a search matched nothing or read a staged row
   beside an unstaged one. The three insets are ONE snippet parameterised by a descriptor, which
   is also what keeps them off the SonarCloud duplication gate.
 
   THE PANEL STAGES; THE PAGE WRITES. `onApply` hands the owner a staged instruction and nothing
   else, because every write is a read-modify-write of the whole payload and they have to run
-  SEQUENTIALLY behind one in-flight flag. THE DOCK NAMES THE WRITE, which
-  `design-system/spec.md:434` requires of a bulk commit action. The chrome is the shipped
+  sequentially behind one in-flight flag. The dock names the write, which
+  `design-system/spec.md` requires of a bulk commit action. The chrome is the shipped
   primitives throughout, and the geometry is the reference's on the published rungs (M24).
 
   `onApply(staged)` is never called with an empty instruction — Apply is disabled until an axis
@@ -187,7 +187,7 @@
   );
 
   // THE ESSENCE ROSTER, worded for the shared inset's `stepper` kind. `min: null`, deliberately:
-  // the reference's `−` below zero returns a row to unchanged (`proto:5631`), which the inset
+  // the reference's `−` below zero returns a row to unchanged, which the inset
   // reports as a negative step and `stageEssenceStep` reads as an unstage.
   const essenceRoster = $derived(
     (Array.isArray(essences) ? essences : []).map((essence) => ({
@@ -396,7 +396,7 @@
     page: systemPageView,
     onPage: systemView.onPage,
     onChoose: (id) => toggleSystem(id),
-    // THE ROW'S LEADING EDGE IS A CHECK BOX, NOT A GLYPH (`proto:5273`, M24).
+    // The row's leading edge is a check box, not a glyph.
     kind: 'check',
     rows: systemPageView.rows.map((item) => ({
       id: item.id,
@@ -527,7 +527,7 @@
   }
 
   /**
-   * The shared inset's stepper report, read as the reference reads its own (`proto:5629-5631`):
+   * The shared inset's stepper report, read as the reference reads its own:
    * a cleared field or a step below zero UNSTAGES, `0` STRIPS, anything above is a value.
    */
   function stageEssenceStep(essenceId, next) {
@@ -555,9 +555,9 @@
 
 <!--
   THE THREE PER-SITE PARAMETERS THIS PANEL ASKS `BulkEditPanelShell` FOR, each defaulting to what
-  ships so the Component, Recipe and Essence Studios are untouched: `clearLabel` (`proto:626`
+  ships so the Component, Recipe and Essence Studios are untouched: `clearLabel` (the prototype
   reads `Clear`, and the selection is the only thing it could clear), `hint` (naming the staging
-  THIS panel offers), and `dockFoot` (the danger leg, which `proto:686`-`688` pins INSIDE the dock
+  this panel offers), and `dockFoot` (the danger leg, which the prototype pins inside the dock
   and which rendered as the panel's last content — the right reading order in the wrong box).
 -->
 <BulkEditPanelShell
@@ -578,12 +578,10 @@
   dockFoot={onDelete ? componentBulkDanger : undefined}
 >
   <!--
-    THE STANDING EXPLANATION IS SECOND, DIRECTLY UNDER THE REGISTER (`proto:618`): it says what
+    The standing explanation is second, directly under the register: it says what
     CANNOT be bulk-edited, so it belongs before the groups a GM is about to read rather than after
-    the decision they have made. INFO IS RETAINED AND THE JUDGEMENT IS RECORDED (issue 1505): the
-    widened tone union would put a standing note at neutral, but `proto:618` and `proto:1110` ask
-    for the tint on this note and its per-system twin. Whether a prototype anchor outranks the
-    tone rule is issue 1580's question, and this pair moves under it or not at all.
+    the decision they have made. `info` is retained: the widened tone union would put a standing
+    note at neutral, but the prototype draws the tint on this note and on its per-system twin.
   -->
   <Callout
     tone="info"
@@ -610,7 +608,7 @@
       if (!inert) mode = next;
     }}
   />
-  <!-- BELOW the control, where `proto:625` writes it: the note describes what the chosen direction
+  <!-- Below the control, where the prototype writes it: the note describes what the chosen direction
        will do, so it reads as a consequence rather than an instruction about an unreached control. -->
   <p class="fab-bulk-component-note" data-world-component-bulk-mode-state={mode}>{modeNote}</p>
 
@@ -652,8 +650,8 @@
     trailing={tagsStaged ? clearTags : undefined}
   />
   {#if tagsStaged}
-    <!-- THE STAGED RUN, above the inset exactly as `proto:706` draws it: the one place the
-         DIRECTION is painted rather than listed, which is why the chips survive the move. -->
+    <!-- The staged run, above the inset exactly as the prototype draws it: the one place the
+         direction is painted rather than listed, which is why the chips survive the move. -->
     <div class="fab-bulk-component-chips" data-world-component-bulk-tags>
       {#each [...addTags, ...removeTags] as tag (tag)}
         <!-- `aria-pressed` REPORTS STAGED-VERSUS-UNSTAGED AND NOTHING ELSE, which is all a
@@ -698,7 +696,7 @@
   />
   {#if essenceRoster.length > 0}
     {#if stagedEssenceIds.length > 0}
-      <!-- THE STAGED RUN, above the inset as `proto:1189` draws it: a `positive` chip for a value,
+      <!-- The staged run, above the inset as the prototype draws it: a `positive` chip for a value,
            a `danger` chip reading `removed` for a strip. A chip is a button, and the click unstages. -->
       <div class="fab-bulk-component-chips" data-world-component-bulk-essence-chips>
         {#each stagedEssenceIds as id (id)}
@@ -859,7 +857,7 @@
 {/snippet}
 
 <!--
-  ONE INSET, RENDERED THREE TIMES (`proto:628`-`697`), AND IT IS `BulkStagingInset`'S: the search
+  One inset, rendered three times, and it is `BulkStagingInset`'s: the search
   well, the row window, the pager and the rows are the shared component's, drawn from this panel's
   descriptors — what a row means, what pressing it does, and what it says when it is staged.
 -->

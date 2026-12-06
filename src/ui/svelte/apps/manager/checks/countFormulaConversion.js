@@ -1,6 +1,6 @@
 /**
  * A summing check whose typed formula counts successes, and the staged Convert that rebuilds it as
- * a structured count (issue 2006). Pure and Foundry-free; the accepted grammar is the subset of
+ * a structured count. Pure and Foundry-free; the accepted grammar is the subset of
  * Foundry V13.351 and V14.367 die modifiers whose count this Studio reproduces exactly.
  */
 import { countFacePredicates, extremeFace } from '../../../../../systems/countEvaluation.js';

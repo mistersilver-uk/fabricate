@@ -8,11 +8,11 @@
 -->
 <script>
   import InheritRow from '../scoped/InheritRow.svelte';
-  // The shared essence quantity card (issue 772). It lives under `components/` because the
+  // The shared essence quantity card. It lives under `components/` because the
   // browser's bulk-edit panel renders it too, and the screenshot evidence map names it there.
   import EssenceQuantityCard from '../components/EssenceQuantityCard.svelte';
   import { clampComponentEssenceQuantity } from '../../../util/componentEditor.js';
-  // The add-new offer projection (issue 1036): only what this grid RENDERS is narrowed. The draft
+  // The add-new offer projection: only what this grid renders is narrowed. The draft
   // stays unfiltered — it is the sole source `essenceMapFromRows` rebuilds essences from.
   import { visibleEssenceOptions } from '../../../../model/essenceValidation.js';
 
@@ -34,7 +34,7 @@
     onQuantityChange = () => {},
   } = $props();
 
-  // The rendered subset (issue 1036): every ENABLED essence plus any disabled one already carried
+  // The rendered subset: every enabled essence plus any disabled one already carried
   // at a positive quantity. `essenceDraft` stays whole; narrowing it would delete those quantities.
   const offeredEssences = $derived(
     visibleEssenceOptions(
@@ -48,7 +48,7 @@
   `Essence contribution`, whose subtitle states what a GM must know before authoring one: these
   values are keyed to the essences THIS system uses, and dropping an essence drops them with it.
 -->
-<!-- The card is the essences row's focus destination (issue 1522): its fix is any one stepper, or
+<!-- The card is the essences row's focus destination: its fix is any one stepper, or
      the inherit switch while it is locked, so it declares itself focusable. -->
 <section
   class="manager-component-rules-card"

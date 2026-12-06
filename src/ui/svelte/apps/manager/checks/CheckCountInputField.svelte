@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  One counting-pool input, the base pool or the success threshold (issue 2006): a Number stepper or
+  One counting-pool input, the base pool or the success threshold: a Number stepper or
   a Character value expression, chosen by a `Number` / `Character value` control.
 
   Props:

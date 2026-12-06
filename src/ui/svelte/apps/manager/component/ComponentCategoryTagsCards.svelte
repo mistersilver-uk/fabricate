@@ -74,7 +74,7 @@
         </p>
       </div>
     </div>
-    <!-- The shared one-of-N picker since issue 1510, so the app draws the list. Both hooks
+    <!-- The shared one-of-N picker, so the app draws the list. Both hooks
     ride `triggerProps` onto the trigger button; `class` lands on the picker root, which is
     where the sheet hangs the trigger's width and its `border-strong` hairline. No tick: the
     trigger states the value and the six rows are distinct names (design-system/spec.md, the
@@ -153,7 +153,7 @@
     <div class="manager-component-tag-group">
       <p class="manager-micro-label" data-component-own-tags-label>{ownTagLabel}</p>
       {#if tagDraft.length > 0}
-        <!-- The pill IS the shared `Chip` (issue 772), with `aria-pressed` as the state
+        <!-- The pill is the shared `Chip`, with `aria-pressed` as the state
            rather than a class, and written without internal whitespace because call sites
            assert on exact `textContent`. THE LABEL ALONE, with no leading glyph and no
            trailing state circle (UX F-F): the pair roughly doubled each chip's width, and
@@ -183,7 +183,7 @@
       {/if}
     </div>
 
-    <!-- `proto:1338`: the merge note under BOTH groups, at 9.5px in the subtle ink. -->
+    <!-- The merge note under both groups, at 9.5px in the subtle ink. -->
     <p class="manager-component-tag-merge-note" data-component-edit-world-tags-note>
       {componentTagMergeNote(
         {

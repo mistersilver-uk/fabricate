@@ -1,10 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Tools Catalogue (issue 1373, epic 1357). IT COMPOSES `EntityCatalogueShell` AND
-  BUILDS NO SECOND LIST; what this file owns is the tool-shaped configuration around it. THE
-  WORLD BREAKAGE DEFAULT is neither a row nor an entity — one value for every Tool in the world —
-  so it is the frame's `columnLead`, chrome above the toolbar inside the list's own column. THE
-  OVERRIDE COUNT IS CONDITIONAL, a reported gap rather than a choice: the roster carries no
+  The world Tools Catalogue. It composes `EntityCatalogueShell` and
+  builds no second list; what this file owns is the tool-shaped configuration around it. The
+  world breakage default is neither a row nor an entity — one value for every Tool in the world —
+  so it is the frame's `columnLead`, chrome above the toolbar inside the list's own column. The
+  override count is conditional, a reported gap rather than a choice: the roster carries no
   per-system `toolBreakage`, and an absent field answers `0`, which is a WRONG number. THE
   INSPECTOR SAYS NOTHING ABOUT REPAIR MATERIALS, since `repairRequirements` is SEEDED and a bare
   group count is not a fact a GM can check anything against.
@@ -279,8 +279,7 @@
       : {}
   );
 
-  // NO EXTRA CARD: `repairRequirements` went with the entry editor's section (issue 1373), for
-  // the reason that removal gives — a repair group names quantities over the OWNING SYSTEM's
+  // No extra card: a repair group names quantities over the owning system's
   // components, which world scope cannot address. `extraCards` stays the shell's slot.
 
   /**
@@ -363,7 +362,7 @@
   />
 </main>
 
-<!-- THE INSPECTOR'S BULK FACE (issue 1373): the frame swaps it in for the identity panel the moment
+<!-- The inspector's bulk face: the frame swaps it in for the identity panel the moment
      a row is ticked. `ctx.clearSelection` is the FRAME's own. -->
 {#snippet toolBulkEdit(selectedIds, ctx)}
   <ToolCatalogueBulkPanel
@@ -443,9 +442,9 @@
   world record. The resolution is the SHELL's, since `resolveToolSource` reads a Foundry global.
 -->
 {#snippet toolCreateZone()}
-  <!-- `data-tool-create-card` IS A STYLING HOOK, not a test hook (issue 1509): the host sheet
+  <!-- `data-tool-create-card` is a styling hook, not a test hook: the host sheet
        widens this prompt to the list's full width through it. That rule is application-rooted,
-       which leaves `fabricate-link-field` host-dependent for THIS caller alone — issue 1507. -->
+       which leaves `fabricate-link-field` host-dependent for this caller alone. -->
   <ItemDropZone
     kind="tool-create"
     hookAttrs={{
@@ -573,7 +572,7 @@
 
   /* The shipped segmented-control treatment, matched to `.manager-tools-authority-segments`, and
      WRAPPING rather than shrinking as a floor under a narrow card. THE TRACK'S FILL IS STATED
-     RATHER THAN INHERITED: `proto:1965` paints it `--bg1` inside a `--bg2` card, and removing the
+     rather than inherited: the prototype paints it `--bg1` inside a `--bg2` card, and removing the
      declaration shows not the pane but the card's own lightening overlay — the one value the
      design says the track is not. */
   .manager-world-tool-break-segments {

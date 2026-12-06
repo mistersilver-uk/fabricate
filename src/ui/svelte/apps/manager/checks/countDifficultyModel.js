@@ -1,7 +1,7 @@
 /**
- * The Difficulty card's callouts for a counting check (issue 2006). The required-count rows are
+ * The Difficulty card's callouts for a counting check. The required-count rows are
  * Validation's own, raised by the readiness evaluator against the same literal base, so the card
- * has no shortfall predicate of its own and never claims more than issue 2004's sentences do.
+ * has no shortfall predicate of its own and never claims more than the readiness sentences do.
  */
 import { checkIssueSentence } from './checksCopy.js';
 import { countRequiredReadiness, literalBaseDice } from './checksReadiness.js';

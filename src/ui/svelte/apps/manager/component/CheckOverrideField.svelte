@@ -80,7 +80,7 @@
   const cmp = $derived(underComparisonPhrase(config?.thresholdMode, text));
   const titleId = $derived(`${instanceId}-salvage-dc-title`);
   const invalidId = $derived(`${instanceId}-salvage-dc-invalid`);
-  // A kind switch can leave a kept override invalid with no re-typing to catch it (issue 2078).
+  // A kind switch can leave a kept override invalid with no re-typing to catch it.
   const invalidOverride = $derived(overrideInvalidForKind({ attribute, kind, adjustmentOverride }));
   // The sub-object salvage rolls owns the default, so the Select and the line name one number.
   const systemDefaultDc = $derived(Number(config?.dc ?? systemDc));

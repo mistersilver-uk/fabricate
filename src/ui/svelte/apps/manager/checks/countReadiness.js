@@ -1,5 +1,5 @@
 /**
- * Readiness of a success-counting pool (issues 2004, 2006): its expressions, faces, required
+ * Readiness of a success-counting pool: its expressions, faces, required
  * counts and retained dice triggers, and the Preview-as actor's reading as `transient` warnings.
  * Every issue reaches its list through the `raise` funnel `checksReadiness.js` hands in, so its
  * registry still refuses an unregistered id.
@@ -115,7 +115,7 @@ function countTriggerReadiness(result, check, evaluation, raise) {
  * The issue data for the requirements whose count exceeds the authored ceiling (`overMax`) and
  * those above the base pool but within the ceiling (`overBase`): tier `names`, and `defaultRecord`
  * when the check's own count is among them, which the copy layer names in the reader's language.
- * The ceiling is the base plus the additional-dice max while they are enabled (issue 2008).
+ * The ceiling is the base plus the additional-dice max while they are enabled.
  */
 export function countCeilingIssues({ base, ceiling, requirements }) {
   const group = (predicate) => {
@@ -147,7 +147,7 @@ export function literalBaseDice(evaluation, thresholdMode) {
 
 /**
  * Recipe `tiers` set their own successes, and a literal base pool can meet every required count;
- * the Difficulty card states these rows too (issue 2006). `literal` is the base's settled read.
+ * the Difficulty card states these rows too. `literal` is the base's settled read.
  */
 export function countRequiredReadiness(result, evaluation, { tiers, literal, raise }) {
   const { pool } = evaluation;
@@ -263,7 +263,7 @@ function previewActorResourceWarning(transient, path, previewActor, raise) {
   raise(transient, 'countAdditionalDicePathUnresolvedForPreview', 'warning', data);
 }
 
-/** Readiness of the additional-dice policy (issue 2008), silent while it is switched off. */
+/** Readiness of the additional-dice policy, silent while it is switched off. */
 function additionalDiceReadiness(result, additional, previewActor, raise) {
   if (!additional.enabled) return;
   const missing = missingSourceField(additional);

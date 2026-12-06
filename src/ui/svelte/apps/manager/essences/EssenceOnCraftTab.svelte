@@ -334,7 +334,7 @@
   {/if}
 
   {#if propertyMacrosEnabled}
-    <!-- THE CONTROL HALF for the `macro` row and its system-scope twin (issue 1517). Same shape
+    <!-- The control half for the `macro` row and its system-scope twin. Same shape
          and same reason as the effect-source card above; addressed as `essence-macro`. -->
     <section
       class="manager-edit-card"

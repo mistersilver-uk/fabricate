@@ -1,5 +1,5 @@
 /**
- * The Formula card's count inset (issue 2006): the authored roll with each modifier chip on the
+ * The Formula card's count inset: the authored roll with each modifier chip on the
  * term it moves, the face clauses, the Preview-as actor's composed pool and threshold, and the
  * expected-successes reading. Pure; faces and signs come from `describeCountPolicy`, and
  * `text(key, fallback)` localizes. Nothing constructs or evaluates a Roll.
@@ -93,7 +93,7 @@ export function countAuthoredTerms({ evaluation, thresholdMode, modifiers = [] }
   return { terms, clauses: countFaceClauses(described, text) };
 }
 
-// The Preview-as actor's reason the pool does not compose: issue 2004's transient sentences for a value
+// The Preview-as actor's reason the pool does not compose: the transient sentences for a value
 // the actor lacks or that is not a number, else the runtime's own refusal sentence.
 function refusalLine(read, evaluation, character, text) {
   const expression = evaluation.pool[read.refusedInput];

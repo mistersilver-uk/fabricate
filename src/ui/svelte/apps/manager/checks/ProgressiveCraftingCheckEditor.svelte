@@ -4,7 +4,7 @@
   spends it against each result's difficulty in order, the award mode deciding how the spend
   stops. There is no DC or recipe tier — just the formula, the award mode and the unified
   `CheckTriggers` editor, whose outcome select is relabelled for this numeric context. A counting
-  check also edits `thresholdMode`, its per-die test (issue 2067), in the Formula card's pool.
+  check also edits `thresholdMode`, its per-die test, in the Formula card's pool.
   Controlled: renders `value` (`{ awardMode, rollFormula, checkBreakage }`) and emits the next.
   The runtime refuses a summed roll-under progressive check, so that state carries a warning.
 -->

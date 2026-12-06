@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Gathering Rules card: the ten rule selects and the two limit steppers the environments
-  screen's settings tab inspects. Named for the aggregate, not the screen (issue 1707).
+  screen's settings tab inspects. Named for the aggregate, not the screen.
 
   `rules` is that aggregate and every control reads one of its fields; `onUpdate(patch)` persists
   one field, and the two steppers appear only under the `limitedDrops` modes.

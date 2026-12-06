@@ -1222,7 +1222,7 @@
     min-width: 0;
   }
 
-  /* The comparator's slot, on the picker root since issue 1510 (the class rides a component tag
+  /* The comparator's slot, on the picker root (the class rides a component tag
      and the trigger is its grandchild, so only `:global` reaches it). An explicit basis, not
      `0 0 auto`: the width is the six options' measure plus the glyph, and `flex-shrink: 1` gives
      ground first, because a truncated "at least" still reads and a truncated dice expression does

@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of the existing InspectorCard member for exactly the gathering task and event inspectors (issue 1851); it adds no vocabulary of its own, so it is not a primitive candidate. -->
+<!-- ratchet-exempt(design-system): a composition of the existing InspectorCard member for exactly the gathering task and event inspectors; it adds no vocabulary of its own, so it is not a primitive candidate. -->
 <!--
   The "Used in environments" card a gathering task or event inspector draws for its selected
-  record: one tile per environment that references it, or a muted line when none does (issue 1851).
+  record: one tile per environment that references it, or a muted line when none does.
 
   Props:
   | prop | values | default | contract |

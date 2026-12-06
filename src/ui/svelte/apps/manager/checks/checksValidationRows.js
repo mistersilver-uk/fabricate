@@ -3,7 +3,7 @@
  * `recipeValidationRowStates`: one row per check, claiming the issue it owns when unsatisfied, then
  * one row per issue no check claimed. A fault reads once — as its issue, at that issue's severity —
  * with the owning check's tick/cross riding the SAME row, rather than twice: once as a generic
- * warning checklist row and again as the issue's own row (issue 2083).
+ * warning checklist row and again as the issue's own row.
  */
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
 
@@ -51,14 +51,14 @@ export const CHECK_TO_ISSUES = Object.freeze({
  * Check ids `evaluateCheckReadiness` never pushes with `satisfied: false`, so they own no
  * {@link CHECK_TO_ISSUES} entry. `countPoolCharacterDependent` is pushed only when true, literally
  * — a pool that reads the character has nothing to compare until a character rolls. Guarded by
- * `tests/checks-validation-rows.test.js` against every `CHECK_TICK_LABELS` id (issue 2106 review):
+ * `tests/checks-validation-rows.test.js` against every `CHECK_TICK_LABELS` id:
  * an id in neither this list nor `CHECK_TO_ISSUES` would fail silently GREEN in the Validation tab.
  * @type {ReadonlyArray<string>}
  */
 export const CHECK_NEVER_FAILS = Object.freeze(['countPoolCharacterDependent']);
 
 /** A row's status: `pass` when satisfied, else the claimed issue's severity, or `warn` with none —
- *  never `pass` for an unsatisfied check, which is the false-green issue 2106 review found. */
+ *  never `pass` for an unsatisfied check, which would read as a false green. */
 export function issueRowStatus(issue) {
   return issue && issue.severity === 'critical' ? 'block' : 'warn';
 }

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Component `How players see it` rail (issue 1371) — `proto:985-1020` on the world entry,
-  `proto:1467-1500` on the system rules editor.
+  The Component `How players see it` rail, drawn by the prototype on the world entry
+  and on the system rules editor.
 
   ONE RAIL, TWO SCREENS (M27), from one template; the editor's second implementation had already
   drifted into a different layout. `scope` is the only thing the two screens say differently.
@@ -29,7 +29,7 @@
     factGroups = [],
     text = (key, fallback) => fallback,
     // THE SCOPE THE RAIL SPEAKS FOR (M27): `world` is the entry's reading and `system` the rules
-    // editor's, `What a player sees in {system}.` (`proto:1487`). `world` by default.
+    // editor's, `What a player sees in {system}.`. `world` by default.
     scope = 'world',
     systemLabel = '',
   } = $props();
@@ -82,7 +82,7 @@
           {:else}
             <i class={icon} aria-hidden="true"></i>
           {/if}
-          <!-- THE STATUS BADGE IS THE ONE STATE A PLAYER-FACING TILE CANNOT HIDE (`proto:992`):
+          <!-- The status badge is the one state a player-facing tile cannot hide:
                the one that explains a missing picture, a record with no linked item at all. -->
           {#if !linked}
             <span class="manager-component-entry-preview-status" data-scoped-entry-preview-status

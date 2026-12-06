@@ -168,7 +168,7 @@
   }
 
   // The danger caption's id and the hint's: the picker is named by that caption rather than by a
-  // string, and the hint is announced by nothing unless pointed at as well (issue 1510).
+  // string, and the hint is announced by nothing unless pointed at as well.
   const instanceId = $props.id();
   const dangerCaptionId = `${instanceId}-danger-level`;
   const dangerHintId = `${instanceId}-danger-level-hint`;
@@ -182,7 +182,7 @@
     return text('FABRICATE.Admin.Manager.EnvironmentEditor.Overview.AddBiome', 'Add biome');
   }
 
-  // The three converted option lists (issue 1510).
+  // The three option lists.
   const realmAddOptions = $derived(membershipAddOptions(addRealmLabel(), availableRealms));
   const biomeAddOptions = $derived(membershipAddOptions(addBiomeLabel(), availableBiomes));
   const dangerSelectOptions = $derived(
@@ -331,7 +331,7 @@
                     <!-- The wrapper holds a caption, a hint, this control and a pill row and is
                          not label-typed, so it stays and the trigger keeps its own `aria-label`.
                          The sentinel is its resting value too, so the picker resets itself once
-                         the add has landed (issue 1510). -->
+                         the add has landed. -->
                     <Select
                       value={ADD_SENTINEL}
                       options={realmAddOptions}
@@ -341,7 +341,7 @@
                       onChange={addRealm}
                     />
                   {/if}
-                  <!-- THE ROW IS THE LAST RUNG OF THE CHIP'S FOCUS LADDER (issue 1515).
+                  <!-- The row is the last rung of the chip's focus ladder.
                        `Chip` takes the focus destination BEFORE it removes the chip - the next
                        remove control, else the previous one, else the nearest
                        `[data-chip-remove-fallback]` - and the picker trigger above carries that
@@ -374,8 +374,8 @@
                         >
                       {/each}
                     {:else}
-                      <!-- THE EMPTY BRANCH OF A CHIP ROW IS THE SHARED NO-STATE PRIMITIVE
-                           (issue 1515), in its `inline` one-line form - the same shape the
+                      <!-- The empty branch of a chip row is the shared no-state primitive
+                           in its `inline` one-line form - the same shape the
                            gathering task and event editors already draw beside their own chip
                            rows. A bare `<span class="manager-muted">` painted the sentence from
                            a utility class instead, so this row said "nothing here" in a
@@ -398,8 +398,8 @@
               </Field>
             {/if}
 
-            <!-- A `<div>`, not the `<label>` it was: `Select.svelte`'s host invariant, so the caption
-                 names the trigger and the hint it used to contribute is reattached (issue 1510). -->
+            <!-- A `<div>`, not a `<label>`: `Select.svelte`'s host invariant, so the caption
+                 names the trigger and the hint is reattached. -->
             <Field as="div" class="manager-environment-context-field">
               <span id={dangerCaptionId}
                 >{text(
@@ -449,7 +449,7 @@
                 onChange={addBiome}
               />
             {/if}
-            <!-- `tint` AND a `style`, and both are load-bearing (issue 1515). `tint` is what
+            <!-- `tint` and a `style`, and both are load-bearing. `tint` is what
                  arms the primitive's tinted face; the `style` states the colour that face
                  reads, because a biome may carry an authored HEX rather than a palette key and
                  `Chip`'s validator takes bare `--fab-tag-*` keys only. Both write the SAME
@@ -479,7 +479,7 @@
                 {/each}
               {:else}
                 <!-- The realms row's empty branch above records why this is the primitive and
-                     not a muted span (issue 1515). -->
+                     not a muted span. -->
                 <EmptyState
                   inline
                   field

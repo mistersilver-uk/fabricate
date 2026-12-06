@@ -2,7 +2,7 @@
 <!--
   The gathering-event inspector column: the shared modifier panel while the event editor is open,
   and otherwise the selected event's identity, facts and environment-usage cards, or the
-  no-selection empty state (issue 1707).
+  no-selection empty state.
 
   `editing` is the event-editor route rather than a route token. Every prop below `selectedEvent`
   is a reader or writer of `GatheringModifierEditor`, forwarded unchanged; the two bindable ones
@@ -149,7 +149,7 @@
         <!-- `{' '}` is the separator, not a literal space: a literal one is the last token -->
         <!-- inside the `{#if}` and Svelte trims block-trailing whitespace, rendering "3Biome". -->
         <!-- `prettier-ignore` preserves the LINE ANCHOR of the directive below, not -->
-        <!-- the render (issue 923): Prettier splits a `<span>` holding an `{#if}` -->
+        <!-- the render: Prettier splits a `<span>` holding an `{#if}` -->
         <!-- across several lines whatever the width, which moves the mustache off -->
         <!-- the line `eslint-disable-next-line` is anchored to, so the suppression -->
         <!-- stops applying and the violation resurfaces. The fence must be the LAST -->

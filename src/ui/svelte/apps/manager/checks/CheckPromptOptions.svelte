@@ -3,8 +3,8 @@
   `In the roll prompt`: what a player may change before the dice are rolled, rendered once inside
   the Formula card as a `CheckOptionGroup`. The situational-bonus offer is a display flag only; `allowsSituationalModifier`
   stays the runtime's authority gate. `extra` is the slot later prompt options extend. A counting
-  check passes its `destination`, `pool` or `threshold`, and the offer's help follows it (issue 2006).
-  Below the offer sits the check's advantage rule (issue 2007): the mode, extra dice, bonus
+  check passes its `destination`, `pool` or `threshold`, and the offer's help follows it.
+  Below the offer sits the check's advantage rule: the mode, extra dice, bonus
   expression and disadvantage offer when summing, the offer and its dice when counting. Each control
   writes the whole normalized `advantage` record through `onAdvantageChange`, one key changed.
 -->

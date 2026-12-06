@@ -125,7 +125,7 @@ const NOTES = Object.freeze({
   ],
 });
 
-/** The Preview stepper's note, by why its bound is what it is (issue 2008). */
+/** The Preview stepper's note, by why its bound is what it is. */
 const ADDITIONAL_DICE_NOTES = Object.freeze({
   path: [
     'FABRICATE.Admin.Manager.Checks.Simulator.AdditionalDice.NotePath',
@@ -707,7 +707,7 @@ function additionalDiceBound(rule, character) {
 
 /**
  * The Preview's additional-dice stepper, `{ limit, note: { kind, text } }`, or null unless the
- * counting check allows additional dice. It feeds the simulated roll only (issue 2008).
+ * counting check allows additional dice. It feeds the simulated roll only.
  */
 function previewAdditionalDice(plan, character, text) {
   const rule = plan.evaluation.pool?.additionalDice;

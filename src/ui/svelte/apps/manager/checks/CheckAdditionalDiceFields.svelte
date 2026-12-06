@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A counting pool's `Allow players to roll additional dice` group (issue 2008): the toggle at the
+  A counting pool's `Allow players to roll additional dice` group: the toggle at the
   group's head, then what pays for the dice — a stored path on the crafting character or a
   read/spend macro pair — the Resource name and the most dice per roll.
 

@@ -1,5 +1,5 @@
 /**
- * The pure presentation model behind the six scoped-entity editors (issue 1362, epic 1357): the
+ * The pure presentation model behind the six scoped-entity editors: the
  * map from `WORLD_SCOPE_DESCRIPTORS[entityType]` onto the copy and rows the shared patterns draw.
  */
 
@@ -24,7 +24,7 @@ const SECTION_COPY = Object.freeze({
     key: 'FABRICATE.Admin.Manager.Scoped.Sections.Category',
     label: 'Category',
   }),
-  // issue 1371 r18-entry, maintainer ruling M31: the component's second section.
+  // The component's second section.
   essences: Object.freeze({
     key: 'FABRICATE.Admin.Manager.Scoped.Sections.Essences',
     label: 'Essence values',

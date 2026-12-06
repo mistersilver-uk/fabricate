@@ -218,8 +218,7 @@
 
   <!-- A div host: a label would forward a caption click into the trigger. The caption names
        it through its id, and the panel may grow past the form rung's 340px ceiling to
-       follow a trigger that fills a one-column card up to the 1120px restack breakpoint
-       (issue 1510). -->
+       follow a trigger that fills a one-column card up to the 1120px restack breakpoint. -->
   <Field as="div" class="manager-condition-current">
     <span id={`${instanceId}-condition-${kind}`}>{conditionCurrentLabel(kind)}</span>
     <Select

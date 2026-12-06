@@ -1,5 +1,5 @@
 /**
- * The pure presentation model behind the WORLD Tags & Categories screen (issue 1392, epic 1357).
+ * The pure presentation model behind the world Tags & Categories screen.
  * It imports NOTHING from `src/ui/` except the shared shell's own pure leaf: a store reached from
  * here would land in the closure of every mounted suite rendering this page. Three panels mount
  * SIMULTANEOUSLY, so per-kind row attributes and control ids are DATA in
@@ -49,7 +49,7 @@ export const WORLD_VOCABULARY_PANELS = Object.freeze([
     kind: 'componentTags',
     langGroup: 'ComponentTags',
     // The tag rows take the shipped `decorativeIcon` card treatment rather than the reference's
-    // pill: a pill needs a panel prop issue 1411 owns. Recorded as an accepted deviation.
+    // pill: a pill would need a new panel prop, an accepted deviation.
     decorativeIcon: 'fas fa-hashtag',
     rowAttr: 'data-component-tag-id',
     inputId: 'world-vocabulary-component-tag-add',
