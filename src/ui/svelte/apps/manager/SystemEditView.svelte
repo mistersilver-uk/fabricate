@@ -114,11 +114,11 @@
   const currencyEnabled = $derived(selectedSystem?.requirements?.currency?.enabled === true);
   // Travel & Realms is meaningful only to a gathering system: everything the toggle governs —
   // location-gated environment access, the environment realm controls, party realm overrides —
-  // is a gathering affordance, so the toggle sits with the
-  // gathering features and not on the Gathering Settings tab.
+  // is a gathering affordance, so the toggle sits with the gathering features and not on the
+  // Gathering Settings tab.
   const gatheringFeatureEnabled = $derived(selectedSystem?.features?.gathering === true);
   const gatheringRealmsEnabled = $derived(selectedSystem?.gatheringRealmSettings?.enabled === true);
-  // Time requirements default ON: an absent flag reads as enabled, so only
+  // Time requirements default on: an absent flag reads as enabled, so only
   // an explicit GM opt-out (`enabled === false`) turns the toggle off.
   const timeRequirementsEnabled = $derived(selectedSystem?.requirements?.time?.enabled !== false);
 

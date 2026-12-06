@@ -244,7 +244,7 @@
              primitive so the two screens cannot drift apart again. -->
         <!-- Both navigations take one treatment, because the design gives them one:
              the GHOST role, or two adjacent buttons that both leave this screen read as two
-             different weights of verb. `Save rules` stays `primary` and green, a standing ruling. -->
+             different weights of verb. `Save rules` stays `primary` and green. -->
         {#if worldRecordExists}
           <Button
             role="ghost"

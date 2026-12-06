@@ -145,7 +145,7 @@ export function classifyCompositionRecords({
     // branch order bug deciding it silently: exclude wins.
     else if (excluded) compositionState = 'excluded';
     else if (forceIncluded) compositionState = 'forceIncluded';
-    // Manual mode composes exactly `enabled*Ids` with no match filter (maintainer ruling), so a
+    // Manual mode composes exactly `enabled*Ids` with no match filter, so a
     // picked non-matching record still composes as `includedNotMatching` — distinct from
     // `notMatching` so the Included list can flag it.
     else if (!matches)

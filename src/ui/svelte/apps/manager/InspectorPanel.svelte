@@ -13,7 +13,7 @@
   Snippets:
   - `children` — the inspector's content, as flex items of the root at its scroller's own gap.
   - `foot` — the record verbs, stacked in the pinned foot; verbs only, never a note, except the
-    bulk foot's set delete card under Apply (the 2026-10-14 ruling, `ui-visual-style`).
+    bulk foot's set delete card under Apply (`ui-visual-style`).
 
   Rest spread:
   - `{...rest}` lands on the root `<section>`, written after `class={…}`.

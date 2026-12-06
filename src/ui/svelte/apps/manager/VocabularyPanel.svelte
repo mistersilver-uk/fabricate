@@ -1,7 +1,7 @@
 <!--
   One vocabulary tab of the Tags & Categories screen: a description, a live-validated add form, a
   search and entry-count row, and the row grid with per-category icons and an inline delete-confirm
-  strip. A row's icon IS the shared searchable `IconPicker` trigger, and choosing an
+  strip. A row's icon is the shared searchable `IconPicker` trigger, and choosing an
   option commits immediately.
 
   One component serves all three tabs: they are structurally identical over independent

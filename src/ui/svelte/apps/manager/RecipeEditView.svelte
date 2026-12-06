@@ -3,7 +3,7 @@
   owns the mode and iterative gates.
 
   Invariants:
-  - The editor has NO right rail: `recipe-edit` is in the two-column override list in
+  - The editor has no right rail: `recipe-edit` is in the two-column override list in
     `styles/fabricate.css`, so the tab panel takes the 300px back.
   - The shell is fully CONTROLLED: the root holds the draft and passes it as `recipe`, inputs emit
     `onUpdateRecipe({ … })`, `onToggleEnabled()` persists immediately, and the header Save lives in

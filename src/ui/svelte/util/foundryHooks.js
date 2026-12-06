@@ -135,9 +135,9 @@ function payloadDomains(payload) {
 // The UNPUBLISHED `fabricate.craftingDataChanged` hook, which both managers emit beside their
 // published change hooks and `main.js`'s `updateSetting` bridge re-emits on every other client, so
 // one subscription covers same-client and cross-client edits alike. It deliberately does not bind
-// `craftingSystemsChanged`/`recipesChanged`: those bindings take no arguments, so no narrowing is
-// possible. Both still fire for third-party subscribers,
-// and every publisher of one also publishes the scoped signal.
+// `craftingSystemsChanged`/`recipesChanged`: their payloads carry no `scopes`, so no narrowing is
+// possible. Both still fire for third-party subscribers, and every publisher of one also publishes
+// the scoped signal.
 // `wantedDomains` is normally `STORE_DOMAINS[store]` from `src/systems/invalidationDomains.js`;
 // omitting it means every domain, which stays the safe default.
 export function subscribeCraftingDataChange(handler, { domains = null } = {}) {

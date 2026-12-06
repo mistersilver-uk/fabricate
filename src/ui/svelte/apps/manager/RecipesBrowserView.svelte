@@ -361,9 +361,8 @@
     {/if}
   </div>
 
-  <!-- `tabindex="-1"` makes this landmark a focus target without making it a tab stop — see the twin note in
-       `EssenceBrowserView`. The manager root addresses it through
-       `data-recipe-toolbar`. -->
+  <!-- `tabindex="-1"` makes this landmark a focus target without making it a tab stop — see the
+       twin note in `EssenceBrowserView`. The manager root addresses it through `data-recipe-toolbar`. -->
   <FilterBar
     class="manager-recipe-toolbar"
     tabindex="-1"

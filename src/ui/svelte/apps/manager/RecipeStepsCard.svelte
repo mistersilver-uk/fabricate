@@ -4,7 +4,7 @@
   multi-step recipe. Each step's header shows its editable duration control (the
   smoke-pinned `[data-recipe-duration-trigger]`) and a delete button (both owned by
   RecipeStepAccordion); the expanded body carries the always-visible inline
-  five-column duration steppers (prototype §5.1) plus the step's name and
+  five-column duration steppers, as the prototype draws them, plus the step's name and
   description. Order and identity are set here; a step's ingredients, results, and
   tools are authored on their own tabs.
 
