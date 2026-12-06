@@ -33,6 +33,9 @@ const ALLOWLIST = Object.freeze({
     '<script': 1,
     '<Button': 1,
   },
+  'src/ui/svelte/apps/alchemy/Workbench.svelte': {
+    '.alchemy-status {': 1,
+  },
   'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte': {
     '.crafting-source-avatar height: 32px': 1,
     '.crafting-source-avatar min-height: 32px': 1,

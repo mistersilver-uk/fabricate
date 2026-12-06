@@ -74,15 +74,13 @@ const STAGED = `<ul class="fab-bulk-book-staged"><li class="fab-bulk-book-staged
   <button type="button" class="fab-bulk-book-unstage fab-hit-area" aria-label="Unstage">${GLYPH}</button>
   </li></ul>`;
 
-/** Two bench chips side by side, so each remove's target can be held inside its OWN chip. */
+/** Two ListRow-card bench chips side by side, so each remove's target is held inside its OWN chip. */
 const BENCH_CHIP = `<div class="alchemy-bench-grid">${['Emberroot', 'Frostcap']
   .map(
-    (name) => `<div class="alchemy-chip" role="button" tabindex="0">
-  <button type="button" class="alchemy-chip-remove-one fab-hit-area" aria-label="Remove one">${GLYPH}</button>
-  <button type="button" class="alchemy-chip-remove fab-hit-area" aria-label="Remove all">${GLYPH}</button>
-  <span style="display:block;width:38px;height:38px"></span>
-  <div class="alchemy-chip-name">${name}</div><span class="alchemy-chip-qty">×2</span>
-  </div>`
+    (name) => `<div class="fabricate-list-row alchemy-chip is-form is-card" data-list-row="dense">
+  <button type="button" class="fabricate-list-row-open" aria-label="${name}"><span style="display:block;width:38px;height:38px"></span>
+  <span class="fabricate-list-row-body"><span class="fabricate-list-row-name">${name}</span></span><span class="fabricate-list-row-quantity">×2</span></button>
+  <span class="fabricate-list-row-trailing"><button type="button" class="alchemy-chip-remove-one fab-hit-area" aria-label="Remove one">${GLYPH}</button><button type="button" class="alchemy-chip-remove fab-hit-area" aria-label="Remove all">${GLYPH}</button></span></div>`
   )
   .join('')}</div>`;
 
@@ -761,16 +759,16 @@ describe('24px hit areas, paint unchanged', () => {
     });
   }
 
-  it('keeps each bench chip remove absolute, 6px into its own chip, its target inside it', async () => {
+  it('keeps each bench chip remove absolute at its chip top right, clear of the art', async () => {
     const removes = await tab.evaluate(() =>
       [...document.querySelectorAll('[data-case="benchChip"] .alchemy-chip')].flatMap((chip) => {
         const c = chip.getBoundingClientRect();
         const edge = getComputedStyle(chip);
         const pad = {
           top: c.top + Number.parseFloat(edge.borderTopWidth),
-          left: c.left + Number.parseFloat(edge.borderLeftWidth),
           right: c.right - Number.parseFloat(edge.borderRightWidth),
         };
+        const art = chip.firstElementChild.firstElementChild.getBoundingClientRect();
         return ['.alchemy-chip-remove-one', '.alchemy-chip-remove'].map((selector) => {
           const button = chip.querySelector(selector);
           const b = button.getBoundingClientRect();
@@ -789,17 +787,19 @@ describe('24px hit areas, paint unchanged', () => {
               cy - h / 2 >= c.top - 0.01 &&
               cy + h / 2 <= c.bottom + 0.01,
             top: b.top - pad.top,
-            side: selector === '.alchemy-chip-remove' ? pad.right - b.right : b.left - pad.left,
+            side: pad.right - b.right,
+            clear: cx + w / 2 <= art.left || cx - w / 2 >= art.right || cy - h / 2 >= art.bottom,
           };
         });
       })
     );
     assert.equal(removes.length, 4, 'two chips, two removes each');
-    for (const { selector, position, target, inside, top, side } of removes) {
+    for (const { selector, position, target, inside, top, side, clear } of removes) {
       assert.equal(position, 'absolute', `${selector}: the hit-area class moved it into flow`);
       assert.ok(target.width >= 24 && target.height >= 24, JSON.stringify(target));
       assert.ok(inside, `${selector}: the target leaves its own chip`);
-      assert.deepEqual({ top, side }, { top: 6, side: 6 }, `${selector}: the painted inset`);
+      const inset = { top: 6, side: selector === '.alchemy-chip-remove' ? 6 : 34, clear: true };
+      assert.deepEqual({ top, side, clear }, inset, `${selector}: inset, clear of the art`);
     }
   });
 

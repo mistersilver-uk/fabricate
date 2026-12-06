@@ -2335,7 +2335,7 @@
           "Empty": "Place components on the bench to begin.",
           "Assembling": "Assembling “{name}” — add the missing components.",
           "Ready": "Known recipe — “{name}”. Ready to brew.",
-          "Untried": "You haven't tried this combination. Brew to find out what it does.",
+          "Untried": "Untried combination — experiment to discover what it does.",
           "NoReaction": "No reaction. This exact set of ingredients makes nothing."
         },
         "BrewAction": {
@@ -2375,7 +2375,7 @@
         "Signature": "Signature",
         "Produces": "Produces",
         "UnknownReactionTitle": "Unknown outcome",
-        "UnknownReactionDesc": "You haven't tried this combination. Brew to find out what it does.",
+        "UnknownReactionDesc": "You don't know the result yet. Experiment to discover whether it makes anything.",
         "StillNeeded": "Still needed",
         "MissingRow": "{name} ×{need}"
       }
