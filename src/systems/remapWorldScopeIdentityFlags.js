@@ -1,6 +1,6 @@
 /**
- * The one-shot, active-GM pass remapping every DURABLE IDENTITY FLAG the `1.30.0` re-key invalidates
- * (issue 1363); no shipped pass can serve, `MigrationRunner` holding no Actor or Item handle. Spec
+ * The one-shot, active-GM pass remapping every durable identity flag the `1.30.0` re-key invalidates;
+ * no shipped pass can serve, `MigrationRunner` holding no Actor or Item handle. Spec
  * § World-Scope Entity Migration requirements 13 to 15 own the site list, the `learnedRecipes`
  * exclusion and the dotted-`systemId` guard. NO KEY IS EVER REMOVED HERE.
  */
@@ -321,7 +321,7 @@ export async function remapWorldScopeIdentityFlags({
   return summary;
 }
 
-// --- The `1.34.0` equivalent-essence merge half (issue 1654) ----------------
+// --- The `1.34.0` equivalent-essence merge half ----------------
 // A second, independent site list keyed on `fabricate.worldEssenceMergeMap`; spec § Equivalent World
 // Essence Merge requirement 9 owns the sites and the exclusions. Every write is a FORCED
 // REPLACEMENT, `Document#update` performing no deletions. No startup-prune withhold is added, which

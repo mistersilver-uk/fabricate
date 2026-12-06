@@ -1,6 +1,6 @@
 /**
  * The one-shot, active-GM re-stamp back-filling `roles[systemId].componentId` onto OWNED ACTOR items
- * resolving to a component ONLY by name (issue 600). NOT a `MigrationRunner` entry, that runner
+ * resolving to a component only by name. Not a `MigrationRunner` entry, that runner
  * holding no Item handle. IDEMPOTENT, NO FOREIGN CLOBBER, DOTTED-ID SAFE, NO-THROW-PER-ITEM.
  */
 
@@ -9,16 +9,16 @@ import { findComponentByNameSilently } from '../utils/componentNameMatch.js';
 import { itemHasComponentIdentityFlag, resolveComponentForItem } from '../utils/sourceUuid.js';
 
 /**
- * Plan the leaf writes one owned item needs. An item ALREADY carrying ANY durable identity is
- * skipped ENTIRELY, mirroring the runtime name-fallback gate exactly — omitting that would
- * MANUFACTURE and make PERMANENT the cross-system duplicate projection issue 538 prevents.
- * The name match is deliberately telemetry-free, so this pass does not pollute the issue-540 window
- * measuring live runtime reliance on the fallback.
+ * Plan the leaf writes one owned item needs. An item already carrying any durable identity is
+ * skipped entirely, mirroring the runtime name-fallback gate exactly — omitting that would
+ * manufacture and make permanent the cross-system duplicate projection that gate prevents.
+ * The name match is deliberately telemetry-free, so this pass does not pollute the name-only-match
+ * telemetry measuring live runtime reliance on the fallback.
  */
 export function planOwnedItemComponentRestamp(item, systems) {
   const writes = [];
   if (!item || typeof item !== 'object') return writes;
-  // Cross-system suppression (issue 538): an item already bearing ANY durable identity never
+  // Cross-system suppression: an item already bearing any durable identity never
   // reaches the name fallback at runtime, so the migration must not stamp it into a merely
   // same-named system either — and this pass's own primary target is legacy flat-flag owned copies.
   if (itemHasComponentIdentityFlag(item)) return writes;
