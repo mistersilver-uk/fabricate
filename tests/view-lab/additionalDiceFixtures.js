@@ -21,7 +21,7 @@ const momentum = (overrides = {}) => ({
   ...overrides,
 });
 
-/** Frame 30's two d20s at or under 13, `required` successes needed. */
+/** Two d20s at or under 13, `required` successes needed. */
 const pool = (required, overrides = {}) => ({
   die: 20,
   base: '2',
@@ -92,7 +92,7 @@ export const ADDITIONAL_DICE_PROMPT_STATES = Object.freeze({
     }),
     stored: 2,
   },
-  // Frame 39: every d20 qualifies at or under 20, so the bought third die meets the third success.
+  // Every d20 qualifies at or under 20, so the bought third die meets the third success.
   'count-result-bought': {
     pool: pool(3, { threshold: '20' }),
     stored: 2,
@@ -109,7 +109,7 @@ export const ADDITIONAL_DICE_BULK_STATES = Object.freeze({
   'salvage-count-additional-blocked-all': { required: 4, stored: 0 },
   'salvage-count-additional-partial': { required: 1, stored: 0, airShardNeeds: 4 },
   'salvage-count-additional-mixed': { required: 2, stored: 2, runework: FOCUS_PATH },
-  // Frame 39 on the salvage summary and both salvage cards: every d20 qualifies, three needed.
+  // The salvage summary and both salvage cards: every d20 qualifies, three needed.
   'salvage-count-result-bought': { required: 3, stored: 2, threshold: '20', chatOutput: true },
 });
 

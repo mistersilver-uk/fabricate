@@ -87,8 +87,8 @@ export async function seedRollPromptFixture(world, state) {
 }
 
 /**
- * Frame 29: Sera Vane's Smithing level of 12, less the recipe's Hard Work tier of -2, is the
- * target a bare `1d20` must stay at or under, which the one applied modifier raises by 1.
+ * Sera Vane's Smithing level of 12, less the recipe's Hard Work tier of -2, is the target a bare
+ * `1d20` must stay at or under, which the one applied modifier raises by 1.
  */
 async function seedRollUnder(world) {
   const crafter = world.actorList.find((actor) => actor.id === 'lab-actor-brenna');
@@ -231,7 +231,7 @@ function seedCircumstanceBonus(world) {
   };
 }
 
-/** Frame 29's modifier and a second, "Sure grip +2", of which the player picks one. */
+/** The modifier and a second, "Sure grip +2", of which the player picks one. */
 async function seedPlayerPicks(world) {
   const store = world.fabricate.characterLibrariesStore;
   await store.saveModifiers([
@@ -503,7 +503,7 @@ const ADVANTAGE_STATES = {
   'advantage-result-bonus': { chat: true, rollFormula: '1d4 + 20', advantage: BONUS_1D6 },
 };
 
-/** Frame 35's pool: the default single die either way, two dice, then one offering none. */
+/** The pool: the default single die either way, two dice, then one offering none. */
 const COUNT_ADVANTAGE = {
   'count-advantage-one': {},
   'count-advantage': { countDice: 2 },

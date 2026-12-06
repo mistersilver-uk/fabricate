@@ -288,9 +288,8 @@ const GROUND_REAGENT_COMPLICATIONS = [
     name: 'Choking dust',
     description:
       'The reagent goes up in a fine bitter cloud. Everyone at the bench coughs through the next exchange.',
-    // SEVERE, and the severity is chosen rather than picked: the parity spec measures this row's
-    // severity tile and pill against the prototype's first summary row, whose seed record is
-    // `severe`, and a severity token is what selects the whole colour family.
+    // SEVERE, because a severity token selects the whole colour family, and this row's tile and
+    // pill must draw it.
     severity: 'severe',
     // VISIBLE, so the Player pill is on screen. It is the exception rather than the rule — see the
     // header note on why the set is mixed.
@@ -3237,8 +3236,9 @@ export function buildLabContent({ journalCaseState = null } = {}) {
         // An inherited essence map that differs from the system's own row ────────────
         // The world `essences` section is authored for almost every lab component and inherited,
         // but the `1.32.0` pass elects each world map from the donor system's own row and only
-        // marks a system inheriting when the two are equal, so in a freshly migrated world the
-        // resolved map and the persisted row are identical by construction.
+        // marks a system inheriting when the two are equal. In a freshly migrated world the
+        // resolved map and the persisted row are therefore identical by construction. This entry
+        // authors a map that differs from the system's own row, so the inheriting state shows.
         'sm-iron-ingot': {
           id: 'sm-iron-ingot',
           category: 'Refined',

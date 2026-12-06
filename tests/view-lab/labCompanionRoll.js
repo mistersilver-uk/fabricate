@@ -5,7 +5,7 @@
  * pressed, so the frame shows the prompt and not the trigger.
  */
 
-/** Frame 35's pool on a companion's own request: four d10s, each 8 or better, two needed. */
+/** The pool on a companion's own request: four d10s, each 8 or better, two needed. */
 const COUNT_REQUEST = Object.freeze({
   actorId: 'lab-actor-brenna',
   callSite: 'gmAction',

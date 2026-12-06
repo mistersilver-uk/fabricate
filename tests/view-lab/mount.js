@@ -93,10 +93,10 @@ function installDeterminismStyles() {
       so there is none.
 
       \`scrollbar-gutter: stable\` reserves gutter space on any element that is a SCROLL CONTAINER,
-      and \`overflow: hidden\` makes one. That \`*\` rule would carve ~10px out of the content box of
-      every clipping element under the window — the crafting recipe row's 44px art tile would
-      measure a 34px content box, so every item image would be drawn narrow, left-aligned and
-      needlessly cropped by its own \`object-fit: cover\`.
+      and \`overflow: hidden\` makes one. That \`*\` rule would carve ~10px out of the content
+      box of every clipping element under the window — the crafting recipe row's 44px art tile
+      would measure a 34px content box, so every item image would be drawn narrow, left-aligned
+      and needlessly cropped by its own \`object-fit: cover\`.
 
       Narrowing it to \`.window-content\` alone is not enough either: when the content does not
       overflow, production draws no scrollbar and uses the full width, while a reserved gutter

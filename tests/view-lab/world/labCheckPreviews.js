@@ -23,8 +23,8 @@ const KNACK = Object.freeze({
 });
 
 /**
- * Frames 06, 07 and 13: Idrin's six d10s at 8 or better, the salvage two d20s at or under 13, and
- * gathering's six d10s routed Ruined to Masterwork.
+ * Idrin's six d10s at 8 or better, the salvage two d20s at or under 13, and gathering's six d10s
+ * routed Ruined to Masterwork.
  */
 const DICE_POOL = {
   resolutionMode: 'simple',
@@ -73,8 +73,8 @@ const DICE_POOL = {
 };
 
 /**
- * Frames 09, 40 and 41: a progressive pool, a salvage pool of no dice, and a gathering pool that
- * can never qualify while every face cancels, a deterministic botch.
+ * A progressive pool, a salvage pool of no dice, and a gathering pool that can never qualify
+ * while every face cancels, a deterministic botch.
  */
 const DICE_POOL_EXTENDED = {
   resolutionMode: 'progressive',
@@ -119,9 +119,9 @@ const MOMENTUM_DICE = Object.freeze({
 });
 
 /**
- * Frames 07, 08, 16 and 17: two d20s against four recipe tiers, one needing more successes than
- * the base pool and one more than additional dice can add, a threshold that rolls dice and a pool
- * that does. Idrin holds 2 Momentum, Brenna's is set by an active effect and Vosk has none.
+ * Two d20s against four recipe tiers, one needing more successes than the base pool and one more
+ * than additional dice can add, a threshold that rolls dice and a pool that does. Idrin holds 2
+ * Momentum, Brenna's is set by an active effect and Vosk has none.
  */
 const DICE_POOL_FAULTS = {
   resolutionMode: 'simple',
@@ -299,7 +299,7 @@ const forceOn = (id, outcome, condition = EVERY_ROLL) => ({
   tierStep: { mode: 'none', steps: 1, tierId: null },
 });
 
-/** Frame 13 with a trigger forcing gathering's routed count to its worst failing tier. */
+/** The gathering check, with a trigger forcing its routed count to its worst failing tier. */
 const DICE_POOL_FORCED = {
   ...DICE_POOL,
   gathering: {
