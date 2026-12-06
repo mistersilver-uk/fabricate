@@ -364,8 +364,8 @@ const CURRENT_MIGRATIONS = [
   {
     version: '1.35.0',
     label:
-      'Add a "break tools on a failed check" switch to alchemy in the Checks Studio (issue ' +
-      '2100). Before this release a failed simple or tiered alchemy check always broke every ' +
+      'Add a "break tools on a failed check" switch to alchemy in the Checks Studio. ' +
+      'Before this release a failed simple or tiered alchemy check always broke every ' +
       'required tool, ignoring `craftingCheck.consumption.breakToolsOnFail`. That setting now ' +
       'genuinely gates alchemy breakage the same as crafting, so every existing alchemy system ' +
       'with no explicit value for it is stamped `true` here, keeping its brews breaking tools ' +
@@ -381,8 +381,8 @@ const CURRENT_MIGRATIONS = [
   {
     version: '1.36.0',
     label:
-      'Give every essence and tool a crafting system holds its entry in the world catalogue ' +
-      '(issue 2554). Until now a system could hold an essence or tool that existed only inside ' +
+      'Give every essence and tool a crafting system holds its entry in the world catalogue. ' +
+      'Until now a system could hold an essence or tool that existed only inside ' +
       'that system, invisible under World › Essences and World › Tools. Each one now gets its ' +
       'world entry and its link to the system, joining an existing world entry with the same id ' +
       '(and, for a tool, the same source item) where there is one. NOTHING IS RENAMED, MERGED ' +
