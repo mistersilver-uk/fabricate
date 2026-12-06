@@ -1217,7 +1217,7 @@ describe('RecipeEditView (mounted)', () => {
         !target.querySelector('[data-recipe-crafting-modifier-picker]'),
         `${cause}: an inert catalogue offers no per-recipe control`
       );
-      // This is the tab's ONLY check-modifier banner now, and it earns the interruption:
+      // This is the tab's only check-modifier banner, and it earns the interruption:
       assert.ok(
         !target.querySelector('[data-recipe-modifier-banner]'),
         `${cause}: the neutral summary banner does not co-render with it`
@@ -3976,8 +3976,8 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  // GUARD: red when the announcement is read from the first region in the document.
-  it('GUARD: progressive: a keyboard move reorders the group and announces the new position', async () => {
+  // Red when the announcement is read from the first region in the document.
+  it('progressive: a keyboard move reorders the group and announces the new position', async () => {
     // The herb authors a crafting complication, so its stage nests a list of its own.
     const { target, patches } = await mountProgressiveResults(
       [
@@ -4311,7 +4311,7 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  // GUARD: red when the list is rendered in the `row` snippet beside the PickerRow, not in `body`.
+  // Red when the list is rendered in the `row` snippet beside the PickerRow, not in `body`.
   it('the nested list sits in the row BODY — the grip and the ordinal ride the stage line', async () => {
     // The stage row is a column whose line carries the grip, the ordinal and the padding, and
     // whose body holds the read-only complication list.
@@ -4348,7 +4348,7 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  // GUARD: red when `.fabricate-sortable-list-row` loses its `overflow: hidden`.
+  // Red when `.fabricate-sortable-list-row` loses its `overflow: hidden`.
   it('the stage row clips itself and puts its padding on its line, beside its body', () => {
     // Stated in the sheet, not measurable from the mounted markup. The shared list's row is
     // already a column that clips itself.
@@ -4368,8 +4368,8 @@ describe('RecipeEditView (mounted)', () => {
     );
   });
 
-  // GUARD: red when fed the player forecast projection.
-  it('GUARD 1286: the list is fed the UNREDACTED authored list, so a gmOnly complication still shows', async () => {
+  // Red when fed the player forecast projection.
+  it('the list is fed the UNREDACTED authored list, so a gmOnly complication still shows', async () => {
     // The trap: feeding the list `forecastComplications`.
     const { target } = await mountProgressiveResults(
       [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
@@ -4380,8 +4380,8 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  // GUARD: red when the nested list is left reorderable (its grip and rocker are buttons).
-  it('GUARD 1286: the list edits nothing — the row is still the only route to the component', async () => {
+  // Red when the nested list is left reorderable (its grip and rocker are buttons).
+  it('the list edits nothing — the row is still the only route to the component', async () => {
     const { target } = await mountProgressiveResults(
       [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
       { props: { componentOptions: COMPLICATED_COMPONENT_OPTIONS } }
@@ -4398,7 +4398,7 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  it('RED 1286: the stage row Edit names complications as well as difficulty', async () => {
+  it('the stage row Edit names complications as well as difficulty', async () => {
     const restoreI18n = installLangBackedI18n(repoRoot);
     try {
       const { target } = await mountProgressiveResults(
@@ -4420,8 +4420,8 @@ describe('RecipeEditView (mounted)', () => {
     }
   });
 
-  // GUARD: red when the row's has-band is decided from the unfiltered list.
-  it('GUARD 1286: a stage whose component authors only salvage complications draws no body', async () => {
+  // Red when the row's has-band is decided from the unfiltered list.
+  it('a stage whose component authors only salvage complications draws no body', async () => {
     const [herb, water] = COMPLICATED_COMPONENT_OPTIONS;
     const { target } = await mountProgressiveResults(
       [{ id: 'res-1', componentId: 'cmp-herb', quantity: 1 }],
@@ -4808,7 +4808,7 @@ describe('RecipeEditView (mounted)', () => {
 
     // No `REQUIRED` pill on any row; nothing draws a per-row badge. It is redundant: a choice group
     // says OR in its own `ANY ONE OF` pill, so every row outside one is required by position,
-    // and the tab's own intro sentence already states the AND.
+    // and the flat and set intros already state the AND.
     assert.equal(
       set.querySelectorAll('[data-recipe-req-tag="required"]').length,
       0,
@@ -5910,7 +5910,6 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  // REWRITTEN alongside the test above.
   it('renders chosen tags as chips on the row, and no empty state when there are none', async () => {
     const { target: tagTarget } = await mountSingleGroup(
       [{ quantity: 1, match: { type: 'tags', tags: ['herbal'], tagMatch: 'any' } }],
