@@ -17,9 +17,8 @@ const PAGE_SIZES = Object.freeze([4, 6, 12, 25]);
 const RECENT_TERMINAL_LIMIT = 3;
 /**
  * The player-facing Active status tabs. `inProgress` selects BOTH projected statuses that wear
- * the merged `In progress` badge (issue 1648, D-029): before the merge there was no tab for
- * `inProgress` at all, so a run between stages — or any unbegun stage — matched nothing but
- * `All`, and the tab counts reported `Ready 0, Waiting 0, Paused 0` beside `Active (1)`.
+ * the merged `In progress` badge, so a run between stages — or any unbegun stage — is listed under
+ * it and counted by it, not only under `All`.
  */
 const ACTIVE_STATUS_FILTERS = new Set(['all', 'ready', 'inProgress', 'paused']);
 /** The projected `derivedStatus` values each tab selects. */
@@ -242,8 +241,7 @@ export function createJournalStore({ services } = {}) {
   async function beginStep(run) {
     // Beginning COMMITS the stage's choice, so the command carries the plan the screen showed
     // rather than depending on a separate earlier write having landed. The persisted plan is the
-    // base; the projection's resolved route fills the id a just-advanced stage has yet to record
-    // (issue 1648, M17).
+    // base; the projection's resolved route fills the id a just-advanced stage has yet to record.
     const step = run?.currentStep ?? null;
     const selectedIngredientSetId =
       step?.selectionPlan?.selectedIngredientSetId ??
@@ -308,7 +306,7 @@ export function createJournalStore({ services } = {}) {
         payload: payload ?? {},
       });
       // A DISMISSED prompt changed nothing, so nothing is re-read; a CANCEL also answers
-      // `cancelled`, as `success: true`, and must reach the refresh below (issue 1648, M25).
+      // `cancelled`, as `success: true`, and must reach the refresh below.
       if (result?.success === false && result?.cancelled === true) return;
       // A REFUSAL carries `reason` and no `message`; a resolved failed check is an OUTCOME the
       // run's history records, raising no command error and no "Nothing was consumed" promise.
@@ -577,7 +575,7 @@ function matchesSearch(query) {
 const awardPayload = ({ choiceId, picks } = {}) => ({ choiceId, picks: [...(picks ?? [])] });
 
 /**
- * The runs whose last owed pick this client settled (issue 1773), so the crafting outcome stops
+ * The runs whose last owed pick this client settled, so the crafting outcome stops
  * naming it: `settled(run, result)` records a settle's reply and answers it.
  */
 function createSettledAwards() {
@@ -604,8 +602,8 @@ function runsAt(runs, now, services) {
   });
 }
 
-/** The status a run is tabbed by: one owing a pick awaits its player, so it is `ready` (issue
- *  1773) unless paused, whatever its own closed or in-progress status. */
+/** The status a run is tabbed by: one owing a pick awaits its player, so it is `ready` unless
+ *  paused, whatever its own closed or in-progress status. */
 function activeStatusOf(run) {
   const owed = run?.awardChoicePending === true && run?.derivedStatus !== 'paused';
   return owed ? 'ready' : run?.derivedStatus;

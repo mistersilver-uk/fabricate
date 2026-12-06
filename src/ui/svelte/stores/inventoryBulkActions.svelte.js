@@ -1,5 +1,5 @@
 /**
- * Bulk salvage and bulk destroy over the inventory listing (issue 1695): the click-ordered card
+ * Bulk salvage and bulk destroy over the inventory listing: the click-ordered card
  * selection, the queued/blocked partition the panel renders, and the two runs that consume it.
  *
  * Every collaborator is injected as a thunk — the listing rows, the inspected key, the acting system
@@ -11,7 +11,7 @@ import { playerStageOrder, storedOrderFor } from '../../../utils/progressiveResu
 import { notifyBulkAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import { yieldKeyOf, yieldRowsFor } from '../util/salvageYieldRows.js';
 
-// The bulk-selection bound (issue 859), applied here at SELECTION level so both
+// The bulk-selection bound, applied here at selection level so both
 // bulk salvage and bulk destroy inherit one limit (`toggleBulkSelection` refuses
 // the 26th). MUST equal `BulkSalvageService.BULK_MAX_ITEMS`
 // (`src/systems/BulkSalvageService.js`) — deliberately NOT imported from there:
@@ -26,7 +26,7 @@ import { yieldKeyOf, yieldRowsFor } from '../util/salvageYieldRows.js';
 const BULK_MAX_ITEMS = 25;
 
 /**
- * The acting participation for a BULK row (issue 859): the row's `systems[]` entry
+ * The acting participation for a bulk row: the row's `systems[]` entry
  * named by `selectedSystemId` when the row IS the currently-inspected card
  * (mirroring `selectedParticipation`'s own resolution), else the PRIMARY — "a row
  * acts on the selected participation when its card is the inspected one, otherwise
@@ -55,8 +55,8 @@ function actingParticipationOf(
 }
 
 /**
- * First-match blocked-reason classification for one bulk row (issue 859), reusing
- * already-normative ids: `essence`/`recipeItem` are card KINDS that were never
+ * First-match blocked-reason classification for one bulk row, reusing
+ * already-normative ids: `essence`/`recipeItem` are card kinds that were never
  * salvageable; `salvageDisabled` covers a real component whose salvage config is
  * off entirely; the three `misconfiguredReason` values are the salvage
  * projection's own; `toolsUnavailable` and `depleted` come last because they
@@ -79,7 +79,7 @@ function bulkBlockedReasonFor(row, participation) {
   return null;
 }
 
-/** The missing tool NAMES behind a `toolsUnavailable` blocked reason (issue 859). */
+/** The missing tool names behind a `toolsUnavailable` blocked reason. */
 function missingToolNames(salvage) {
   const states = Array.isArray(salvage?.toolStates) ? salvage.toolStates : [];
   return states
@@ -88,7 +88,7 @@ function missingToolNames(salvage) {
     .filter(Boolean);
 }
 
-/** The quantity the TARGET actor owns of one row (issue 859) — destroy's basis. */
+/** The quantity the target actor owns of one row — destroy's basis. */
 function actorQuantityOf(row, actorId) {
   const sources = Array.isArray(row?.sources) ? row.sources : [];
   const match = sources.find((source) => source?.actorId === actorId);
@@ -97,7 +97,7 @@ function actorQuantityOf(row, actorId) {
 }
 
 /**
- * WHOSE order a bulk entry's stage list is, as one of three named states (issue 1286).
+ * Whose order a bulk entry's stage list is, as one of three named states.
  *
  * `orderIsPlayers` is a BOOLEAN over one question — did the rendered order come from the
  * player's stored preference and actually differ from the authored one — and the panel
@@ -131,7 +131,7 @@ function bulkOrderProvenance(salvage, orderIsPlayers) {
 }
 
 /**
- * One bulk entry's player-visible complication FORECAST (issue 1286), flattened from the
+ * One bulk entry's player-visible complication forecast, flattened from the
  * stage rows the builder already attached it to.
  *
  * ## Nothing here is an audience decision
@@ -216,11 +216,11 @@ function bulkRunProjection(salvage, storedOrder, queued) {
     // stage order. The engine captures that order per `(systemId, componentId)` at run
     // start inside `salvage()`, which the bulk service calls once per queued row — so a
     // bulk run already respects each row's own order. The panel surfaces it because
-    // nothing else on this screen tells the player that (issue 859).
+    // nothing else on this screen tells the player that.
     mode: salvage?.mode ?? null,
     allowsReorder: salvage?.mode === 'progressive' && salvage?.allowPlayerResultReorder !== false,
-    // Whether the order the forecast below is numbered against is the PLAYER'S, and
-    // deliberately NOT `allowsReorder` (issue 1286). The permission says a player MAY
+    // Whether the order the forecast below is numbered against is the player's, and
+    // deliberately not `allowsReorder`. The permission says a player may
     // arrange the list; one who may and has not is reading the GM's order, and a note
     // saying otherwise is a false claim about their own arrangement. Same derivation as
     // the inspected panel's `salvageOrderIsCustom` — see `orderDiffersFromAuthored`.
@@ -239,10 +239,10 @@ function bulkRunProjection(salvage, storedOrder, queued) {
 }
 
 /**
- * Assemble the in-panel report from one bulk run's snapshot + facade result
- * (issue 859). Positional matching against `items[index]` is safe because both
- * `BulkSalvageService.run` and `BulkDestroyService.run` preserve `targets` order
- * end to end, and `targets` was built from `snapshot` in that exact order.
+ * Assemble the in-panel report from one bulk run's snapshot + facade result. Positional matching
+ * against `items[index]` is safe because both `BulkSalvageService.run` and
+ * `BulkDestroyService.run` preserve `targets` order end to end, and `targets` was built from
+ * `snapshot` in that exact order.
  */
 function buildBulkReport(mode, snapshot, result) {
   const items = Array.isArray(result?.items) ? result.items : [];
@@ -298,7 +298,7 @@ export function createBulkActions({
   reload,
   services,
 } = {}) {
-  // Bulk salvage/destroy (issue 859). `bulkSelectedKeys` is CARD keys in click
+  // Bulk salvage/destroy. `bulkSelectedKeys` is card keys in click
   // order — see `toggleBulkSelection`.
   let bulkSelectedKeys = $state([]);
   let bulkRunning = $state(false);
@@ -309,7 +309,7 @@ export function createBulkActions({
   // (`toggleBulkSelection` / `removeFromBulkSelection` / `clearBulkSelection`) so a
   // report never stands for a selection it no longer describes.
   let bulkReport = $state(null);
-  // The selected cards, in CLICK order (issue 859). Stale keys (a card the reload
+  // The selected cards, in click order. Stale keys (a card the reload
   // dropped) are silently filtered rather than surfaced — the panel has nothing
   // useful to show for a card that no longer exists.
   const bulkSelectedRows = $derived.by(() =>
@@ -317,9 +317,9 @@ export function createBulkActions({
   );
 
   /**
-   * The bulk selection partitioned into salvageable/blocked, computed ONCE (issue
-   * 859) — `bulkSalvageable`/`bulkBlocked`/`bulkCounts`/`bulkYieldPreview` are all
-   * cheap filters/aggregates over this. Entries are PURE DATA carrying no i18n; the
+   * The bulk selection partitioned into salvageable/blocked, computed once:
+   * `bulkSalvageable`/`bulkBlocked`/`bulkCounts`/`bulkYieldPreview` are all cheap
+   * filters/aggregates over this. Entries are pure data carrying no i18n; the
    * view localizes `blockedReason` and renders `yieldRows`.
    */
   const bulkEntries = $derived.by(() =>
@@ -357,8 +357,8 @@ export function createBulkActions({
         blocked: blockedReason !== null,
         blockedReason,
         missingTools: blockedReason === 'toolsUnavailable' ? missingToolNames(salvage) : [],
-        // How this row would RUN, against its OWN participation and the player's stored
-        // order for it — never the inspected card's (issue 1286).
+        // How this row would run, against its own participation and the player's stored
+        // order for it — never the inspected card's.
         ...bulkRunProjection(
           salvage,
           storedOrderFor({
@@ -372,7 +372,7 @@ export function createBulkActions({
     })
   );
 
-  // Queue rows follow the NAME-sorted order (issue 859) — also `bulkSalvage()`'s
+  // Queue rows follow the name-sorted order — also `bulkSalvage()`'s
   // and the report's iteration order.
   const bulkSalvageable = $derived.by(() =>
     bulkEntries
@@ -425,7 +425,7 @@ export function createBulkActions({
   const busy = $derived(bulkRunning || bulkDestroying);
 
   /**
-   * Toggle one card into or out of the bulk selection, in CLICK ORDER (issue 859).
+   * Toggle one card into or out of the bulk selection, in click order.
    *
    * PROMOTION: the FIRST shift-click also promotes the currently-inspected card —
    * but ONLY when the selection is empty AND the newly-toggled key differs from
@@ -549,7 +549,7 @@ export function createBulkActions({
   }
 
   /**
-   * Run the queued bulk salvage (issue 859) — the batch analogue of `salvage()`.
+   * Run the queued bulk salvage — the batch analogue of `salvage()`.
    *
    * FLUSHES the pending progressive-order write FIRST, for the same reason
    * `salvage()` does: a queued row must not run against a stale order. A REJECTED
@@ -587,8 +587,8 @@ export function createBulkActions({
   }
 
   /**
-   * Confirm, then permanently destroy every SELECTED row's whole stack on its
-   * target actor (issue 859) — salvageable AND blocked rows alike (acceptance 10):
+   * Confirm, then permanently destroy every selected row's whole stack on its
+   * target actor — salvageable and blocked rows alike:
    * destroy is not gated on salvageability at all, so the snapshot is `bulkEntries`
    * (the whole partition), never `bulkSalvageable`.
    *

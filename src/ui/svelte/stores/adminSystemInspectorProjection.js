@@ -1,6 +1,5 @@
 /**
- * adminSystemInspectorProjection — the `selectedSystem` inspector projection, as a pure
- * module (issue 1090).
+ * adminSystemInspectorProjection — the `selectedSystem` inspector projection, as a pure module.
  *
  * `buildSelectedSystemViewData` is the object every manager inspector, editor and settings
  * accordion reads, and `enrichRecipeItemLibrary` is its asynchronous second half: the
@@ -47,7 +46,7 @@ import {
 } from './adminStoreInternals.js';
 
 // ---------------------------------------------------------------------------
-// Books & Scrolls recipe-item projection (issue 511)
+// Books & Scrolls recipe-item projection
 //
 // The library surface reads each recipe item enriched with its resolved
 // game-world item (name/img/type), its linked recipes (reverse ref via
@@ -56,10 +55,10 @@ import {
 // batched with `Promise.all` (never inside a Svelte `$derived`/`$effect`).
 // ---------------------------------------------------------------------------
 
-// `_recipeItemLabelFromUuid` and `_recipeItemTypeFromRecipeCount` now live in the
-// pure `knowledge/knowledgeStudio.js` projection and are imported back at the top
-// of this module (issue 785). The Books & Scrolls Type pill and the Knowledge
-// surface's Type column read the SAME derivation, so the two cannot drift.
+// `_recipeItemLabelFromUuid` and `_recipeItemTypeFromRecipeCount` live in the pure
+// `knowledge/knowledgeStudio.js` projection and are imported at the top of this module.
+// The Books & Scrolls Type pill and the Knowledge surface's Type column read the same
+// derivation, so the two cannot drift.
 
 // Synchronous fallback projection painted immediately in refresh phase 1. The
 // resolved name/img/type, linked `recipes[]`, and `learnedByCount` are filled in
@@ -72,7 +71,7 @@ function _projectRecipeItemDefinitionSync(def) {
     img: def?.img || '',
     description: def?.description || '',
     enabled: def?.enabled !== false,
-    // Book membership (issue 511 many-to-many) — the recipe ids this book contains.
+    // Book membership (many-to-many) — the recipe ids this book contains.
     recipeIds: Array.isArray(def?.recipeIds) ? def.recipeIds.map((id) => String(id)) : [],
     caps: _clonePlain(def?.caps || {}),
     resolvedName: def?.name || _recipeItemLabelFromUuid(originItemUuid) || 'Recipe item',
@@ -97,19 +96,19 @@ async function _resolveRecipeItemSource(uuid) {
 }
 
 // The `recipeId -> Set(actorId)` index of learned recipes is no longer built here. It is
-// `buildLearnedRecipeActorIndex` in `utils/recipeDeleteImpact.js` (issue 1132), which the
+// `buildLearnedRecipeActorIndex` in `utils/recipeDeleteImpact.js`, which the
 // bulk-delete describer and `CraftingSystemManager.deleteRecipes` also count through, so
 // "Learned by 4" on a book and "4 characters will forget them" on the delete card are one
 // derivation rather than three that agree by convention.
 //
 // Two properties came with the move and both are load-bearing:
 //
-//  - the walk is SCOPED to `selectWritableActors` (issue 970), the cascade's own set. It
+//  - the walk is SCOPED to `selectWritableActors`, the cascade's own set. It
 //    is a no-op in any GM session, because `isOwner` is unconditionally true for a GM and
 //    the Studio is GM-only, so `learnedByCount` states no different figure than it did;
-//  - the ids still come from the shared ENTRY-BOUNDARY reader rather than `Object.keys`
-//    (issue 1143), so a dotted recipe id — persisted as a SUBTREE by `Document#update` —
-//    is counted here exactly as the deletion cascade counts it.
+//  - the ids still come from the shared entry-boundary reader rather than `Object.keys`, so a
+//    dotted recipe id — persisted as a subtree by `Document#update` — is counted here exactly as
+//    the deletion cascade counts it.
 //
 // Best-effort: `game.*` may be unavailable in a headless context, which yields an empty
 // index rather than a throw.
@@ -153,12 +152,11 @@ function _legacyRecipeItemIndex(recipeList) {
 // about the basis for a future caller to hand a rawer list to
 // (`ui-system-studio/spec.md` § Books & Scrolls Surface, the membership-basis paragraph).
 //
-// `learnerIndex` is the caller's ONE per-refresh build of the learned-knowledge index
-// (issue 1132). The store now needs the same index on a render path — the bulk-delete
-// describer recomputes on every selection change and must iterate no actors — so building
-// it once per refresh and threading it here is what stops the same world walk happening
-// twice per refresh. Omitting it builds one, so the two existing test call sites and any
-// caller that has no cache still work.
+// `learnerIndex` is the caller's one per-refresh build of the learned-knowledge index. The store
+// needs the same index on a render path — the bulk-delete describer recomputes on every
+// selection change and must iterate no actors — so building it once per refresh and threading it
+// here is what stops the same world walk happening twice per refresh. Omitting it builds one, so
+// a caller that has no cache still works.
 export async function enrichRecipeItemLibrary(
   projectedItems,
   recipes,
@@ -227,16 +225,14 @@ export async function enrichRecipeItemLibrary(
  * check has no formula yet". The order matters: a mode with no check slot has no formula
  * to inspect.
  *
- * There were THREE causes until issue 1094. The third — "a formula is authored but never
- * spends the placeholder" — retired with the placeholder itself: the resolved scalar is
- * appended to whatever the GM authored, so an authored formula always carries it and the
- * state is no longer reachable.
+ * A formula that is authored but never spends the placeholder is not a cause: the resolved
+ * scalar is appended to whatever the GM authored, so an authored formula always carries it and
+ * the state is unreachable.
  *
- * PER-ACTIVITY SINCE ISSUE 1095. This used to be crafting-only, keyed directly on
- * `resolveActiveCraftingCheckFormula`; salvage and gathering now select over the same
- * catalogue, so they need the same answer and it must come from ONE derivation. The
- * argument is whichever of the three `resolveActive*CheckFormula` siblings owns the
- * activity — all three return the same shape for exactly this reason.
+ * Per-activity: crafting, salvage and gathering select over the same catalogue, so they need the
+ * same answer and it must come from one derivation. The argument is whichever of the three
+ * `resolveActive*CheckFormula` siblings owns the activity — all three return the same shape for
+ * exactly this reason.
  *
  * A THIRD cause exists that this function cannot return, and the boundary is deliberate:
  * gathering `d100` is `noModifierSupport`, not `noCheck`. The d100 rolled against each
@@ -257,7 +253,7 @@ function _checkModifierInertCause(formula) {
 
 /**
  * The check-modifier facts the Checks card and the recipe editor need beyond the raw
- * `craftingCheck` fields (issue 1055), projected as an extension of the allowlist below.
+ * `craftingCheck` fields, projected as an extension of the allowlist below.
  *
  * `maxModifierPicks` is passed through RAW and is deliberately NOT defaulted — no `|| 1`,
  * no `?? 0`. Absence is a real value ("unlimited"), distinct from every authored bound,
@@ -274,16 +270,13 @@ function _checkModifierInertCause(formula) {
  * from the last persisted rule and would be the one derivation on this axis capable of
  * disagreeing with the card that reads it.
  *
- * PER-ACTIVITY SINCE ISSUE 1095. One builder, three call sites, so the salvage and
- * gathering Modifiers sections can report `noCheck` / `noFormula` at all — before this
- * they had no inert-cause projection and no way to say that their selection reaches no
- * roll. The activity picks which `resolveActive*CheckFormula` sibling answers and which
- * check block the cap is read from.
+ * Per-activity: one builder, three call sites, so the salvage and gathering Modifiers sections
+ * can report `noCheck` / `noFormula` at all. The activity picks which
+ * `resolveActive*CheckFormula` sibling answers and which check block the cap is read from.
  *
- * GATHERING IS ANSWERED AGAINST `d100` (issue 1095, decision 8), because the gathering
- * resolution mode lives on the gathering ECONOMY config, which this projection cannot
- * see, and both formula-rolled modes are rendered `disabled` pending issue 683 — so
- * `d100` is the only mode a GM can select today.
+ * Gathering is answered against `d100`, because the gathering resolution mode lives on the
+ * gathering economy config, which this projection cannot see, and both formula-rolled modes
+ * are rendered `disabled` — so `d100` is the only mode a GM can select.
  *
  * ITS `modifierFormulaInertCause` IS THEREFORE `noCheck`, AND THAT IS NOT THE GM-FACING
  * ANSWER. Gathering `d100` is `noModifierSupport`: the d100 rolled against each drop's
@@ -319,15 +312,14 @@ function _buildCheckModifierRuleView(system, activity) {
 }
 
 /**
- * The selection triple every activity check carries over the system catalogue (issue
- * 1095), projected through ONE derivation so the three cannot drift.
+ * The selection triple every activity check carries over the system catalogue, projected
+ * through one derivation so the three cannot drift.
  *
  * `defaultModifierPolicy` is normalized through the resolver's own vocabulary rather than
  * a local copy of it, for the reason the crafting projection already records: a
- * hand-maintained allowlist here silently rewrote a stored `playerPicks` to `addAll` and
- * made the rule unselectable (issue 855). It also means a world still carrying the
- * pre-1095 `byRecipe` projects as `bySubject`, so the radio group selects correctly
- * before the migration has run.
+ * hand-maintained allowlist here would silently rewrite a stored `playerPicks` to `addAll` and
+ * make the rule unselectable. It also means a world still carrying the legacy `byRecipe` value
+ * projects as `bySubject`, so the radio group selects correctly before the migration has run.
  *
  * @param {object|null|undefined} check The persisted activity check block.
  * @param {object} system The selected crafting system.
@@ -344,7 +336,7 @@ function _buildCheckModifierSelectionView(check, system, activity) {
 }
 
 /**
- * Which SCOPE authored the resolved tool-breakage authority (issue 1374).
+ * Which scope authored the resolved tool-breakage authority.
  *
  * A 1:1 image of `resolveToolBreakageAuthority`'s three return paths: the system's own
  * recognized token, then the world's, then the default. It is a separate derivation rather
@@ -366,14 +358,14 @@ function _toolBreakageAuthoritySource(worldToolBreakage, systemToolBreakage) {
  * Mirrors RecipeManagerApp._prepareContext() selectedSystem section.
  *
  * `worldToolBreakage` is the world scope's `toolBreakage` block, passed EXPLICITLY by the
- * caller (issue 1374) rather than probed from a Foundry global here. The reason is the CALLER's
+ * caller rather than probed from a Foundry global here. The reason is the caller's
  * rather than this module's: `adminStore.js` holds no executable `game.*` at all — all eight
  * occurrences are comments and five of them promise it stays that way — so a probe reached from
  * its refresh path would have been the first. This module is not itself `game.*`-free, and the
  * one probe it does hold (`globalThis.game?.actors`, for the learned-knowledge index) is
  * documented where it happens.
  *
- * `worldToolCorpus` arrives the same way and for the same reason (issue 1373): it is the world
+ * `worldToolCorpus` arrives the same way and for the same reason: it is the world
  * tool corpus the `tools` projection unions against, and `null` — the default — means there is
  * no world half, which the read seam answers by handing back the in-system array itself.
  */
@@ -397,7 +389,7 @@ export function buildSelectedSystemViewData(
   const showRecipeVisibilityKnowledgeOptions = listMode === 'knowledge';
   const showRecipeVisibilityPlayerNote = listMode === 'player';
 
-  // Flat system-level visibility strategy (issue 511, PR-B). `visibilityMode` gates the whole
+  // Flat system-level visibility strategy. `visibilityMode` gates the whole
   // Crafting surface through the `craftingEffect` matrix.
   const visibilityMode = selectedSystem.visibilityMode || 'knowledge';
 
@@ -421,19 +413,19 @@ export function buildSelectedSystemViewData(
       effectTransfer: selectedSystem.features?.effectTransfer === true,
       gathering: selectedSystem.features?.gathering === true,
       salvage: selectedSystem.features?.salvage === true,
-      // Default-ON policy flag (issue 848): an explicit false forfeits inputs on a
+      // Default-on policy flag: an explicit false forfeits inputs on a
       // player cancel; anything else (incl. a legacy system missing the key) refunds.
       refundOnPlayerCancel: selectedSystem.features?.refundOnPlayerCancel !== false,
     },
 
     categories: selectedSystem.categories || [],
-    // The system-level COMPONENT category vocabulary (issue 676). This hand-built
+    // The system-level component category vocabulary. This hand-built
     // projection is an allowlist: without this line the Tags & Categories screen's
     // component-categories section is permanently EMPTY, however correctly the
     // normalizer and the write path behave. Distinct from `_buildManagedItemOptions`,
     // which projects the per-component `category` field.
     componentCategories: selectedSystem.componentCategories || [],
-    // Per-category icon maps (issue 689), parallel to the string vocabularies
+    // Per-category icon maps, parallel to the string vocabularies
     // above. Like `componentCategories`, these are invisible to the Tags &
     // Categories screen unless surfaced through this hand-built allowlist, however
     // correctly the normalizer and write path behave.
@@ -446,7 +438,7 @@ export function buildSelectedSystemViewData(
     // overlapping-requirement detection. Empty when no component carries tags →
     // the overlap check no-ops.
     componentTagOptions,
-    // The system's library Tools, THROUGH THE SHARED READ SEAM (issue 1373). Surfaced here so
+    // The system's library Tools, through the shared read seam. Surfaced here so
     // the Tools browser and the gathering task editor's tool picker read the system's tools
     // rather than the gathering-config copy.
     //
@@ -474,20 +466,20 @@ export function buildSelectedSystemViewData(
       _normalizeGatheringLibraryTool(tool)
     ),
 
-    // The character prerequisite library is NOT projected here any more (issue 1308). It is a
-    // WORLD library now, so projecting it off the selected system would be a second, always-empty
-    // source of truth — the same trap the currency `units` note below describes. Its readers take
-    // it from the view state's own world slice instead.
+    // The character prerequisite library is not projected here. It is a world library, so
+    // projecting it off the selected system would be a second, always-empty source of truth —
+    // the same trap the currency `units` note below describes. Its readers take it from the
+    // view state's own world slice instead.
 
-    // The currency fallback carries participation ONLY: the ladder is world scope since issue
-    // 1278, so a `units` array here would be a second, always-empty source of truth for a
-    // consumer that reached for it.
+    // The currency fallback carries participation only: the ladder is world scope, so a `units`
+    // array here would be a second, always-empty source of truth for a consumer that reached
+    // for it.
     requirements: selectedSystem.requirements || {
       time: { enabled: true },
       currency: { enabled: false },
     },
 
-    // Travel & Realms participation ONLY (issue 1282). The realm library, the reveal mode and
+    // Travel & Realms participation only. The realm library, the reveal mode and
     // the modifier visibility are world scope, so this projection deliberately carries the one
     // boolean the crafting system still owns — the System Settings feature tile beside Currency
     // reads it, and a `realms` array here would be a second, always-empty source of truth.
@@ -512,16 +504,15 @@ export function buildSelectedSystemViewData(
       simple: selectedSystem.craftingCheck?.simple
         ? _clonePlain(selectedSystem.craftingCheck.simple)
         : null,
-      // Surface the progressive config too (issue 419) so the progressive editor
+      // Surface the progressive config too so the progressive editor
       // reads back its persisted checkBreakage (the deep _clonePlain preserves the
       // nested block). Previously unsurfaced, so a progressive edit seeded empty.
       progressive: selectedSystem.craftingCheck?.progressive
         ? _clonePlain(selectedSystem.craftingCheck.progressive)
         : null,
-      // Failure consumption policy (issue 712). Unprojected before, so the checks
-      // editor could not read it back. Mirror the manager normalizer's defaults so
-      // a system authored with `consumeIngredientsOnFail: false` seeds OFF, not the
-      // default ON — a dropped default-true field is inverted, not merely absent.
+      // Failure consumption policy, so the checks editor can read it back. Mirror the manager
+      // normalizer's defaults so a system authored with `consumeIngredientsOnFail: false` seeds
+      // OFF, not the default ON — a dropped default-true field is inverted, not merely absent.
       consumption: {
         consumeIngredientsOnFail:
           selectedSystem.craftingCheck?.consumption?.consumeIngredientsOnFail !== false,
@@ -529,23 +520,22 @@ export function buildSelectedSystemViewData(
           (selectedSystem.craftingCheck?.consumption?.breakToolsOnFail ??
             selectedSystem.craftingCheck?.consumption?.consumeCatalystsOnFail) === true,
       },
-      // The failure-RESULT policy (issue 1098): the orthogonal produce axis, a SIBLING of
+      // The failure-result policy: the orthogonal produce axis, a SIBLING of
       // `consumption` rather than a member of it — which is why `saveCraftingCheckConsumption`
       // cannot carry it and each activity gets its own saver. Read through the shared
       // normalizer so the projection and the manager normalizer cannot disagree about what
       // an absent or unrecognized value means.
       failureResultPolicy: activityFailureResultPolicy(selectedSystem, 'crafting'),
-      // Crafting's SELECTION over the system catalogue plus the pick cap and the two
-      // derivations both authoring surfaces read (issues 770, 1055, 1095). Spread from a
+      // Crafting's selection over the system catalogue plus the pick cap and the two
+      // derivations both authoring surfaces read. Spread from a
       // named builder so this allowlist keeps stating what it carries while the giant
       // literal gains no new branches — see `_buildCheckModifierRuleView` for why
       // `maxModifierPicks` is passed through undefaulted. The CATALOGUE itself is no
       // longer here: it moved to the system level and is projected below.
       ..._buildCheckModifierSelectionView(selectedSystem.craftingCheck, selectedSystem, 'crafting'),
     },
-    // The modifier library is NOT projected here any more (issue 1308), for the same reason as
-    // the prerequisite library above: it moved to WORLD scope, so a per-system projection could
-    // only ever be empty.
+    // The modifier library is not projected here, for the same reason as the prerequisite
+    // library above: it is world scope, so a per-system projection could only ever be empty.
     //
     // The warning this line used to carry still applies to everything AROUND it, and is worth
     // keeping stated: this hand-built projection is an ALLOWLIST, so a field omitted here is
@@ -554,13 +544,12 @@ export function buildSelectedSystemViewData(
     // pickers, the recipe override control and every gathering drop-row, event and stamina-cost
     // modifier picker reading empty. Those consumers now read the world slice, and the same rule
     // governs it there.
-    // Tool-breakage authority (issue 419): surfaced so the Tools page and the
-    // check editors can read it back (NOT projected before → invisible to the UI).
+    // Tool-breakage authority: surfaced so the Tools page and the check editors can read it back.
     //
-    // RESOLVED HERE, ONCE, FOR ALL FIVE UI READERS (issue 1374). This used to re-default the
-    // system's own token locally, which re-created at this call site exactly the
-    // unreachability that 1.30.0's absence-preserving normalizer removed: a system that
-    // authored nothing read `toolSpecific` however the world was configured.
+    // Resolved here, once, for all five UI readers. The system's own token is not re-defaulted
+    // locally, which would re-create at this call site exactly the unreachability that 1.30.0's
+    // absence-preserving normalizer removed: a system that authored nothing would read
+    // `toolSpecific` however the world was configured.
     //
     // FOUR MANAGER SURFACES READ THIS FIELD, and they are named exactly because this is the
     // map a lane forbidden to reopen the shell has to navigate by: `ChecksView`, which GATES on
@@ -584,10 +573,9 @@ export function buildSelectedSystemViewData(
     salvageCraftingCheck: {
       enabled: selectedSystem.salvageCraftingCheck?.enabled === true,
       failureResultPolicy: activityFailureResultPolicy(selectedSystem, 'salvage'),
-      // SALVAGE'S FAILURE CONSUMPTION, projected for the first time (issue 1098). It has
-      // been persisted since 1.7.0 and surfaced NOWHERE, so the Salvage On-failure section
-      // is its first authoring surface — and both defaults are traps that this projection
-      // has to mirror EXACTLY, the way the crafting projection above already does:
+      // Salvage's failure consumption: persisted since 1.7.0 and authored on the Salvage
+      // On-failure section. Both defaults are traps that this projection has to mirror exactly,
+      // the way the crafting projection above already does:
       //
       //  - `consumeComponentOnFail` defaults TRUE via `!== false`, so a projection that
       //    dropped it would INVERT a system authored `false`, not merely lose it.
@@ -613,9 +601,8 @@ export function buildSelectedSystemViewData(
       progressive: selectedSystem.salvageCraftingCheck?.progressive
         ? _clonePlain(selectedSystem.salvageCraftingCheck.progressive)
         : null,
-      // Salvage's OWN selection over the system catalogue (issue 1095). New: salvage had
-      // no modifier seam at all before this, so none of these three keys existed and the
-      // salvage Modifiers section had nothing to read.
+      // Salvage's own selection over the system catalogue, the three keys the salvage Modifiers
+      // section reads.
       ..._buildCheckModifierSelectionView(
         selectedSystem.salvageCraftingCheck,
         selectedSystem,
@@ -627,9 +614,9 @@ export function buildSelectedSystemViewData(
     // are surfaced alongside the active flag).
     gatheringCraftingCheck: {
       enabled: selectedSystem.gatheringCraftingCheck?.enabled === true,
-      // Gathering carries the produce axis and NO consume axis (issue 1098) — it has no
+      // Gathering carries the produce axis and no consume axis — it has no
       // consumption block at all, so the On-failure section renders this control and no
-      // toggles beside it, plus the dormancy notice naming issue 683.
+      // toggles beside it, plus the dormancy notice.
       failureResultPolicy: activityFailureResultPolicy(selectedSystem, 'gathering'),
       progressive: selectedSystem.gatheringCraftingCheck?.progressive
         ? _clonePlain(selectedSystem.gatheringCraftingCheck.progressive)
@@ -637,9 +624,9 @@ export function buildSelectedSystemViewData(
       routed: selectedSystem.gatheringCraftingCheck?.routed
         ? _clonePlain(selectedSystem.gatheringCraftingCheck.routed)
         : null,
-      // Gathering's OWN selection over the system library (issue 1095). Its
-      // `modifierFormulaInertCause` reads `noCheck` for every system today, because `d100`
-      // is the only gathering mode a GM can select (decision 8) and no sub-config is
+      // Gathering's own selection over the system library. Its
+      // `modifierFormulaInertCause` reads `noCheck` for every system, because `d100`
+      // is the only gathering mode a GM can select and no sub-config is
       // authored for it.
       //
       // THE SECTION DOES NOT SAY `noCheck`; it OVERRIDES it. `ChecksView` answers gathering
@@ -647,7 +634,7 @@ export function buildSelectedSystemViewData(
       // because the d100 rolled against each drop's chance IS that mode's check — only the
       // seam to add a modifier to it is missing. `noCheck`'s copy would deny the mode rolls
       // at all and send the GM to the two modes nobody can select yet. The dormancy notice
-      // naming issue 683 renders alongside it, not instead of it.
+      // renders alongside it, not instead of it.
       ..._buildCheckModifierSelectionView(
         selectedSystem.gatheringCraftingCheck,
         selectedSystem,
@@ -669,7 +656,7 @@ export function buildSelectedSystemViewData(
         : null,
 
     recipeVisibility: selectedSystem.recipeVisibility || {},
-    // Books & Scrolls library projection (issue 511). Painted synchronously with
+    // Books & Scrolls library projection. Painted synchronously with
     // stored name/img fallbacks; refresh() overwrites this with the async-enriched
     // shape (resolved name/img/type, derived recipes[], learnedByCount) before the
     // phase-2 publish. Never resolve `fromUuid` here — this runs synchronously.

@@ -28,7 +28,7 @@ import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import { classifyBrewReply, isQuietDismissal, startedRun } from './alchemyBrewBanner.js';
 import { createListingLoad } from './browseListing.svelte.js';
 
-/** The brewing actor's name, which an additional-dice notice names (issue 2008). */
+/** The brewing actor's name, which an additional-dice notice names. */
 function actorNameOf(services, actorId) {
   const actors = services?.getCraftingSourceActors?.() ?? [];
   return (Array.isArray(actors) ? actors : []).find((actor) => actor?.id === actorId)?.name;
@@ -280,7 +280,7 @@ export function createAlchemyStore({ services } = {}) {
     if (benchEmpty) return { mode: 'empty', target: null, missing: [] };
 
     // 1. Bench satisfies a revealed recipe -> ready. This mirrors the engine's
-    //    most-specific match (issue 774): the engine is superset-tolerant (a bench
+    //    most-specific match: the engine is superset-tolerant (a bench
     //    that CONTAINS a concrete recipe matches it) and, among several matches,
     //    brews the MOST-SPECIFIC (the strict-superset concrete), failing safe to a
     //    fizzle on an incomparable tie. So the client selects the unique concrete

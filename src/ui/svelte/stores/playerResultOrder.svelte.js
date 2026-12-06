@@ -1,5 +1,5 @@
 /**
- * Player Result Order editing (issue 1695) — the one optimistic, debounced reorder both progressive
+ * Player Result Order editing — the one optimistic, debounced reorder both progressive
  * player surfaces share: the crafting recipe body and the inventory salvage panel.
  *
  * `subject` is a thunk answering `{ orderId, stages, awardMode, allowReorder }`, never a spread rune
@@ -86,9 +86,8 @@ function createOrderWriter({ write, revertMessage, debounceMs }) {
   let commitTimer = null;
   // The key captured when `commitTimer` was armed. `flush` reads this rather than re-deriving it
   // from the current subject: a subject change between the gesture and the commit must not write
-  // the pending order under a key naming a different recipe or participation (issue 859 for
-  // salvage, generalized to crafting by issue 1695). A reorder under another key commits it first
-  // (issue 1809), and a `seed` carries its order forward (issue 1807), so it is never lost.
+  // the pending order under a key naming a different recipe or participation. A reorder under
+  // another key commits it first, and a `seed` carries its order forward, so it is never lost.
   let pendingKey = null;
   const inFlight = inFlightCommits();
   let announcement = $state('');

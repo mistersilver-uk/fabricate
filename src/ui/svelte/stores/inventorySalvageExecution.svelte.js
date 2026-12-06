@@ -1,5 +1,5 @@
 /**
- * Salvage execution for the INSPECTED participation (issue 1695): the busy key, the outcome the
+ * Salvage execution for the inspected participation: the busy key, the outcome the
  * panel ribbons, and the row held under that ribbon. This is `ui-crafting-app` §Salvage Execution's
  * panel state and NOT a Salvage Run — the run record and its captured result order are the engine's
  * aggregate, which this sub-store owns no part of.
@@ -11,7 +11,7 @@
 
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 
-// The shared "nothing fired" list (issue 1286). Frozen and hoisted so every un-fired
+// The shared "nothing fired" list. Frozen and hoisted so every un-fired
 // state — pre-roll, time-gated, runless, and a resolution that fired nothing — reaches
 // `markFiredStageComplications` as the SAME empty array, which returns the stage list by
 // identity for it. A fresh `[]` per read would be a new dependency value on every derive
@@ -19,7 +19,7 @@ import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 const NO_FIRED_COMPLICATIONS = Object.freeze([]);
 
 /**
- * Reconcile the held salvage snapshot against the reloaded listing (issue 675/766). When
+ * Reconcile the held salvage snapshot against the reloaded listing. When
  * the card survives (stock remains anywhere on it) the fresh live row is authoritative;
  * when the card is gone the acting participation is depleted, so the snapshot carries a
  * zero card total AND a zero owned quantity on the acting participation only.
@@ -70,10 +70,9 @@ function successSnapshot(result, systemId, componentId) {
       .map((entry) => entry?.componentId)
       .filter(Boolean),
     outcomeId: result?.salvageRun?.checkResult?.data?.outcomeId ?? null,
-    // The executed check's display projection, for the summary's evidence rows (issue 2005).
+    // The executed check's display projection, for the summary's evidence rows.
     check: result?.check ?? null,
-    // What the resolution FIRED, per stage occurrence (issue 1286), published
-    // VERBATIM from the run record.
+    // What the resolution fired, per stage occurrence, published verbatim from the run record.
     //
     // The record is `publicComplications`' output already narrowed at the WRITE, in
     // `CraftingEngine.salvage`, to the four durable keys — `resultId`, `componentId`,
@@ -104,10 +103,10 @@ function successSnapshot(result, systemId, componentId) {
 }
 
 /**
- * Project one failed salvage check onto the ribbon's read-only summary (issue 2092), mirroring the
+ * Project one failed salvage check onto the ribbon's read-only summary, mirroring the
  * crafting result box: the failure state, the engine's message, the executed check's evidence
  * rows — `CheckEvidenceRows` itself withholds those rows for a blind or secret roll — and any
- * reserved failure award (`publishSalvageFailure`'s `results`, issue 1098's `perRecord` policy),
+ * reserved failure award (`publishSalvageFailure`'s `results`, the `perRecord` policy),
  * so the box never contradicts the chat card it stands beside.
  */
 function failureSnapshot(result, systemId, componentId) {
@@ -124,7 +123,7 @@ function failureSnapshot(result, systemId, componentId) {
   };
 }
 
-/** The salvaging actor's name, which an additional-dice notice names (issue 2008). */
+/** The salvaging actor's name, which an additional-dice notice names. */
 function salvagingActorName(row, participation) {
   const sources = Array.isArray(row?.sources) ? row.sources : [];
   const actorId = participation?.salvage?.targetActorId;
@@ -172,7 +171,7 @@ export function createSalvageExecution({
 
   /**
    * The fired record the INSPECTED participation's stage list may be marked with, or the
-   * shared empty list (issue 1286).
+   * shared empty list.
    *
    * Scoped to the acting `(systemId, componentId)` the ribbon belongs to, because
    * `salvageResult` outlives a selection change: `heldItem` deliberately pins the salvaged
@@ -195,7 +194,7 @@ export function createSalvageExecution({
 
   /**
    * Resolve the acting participation `(systemId, componentId)` names within the selected
-   * card (issue 766). For a single-system / legacy card (no `systems[]`) the top-level
+   * card. For a single-system / legacy card (no `systems[]`) the top-level
    * identity IS the participation. Returns null when the ids name nothing on the card.
    */
   function resolveActingParticipation(systemId, componentId) {
@@ -230,7 +229,7 @@ export function createSalvageExecution({
   }
 
   /**
-   * Salvage the selected owned component (issue 675) — the first player-facing caller
+   * Salvage the selected owned component — the first player-facing caller
    * of `CraftingEngine.salvage`.
    *
    * Routes through `services.salvageComponent({ actorId, ... })`. An ACTOR ID, never a
@@ -238,8 +237,8 @@ export function createSalvageExecution({
    * salvage path has, and a uuid would bypass it and reach the engine (which mutates
    * Items directly and THROWS on a bad uuid rather than returning a message).
    *
-   * `salvage()` has FOUR outcomes, not two — `waiting: true` (issue 859; alongside
-   * `success: true` and null results) marks a time-gated run that has STARTED and
+   * `salvage()` has four outcomes, not two — `waiting: true` (alongside
+   * `success: true` and null results) marks a time-gated run that has started and
    * awarded nothing:
    *
    *   cancelled            → silently back to pre-roll. NO notify: the player chose to
@@ -261,7 +260,7 @@ export function createSalvageExecution({
    * the row and announced the revert, so proceeding would consume the component against
    * an order the player can see was undone. Nothing is consumed; they retry deliberately.
    *
-   * ROUTES THROUGH THE SELECTED PARTICIPATION (issue 766), never the primary: the acting
+   * Routes through the selected participation, never the primary: the acting
    * `(systemId, componentId, targetActorId)` and the depleted basis are the acting
    * participation's own — a system-B salvage on a divergent-roles card must consume B's
    * documents and reflect B's remaining stock, not the card union.
@@ -308,7 +307,7 @@ export function createSalvageExecution({
       salvageResult = null;
       return result;
     }
-    // Issue 859: read the engine's explicit `waiting: true` flag rather than
+    // Read the engine's explicit `waiting: true` flag rather than
     // inferring the time-gated state from `results == null` — one derivation of
     // one fact, matching `classifySalvageOutcome` (`BulkSalvageService.js`).
     if (result?.waiting === true) {
@@ -320,8 +319,8 @@ export function createSalvageExecution({
       await holdSalvagedRow(result, row, systemId, componentId);
       return result;
     }
-    // A rolled failure (issue 2092) carries the executed `check` projection
-    // (`publishSalvageFailure`, issue 2005); a refusal before any roll — missing
+    // A rolled failure carries the executed `check` projection
+    // (`publishSalvageFailure`); a refusal before any roll — missing
     // materials, missing tools, misconfigured, a definite consumption refusal — never
     // sets that key, and stays toast-only exactly as before.
     salvageResult = result?.check ? failureSnapshot(result, systemId, componentId) : null;
@@ -337,15 +336,15 @@ export function createSalvageExecution({
     // Hold it selected BEFORE the reload, not only after. `reload(true)` awaits, and
     // the reactive flush it schedules runs at that await boundary — BEFORE the code
     // after the await. Without a held row in place, that flush momentarily resolves
-    // the selection to a DIFFERENT component (the listing's first visible row), whose
-    // changed key bounces the inspector off the Salvage tab (issue 675 defect 2). The
+    // the selection to a different component (the listing's first visible row), whose
+    // changed key bounces the inspector off the Salvage tab. The
     // pre-roll snapshot pins the same key across the whole reload; its stale count is
     // corrected immediately below.
     heldItem = row;
     holdSelection?.(row?.key ?? null);
     salvageResult = successSnapshot(result, systemId, componentId);
     await reload?.(true);
-    // Reconcile the held snapshot with post-salvage reality (issue 675 defect).
+    // Reconcile the held snapshot with post-salvage reality.
     // The live listing now reflects the consumed stock: when the last copy was
     // broken down the CARD is GONE (remaining 0); otherwise the fresh live row still
     // exists (found by its stable card KEY, not the acting componentId — the acting

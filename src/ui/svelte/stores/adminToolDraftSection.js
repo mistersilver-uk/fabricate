@@ -1,5 +1,5 @@
 /**
- * The Tool rules editor's draft (issue 1373), a section of `createAdminStore` (issue 1708). It owns
+ * The Tool rules editor's draft, a section of `createAdminStore`. It owns
  * the nine draft writables and publishes out of band, so it adds no `buildState` to `refresh()`.
  */
 import { get, writable } from 'svelte/store';
@@ -35,8 +35,8 @@ export function createToolDraftSection({
     const draft = get(toolDraft);
     const baseline = get(toolDraftBaseline);
     const systemId = get(toolDraftSystemId);
-    // The read union, because this is a display projection and the draft it overlays is one too
-    // (issue 1373): a raw-array library beneath a union-seeded draft would answer one question twice.
+    // The read union, because this is a display projection and the draft it overlays is one too:
+    // a raw-array library beneath a union-seeded draft would answer one question twice.
     const library = systemId ? resolvedSystemTools(systemId) : [];
     const overlay = (entries, entry) => {
       if (!entry) return entries.map(clonePlain);
@@ -116,7 +116,7 @@ export function createToolDraftSection({
   }
 
   /**
-   * Open the rules editor on one Tool, seeded from the read union (issue 1373): for an inheriting
+   * Open the rules editor on one Tool, seeded from the read union: for an inheriting
    * section the draft must state the value a craft will take.
    */
   function openToolDraft(toolId, systemId = get(selectedSystemId)) {
@@ -154,7 +154,7 @@ export function createToolDraftSection({
   }
 
   /**
-   * Register a first-class item-sourced Tool from a dropped Item uuid (issue 561): `componentId:
+   * Register a first-class item-sourced Tool from a dropped Item uuid: `componentId:
    * null`, its own source refs, and the durable `roles[systemId].toolId` stamped on the Item.
    */
   async function addToolFromUuidToDraft(itemUuid) {
@@ -350,7 +350,7 @@ export function createToolDraftSection({
             baseline ? { ...baseline, ...written } : baseline
           );
         } else {
-          // The union, not the record the manager handed back (issue 1373): `saved` is the raw
+          // The union, not the record the manager handed back: `saved` is the raw
           // in-system record, and re-seeding a clean draft from it would restore the inherited value.
           const resolved =
             resolvedSystemTools(systemId).find((tool) => String(tool.id) === String(saved.id)) ||
@@ -383,7 +383,7 @@ export function createToolDraftSection({
    * Move one world-default section between following the world Tool and this system's own. Turning
    * inheritance on writes the switch alone; turning it off seeds the override from the value that
    * was on screen. `ui-system-studio` `## Tools Tab`, on `data-models`
-   * `## Scoped Entity Definitions` requirement 15 clause 1a (issue 1373).
+   * `## Scoped Entity Definitions` requirement 15 clause 1a.
    */
   async function setToolSectionInherited(
     toolId,
@@ -416,7 +416,7 @@ export function createToolDraftSection({
   }
 
   /**
-   * Stop using one world Tool in one crafting system (issue 1373), the inverse of {@link
+   * Stop using one world Tool in one crafting system, the inverse of {@link
    * adoptWorldTool}.
    */
   async function removeToolFromSystem(toolId, systemId = get(selectedSystemId)) {
@@ -510,7 +510,7 @@ export function createToolDraftSection({
    * The same library through the read union — what a craft will actually do. A display read and
    * never a write source; {@link toolRecordForSave} keeps the two apart. `ui-system-studio`
    * `## Tools Tab` states the rule, on `data-models` `## Scoped Entity Definitions` requirement 15
-   * clause 1a (issue 1373).
+   * clause 1a.
    */
   function resolvedSystemTools(systemId) {
     const id = String(systemId || get(selectedSystemId) || '');
@@ -534,7 +534,7 @@ export function createToolDraftSection({
    * The record a save actually persists: the draft, with every inheriting section restored from the
    * live in-system record. The save reads the switch, not the draft, because persisting the draft
    * whole would freeze one moment's world default onto this system with nothing going red.
-   * `ui-system-studio` `## Tools Tab` states it (issue 1373).
+   * `ui-system-studio` `## Tools Tab` states it.
    */
   function toolRecordForSave(systemId, draft) {
     const record = clonePlain(draft);

@@ -1,5 +1,5 @@
 /**
- * The eight environment writes (issue 1708): every action that persists through the gathering
+ * The eight environment writes: every action that persists through the gathering
  * environment store. It owns no state; the draft section's writables arrive as a bag.
  */
 import { get } from 'svelte/store';

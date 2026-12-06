@@ -107,7 +107,7 @@ export function createActorBarStore({ services } = {}) {
 
   /**
    * Re-read the selectable-actor list after the world's definition of a player
-   * character changed (issue 1024: the GM edited the configured actor types).
+   * character changed (the GM edited the configured actor types).
    *
    * Distinct from {@link loadSelectableActors}, which is a ONE-SHOT startup seed
    * guarded by `loaded`. This runs on demand, and deliberately does NOT reset the
