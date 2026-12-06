@@ -24,7 +24,7 @@ export const LAB_SYSTEM_IDS = Object.freeze({
   TIDEWRACK: 'lab-tidewrack',
   // The world's SECOND `routedByIngredients` system, and the only one whose multi-step feature is
   // on: Jewellery's is deliberately off so its collapsed-editor frame keeps its subject, so the
-  // legal empty non-terminal step (issue 1907) has nowhere else to be photographed.
+  // legal empty non-terminal step has nowhere else to be photographed.
   GLASSWORK: 'lab-glasswork',
   // The one `iterative` system, seeded only when a frame names an `iterative` state (see labIterative.js).
   IRONWORKS: 'lab-ironworks',
@@ -106,7 +106,7 @@ const SMITHING_COMPONENTS = [
     categories: ['Raw Materials'],
     tags: ['hide'],
     difficulty: 2,
-    // Carriers of the DISABLED `aether` essence (issue 1036).
+    // Carriers of the disabled `aether` essence.
     essences: { aether: 1 },
   }),
   component('sm-oak-haft', 'Oak Haft', 'commodities/wood/kindling-stick-brown.webp', {
@@ -197,7 +197,7 @@ const SMITHING_COMPONENTS = [
     tags: ['sundry'],
     difficulty: 2,
   }),
-  // The required-tool disclosure (issue 777).
+  // The required-tool disclosure.
   component('sm-toolchest', 'Field Toolchest', 'containers/chest/chest-worn-oak-tan.webp', {
     categories: ['Finished Goods'],
     tags: ['sundry'],
@@ -218,7 +218,7 @@ const SMITHING_COMPONENTS = [
       ],
     },
   }),
-  // Source-description resolution (issue 800), as three END STATES ─────────────────────────────
+  // Source-description resolution, as three end states ─────────────────────────────
   // The smoke reaches these three frames by RUNNING the two operations — `repairItemData` for the
   // second and `addItemFromUuid` for the third — against a locked world compendium.
   component(
@@ -259,7 +259,7 @@ const SMITHING_COMPONENTS = [
         'Contains: Acid, Flask of Oil. Each vial keeps for [[/r 2d6]]{2d6 days} once the seal is broken.',
     }
   ),
-  // Half of the multi-system stack (issue 766). ONE physical item, registered as a component in TWO
+  // Half of the multi-system stack. One physical item, registered as a component in two
   // systems, must collapse to a single inventory card carrying a system selector.
   component('sm-air-shard', 'Air Shard', 'commodities/gems/gem-faceted-radiant-blue.webp', {
     originItemUuid: SHARED_AIR_SHARD_UUID,
@@ -281,7 +281,7 @@ const SMITHING_COMPONENTS = [
   }),
 ];
 
-/** The PROGRESSIVE COMPONENT COMPLICATIONS the lab authors (issue 1286). */
+/** The progressive component complications the lab authors. */
 const GROUND_REAGENT_COMPLICATIONS = [
   {
     id: 'hb-comp-dust-cloud',
@@ -666,7 +666,7 @@ const RUNEWORK_COMPONENTS = [
     tags: ['ingot'],
     difficulty: 3,
     essences: { earth: 2 },
-    // The world's one named `checkTrigger` (issue 1510): `ROUTED_CHECK.checkBreakage.triggers`
+    // The world's one named `checkTrigger`: `ROUTED_CHECK.checkBreakage.triggers`
     // authors two ids, and this is the only complication that names one, so the trigger picker
     // has a photographable frame instead of always rendering unavailable.
     complications: [
@@ -741,7 +741,7 @@ const RUNEWORK_COMPONENTS = [
 
 /**
  * The shared essence vocabulary. Every one of the six lab systems declares THIS array, so an edit
- * here moves every essence surface in the corpus at once (issue 1036).
+ * here moves every essence surface in the corpus at once.
  */
 const ESSENCES = [
   {
@@ -789,7 +789,7 @@ const ESSENCES = [
     propertyMacroUuid: 'Macro.lab-aether-binding',
   },
   {
-    // The ZERO-CARRIER essence (issue 1036). It is required by `sm-r-runeplate-draft`, so
+    // The zero-carrier essence. It is required by `sm-r-runeplate-draft`, so
     // `recipeRewrites` is 1 rather than 0 and the third impact number is not trivially satisfied.
     id: 'mote',
     name: 'Mote',
@@ -966,8 +966,7 @@ const SMITHING_RECIPES = [
       resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-greatsword', quantity: 1 }] }],
       check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 18 } },
       toolIds: ['sm-tool-hammer', 'sm-tool-anvil'],
-      // The world's only LEGACY-basis membership, and the bulk panel's book axis is why it exists
-      // (issue 1010).
+      // The world's only legacy-basis membership, and the bulk panel's book axis is why it exists.
       recipeItemId: 'sm-almanac',
     }
   ),
@@ -1234,7 +1233,7 @@ const SMITHING_RECIPES = [
     }
   ),
 
-  // Activation-blocked rows (issue 1010) ───────────────────────────────────────────────────────
+  // Activation-blocked rows ───────────────────────────────────────────────────────
   // The two rows the re-pointed authoring-state pill exists for.
   recipe(
     'sm-r-runeplate-draft',
@@ -1246,7 +1245,7 @@ const SMITHING_RECIPES = [
       categories: ['Armoursmithing'],
       // OFF and un-enableable — the `Can't enable` (danger) row. An INCOMPLETE SHELL, not a broken
       // one: no result groups, which is the completeness contract failing while structural
-      // integrity holds (issue 1036).
+      // integrity holds.
       ingredientSets: [
         {
           id: 'sm-runeplate-s1',
@@ -1508,7 +1507,7 @@ const HERBALISM_RECIPES = [
         },
       ],
       toolIds: ['hb-tool-mortar'],
-      // The world's only per-recipe check-modifier PICK (issue 1055).
+      // The world's only per-recipe check-modifier pick.
       craftingModifier: {
         modifierIds: ['hb-mod-medicine', 'hb-mod-nature', 'hb-mod-tools'],
       },
@@ -1633,8 +1632,8 @@ const ALCHEMY_RECIPES = [
 ];
 
 /**
- * The world-default `prerequisites` / `bonus` sections, per world Tool record (issue 1373). `@prof`
- * is carried by TWO of that library's entries — herbalism's `Herbalism kit` and runework's
+ * The world-default `prerequisites` / `bonus` sections, per world Tool record. `@prof`
+ * is carried by two of that library's entries — herbalism's `Herbalism kit` and runework's
  * `Inscriber's chisel` — and that is left standing rather than tidied away.
  */
 const TOOL_WORLD_REQUIREMENT_DEFAULTS = Object.freeze({
@@ -1710,10 +1709,10 @@ const SMITHING_TOOLS = [
     aliasItemUuids: [],
     breakage: { mode: 'limitedUses', maxUses: null },
   },
-  // THE MARKED-BROKEN TOOL, AND THE ONE WITH A REPAIR ROUTE (issue 1373, round 2) ──────── `Mark as
-  // broken` is the on-break action that takes an ARGUMENT — the ingredient groups that mend a
-  // broken copy — and no lab tool selected it, so the world entry's repair picker was a state no
-  // capture case could reach.
+  // The marked-broken tool, and the one with a repair route ──────── `Mark as
+  // broken` is the on-break action that takes an argument — the ingredient groups that mend a
+  // broken copy — and this tool selects it, so the world entry's repair picker is a state a
+  // capture case can reach.
   {
     id: 'sm-tool-tongs',
     name: 'Forge Tongs',
@@ -1738,7 +1737,7 @@ const SMITHING_TOOLS = [
           { quantity: 1, match: { type: 'component', componentId: 'sm-whetstone' } },
         ],
       },
-      // A TAG ROW, BECAUSE NO REPAIR FRAME HELD ONE (issue 1373, maintainer round 6).
+      // A tag row, so a repair frame holds one.
       {
         id: 'sm-tool-tongs-repair-g3',
         options: [
@@ -2206,8 +2205,7 @@ const ENVIRONMENTS = [
     taskOrder: ['hb-task-forage', 'hb-task-spring'],
     taskDropRateAdjustments: {},
     conditions: { weather: 'clear', timeOfDay: 'day', visibility: '', notes: '' },
-    // NO node runtime, where there used to be `{'hb-task-forage': {remaining: 3, respawnAt:
-    // null}}`.
+    // No node runtime.
     nodeRuntime: {},
   },
   {
@@ -2222,8 +2220,7 @@ const ENVIRONMENTS = [
     biomes: ['forest'],
     dangerTags: ['hazardous'],
     includedRealmIds: ['hb-realm-verdant'],
-    // Manual composition is exactly this list (issue 1315): these two lived in `forcedTaskIds` when
-    // manual mode still filtered by match and a force was the only way past it.
+    // Manual composition is exactly this list.
     enabledTaskIds: ['hb-task-forage', 'hb-task-fungi'],
     enabledEventIds: ['hb-event-wolves', 'hb-event-storm'],
     blindSelection: { weights: { 'hb-task-forage': 3, 'hb-task-fungi': 2 } },
@@ -2282,7 +2279,7 @@ const ENVIRONMENTS = [
     dangerTags: ['extreme'],
     // Realm-gated to a realm nobody is in.
     includedRealmIds: ['sm-realm-deep'],
-    // Folded for the same reason as `hb-env-thicket` (issue 1315).
+    // Folded for the same reason as `hb-env-thicket`.
     enabledTaskIds: ['sm-task-prospect'],
     enabledEventIds: ['sm-event-collapse'],
     conditions: { weather: 'clear', timeOfDay: 'day', visibility: '', notes: '' },
@@ -2341,7 +2338,7 @@ function systemRules(eventVisibility) {
 const SIMPLE_CHECK = Object.freeze({
   enabled: true,
   consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: false },
-  // AUTHORED, not left absent (issue 1098).
+  // Authored, not left absent.
   failureResultPolicy: 'perRecord',
   simple: { rollFormula: '1d20 + @abilities.int.mod', thresholds: { success: 12 } },
 });
@@ -2350,7 +2347,7 @@ const SIMPLE_CHECK = Object.freeze({
 const SMITHING_CHECK = Object.freeze({
   enabled: true,
   consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: false },
-  // THE NON-DEFAULT SELECTION, and the only system that carries it (issue 1098).
+  // The non-default selection, and the only system that carries it.
   failureResultPolicy: 'never',
   simple: {
     rollFormula: '1d20 + @abilities.int.mod',
@@ -2557,7 +2554,7 @@ const TIDEWRACK_RECIPES = [
 const ROUTED_CHECK = Object.freeze({
   enabled: true,
   consumption: { consumeIngredientsOnFail: true, breakToolsOnFail: false },
-  // `always` (issue 1098, decision 7), and this is the world's ONE permitting routed check.
+  // `always`, and this is the world's one permitting routed check.
   failureResultPolicy: 'always',
   routed: {
     type: 'relative',
@@ -2569,7 +2566,7 @@ const ROUTED_CHECK = Object.freeze({
       { id: 'rw-standard', name: 'Standard', success: true, breakTools: false, dc: 0 },
       { id: 'rw-ruined', name: 'Ruined', success: false, breakTools: true, dc: -5 },
     ],
-    // The ONLY authored trigger list in the fixture world (issue 975).
+    // The only authored trigger list in the fixture world.
     checkBreakage: {
       triggers: [
         {
@@ -2603,7 +2600,7 @@ const ROUTED_CHECK = Object.freeze({
 /** Runework's SALVAGE check: routed, with named outcome tiers. */
 const ROUTED_SALVAGE_CHECK = Object.freeze({
   enabled: true,
-  // SALVAGE'S OWN consumption keys, which are NOT crafting's (issue 1098).
+  // Salvage's own consumption keys, which are not crafting's.
   consumption: {
     consumeIngredientsOnFail: true,
     breakToolsOnFail: true,
@@ -2637,16 +2634,16 @@ const PROGRESSIVE_SALVAGE_CHECK = Object.freeze({
     thresholds: { success: 10 },
     awardMode: 'equal',
   },
-  // SALVAGE'S OWN SELECTION over the shared catalogue (issue 1095), and it is DIFFERENT from
+  // Salvage's own selection over the shared catalogue, and it is different from
   // crafting's on both axes deliberately.
   defaultModifierPolicy: 'highest',
-  // `hb-mod-luck` is here so a CHECK actually selects a ROLLING entry (issue 1118).
+  // `hb-mod-luck` is here so a check actually selects a rolling entry.
   defaultModifierIds: ['hb-mod-medicine', 'hb-mod-tools', 'hb-mod-luck'],
 });
 
 /**
- * The currency-unit ladder the World > Currency card is photographed against. WORLD scope since
- * issue 1278: one ladder for the whole world, shared by every system that switches currency on.
+ * The currency-unit ladder the World > Currency card is photographed against. World scope:
+ * one ladder for the whole world, shared by every system that switches currency on.
  */
 const CURRENCY_UNITS = Object.freeze([
   { id: 'cp', label: 'Copper', abbreviation: 'cp', actorPath: 'system.currency.cp', contains: [] },
@@ -2687,8 +2684,8 @@ const HERBALISM_CHECK_MODIFIERS = Object.freeze([
     label: 'Medicine',
     icon: 'fa-solid fa-kit-medical',
     expression: '@skills.med.mod',
-    // THE ONLY BOUNDED FLAT ENTRY IN THE WORLD (issue 1095; `hb-mod-luck` below is the bounded
-    // ROLLING one).
+    // The only bounded flat entry in the world (`hb-mod-luck` below is the bounded
+    // rolling one).
     min: -1,
     max: 6,
   },
@@ -2705,7 +2702,7 @@ const HERBALISM_CHECK_MODIFIERS = Object.freeze([
     expression: '@prof',
   },
   {
-    // THE ONE ROLLING ENTRY IN THE WORLD (issue 1118), and it is BOUNDED on purpose.
+    // The one rolling entry in the world, and it is bounded on purpose.
     id: 'hb-mod-luck',
     label: 'Lucky find',
     icon: 'fa-solid fa-clover',
@@ -2717,7 +2714,7 @@ const HERBALISM_CHECK_MODIFIERS = Object.freeze([
     label: 'Favourable weather',
     icon: 'fa-solid fa-cloud-sun',
     expression: '@abilities.wis.mod',
-    // CATALOGUED BUT NOT SELECTED, and that is its whole job (issue 1118).
+    // Catalogued but not selected, and that is its whole job.
   },
 ]);
 
@@ -2755,27 +2752,24 @@ const PROGRESSIVE_CHECK = Object.freeze({
   consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: false },
   failureResultPolicy: 'perRecord',
   progressive: {
-    // The formula carried the retired check-modifier placeholder until issue 1094, because
-    // `CraftingEngine._buildInteractiveModifierChoice` used to gate the `playerPicks` prompt on
-    // that token being PRESENT.
+    // The formula carries no check-modifier placeholder.
     rollFormula: '1d20 + @abilities.int.mod',
     thresholds: { success: 12 },
     stageAdvanceOnSuccess: 1,
-    // The Checks Studio's PREVIEW SANDBOX (issue 1097), and the ONLY authored one in the world.
+    // The Checks Studio's preview sandbox, and the only authored one in the world.
     preview: { difficulties: [16, 9, 8, 40] },
   },
   checkModifiers: HERBALISM_CHECK_MODIFIERS,
-  // `playerPicks` ON THE SYSTEM (issue 1055), and it has to be here rather than on a recipe.
+  // `playerPicks` on the system, and it has to be here rather than on a recipe.
   defaultModifierPolicy: 'playerPicks',
-  // FOUR of the catalogue's FIVE entries (issue 1095 added `hb-mod-weather` precisely to leave one
-  // out; issue 1118's review added the rolling `hb-mod-luck` to this set so one frame shows a
-  // rolling option's chip).
+  // Four of the catalogue's five entries, leaving `hb-mod-weather` out and including the rolling
+  // `hb-mod-luck` so one frame shows a rolling option's chip.
   defaultModifierIds: ['hb-mod-medicine', 'hb-mod-nature', 'hb-mod-tools', 'hb-mod-luck'],
-  // AN AUTHORED cap, equal to the eligible-set size above so it bounds nothing (issue 1055).
+  // An authored cap, equal to the eligible-set size above so it bounds nothing.
   maxModifierPicks: 4,
 });
 
-/** Herbalism's GATHERING selection over the shared catalogue (issue 1095). */
+/** Herbalism's GATHERING selection over the shared catalogue. */
 const HERBALISM_GATHERING_CHECK = Object.freeze({
   // Authored so the gathering On-failure section renders this control beside its neutral
   // failure policy note, and the frame photographs a persisted value.
@@ -2785,7 +2779,7 @@ const HERBALISM_GATHERING_CHECK = Object.freeze({
 });
 
 /**
- * The multi-step routed recipe whose FIRST step awards nothing (issue 1907). Melting the batch
+ * The multi-step routed recipe whose first step awards nothing. Melting the batch
  * costs sand, ash and time and leaves the crafter with a crucible of metal, not an item; only the
  * terminal step yields the lens, and that is the product the Crafting tab must headline.
  */
@@ -2867,7 +2861,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       // keeps exactly the first success group; the `routed`/`progressive` modes keep every group.
       salvageResolutionMode: 'simple',
       craftingCheck: SMITHING_CHECK,
-      // BOTH essence-behaviour gates, ON, and only here (issue 1036).
+      // Both essence-behaviour gates on, and only here.
       features: {
         essences: true,
         effectTransfer: true,
@@ -2895,15 +2889,14 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       ],
       components: SMITHING_COMPONENTS,
       componentCategories: componentCategoryVocabulary(SMITHING_COMPONENTS),
-      // TWO books, because the bulk panel's staged book list has to photograph one book at `add`
-      // and another at `remove` simultaneously, which a single-book system makes unreachable (issue
-      // 1011).
+      // Two books, because the bulk panel's staged book list has to photograph one book at `add`
+      // and another at `remove` simultaneously, which a single-book system makes unreachable.
       recipeItemDefinitions: [
         { id: 'sm-book', name: 'Forgecraft Folio' },
         { id: 'sm-almanac', name: 'Deepsmith Almanac' },
       ],
       tools: SMITHING_TOOLS,
-      // Participation ONLY (issue 1282): the realm library itself is the world's, seeded into
+      // Participation only: the realm library itself is the world's, seeded into
       // `travelConfig` below.
       gatheringRealmSettings: {
         enabled: true,
@@ -2944,7 +2937,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       tools: HERBALISM_TOOLS,
       characterPrerequisites: HERBALISM_PREREQUISITES,
       gatheringRealmSettings: { enabled: false },
-      // Currency, switched on with the SAME unit ladder Runework carries (issue 1278).
+      // Currency, switched on with the same unit ladder Runework carries.
       requirements: {
         currency: { enabled: true },
       },
@@ -3129,7 +3122,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
           timeOfDay: { enabled: true, current: 'day', values: GATHERING_VOCABULARIES.timeOfDay },
         },
         // `{id, label, icon, expression}` — the shape `_normalizeGatheringCharacterModifier` reads,
-        // and nothing else (issue 1117).
+        // and nothing else.
         characterModifiers: [
           {
             id: 'hb-mod-herbalism-training',
@@ -3183,7 +3176,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
     ],
     environments: ENVIRONMENTS,
     gatheringConfig,
-    // The WORLD currency config (issue 1278). One ladder for the whole world, which is what
+    // The world currency config. One ladder for the whole world, which is what
     // World > Currency edits and what every currency-enabled system spends against.
     currencyConfig: {
       spendStrategy: 'actorProperty',
@@ -3192,7 +3185,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       units: CURRENCY_UNITS,
     },
     realms: [...REALMS, ...SMITHING_REALMS],
-    // The WORLD travel config (issue 1282).
+    // The world travel config.
     travelConfig: {
       revealMode: 'alwaysVisible',
       modifierVisibility: 'visible',
@@ -3207,7 +3200,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       ...TIDEWRACK_COMPONENTS,
     ],
     tools: [...SMITHING_TOOLS, ...HERBALISM_TOOLS, ...RUNEWORK_TOOLS],
-    // THE WORLD TOOL CORPUS (issue 1373, epic 1357), in the shape `toolScope` persists: an
+    // The world tool corpus, in the shape `toolScope` persists: an
     // `entities` roster of identity records, `defaults` keyed by entity id, `membership` keyed by
     // `<entityId>|<systemId>`, and the world break mode beside them.
     componentScope: {
@@ -3229,8 +3222,8 @@ export function buildLabContent({ journalCaseState = null } = {}) {
           img: '',
           description: 'Catalogued from a merchant’s ledger, with no game-world Item behind it.',
         },
-        // THE ONE WORLD-ONLY RECORD THE MIGRATION CANNOT PRODUCE (issue 1392). The lab seeds no
-        // `migrationVersion`, so `1.30.0`'s world-scope pass runs on every build and LIFTS a world
+        // The one world-only record the migration cannot produce. The lab seeds no
+        // `migrationVersion`, so `1.30.0`'s world-scope pass runs on every build and lifts a world
         // component record out of each system's own `components[]`, electing each record's
         // `category` from the donor system.
         {
@@ -3241,18 +3234,17 @@ export function buildLabContent({ journalCaseState = null } = {}) {
         },
       ],
       defaults: {
-        // (v) AN INHERITED ESSENCE MAP THAT DIFFERS FROM THE SYSTEM'S OWN ROW ──────────── Issue
-        // 1371 r20-store3, reviewer round 6 finding 9. The world `essences` section is authored for
-        // almost every lab component and inherited by 66 pairs — but the `1.32.0` pass ELECTS each
-        // world map from the donor system's own row and only marks a system inheriting when the two
-        // are EQUAL, so in a freshly migrated world the resolved map and the persisted row are
-        // identical by construction and the r19 overlay changes no pixel.
+        // An inherited essence map that differs from the system's own row ────────────
+        // The world `essences` section is authored for almost every lab component and inherited,
+        // but the `1.32.0` pass elects each world map from the donor system's own row and only
+        // marks a system inheriting when the two are equal, so in a freshly migrated world the
+        // resolved map and the persisted row are identical by construction.
         'sm-iron-ingot': {
           id: 'sm-iron-ingot',
           category: 'Refined',
           essences: { earth: 2, fire: 1, air: 1 },
         },
-        // `moss` IS APPLIED HERE TOO (issue 1371 r17, UX F-N2).
+        // `moss` is applied here too.
         'sm-coal': { id: 'sm-coal', category: 'Raw Materials', tags: ['fuel', 'bulk', 'moss'] },
         'lab-world-component-curio': {
           id: 'lab-world-component-curio',
@@ -3306,12 +3298,11 @@ export function buildLabContent({ journalCaseState = null } = {}) {
             id: tool.id,
             breakage: tool.breakage ?? { mode: 'limitedUses', maxUses: null },
             onBreak: tool.onBreak ?? { mode: 'destroy' },
-            // THE SEEDED THIRD SECTION, READ OFF THE TOOL THAT DECLARES ONE (issue 1373, round 2).
+            // The seeded third section, read off the tool that declares one.
             ...(Array.isArray(tool.repairRequirements)
               ? { repairRequirements: tool.repairRequirements }
               : {}),
-            // THE TWO SECTIONS THAT JOINED `TOOL_SECTIONS` AT `1.31.0`, AUTHORED ON ONE TOOL (issue
-            // 1373).
+            // The two sections that joined `TOOL_SECTIONS` at `1.31.0`, authored on one tool.
             ...(TOOL_WORLD_REQUIREMENT_DEFAULTS[tool.id] ?? {}),
           },
         ]),
@@ -3329,8 +3320,8 @@ export function buildLabContent({ journalCaseState = null } = {}) {
           {
             entityId,
             systemId,
-            // ONE OVERRIDE among them, so the catalogue's per-section inherit counts are a real
-            // number rather than "every system, always" (issue 1373).
+            // One override among them, so the catalogue's per-section inherit counts are a real
+            // number rather than "every system, always".
             inherit: entityId === 'sm-tool-anvil' ? { breakage: false } : {},
             enabled: true,
             ...(entityId === 'sm-tool-anvil'
@@ -3343,9 +3334,9 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       // unauthored state, and the system Tool Rules tri-state has a world token to name.
       toolBreakage: { authority: 'toolSpecific' },
     },
-    // THE WORLD VOCABULARY (issue 1392, epic 1357, PR 7a). Authored so the `world-vocabulary` case
-    // photographs a POPULATED screen, and authored to put all THREE affordance states in one frame
-    // rather than three rows of the same one:
+    // The world vocabulary. Authored so the `world-vocabulary` case photographs a populated
+    // screen, and authored to put all three affordance states in one frame rather than three
+    // rows of the same one.
     worldVocabulary: {
       componentCategories: [
         { id: 'raw materials', name: 'Raw Materials' },
@@ -3371,7 +3362,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
   return seedJournalPrototype(content, journalCaseState, { component, recipe });
 }
 
-/** The four default periods, each with its default start hour authored (issue 2431). */
+/** The four default periods, each with its default start hour authored. */
 const TIME_OF_DAY_PERIODS = Object.freeze([
   { id: 'dawn', label: 'Dawn', icon: 'fas fa-cloud-sun', startHour: 4 },
   { id: 'day', label: 'Day', icon: 'fas fa-sun', startHour: 8 },

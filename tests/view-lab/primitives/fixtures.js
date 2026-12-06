@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's fixtures (issue 2339): one Svelte component per row that needs a function, a
+ * The Primitive Lab's fixtures: one Svelte component per row that needs a function, a
  * snippet handed an argument or an `act`, named by the row's `fixture` and resolved inside the
  * specimen's iframe, so the row itself stays JSON. A glob, as `importers.js` is.
  */

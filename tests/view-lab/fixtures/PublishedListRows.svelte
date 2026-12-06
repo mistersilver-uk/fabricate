@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2793). It mounts two `ListRow`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts two `ListRow`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each with its `aside`
   content slot requested: a whole-row button whose aside holds the companion's one element, a line
   of text over a published `FillBar` at 64, and a read-only row whose aside holds a line of text.

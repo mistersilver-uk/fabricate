@@ -1,5 +1,5 @@
 /**
- * The popover specimen's wiring (issue 2861), which `PublishedPopover.svelte` mounts and
+ * The popover specimen's wiring, which `PublishedPopover.svelte` mounts and
  * `tests/components/published-popover-mounted.test.js` runs the View Lab cases against: a
  * companion's ability grid on a positioned ground that is also each popover's `overlayHost`, and
  * two open `Popover`s, a nudge each, both stating `'bottom-start'`: one under a cell in the grid's

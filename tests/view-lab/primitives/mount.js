@@ -1,5 +1,5 @@
 /**
- * Primitive Lab boot (issue 1487): render `library.html` as the page and stand up an isolated
+ * Primitive Lab boot: render `library.html` as the page and stand up an isolated
  * `<iframe>` (`specimen.html`) for every drawing the catalogue maps, in its place or, for a name
  * the library does not yet record as shipped, beside it (`liveness.js`). This page links no
  * Foundry stylesheet, so core cannot repaint the library's drawings; each specimen carries the
@@ -217,7 +217,7 @@ function presizeBoxedSlot(iframe, row) {
 
 /**
  * Create one specimen's `<iframe>`, measure the drawing it stands for, and place it there with no
- * `src`, so the measurement sees every earlier slot placed and none yet sized.
+ * `src`, so the measurement sees every preceding slot placed and none yet sized.
  *
  * @param {{host: Element, row: object}} slot One resolved slot.
  * @returns {{slot: object, iframe: HTMLIFrameElement, host: object}} What `loadSpecimen` takes.
@@ -230,8 +230,8 @@ function placeSpecimenFrame(slot) {
   const host = readHostLayout(slot.host, slot.row);
   iframe.setAttribute(DRAWN_ATTRIBUTE, String(slot.host.getBoundingClientRect().width));
   if (host.stretched) iframe.setAttribute(STRETCHED_ATTRIBUTE, '');
-  // The smoke's inset check reads only `capped`, so a stretched slot, which no inset widens, sets it
-  // too until `describeUnwidenedInsetSpecimens` reads `stretched` (issue 2339 follow-up).
+  // The smoke's inset check reads only `capped`, so a stretched slot, which no inset
+  // widens, sets it too.
   if (host.maxInlineSize !== 'none' || host.stretched) iframe.setAttribute(CAPPED_ATTRIBUTE, '');
   // Before READY, so the first report is measured at the width the specimen will keep.
   if (host.presize) iframe.style.width = host.presize;

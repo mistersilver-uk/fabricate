@@ -1,6 +1,6 @@
 /**
  * Read `openspec/specs/design-system/library.html` in the browser and hand back its own body and
- * stylesheet, which the Primitive Lab renders as the page (issue 1487). The stylesheet loses its
+ * stylesheet, which the Primitive Lab renders as the page. The stylesheet loses its
  * `--fab-*` palette, so `styles/fabricate.css` supplies the shipped tokens and any drift shows.
  * It is fetched through the raw `/@design-library/` mount, never Vite's HTML transform.
  */

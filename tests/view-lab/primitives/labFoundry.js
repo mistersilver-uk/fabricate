@@ -1,6 +1,7 @@
 /**
- * The Primitive Lab's Foundry globals (issue 1487): the shared shim over the minimal world, plus the
- * harvested release, on `game` and registered with the icon vocabulary as `src/main.js` registers it.
+ * The Primitive Lab's Foundry globals: the shared shim over the minimal world, plus the
+ * harvested release, on `game` and registered with the icon vocabulary as `src/main.js` registers
+ * it.
  * Lab-only, so the main View Lab registers no release and keeps its measured icon path.
  */
 import { registerFoundryRelease } from '../../../src/ui/svelte/util/essenceIcons.js';

@@ -1,8 +1,9 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2601). It mounts one `EditorTabs` through
+  A View Lab specimen, not a Fabricate surface. It mounts one `EditorTabs` through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does: three tabs of a reagent
-  sheet, two with a glyph and a `count` (issue 2896), under `activePanelOnly`, and the one panel the companion draws beneath
-  the strip, labelled by the tab that shows it and a tab stop because it holds no control. Its
+  sheet, two with a glyph and a `count`, under `activePanelOnly`, and the one panel the companion
+  draws beneath the strip, labelled by the tab that shows it and a tab stop because it holds no
+  control. Its
   `onSelect` passes the reached tab back as `activeTab` in its own `update`, before any `await`,
   and shows that tab's panel. Every word is a companion's final text, so none is localized.
   `tests/view-lab/mount.js` mounts it for `?specimen=published-tabs` only.
