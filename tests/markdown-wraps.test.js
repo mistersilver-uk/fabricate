@@ -1,4 +1,4 @@
-/** JOINING HARD WRAPS CHANGES NO CONTENT AND NO STRUCTURE (issue #1661, phase 5). */
+/** Joining hard wraps changes no content and no structure. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

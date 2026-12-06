@@ -1,5 +1,5 @@
 /**
- * The Premium advert's bundled icons (issue 2220): every `url()` the stylesheet takes from
+ * The Premium advert's bundled icons: every `url()` the stylesheet takes from
  * `assets/premium/` names a real file, every file there is one the stylesheet uses, and each is the
  * 68px square that is about twice the 30px tile and too small to serve as Item art.
  */
