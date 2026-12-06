@@ -1,18 +1,18 @@
 <!--
-  The boundary a published component renders in (issue 2426): `component`, its `initial` props,
+  The boundary a published component renders in: `component`, its `initial` props,
   `onfault(error)`, `kinds` (the entry's keys the host draws), `slots(key)`, the seam's
   element for a requested `slot` key, and `callbacks(key)`, the seam's `{ arity, deliver }` for a
   `callback` key. `setProps` replaces the props cell, never merges it, and nothing remounts. A
   `text` key reaches the component as a snippet built once per mount, whose one element's
   `textContent` tracks the string; the string is never markup. A `slot` key's snippet holds the
-  seam's element in a wrapper of its own, and detaches it on teardown (issue 2451). A `callback`
+  seam's element in a wrapper of its own, and detaches it on teardown. A `callback`
   key reaches it as one forwarder for the life of the mount, which passes the seam a copy of the
-  first `arity` arguments under `untrack` (issue 2452). `values` holds each `value` key's value,
+  first `arity` arguments under `untrack`. `values` holds each `value` key's value,
   which every drawn props object carries as one stable accessor pair for the life of the mount; a
   write from the component calls the seam's `flush` before and, when the delivery changed the
   value, after its `on<Key>Change` delivery, outside an effect only; a write of `undefined` records
   the key's `initial`. `setProps(next, values)` sets only the value keys `values` holds, and
-  `getValue(key)` reads one (issue 2453).
+  `getValue(key)` reads one.
   The outer boundary takes what the inner one throws while it tears a faulted component down,
   which Svelte hands to the next boundary up.
 -->

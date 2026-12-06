@@ -2,7 +2,7 @@
 <!--
   The manager's navigation rail: the aside itself, its section label, the crafting-system scope
   card with the collapse toggle, and `NavSidebar`'s `labelled` nav, whose rows the system and
-  world entry units render (issue 1717, extracted from the root; issue 1777).
+  world entry units render.
 
   Props:
   | prop | values | default | contract |

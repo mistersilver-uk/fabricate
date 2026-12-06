@@ -311,7 +311,7 @@ function createTabs({ view, canShowEnvironments, isGatheringRoute, text }) {
 
 /**
  * One library record kind's selection and staged draft. The selection falls back to the first
- * record, and the header toolbar renders `saveError` beside Save (issue 919).
+ * record, and the header toolbar renders `saveError` beside Save.
  */
 function createRecordDrafts({ definitions, validate }) {
   let selectedId = $state('');
@@ -484,7 +484,7 @@ function createEnvironments(
   const selectedEnvironmentSceneState = $derived(
     environmentSceneState(selectedEnvironment, selectedSystem()?.sceneOptions, text)
   );
-  // The selected system's participation in Travel & Realms (issue 1282).
+  // The selected system's participation in Travel & Realms.
   const gatheringRealmsEnabled = $derived(viewState().gatheringRealmSettings?.enabled === true);
   // A party's current-realm override is per selected system, so that system needs both the
   // gathering feature and its Travel & Realms toggle.

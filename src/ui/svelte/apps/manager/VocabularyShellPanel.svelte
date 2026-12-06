@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  One panel of the shared vocabulary shell (issue 1915): the head the primitive does not draw, the
+  One panel of the shared vocabulary shell: the head the primitive does not draw, the
   sort toolbar, and `VocabularyPanel` beneath them. Both Tags & Categories screens render this.
 
   Props:
@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `kind` | `recipeCategories` \| `componentCategories` \| `componentTags` | `''` | the SCREEN's vocabulary id, unique among the three mounted panels |
   | `icon` | Font Awesome class | `''` | the head tile's glyph |
-  | `title` | string | `''` | already localized by the caller's presentation model; a different sense from `row.title`, the row-level tooltip naming the spellings a collapsed row stands for (issue 1397) |
+  | `title` | string | `''` | already localized by the caller's presentation model; a different sense from `row.title`, the row-level tooltip naming the spellings a collapsed row stands for |
   | `subline` | string | `''` | one short line under the title; NOT the retired panel hint, which said more and was deleted with the tabs |
   | `sortToolbarLabel` | string | `''` | the toolbar's accessible name, already substituted |
   | `sortLabelId` | string | `''` | unique per panel; three copies of one id collapse every reference |

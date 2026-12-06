@@ -1,4 +1,4 @@
-/** Folder-name "match-by-name" for folder-aware bulk import (issue 771). */
+/** Folder-name "match-by-name" for folder-aware bulk import. */
 export function matchFolderNameToVocabulary(
   folderName,
   { componentCategories = [], itemTags = [] } = {}

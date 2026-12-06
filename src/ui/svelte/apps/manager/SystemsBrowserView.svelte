@@ -29,7 +29,7 @@
     onDeleteSystem = () => {},
     onToggleSystemEnabled = () => {},
     systemsLoading = false,
-    // ── THE VIEW-STATE IS LIFTED (issue 1438) ────────────────────────────────────────────
+    // ── The view-state is lifted ────────────────────────────────────────────
     // Search, status, page and page size live on ONE object the manager root owns and binds
     // here, because opening a system switches `currentView` to `system-edit` and UNMOUNTS this
     // component: held locally, every control was reset by the trip out and back. When UNBOUND —
@@ -47,7 +47,7 @@
   const pageSize = $derived(ui.pageSize || DEFAULT_BROWSER_PAGE_SIZE);
 
   // Same-named systems are indistinguishable in the rail; disambiguate colliding
-  // display names with a short id suffix (issue 346). Built from the FULL list so a
+  // display names with a short id suffix. Built from the full list so a
   // collision is detected even when filtering/pagination hides the sibling.
   const systemLabels = $derived(buildSystemLabelMap(systems));
 
@@ -122,7 +122,7 @@
   // The two commands that left the row's three-button cluster for the overflow menu. Edit stays
   // an `<IconButton>` because it is the row's primary act; Export and Delete are built as data so
   // the shared `<ActionMenu>` owns the trigger, the portaled panel and the keyboard contract.
-  // THE MENU ITEMS NAME THE COMMAND, NOT THE ROW (issue 1515). `ActionMenu`'s `label` is both the
+  // The menu items name the command, not the row. `ActionMenu`'s `label` is both the
   // visible text and the `menuitem`'s accessible name, and the shipped callers that predate this
   // conversion — `ComponentBrowserInspector` and `environment/CompositionList` — both spell it as a
   // generic verb ("Delete component", "Move up"). The row is identified by the trigger the menu was
@@ -162,9 +162,9 @@
       )}
       ariaLabel={text('FABRICATE.Admin.Manager.SearchLabel', 'Search systems')}
     />
-    <!-- A `<span>`, not the `<label>` it was: `Select.svelte`'s host invariant, and the trigger
-         keeps the `aria-label` the select carried rather than being named by the caption, which
-         was never its accessible name (issue 1510). -->
+    <!-- A `<span>`, not a `<label>`: `Select.svelte`'s host invariant, and the trigger keeps its
+         own `aria-label` rather than being named by the caption, which is not its accessible
+         name. -->
     <span class="manager-filter">
       <span>{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span>
       <Select
@@ -229,7 +229,7 @@
         </EmptyState>
       {:else}
         <!--
-        THE LIBRARY IS A LIST, NOT A TABLE (issue 1515). `role="table"` promises columns a screen
+        The library is a list, not a table. `role="table"` promises columns a screen
         reader can walk cell by cell, and this surface has never had them: the leading column is an
         identity block and the trailing one a control cluster, and at the stacked breakpoint the
         grid collapses to a single column entirely. So the container announces `role="list"`, each

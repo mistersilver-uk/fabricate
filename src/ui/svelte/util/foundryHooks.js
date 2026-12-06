@@ -134,12 +134,12 @@ function payloadDomains(payload) {
 
 // The UNPUBLISHED `fabricate.craftingDataChanged` hook, which both managers emit beside their
 // published change hooks and `main.js`'s `updateSetting` bridge re-emits on every other client, so
-// one subscription covers same-client and cross-client edits alike. It deliberately no longer binds
-// `craftingSystemsChanged`/`recipesChanged` (issue 1078): those bindings were ZERO-ARGUMENT, so the
-// payload was discarded and no narrowing was possible. Both still fire for third-party subscribers,
-// and every publisher of one also publishes the scoped signal.
+// one subscription covers same-client and cross-client edits alike. It deliberately does not bind
+// `craftingSystemsChanged`/`recipesChanged`: their payloads carry no `scopes`, so no narrowing is
+// possible. Both still fire for third-party subscribers, and every publisher of one also publishes
+// the scoped signal.
 // `wantedDomains` is normally `STORE_DOMAINS[store]` from `src/systems/invalidationDomains.js`;
-// omitting it means every domain, the behaviour before issue 1078, and stays the safe default.
+// omitting it means every domain, which stays the safe default.
 export function subscribeCraftingDataChange(handler, { domains = null } = {}) {
   const hooks = globalThis.Hooks;
   if (!hooks?.on || typeof handler !== 'function') return () => {};
@@ -223,7 +223,7 @@ export function subscribeTravelMarkerMove(handler) {
 
 // A local mirror of `runFlagInvalidation.js`'s `RUN_CONTAINER_FLAG_PATHS`, deliberately not an
 // import: a mounted manifest missing a transitive import does not fail, it HANGS and reports
-// `# cancelled`. `tests/util/foundry-bridge-subscriptions.test.js` pins the mirror (issue 1654).
+// `# cancelled`. `tests/util/foundry-bridge-subscriptions.test.js` pins the mirror.
 const RUN_FLAG_BASE_PATHS = Object.freeze([
   'flags.fabricate.fabricate.craftingRuns',
   'flags.fabricate.fabricate.salvageRuns',
@@ -255,7 +255,7 @@ export const RUN_OR_SUPPLY_FLAG_DIFF_PATHS = Object.freeze([
   ...withOperatorPaths(SUPPLY_FLAG_BASE_PATHS),
 ]);
 
-// Run-flag writes by ANY client, including the primary-GM world-time resume (issues 733, 739), and
+// Run-flag writes by any client, including the primary-GM world-time resume, and
 // Session Supply writes. `updateActor` fires on every HP tick, so BOTH filters — the relevant actor
 // and the flag path — are load-bearing.
 export function subscribeActorRunFlagChange(handler, { isRelevantActor } = {}) {

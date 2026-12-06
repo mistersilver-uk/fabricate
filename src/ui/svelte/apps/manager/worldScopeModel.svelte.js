@@ -447,7 +447,7 @@ export function createWorldScopeModel(inputs) {
   async function createWorldEssence() {
     const { worldScopeState } = corpus;
     const name = text('FABRICATE.Admin.Manager.Scoped.Essence.NewName', 'New essence');
-    // The retired leg is required here (issue 1654): this mints from a fixed placeholder name.
+    // The `retiredIds` list is required here: this mints from a fixed placeholder name.
     const id = mintEssenceId(
       name,
       worldScopeState.essence?.entities ?? [],

@@ -1,7 +1,7 @@
 <!--
   A manager inspector's filling root and its pinned foot: the selected record's content, then its
-  record verbs on the rail's bottom edge at the rail's full inner width (issue 2498). The bulk
-  edit panel's dock is this foot too (issue 2500).
+  record verbs on the rail's bottom edge at the rail's full inner width. The bulk
+  edit panel's dock is this foot too.
 
   Props:
   | prop | values | default | contract |
@@ -13,7 +13,7 @@
   Snippets:
   - `children` — the inspector's content, as flex items of the root at its scroller's own gap.
   - `foot` — the record verbs, stacked in the pinned foot; verbs only, never a note, except the
-    bulk foot's set delete card under Apply (the 2026-10-14 ruling, `ui-visual-style`).
+    bulk foot's set delete card under Apply (`ui-visual-style`).
 
   Rest spread:
   - `{...rest}` lands on the root `<section>`, written after `class={…}`.

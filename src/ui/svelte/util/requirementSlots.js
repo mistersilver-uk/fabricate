@@ -1,4 +1,4 @@
-// The projection behind the player Crafting tab's requirement rail (issue 917): one ingredient set
+// The projection behind the player Crafting tab's requirement rail: one ingredient set
 // as ONE ordered list of slot tiles. The SAME projection derives the consumption plan the "Will be
 // consumed" panel states, so the rail and the panel can never disagree about what a craft spends.
 // Import-free and free of Foundry and DOM globals, so one raw-module entry covers it everywhere.
@@ -91,7 +91,7 @@ function buildSlot(state, index, chosenGroupIds) {
     owned: toCount(state?.owned ?? state?.have),
     choiceCount: toCount(state?.choiceCount),
     satisfied: state?.satisfied === true,
-    // A CURRENCY slot reports neither `have` nor `need` (issue 1493): its `need` is a price and its
+    // A currency slot reports neither `have` nor `need`: its `need` is a price and its
     // `have` is always 0, so a "0/100" pip would state a shortfall the player may not have.
     isCurrency: state?.isCurrency === true,
     // Carried per slot because that is the projection's shape, but rendered ONCE per rail: the
@@ -156,7 +156,7 @@ export function resolveOpenSlotId({ slots = [], scopeKey = null, rememberedKey =
   return firstUnsatisfiedSlotId(slots, ids);
 }
 
-// A CURRENCY row reports neither `quantity` nor `owned` (issue 1493) and carries the discriminator
+// A currency row reports neither `quantity` nor `owned` and carries the discriminator
 // that says so: its `owned` is the evaluation's placeholder `0` rather than a coin balance, and its
 // `quantity` is the price the name already spells out — the shared markup rendered a 100 gp cost as
 // "100 gp … You own 0 … x100", restating the price beside a balance nobody measured.

@@ -1,5 +1,5 @@
 // Where a trapped `Modal` dialog moves focus: its controls, the marked one focus enters on, and
-// the element focus returns to after it closes (issues 2661, 2759, 2776).
+// the element focus returns to after it closes.
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), ' +

@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Books & Scrolls "Item page" inspector (issue 511).
+  Books & Scrolls "Item page" inspector.
 
   The right-hand context panel for the selected recipe item. Shows the linked
   game-world item's icon/name/type and On/Off status, its description, a three-stat
@@ -379,7 +379,7 @@
     padding-left: var(--fab-space-2);
   }
 
-  /* `:global()` AND CHAINED (issue 1427), for the reason the `.manager-books-scrolls-edit-action`
+  /* `:global()` and chained, for the reason the `.manager-books-scrolls-edit-action`
      rule below states for `<Button>`. The quick-limits card is an `<InspectorCard>` now,
      so `manager-books-scrolls-quick-limits` rides the `class` prop onto an element THIS
      component does not write, and Svelte stamps its `svelte-<hash>` only onto the ones it does.
@@ -406,7 +406,7 @@
     gap: var(--fab-space-2);
   }
 
-  /* `:global()` AND CHAINED (issue 1118), for the two reasons `BulkEditPanelShell` gives at
+  /* `:global()` and chained, for the two reasons `BulkEditPanelShell` gives at
      length. `:global()` because this is a `<Button>` now, and Svelte stamps its
      `svelte-<hash>` class onto the elements this component WRITES rather than onto a child
      component's internals — a scoped selector would have matched nothing while the compiler,

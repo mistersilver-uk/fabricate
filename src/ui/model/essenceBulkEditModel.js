@@ -1,5 +1,5 @@
 /**
- * Pure staging model for the GM essence browser's bulk edit (issue 1036) — a MIRROR of
+ * Pure staging model for the GM essence browser's bulk edit — a mirror of
  * `recipeBulkEditModel.js`, sharing its selection and status halves through
  * `bulkSelectionModel.js`. Icon, Colour and Status are the only staged axes; names, descriptions,
  * linked sources and macros stay per-essence. Every helper returns a NEW draft. Colour carries a

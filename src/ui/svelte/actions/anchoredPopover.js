@@ -1,5 +1,5 @@
 // ONE anchored-popover action, replacing the seven hand-written positioning passes that had
-// already drifted apart (issue 1500): the measurement, the flip, the clamp, the style write and the
+// already drifted apart: the measurement, the flip, the clamp, the style write and the
 // resize/capture-scroll listener pair, resolved once.
 // `layout` is a REQUIRED option with NO default, and that is a dependency decision: a default would
 // put one of the two layout modules in the static-import closure of every caller, and the mounted
@@ -15,7 +15,7 @@ import { portal } from './portal.js';
 // so it belongs here while the SELECTOR that finds the boundary does not.
 const BOUNDS_INSET = 16;
 
-// ALL THREE, so a measured width is the whole answer (issue 1520). The layout has already applied
+// all three, so a measured width is the whole answer. The layout has already applied
 // every constraint the caller stated, but a bare inline `width` is still constrained by whatever
 // `min-width`/`max-width` the panel's class rules carry — a `max-width` bounds a used `width`
 // regardless of where that width came from, so it is not a cascade contest an inline declaration
@@ -51,8 +51,8 @@ export function hostRelativePopoverLayout(compute) {
 // THE TARGET IS NOT ALWAYS A NODE: `resize` fires on `window` and `Node.contains()` takes a
 // `Node?`, so `node.contains(window)` THROWS rather than answering false — which is how a resize
 // used to throw out of the listener and skip the reposition it was meant to trigger. A non-`Node`
-// target did not start inside the panel, so a resize RE-MEASURES (issue 1500).
-// A node is told by `nodeType`, so one from a detached window's realm counts (issue 2454).
+// target did not start inside the panel, so a resize re-measures.
+// A node is told by `nodeType`, so one from a detached window's realm counts.
 function startedInsidePanel(node, event) {
   const target = event?.target;
   if (!target) return false;
@@ -90,7 +90,7 @@ function resolveBounds(bounds, hostRect, anchor) {
 const openerOf = ({ opener }) => (typeof opener === 'function' ? opener() : opener) ?? null;
 
 // `node`'s host, acquired from the opener or else `anchor`, the element it is measured against,
-// which the chain is also told (issue 2884).
+// which the chain is also told.
 const acquireFrom = (node, options, anchor) =>
   acquireOverlayHost(node, openerOf(options) ?? anchor, { ...options, anchor });
 
@@ -129,10 +129,10 @@ function panelStyle(layout, { applyWidth, maxHeightCap }) {
 // `applyWidth: false` is for a panel that sizes to its content, where writing a width fixes the box;
 // `ignoreScrollWithin` drops events from inside the panel, which move neither it nor its trigger.
 // `opener`, an element or a resolver, is where the host is acquired from in place of the trigger,
-// for a panel measured against an anchor outside the mount that opened it (issue 2861).
+// for a panel measured against an anchor outside the mount that opened it.
 // Every listener binds to the panel's own document and window; a panel whose document has no window
 // binds none and is treated as closed. `layout` is called with that window as a sixth argument.
-// ratchet-exempt(file-size): a throwing layout must release what the first sync took (issue 2671)
+// ratchet-exempt(file-size): a throwing layout must release what the first sync took
 export function anchoredPopover(node, params = {}) {
   if (!node?.ownerDocument) {
     return {

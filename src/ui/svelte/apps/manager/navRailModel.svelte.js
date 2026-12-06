@@ -1,5 +1,5 @@
 /**
- * The manager navigation rail's group expansion and its collapse seam (issue 1717). Every input is
+ * The manager navigation rail's group expansion and its collapse seam. Every input is
  * a thunk: the two route inputs so their `$derived` values are read inside this module's own
  * `$derived.by`, and `services` so the setting seam reads the caller's live prop rather than the
  * value it held at construction. `expanded` is user intent or the route lock, so a locked group

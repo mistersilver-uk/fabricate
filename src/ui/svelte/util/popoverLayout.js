@@ -1,4 +1,4 @@
-// Where a `Popover` panel sits, in host coordinates (issue 2861): `anchoredPopover`'s `layout`,
+// Where a `Popover` panel sits, in host coordinates: `anchoredPopover`'s `layout`,
 // handed the anchor's and the panel's viewport boxes, the host's box and the panel's own window.
 // The panel takes the stated side while its content fits there or that side has the more room,
 // else the other, and its height is capped to the side it takes, so a taller panel scrolls inside.

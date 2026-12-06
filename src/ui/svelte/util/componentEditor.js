@@ -33,7 +33,7 @@ function toEssenceQuantityMap(currentEssences) {
 
 // This row shape is a WHITELIST rebuild, exactly like the normalizer it mirrors: a field
 // the definition carries but this map does not name is silently absent downstream. That is
-// why `enabled` is here (issue 1036) — without it every option row reads as enabled, and
+// why `enabled` is here — without it every option row reads as enabled, and
 // `selectableEssenceOptions` (src/ui/model/essenceValidation.js) can withhold NOTHING no
 // matter how correct the persisted field, the normalizer and the store projection are.
 // The rows stay UNFILTERED: `essenceMapFromRows` rebuilds `updates.essences`
@@ -51,10 +51,10 @@ export function buildEditableEssenceOptions(essenceDefinitions = [], currentEsse
       // Default-true, matching the persisted convention: a definition predating the field
       // is enabled, and only an explicit `false` disables.
       enabled: def.enabled !== false,
-      // The essence's colour as the bare `--fab-tag-*` key it is stored under (issue 1371
-      // r18-colour, M29). The card took a colour prop for years that this whitelist never
-      // named, so every tile painted the accent; '' rather than null, because the card
-      // interpolates the key into a custom property and an empty key is "no tint".
+      // The essence's colour as the bare `--fab-tag-*` key it is stored under:
+      // the card reads it as a colour prop, so the whitelist must name it or every tile paints
+      // the accent. '' rather than null, because the card interpolates the key into a custom
+      // property and an empty key is "no tint".
       colorToken: typeof def.colorToken === 'string' ? def.colorToken : '',
       quantity: clampComponentEssenceQuantity(quantities[def.id])
     }))
@@ -63,7 +63,7 @@ export function buildEditableEssenceOptions(essenceDefinitions = [], currentEsse
 
 // A world essence map is NOT narrowed to the ids a given system holds (`data-models`, Component
 // scope), so a resolved map can carry an essence this system never joined — and such an id gets no
-// row, so the next save DROPPED it silently (issue 1371). These entries are CARRIED FORWARD
+// row, so the next save dropped it silently. These entries are carried forward
 // verbatim rather than rendered: the system has no name, icon or colour for them and no control
 // that could edit them. The quantity passes through UNCLAMPED for the same reason, since re-flooring
 // a value this editor cannot show is an edit the GM did not make; non-positive and non-finite

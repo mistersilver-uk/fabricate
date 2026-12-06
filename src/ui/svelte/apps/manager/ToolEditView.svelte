@@ -39,7 +39,7 @@
     currencyUnits = [],
     currencyEnabled = false,
     prerequisiteOptions = [],
-    // THE WORLD MODIFIER LIBRARY (issue 1373): the bonus is a PICK from
+    // The world modifier library: the bonus is a pick from
     // `characterLibraries.modifiers[]` rather than a typed expression, at both scopes.
     modifierOptions = [],
     // The rail's `PREVIEW AS` roster, its roll-data resolver and its `REQUIRED FOR` list. All
@@ -50,7 +50,7 @@
     authority = 'toolSpecific',
     // WHERE THAT AUTHORITY CAME FROM, for the Breakage tab's mode card. `authority` is the
     // RESOLVED token and cannot tell "this system chose it" from "this system follows the world";
-    // the card states which, exactly as the rules list's own pill does (issue 1373).
+    // the card states which, exactly as the rules list's own pill does.
     breakageSource = 'default',
     onOpenSystems = () => {},
     onOpenSystem = () => {},
@@ -60,11 +60,11 @@
     onTabChange = () => {},
     onPatch = () => {},
     onToggleEnabled = () => {},
-    // THE ROUTE OUT TO THE WORLD TOOL (issue 1373), the same navigation the rules list's inspector
+    // The route out to the world tool, the same navigation the rules list's inspector
     // already pins, wired to the same shell handler. The LINK ITSELF is no longer authored here;
     // see `tools/ToolOverviewTab`.
     onEditWorldTool = () => {},
-    // THE TWO WORLD-MEMBERSHIP WRITES THIS SCREEN OWNS (issue 1373): one section between following
+    // The two world-membership writes this screen owns: one section between following
     // the world Tool and setting this system's own, and the removal of the whole rules record. Both
     // are membership writes rather than draft patches, so both persist immediately. `onDelete` is
     // GONE with its header button: the design puts `Delete` on the world entry, and system scope
@@ -94,7 +94,7 @@
   );
   const displayImage = $derived(toolDisplayImage(tool, managedItems));
   const tagComponentCounts = $derived(countComponentsByTag(componentTagOptions));
-  /** THE HEADER'S SUBTITLE IS A STATEMENT OF SCOPE (issue 1373): which half of a Tool this screen
+  /** The header's subtitle is a statement of scope: which half of a Tool this screen
       owns — the rules are this system's, the identity is the world Tool's. */
   const sourceContext = $derived(
     systemName
@@ -108,7 +108,7 @@
           'System rules · identity comes from the world Tool'
         )
   );
-  /** THE REQUIREMENTS CARD'S OPENING STRIP (issue 1373). `ToolRequirementsTab` serves both scopes,
+  /** The requirements card's opening strip. `ToolRequirementsTab` serves both scopes,
       so the SENTENCE is resolved here, where the crafting system is known. The design's own
       "seeds them when you add it" wording is NOT reproduced: ours inherits for real. */
   const requirementsIntro = $derived(
@@ -172,7 +172,7 @@
   // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME, not a count a row action does not move.
   let issueAnnouncement = $state('');
 
-  // The destination TAB PANEL, and the focus fallback for a route-only row (issue 1517). Every
+  // The destination tab panel, and the focus fallback for a route-only row. Every
   // `general` row this editor draws is route-only, so this is the majority path here.
   let tabPanel = $state(null);
 
@@ -198,7 +198,7 @@
 
 <main class="manager-main manager-tool-edit-main" data-tool-edit-view bind:this={editorRoot}>
   <!--
-    THE ROW ACTION'S LIVE REGION, hosted here rather than in the validation surface (issue 1517):
+    The row action's live region, hosted here rather than in the validation surface:
     activating a row action unmounts that whole panel in the same update that was supposed to
     announce, so the element carrying `aria-live` is ALWAYS in the DOM, outside the `{#if activeTab}`
     chain. A third child of this `<main>` is safe, because `.visually-hidden` is `position:
@@ -240,11 +240,11 @@
             >{text('FABRICATE.Admin.Manager.Tools.Dirty', 'Unsaved')}</Chip
           >{/if}
         {#if dirty}<span data-tool-editor-dirty hidden>dirty</span>{/if}
-        <!-- These three are the AUTHORITY for `Button` (issue 1096) and go through the
+        <!-- These three are the authority for `Button` and go through the
              primitive so the two screens cannot drift apart again. -->
-        <!-- BOTH NAVIGATIONS TAKE ONE TREATMENT, because the design gives them one (issue 1373):
+        <!-- Both navigations take one treatment, because the design gives them one:
              the GHOST role, or two adjacent buttons that both leave this screen read as two
-             different weights of verb. `Save rules` stays `primary` and green, a standing ruling. -->
+             different weights of verb. `Save rules` stays `primary` and green. -->
         {#if worldRecordExists}
           <Button
             role="ghost"
@@ -307,9 +307,9 @@
   />
 
   <div class="manager-tool-edit-composition">
-    <!-- `tabindex="-1"`, WAS `0` (issue 1517): the panel is the ROUTE-ONLY row's focus destination
-         and must be focusable programmatically, but `0` put an empty scroll container in the Tab
-         order between the strip and the first field. -->
+    <!-- `tabindex="-1"`: the panel is the route-only row's focus destination and must be
+         focusable programmatically, and an empty scroll container stays out of the Tab order
+         between the strip and the first field. -->
     <div
       class="manager-tool-editor-panel"
       role="tabpanel"

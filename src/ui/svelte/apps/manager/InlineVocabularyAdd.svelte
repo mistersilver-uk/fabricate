@@ -1,12 +1,12 @@
 <!--
-  The live-validated "add a vocabulary entry" form, extracted from `VocabularyPanel` (issue 771) so
-  the import mapping's inline "＋ New" shares ONE validation machine (`describeInput` →
+  The live-validated "add a vocabulary entry" form, shared by `VocabularyPanel` and
+  the import mapping's inline "＋ New", which use one validation machine (`describeInput` →
   tone/message/blocked), one normalizer and one feedback path rather than two drifting copies.
   Everything vocabulary-specific stays a prop, and the markup preserves `VocabularyPanel`'s exact
   classes so both callers style identically. It emits the normalized value (and trimmed icon, when
   shown) to `onAdd`; an `onAdd` returning `false` renders the failure feedback and keeps focus.
 
-  The icon field is the shared `IconPicker` (issue 878), not a free-text class box, and stays UNSET
+  The icon field is the shared `IconPicker`, not a free-text class box, and stays unset
   until the GM picks one, so an untouched form emits an empty icon and the row falls back.
 -->
 <script>

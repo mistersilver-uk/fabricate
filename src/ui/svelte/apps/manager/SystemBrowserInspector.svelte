@@ -2,7 +2,7 @@
 <!--
   The systems library inspector: the selected system's identity, counts, enabled features and
   per-system gathering condition shortcuts, or the loading, first-run and no-selection states
-  when there is no system to show (issue 1721).
+  when there is no system to show.
 
   Props:
   | prop | values | default | contract |
@@ -224,7 +224,7 @@
               <!-- a literal space is the first token inside the `{#if}` and Svelte trims -->
               <!-- block-leading whitespace, so the two would run together. -->
               <!-- The fence above preserves the LINE ANCHOR of the directive below, not -->
-              <!-- the render (issue 923): Prettier splits the line below across three, -->
+              <!-- the render: Prettier splits the line below across three, -->
               <!-- which moves the mustache off the line the directive is anchored to, -->
               <!-- and the suppression stops applying. The durable guard for this whole -->
               <!-- class is `reportUnusedDisableDirectives: 'error'` in eslint.config.js. -->

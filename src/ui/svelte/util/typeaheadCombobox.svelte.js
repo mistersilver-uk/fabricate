@@ -1,4 +1,4 @@
-// The typeahead combobox's holder contract, written once (issue 2157). The input holds DOM focus
+// The typeahead combobox's holder contract, written once. The input holds DOM focus
 // and drives a portalled suggestion list, per `openspec/specs/design-system/spec.md` under "A
 // picker announces the panel it opens": the list is open only while the field holds focus and its
 // query is non-empty, or with `openOnEmpty` blank too, each edit leaves no option active, a choice

@@ -6,7 +6,7 @@ import {
 
 export const DEFAULT_ESSENCE_ICON = 'fas fa-mortar-pestle';
 
-// The whole colour vocabulary an essence may be given (issue 917): there is no custom-hex entry,
+// The whole colour vocabulary an essence may be given: there is no custom-hex entry,
 // because a free hex cannot be guaranteed legible against all seven themes. It mirrors the preset
 // list the manager's colour picker renders.
 export const ESSENCE_COLOR_TOKENS = Object.freeze([

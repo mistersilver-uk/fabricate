@@ -1,5 +1,5 @@
 /**
- * An optimistic hold on a radio group's value while its save is in flight (issue 2601).
+ * An optimistic hold on a radio group's value while its save is in flight.
  *
  * `latestRequestHold(write)` answers `hold(next, save)`: it writes `next`, calls `save`, and writes
  * `''` once that save settles, unless a later `hold` began meanwhile, so an earlier save settling

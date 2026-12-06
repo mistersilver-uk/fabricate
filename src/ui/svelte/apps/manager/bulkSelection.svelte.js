@@ -1,5 +1,5 @@
 /**
- * The manager's bulk selection, one composable per side (issue 1706): a browser view's selection
+ * The manager's bulk selection, one composable per side: a browser view's selection
  * over its lifted `Set`, and the root's owner over the same field. Every input is a THUNK, because
  * a caller's list and its lifted object are themselves `$derived` and must be read inside this
  * module's own `$derived.by` to subscribe across the boundary. Every mutator assigns a NEW `Set`:

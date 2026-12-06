@@ -1,4 +1,4 @@
-/** Pure list model for the GM component library (issue 676): filter → sort → paginate → group. */
+/** Pure list model for the GM component library: filter → sort → paginate → group. */
 
 import {
   GENERAL_COMPONENT_CATEGORY,
@@ -25,7 +25,7 @@ export const COMPONENT_SORT_KEYS = Object.freeze([
 ]);
 
 /**
- * The essence filter's two predicate values, offered ahead of the per-essence entries (issue 1371).
+ * The essence filter's two predicate values, offered ahead of the per-essence entries.
  */
 export const COMPONENT_ESSENCE_FILTER_ANY = '__any';
 export const COMPONENT_ESSENCE_FILTER_NONE = '__none';
@@ -59,7 +59,7 @@ export function componentCategoryOf(component) {
   return normalizeComponentCategory(component?.category);
 }
 
-/** The essence run a card draws: `essenceChips`, falling back to `essences` (issue 1371). */
+/** The essence run a card draws: `essenceChips`, falling back to `essences`. */
 export function componentEssenceRun(component) {
   if (Array.isArray(component?.essenceChips)) return component.essenceChips;
   return Array.isArray(component?.essences) ? component.essences : [];
@@ -102,7 +102,7 @@ const COMPONENT_ADAPTER = Object.freeze({
     },
     {
       id: 'essence',
-      // The neutral `all`, either predicate, or a named essence (issue 1371).
+      // The neutral `all`, either predicate, or a named essence.
       matches: (component, value) => {
         if (value === 'all') return true;
         const names = essenceNames(component);
@@ -151,7 +151,7 @@ export function componentCategoryOptions(components, vocabulary = []) {
   ];
 }
 
-/** Run the whole pipeline in one call, the sibling of `buildRecipeBrowserModel` (issue 1081). */
+/** Run the whole pipeline in one call, the sibling of `buildRecipeBrowserModel`. */
 export function buildComponentBrowserModel(components, options = {}) {
   return buildEntityBrowserModel(components, canonicalBrowserOptions(options), COMPONENT_ADAPTER);
 }
