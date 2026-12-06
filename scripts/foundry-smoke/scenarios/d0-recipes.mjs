@@ -365,7 +365,7 @@ export default {
     await screenshot(page, 'manager-recipe-edit-ingredients');
 
     // The essence + currency-cost requirement rows sit below the fold of the viewport-sized frame
-    // above, so this frame scrolls them into view and captures them on their own.
+    // above, so this frame scrolls them into view and captures them.
     const ingredientsTab = page
       .locator('.fabricate-manager [data-recipe-tab="ingredients"]')
       .first();

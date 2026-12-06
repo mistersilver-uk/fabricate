@@ -506,7 +506,7 @@ function resolvePublishPlan({ config, channel, version, env: envMap, buildProfil
   }
 
   // A tester group MAY declare its own build profile in config; when it differs from the channel's,
-  // the layout carries mismatched profiles and the build-profile tripwire in main() refuses the publish
+  // the layout carries mismatched profiles and the profile tripwire in main() refuses the publish
   // before anything is written. There is no consumer today — it exists to fail loudly if one appears.
   const testerBuildProfile = config?.channels?.[channel]?.testerBuildProfile ?? buildProfile;
 
@@ -599,7 +599,7 @@ export async function main({ argv: argvInput = argv, env: envInput = env, deps =
   activeTesterSegments = plan.testerSegments;
   if (!dryRun) requireBucketAndBaseUrl(plan);
 
-  // The build-profile tripwire runs before the build and before any write: a publish whose targets do
+  // The profile tripwire runs before the build and before any write: a publish whose targets do
   // not all share one build profile fails here with nothing built and nothing uploaded.
   const buildProfile = assertUniformBuildProfile(plan.layout.targets);
   const sourceRoot = resolveSourceRoot({ options, ci, deps });
