@@ -693,7 +693,7 @@
   border-radius: 9px;
 }
 
-/* AND THE SAME JOB FOR THE SAME RAIL, one control along. `BulkEditSelect` was a native `<select>` whose own scoped rule carried `width: 100%` for exactly the reason above; it is a shared `<Select>` now, whose trigger is rendered by `SearchablePopover`. */
+/* AND THE SAME JOB FOR THE SAME RAIL, one control along. `BulkEditSelect` is a shared `<Select>` whose trigger is rendered by `SearchablePopover`, so it states `width: 100%` here for exactly the reason above. */
 .fabricate-manager .fab-bulk-edit-select .fabricate-select-trigger {
   width: 100%;
 }

@@ -588,8 +588,6 @@
   justify-content: center;
 }
 
-/* The Interactable Browser carries no area-level focus-ring pair: its app body lives in InteractableBrowserRoot.svelte, and the module-rooted pair at the top of this sheet reaches the window through the `fabricate` class its root already emits. */
-
 /* ========================================== Manage Interactables panel ========================================== The GM-only scene panel that lists/manages every interactable on the scene and promotes regions. */
 
 /* THE FOUNDRY HOST RESET, and what it reaches after the conversion. */

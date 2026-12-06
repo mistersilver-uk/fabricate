@@ -292,7 +292,7 @@
   background: var(--fab-border);
 }
 
-/* ── The Validation tab's aggregate header ── It shows only while this tab is open. */
+/* ── The Validation tab's aggregate header ── Shown only while this tab is open. */
 .fabricate-validation .manager-recipe-validation-summary-row {
   display: flex;
   flex-wrap: wrap;
@@ -520,8 +520,6 @@
   list-style: none;
 }
 
-/* The full-width dashed add-set / add-stage row is not expressed by a recipe-namespaced class: its four call sites take the primitive's `fullWidth` capability instead. */
-
 /* Danger-bordered dashed panel for an outcome that produces nothing. */
 .fabricate-manager .manager-recipe-result-empty {
   display: flex;
@@ -712,8 +710,6 @@
   border: none;
   background: none;
 }
-
-/* The recipe dashed add-buttons need no container rule to pin their type. */
 
 /* A requirement is a flat container by default (a single alternative reads as a bare row). */
 .fabricate-manager .manager-recipe-ingredient-requirement {
@@ -1461,8 +1457,6 @@
   height: 22px;
   background: var(--fab-border);
 }
-
-/* `.manager-recipe-option-tag-name` and `.manager-recipe-option-tags-detail` are not used: the prototype draws the summary, the pill, the forced second line and its empty state on the row itself. */
 
 /* The Any/All tag-match toggle's own track and segment rules are gone; it renders the shipped `SegmentedControl`, which carries its own scoped styles. */
 

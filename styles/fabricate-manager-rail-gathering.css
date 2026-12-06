@@ -363,7 +363,7 @@
   color: var(--fab-text-secondary);
   font-family: var(--fab-font-mono);
 
-  /* Prototype scale is 10px (0.625rem); an earlier pass bumped this to 0.74rem for readability, but the font-size audit realigned it to the design. */
+  /* Prototype scale is 10px (0.625rem). */
   font-size: 0.625rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -378,8 +378,6 @@
   font-size: 0.625rem;
   font-weight: 600;
 }
-
-/* The active-row variants — `.manager-nav-button.is-active .manager-nav-count` and `.manager-nav-subitem.is-active .manager-nav-count` — declare nothing of their own, because both would restate this rule's `color`/`font-weight` byte-for-byte. */
 
 /* THE GOLD BADGE CHIP, stated once. */
 .fabricate-manager .manager-titlebar-badge,
@@ -721,8 +719,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fab-space-2);
 }
-
-/* The evidence-list bullet rules are gone: its one consumer, the Tags & Categories contextual help, was a disc-bulleted re-derivation of the Tool Studio's explainer list at a different body scale. */
 
 .fabricate-manager .manager-fact {
   display: block;
@@ -2837,7 +2833,7 @@
   width: 100%;
 }
 
-/* `[type="number"]`, not `[type="text"]`: the inspector's rate field is rendered by `ChanceSlider` now, and the shared control uses a real number input. */
+/* `[type="number"]`, not `[type="text"]`: the inspector's rate field is rendered by `ChanceSlider`, and the shared control uses a real number input. */
 .fabricate-manager .manager-drop-editor-card .manager-drop-rate-percent input[type="number"] {
   height: 28px;
   min-height: 28px;

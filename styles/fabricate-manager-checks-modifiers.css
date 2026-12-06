@@ -355,7 +355,7 @@
   min-width: 0;
 }
 
-/* The outcome row's own box: swatch, name, stepper, toggle and remove on ONE line inside one bordered card. The tier list is converted onto `SortableList`, but the outcome list in `CraftingCheckEditor.svelte` still draws these rows itself, so without this rule every child would stack unboxed at content width. The gap and padding sit on the scale. Scoped to the list's own children: the recipe tier rows in `CheckRecipeTiers.svelte` carry this class on a `.fabricate-sortable-list-row`, whose line already owns the box and the padding. */
+/* The outcome row's own box: swatch, name, stepper, toggle and remove on ONE line inside one bordered card. The tier list draws through `SortableList`, but the outcome list in `CraftingCheckEditor.svelte` still draws these rows itself, so without this rule every child would stack unboxed at content width. The gap and padding sit on the scale. Scoped to the list's own children: the recipe tier rows in `CheckRecipeTiers.svelte` carry this class on a `.fabricate-sortable-list-row`, whose line already owns the box and the padding. */
 .fabricate-manager .manager-checks-tier-list > .manager-checks-tier-row {
   display: flex;
   align-items: center;
@@ -524,7 +524,7 @@
   width: 158px;
 }
 
-/* The studio's remove action: a subtle danger icon button, 26px square, not the manager's 34px `.fabricate-icon-button`. The converted tier list's delete is `SortableList`'s own; the outcome list in `CraftingCheckEditor.svelte` still draws this one. */
+/* The studio's remove action: a subtle danger icon button, 26px square, not the manager's 34px `.fabricate-icon-button`. The tier list's delete is `SortableList`'s own; the outcome list in `CraftingCheckEditor.svelte` still draws this one. */
 .fabricate-manager .manager-checks-tier-row .manager-checks-tier-remove,
 .fabricate-rule-row .fabricate-rule-row-head .fabricate-rule-row-remove {
   appearance: none;
@@ -1109,8 +1109,6 @@
 }
 
 /* The checks editors' choice selectors (check type, DC source, award mode, alchemy check mode, modifier policy) render through the shared `RadioCardGroup` primitive and draw its face, rooted at `.fabricate-option-cards`; no rule here repaints it. */
-
-/* The numeric tracks are 102px, not the 84/72/96px of the earlier fixed pins. */
 
 /* ── A TRIGGER IS A COLLAPSED CARD ── A trigger card states itself in a HEAD a GM can read at a glance — glyph tile, condition title, effect sentence, result chip, chevron, delete — and hides its controls until that head is clicked. The head, the body and the sentence are `RuleRow`'s, rooted at it; the card's frame is the caller's class. */
 .fabricate-manager .manager-checks-trigger-route {
@@ -1932,7 +1930,7 @@
   padding: 0 var(--fab-space-3) var(--fab-space-3);
 }
 
-/* ── Icon · Label · Minimum · Maximum, on ONE line ── The bounds pair sits beside the expression on that one line, not on its own row below it. */
+/* ── Icon · Label · Minimum · Maximum, on ONE line ── The bounds pair sits in the name row with the icon and label, not on its own row below the expression. */
 .fabricate-manager .manager-modifier-name-row {
   display: flex;
   align-items: flex-end;

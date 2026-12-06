@@ -60,7 +60,6 @@
   --fab-books-control-radius: 7px;
   --fab-books-panel-radius: 11px;
 
-  /* Component Studio token mapping, kept as the record of the calls: it adds ZERO colour tokens and edits NONE of the theme blocks, mapping its prototype's ramp index-aligned onto the existing one. */
 }
 
 :root,

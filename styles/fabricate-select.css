@@ -33,7 +33,7 @@
   font-weight: 500;
 }
 
-/* 11.5px at the weight of the sort-direction `Button` sharing its `FilterBar` row as literals: `--fab-manager-recipe-control-font` is declared only inside `.fabricate-manager`, so a player surface reading it would fall back to inheritance. */
+/* 11.5px at the weight of the sort-direction `Button` sharing its `FilterBar` row, as literals: `--fab-manager-recipe-control-font` is declared only inside `.fabricate-manager`, so a player surface reading it would fall back to inheritance. */
 .fabricate-select .fabricate-select-trigger-toolbar {
   min-height: 34px;
   border-radius: 9px;
