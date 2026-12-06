@@ -64,7 +64,7 @@ Resolve the roster with this procedure — it is mechanical, not a judgment call
       This rule does not apply when a task declares `public-api` or `persisted-shape` or the delta changes a requirement sentence.
    5. *No lint re-check*: no reviewer raises a finding a required CI job lints (formatting, markdownlint, commitlint, ESLint, Stylelint, binding validation).
 
-   The always row, any docs loop whose change alters behaviour, a plan-review spawn not removed by the single-plan-reviewer rule, and any hunk that adds or changes a requirement sentence under `openspec/specs/**` are never pruned.
+   The always row, any docs loop whose change alters behaviour, a plan-review spawn not removed by the copy-only `lang/**` or single-plan-reviewer rule, and any hunk that adds or changes a requirement sentence under `openspec/specs/**` are never pruned.
 
 | Signal                                                                                                                            | Agent(s)                                                                                         | Stage                                    |
 |-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|------------------------------------------|

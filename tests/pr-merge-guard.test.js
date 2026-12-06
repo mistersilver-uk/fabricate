@@ -116,8 +116,8 @@ test('every non-green conclusion and every unfinished run refuses', () => {
   }
 });
 
-test('a pending, failed or errored legacy status refuses', () => {
-  for (const state of ['pending', 'failure', 'error']) {
+test('a legacy status that is not success refuses, including an unknown state', () => {
+  for (const state of ['pending', 'failure', 'error', 'unrecognised']) {
     const statuses = [makeStatus({ state })];
     assertCodes(decide(makeState({ statuses })), [REASON.statusNotGreen]);
   }

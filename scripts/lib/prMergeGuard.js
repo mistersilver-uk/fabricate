@@ -21,7 +21,6 @@ export const REASON = Object.freeze({
 });
 
 const GREEN_CONCLUSIONS = new Set(['success', 'neutral', 'skipped']);
-const RED_STATUS_STATES = new Set(['pending', 'failure', 'error']);
 
 /**
  * Keep the newest item per key. Newer means a later timestamp, then a higher id; an item with no
@@ -98,7 +97,7 @@ function statusReasons(statuses) {
     (status) => status.updated_at ?? status.created_at
   );
   return latest
-    .filter((status) => RED_STATUS_STATES.has(status.state))
+    .filter((status) => status.state !== 'success')
     .map((status) => ({
       code: REASON.statusNotGreen,
       detail: `${status.context}: ${status.state}`,

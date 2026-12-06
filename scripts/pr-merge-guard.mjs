@@ -35,7 +35,10 @@ export async function ghApi(path, { method = 'GET', fields = {} } = {}) {
 async function fetchAllPages(gh, path, pick) {
   const items = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const batch = pick(await gh(`${path}?per_page=${PAGE_SIZE}&page=${page}`)) ?? [];
+    const batch =
+      pick(
+        await gh(`${path}${path.includes('?') ? '&' : '?'}per_page=${PAGE_SIZE}&page=${page}`)
+      ) ?? [];
     items.push(...batch);
     if (batch.length < PAGE_SIZE) return items;
   }
@@ -50,7 +53,7 @@ export async function fetchState(gh, { repo, pr: number, expectHead }) {
   const commit = `${base}/commits/${expectHead}`;
   const [compare, checkRuns, statuses, rules] = await Promise.all([
     gh(`${base}/compare/${baseRef}...${expectHead}`),
-    fetchAllPages(gh, `${commit}/check-runs`, (page) => page?.check_runs),
+    fetchAllPages(gh, `${commit}/check-runs?filter=latest`, (page) => page?.check_runs),
     fetchAllPages(gh, `${commit}/statuses`, (page) => page),
     fetchAllPages(gh, `${base}/rules/branches/${baseRef}`, (page) => page),
   ]);

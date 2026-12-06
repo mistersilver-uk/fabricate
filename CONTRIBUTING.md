@@ -550,11 +550,11 @@ Keep each PR at or under 1,200 changed lines (added plus deleted, generated fixt
 Maintainers merge, never while a review round is open, and only through the merge guard; agents never run it.
 
 ```bash
-node scripts/pr-merge-guard.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--dry-run]
+node scripts/pr-merge-guard.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
 ```
 
 It authenticates as your own `gh` session (`gh auth login` or `GH_TOKEN`), never takes a token as an argument, and calls only `gh api` REST endpoints.
-It refuses, listing every applicable reason code, when `--expect-head` is missing, the PR is not open, is a draft or is not mergeable, the head is not `--expect-head`, the base branch is not an ancestor of the head, a check run or legacy status on the head is not green, a required check has no run, the head has no check run, or any `gh` call fails.
+It refuses, listing every applicable reason code, when `--expect-head` is missing, the PR is not open, is a draft or is not mergeable, the head is not `--expect-head`, the base branch is not an ancestor of the head, a check run or legacy status on the head is not green, a required check has no run or status, the head has no check run, or any `gh` call fails.
 Keep a PR with an open review round at draft, which is how the guard holds it.
 Otherwise it merges with the expected head as `sha`, so GitHub refuses a head that moved in between.
 `--dry-run` reports the decision without merging, and a refusal never merges.
