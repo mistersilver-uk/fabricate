@@ -11,8 +11,8 @@ A primitive marked target is specified in the library but not yet shipped.
 
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
-| A labelled verb | `<Button>` | `src/ui/svelte/components/Button.svelte` | `role` neutral/primary/ghost/danger/dashed/warning/info/accent/urgent/confirm, `size` rung 24/26/28/30/38, `icon`, `busy`, `unavailable`, `pressed` | Every interactive primitive declares its full state set |
-| An icon-only verb | `<IconButton>` | `src/ui/svelte/components/IconButton.svelte` | `role` neutral/primary/ghost/danger/ghost-danger, `size` rung 20/22/24/26, `ariaLabel`, `tooltip` | An icon button shows its name under pointer and keyboard focus alike |
+| A labelled verb | `<Button>` | `src/ui/svelte/components/Button.svelte` | `role` neutral/primary/ghost/danger/dashed/warning/info/accent/urgent/confirm, `size` rung 24/26/28/30/38, default 34, `icon`, `busy`, `unavailable`, `pressed` | Every interactive primitive declares its full state set |
+| An icon-only verb | `<IconButton>` | `src/ui/svelte/components/IconButton.svelte` | `role` neutral/primary/ghost/danger/ghost-danger, `size` rung 20/22/24/26, default 34, `ariaLabel`, `tooltip` | An icon button shows its name under pointer and keyboard focus alike |
 | A destructive verb that arms, then confirms | `<ArmedDangerButton>` | `src/ui/svelte/components/ArmedDangerButton.svelte` | `armed`, idle/armed/busy label and icon, `size` default or 38, `onArm`/`onConfirm` | Every interactive primitive declares its full state set |
 | The overflow verbs of a row or card | `<Menu>` | `src/ui/svelte/components/ActionMenu.svelte` | `items`, `align` end/start, `trigger` snippet, `heading`, `onSelect` | The overflow action menu is a primitive of its own, and never a mode of the picker |
 

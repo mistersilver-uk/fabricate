@@ -168,16 +168,33 @@ function libraryWithHeading(heading) {
   return replacedOnce(TREE.libraryHtml, '</body>', `${block}</body>`);
 }
 
-const KICKER_ROW_PATH = '`src/ui/svelte/components/Kicker.svelte`';
-const BUTTON_ROW = TREE.indexText.split('\n').find((line) => line.includes('`<Button>`'));
+const TREE_ROWS = indexRows(TREE.indexText);
+const RECORDED = recordedPaths(TREE.primitives);
+/** A shipped row with one name and one path, the subject every seeded offender perturbs. */
+const SUBJECT = TREE_ROWS.find(
+  (row) => row.names.length === 1 && row.paths.length === 1 && !row.target
+);
+const SUBJECT_NAME = SUBJECT.names[0];
+const SUBJECT_LINE = TREE.indexText
+  .split('\n')
+  .find((line) => line.startsWith('|') && line.includes(`\`<${SUBJECT_NAME}>\``));
+/** A path the manifest records for some other row but not for the subject's name. */
+const FOREIGN_PATH = TREE_ROWS.flatMap((row) => row.paths).find(
+  (file) => !RECORDED.get(SUBJECT_NAME).has(file)
+);
+
+/** The tree's index with the subject's table line rewritten by `rewrite`. */
+function withSubjectLine(rewrite) {
+  return replacedOnce(TREE.indexText, SUBJECT_LINE, rewrite(SUBJECT_LINE));
+}
 
 test('the index on the tree is complete, routed and within budget', () => {
   assert.deepEqual(checkIndex(TREE), []);
 });
 
 test('a library name missing from the index fails', () => {
-  const indexText = replacedOnce(TREE.indexText, `${BUTTON_ROW}\n`, '');
-  assert.deepEqual(checkIndex({ ...TREE, indexText }), ['missing:Button']);
+  const indexText = replacedOnce(TREE.indexText, `${SUBJECT_LINE}\n`, '');
+  assert.deepEqual(checkIndex({ ...TREE, indexText }), [`missing:${SUBJECT_NAME}`]);
 });
 
 test('an index name the library does not yield fails', () => {
@@ -186,33 +203,28 @@ test('an index name the library does not yield fails', () => {
 });
 
 test('a path the manifest does not record for that row’s name fails', () => {
-  const chipPath = '`src/ui/svelte/components/Chip.svelte`';
-  const kickerRow = TREE.indexText.split('\n').find((line) => line.includes('`<Kicker>`'));
-  const indexText = replacedOnce(
-    TREE.indexText,
-    kickerRow,
-    replacedOnce(kickerRow, KICKER_ROW_PATH, chipPath)
+  const indexText = withSubjectLine((line) =>
+    replacedOnce(line, `\`${SUBJECT.paths[0]}\``, `\`${FOREIGN_PATH}\``)
   );
   assert.deepEqual(checkIndex({ ...TREE, indexText }), [
-    'path:Kicker:src/ui/svelte/components/Chip.svelte',
-    'unpathed:Kicker',
+    `path:${SUBJECT_NAME}:${FOREIGN_PATH}`,
+    `unpathed:${SUBJECT_NAME}`,
   ]);
 });
 
 test('a heading that is not a spec requirement fails', () => {
-  const kickerRow = TREE.indexText.split('\n').find((line) => line.includes('`<Kicker>`'));
-  const heading = 'A kicker’s size is a closed axis whose ink never changes';
-  const indexText = replacedOnce(
-    TREE.indexText,
-    kickerRow,
-    replacedOnce(kickerRow, "A kicker's size", 'A kicker’s size')
+  const renamed = `${SUBJECT.heading} (renamed)`;
+  const indexText = withSubjectLine((line) =>
+    replacedOnce(line, `| ${SUBJECT.heading} |`, `| ${renamed} |`)
   );
-  assert.deepEqual(checkIndex({ ...TREE, indexText }), [`heading:${heading}`]);
+  assert.deepEqual(checkIndex({ ...TREE, indexText }), [`heading:${renamed}`]);
 });
 
-test('a target name left unmarked fails', () => {
-  const indexText = replacedOnce(TREE.indexText, ' (target)', '');
-  assert.deepEqual(checkIndex({ ...TREE, indexText }), ['target:SearchPopover']);
+test('a target marking that disagrees with the library fails', () => {
+  const indexText = withSubjectLine((line) =>
+    replacedOnce(line, `\`<${SUBJECT_NAME}>\``, `\`<${SUBJECT_NAME}>\` (target)`)
+  );
+  assert.deepEqual(checkIndex({ ...TREE, indexText }), [`target:${SUBJECT_NAME}`]);
 });
 
 test('the line budget admits 150 lines and refuses 151', () => {
