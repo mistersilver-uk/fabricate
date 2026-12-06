@@ -1,12 +1,14 @@
 /**
  * One matrix row's record: a PNG of the Fabricate window, a tall PNG of its whole content, a
- * static page bundle (`bundle.mjs`), and the manifest facts a replay needs to stand in for the page.
+ * static page bundle (`bundle.mjs`), its structure outline and digest (`structure.mjs`), and the
+ * manifest facts a replay needs to stand in for the page.
  */
 
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { faceKey, writeBundle } from './bundle.mjs';
+import { structureDigest, structureOutline, structureText } from './structure.mjs';
 
 /** The families the capture expects Foundry to have loaded before anything is recorded. */
 const EXPECTED_FONTS = ['Signika'];
@@ -104,6 +106,12 @@ export async function recordRow({
   if (missingFonts.length > 0) {
     throw new Error(`fonts not loaded before the snapshot: ${missingFonts.join(', ')}`);
   }
+  const outline = await page.evaluate(structureOutline, root);
+  const structure = {
+    file: `${row.id}.structure.txt`,
+    digest: structureDigest(outline, facts.dialogs),
+  };
+  await writeFile(join(outDir, structure.file), structureText(outline, facts.dialogs));
   const png = `${row.id}.png`;
   const { left: x, top: y, width, height } = facts.rect;
   await page.screenshot({
@@ -131,6 +139,7 @@ export async function recordRow({
     rect: facts.rect,
     focused: facts.focused,
     dialogs: facts.dialogs,
+    structure,
     png,
     tallPng,
     html: bundle.file,

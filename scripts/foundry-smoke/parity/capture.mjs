@@ -422,7 +422,7 @@ async function main() {
   });
   await writeFile(
     join(OUT, 'manifest.json'),
-    `${JSON.stringify({ foundryUrlPath: '/game', entries, problems }, null, 2)}\n`
+    `${JSON.stringify({ foundryUrlPath: '/game', structureVersion: 1, entries, problems }, null, 2)}\n`
   );
   if (problems.length > 0) {
     log(`PARITY CAPTURE FAILED (${problems.length})\n  ${problems.join('\n  ')}`);
