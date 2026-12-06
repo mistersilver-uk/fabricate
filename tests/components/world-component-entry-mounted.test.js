@@ -1,4 +1,4 @@
-/** The world Component entry editor, mounted (issue 1371, epic 1357). */
+/** The world Component entry editor, mounted. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { dirname, resolve } from 'node:path';
@@ -26,24 +26,24 @@ const harness = createComponentScopeHarness({
   tmpPrefix: 'fabricate-world-component-entry-',
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldComponentEntryPage.svelte',
   rawExtras: [
-    // THE POPOVER'S FOUR LEAVES (issue 1371, revision 8). The world category picker is
-    // `SearchablePopover` now rather than a native `<select>`, so its dismiss action, its portal,
-    // its layout helper and its overlay host are all in this tree's STATIC graph — and a module
-    // missing from this manifest HANGS the suite and reports `# cancelled`, never `# fail`.
+    // The popover's four leaves. The world category picker is a `SearchablePopover` rather than a
+    // native `<select>`, so its dismiss action, its portal, its layout helper and its overlay host
+    // are all in this tree's static graph, and a module missing from this manifest hangs the suite
+    // and reports `# cancelled`, never `# fail`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/apps/manager/scoped/scopedEntryDraft.js',
-    // The issue-1036 essence offer projection the `Essence contribution` card applies (M31).
+    // The essence offer projection the `Essence contribution` card applies.
     'src/ui/model/essenceValidation.js',
   ],
   compiledExtras: [
-    // THE ENTRY'S OWN THREE CHILDREN (issue 1371, parity round 4). Each is imported STATICALLY by
-    // the page, so an omission HANGS this suite and is reported as `# cancelled`, not `# fail`.
+    // The entry's own three children. Each is imported statically by the page, so an omission
+    // hangs this suite and is reported as `# cancelled`, not `# fail`.
     'src/ui/svelte/apps/manager/scoped/WorldComponentEntrySourceCard.svelte',
     'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
     'src/ui/svelte/apps/manager/scoped/WorldComponentEntryPreviewRail.svelte',
-    // THE `Essence contribution` CARD'S TWO LEAVES (issue 1371 r18-entry, maintainer ruling M31):
+    // The `Essence contribution` card and its leaves.
     'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
@@ -76,7 +76,7 @@ const sourceCardHarness = createComponentScopeHarness({
 });
 
 /**
- * `ItemDropZone` ON ITS OWN, for the DEFAULT half of `compact` (issue 1371 r11-entry, UX minor).
+ * `ItemDropZone` on its own, for the default half of `compact`.
  */
 const dropZoneHarness = createMountedComponentHarness({
   repoRoot,
@@ -174,7 +174,7 @@ function withUsage(scope, entityId, usage) {
   };
 }
 
-describe('world Component entry editor (issue 1371)', () => {
+describe('world Component entry editor', () => {
   before(async () => {
     await harness.setup();
   });
@@ -184,7 +184,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the identity edit is BUFFERED and saved explicitly', () => {
-    // AC-7, ON THE UNLINKED RECORD. `proto:834-841` draws a linked component's name.
+    // On the unlinked record: a linked record's name is the Item's, so only this one is edited.
     it('does not write on change, and reports the dirty state up', async () => {
       const { target, calls, reports } = await open('orphan');
       const name = target.querySelector('[data-scoped-entry-name]');
@@ -244,7 +244,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the world category write names the section the store accepts', () => {
-    // AC-11. `worldScopeActions` refuses any name outside `COMPONENT_SECTIONS` BEFORE it writes,
+    // `worldScopeActions` refuses any name outside `COMPONENT_SECTIONS` before it writes,
     // and reports nothing — so `'categories'` or `'componentCategory'` is a control that silently
     // does nothing forever, with no rendered symptom.
 
@@ -263,7 +263,7 @@ describe('world Component entry editor (issue 1371)', () => {
     }
 
     /**
-     * THE VOCABULARY EVERY OFFER-ASSERTION BELOW MOUNTS WITH (maintainer ruling M18). The corpus
+     * The vocabulary every offer-assertion below mounts with. The corpus
      * fixture carries `Refined` and `Raw` as world DEFAULTS on two records — the shape a migrated
      * world has, where every default was elected from a system — and the picker must not read
      * those; it reads the names the world vocabulary store publishes, and this is that list.
@@ -291,7 +291,7 @@ describe('world Component entry editor (issue 1371)', () => {
       raw.click();
       await drain();
 
-      // STAGED, NOT WRITTEN (issue 1371 r18-entry, maintainer ruling M34).
+      // Staged, not written.
       assert.deepEqual(
         calls.filter((call) => call.verb === 'updateWorldDefaultSection'),
         [],
@@ -312,7 +312,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and its FIRST option is the unset one, so clearing is reachable', async () => {
-      // `proto:891` writes `No world category` as the first option. A picker whose only options
+      // The first option is `No world category`. A picker whose only options
       // are authored values cannot express "this record has none", which is the state every
       // freshly created component is in.
       const { target } = await open('ingot');
@@ -342,7 +342,7 @@ describe('world Component entry editor (issue 1371)', () => {
       const options = await openCategoryPicker(target);
       options[0].click();
       await drain();
-      assert.deepEqual(calls, [], 'staged (M34)');
+      assert.deepEqual(calls, [], 'a pick is staged, not written');
       await reports.handles.filter(Boolean).at(-1).save();
       await drain();
 
@@ -353,12 +353,12 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('offers ONLY the world vocabulary: a world with none, over defaults migrated from three systems, offers one option', async () => {
-      // MAINTAINER RULING M18 (issue 1371, revision 13). On a migrated world every world default
-      // was elected from a system that already carried it, so the corpus union of
-      // `defaults.category` IS the systems' category list — and the picker offered it as if the
-      // world had authored `Bespoke Items`, `Corpses`, `Flawed Gear`… while the World rail read
-      // `Tags & Categories 0`. Only the vocabulary's names may be offered; with none, the picker
-      // offers the unset option alone, and `Edit world vocabulary ↗` is the way to mint one.
+      // On a migrated world every world default was elected from a system that already carried
+      // it, so the corpus union of `defaults.category` IS the systems' category list, and offering
+      // it would present it as if the world had authored `Bespoke Items`, `Corpses`, `Flawed
+      // Gear`… while the World rail read `Tags & Categories 0`. Only the vocabulary's names may
+      // be offered; with none, the picker offers the unset option alone, and `Edit world
+      // vocabulary ↗` is the way to mint one.
       const { target } = await open('resin', {
         defaults: [
           { id: 'ingot', category: 'Bespoke Items' },
@@ -396,7 +396,7 @@ describe('world Component entry editor (issue 1371)', () => {
             { id: 'bespoke-items', name: 'Bespoke Items' },
             { id: 'corpses', name: 'Corpses' },
           ],
-          // `moss` rather than `fuel` (issue 1371 r15-entry): no record applies it.
+          // `moss` rather than `fuel`: no record applies it.
           componentTags: [{ id: 'moss', name: 'moss' }],
           recipeCategories: [],
         }),
@@ -443,8 +443,8 @@ describe('world Component entry editor (issue 1371)', () => {
         'No world category',
         'and a record with no world category says so on the control itself'
       );
-      // AND THE PERSISTED VALUE STAYS ON THE TRIGGER WHEN THE VOCABULARY NO LONGER OFFERS IT
-      // (M18). `ingot` is mounted above with NO vocabulary, so `Refined` is not an option — and
+      // The persisted value stays on the trigger when the vocabulary does not offer it.
+      // `ingot` is mounted above with no vocabulary, so `Refined` is not an option — and
       // the trigger still reads it, because the control paints the record, not the offer. A
       // migrated default is visible on its entry, and clearing it is the one edit the picker
       // offers for it.
@@ -457,16 +457,14 @@ describe('world Component entry editor (issue 1371)', () => {
     });
   });
 
-  // ── THE `Essence contribution` CARD (issue 1371 r18-entry, maintainer ruling M31) ─────────────
-  // "The essence editor UI elements that are present in the system rules component editor are
-  // missing from the world catalogue component editor, making world essence uneditable." The
-  // world record carries an `essences` SECTION beside `category` now, and this card authors it on
+  // ── The `Essence contribution` card ──────────────────────────────────────────────────────────
+  // The world record carries an `essences` section beside `category`, and this card authors it on
   // the shape the rules editor's `Essence contribution` card uses — the same shared quantity card
-  // per WORLD essence, in the catalogue's order, tinted by the essence's own colour — buffered into
-  // the page's draft and flushed on `Save entry`. THIS IS THE FIRST DRAFT-BUFFERED FIELD A LINKED
-  // RECORD HAS: a linked record's identity is the Item's, so until now its `Save entry` could
-  // never light (D-BW's observation), and `ingot` below is linked.
-  describe('the `Essence contribution` card authors the WORLD essence section (M31)', () => {
+  // per world essence, in the catalogue's order, tinted by the essence's own colour — buffered into
+  // the page's draft and flushed on `Save entry`. It is the first draft-buffered field a linked
+  // record has: a linked record's identity is the Item's, so its `Save entry` could not light from
+  // the identity alone, and `ingot` below is linked.
+  describe('the `Essence contribution` card authors the WORLD essence section', () => {
     const WORLD_ESSENCES = Object.freeze([
       { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' },
       { id: 'earth', name: 'Earth', icon: 'fas fa-mountain' },
@@ -534,7 +532,7 @@ describe('world Component entry editor (issue 1371)', () => {
           .querySelector('[data-scoped-entry-essences] [data-component-edit-essence="flame"] [data-medallion="glyph"]')
           .getAttribute('data-medallion-tint'),
         'ember',
-        'the tile is tinted by the essence’s own colour (M29, through the shared medallion)'
+        'the tile is tinted by the essence’s own colour through the shared medallion'
       );
       assert.ok(
         !target
@@ -633,7 +631,7 @@ describe('world Component entry editor (issue 1371)', () => {
       );
     });
 
-    it('withholds a WORLD-DISABLED essence from the offer, but keeps one this record already contributes (issue 1036)', async () => {
+    it('withholds a WORLD-DISABLED essence from the offer, but keeps one this record already contributes', async () => {
       // The world roster's `enabled` is the world master switch. `flame` is disabled and carried at
       // 2, so it stays rendered and clearable; `earth` is disabled and absent, so it is withheld.
       const { target } = await openEssences('ingot', AUTHORED, [
@@ -655,14 +653,12 @@ describe('world Component entry editor (issue 1371)', () => {
     });
   });
 
-  // ── EVERY COMPONENT EDIT STAGES AND LANDS ON `Save entry` (issue 1371 r18-entry, maintainer
-  // ruling M34) ────────────────────────────────────────────────────────────────────────────────
-  // The category picker, the tag run and the alias row wrote through the instant they were
-  // touched, while the identity fields and (since M31) the essence steppers were buffered — one
-  // screen, two save models. Under M34 the four sections are ONE draft: `Save entry` lights when
-  // any differs, Save writes each changed section through its own action in a stated order, the
-  // shell's discard/back guard reads the same handle, and a refused write stops the sequence.
-  describe('every section of the entry stages, and Save writes them in ONE stated order (M34)', () => {
+  // ── Every component edit stages and lands on `Save entry` ────────────────────────────────────
+  // The category picker, the tag run and the alias row stage like the identity fields and the
+  // essence steppers: the four sections are one draft. `Save entry` lights when any differs, Save
+  // writes each changed section through its own action in a stated order, the shell's
+  // discard/back guard reads the same handle, and a refused write stops the sequence.
+  describe('every section of the entry stages, and Save writes them in ONE stated order', () => {
     const VOCAB = Object.freeze({ categories: ['Raw'], tags: ['moss'] });
     const ESSENCES = Object.freeze([{ id: 'flame', name: 'Flame', icon: 'fas fa-fire' }]);
     async function stageAll(target) {
@@ -823,7 +819,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   // ── AN APPLIED-BUT-UNAUTHORED WORLD TAG IS DRAWN.
-  describe('an applied-but-unauthored world tag is drawn lit and clearable, and NOT struck (M33)', () => {
+  describe('an applied-but-unauthored world tag is drawn lit and clearable, and NOT struck', () => {
     const MOSS = Object.freeze({ tags: ['moss'] });
     const run = (target) =>
       [...target.querySelectorAll('[data-scoped-entry-tag]')].map((chip) => ({
@@ -883,7 +879,7 @@ describe('world Component entry editor (issue 1371)', () => {
       );
       target.querySelector('[data-scoped-entry-tag="fuel"]').click();
       await drain();
-      assert.deepEqual(calls, [], 'the clear is a draft (M34)');
+      assert.deepEqual(calls, [], 'the clear is a draft');
       assert.deepEqual(
         run(target).map((chip) => chip.tag),
         ['moss', 'bulk'],
@@ -915,10 +911,10 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the world tags are a TOGGLE RUN over the vocabulary, not an add field', () => {
-    // `proto:899-901` draws the world tag list as click-to-toggle chips over the world
+    // The prototype draws the world tag list as click-to-toggle chips over the world
     // vocabulary, with no add field and no remove glyph on this card: authoring the vocabulary
-    // itself is behind `Edit world vocabulary ↗`. Round 3 drew `✕ fuel` removable chips over an
-    // `Add a world tag` field, which is a second authority for the same list.
+    // itself is behind `Edit world vocabulary ↗`. Removable chips over an `Add a world tag`
+    // field would be a second authority for the same list.
     it('applies an unlit tag by writing the WHOLE list, not a delta', async () => {
       // `setWorldTags` replaces the array. A screen that forwarded only the tag it touched would
       // clear every other tag on the record, and the projection would agree with it.
@@ -928,7 +924,7 @@ describe('world Component entry editor (issue 1371)', () => {
 
       target.querySelector('[data-scoped-entry-tag="bulk"]').click();
       await drain();
-      // STAGED (M34): the chip flips at once, the write waits for Save.
+      // Staged: the chip flips at once, the write waits for Save.
       assert.deepEqual(calls, [], 'a toggle writes NOTHING until Save');
       assert.equal(
         target.querySelector('[data-scoped-entry-tag="bulk"]').getAttribute('aria-pressed'),
@@ -952,7 +948,7 @@ describe('world Component entry editor (issue 1371)', () => {
       assert.ok(Boolean(chip), 'a record with no tags of its own still sees the vocabulary');
       chip.click();
       await drain();
-      assert.equal(chip.getAttribute('aria-pressed'), 'true', 'lit at once (M34: a staged apply)');
+      assert.equal(chip.getAttribute('aria-pressed'), 'true', 'lit at once (a staged apply)');
       await reports.handles.filter(Boolean).at(-1).save();
       await drain();
       assert.deepEqual(
@@ -962,7 +958,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('each chip is a real button reporting whether the tag is applied', async () => {
-      // AC-28. A `<span onclick>` passes a pointer hit-test and is unreachable by keyboard.
+      // A `<span onclick>` passes a pointer hit-test and is unreachable by keyboard.
       const { target: applying } = await open('coal', undefined, CORPUS_TAGS);
       const { target: empty } = await open('ingot', undefined, CORPUS_TAGS);
       const applied = applying.querySelector('[data-scoped-entry-tag="bulk"]');
@@ -1022,14 +1018,13 @@ describe('world Component entry editor (issue 1371)', () => {
       );
     });
 
-    // ── issue 1371 r15-entry ────────────────────────────────────────────────────────────────
     it('offers ONLY the world vocabulary: a tag authored there and applied by no record yet is offered, and ACTS', async () => {
-      // MAINTAINER RULING M18 ON ITS LAST SURFACE. The run read the corpus union of every
-      // record's applied tags, so a tag minted in Tags & Categories and applied to nothing was
-      // not offered — and the card said `No world tags are authored yet` about it, a string
-      // denying a reach that exists. The run offers the vocabulary; the corpus' own `fuel` and
-      // `bulk`, applied by a migrated default and authored nowhere, are NOT offered, because
-      // those are what a migrated world carried across rather than what it authored.
+      // The run offers the world vocabulary alone, not the corpus union of every record's applied
+      // tags. A tag minted in Tags & Categories and applied to nothing is offered, and the card
+      // does not say `No world tags are authored yet` about it, a string denying a reach that
+      // exists. The corpus' own `fuel` and `bulk`, applied by a migrated default and authored
+      // nowhere, are NOT offered, because those are what a migrated world carried across rather
+      // than what it authored.
       const { target, calls, reports } = await open('ingot', undefined, { tags: ['moss'] });
       const chip = target.querySelector('[data-scoped-entry-tag="moss"]');
       assert.ok(Boolean(chip), 'the vocabulary tag is offered though no record applies it');
@@ -1057,7 +1052,7 @@ describe('world Component entry editor (issue 1371)', () => {
     it('and the empty sentence is reached only when the vocabulary has no tags, whatever the corpus carries', async () => {
       // The condition the sentence states.
       const { target: none } = await open('coal');
-      // M33 (issue 1371 r18-entry): the applied-but-unauthored pair IS drawn.
+      // The applied-but-unauthored pair IS drawn.
       assert.deepEqual(
         [...none.querySelectorAll('[data-scoped-entry-tag]')].map((chip) => [
           chip.getAttribute('data-scoped-entry-tag'),
@@ -1087,8 +1082,8 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('deleting a component any system has rules for is REFUSED', () => {
-    // AC-15, from the FOOT CARD rather than a header descriptor (`proto:928-936`). Asserted on
-    // the CALL, never on a disabled attribute: a disabled button satisfies "the delete did not
+    // Deleting is offered from the foot card rather than a header descriptor. Asserted on the
+    // call, never on a disabled attribute: a disabled button satisfies "the delete did not
     // happen" while leaving the GM no explanation at all.
     function deleteControl(target) {
       const card = target.querySelector('[data-scoped-entry-delete-card]');
@@ -1172,9 +1167,8 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the header band carries no Delete at all', async () => {
-      // `proto:817-819` puts Back and Save on the band and nothing else. The page reported a
-      // descriptor into the shell's `danger` slot until round 4; a page that still reports one
-      // would draw the control in BOTH places.
+      // The prototype puts Back and Save on the band and nothing else. A page that reported a
+      // descriptor into the shell's `danger` slot would draw the control in both places.
       const { target } = await open('ingot');
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-delete-card]')));
       assert.ok(
@@ -1185,7 +1179,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the validation tab reports the entry it is open on', () => {
-    // AC-17's rendered half: the check set is unit-covered, and this is that the tab RENDERS it.
+    // The check set is unit-covered; this asserts that the tab renders it.
     it('blocks on the record with no source Item and warns on its blank classification', async () => {
       const { target } = await open('orphan');
       target.querySelector('[data-scoped-entry-tab="validation"]').click();
@@ -1201,11 +1195,10 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the hero reports the WORST thing the rows say', () => {
-    // E.1 / AC-17. The surface always drew the pass medallion because no `summary.status` was
-    // passed at all, so a record that BLOCKS was headed by a green hero over red rows. The status
-    // reaches the DOM verbatim on the primitive's own hook AND resolves to a class, and both are
-    // asserted: a site that passed the word and a primitive that dropped it look identical from
-    // the model.
+    // The hero takes its status from `summary.status`, so a record that blocks is not headed by
+    // a green hero over red rows. The status reaches the DOM verbatim on the primitive's own hook
+    // and resolves to a class, and both are asserted: a site that passed the word and a
+    // primitive that dropped it look identical from the model.
     async function heroOf(entityId) {
       const { target } = await open(entityId);
       target.querySelector('[data-scoped-entry-tab="validation"]').click();
@@ -1232,27 +1225,25 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   /**
-   * THE VALIDATION TAB IS THE REFERENCE'S (issue 1371 r11-entry, UX finding F-D).
-   *  - the tab drew an `Entry validation` heading and an intro paragraph where `proto:957-960`
-   *    puts the two-column grid as the body's FIRST child;
-   *  - the hero read `World record` over "What every system inheriting this component resolves
-   *    from it." — a description of the SUBJECT — on a record whose own tab badge said `Blocking
-   *    2`, under a fixed `fa-clipboard-check` glyph. `proto:4577-4579` derives all three from the
-   *    counts;
-   *  - the block badge read `INCOMPLETE`, which is on no vocabulary the reference draws;
-   *    `proto:4573`'s tone table gives `Blocking` / `Warning` / `Pass`.
+   * The validation tab follows the reference.
+   *  - The tab has no `Entry validation` heading or intro paragraph; the two-column grid is the
+   *    body's first child.
+   *  - The hero's title, subline and glyph derive from the counts, rather than describing the
+   *    subject (`World record`) under a fixed `fa-clipboard-check` glyph.
+   *  - The block badge reads `Blocking`; the reference's tone table gives `Blocking` / `Warning` /
+   *    `Pass`.
    */
   /**
-   * WHERE THIS SCREEN'S POINTER HIT-TESTS LIVE, AND WHY NOT HERE (issue 1371 r11-entry, UX F-H).
+   * Where this screen's pointer hit-tests live, and why not here.
    * The four `elementFromPoint` sites that DO exist under `tests/components/` are all real-browser
    * suites that stand up Chromium and a hand-built fixture page (`manager-layout`,
    * `overlay-portal-host-position`, `theme-rendered-validation`, `tool-rules-list-parity`). This
    * screen's are stronger than that: they run against the REAL app in the View Lab case registry,
    * in real Chromium, on every push — `world-component-entry-tags` carries `expectCenterHit` on a
-   * world tag chip, and `world-component-entry-systems` carries one on the member row's 26px exit
-   * icon plus an `expectClick`, which is a real Playwright pointer click whose actionability pass
-   * is strictly stronger than `elementFromPoint`. `scoped-shell-prop-contract.test.js` guards that
-   * those three survive, because a registry entry is a hand-maintained mirror.
+   * world tag chip, and `world-component-entry-systems` carries one on the member row's remove
+   * control plus an `expectClick`, which is a real Playwright pointer click whose actionability
+   * pass is strictly stronger than `elementFromPoint`. `scoped-shell-prop-contract.test.js`
+   * guards that those three survive, because a registry entry is a hand-maintained mirror.
    */
   describe('a pointer hit-test cannot be made in this harness, and here is the measurement', () => {
     it('reports a zero box and a null hit for a chip the tree plainly renders', async () => {
@@ -1307,13 +1298,13 @@ describe('world Component entry editor (issue 1371)', () => {
       assert.equal(
         surface.firstElementChild.className.replaceAll(/ ?svelte-[a-z0-9]+/g, ''),
         'manager-recipe-validation-summary-row',
-        'the two-column grid is the body’s first child, which is what `proto:958-959` draws'
+        'the two-column grid is the body’s first child, which is what the reference draws'
       );
     });
 
     it('heads a record with NO RULES in the system in view as a warning, not a block', async () => {
       // `resin` is linked and named but no system has rules for it. That is a normal state for a
-      // world record (maintainer, 2026-09-06), so `systemRules` warns rather than blocking and the
+      // world record, so `systemRules` warns rather than blocking and the
       // hero reads the warning verdict — nothing on this record stops a save.
       const copy = heroCopy(await validationTab('resin'));
       assert.equal(copy.title, 'Passing with warnings');
@@ -1368,7 +1359,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('badges a blocking row `Blocking`, which is the reference’s own word for it', async () => {
-      // `proto:4573`'s tone table gives the three badges as `Blocking` / `Warning` / `Pass`. Only
+      // The reference's tone table gives the three badges as `Blocking` / `Warning` / `Pass`. Only
       // the block word is this family's to choose — the other two come from the shared recipe
       // keys and already read the reference's words in `lang/en.json`, which is asserted at the
       // source level in `scoped-shell-prop-contract.test.js` because this harness's `localize`
@@ -1386,7 +1377,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the delete control names its consequence in BOTH faces', () => {
-    // E.3 / AC-16 and WCAG 2.5.3 Label in Name.
+    // WCAG 2.5.3 Label in Name.
     it('reads Cannot delete when armed over a component with rules', async () => {
       const { target } = await open('ingot');
       const control = target.querySelector('[data-scoped-entry-delete-card] [data-armed]');
@@ -1413,21 +1404,20 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the per-system card filters, searches and counts what it draws', () => {
-    // E.5 / D-9. Round 1 shipped an unfiltered, unsearchable.
     it('states how many of the total it is showing', async () => {
       const { target } = await open('ingot');
       const count = target.querySelector('[data-scoped-entry-system-count]');
       assert.ok(Boolean(count));
       assert.match(count.textContent, /2 of 2/);
-      // The View system rules button's name holds its visible text (issue 2869).
+      // The View system rules button's name holds its visible text.
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-system-rules]')));
       assertButtonsHoldTheirLabels(assert, target);
     });
 
     it('and the membership filter NARROWS the rows, carrying its own counts', async () => {
-      // `proto:929` draws three PRESSABLE SEGMENTS, each with a trailing count badge.
+      // The reference draws three pressable segments, each with a trailing count badge.
       const { target } = await open('resin');
-      // The Add to system button's name holds its visible text (issue 2869).
+      // The Add to system button's name holds its visible text.
       assert.ok(Boolean(target.querySelector('[data-scoped-membership-add]')));
       assertButtonsHoldTheirLabels(assert, target);
       const segments = [...target.querySelectorAll('[data-scoped-entry-system-filter]')].map(
@@ -1484,9 +1474,8 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and each row states its SYSTEM RESOLUTION MODE under the name', async () => {
-      // `proto:936` puts the system's own resolution mode under its name at 9.5px. Round 3 drew
-      // a warning-toned `Overrides world category` CHIP there instead, which states a different
-      // fact about a different record.
+      // The reference puts the system's own resolution mode under its name, not a warning-toned
+      // `Overrides world category` chip, which states a different fact about a different record.
       const { target } = await open('ingot');
       const forge = target.querySelector('[data-scoped-entry-system-mode="sys-forge"]');
       const alchemy = target.querySelector('[data-scoped-entry-system-mode="sys-alchemy"]');
@@ -1507,16 +1496,16 @@ describe('world Component entry editor (issue 1371)', () => {
       assert.equal(
         summary.parentElement,
         row,
-        'the summary is a COLUMN of the row (`proto:937`), not a sibling block below it'
+        'the summary is a column of the row, not a sibling block below it'
       );
       // `coal` overrides its category in Forge and mutes one of its two world tags there.
       assert.match(summary.textContent, /Its own category/);
-      // AND IT STATES NO TAG COUNT AT ALL (issue 1371, revision 8). The clause read
-      // `{n} tags`, computed as the world list minus this system's mutes — a number NO system
-      // resolves, because `tags` is not a section and the read union discards the resolver's
-      // additive merge. `coal` is the fixture record that carries two world tags AND a mute in
-      // this very system, so it is the one row where a restored clause would have a number to
-      // print: this assertion is on the record that can red.
+      // The row states no tag count at all. A `{n} tags` clause, computed as the world list minus
+      // this system's mutes, would print a number no system resolves, because `tags` is not a
+      // section and the read union discards the resolver's additive merge. `coal` is the fixture
+      // record that carries two world tags and a mute in this very system, so it is the one row
+      // where a restored clause would have a number to print: this assertion is on the record
+      // that can red.
       assert.ok(
         !/\btags?\b/i.test(summary.textContent),
         `the row claims no per-system tag count, and read "${summary.textContent}"`
@@ -1555,7 +1544,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the source Item block offers its uuid rather than only printing it', () => {
-    // E.9. The uuid is the one string on this screen a GM has to move somewhere else.
+    // The uuid is the one string on this screen a GM has to move somewhere else.
     it('renders the uuid beside a copy control for a linked record', async () => {
       const { target } = await open('ingot');
       assert.equal(
@@ -1566,7 +1555,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and `Add alias` is inert until a uuid is actually typed', async () => {
-      // `proto:5436-5438` gives the control two faces and switches on the FIELD.
+      // The reference gives the control two faces and switches on the field.
       const { target } = await open('ingot');
       const add = target.querySelector('[data-scoped-entry-alias-add]');
       assert.ok(Boolean(add), 'the alias row offers its add control');
@@ -1598,7 +1587,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('identity is READ-ONLY for a linked record, and says why', () => {
-    // `proto:834-841`, and the single biggest information-model divergence round 3 shipped.
+    // The reference draws a linked record's identity as read-only values.
     it('draws the name as a VALUE under a lock pill naming the source type', async () => {
       const { target } = await open('ingot');
       const name = target.querySelector('[data-scoped-entry-name]');
@@ -1623,11 +1612,10 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the identity card carries NO drop zone: the source card holds the one way to re-point it', async () => {
-      // MAINTAINER RULING M17 (issue 1371, revision 13). The read-only card used to trail a
-      // compact drop target beside the description (`proto:842`), so a linked record had TWO
-      // zones on one tab doing one thing; the ruling removes the identity card's and lets the
-      // description run the card's full width. The source card's zone stays, because it is the
-      // one that says what a drop rewrites.
+      // The read-only card trails no compact drop target beside the description, so a linked
+      // record does not have two zones on one tab doing one thing, and the description runs the
+      // card's full width. The source card's zone stays, because it is the one that says what a
+      // drop rewrites.
       const { target } = await open('ingot');
       assert.ok(
         !target.querySelector(':scope [data-item-drop-zone="component-identity"]'),
@@ -1659,8 +1647,8 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the standing disclosure paragraph and world banner are gone', async () => {
-      // Both were subject-only and displaced the reference's FIRST card (`proto:833`). What they
-      // said is said by the identity note above and the classification card's own subtitle.
+      // Both were subject-only and would displace the reference's first card. What they said is
+      // said by the identity note above and the classification card's own subtitle.
       const { target } = await open('ingot');
       assert.ok(!target.querySelector('[data-scoped-entry-disclosure]'));
       assert.ok(!target.querySelector('[data-scoped-entry-world-banner]'));
@@ -1670,12 +1658,12 @@ describe('world Component entry editor (issue 1371)', () => {
   describe('the three controls this module\'s STYLESHEET cannot reach are drawn by a prop', () => {
     /* WHY THESE THREE ARE PINNED HERE AND NOT IN `styles/fabricate.css`. */
     it('the linked lock pill is the SECONDARY tone at the list scale', async () => {
-      // `proto:834` draws it at 9px secondary ink on a `--fab-border` hairline over a 2px/8px
-      // band. On the shared chip that face is a SHIPPED PAIR rather than an emphasis (issue
-      // 1506): `secondary` states the hairline and the secondary ink, `list` states the 999px
-      // stadium at `600 9px`. Both are asserted, because either alone draws a different badge —
-      // `secondary` at the default density floors at 20px and thickens to 700, and `list` on the
-      // default tone loses the hairline and the ink this reference is named for.
+      // The reference draws it at 9px secondary ink on a `--fab-border` hairline. On the shared
+      // chip that face is a shipped pair rather than an emphasis: `secondary` states the
+      // hairline and the secondary ink, `list` states the 999px stadium at `600 9px`. Both are
+      // asserted, because either alone draws a different badge — `secondary` at the default
+      // density floors at 20px and thickens to 700, and `list` on the default tone loses the
+      // hairline and the ink this reference is named for.
       const { target } = await open('ingot');
       const pill = target.querySelector('[data-scoped-entry-linked-pill] .manager-chip');
       assert.ok(Boolean(pill), 'a linked record draws the pill');
@@ -1694,7 +1682,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('every world-tag chip carries the TAG-RUN scale, lit and unlit alike', async () => {
-      // `proto:5401` draws the run at 600/11px on a 5px/12px band at radius 999.
+      // The reference draws the run at 600/11px at radius 999.
       const { target: applying } = await open('coal', undefined, CORPUS_TAGS);
       const { target: empty } = await open('ingot', undefined, CORPUS_TAGS);
       const lit = applying.querySelector('[data-scoped-entry-tag="bulk"]');
@@ -1713,7 +1701,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the APPLIED chip alone asks for the lit emphasis, which is its ink and its fill', async () => {
-      // `proto:5401`/`proto:5665` draw the applied tag as one colour said three ways.
+      // The reference draws the applied tag as one colour said three ways.
       const { target: applying } = await open('coal', undefined, CORPUS_TAGS);
       const { target: empty } = await open('ingot', undefined, CORPUS_TAGS);
       const lit = applying.querySelector('[data-scoped-entry-tag="bulk"]');
@@ -1729,7 +1717,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('the systems filter is a PILL run on the SOFT accent track', async () => {
-      // `proto:5457`: three unenclosed segments at radius 999.
+      // The reference draws three unenclosed segments at radius 999.
       const { target } = await open('resin');
       const track = target.querySelector('[data-scoped-entry-system-filters]');
       assert.ok(Boolean(track), 'the card draws the filter');
@@ -1755,7 +1743,8 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the header band is told what the record IS and how far it reaches', () => {
-    // `proto:815`. The band drew the PAGE name and a generic subtitle.
+    // The band states what the record is and how far it reaches, not the page name and a generic
+    // subtitle.
     it('reports the source type and the membership reach', async () => {
       const { reports } = await open('ingot');
       assert.equal(reports.sublines.at(-1), 'Linked Foundry item · rules in 2 of 2 systems');
@@ -1782,7 +1771,6 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the per-system membership controls are ACTUATED, not merely rendered', () => {
-    // AC-28. Round 1 asserted the cluster was PRESENT on each row and stopped there.
     function rowOf(target, systemId) {
       const row = target.querySelector(`[data-scoped-entry-system="${systemId}"]`);
       assert.ok(Boolean(row), `the card renders a row for ${systemId}`);
@@ -1837,8 +1825,8 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the member row trails `View system rules` beside the exit icon', async () => {
-      // `proto:942-945` draws the two together in the row's trailing cluster. Round 3 drew
-      // `Open rules` plus a 97px labelled `🗑 Remove` danger button.
+      // The reference draws the two together in the row's trailing cluster, with no labelled
+      // danger button.
       const { target } = await open('ingot');
       const exit = rowOf(target, 'sys-forge').querySelector('[data-scoped-entry-system-rules]');
       assert.ok(Boolean(exit), 'the member row offers its exit');
@@ -1851,7 +1839,7 @@ describe('world Component entry editor (issue 1371)', () => {
       assert.equal(
         remove.textContent.trim(),
         '',
-        'which is a bare glyph until it is armed (`proto:944`), not a labelled danger button'
+        'which is a bare glyph until it is armed, not a labelled danger button'
       );
       assert.ok(
         !exit.classList.contains('is-full-width'),
@@ -1860,9 +1848,9 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the NON-MEMBER row trails a DASHED add with no hint paragraph', async () => {
-      // The maintainer's stated example. Round 3 drew a full-width filled green `is-primary`
-      // `+ Add to this system` with an explanatory line beside it; `proto:948` draws a 28px
-      // transparent control on a dashed hairline, labelled `Add to system`, and nothing else.
+      // The reference draws a 28px transparent control on a dashed hairline, labelled `Add to
+      // system`, and nothing else: not a full-width filled green `is-primary` `+ Add to this
+      // system` with an explanatory line beside it.
       const { target } = await open('resin');
       const add = rowOf(target, 'sys-forge').querySelector('[data-scoped-membership-add]');
       assert.ok(Boolean(add));
@@ -1876,7 +1864,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the non-member row is MARKED as one, so the cohort is addressable', async () => {
-      // `proto:5461` fills a row with no rules with `surface-soft` and leaves the member row
+      // The reference fills a row with no rules with `surface-soft` and leaves the member row
       // transparent, which needs a class on the row rather than only an ink change on its copy.
       const { target } = await open('orphan');
       assert.ok(
@@ -1915,10 +1903,9 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and the armed control is operable from the KEYBOARD, Escape included', async () => {
-      // AC-28's keyboard half. Two separate claims.
-      // gets wrong: the control is a native `<button type="button">`, so Enter and Space are the
-      // BROWSER'S activation rather than a handler this repo could omit — and Escape disarms
-      // without leaving the control, which IS a handler and would otherwise strand a GM who armed
+      // Two separate claims. The control is a native `<button type="button">`, so Enter and Space
+      // are the browser's activation rather than a handler this repo could omit. Escape disarms
+      // without leaving the control, which is a handler and would otherwise strand a GM who armed
       // by mistake with no way out but a mouse.
       const { target, calls } = await open('ingot');
       const remove = rowOf(target, 'sys-forge').querySelector('[data-armed]');
@@ -1945,7 +1932,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
   });
   describe('every card is HEADED, not kickered', () => {
-    // `proto:845`, `:882` and `:921` draw one head three times: a glyph in the card's own ink.
+    // The reference draws one head three times: a glyph in the card's own ink.
     const HEADS = [
       ['[data-scoped-entry-source-card]', 'Source identity', 'fa-fingerprint'],
       ['[data-scoped-entry-classification-card]', 'World classification', 'fa-tags'],
@@ -1974,9 +1961,8 @@ describe('world Component entry editor (issue 1371)', () => {
     }
 
     it('and the classification card holds BOTH the category and the tags', async () => {
-      // `proto:881-910` draws ONE card with a `minmax(0,260px) minmax(0,1fr)` body. Round 3 drew
-      // two cards, `World category` and `World tags`, and the split put the vocabulary exit on
-      // only one of them.
+      // The reference draws one card with a `minmax(0,260px) minmax(0,1fr)` body, not two cards,
+      // `World category` and `World tags`, which would put the vocabulary exit on only one of them.
       const { target } = await open('coal');
       const card = target.querySelector('[data-scoped-entry-classification-card]');
       assert.ok(Boolean(card.querySelector('[data-scoped-entry-category-input]')));
@@ -1984,7 +1970,7 @@ describe('world Component entry editor (issue 1371)', () => {
       assert.ok(Boolean(card.querySelector('[data-scoped-entry-vocabulary-exit]')));
       assert.ok(
         Boolean(card.querySelector('[data-scoped-entry-category-label]')),
-        'each column carries its own micro-label (`proto:889`, `:898`)'
+        'each column carries its own micro-label'
       );
       assert.ok(Boolean(card.querySelector('[data-scoped-entry-tags-label]')));
     });
@@ -1993,14 +1979,14 @@ describe('world Component entry editor (issue 1371)', () => {
       const { target } = await open('ingot');
       const card = target.querySelector('[data-scoped-entry-systems-card]');
       const action = card.querySelector('[data-scoped-entry-add-to-systems]');
-      assert.ok(Boolean(action), '`proto:925` pins it to the head trailing edge');
+      assert.ok(Boolean(action), 'the systems head carries the add action');
       assert.equal(action.textContent.trim(), 'Add to systems…');
       assert.ok(action.classList.contains('fabricate-button'), 'it is the shared Button');
     });
 
     it('and the vocabulary exit is a bare text action, not a filled button', async () => {
-      // `proto:886` draws it as accent ink with a trailing external-link mark. Round 3 drew a
-      // filled 34px `Button` with a leading `fa-tags`.
+      // The reference draws it as accent ink with a trailing external-link mark, not a filled
+      // `Button` with a leading `fa-tags`.
       const { target } = await open('ingot');
       const exit = target.querySelector('[data-scoped-entry-vocabulary-exit]');
       assert.ok(exit.classList.contains('manager-inline-link'), `it read "${exit.className}"`);
@@ -2010,7 +1996,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the preview rail is a COLUMN of the page, drawn on both tabs', () => {
-    // `proto:986`. Round 3 nested the rail inside the Definition tab's scrolling panel.
+    // The rail is a column of the page, not nested inside the Definition tab's scrolling panel.
     it('sits beside the tab panel rather than inside it', async () => {
       const { target } = await open('ingot');
       const rail = target.querySelector('[data-scoped-entry-preview]');
@@ -2040,7 +2026,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('draws the inventory tile, the resolved category and the effective tags', async () => {
-      // `proto:990-1000`. None of this existed in round 3.
+      // The reference draws the inventory tile, the resolved category and the effective tags.
       const { target } = await open('coal');
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-preview-tile]')));
       assert.equal(
@@ -2056,7 +2042,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('and both fact groups, each with its own empty sentence', async () => {
-      // `proto:1003-1017`. `entry.requiredBy` and `entry.producedBy` are both projected.
+      // `entry.requiredBy` and `entry.producedBy` are both projected.
       const { target } = await open('ingot');
       const sentences = [...target.querySelectorAll('.manager-scoped-preview-fact-empty')].map(
         (node) => node.textContent.trim()
@@ -2069,10 +2055,8 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('reads the WORLD sentence and the world label, because the entry asks the rail for no scope', async () => {
-      // THE DEFAULT-UNCHANGED PROOF (issue 1371 r18-list, maintainer ruling M27). The rail now
-      // takes a `scope` so the rules editor can render it at the system scope; the entry passes
-      // none, and these two strings are the whole of what the scope changes. The rendered-DOM
-      // dump of every shipped shape, base against head, is the byte-level half of the same claim.
+      // The rail takes a `scope` so the rules editor can render it at the system scope; the entry
+      // passes none, and these two strings are the whole of what the scope changes.
       const { target } = await open('coal');
       const rail = target.querySelector('[data-scoped-entry-preview]');
       assert.equal(rail.getAttribute('aria-label'), 'How this component reaches the world');
@@ -2125,7 +2109,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the tab strip names the CATALOGUE ENTRY and badges its validation state', () => {
-    // `proto:824`. Round 3 read `Definition`.
+    // The first tab reads `Catalogue entry`, not `Definition`.
     it('reads Catalogue entry, and ticks when nothing blocks or warns', async () => {
       const { target } = await open('coal');
       assert.equal(
@@ -2149,11 +2133,9 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the source card ACTS: all three controls forward, none is decoration', () => {
-    // THE COVERAGE THAT DID NOT MOVE WITH THE BEHAVIOUR (issue 1371, revision 8). M7 retired
-    // `onReplaceSource` / `onUnlinkSource` / `onCopySourceUuid` from the rules editor and
-    // `component-identity-strip-mounted.test.js` deleted the three tests that proved them. The
-    // behaviours arrived HERE and nothing followed them: a no-op substituted for each of the
-    // three handlers left 672 tests green.
+    // The source card's three handlers, `onReplaceSource`, `onUnlinkSource` and
+    // `onCopySourceUuid`, are each proved to forward here: a no-op substituted for any of them
+    // fails one of these tests.
     it('Unlink reports the cut UP, because the shell owns the document write', async () => {
       const { target, calls, reports } = await open('ingot');
       const unlink = target.querySelector('[data-scoped-entry-source-unlink]');
@@ -2192,7 +2174,7 @@ describe('world Component entry editor (issue 1371)', () => {
     });
 
     it('a drop on the replace target forwards the dropped uuid, and refuses a non-Item', async () => {
-      // `proto:856-861`. The drop is the only way to RE-POINT a linked record.
+      // The drop is the only way to re-point a linked record.
       const { target, reports } = await open('ingot');
       const zone = target.querySelector('[data-item-drop-zone="component-source"]');
       assert.ok(Boolean(zone), 'the source card offers its replace target');
@@ -2210,11 +2192,9 @@ describe('world Component entry editor (issue 1371)', () => {
       );
     });
 
-    it('and a drop on the IDENTITY card forwards nothing, because it is no target any more', async () => {
-      // MAINTAINER RULING M17 (issue 1371, revision 13). This used to prove `proto:842`'s second
-      // prompt-only zone was wired to the same seam; the ruling removes that zone, so the
-      // inverse is what stands: an Item dropped on the identity card reaches the shell through
-      // NO handler, and the source card's zone above is the one drop that re-points the link.
+    it('and a drop on the IDENTITY card forwards nothing, because the identity card is not a target', async () => {
+      // The identity card has no drop zone, so an Item dropped on it reaches the shell through no
+      // handler, and the source card's zone above is the one drop that re-points the link.
       const { target, reports } = await open('ingot');
       dispatchDrop(target.querySelector('[data-scoped-entry-identity-card]'), {
         type: 'Item',
@@ -2237,7 +2217,7 @@ describe('world Component entry editor (issue 1371)', () => {
       await drain();
       target.querySelector('[data-scoped-entry-alias-add]').click();
       await drain();
-      // STAGED (M34): the chip appears at once; the write waits for Save.
+      // Staged: the chip appears at once; the write waits for Save.
       assert.deepEqual(calls, [], 'an alias add writes NOTHING until Save');
       assert.ok(
         Boolean(target.querySelector('[data-scoped-entry-alias="Item.second-source"]')),
@@ -2287,7 +2267,8 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('`Add to systems…` reveals the addable cohort', () => {
-    // `proto:925` draws a modal picker over the non-member systems.
+    // The reference draws a modal picker over the non-member systems; here the action narrows
+    // the card.
     it('narrows the card to the systems the component has no rules in', async () => {
       // `orphan` is a member of `sys-forge` and not of `sys-alchemy`.
       const { target } = await open('orphan');
@@ -2364,7 +2345,6 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 
   describe('the MISSING entry is a dead end with exactly one way out, and it is wired', () => {
-    // The issue-1373 pattern on a new screen.
     it('draws the missing state, and Back reports UP so the owner runs its exit guard', async () => {
       const { target, reports } = await open('no-such-component');
       const state = target.querySelector('[data-scoped-entry-state="missing"]');
@@ -2391,7 +2371,7 @@ describe('world Component entry editor (issue 1371)', () => {
   });
 });
 
-describe('the world Component entry source card, mounted on its own (issue 1371)', () => {
+describe('the world Component entry source card, mounted on its own', () => {
   // WHY A SECOND HARNESS. `onReviewDuplicates` is the card's own opt-in prop and the entry page
   // deliberately passes none, so the POSITIVE arm — the action renders and calls its handler — is
   // unreachable through the page. Mounting the card is what lets both arms be proved, and it is
@@ -2433,7 +2413,7 @@ describe('the world Component entry source card, mounted on its own (issue 1371)
   });
 });
 
-/** THE DEFAULT HALF OF `compact` (issue 1371 r11-entry, UX minor). */
+/** The default half of `compact`. */
 describe('ItemDropZone keeps its shipped LINKED form when nothing asks for the compact one', () => {
   const LINKED_ITEM = Object.freeze({
     name: 'Iron Ingot',
