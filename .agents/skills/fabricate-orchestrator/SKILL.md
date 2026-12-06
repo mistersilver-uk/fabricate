@@ -15,7 +15,7 @@ Make behavior changes here, not in the bindings.
 - `openspec/README.md` for the issue-based change-delta format and managed-block rules
 - the work's GitHub issue context supplied by the workflow driver, including any existing `openspec-delta` block
 - relevant canonical specs under `openspec/specs/`
-- `openspec/specs/design-system/spec.md` when planning any UI-touching change, so the plan names the primitives it reuses and states explicitly which, if any, it extends or adds
+- `.agents/skills/fabricate-ux-designer/references/primitive-index.md` first, then the `openspec/specs/design-system/spec.md` requirement each row names, when planning any change to `src/ui/**`, `styles/**` or `*.svelte`, so the plan names the primitives it reuses and states explicitly which, if any, it extends or adds
 - the **Agent Roles & Bindings** table in `AGENTS.md` and its `Family` table, to resolve routing tokens (including model-tiered families) to provider agents
 - the **Model tier routing** section of `AGENTS.md` for the per-spawn selection ladder and its stage thresholds
 - `.agents/skills/fabricate-orchestrator/references/agentic-workflow.md` for the workflow procedure: planning, proportionality, model-tier keyed inputs, row intersection, floors, the confirmation-round override and the `HIGH_RISK_PATHS` list, the iteration loops, the final handoff, stop conditions, and confirming work
