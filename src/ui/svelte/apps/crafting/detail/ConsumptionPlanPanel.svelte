@@ -21,6 +21,7 @@
   beneath the rows, because no row's quantity states what the craft spends beyond its need.
 -->
 <script>
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { formatList as localeFormatList, localize } from '../../../util/foundryBridge.js';
@@ -58,86 +59,83 @@
   );
 </script>
 
-<section class="consumption-plan" data-recipe-section="consumption-plan">
-  <p class="consumption-plan-title">
-    <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
-    <Kicker as="span">{localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')}</Kicker>
-  </p>
+<InspectorCard data-recipe-section="consumption-plan">
+  <div class="consumption-plan">
+    <p class="consumption-plan-title">
+      <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+      <Kicker as="span">{localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')}</Kicker>
+    </p>
 
-  {#if rows.length === 0}
-    <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
-  {:else}
-    <ul class="consumption-plan-rows">
-      {#each rows as row (row.key)}
-        <li class="consumption-plan-row" data-consumption-row={row.key}>
-          <Medallion
-            {...resolveCraftingArt(row.img, 'fa-solid fa-cube')}
-            alt=""
-            size={30}
-            glyph={13.5}
-          />
-          <span class="consumption-plan-body">
-            <span class="consumption-plan-name">{row.name}</span>
-            {#if row.contributions.length > 0}
-              <span class="consumption-plan-contributions">
-                {#each row.contributions as contribution (contribution.essenceId)}
-                  <EssenceContribution
-                    icon={contribution.icon}
-                    name={contribution.name}
-                    amount={contribution.amount}
-                    required={contribution.required}
-                    colorToken={contribution.colorToken}
-                  />
-                {/each}
-              </span>
-            {/if}
-          </span>
-          <!--
+    {#if rows.length === 0}
+      <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
+    {:else}
+      <ul class="consumption-plan-rows">
+        {#each rows as row (row.key)}
+          <li class="consumption-plan-row" data-consumption-row={row.key}>
+            <Medallion
+              {...resolveCraftingArt(row.img, 'fa-solid fa-cube')}
+              alt=""
+              size={30}
+              glyph={13.5}
+            />
+            <span class="consumption-plan-body">
+              <span class="consumption-plan-name">{row.name}</span>
+              {#if row.contributions.length > 0}
+                <span class="consumption-plan-contributions">
+                  {#each row.contributions as contribution (contribution.essenceId)}
+                    <EssenceContribution
+                      icon={contribution.icon}
+                      name={contribution.name}
+                      amount={contribution.amount}
+                      required={contribution.required}
+                      colorToken={contribution.colorToken}
+                    />
+                  {/each}
+                </span>
+              {/if}
+            </span>
+            <!--
             A currency row states its whole cost in its name ("100 gp"), so it renders
             neither span. Its `owned` is the evaluation's placeholder rather
             than a coin balance, and its `quantity` is the price in coin units — together
             they read "100 gp … You own 0 … ×100" for a player who may be carrying ten
             times the price. The row itself stays: a currency cost is spent by the craft.
           -->
-          {#if !row.isCurrency}
-            <span class="consumption-plan-owned">
-              {localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned })}
-            </span>
-            <span class="consumption-plan-qty" class:is-short={!row.sufficient}
-              >×{row.quantity}</span
-            >
-          {/if}
-        </li>
+            {#if !row.isCurrency}
+              <span class="consumption-plan-owned">
+                {localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned })}
+              </span>
+              <span class="consumption-plan-qty" class:is-short={!row.sufficient}
+                >×{row.quantity}</span
+              >
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      {#each overshoots as overshoot (overshoot.essenceId)}
+        <p class="consumption-plan-overshoot" data-consumption-overshoot={overshoot.essenceId}>
+          {localize('FABRICATE.App.Crafting.ConsumptionPlan.Overshoot', {
+            essence: overshoot.name,
+            amount: overshoot.amount,
+          })}
+        </p>
       {/each}
-    </ul>
-    {#each overshoots as overshoot (overshoot.essenceId)}
-      <p class="consumption-plan-overshoot" data-consumption-overshoot={overshoot.essenceId}>
-        {localize('FABRICATE.App.Crafting.ConsumptionPlan.Overshoot', {
-          essence: overshoot.name,
-          amount: overshoot.amount,
-        })}
-      </p>
-    {/each}
-  {/if}
+    {/if}
 
-  {#if pendingText}
-    <p class="consumption-plan-pending" data-consumption-pending>
-      <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
-      {pendingText}
-    </p>
-  {/if}
-</section>
+    {#if pendingText}
+      <p class="consumption-plan-pending" data-consumption-pending>
+        <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+        {pendingText}
+      </p>
+    {/if}
+  </div>
+</InspectorCard>
 
 <style>
-  /* Dashed, because this is a statement of intent rather than a committed record. */
   .consumption-plan {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px dashed var(--fab-border-strong);
-    border-radius: 11px;
-    background: var(--fab-surface-soft);
   }
 
   /* The caller's own flex row, kept: `library.html`'s `<Kicker>` entry draws the kicker as a plain span

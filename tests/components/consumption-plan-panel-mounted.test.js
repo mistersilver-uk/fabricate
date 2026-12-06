@@ -33,6 +33,7 @@ const harness = createMountedComponentHarness({
     // The shared no-state panel. The panel's nothing-planned line is an
     // `EmptyState note`, so omitting it fails this suite by name.
     'src/ui/svelte/components/EmptyState.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
@@ -76,6 +77,13 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     // The line is an `EmptyState note`.
     assert.match(target.querySelector('.manager-empty.is-note').textContent, /ConsumptionPlan\.Empty/);
     assert.ok(!target.querySelector('[data-consumption-pending]'));
+  });
+
+  it('draws the plan on the library card, with no hand-built panel box', async () => {
+    const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()) });
+    const card = target.querySelector('[data-recipe-section="consumption-plan"]');
+    assert.ok(card.classList.contains('fabricate-card'), 'the section root is a Card');
+    assert.ok(card.querySelector(':scope > .consumption-plan [data-consumption-row]'));
   });
 
   it('lists one row per planned item, with the quantity that item contributes', async () => {

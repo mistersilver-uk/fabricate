@@ -19,6 +19,7 @@
   import Kicker from '../../components/Kicker.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Chip from '../../components/Chip.svelte';
+  import Well from '../../components/Well.svelte';
 
   let {
     aggregate = null,
@@ -260,39 +261,35 @@
         <ul class="crafting-shopping-queue">
           {#each queued as entry (entry.recipeId)}
             <!--
-              The row stays a real `listitem` and nests a real `<button>` for the
-              increment action. It is NOT itself a button: it already contains the
-              remove `<button>`, and `<button>`'s content model forbids interactive
-              descendants. That would not self-correct — Svelte builds the DOM with
-              `createElement`/`appendChild` and never goes through the HTML parser, so
-              the invalid nesting would ship rather than being implicitly closed.
-
-              `oncontextmenu` stays on the `<li>` on purpose: right-clicking anywhere
-              on the row — the × included — decrements, which is the behaviour the row
-              has always had.
+              The row stays a real `listitem` nesting a real `<button>` for the increment action;
+              it is not itself a button because it also holds the remove `<button>`, and Svelte's
+              `createElement` DOM never gets the HTML parser's correction of that nesting.
+              `oncontextmenu` stays on the `<li>` so right-clicking anywhere on the row, the ×
+              included, decrements.
             -->
-            <li
-              class="crafting-shopping-entry"
-              oncontextmenu={(event) => onEntryContext(entry.recipeId, event)}
-            >
-              <button
-                type="button"
-                class="crafting-shopping-entry-main"
-                data-shopping-entry={entry.recipeId}
-                title={entry.name}
-                onclick={() => onIncrement?.(entry.recipeId)}
-              >
-                <Medallion {...resolveCraftingArt(entry.img)} alt="" size={26} />
-                <span class="crafting-shopping-entry-name">{entry.name}</span>
-                <span class="crafting-shopping-entry-qty">×{entry.quantity}</span>
-              </button>
-              <IconButton
-                role="ghost"
-                class="crafting-shopping-remove"
-                ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Remove')}
-                onclick={() => onEntryRemove(entry.recipeId)}
-                icon="fas fa-xmark"
-              />
+            <li oncontextmenu={(event) => onEntryContext(entry.recipeId, event)}>
+              <Well flush>
+                <div class="crafting-shopping-entry">
+                  <button
+                    type="button"
+                    class="crafting-shopping-entry-main"
+                    data-shopping-entry={entry.recipeId}
+                    title={entry.name}
+                    onclick={() => onIncrement?.(entry.recipeId)}
+                  >
+                    <Medallion {...resolveCraftingArt(entry.img)} alt="" size={26} />
+                    <span class="crafting-shopping-entry-name">{entry.name}</span>
+                    <span class="crafting-shopping-entry-qty">×{entry.quantity}</span>
+                  </button>
+                  <IconButton
+                    role="ghost"
+                    class="crafting-shopping-remove"
+                    ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Remove')}
+                    onclick={() => onEntryRemove(entry.recipeId)}
+                    icon="fas fa-xmark"
+                  />
+                </div>
+              </Well>
             </li>
           {/each}
         </ul>
@@ -306,18 +303,22 @@
           <ul class="crafting-shopping-acquire">
             {#each acquireComponents as row (row.key)}
               <li class="crafting-shopping-acquire-row">
-                {#if row.isEssence}
-                  <Medallion icon={normalizeEssenceIcon(row.icon)} size={26} glyph={11} />
-                {:else}
-                  <Medallion {...resolveCraftingArt(row.img)} alt="" size={26} />
-                {/if}
-                <span class="crafting-shopping-acquire-name" title={row.name}>{row.name}</span>
-                <Chip
-                  density="list"
-                  emphasis="solid"
-                  tone={row.chip.tone}
-                  data-shopping-chip={row.chip.mode}
-                  title={row.chip.title}>{row.chip.label}</Chip
+                <Well
+                  ><div class="crafting-shopping-acquire-line">
+                    {#if row.isEssence}
+                      <Medallion icon={normalizeEssenceIcon(row.icon)} size={26} glyph={11} />
+                    {:else}
+                      <Medallion {...resolveCraftingArt(row.img)} alt="" size={26} />
+                    {/if}
+                    <span class="crafting-shopping-acquire-name" title={row.name}>{row.name}</span>
+                    <Chip
+                      density="list"
+                      emphasis="solid"
+                      tone={row.chip.tone}
+                      data-shopping-chip={row.chip.mode}
+                      title={row.chip.title}>{row.chip.label}</Chip
+                    >
+                  </div></Well
                 >
               </li>
             {/each}
@@ -333,20 +334,25 @@
           <ul class="crafting-shopping-acquire">
             {#each acquireTools as tool (tool.key)}
               <li class="crafting-shopping-acquire-row">
-                <Medallion {...resolveCraftingArt(tool.img)} alt="" size={26} />
-                <span class="crafting-shopping-acquire-name" title={tool.name}>{tool.name}</span>
-                <span
-                  class={`crafting-shopping-chip ${tool.needsRepair ? 'tone-warning' : 'tone-danger'}`}
-                  data-shopping-tool-mode={tool.needsRepair ? 'repair' : 'acquire'}
+                <Well
+                  ><div class="crafting-shopping-acquire-line">
+                    <Medallion {...resolveCraftingArt(tool.img)} alt="" size={26} />
+                    <span class="crafting-shopping-acquire-name" title={tool.name}>{tool.name}</span
+                    >
+                    <span
+                      class={`crafting-shopping-chip ${tool.needsRepair ? 'tone-warning' : 'tone-danger'}`}
+                      data-shopping-tool-mode={tool.needsRepair ? 'repair' : 'acquire'}
+                    >
+                      <i
+                        class={`fas ${tool.needsRepair ? 'fa-wrench' : 'fa-cart-plus'}`}
+                        aria-hidden="true"
+                      ></i>
+                      {tool.needsRepair
+                        ? localize('FABRICATE.App.Crafting.Shopping.Repair')
+                        : localize('FABRICATE.App.Crafting.Shopping.Acquire')}
+                    </span>
+                  </div></Well
                 >
-                  <i
-                    class={`fas ${tool.needsRepair ? 'fa-wrench' : 'fa-cart-plus'}`}
-                    aria-hidden="true"
-                  ></i>
-                  {tool.needsRepair
-                    ? localize('FABRICATE.App.Crafting.Shopping.Repair')
-                    : localize('FABRICATE.App.Crafting.Shopping.Acquire')}
-                </span>
               </li>
             {/each}
           </ul>
@@ -430,9 +436,7 @@
     align-items: center;
     gap: var(--fab-space-2);
     padding: 0 var(--fab-space-chip) 0 0;
-    border: 1px solid var(--fab-border);
     border-radius: 9px;
-    background: var(--fab-surface);
   }
 
   .crafting-shopping-entry:hover {
@@ -522,14 +526,10 @@
     color: var(--fab-text-muted);
   }
 
-  .crafting-shopping-acquire-row {
+  .crafting-shopping-acquire-line {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-1) var(--fab-space-chip);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface);
   }
 
   .crafting-shopping-acquire-name {

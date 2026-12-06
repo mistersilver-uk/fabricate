@@ -20,6 +20,7 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
+  import Well from '../../../components/Well.svelte';
   import IoTable from './IoTable.svelte';
 
   let {
@@ -87,31 +88,35 @@
           name: step.label,
         })}
       >
-        <p class="crafting-step-label" data-recipe-step-label>
-          <span class="crafting-step-ordinal" aria-hidden="true">{index + 1}</span>
-          <span class="crafting-step-name">{step.label}</span>
-          {#if step.duration}
-            <span
-              class="crafting-step-duration"
-              data-recipe-step-duration
-              role="img"
-              title={durationTitle}
-              aria-label={`${durationTitle}: ${formatTimeRequirementCompact(step.duration)}`}
-            >
-              <i class="fas fa-clock" aria-hidden="true"></i>
-              <span>{formatTimeRequirementCompact(step.duration)}</span>
-            </span>
-          {/if}
-        </p>
-        <!-- INPUTS ONLY: result={null} suppresses IoTable's Output group. Intermediate
+        <Well>
+          <div class="crafting-step-body">
+            <p class="crafting-step-label" data-recipe-step-label>
+              <span class="crafting-step-ordinal" aria-hidden="true">{index + 1}</span>
+              <span class="crafting-step-name">{step.label}</span>
+              {#if step.duration}
+                <span
+                  class="crafting-step-duration"
+                  data-recipe-step-duration
+                  role="img"
+                  title={durationTitle}
+                  aria-label={`${durationTitle}: ${formatTimeRequirementCompact(step.duration)}`}
+                >
+                  <i class="fas fa-clock" aria-hidden="true"></i>
+                  <span>{formatTimeRequirementCompact(step.duration)}</span>
+                </span>
+              {/if}
+            </p>
+            <!-- INPUTS ONLY: result={null} suppresses IoTable's Output group. Intermediate
              step yields are not shown; the terminal PRODUCES row is rendered once by
              SimpleRecipeBody. -->
-        <IoTable
-          craftability={craftabilityFor(step)}
-          result={null}
-          idPrefix={`fabricate-req-step-${step.id ?? index}`}
-          {...railFor(step)}
-        />
+            <IoTable
+              craftability={craftabilityFor(step)}
+              result={null}
+              idPrefix={`fabricate-req-step-${step.id ?? index}`}
+              {...railFor(step)}
+            />
+          </div>
+        </Well>
       </li>
     {/each}
   </ol>
@@ -143,14 +148,10 @@
     counter-reset: crafting-step;
   }
 
-  .crafting-step {
+  .crafting-step-body {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   /* NOT a kicker, and deliberately OUT OF SCOPE for the conversion. This label is the only

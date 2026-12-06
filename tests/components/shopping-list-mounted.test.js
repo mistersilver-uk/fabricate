@@ -105,6 +105,7 @@ describe('ShoppingList mounted behavior', () => {
     assert.ok(card, 'acquire-components card rendered');
     const rows = card.querySelectorAll('.crafting-shopping-acquire-row');
     assert.equal(rows.length, 1, 'only the unsatisfied component appears');
+    assert.ok(rows[0].querySelector(':scope > .fab-well'), 'each acquire row is a Well');
     assert.match(rows[0].textContent, /Spring Water/);
     const chip = rows[0].querySelector('[data-shopping-chip]');
     assert.equal(chipToneOf(chip), 'danger', 'red owned chip');
@@ -264,9 +265,12 @@ describe('ShoppingList mounted behavior', () => {
     const target = await harness.mount({ aggregate: aggregate(), entries: [ENTRY] });
 
     const row = target.querySelector('.crafting-shopping-entry');
-    assert.equal(row.tagName, 'LI', 'the queue row stays a listitem');
-    assert.equal(row.getAttribute('role'), null, 'and carries no interactive role of its own');
-    assert.equal(row.getAttribute('tabindex'), null, 'nor a hand-rolled tabindex');
+    const item = row.closest('li');
+    assert.ok(item, 'the queue row stays a listitem');
+    assert.ok(item.querySelector(':scope > .fab-well'), 'the listitem draws its row in a Well');
+    assert.ok(row.parentElement.classList.contains('fab-well'), 'the row sits directly in the Well');
+    assert.equal(item.getAttribute('role'), null, 'and carries no interactive role of its own');
+    assert.equal(item.getAttribute('tabindex'), null, 'nor a hand-rolled tabindex');
     assert.ok(row.closest('button') === null, 'the row is not inside a button');
 
     const entry = target.querySelector('[data-shopping-entry="recipe-1"]');
