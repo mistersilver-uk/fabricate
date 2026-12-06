@@ -226,7 +226,7 @@ test('rebindCopyContainerIds: regenerates env ids, preserves realm + task/event/
   let counter = 0;
   rebindCopyContainerIds(prepared, { generateId: () => `gen-${++counter}` });
 
-  // Env record ids regenerated. realm ids are not: realms are world scope and the
+  // Env record ids regenerated. Realm ids are not: realms are world scope and the
   // destination already owns them, so minting fresh ids here would make a copy-import duplicate
   // the world's geography rather than recognise it — and the env references that cite those ids
   // must stay pointed at the world's own realms.

@@ -334,9 +334,9 @@ function simpleCorpusCases() {
       description:
         'The normalization half of the same corpus: initialize() runs _normalizeSystem over the ' +
         'whole 5,000-component library while the world component scope is SEEDED with a ' +
-        'roster of 2,500 ids the in-system array does NOT carry, so scopedBasisComponentIds is 7,500 — ' +
-        'the committed proof that the Valid Id Basis really does union the world roster with ' +
-        'the in-system array instead of taking its degenerate branch.',
+        'roster of 2,500 ids the in-system array does NOT carry, so scopedBasisComponentIds is ' +
+        '7,500 — the committed proof that the Valid Id Basis really does union the world ' +
+        'roster with the in-system array instead of taking its degenerate branch.',
       setup: (context) => {
         const world = worldFor(context);
         // DISJOINT, unlike the read-union case above.
@@ -541,8 +541,8 @@ function richCorpusCases() {
       description:
         `The bounded backtracking ingredient solver over ${SOLVER_RECIPES} adversarial ` +
         'multi-option recipes (3 sets x 3 groups x 3 options each). Hydrated, because the ' +
-        'solver is a model method; the matcher-invocation count is the per-node work term ' +
-        'targeted, and the candidate-examination count is what each node actually costs.',
+        'solver is a model method; the matcher-invocation count is the per-node work term, ' +
+        'and the candidate-examination count is what each node actually costs.',
       setup: (context) => {
         const world = worldFor(context);
         const recipes = hydrateRecipes(
@@ -705,9 +705,9 @@ function alchemyCases() {
       description:
         'What a GM actually does: project the cohort, then filter, sort, count, paginate ' +
         `and RENDER page 1 of it — ${GM_BROWSER_PAGE_SIZE} rows out of ${GM_ROWS}. This is ` +
-        'the case the page-scope work exists to move, and the figures are the two page-scope ' +
-        'counters: one report build for the whole open, and per-row detail work bounded by ' +
-        'the page rather than by the cohort.',
+        'the case that bounds per-row detail work by the page, and the figures are the two ' +
+        'page-scope counters: one report build for the whole open, and per-row detail work ' +
+        'bounded by the page rather than by the cohort.',
       setup: (context) => {
         const recipes = hydrateRecipes(context.modules, context.fixture.recipes.slice(0, GM_ROWS));
         const world = worldFor(context, { recipes });
@@ -881,8 +881,8 @@ function alchemyKnowledgeCases() {
         `The player Journal open with ${JOURNAL_ACTIVE_RUNS} active and ` +
         `${JOURNAL_HISTORY_RUNS} historical crafting runs of book-gated alchemy recipes. ` +
         'Redaction asks the visibility service whether the viewer may see each run\'s recipe, ' +
-        'which is the same per-recipe candidate walk the workbench makes — one whole inventory ' +
-        'enumeration per run.',
+        'which is the same per-recipe candidate walk the workbench makes, so each redaction must ' +
+        'not re-enumerate the whole inventory.',
       setup: (context) => {
         const world = worldFor(context);
         const systemId = world.system.id;

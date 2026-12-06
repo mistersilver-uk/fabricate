@@ -1,6 +1,6 @@
 /**
  * A destination world for the world-scope entity import/export suite. The
- * setting seam must read back, and that is not a convenience
+ * setting seam must read back, because the suite asserts on the persisted scope values.
  */
 
 import { installFoundryEnv } from './foundryEnv.js';

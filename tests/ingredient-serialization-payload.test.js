@@ -338,9 +338,9 @@ test('an empty checkOutcomeIds is omitted from both result-group emitters', () =
 });
 
 test('a defaulted result group emits EXACTLY the un-omittable field set', () => {
-  // The omission test above is scoped to `checkOutcomeIds`, and tests 17/19 plus the round-trips
-  // catch a DROPPED field — but nothing caught an ADDED one, unlike the option (`a fully defaulted
-  // option emits EXACTLY…`) and set equivalents.
+  // The omission test above is scoped to `checkOutcomeIds`, and the neighbouring tests plus the
+  // round-trips catch a dropped field — but nothing caught an added one, unlike the option (`a
+  // fully defaulted option emits EXACTLY…`) and set equivalents.
   const recipe = new Recipe({
     id: 'r-group-keys',
     name: 'Group Keys',

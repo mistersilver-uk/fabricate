@@ -318,7 +318,7 @@ function systemFieldScenarios() {
     // `{ enabled }` would carry them through.
     {
       member: '_normalizeCurrencyConfig',
-      name: 'currencyConfigPre1278Siblings',
+      name: 'currencyConfigLegacySiblings',
       args: [{ enabled: true, unit: 'gp', abbreviation: 'gp', denominations: [{ id: 'gp', rate: 1 }] }],
       alternatives: [{ enabled: false, unit: 'gp' }],
     },

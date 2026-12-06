@@ -123,8 +123,9 @@ export function createManagerQueries(getTarget) {
     return railButton(labelText, { world: true });
   }
 
-  // Checks Studio navigation: the four activities are rail routes, and the sections of each
-  // route are what the strip across the pane switches.
+  // Checks Studio navigation: the four Checks children (crafting, salvage, gathering,
+  // validation) are rail routes, and the sections of each route are what the strip across the
+  // pane switches.
   async function openChecksActivity(activity) {
     const child = getTarget().querySelector(`[data-checks-nav-item="${activity}"]`);
     assert.ok(child, `the Checks rail should offer a ${activity} child`);
