@@ -139,7 +139,8 @@ export function readScannedDirectory(dir, { isRoot }) {
  * The module sheet when `dir` is a checkout's `styles/` holding its entry: the entry's path and
  * joined text, and the absolute paths of the partials it imports.
  */
-function moduleSheetIn(dir, entries, extensions) {
+function moduleSheetIn(dir, entries, extensions, joinModuleSheet) {
+  if (!joinModuleSheet) return null;
   const listed = extensions.some((extension) => 'fabricate.css'.endsWith(extension));
   const named = entries.some((entry) => entry.name === 'fabricate.css');
   if (basename(dir) !== 'styles' || !named || !listed) return null;
@@ -160,15 +161,16 @@ function moduleSheetIn(dir, entries, extensions) {
  * @param {readonly string[]} extensions Extensions to include.
  * @param {Record<string, string>} sources Accumulator, mutated in place.
  * @param {boolean} isRoot Whether `dir` is a caller-named root rather than a listed child.
+ * @param {boolean} joinModuleSheet Whether the module sheet is one joined file, or each partial its own.
  * @returns {Record<string, string>} `sources`.
  */
-function walkSources(dir, extensions, sources, isRoot) {
+function walkSources(dir, extensions, sources, isRoot, joinModuleSheet) {
   const entries = readScannedDirectory(dir, { isRoot });
-  const sheet = moduleSheetIn(dir, entries, extensions);
+  const sheet = moduleSheetIn(dir, entries, extensions, joinModuleSheet);
   for (const entry of entries) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      walkSources(full, extensions, sources, false);
+      walkSources(full, extensions, sources, false, joinModuleSheet);
     } else if (extensions.some((extension) => entry.name.endsWith(extension))) {
       if (sheet?.parts.has(full)) continue;
       const file = relative(repoRoot, full).replaceAll('\\', '/');
@@ -185,7 +187,7 @@ function walkSources(dir, extensions, sources, isRoot) {
  * @param {string[]} [options.extensions] Extensions to include.
  */
 export function collectSources(dir, { extensions = SCANNED_EXTENSIONS } = {}) {
-  return walkSources(dir, extensions, {}, true);
+  return walkSources(dir, extensions, {}, true, true);
 }
 
 /**
@@ -207,9 +209,11 @@ function byPath(left, right) {
  * given. Walked in the order supplied, then sorted, so the supplied order does not reach the
  * caller.
  * @param {readonly string[]} extensions Extensions to include, e.g. `['.js', '.svelte']`.
+ * @param {boolean} [options.joinModuleSheet] `false` reports each `styles/` partial under its own
+ * path and line numbers; the default joins them into the entry's one text.
  * @returns {Record<string, string>} `{ repo-relative path: text }`, in code-point path order.
  */
-export function collectWorkingTreeSources(roots, extensions) {
+export function collectWorkingTreeSources(roots, extensions, { joinModuleSheet = true } = {}) {
   if (!Array.isArray(roots) || roots.length === 0) {
     throw new TypeError('collectWorkingTreeSources needs at least one repo-relative root');
   }
@@ -221,7 +225,8 @@ export function collectWorkingTreeSources(roots, extensions) {
   }
 
   const sources = {};
-  for (const root of roots) walkSources(resolve(repoRoot, root), extensions, sources, true);
+  for (const root of roots)
+    walkSources(resolve(repoRoot, root), extensions, sources, true, joinModuleSheet);
   return Object.fromEntries(
     Object.keys(sources)
       .sort(byPath)
