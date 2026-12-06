@@ -299,13 +299,13 @@ const ACTOR_DEFINITIONS = [
     img: `${PORTRAIT_BASE}/skills/trades/smithing-anvil-silver-red.webp`,
   },
   {
-    id: 'lab-actor-wren',
-    name: 'Wren',
+    id: 'lab-actor-pell',
+    name: 'Pell',
     img: null,
   },
   {
-    id: 'lab-actor-corvin',
-    name: 'Corvin Hale',
+    id: 'lab-actor-oswin',
+    name: 'Oswin Garrow',
     img: `${PORTRAIT_BASE}/commodities/leather/fur-brown-gold.webp`,
   },
 ];
