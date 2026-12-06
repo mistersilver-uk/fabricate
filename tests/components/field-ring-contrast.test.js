@@ -1,5 +1,5 @@
 /**
- * Issue 2601: the published `Field`'s keyboard ring on a text-like input or a textarea in its
+ * The published `Field`'s keyboard ring on a text-like input or a textarea in its
  * content slot is the accent, 1px wide and inset 1px over the control's edge, and clears 3:1 in
  * all seven themes against the control's own `--fab-bg-1` fill and against `--fab-bg-0`,
  * `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` beyond its edge, and not against `--fab-bg-3` in

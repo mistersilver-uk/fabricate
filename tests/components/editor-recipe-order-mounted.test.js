@@ -1,8 +1,8 @@
 /**
- * The EDITOR recipe's gap rule, tab-panel relationship and action pair, mounted (issue 1522):
+ * The EDITOR recipe's gap rule, tab-panel relationship and action pair, mounted:
  * between the tab bar and the first card sit only the notices and then the tab's heading block, on
- * every tab of every editor; every tab's `aria-controls` names a rendered panel that tab labels
- * (issue 2330); and every editor header puts Back before Save with Save last.
+ * every tab of every editor; every tab's `aria-controls` names a rendered panel that tab labels;
+ * and every editor header puts Back before Save with Save last.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -544,7 +544,7 @@ function assertBackThenSaveLast(host, branch) {
   assert.equal(save, buttons.length - 1, `${branch}: Save is the last action`);
 }
 
-describe('the EDITOR recipe (issue 1522)', () => {
+describe('the EDITOR recipe', () => {
   let RecipeEditView;
 
   before(async () => {

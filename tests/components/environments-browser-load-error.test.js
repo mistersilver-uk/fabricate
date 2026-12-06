@@ -1,5 +1,5 @@
 /**
- * The gathering environment list's error form, mounted (issues 2548, 2626): `ListState` replaces
+ * The gathering environment list's error form, mounted: `ListState` replaces
  * the list body under the kept filter bar, and the `{shown} of {total}` chip, which would read a
  * false 0 of 0, is omitted. The list has no loading form: its settings read is synchronous.
  */
@@ -37,7 +37,7 @@ function mountView(props = {}) {
 const countChip = () =>
   target.querySelector(':scope .manager-environments-toolbar > .manager-chip');
 
-describe('the environment list draws its load states through ListState (issue 2548)', () => {
+describe('the environment list draws its load states through ListState', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });

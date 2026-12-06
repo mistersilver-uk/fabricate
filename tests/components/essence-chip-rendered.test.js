@@ -1,4 +1,4 @@
-/** THE TINTED ESSENCE CHIP STAYS READABLE ON EVERY THEME (issue 1371 r18-colour, M29). */
+/** THE TINTED ESSENCE CHIP STAYS READABLE ON EVERY THEME. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ const MARK_MIN_RATIO = 3;
 const KNOWN_BELOW_LABEL_FLOOR = new Map([['foundry-native/mauve', 3.36]]);
 const KNOWN_BELOW_MARK_FLOOR = new Map([['foundry-native/mauve', 2.72]]);
 
-/** THE SELECTED ROW'S OWN RATCHET (issue 1371 r19-gates2, UX review round 5 F-P5). */
+/** THE SELECTED ROW'S OWN RATCHET. */
 const KNOWN_BELOW_SELECTED_LABEL_FLOOR = new Map([
   ['foundry-native/mauve', 1.83],
   ['foundry-native/aqua', 2.99],
@@ -201,7 +201,7 @@ function labelRatioOnSelectedRow(sample) {
 /** @type {Map<string, object>} keyed `${theme}/${tint}`; `${theme}/` is the untinted control. */
 const measured = new Map();
 
-describe('the tinted essence chip and tile, rendered on every theme (issue 1371 r18-colour, M29)', () => {
+describe('the tinted essence chip and tile, rendered on every theme', () => {
   const markup = { chip: '', tile: '' };
 
   before(async () => {
@@ -243,10 +243,10 @@ describe('the tinted essence chip and tile, rendered on every theme (issue 1371 
               /class="([^"]*manager-chip[^"]*)"/,
               `class="$1 has-tint" style="--fab-chip-color:var(--fab-tag-${tint})" data-chip-tint="${tint}"`
             ),
-            // No `has-tint` on the tile: issue 1506 deleted the surface wash and its gating class,
+            // No `has-tint` on the tile: the primitive emits no surface wash or gating class,
             // so the tinted tile is the untinted one plus the data hook and the custom property
-            // the base rule inks the GLYPH from. Re-stamping a class the primitive no longer
-            // emits would measure an element the app does not ship.
+            // the base rule inks the GLYPH from. Re-stamping a class the primitive does not
+            // emit would measure an element the app does not ship.
             tile: markup.tile
               .replace(
                 /class="([^"]*fab-medallion[^"]*)" /,

@@ -1,5 +1,5 @@
 /**
- * `EssenceBulkEditPanel` mounted, in isolation (issue 1036) — criteria 11 and 17.
+ * `EssenceBulkEditPanel` mounted, in isolation.
  * The panel is where the maintainer's binding decision lands: *"Warn the GM about the impact
  * of the delete in the bulk edit sidebar and use the Arm/Confirm delete pattern on the bulk
  * delete button."* That DEVIATES from the foundry-and-architecture.md carve-out reserving
@@ -31,12 +31,12 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-essence-bulk-panel-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
-    // `BulkDeleteCard`'s shared focus/announce ordering rule (issue 1157).
+    // `BulkDeleteCard`'s shared focus/announce ordering rule.
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/util/managerColorTokens.js',
     'src/ui/svelte/util/essenceIcons.js',
@@ -59,11 +59,11 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
-    // The shared bulk-delete card (issue 1132). The panel renders its delete block through it,
+    // The shared bulk-delete card. The panel renders its delete block through it,
     // so it is a STATIC import of the component under test; omitting it HANGS this suite as
     // `# cancelled` rather than failing it.
     'src/ui/svelte/apps/manager/BulkDeleteCard.svelte',
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
@@ -138,7 +138,7 @@ before(async () => {
 
 after(() => harness.teardown());
 
-describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
+describe('EssenceBulkEditPanel — the delete impact statement', () => {
   it('reports three numbers that are three different questions', async () => {
     const root = await harness.mount(props(SELECTION));
 
@@ -239,7 +239,7 @@ describe('1036/17 EssenceBulkEditPanel — the delete impact statement', () => {
   });
 });
 
-describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at count 1', () => {
+describe('EssenceBulkEditPanel — the impact statement agrees at count 1', () => {
   // The shipped defect (View Lab frame `manager-essences-bulk-delete-armed`): every number
   // in the impact statement read a bare plural noun against `{count}` — "1 essence
   // definitions", "1 components carry", "1 recipes" — because the panel had no `…One` sibling
@@ -291,10 +291,10 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
       '4 components carry one or more of the selected essences.'
     );
     assert.equal(impactRow(root, 'recipes'), '3 recipes will be rewritten.');
-    // WCAG 2.5.3 Label in Name (issue 1132): the idle name is now the visible label verbatim.
-    // It shipped as "Delete 4 essence definitions" beside a button reading "Delete 4 essences",
-    // so a speech-input user could not activate the idle face of a destructive control. The
-    // word "definitions" moved into the impact row above, where the count already lives.
+    // WCAG 2.5.3 Label in Name: the idle name is the visible label verbatim. A name such as
+    // "Delete 4 essence definitions" beside a button reading "Delete 4 essences" would leave a
+    // speech-input user unable to activate the idle face of a destructive control. The word
+    // "definitions" lives in the impact row above, where the count already is.
     assert.equal(deleteButton(root).getAttribute('aria-label'), 'Delete 4 essences');
     assert.equal(
       deleteButton(root).querySelector('span').textContent.trim(),
@@ -342,7 +342,7 @@ describe('1036/copy EssenceBulkEditPanel — the impact statement agrees at coun
   });
 });
 
-describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
+describe('EssenceBulkEditPanel — the armed delete', () => {
   it('takes TWO clicks, and the first writes nothing', async () => {
     const armed = [];
     const deleted = [];
@@ -418,7 +418,7 @@ describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
     harness.remount();
   });
 
-  it("rides the shell's dock under Apply (maintainer ruling 2026-10-14)", async () => {
+  it("rides the shell's dock under Apply", async () => {
     const root = await harness.mount(props(SELECTION));
     const dock = root.querySelector(':scope [data-essence-bulk-panel] .fab-bulk-edit-dock');
     assert.ok(Boolean(dock), 'the shell renders no dock');
@@ -434,7 +434,7 @@ describe('1036/11 EssenceBulkEditPanel — the armed delete', () => {
   });
 });
 
-describe('1844 EssenceBulkEditPanel — in-flight delete', () => {
+describe('EssenceBulkEditPanel — in-flight delete', () => {
   it('goes inert while the armed delete is being confirmed, as it does for an apply', async () => {
     const staged = setBulkEssenceIcon(createEssenceBulkDraft(), 'icons/svg/fire.svg');
     const root = await harness.mount(props(SELECTION, { draft: staged, deleteArmed: true }));
@@ -450,7 +450,7 @@ describe('1844 EssenceBulkEditPanel — in-flight delete', () => {
   });
 });
 
-describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
+describe('EssenceBulkEditPanel — the staged axes', () => {
   it('gates Apply on something being staged, including the two falsy-but-real values', async () => {
     const drafts = [];
     const root = await harness.mount(
@@ -492,7 +492,7 @@ describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
     harness.remount();
   });
 
-  it('stages a real colour token without naming it in the section sub-hint (maintainer feedback)', async () => {
+  it('stages a real colour token without naming it in the section sub-hint', async () => {
     // No colour-NAME copy in the essence editor.
     // colour combinations" — the palette cell (`[data-manager-color-token].is-selected`)
     // already marks which token is staged, so the sub-hint states the generic fact instead
@@ -528,8 +528,8 @@ describe('1036/10 EssenceBulkEditPanel — the staged axes', () => {
   });
 });
 
-describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalogue', () => {
-  // M29 draws every system-scope essence in the colour the world Essence Catalogue gave it.
+describe('EssenceBulkEditPanel — the colour axis and the world catalogue', () => {
+  // A system-scope essence is drawn in the colour the world Essence Catalogue gave it.
 
   it('WITHHOLDS the colour axis when the world corpus holds the selection, and says why', async () => {
     const root = await harness.mount(
@@ -544,7 +544,7 @@ describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalo
       note.textContent.includes('Essence Catalogue'),
       'and it names where the colour is edited instead'
     );
-    // AND THE AXIS KEEPS ITS HEADING (issue 1371 r21-store4). Withholding the control is not
+    // AND THE AXIS KEEPS ITS HEADING. Withholding the control is not
     // withholding the axis: the rail reads Icon / Colour / Status, and a bare note between two
     // headed sections left a GM unable to tell whether the panel had a colour axis at all.
     assert.deepEqual(
@@ -578,10 +578,9 @@ describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalo
   });
 
   it('names the CONDITION rather than the whole selection, because the gate is ANY', async () => {
-    // UX round 6, finding 5. The gate is `some(worldDefined)`.
-    // copy — "Colour comes from the Essence Catalogue and is shared by every system" — made a
-    // false statement about most of the set and told the GM nothing about which essence caused
-    // the axis to go.
+    // The gate is `some(worldDefined)`, so a blanket copy — "Colour comes from the Essence
+    // Catalogue and is shared by every system" — would make a false statement about most of the
+    // set and tell the GM nothing about which essence caused the axis to go.
     const root = await harness.mount(
       props([{ ...SELECTION[0], worldDefined: true }, SELECTION[1]])
     );
@@ -593,7 +592,7 @@ describe('1371 r19 EssenceBulkEditPanel — the colour axis and the world catalo
   });
 
   it('CLEARS a colour staged before the selection grew, so Apply and the write agree with the screen', async () => {
-    // Reviewer round 6, finding 3. Withholding the control did not disarm the instruction.
+    // Withholding the control disarms the staged instruction.
     const drafts = [];
     let live = createEssenceBulkDraft();
     const root = await harness.mount({

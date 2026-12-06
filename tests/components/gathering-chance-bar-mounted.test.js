@@ -17,7 +17,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/gatheringFormat.js',
     'src/ui/svelte/util/dropRateTier.js'
   ],
-  // `FillBar` joined the tree when issue 1096 rebuilt ChanceBar on the shared primitive
+  // `FillBar` is in the tree because ChanceBar is built on the shared primitive
   // `ui-visual-style/spec.md` §Shared product UI primitives names. Omitting it does not fail
   // this suite — `createMountedComponentHarness` throws in `before()` naming the module,
   // which is the loud half of the trap; a hand-rolled harness would have HUNG instead.
@@ -42,7 +42,7 @@ describe('ChanceBar (mounted)', () => {
 
   it('renders a success meter with the success data-attribute and no tier', async () => {
     const root = await harness.mount({ value: 1, scale: 'success' });
-    // A single-row `BandedBar` is a meter (issue 1782).
+    // A single-row `BandedBar` is a meter.
     const meter = root.querySelector('.fab-banded-bar[role="meter"]');
     assert.ok(meter, 'expected a single-row banded meter (success)');
     assert.equal(meter.getAttribute('data-gathering-success-value'), '100');
@@ -79,7 +79,7 @@ describe('ChanceBar (mounted)', () => {
   });
 
   it('reads the event scale off the risk ramp, one named fill per tier', async () => {
-    // Ruling 4 (issue 1782): four bands, and the middle one is a named theme colour.
+    // Four bands, and the middle one is a named theme colour.
     const cases = [
       [0.8, 'red', { tone: 'danger', style: '' }],
       [0.6, 'amber', { tone: 'success', style: 'var(--fab-hazard-mid)' }],

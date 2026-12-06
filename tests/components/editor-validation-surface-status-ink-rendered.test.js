@@ -1,5 +1,5 @@
 /**
- * Issue 3037 — a validation row's status icon and the summary's medallion take the `-text` ink of
+ * A validation row's status icon and the summary's medallion take the `-text` ink of
  * their severity, the tone the `<ValidationSummary>` specimen draws them in, in every palette the
  * module sheet ships, and not the bare `--fab-success|--fab-warning|--fab-danger` the rules read
  * before; and a toned status pill paints a fill of its own, which a class assertion cannot show.

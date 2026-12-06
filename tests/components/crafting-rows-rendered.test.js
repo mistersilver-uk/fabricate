@@ -1,5 +1,5 @@
 /**
- * Issue 1778 — the crafting browser's recipe row and the ingredient routes in Chromium. Rendered
+ * The crafting browser's recipe row and the ingredient routes in Chromium. Rendered
  * markup under Foundry's fixed button height: the row's button grows to hold its content, a
  * selected uncraftable row draws the accent ring, and the routes are one native radio group. A
  * live mount (`tests/fixtures/crafting-routes/`): real keys choose routes and press row controls.
@@ -111,7 +111,7 @@ const within = (inner, outer) =>
   ['left', 'top'].every((side) => inner[side] >= outer[side] - 0.01) &&
   ['right', 'bottom'].every((side) => inner[side] <= outer[side] + 0.01);
 
-describe('crafting rows, rendered (issue 1778)', () => {
+describe('crafting rows, rendered', () => {
   it("grows a recipe row's button past Foundry's fixed button height to hold its content", async () => {
     const tall = await tab.evaluate(() => {
       const box = (element) => {
@@ -249,7 +249,7 @@ describe('crafting rows, rendered (issue 1778)', () => {
   });
 });
 
-describe('crafting routes and recipe row, live under real keys (issue 1778)', () => {
+describe('crafting routes and recipe row, live under real keys', () => {
   const fixtureServer = createViteFixtureServer({ styleMountPrefix: '/@crafting-routes-styles/' });
   let live;
 

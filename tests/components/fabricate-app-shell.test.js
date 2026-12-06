@@ -58,7 +58,7 @@ describe('FabricateAppRoot shell', () => {
       rootSource.includes('showAlchemy,') && rootSource.includes('buildPlayerNavTabs({'),
       'the shell should hand showAlchemy to the one shared rail derivation'
     );
-    // The gate itself moved into the UI-free leaf (issue 1198) so the shell.
+    // The gate itself lives in the UI-free leaf rather than the shell.
     assert.ok(
       navModelSource.includes("tab.requires !== 'alchemy' || showAlchemy"),
       'the alchemy tab should only render when showAlchemy is true'
@@ -93,7 +93,7 @@ describe('FabricateAppRoot shell', () => {
     );
   });
 
-  // Issue 1198. The rendered behaviour is proved in `fabricate-app-root-mounted.test.js`
+  // The rendered behaviour is proved in `fabricate-app-root-mounted.test.js`
   // against a real registry; these are the structural claims a mount cannot see.
   describe('companion navigation surfaces', () => {
     it('renders the extension branch through PlayerExtensionHost', () => {
@@ -129,7 +129,6 @@ describe('FabricateAppRoot shell', () => {
     });
   });
 
-  // AC12 / maintainer decision A1. Scope prose expires when an issue closes; this does not.
   it('carries no premium signal of any kind, in any player-side component', () => {
     const forbidden = [
       'premiumInstalled',
@@ -238,8 +237,7 @@ describe('FabricateAppRoot shell', () => {
       rootSource.includes('onSelectTab?.(routeKey)'),
       'clicks should delegate selection to the host'
     );
-    // The rail-button accessibility contract (issue 1198). It predates this change and is
-    // closed by it, because this change is what puts third-party content inside the panel and
+    // The rail-button accessibility contract: third-party content sits inside the panel and
     // grows the tablist.
     assert.ok(rootSource.includes('panelId="player-nav-panel"'), 'buttons control the panel');
     assert.ok(
@@ -247,15 +245,14 @@ describe('FabricateAppRoot shell', () => {
       'and the panel is labelled by the active button'
     );
     // The tablist itself, its roving stop, its vertical keys and its truncating label are
-    // `NavSidebar`'s, pinned by `tests/components/nav-sidebar-mounted.test.js` (issue 1777).
+    // `NavSidebar`'s, pinned by `tests/components/nav-sidebar-mounted.test.js`.
   });
 });
 
 describe('SvelteFabricateApp shell window', () => {
-  // Issue 1648: manual authority setup is gone from the player app. The affordance existed only
-  // because a world could boot with no ledger, and this replay proves the premise itself is gone —
-  // boot provisions one. With it gone the services bag must carry neither the setup seam nor the
-  // active-GM check that existed solely to guard it, and no setup dialog copy may survive.
+  // The player app has no manual authority setup. A world never boots without a ledger — boot
+  // provisions one — so the services bag must carry neither a setup seam nor an active-GM check
+  // that would guard one, and no setup dialog copy may exist.
   it('boots with a provisioned ledger and exposes no manual authority setup seam', async () => {
     await withFabricateLifecycleReplay(async ({ world, loadModule }) => {
       const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
@@ -280,7 +277,7 @@ describe('SvelteFabricateApp shell window', () => {
       );
     });
   });
-  it('1773: opening a run in the Journal selects that run, then switches to the Journal tab', async () => {
+  it('opening a run in the Journal selects that run, then switches to the Journal tab', async () => {
     await withFabricateLifecycleReplay(async ({ loadModule }) => {
       const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
       const app = Object.create(SvelteFabricateApp.prototype);
@@ -301,7 +298,7 @@ describe('SvelteFabricateApp shell window', () => {
       ]);
     });
   });
-  it('3011: a run of another actor than the Journal lists switches the Journal to it first', async () => {
+  it('a run of another actor than the Journal lists switches the Journal to it first', async () => {
     await withFabricateLifecycleReplay(async ({ loadModule }) => {
       const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
       const app = Object.create(SvelteFabricateApp.prototype);
@@ -345,7 +342,7 @@ describe('SvelteFabricateApp shell window', () => {
       );
     });
   });
-  // Issue 2048: the listing and the attempt must carry the SAME interactable ref, read per call,
+  // The listing and the attempt must carry the SAME interactable ref, read per call,
   // so a scoped listing shows and gates on the pool the attempt decrements, and a re-show or close
   // never leaves a stale scope behind for the next refresh.
   it('threads the scoped interactable ref into listings as well as attempts', async () => {
@@ -387,7 +384,7 @@ describe('SvelteFabricateApp shell window', () => {
     );
   });
 
-  describe('activeCanvasTool session context (Phase 4)', () => {
+  describe('activeCanvasTool session context', () => {
     it('show accepts a two-arg { activeCanvasTool } options bag without breaking single-arg callers', () => {
       assert.ok(
         appSource.includes(
@@ -450,8 +447,8 @@ describe('SvelteFabricateApp shell window', () => {
     });
 
     // componentId is a per-system id, so the system rides with it; an item-sourced Tool has no
-    // componentId and is carried by its library Tool id (issue 1119). Every seam reads the same
-    // payload per call, and only a crafting or gathering Journal command carries it (issues 2265, 2275).
+    // componentId and is carried by its library Tool id. Every seam reads the same
+    // payload per call, and only a crafting or gathering Journal command carries it.
     it('derives one system-scoped presentTools payload for every station seam, per call', async () => {
       await withFabricateLifecycleReplay(async ({ loadModule }) => {
         const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
@@ -507,7 +504,7 @@ describe('SvelteFabricateApp shell window', () => {
     });
   });
 
-  describe('interactable close re-prompt callback (issue 332)', () => {
+  describe('interactable close re-prompt callback', () => {
     it('threads a one-shot onClose option through show into the constructor', () => {
       assert.ok(
         appSource.includes(
@@ -609,7 +606,7 @@ describe('SvelteFabricateApp shell window', () => {
     }
   });
 
-  // Issue 1198. Every claim here is one a mounted test cannot make.
+  // Every claim here is one a mounted test cannot make.
   describe('companion navigation surfaces', () => {
     it('SEEDS the snapshot in _prepareSvelteProps, derived rather than read off a field', () => {
       const start = appSource.indexOf('_prepareSvelteProps() {');
@@ -722,7 +719,7 @@ describe('SvelteFabricateApp shell window', () => {
   });
 
   // The window teardown is the ONLY net either progressive-order writer has.
-  describe('_flushPendingOrderWrite (issues 651, 675)', () => {
+  describe('_flushPendingOrderWrite', () => {
     it('flushes BOTH progressive-order writers on teardown', () => {
       assert.ok(
         appSource.includes('this._services?.crafting?.flushProgressiveOrder?.()'),

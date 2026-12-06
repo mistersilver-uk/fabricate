@@ -1,4 +1,4 @@
-/** `EssenceBehaviorPreview` mounted, in isolation (issue 1036, maintainer round 3). */
+/** `EssenceBehaviorPreview` mounted, in isolation. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -26,12 +26,12 @@ const harness = createMountedComponentHarness({
     'src/utils/scalars.js',
   ],
   compiledModules: [
-    // `Chip.svelte` travels with it since issue 1371.
+    // `Chip.svelte` travels with it.
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
     'src/ui/svelte/components/Chip.svelte',
     // The REAL player tile the "How players see it" card mounts for both samples. A `.svelte` in
     // the closure but absent HANGS the suite (# cancelled) rather than failing it. It is a ListRow
-    // card, and ListRow imports Medallion statically (issue 1778).
+    // card, and ListRow imports Medallion statically.
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/InventoryItemCard.svelte',
@@ -80,14 +80,14 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       'named after the real carrier passed in'
     );
 
-    // The behaviour rules list and the live-update note both survive the round-3 change.
+    // The behaviour rules list and the live-update note both survive.
     assert.ok(
       root.querySelector('[data-essence-preview-rule]'),
       'the effective-behaviour rules render'
     );
     assert.ok(root.querySelector('[data-essence-preview-live]'), 'and the live-update note');
 
-    // Issue 1036 round 4: both real tiles are mounted `interactive={false}` — a preview.
+    // Both real tiles are mounted `interactive={false}` — a preview.
     const appears = root.querySelector('[data-essence-preview-appears]');
     assert.ok(
       appears.querySelector('button') === null,
@@ -108,7 +108,7 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
     assert.equal(
       appears.querySelectorAll('div.fabricate-list-row-open.inventory-card-button.is-static').length,
       2,
-      "both are ListRow's inert form (issue 1778)"
+      "both are ListRow's inert form"
     );
     for (const control of appears.querySelectorAll('.inventory-card-button')) {
       assert.equal(control.tagName, 'DIV', 'a preview card draws no control');
@@ -121,7 +121,7 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
   });
 
   it('tints the preview essence tile to the essence colour when one is chosen', async () => {
-    // Issue 1036: the preview mounts the REAL player tile.
+    // The preview mounts the REAL player tile.
     const root = await harness.mount({
       essence: makeEssenceRow({ id: 'fire', name: 'Fire', colorToken: '--fab-tag-mauve' }),
     });
@@ -161,9 +161,9 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
   });
 
   it('tints the "On a component" preview pip to the essence colour when one is chosen', async () => {
-    // Maintainer feedback: the carrying component's essence PIP rendered in the fixed
-    // `--fab-text` regardless of the essence's own colour. `buildEssencePreviewRow` now
-    // shapes `colorToken` onto the pip, and `InventoryItemCard` emits the `--fab-pip-tint`
+    // The carrying component's essence PIP takes the essence's own colour, not the fixed
+    // `--fab-text`. `buildEssencePreviewRow` shapes `colorToken` onto the pip, and
+    // `InventoryItemCard` emits the `--fab-pip-tint`
     // inline var for it — the same mechanism the essence tile above already uses.
     const root = await harness.mount({
       essence: makeEssenceRow({ id: 'fire', name: 'Fire', colorToken: '--fab-tag-mauve' }),
@@ -210,10 +210,10 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
   });
 
   it('draws the whole panel, and the three retired suppression props are inert', async () => {
-    // ── THE INSPECTOR PATH IS GONE (issue 1372, maintainer parity round 8) ──────────────────
-    // `showIdentity` / `showLiveNote` / `showEffectiveKicker` existed for ONE caller, the
-    // browser inspector, which passed all three `false`. That rail draws the reference's
-    // `ON CRAFT IN <system>` cards now, so all three props had zero callers and are removed.
+    // ── THE INSPECTOR PATH ──────────────────────────────────────────────────────────────────
+    // `showIdentity` / `showLiveNote` / `showEffectiveKicker` have no callers: the browser
+    // inspector draws the reference's `ON CRAFT IN <system>` cards itself, so passing all
+    // three `false` changes nothing here.
     const root = await harness.mount({
       essence: makeEssenceRow({ id: 'fire', name: 'Fire' }),
       showIdentity: false,
@@ -229,12 +229,12 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
   });
 
   it('words the two behaviour rows for the LAYER it is describing', async () => {
-    // ── D4 (issue 1372, maintainer parity round 8) ─────────────────────────────────────────
+    // ── Layered wording ─────────────────────────────────────────────────────────────────────
     // At world scope the reference says who INHERITS — `Default effects from Starlit Filament`
     // over `Systems that inherit copy these onto anything crafted with it`
-    // (`tmp/proto/essence-entry.png`). What shipped said `Transfers active effects / From None`
-    // at both scopes and never mentioned a system or an inheritance, so a GM editing a record
-    // every crafting system copies could not tell that from this panel.
+    // (`tmp/proto/essence-entry.png`). Wording of `Transfers active effects / From None`
+    // at both scopes would mention no system or inheritance, so a GM editing a record every
+    // crafting system copies could not tell that from this panel.
     const essence = makeEssenceRow({
       id: 'aether',
       name: 'Aether',

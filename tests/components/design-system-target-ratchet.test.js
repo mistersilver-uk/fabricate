@@ -1,5 +1,5 @@
 /**
- * The design-system programme's closing ratchet (issue 1776, epic 1495 rule 2): the library's
+ * The design-system programme's closing ratchet: the library's
  * per-name `target` statuses, keyed on the name, the manifest's `target` rows, keyed on the
  * implementation path, and the library's "Entries without an API" list, each compared with the
  * base commit. Some manifest rows name no library entry, so one flip lowers one population or both.

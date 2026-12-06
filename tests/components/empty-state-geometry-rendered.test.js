@@ -1,6 +1,6 @@
 /**
  * `EmptyState`'s specimen geometry and the party travel-actor tile's mirror of it, measured in
- * Chromium (issue 2550): the linked tile hand-copies the compact panel, so linking an actor must
+ * Chromium: the linked tile hand-copies the compact panel, so linking an actor must
  * not change the tile's height, and the `filtered` panel draws the hero's padding and edge.
  */
 import assert from 'node:assert/strict';

@@ -86,16 +86,16 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-env-overview-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // The popover closure rides in because all three pickers are `<Select>`s as of issue 1510.
+    // The popover closure rides in because all three pickers are `<Select>`s.
     for (const modulePath of SEARCHABLE_POPOVER_RAW_MODULES) writeRawModule(modulePath);
     writeRawModule('src/gatheringImageDefaults.js');
     writeRawModule('src/ui/svelte/util/gatheringFormat.js');
     writeRawModule('src/ui/svelte/apps/manager/environment/environmentSelectOptions.js');
     writeCompiledSvelte('src/ui/svelte/components/StatusToggle.svelte');
-    // The identity art (issue 1522).
+    // The identity art.
     writeCompiledSvelte('src/ui/svelte/components/ArtPicker.svelte');
-    // The realm and biome rows render the shared chip as of issue 1515, and their add controls plus
-    // the danger picker render the shared `<Select>` as of issue 1510. A `.svelte` this tree
+    // The realm and biome rows render the shared chip, and their add controls plus
+    // the danger picker render the shared `<Select>`. A `.svelte` this tree
     // renders but this list omits does not FAIL this suite - the temp tree dies on
     // ERR_MODULE_NOT_FOUND and node reports every test here as `# cancelled`.
     // Spelled out, not spread: `mounted-harness-primitive-allowlist.test.js` reads the literals.
@@ -218,7 +218,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       assert.equal(pills().length, options.length - index - 1);
       assert.equal(Boolean(empty()), index === options.length - 1);
       if (index === options.length - 1) {
-        // The fallback ladder's OTHER end (issue 1515). The exhausted end - no chip, no add control,
+        // The fallback ladder's OTHER end. The exhausted end - no chip, no add control,
         // focus held by the row - is gated below; this is the end where the add control is back on
         // screen because a member is free again, so the hook `Chip` resolves outward is the TRIGGER.
         // Without this the outward search could stop resolving to the button and nothing would fail.
@@ -235,7 +235,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   });
 
   it('writes the danger ceiling the GM picks, under the key the editor persists', async () => {
-    // The one site whose wrapper demoted (issue 1510): a `<Field as="label">` named its trigger
+    // The one site whose wrapper demotes: a `<Field as="label">` names its trigger
     // by containment, with the caption and the hint sentence after it.
     const updates = [];
     await mountTab(baseProps({
@@ -306,7 +306,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   });
 
   it('draws a biome chip in the colour the biome was AUTHORED in, not the one its token names', async () => {
-    // THE ONE CLAIM IN THIS ROUTE THAT A READER CANNOT CHECK BY EYE (issue 1515). The chip
+    // THE ONE CLAIM IN THIS ROUTE THAT A READER CANNOT CHECK BY EYE. The chip
     // primitive's `tint` is what arms its tinted face, and it validates BARE `--fab-tag-*` palette
     // keys only — a biome carrying an authored hex has no key to pass. So the view passes both:
     await mountTab(baseProps({
@@ -337,12 +337,12 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   });
 
   it('keeps focus in the row when the LAST chip is removed and no add control is left', async () => {
-    // THE LADDER RAN OUT (issue 1515). `Chip` resolves its focus destination BEFORE it removes
+    // The ladder runs out. `Chip` resolves its focus destination BEFORE it removes
     // the chip: the next chip's remove control, else the previous chip's, else the nearest
-    // enclosing `[data-chip-remove-fallback]`. This row hung that hook on its add control, which
-    // renders only while an UNSELECTED realm remains — so with one realm in the world and that
-    // realm selected there was no next chip, no previous chip and no add control, and removing
-    // the last chip dropped focus to `<body>`. That is the unfocused-window state (Space pauses
+    // enclosing `[data-chip-remove-fallback]`. A hook hung on this row's add control, which
+    // renders only while an UNSELECTED realm remains, would fail: with one realm in the world and
+    // that realm selected there is no next chip, no previous chip and no add control, and removing
+    // the last chip would drop focus to `<body>`. That is the unfocused-window state (Space pauses
     // the game, the arrows pan the canvas) with the keyboard user stranded at the top of the
     // document. The row itself is the rung that cannot disappear.
     await mountTab(baseProps({

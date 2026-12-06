@@ -1,5 +1,5 @@
 /**
- * Issue 2848 — the forms `Field` publishes, measured in Chromium on columns `Field.svelte` draws:
+ * The forms `Field` publishes, measured in Chromium on columns `Field.svelte` draws:
  * each `size` rung's input height and corner, its inset keyboard ring and its error state; the
  * serif and mono faces on the control alone; and the number input `type` draws with no step
  * buttons, read off its pixels against a text input's and against a number input's without it.
@@ -118,7 +118,7 @@ async function focusedMeasure(id) {
   return figures;
 }
 
-describe('Field size, rendered (issue 2848)', () => {
+describe('Field size, rendered', () => {
   for (const size of RUNGS) {
     it(`draws a ${size}px input at radius ${CORNERS[size]}, and its inset ring at that height`, async () => {
       const rest = await measure(`rung-${size}`);
@@ -159,7 +159,7 @@ describe('Field size, rendered (issue 2848)', () => {
   });
 });
 
-describe('Field face, rendered (issue 2848)', () => {
+describe('Field face, rendered', () => {
   for (const [id, family] of [
     ['serif', 'Spectral'],
     ['mono', 'JetBrains Mono'],
@@ -177,7 +177,7 @@ describe('Field face, rendered (issue 2848)', () => {
   });
 });
 
-describe('Field type number, rendered (issue 2848)', () => {
+describe('Field type number, rendered', () => {
   /**
    * The pixels of the trailing 24px inside a case's control, where Chromium draws step buttons, while
    * the pointer is over it; the text, which a number input lays out a subpixel apart, is left out.

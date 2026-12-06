@@ -73,7 +73,7 @@ function makeServices() {
           }
         : { selectedActorId: null, actor: null, componentSourceIds: [], worldTime: 0, summaries: [], total: 0, counts: { available: 0, total: 0 } };
     },
-    // The DETAIL phase seam (issue 1075).
+    // The DETAIL phase seam.
     hydrateCraftingRecipe: ({ recipeId } = {}) => (recipeId === recipe().id ? recipe() : null)
   };
   return { services, calls, settings };

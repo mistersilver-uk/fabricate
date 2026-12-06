@@ -1,5 +1,5 @@
 /**
- * `CounterRuleList`'s Active status source (issue 3089): offered only while statuses exist, always
+ * `CounterRuleList`'s Active status source: offered only while statuses exist, always
  * rendered for a rule that names one, written as `op` `in` or `notIn` over a `SetPicker`, and marked
  * when it names a status the list lacks.
  */
@@ -67,7 +67,7 @@ const sourceValues = (index) =>
     ),
   ].map((row) => row.getAttribute('data-popover-option'));
 
-describe('CounterRuleList, the Active status source (issue 3089)', () => {
+describe('CounterRuleList, the Active status source', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });

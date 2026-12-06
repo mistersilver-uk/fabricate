@@ -1,5 +1,5 @@
 /**
- * Issue 2789: the ten tag names `FillBar` and `Meter` publish for a fill, a share or a segment paint
+ * The ten tag names `FillBar` and `Meter` publish for a fill, a share or a segment paint
  * the `--fab-tag-*` token of the same name, and each reads against the bar's own track no weaker
  * than the weakest tone the bar already ships, in all seven palettes on the grounds a published
  * component sits on. The bar draws no label ink, so no pairing is claimed beyond the fill.

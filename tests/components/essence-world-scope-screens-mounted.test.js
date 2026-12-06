@@ -1,4 +1,4 @@
-/** The two WORLD essence screens, mounted (issue 1372, epic 1357). */
+/** The two WORLD essence screens, mounted. */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
@@ -33,7 +33,7 @@ const pageHarness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldEssenceCataloguePage.svelte',
 });
 
-/** The ENTRY editor's own harness (issue 1372, maintainer parity round 4). */
+/** The ENTRY editor's own harness. */
 const entryHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-world-essence-entry-',
@@ -72,7 +72,7 @@ const entryHarness = createMountedComponentHarness({
     'src/ui/svelte/components/EditorValidationSurface.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceBehaviorPreview.svelte',
-    // The preview's player tile is a ListRow card (issue 1778).
+    // The preview's player tile is a ListRow card.
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/InventoryItemCard.svelte',
     'src/ui/svelte/components/IconPicker.svelte',
@@ -241,7 +241,7 @@ describe('the essence catalogue opens with its first shown row inspected', () =>
   });
 });
 
-describe('criterion 4— the essence catalogue renders NO source-item affordance', () => {
+describe('the essence catalogue renders NO source-item affordance', () => {
   it('renders the identity as a GLYPH, with no image and no source badge anywhere', async () => {
     const root = await pageHarness.mount(pageProps());
 
@@ -282,13 +282,12 @@ describe('criterion 4— the essence catalogue renders NO source-item affordance
   });
 });
 
-describe('criterion 5 — the per-system indicator has three distinct states', () => {
+describe('the per-system indicator has three distinct states', () => {
   it('renders exactly {absent, disabled, enabled} across three fixture systems', async () => {
-    // ── THE INDICATOR MOVED FROM THE ROW TO THE INSPECTOR (issue 1372) ────────────────────────
-    // It used to be a strip of one coloured dot per crafting system in the LIST ROW. The
-    // prototype's row draws none (`essences.png`), and the strip was about 90px of a 1280px row
-    // spent on six identical circles whose system and state were reachable only by hovering one
-    // of them. The three states are now stated on the inspector's system rows, each of which links
+    // ── THE INDICATOR LIVES ON THE INSPECTOR, NOT THE ROW ─────────────────────────────────────
+    // The prototype's row draws no per-system dot strip (`essences.png`): about 90px of a 1280px
+    // row spent on six identical circles whose system and state were reachable only by hovering
+    // one of them. The three states are stated on the inspector's system rows, each of which links
     // to that system's own Essence Rules screen, where the controls that change them live.
     const root = await pageHarness.mount(pageProps());
     root.querySelector('[data-scoped-list-inspect="ash"]').click();
@@ -393,7 +392,7 @@ describe('the catalogue owns no create affordance; the page header does', () => 
     pageHarness.remount();
   });
 
-  it('pins Open definition as the rail’s one full-width primary (issue 1521)', async () => {
+  it('pins Open definition as the rail’s one full-width primary', async () => {
     const root = await pageHarness.mount(pageProps());
     assertInspectorVerbs(root.querySelector('[data-scoped-list-inspector]'), [
       ['[data-scoped-essence-open-entry]', 'primary'],
@@ -402,7 +401,7 @@ describe('the catalogue owns no create affordance; the page header does', () => 
   });
 });
 
-// ── THE ENTRY EDITOR BUFFERS ITS EDIT (issue 1372, maintainer parity round 4) ────────────────
+// ── THE ENTRY EDITOR BUFFERS ITS EDIT ─────────────────────────────────────────────────────
 
 describe('the world essence entry editor buffers its edit until Save', () => {
   /** A recording world-scope essence action family. */
@@ -631,7 +630,7 @@ describe('the world essence entry editor buffers its edit until Save', () => {
   });
 });
 
-// ── AN ESSENCE ROW MAY NOT BORROW THE COMPONENT'S CASCADE (issue 1371 r10, r9-cat finding 5b) ──
+// ── AN ESSENCE ROW MAY NOT BORROW THE COMPONENT'S CASCADE ────────────────────────────────────────
 
 describe('the essence entry row states what an essence removal actually does', () => {
   afterEach(() => entryHarness.remount());

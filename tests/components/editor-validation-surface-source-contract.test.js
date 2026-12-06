@@ -1,4 +1,4 @@
-/** The END STATE of the editor validation surface's adoption, pinned in source (issue 1444). */
+/** The END STATE of the editor validation surface's adoption, pinned in source. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -292,20 +292,17 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
       'src/ui/svelte/apps/manager/recipe-item/RecipeItemValidationTab.svelte',
       'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
     ],
-    'the set of sites hooking the row action changed. THIS PIN MOVED DELIBERATELY at issue ' +
-      '1517, TWICE: first the recipe-item tab hooking its own route and `ScopedValidationTab` ' +
-      'FORWARDING the prop on behalf of the essence and Tool validation tabs, which reach the ' +
-      'surface only through it, and then the environment tab, whose adoption made this prop ' +
-      'ordinary rather than a recipe-editor habit. That last one is the ' +
-      'arrival the previous wording said was welcome; its hook value carries the `data-` prefix ' +
-      'because the surface uses the prop as the WHOLE attribute name. Issue 1522 added the ' +
-      'Component Rules tab, whose rows route to its Rules tab, and the gathering task tab, whose ' +
-      'rows route to Overview or Results. This pin is here so that ' +
+    'the set of sites hooking the row action changed. The recipe-item tab hooks its ' +
+      'own route and `ScopedValidationTab` FORWARDS the prop on behalf of the essence and Tool ' +
+      'validation tabs, which reach the surface only through it; the environment tab hooks it ' +
+      'too, its hook value carrying the `data-` prefix because the surface uses the prop as the ' +
+      'WHOLE attribute name. The Component Rules tab routes its rows to its Rules tab, and the ' +
+      'gathering task tab routes its rows to Overview or Results. This pin is here so that ' +
       'a further arrival is a deliberate edit rather than something a reviewer has to notice.'
   );
   assert.deepEqual(
     withLabel,
-    // THE ONE FORWARDING SHELL, and it is not a call site (issue 1517). It declares `viewLabel`
+    // THE ONE FORWARDING SHELL, and it is not a call site. It declares `viewLabel`
     // with NO default of its own and passes it straight through, so an essence or Tool tab that
     // says nothing forwards `undefined` and the surface applies its own key. Nothing is restated
     // and nothing is overridden; the shell exists so that a site which one day needs a different
@@ -429,7 +426,7 @@ test("the View button's name is a translatable key, in a shared namespace, resol
       'label-in-name failure and is unreachable for a speech-input user. Composing the resolved ' +
       'verb makes containment true by construction.'
   );
-  // One verb per row: a row's own action (issue 2006) in place of View, else the `??` chain.
+  // One verb per row: a row's own action in place of View, else the `??` chain.
   assert.match(
     source,
     /const rowVerb = \(row\) => row\?\.action\?\.labelKey \?\? row\?\.viewLabel \?\? viewLabel;/u,
@@ -531,7 +528,7 @@ test('each row status draws the Chip tone of its severity, and STATUS_TONES cove
     tones.keys,
     icons.keys,
     'a status with an icon but no tone would draw a neutral chip in one mode, which is the ' +
-      'defect issue 3037 fixed'
+      'defect the paired maps prevent'
   );
   assert.deepEqual(
     Object.fromEntries(tones.keys.map((key, index) => [key, tones.values[index]])),

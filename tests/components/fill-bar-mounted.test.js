@@ -1,4 +1,4 @@
-/** `FillBar`, the product's ONE horizontal fill bar (issue 1096), and its shares (issue 2182). */
+/** `FillBar`, the product's ONE horizontal fill bar, and its shares. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

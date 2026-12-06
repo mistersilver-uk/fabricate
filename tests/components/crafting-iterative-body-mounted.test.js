@@ -1,4 +1,4 @@
-/** Issue 3011 (P7) — the iterative recipe's two faces on the player Crafting tab, mounted. */
+/** The iterative recipe's two faces on the player Crafting tab, mounted. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';

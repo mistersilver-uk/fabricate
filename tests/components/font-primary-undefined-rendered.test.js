@@ -1,5 +1,5 @@
 /**
- * With `--font-primary` undefined, as in every Fabricate window (issue 2312), the module roots, the
+ * With `--font-primary` undefined, as in every Fabricate window, the module roots, the
  * headings under them and a component that restates the UI face compute `--font-body`'s face
  * whatever face an ancestor sets, and with neither variable defined they compute the literal
  * fallback. Each root sits in a monospace ancestor and each heading and component in a monospace
