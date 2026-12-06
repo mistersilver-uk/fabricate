@@ -20,6 +20,8 @@
   two stacked green boxes make neither one mean anything.
 -->
 <script>
+  import Callout from '../../../../components/Callout.svelte';
+  import Chip from '../../../../components/Chip.svelte';
   import InspectorCard from '../../../../components/InspectorCard.svelte';
   import Medallion from '../../../../components/Medallion.svelte';
   import CheckEvidenceRows from '../../../crafting/detail/CheckEvidenceRows.svelte';
@@ -79,24 +81,29 @@
     aria-live="polite"
   >
     <div class="salvage-summary is-{state}">
-      <p class="salvage-summary-outcome">
-        <i
-          class="fas"
-          class:fa-circle-check={state === 'success'}
-          class:fa-hourglass-half={state === 'waiting'}
-          class:fa-circle-xmark={state === 'failure'}
-          aria-hidden="true"
-        ></i>
-        <span>
-          {#if state === 'success'}
-            {localize('FABRICATE.App.Inventory.Salvage.OutcomeSuccess')}
-          {:else if state === 'waiting'}
-            {localize('FABRICATE.App.Inventory.Salvage.OutcomeWaiting')}
-          {:else}
-            {localize('FABRICATE.App.Inventory.Salvage.OutcomeFailure')}
-          {/if}
-        </span>
-      </p>
+      {#if state === 'failure'}
+        <Callout
+          tone="danger"
+          icon="fas fa-circle-xmark"
+          title={localize('FABRICATE.App.Inventory.Salvage.OutcomeFailure')}
+        />
+      {:else}
+        <p class="salvage-summary-outcome">
+          <i
+            class="fas"
+            class:fa-circle-check={state === 'success'}
+            class:fa-hourglass-half={state === 'waiting'}
+            aria-hidden="true"
+          ></i>
+          <span>
+            {#if state === 'success'}
+              {localize('FABRICATE.App.Inventory.Salvage.OutcomeSuccess')}
+            {:else}
+              {localize('FABRICATE.App.Inventory.Salvage.OutcomeWaiting')}
+            {/if}
+          </span>
+        </p>
+      {/if}
       {#if displayMessage}
         <p class="salvage-summary-message" data-inventory-salvage-message>
           {displayMessage}{#if hasRoll}{` ${countWords?.before ?? localize('FABRICATE.App.Inventory.Salvage.SummaryWithRoll')}`}
@@ -108,13 +115,13 @@
       {#if awarded.length > 0}
         <ul class="salvage-summary-awarded" data-inventory-salvage-awarded>
           {#each awarded as entry, index (entry.name + ':' + index)}
-            <li class="salvage-summary-award">
+            <Chip tag="li" truncate title={entry.name}>
               <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: missing art
                  gets the house fallback rather than a broken-image glyph. -->
               <!-- ratchet-exempt(design-system): a 14px inline mark inside a 20px text pill, not a record tile; the art ladder's 22 would grow every pill -->
               <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={14} />
-              <span>{entry.name}</span>
-            </li>
+              {entry.name}
+            </Chip>
           {/each}
         </ul>
       {/if}
@@ -130,11 +137,7 @@
   }
 
   /* The card tints only the waiting state; a success is told by the outcome line's own ink,
-     since the ribbon below is already a success box, and a failure by its danger ink. */
-
-  .salvage-summary.is-failure .salvage-summary-outcome {
-    color: var(--fab-danger-text);
-  }
+     since the ribbon below is already a success box, and a failure by a danger callout. */
 
   /* RollResultBox's head: a title beside its glyph, sentence case. */
   .salvage-summary-outcome {
@@ -181,33 +184,5 @@
     gap: var(--fab-space-chip);
     margin: 0;
     padding: 0;
-  }
-
-  .salvage-summary-award {
-    /* Cap to the column so a long name ellipsizes instead of widening the pill past the
-       300px inspector. */
-    max-width: 100%;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: var(--fab-space-2xs) var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 6px;
-    background: var(--fab-surface-raised);
-    color: var(--fab-text);
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  /* Every pill is one line tall regardless of name length: the 14px thumb never varies,
-     so the ONLY thing that changed a pill's height was a long name WRAPPING to a second
-     line (measured: 30px vs 20px). Pin the name to a single ellipsized line so all pills
-     share the thumb-driven 20px height. `min-width:0` lets the flex item shrink far
-     enough for the ellipsis to engage. */
-  .salvage-summary-award > span:last-child {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 </style>
