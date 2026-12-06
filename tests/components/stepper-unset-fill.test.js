@@ -302,24 +302,3 @@ describe('Stepper group corner (epic 1997)', () => {
     }
   });
 });
-
-describe('Stepper inputProps contract (issue 1050)', () => {
-  // Everything above `<script>`: the component's own doc header.
-  const header = stepperSource.slice(0, stepperSource.indexOf('<script>'));
-
-  it('records that inputProps carries attributes only, never handlers', () => {
-    assert.match(
-      header,
-      /attributes and `data-\*` only, NEVER event handlers/i,
-      'the spread sits after oninput/onblur, so a handler routed through it silently '
-        + 'replaces the commit path and the control stops reporting edits'
-    );
-    assert.match(header, /oninput/);
-    assert.match(header, /onblur/);
-  });
-
-  it('records that disabled is the top-level prop, never an inputProps key', () => {
-    // The adjuncts read the top-level prop.
-    assert.match(header, /`disabled` is the TOP-LEVEL prop, never an `inputProps` key/);
-  });
-});

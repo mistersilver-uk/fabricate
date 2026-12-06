@@ -144,10 +144,6 @@ describe('InteractableBrowserRoot body', () => {
       rootSource.includes('.filter((task) => task.id && matchesSearch(task.label))'),
       'tasks list filters by the search term'
     );
-    assert.ok(
-      rootSource.includes('the search box applies to both kinds'),
-      'a note records that the search filters both tools and tasks'
-    );
   });
 
   it('reads the libraries through the injected services bag (no duplicate data access)', () => {

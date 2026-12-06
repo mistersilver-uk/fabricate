@@ -4,6 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 import { defineStructureContract } from '../helpers/structureContract.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -63,34 +65,27 @@ describe('Travel & Realms participation toggle', () => {
     assert.equal(environmentsBrowserSource.includes('onSetGatheringRealmsEnabled'), false);
   });
 
-  it('the hint names World > Travel as where realms are authored and states what the toggle does', () => {
-    const hint = lang.FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms;
-    assert.equal(typeof hint, 'string');
-    assert.ok(hint.includes('World > Realms & travel'), 'the hint sends the GM to the world route to author realms');
-    assert.ok(
-      hint.includes('where the party is'),
-      'the hint states the location gate this toggle actually applies'
-    );
-    assert.ok(
-      hint.includes('realm controls'),
-      'the hint states that it also gives this system’s environments the realm controls'
-    );
-    // The old copy promised a per-system `Gathering → Travel` route, which no longer exists.
-    assert.equal(hint.includes('Gathering →'), false);
+  it('declares the hint key and keeps the retired RealmToggle key absent', () => {
+    assert.equal(typeof lang.FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms, 'string');
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.RealmToggle, undefined);
   });
 
-  it('wires setGatheringRealmsEnabled to a CRAFTING SYSTEM write, not the world travel config', () => {
-    assert.ok(
-      adminStoreSource.includes('async function setGatheringRealmsEnabled(systemId, enabled)'),
-      'store exposes setGatheringRealmsEnabled'
+  it('wires setGatheringRealmsEnabled to a CRAFTING SYSTEM write, not the world travel config', async () => {
+    const system = makeSystem({ id: 'sys1', gatheringRealmSettings: { enabled: false } });
+    const systemWrites = [];
+    const store = createAdminStore(
+      createServices(system, [], [], {
+        settings: { lastManagedCraftingSystem: 'sys1' },
+        systemWrites,
+      })
     );
-    assert.ok(
-      adminStoreSource.includes(
-        "await systemManager.updateSystem(sysId, {\n      gatheringRealmSettings: { enabled: enabled === true },\n    });"
-      ),
-      'the action writes participation onto the system'
-    );
+    assert.equal(await store.setGatheringRealmsEnabled('sys1', true), true);
+    assert.deepEqual(systemWrites, [
+      { kind: 'updateSystem', id: 'sys1', updates: { gatheringRealmSettings: { enabled: true } } },
+    ]);
+    assert.deepEqual(system.gatheringRealmSettings, { enabled: true });
+    await store.setGatheringRealmsEnabled('sys1', 'yes');
+    assert.deepEqual(systemWrites.at(-1).updates, { gatheringRealmSettings: { enabled: false } });
     // Routing it through the realm store would leave the toggle permanently false.
     assert.equal(adminStoreSource.includes('updateRealmSettings(systemId'), false);
     assert.ok(

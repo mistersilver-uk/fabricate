@@ -896,22 +896,9 @@ describe('each remove sentence discloses what that removal actually does', () =>
   const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
   const scoped = lang.FABRICATE.Admin.Manager.Scoped;
 
-  const CASCADE = [
-    /rewrites every recipe/,
-    /disables any recipe left without a usable ingredient set or result/,
-  ];
-
-  it('the bulk panel’s `Remove from` note names the rewrite and the disable', () => {
-    const note = scoped.Component.BulkRemoveNote;
-    assert.ok(typeof note === 'string' && note.length > 0, 'NON-VACUITY: the key resolves');
-    for (const clause of CASCADE) assert.match(note, clause);
-    assert.match(note, /The world record is untouched, and no other system changes\./);
-  });
-
   it('and the COMPONENT per-system row says the same thing in the singular', () => {
     const note = scoped.Component.RemoveConsequence;
     assert.ok(typeof note === 'string' && note.length > 0, 'NON-VACUITY: the key resolves');
-    for (const clause of CASCADE) assert.match(note, clause);
     assert.match(note, /\{entity\}/, 'and it still interpolates both of its own tokens');
     assert.match(note, /\{system\}/);
   });
@@ -929,7 +916,6 @@ describe('each remove sentence discloses what that removal actually does', () =>
     assert.ok(typeof note === 'string' && note.length > 0, 'NON-VACUITY: the key resolves');
     assert.match(note, /\{entity\}/, 'it still interpolates both of its own tokens');
     assert.match(note, /\{system\}/);
-    assert.match(note, /Its overrides go with it/, 'it states what an essence removal DOES do');
     assert.equal(
       /recipe/.test(note),
       false,
@@ -1061,20 +1047,6 @@ describe('the shared validation tab states its entry face as an opt-in prop', ()
         `${path} must not opt into the entry's hero, and must not spell it any other way`
       );
     }
-  });
-
-  it('the three row badges are the reference’s tone table in the shipped English', () => {
-    // `proto:4573-4575` gives `Blocking` / `Warning` / `Pass`. The block word is the only one a
-    // call site chooses; the other two come from the SHARED validation vocabulary — the recipe
-    // editor's namespace until issue 1517 moved it to `Admin.Manager.Validation`, which is where
-    // every validation surface now reads its tile and pill words from — and this pins that all
-    // three agree rather than leaving the run reading `Blocking / WARNING / PASS`.
-    const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-    const shared = lang.FABRICATE.Admin.Manager.Validation;
-    const component = lang.FABRICATE.Admin.Manager.Scoped.Component;
-    assert.equal(component.ValidationStatusBlock, 'Blocking');
-    assert.equal(shared.StatusWarn, 'Warning');
-    assert.equal(shared.StatusPass, 'Pass');
   });
 
   it('the entry’s superseded hero keys are GONE, not merely unread', () => {

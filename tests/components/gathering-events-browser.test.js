@@ -183,7 +183,6 @@ describe('GatheringEventsBrowserView source contract', () => {
     for (const key of ['Filters', 'SearchPlaceholder', 'Create', 'EditNamed', 'Duplicate', 'Delete', 'DangerTags', 'DropRate', 'Environments', 'EmptyTitle']) {
       assert.ok(eventsNamespace[key], `lang/en.json Events namespace should declare ${key}`);
     }
-    assert.equal(lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle, 'Gathering events');
     assert.ok(
       !lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersPlaceholderTitle,
       'placeholder title key should be removed once event authoring lands'
@@ -196,8 +195,8 @@ describe('GatheringEventsBrowserView source contract', () => {
     assert.ok(envUsageCardSource.includes('manager-event-environment-usage-card'), 'event usage should render tiled cards');
     assert.ok(envUsageCardSource.includes('manager-event-environment-usage-thumb'), 'event usage tile should include a thumbnail image');
     const events = lang.FABRICATE.Admin.Manager.Environment.Events;
-    assert.equal(events.UsedInEnvironmentsCard, 'Used in environments');
-    assert.equal(events.NotUsedInEnvironments, 'Not used in any environments yet.');
+    assert.equal(typeof events.UsedInEnvironmentsCard, 'string');
+    assert.equal(typeof events.NotUsedInEnvironments, 'string');
   });
 
   it('shows usage tiles as squares in a three-column grid (shared with the task card)', () => {

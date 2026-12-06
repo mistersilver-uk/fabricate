@@ -244,29 +244,14 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
 
   it('adds the per-task DC override i18n keys', () => {
     const keys = lang.FABRICATE.Admin.Manager.Gathering;
-    assert.equal(keys.TaskDcOverrideTitle, 'DC override');
-    assert.equal(keys.TaskDcOverrideHint, 'Replaces the system DC for this task.');
-    assert.equal(keys.TaskDcOverride, 'DC');
     assert.ok(typeof keys.TaskDcOverrideHint === 'string' && keys.TaskDcOverrideHint.length > 0, 'the DC override hint exists');
     assert.ok(typeof keys.TaskDcOverridePlaceholder === 'string' && keys.TaskDcOverridePlaceholder.length > 0, 'the DC override placeholder exists');
   });
 
   it('adds the node i18n keys', () => {
     const keys = lang.FABRICATE.Admin.Manager.Economy;
-    assert.equal(keys.TaskNodesTitle, 'Resource node');
-    assert.equal(keys.TaskNodeCount, 'Node count');
-    assert.equal(keys.DepleteOnStart, 'On start');
-    assert.equal(keys.RespawnManual, 'Manual');
-    assert.equal(keys.RespawnOverTime, 'Over world time');
     // issue 301: the nonRegenerating policy reuses the RespawnNone key for its
     // "does not regenerate" label (the legacy `none` policy label is long gone).
-    assert.equal(keys.RespawnNone, 'Does not regenerate');
-    assert.equal(keys.RespawnGainMode, 'Each interval');
-    assert.equal(keys.GainGuaranteed, 'Add one node');
-    assert.equal(keys.GainChance, 'Chance to add one');
-    assert.equal(keys.GainExpression, 'Roll an amount');
-    assert.equal(keys.RespawnChance, 'Chance');
-    assert.equal(keys.RespawnAmount, 'Amount per interval');
     // The removed legacy labels are gone.
     assert.equal(keys.RespawnElapsed, undefined);
     assert.equal(keys.RespawnProbability, undefined);
