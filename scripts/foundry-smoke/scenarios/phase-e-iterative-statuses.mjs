@@ -1,5 +1,5 @@
 /**
- * Phase E's Workpiece Status and Every-session probe on the Iterative Attempts forge (issue 3089),
+ * Phase E's Workpiece Status and Every-session probe on the Iterative Attempts forge,
  * taken from the player's client. A status patch is merged into the forge library for one step; a
  * fresh one-step recipe whose goal cannot be met is then taken through `stoke` (applies `glowing`
  * for two sessions), `tend` (counts it down), the free `steady` (no countdown, no every-session

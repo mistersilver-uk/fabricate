@@ -59,7 +59,7 @@ export async function applyManagerTheme(page, themeId) {
 export async function captureManagerThemes(ctx) {
   const { page, screenshot } = ctx;
   const { CAPTURE_THEME_SWEEPS } = ctx.profile;
-  // R2 (#750): opt-in only — these 14 theme frames are unasserted and unmapped.
+  // Opt-in only: these 14 theme frames are unasserted and unmapped.
   if (!CAPTURE_THEME_SWEEPS) return;
   for (const themeId of Object.values(FABRICATE_THEME_IDS)) {
     await applyManagerTheme(page, themeId);
@@ -68,7 +68,7 @@ export async function captureManagerThemes(ctx) {
   await applyManagerTheme(page, DEFAULT_FABRICATE_THEME);
 }
 
-// Recipes now nests inside the gated Crafting nav group (issue 511).
+// Recipes nests inside the gated Crafting nav group.
 export async function openManagerCraftingSection(page, subitemId, managerView) {
   await page.locator(railSelector('manager-nav-crafting')).click();
   const subitem = page.locator(`.fabricate-manager #manager-crafting-nav-${subitemId}`).first();
@@ -80,7 +80,7 @@ export async function openManagerCraftingSection(page, subitemId, managerView) {
     .waitFor({ state: 'visible', timeout: 5000 });
 }
 
-/** Select one of the open Checks activity route's five sections (issue 1096). */
+/** Select one of the open Checks activity route's five sections. */
 export async function openChecksSection(page, section) {
   const button = page
     .locator(`.fabricate-manager [data-checks-section-button="${section}"]`)
@@ -93,7 +93,7 @@ export async function openChecksSection(page, section) {
     .waitFor({ state: 'visible', timeout: 5000 });
 }
 
-/** Open a Checks Studio activity route, and optionally one of its sections (issue 1096). */
+/** Open a Checks Studio activity route, and optionally one of its sections. */
 export async function openChecksActivity(page, activity, section = '') {
   await page.locator(railSelector('manager-nav-checks')).click();
   const navItem = page.locator(`.fabricate-manager #manager-checks-nav-${activity}`).first();
@@ -124,7 +124,7 @@ export async function openManagerRecipeEditor(page, recipeName) {
     .waitFor({ state: 'visible', timeout: 5000 });
 }
 
-// The rail's "All crafting systems" back-link is inert on the systems browser itself (issue 643):
+// The rail's "All crafting systems" back-link is inert on the systems browser itself:
 // there is nowhere to go back to, so it renders disabled.
 export async function returnToSystemLibrary(page) {
   const link = page.locator('.fabricate-manager .manager-scope-return').first();
@@ -181,7 +181,7 @@ export async function openManagerMultiStepFeatureTile(page) {
 export async function captureAlchemyThemes(ctx) {
   const { page, screenshot } = ctx;
   const { CAPTURE_THEME_SWEEPS } = ctx.profile;
-  // R2 (#750): opt-in only — these theme frames are unasserted and unmapped.
+  // Opt-in only: these theme frames are unasserted and unmapped.
   if (!CAPTURE_THEME_SWEEPS) return;
   for (const themeId of Object.values(FABRICATE_THEME_IDS)) {
     await applyManagerTheme(page, themeId);
@@ -211,7 +211,7 @@ export async function captureStableManagerView(
   await screenshot(page, label);
 }
 
-/** The Component Studio's bulk-edit surface, as data (issues 772 / 1010). */
+/** The Component Studio's bulk-edit surface, as data. */
 export const COMPONENT_BULK_EDIT_STUDIO = Object.freeze({
   // The selection changes only the RAIL, which swaps the inspector for the panel, so this reuses
   // the plain browser frame's pinned selectors rather than declaring a second layout.
@@ -232,7 +232,7 @@ export const COMPONENT_BULK_EDIT_STUDIO = Object.freeze({
   },
 });
 
-/** The Recipe Studio's bulk-edit surface (issue 1010) — the same shape, none of the same hooks. */
+/** The Recipe Studio's bulk-edit surface — the same shape, none of the same hooks. */
 export const RECIPE_BULK_EDIT_STUDIO = Object.freeze({
   layout: 'recipes normal',
   noun: 'recipe',
@@ -268,7 +268,7 @@ export async function clickSegment(scope, optionDataAttr, value) {
   await segment.click();
 }
 
-/** Issue 772 / 1010 — capture one state of a manager browser's bulk edit rail panel. */
+/** Capture one state of a manager browser's bulk edit rail panel. */
 export async function captureBulkEditFrame(ctx, { studio, stepName, label, selectRows, stage }) {
   const { page, results } = ctx;
   const pickRows = selectRows ?? studio.selectRows;
@@ -319,7 +319,7 @@ export async function captureBulkEditFrame(ctx, { studio, stepName, label, selec
 }
 
 /**
- * Issue 801 — capture a GM library's grouped-category continuation frame: seed one category large
+ * Capture a GM library's grouped-category continuation frame: seed one category large
  * enough to span a page boundary, shrink the pager to page size 10, advance to the continuation
  * page (the category's remaining slice, "N of M", at the head), and screenshot.
  */
@@ -371,7 +371,7 @@ export async function captureGroupedContinuationFrame(ctx, options) {
   }
 }
 
-/** Issue 806 — the editor round-trip preservation frame for the recipe library. */
+/** The editor round-trip preservation frame for the recipe library. */
 export async function captureRecipeEditorRoundtrip(ctx, craftingSetup) {
   const { page, results, screenshot } = ctx;
   const CATEGORY = 'Roundtrip Brews';
@@ -385,7 +385,7 @@ export async function captureRecipeEditorRoundtrip(ctx, craftingSetup) {
           const recipe = await rm.createRecipe(
             {
               name: `Roundtrip Draught ${String(index).padStart(2, '0')}`,
-              description: 'Issue 806 editor round-trip preservation fixture.',
+              description: 'Editor round-trip preservation fixture.',
               craftingSystemId: sysId,
               ingredientSets: [
                 {
@@ -526,7 +526,7 @@ export async function assertManagerLayoutStable(page, label) {
         '.manager-components-list',
         '.manager-component-row',
         '.manager-component-identity',
-        // The essence library's list container and its selecting button (issue 1036).
+        // The essence library's list container and its selecting button.
         '.manager-essences-table',
         '.manager-essence-row',
         '.manager-essence-identity',
@@ -534,7 +534,7 @@ export async function assertManagerLayoutStable(page, label) {
         '.manager-gathering-task-row',
         '.manager-gathering-event-row',
         '.manager-tools-row',
-        // GM Knowledge surface (issue 785).
+        // GM Knowledge surface.
         '.manager-knowledge-copy-row',
         '.manager-knowledge-learned-row',
         '[data-manager-tool-id]',
@@ -658,8 +658,8 @@ export async function assertRecipeRowsHittable(page, label) {
 }
 
 /**
- * Assert the player's progressive stage list is sound — the checks no unit test can make (issue
- * 651), read off `SortableList`'s rocker and the one live region following the list (issue 2381).
+ * Assert the player's progressive stage list is sound — the checks no unit test can make, read
+ * off `SortableList`'s rocker and the one live region following the list.
  * `expectRocker` requires an up and a down control on every row; a fixed list passes false.
  */
 export async function assertProgressiveStageListSound(

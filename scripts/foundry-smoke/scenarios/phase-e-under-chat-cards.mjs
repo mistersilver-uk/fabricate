@@ -1,5 +1,5 @@
 /**
- * Phase E's roll-under chat cards (issue 2005): one dedicated system whose crafting check is
+ * Phase E's roll-under chat cards: one dedicated system whose crafting check is
  * rewritten per case and crafted interactively with a public roll. The rolled cases assert the
  * card the execute created and its roll; the refusing case asserts that nothing is posted and that
  * the Crafting tab shows the refusal. The assertions run in every profile; only the frames are
@@ -30,7 +30,7 @@ import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 
 const UNDER_FORGE = Object.freeze({
   name: 'Smoke Roll-Under Forge',
-  description: 'Issue 2005: roll-under chat cards, decided by construction.',
+  description: 'Roll-under chat cards, decided by construction.',
   tokenName: 'Smoke Under Token',
   charmName: 'Smoke Under Charm',
   // Named for the routed success tier, which routes on it; the simple cases award it too.
@@ -191,7 +191,7 @@ async function runMisconfiguredCase(ctx, forge, entry) {
 
 export async function runUnderChatCards(ctx) {
   const { cleanup } = ctx.shared;
-  process.stdout.write('  Crafting the roll-under chat card cases (#2005)...\n');
+  process.stdout.write('  Crafting the roll-under chat card cases...\n');
   await dismissStandingPrompts(ctx.page);
   let forge;
   try {

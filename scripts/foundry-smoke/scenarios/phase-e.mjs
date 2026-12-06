@@ -1,7 +1,7 @@
 /**
  * Phase E: the player-facing craft walk. Its two body halves share one `try`, so a throw in either
  * records the same `craft-item-phase` failure and the same `craft-failure` frame. It skips after a
- * tolerated D0 teardown (issue #807): the shared app cannot open on a torn-down page.
+ * tolerated D0 teardown: the shared app cannot open on a torn-down page.
  */
 
 import { runPhaseEAlchemyAndJournal } from './phase-e-alchemy-journal.mjs';
@@ -40,7 +40,7 @@ export default {
       } catch (error) {
         results.steps.push({ step: 'craft-item-phase', passed: false, error: error.message });
         process.stderr.write(`Phase E failed: ${error.message}\n`);
-        // Issue #807: wrap the failure screenshot (mirroring journal-failure).
+        // Wrap the failure screenshot (mirroring journal-failure).
         try {
           await screenshot(page, 'craft-failure');
         } catch {

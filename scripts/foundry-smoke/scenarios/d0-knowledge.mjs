@@ -5,7 +5,7 @@ import { installCreatedPicker } from '../pageOps/createdByName.mjs';
 import { assertManagerLayoutStable, openManagerCraftingSection } from '../pageOps/managerViews.mjs';
 import { assertNoScreenshotOverlays, setManagerWindowSize } from '../pageOps/pageLifecycle.mjs';
 
-/** Seed the GM Knowledge surface's runtime fixture (issue 785). */
+/** Seed the GM Knowledge surface's runtime fixture. */
 export async function setupKnowledgeFixture(
   page,
   { systemId, recipeId, chipStatesActorId, partyPoolActorId }
@@ -19,7 +19,7 @@ export async function setupKnowledgeFixture(
       const recipe = game.fabricate.getRecipeManager().getRecipe(recipeId);
       const chipStatesActor = game.actors.get(chipStatesActorId);
       const partyPoolActor = game.actors.get(partyPoolActorId);
-      // The grant-only access fixtures (issue 796) are the empty-inventory player
+      // The grant-only access fixtures are the empty-inventory player
       // characters this surface needs. Sorted by name so the choice is deterministic.
       const grantOnlyActors = game.actors.contents
         .filter((actor) => actor.getFlag('fabricate', 'smokeSeedRole') === 'access-grant')
@@ -140,7 +140,7 @@ export async function setupKnowledgeFixture(
       }
 
       const learnedTargets = [
-        // Still-owned party-pool source → the D8 hazard band's precondition.
+        // Still-owned party-pool source → the ordering-hazard band's precondition.
         { actor: partyPoolActor, sourceItemUuid: ownedByKey.partyPool.itemUuid },
         // A dangling source uuid: the copy this was learned from is gone, so the row
         // resolves rung 2 of the source ladder and frees no learn budget on erase.
@@ -194,7 +194,7 @@ export async function setupKnowledgeFixture(
   );
 }
 
-/** Undo everything `setupKnowledgeFixture` created (issue 785). */
+/** Undo everything `setupKnowledgeFixture` created. */
 async function restoreKnowledgeFixture(page, { systemId, fixture }) {
   if (!fixture) return;
   await page.evaluate(
@@ -252,7 +252,7 @@ async function restoreKnowledgeFixture(page, { systemId, fixture }) {
   );
 }
 
-/** The single place the real Foundry `ObjectField` flag merge is exercised (issue 785). */
+/** The single place the real Foundry `ObjectField` flag merge is exercised. */
 async function assertKnowledgeInertSurvivesExpend(page, fixture) {
   const { actorId, itemId } = fixture.ownedByKey.inert;
   const expend = page.locator(`.fabricate-manager [data-knowledge-expend="${itemId}"]`).first();
@@ -286,7 +286,7 @@ async function assertKnowledgeInertSurvivesExpend(page, fixture) {
   }
 }
 
-/** Drive the GM Knowledge surface and capture its evidence frames (issue 785). */
+/** Drive the GM Knowledge surface and capture its evidence frames. */
 async function exerciseKnowledgeSurface(ctx, { fixture }) {
   const { page, screenshot } = ctx;
   const selectKnowledgeCharacter = async (actorId) => {
@@ -385,7 +385,7 @@ async function exerciseKnowledgeSurface(ctx, { fixture }) {
   await screenshot(page, 'manager-knowledge-empty-tab');
 
   // (3) Learned recipes — the lost-copy source rung, and the icon-led no-refund clause that states
-  // D7's prohibition positively.
+  // the no-refund rule positively.
   await openKnowledgeTab('learnedRecipes');
   await page
     .locator('.fabricate-manager [data-knowledge-source="lostCopy"]')
@@ -400,7 +400,7 @@ async function exerciseKnowledgeSurface(ctx, { fixture }) {
   await assertNoScreenshotOverlays(page);
   await screenshot(page, 'manager-knowledge-learned-lost-copy');
 
-  // (4) The D8 ordering-hazard band, raised only for a character holding a
+  // (4) The ordering-hazard band, raised only for a character holding a
   // `total`-scope copy that is the source of a still-learned entry.
   await selectKnowledgeCharacter(fixture.partyPoolActorId);
   await openKnowledgeTab('recipeItems');
@@ -446,7 +446,7 @@ async function exerciseKnowledgeSurface(ctx, { fixture }) {
   await setManagerWindowSize(page, { width: 1280, height: 900 });
 }
 
-/** Create the throwaway actor the companion-contract step grants onto (issue 1289). */
+/** Create the throwaway actor the companion-contract step grants onto. */
 async function createCompanionContractActor(page) {
   return page.evaluate(async () => {
     const types = [...(game.documentTypes?.Actor || [])];
@@ -458,7 +458,7 @@ async function createCompanionContractActor(page) {
   });
 }
 
-/** Prove `game.fabricate.api.COMPANION` in a real world (issue 1289, criterion 17). */
+/** Prove `game.fabricate.api.COMPANION` in a real world. */
 async function verifyCompanionContract(page, { systemId, recipeId, fixture }) {
   return page.evaluate(
     async ({ systemId, recipeId, fixture }) => {
@@ -608,7 +608,7 @@ export default {
         }),
       exercise: async (fixture) => {
         await exerciseKnowledgeSurface(ctx, { fixture });
-        // The companion contract's runtime proof (issue 1289, criterion 17) runs LAST
+        // The companion contract's runtime proof runs last
         // and on a throwaway actor of its own, so it can neither disturb a frame above
         // nor the fixture characters those frames photograph.
         fixture.contractActorId = await createCompanionContractActor(page);

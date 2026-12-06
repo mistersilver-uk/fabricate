@@ -3,7 +3,7 @@
 /**
  * The crafting systems a crashed or killed run can leave behind, deleted with their recipes before
  * phase B seeds: "Arcane Forge" is renamed "The Herbalist's Compendium" mid-run (phase D0), the
- * issue #489 craft-execution systems keep deterministic names, and the rest are the iterative forges.
+ * craft-execution systems keep deterministic names, and the rest are the iterative forges.
  */
 export const STALE_SMOKE_SYSTEM_NAMES = Object.freeze([
   'Arcane Forge',
@@ -105,7 +105,7 @@ export default {
           await User.deleteDocuments(staleUsers.map((u) => u.id));
         }
 
-        // 4. Clean stale items (the fixed smoke set plus the issue #489
+        // 4. Clean stale items (the fixed smoke set plus the
         //    craft-execution world items, all uniquely 'Smoke '-prefixed).
         const staleItems = game.items.contents.filter(
           (i) =>
@@ -233,7 +233,7 @@ export default {
           );
         }
         const heroIndex = await heroPack.getIndex();
-        // R1 (#750): two-actor contract. Phase B references only actors[0] (crafter) and actors[1]
+        // Two-actor contract. Phase B references only actors[0] (crafter) and actors[1]
         // (travelMember); importing the whole Starter Heroes pack cost ~30-45s for actors nothing
         // asserts.
         const sortedHeroEntries = [...heroIndex]

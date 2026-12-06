@@ -1,5 +1,5 @@
 /**
- * The matrix rows posted on issue 3187, in the one order the capture walks them. Player rows come
+ * The parity matrix rows, in the one order the capture walks them. Player rows come
  * first, while the seeded workpieces stand; then the GM rows that read them; then the rows that
  * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
  * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`. A row

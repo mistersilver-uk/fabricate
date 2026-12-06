@@ -1,5 +1,5 @@
 /**
- * The smoke's seed, patch and cleanup helpers (issue 3173). Each document is made in its own
+ * The smoke's seed, patch and cleanup helpers. Each document is made in its own
  * `page.evaluate`, so Node registers its id the moment it exists, and a seed that throws deletes
  * what it made before it rethrows. A patch reads its prior in one evaluate and writes in the next,
  * so the restore is armed before the write. Builders run in Node; no function reaches the page.

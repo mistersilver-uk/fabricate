@@ -103,7 +103,7 @@ export default {
     // "Selected Drop Rule" only renders when a drop row is selected (the `selectedDrop` branch of
     // `environment/GatheringTaskInspector.svelte`) and its i18n value is now "Selected Drop", so it
     // isn't asserted here.
-    // Each heading on its own tab (issue 1522), ending back on Overview for the normal capture.
+    // Each heading on its own tab, ending back on Overview for the normal capture.
     const openTaskTab = async (tab) => {
       await page.locator(`.fabricate-manager [data-gathering-task-tab="${tab}"]`).first().click();
       await page
@@ -126,7 +126,7 @@ export default {
       label: 'manager-gathering-task-editor-normal',
     });
 
-    // The stacked frame is the Results tab, whose drop rail stacks beneath the editor (issue 1522).
+    // The stacked frame is the Results tab, whose drop rail stacks beneath the editor.
     await openTaskTab('results');
     await captureStableManagerView(ctx, {
       width: 1000,
@@ -374,7 +374,7 @@ export default {
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
 
-    // World > Travel is ungated as of #1282: realms are world geography, so the entry stays put
+    // World > Travel is ungated: realms are world geography, so the entry stays put
     // when the selected system opts out of Travel & Realms.
     try {
       await page.evaluate(async (systemId) => {

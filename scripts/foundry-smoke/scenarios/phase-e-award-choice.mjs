@@ -1,5 +1,5 @@
 /**
- * Phase E's award-time pick (issue 1773): a one-stage recipe whose results hold a group the player
+ * Phase E's award-time pick: a one-stage recipe whose results hold a group the player
  * chooses up to three from (a charm, 5 gp and a taught recipe) and a group a `1d1+9` selection
  * draws from, crafted through the Journal command. An observer's `chooseAward` is refused; the pick
  * of all three is then sent from a second client joined as the crafter's owning player while the
@@ -607,7 +607,7 @@ async function restoreWorld(ctx, { crafterId, snapshot, charmName }) {
 export async function runAwardChoice(ctx) {
   const { page } = ctx;
   const { cleanup } = ctx.shared;
-  process.stdout.write('  Proving the award-time pick (#1773)...\n');
+  process.stdout.write('  Proving the award-time pick...\n');
   await dismissStandingPrompts(page);
   let forge;
   try {

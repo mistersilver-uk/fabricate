@@ -183,7 +183,7 @@ export function describeMissingTesterSecrets(missing) {
  * @property {'channel'|'tester'} kind
  * @property {string} label        - stable id for logging / staging dirs
  * @property {string|null} group   - access-group name (tester targets only)
- * @property {string} buildProfile - the build variant these bytes came from (issue 345)
+ * @property {string} buildProfile - the build variant these bytes came from
  * @property {string} zipKey       - S3 key for the immutable versioned zip
  * @property {string} manifestKey  - S3 key for the "latest" manifest
  * @property {string} manifestUrl  - public URL baked into this target's module.json `manifest`
@@ -237,8 +237,8 @@ export function deriveS3Layout(opts) {
       kind,
       group,
       label: group ? `tester-${group}` : `channel-${channel}`,
-      // The build variant these bytes came from. Every target in one publish must share it (issue
-      // 345); a differing tester profile is the tripwire main() fails on before writing anything.
+      // The build variant these bytes came from. Every target in one publish must share it; a
+      // differing tester profile is the tripwire main() fails on before writing anything.
       buildProfile: profile,
       zipKey,
       manifestKey,
@@ -291,7 +291,7 @@ export function provenanceMetadata(version, sourceSha, buildProfile) {
   };
 }
 
-/** The issue-345 tripwire. */
+/** Refuse a publish whose targets do not all share one build profile. */
 export function assertUniformBuildProfile(targets) {
   const profiles = [...new Set(targets.map((target) => target.buildProfile ?? 'community'))];
   if (profiles.length > 1) {
@@ -469,7 +469,7 @@ async function defaultBuild({ version, sourceRoot = ROOT }) {
  * @property {Record<string, string|undefined>} [env] Environment map (`runCheckHeads` only —
  *   `main()` takes `env` as a top-level argument).
  * @property {(opts: {zipPath: string, manifest: object}) => unknown} [assertArchiveChunks] The
- *   archive-completeness gate (issue 1565). Injectable for the same reason `zip` is: the harnesses
+ *   archive-completeness gate. Injectable for the same reason `zip` is: the harnesses
  *   inject a `zip` that writes the 9-byte string `zip-bytes`, and a zip reader throws on that, so
  *   every test that is not ABOUT this gate stubs it out and one test per harness arms it for real.
  * @property {(opts: {version: string, sourceRoot: string}) =>
@@ -506,7 +506,7 @@ function resolvePublishPlan({ config, channel, version, env: envMap, buildProfil
   }
 
   // A tester group MAY declare its own build profile in config; when it differs from the channel's,
-  // the layout carries mismatched profiles and the issue-345 tripwire in main() refuses the publish
+  // the layout carries mismatched profiles and the build-profile tripwire in main() refuses the publish
   // before anything is written. There is no consumer today — it exists to fail loudly if one appears.
   const testerBuildProfile = config?.channels?.[channel]?.testerBuildProfile ?? buildProfile;
 
@@ -599,7 +599,7 @@ export async function main({ argv: argvInput = argv, env: envInput = env, deps =
   activeTesterSegments = plan.testerSegments;
   if (!dryRun) requireBucketAndBaseUrl(plan);
 
-  // The issue-345 tripwire runs BEFORE the build and BEFORE any write: a publish whose targets do
+  // The build-profile tripwire runs before the build and before any write: a publish whose targets do
   // not all share one build profile fails here with nothing built and nothing uploaded.
   const buildProfile = assertUniformBuildProfile(plan.layout.targets);
   const sourceRoot = resolveSourceRoot({ options, ci, deps });
@@ -651,7 +651,7 @@ function defaultResolveTreeSha(sourceRoot) {
 
 /**
  * The tree whose bytes are built. In CI it is always the release tag's own checkout, apart from
- * this publisher's, because the publisher runs from the workflow ref (issue 1988); `--source-sha`
+ * this publisher's, because the publisher runs from the workflow ref; `--source-sha`
  * must name the commit that tree actually holds.
  */
 function resolveSourceRoot({ options, ci, deps }) {

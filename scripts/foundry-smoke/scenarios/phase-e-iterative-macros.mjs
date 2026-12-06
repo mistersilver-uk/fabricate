@@ -1,5 +1,5 @@
 /**
- * Phase E's iterative result-macro probe on the Iterative Attempts forge (issue 3020), taken from
+ * Phase E's iterative result-macro probe on the Iterative Attempts forge, taken from
  * the player's client. A script macro linked on the recipe's result reads the step's final Heat,
  * tries to overwrite it with 999 and returns three flags for the produced Item: the archived final
  * Heat, how the step ended and whether the award ran on a GM client. The same craft with the

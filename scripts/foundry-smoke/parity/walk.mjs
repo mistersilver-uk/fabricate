@@ -1,5 +1,5 @@
 /**
- * One row of the parity walk (issue 3212). A row that starts from the seed is reseeded first, and
+ * One row of the parity walk. A row that starts from the seed is reseeded first, and
  * a recorded row's `after` runs even when its record threw or timed out, so no row's writes reach
  * a later one. Each collaborator is the capture's own, already bounded by the row budget.
  */
