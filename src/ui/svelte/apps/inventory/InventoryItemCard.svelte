@@ -272,8 +272,7 @@
           absolutely positioned against it. `Medallion` declares no `position`, so the overlays
           would resolve against the card instead and hang off its bounds;
        3. the `<img>` inside carries `draggable="false"`, and `Medallion`'s own `<img>` has no
-          `draggable` and no rest spread — the same blocker that defers the two progressive
-          stage tiles. */
+          `draggable` and no rest spread. */
   .inventory-card-thumb {
     position: relative;
     display: block;

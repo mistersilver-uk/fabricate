@@ -579,9 +579,8 @@
     color: var(--fab-text-secondary);
   }
 
-  /* Hand-rolled rather than a `FillBar`. `FillBar` is the product's one horizontal fill bar
-     and this is one, but the bar publishes two rungs — `sm` at 6px and `md` at 8px — and 4px
-     is neither. */
+  /* Hand-rolled rather than a `FillBar`. `FillBar density="thin"` is also a 4px track, but
+     borderless on `--fab-bg-3` rather than this track's `--fab-surface-raised`. */
   .bulk-progress-track {
     height: 4px;
     border-radius: 999px;

@@ -141,21 +141,21 @@
     color: var(--fab-text-muted);
   }
 
-  /* No trigger floor, one stated panel band. The other selects in this app floor their trigger
-     at the measured width of their widest value, so the control stops resizing with its value.
-     This row cannot: its options are a system name plus a
-     data-driven affordance suffix, both of which a world author writes, so there is no widest
-     option to size against at authoring time. Measured in `tests/fixtures/player-select/` under
-     Chromium against the bundled system's own long label - "Alchemists Supplies v1.6 —
-     Salvageable, Tool" - the trigger measures 270.31px in Arial and 254.84px in Signika, while
-     the one-word "Alchemy" measures 78.11px, so a floor set for the first would leave the second
-     stranded in a box three times the width of its own value. The trigger therefore hugs its
-     value, as `Select` draws it by default.
+  /* No trigger floor, one stated panel band. The sort selects floor their trigger at the
+     measured width of their widest value, so the control stops resizing with its value. This
+     row cannot: its options are a system name plus a data-driven affordance suffix, both of
+     which a world author writes, so there is no widest option to size against at authoring
+     time. Measured in `tests/fixtures/player-select/` under Chromium against the bundled
+     system's own long label - "Alchemists Supplies v1.6 — Salvageable, Tool" - the trigger
+     measures 270.31px in Arial and 254.84px in Signika, while the one-word "Alchemy" measures
+     78.11px, so a floor set for the first would leave the second stranded in a box three times
+     the width of its own value. The trigger therefore hugs its value, as `Select` draws it by
+     default.
 
-     The panel does not inherit that refusal. A closed control showing one
-     value and an open list showing every value are different questions: the list must be legible whatever the trigger happens to be showing, so
-     it takes a floor and a ceiling of its own. See `PARTICIPATION_PANEL_MIN_WIDTH` above for the
-     two figures and how each was measured.
+     The panel does not inherit that refusal. A closed control showing one value and an open
+     list showing every value are different questions: the list must be legible whatever the
+     trigger happens to be showing, so it takes a floor and a ceiling of its own. See
+     `PARTICIPATION_PANEL_MIN_WIDTH` above for the two figures and how each was measured.
 
      Everything else about the control is the rung's: 30px against the 28px minimum this block
      declared, the same 7px corner, and `--fab-bg-2` against the `--fab-surface-soft` it carried -

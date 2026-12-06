@@ -171,7 +171,7 @@
     gap: var(--fab-space-2);
   }
 
-  /* Section eyebrows: uppercase, wide-tracked, muted (brief §2 type scale). The bulk inspector's
+  /* Section eyebrows: uppercase, wide-tracked, muted. The bulk inspector's
      `InventoryBulkSection` is the one consumer, the component and book bodies drawing `Kicker`:
      it writes `class:has-trailing` on the eyebrow to hold its count on the same line, and
      `Kicker` forwards no `class`, so it would need a wrapper of its own. */

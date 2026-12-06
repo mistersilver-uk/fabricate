@@ -138,17 +138,17 @@
     gap: var(--fab-space-2);
   }
 
-  /* The row only. The eyebrow itself is the shared `Kicker`, which declares every type
-     property — the size, the weight, the tracking, the transform and the ink — so this rule
-     holds the flex row that places the label beside its trailing figure, and the `line-height`
-     that sets that figure's leading. The kicker declares its own 1.3 and is unaffected by the
-     inherited value. */
   .salvage-target-source {
     margin: 0;
     font-size: 11px;
     color: var(--fab-text-muted);
   }
 
+  /* The row only. The eyebrow itself is the shared `Kicker`, which declares every type
+     property — the size, the weight, the tracking, the transform and the ink — so this rule
+     holds the flex row that places the label beside its trailing figure, and the `line-height`
+     that sets that figure's leading. The kicker declares its own 1.3 and is unaffected by the
+     inherited value. */
   .salvage-body-title {
     display: flex;
     align-items: center;
