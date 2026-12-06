@@ -141,6 +141,15 @@ describe('RollResultBox evidence rows', () => {
 
   const result = (check) => ({ success: true, items: [{ name: 'Blade', qty: 1 }], check });
 
+  it('keeps each award quantity outside any truncating label, so a long name never hides it', async () => {
+    const name = 'An exceedingly long awarded component name that cannot fit one line';
+    const root = await harness.mount({ result: { success: true, items: [{ name, qty: 3 }] } });
+    const award = root.querySelector('.crafting-roll-awards > li');
+    assert.ok(!award.classList.contains('is-truncated'), 'the chip does not clip its content');
+    assert.ok(!award.querySelector('.manager-chip-label'), 'no single ellipsizing label');
+    assert.ok(Boolean(award.querySelector('.crafting-roll-award-qty')), 'the quantity is drawn');
+  });
+
   it('states the executed rows in order, between the message and the awards', async () => {
     const root = await harness.mount({ result: { ...result(executedCheck()), message: 'Made.' } });
     assert.deepEqual(rowsOf(root), UNDER_ROWS);

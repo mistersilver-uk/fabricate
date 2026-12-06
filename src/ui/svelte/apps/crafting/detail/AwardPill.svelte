@@ -31,7 +31,7 @@
 </script>
 
 {#if variant === 'roll'}
-  <Chip tag="li" truncate title={item?.name} data-award-kind={kind}>
+  <Chip tag="li" title={item?.name} data-award-kind={kind}>
     <!-- ratchet-exempt(design-system): a 14px inline mark inside a 20px text pill, not a record tile; the art ladder's 22 would grow every pill -->
     <Medallion art={artwork.art} icon={artwork.icon} alt="" size={14} />
     {item?.name}

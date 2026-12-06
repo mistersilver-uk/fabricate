@@ -81,11 +81,10 @@ const BENCH_CHIP = `<div class="alchemy-bench-grid">${['Emberroot', 'Frostcap']
   )
   .join('')}</div>`;
 
-/** A queue row: the shared list row's trailing group around the panel's own remove. */
+/** A queue row: the real dense list row, its trailing content bare beside the panel's own remove. */
 const BULK_ROW = (panel) => `<ul style="list-style:none;margin:0;padding:0">
-  <li><div class="fabricate-list-row" data-list-row="dense" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid"><span style="display:block;width:30px;height:30px"></span>
-  <span class="fabricate-list-row-name" style="flex:1 1 auto;min-width:0">A long component name</span>
-  <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:60px;height:20px"></span><button type="button" class="bulk-remove fab-hit-area ${panel}" aria-label="Remove">${GLYPH}</button></span></div>
+  <li><div class="fabricate-list-row" data-list-row="dense"><span style="display:block;width:30px;height:30px"></span>
+  <span class="fabricate-list-row-name">A long component name</span><span style="display:inline-block;width:60px;height:20px"></span><button type="button" class="bulk-remove fab-hit-area ${panel}" aria-label="Remove">${GLYPH}</button></div>
   </li></ul>`;
 
 /** The mounted primitives, each by the harness that compiles it. */
