@@ -197,7 +197,7 @@
 
 /* ── The tool studio's treatment, released from its ancestor ── the rules below re-declare the tool studio's values on the `fabricate-button` root alone, tripled so they keep the tool studio's (0,3,0), with no ancestor requirement. */
 
-/* The radius joins the height, by maintainer ruling. This rule declares the 34px control, so without a corner every converted manager button would fall through to the base `.fabricate-button.fabricate-button` rule's 6px — and `design-system/spec.md`'s radius ladder puts 6 on a chip at or below 24px and 9 on a control in the 34-38px band. */
+/* The radius joins the height. This rule declares the 34px control, so without a corner every converted manager button would fall through to the base `.fabricate-button.fabricate-button` rule's 6px — and `design-system/spec.md`'s radius ladder puts 6 on a chip at or below 24px and 9 on a control in the 34-38px band. */
 .fabricate-button.fabricate-button.fabricate-button {
   min-height: 34px;
   padding: 0 var(--fab-space-3);

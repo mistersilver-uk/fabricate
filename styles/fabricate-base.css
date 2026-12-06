@@ -191,7 +191,7 @@
   --fab-cluster-gap: var(--fab-space-3);
 }
 
-/* The rail's count pip: filled, on the icon well's outer corner, ringed in the rail's ground. The fill stays success for the run-ready meaning (maintainer ruling, 2026-09-19). */
+/* The rail's count pip: filled, on the icon well's outer corner, ringed in the rail's ground. The fill stays success for the run-ready meaning. */
 .fabricate-nav .fabricate-app-nav-count {
   position: absolute;
   top: -3px;

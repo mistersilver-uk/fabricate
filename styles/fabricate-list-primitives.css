@@ -75,7 +75,7 @@
   font-weight: 700;
 }
 
-/* The shell is the box, by maintainer ruling: the library's form rung — 38 / radius 9 / `--fab-surface-soft` / 500 12.5px — with the glyph in flow at the kit's 12px, 8px before a borderless input that stretches to the shell's height. `:not(.is-compact)` keeps every declaration off the four ruled compact sites, which keep their shipped box below. */
+/* The shell is the box: the library's form rung — 38 / radius 9 / `--fab-surface-soft` / 500 12.5px — with the glyph in flow at the kit's 12px, 8px before a borderless input that stretches to the shell's height. `:not(.is-compact)` keeps every declaration off the four ruled compact sites, which keep their shipped box below. */
 .fabricate-search.fabricate-search:not(.is-compact) {
   box-sizing: border-box;
   display: flex;
