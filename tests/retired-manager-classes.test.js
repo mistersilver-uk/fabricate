@@ -1,22 +1,31 @@
 /**
  * The ten retired `manager-*` root classes and the retired `fab-manager-button` token stay
  * out of live code and styles, and each primitive still writes the root that replaced its class.
+ * The scan reads working-tree files and sees a token written whole; it misses a class built
+ * piecewise (`'manager-' + 'button'`, `manager-${kind}`, `class="manager-{kind}"`), SCSS `&-`
+ * nesting, and CSS or JS escapes.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { parse as parseJs } from 'acorn';
-import { Window } from 'happy-dom';
 import postcssScss from 'postcss-scss';
 import { parse } from 'svelte/compiler';
 
+import { parseModule } from './helpers/moduleAst.js';
 import { walkTemplate } from './helpers/primitiveAdoptionContract.js';
 import { RETIRED_CLASSES } from './helpers/retiredManagerClasses.js';
 import { collectWorkingTreeSources, repoRoot } from './helpers/sourceScan.js';
 
-const SCANNED_ROOTS = Object.freeze(['src', 'styles', 'tests', 'scripts', 'openspec/specs']);
+const SCANNED_ROOTS = Object.freeze([
+  'src',
+  'styles',
+  'tests',
+  'scripts',
+  'openspec/specs',
+  'docs',
+]);
 const SCANNED_EXTENSIONS = Object.freeze([
   '.js',
   '.mjs',
@@ -31,9 +40,9 @@ const SKIPPED = Object.freeze([
   'tests/helpers/retiredManagerClasses.js',
 ]);
 
-/** One of the eleven exact tokens: a family descendant is not one. */
+/** One of the eleven exact tokens: a name character either side makes it a family descendant. */
 const RETIRED_TOKEN = new RegExp(
-  String.raw`(?:(?<=\\b)|(?<![\w-]))(?:${Object.keys(RETIRED_CLASSES).join('|')})(?![\w-])`,
+  String.raw`(?<![\w-])(?:${Object.keys(RETIRED_CLASSES).join('|')})(?![\w-])`,
   'u'
 );
 
@@ -62,15 +71,7 @@ function cssCommentRanges(css, offset = 0) {
 
 /** The `[start, end)` of every JavaScript comment in `code`, which begins at `offset`. */
 function jsCommentRanges(code, offset = 0) {
-  const ranges = [];
-  parseJs(code, {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    onComment: (_block, _text, start, end) => {
-      ranges.push([offset + start, offset + end]);
-    },
-  });
-  return ranges;
+  return parseModule(code).ast.comments.map(({ range }) => [offset + range[0], offset + range[1]]);
 }
 
 /**
@@ -105,24 +106,24 @@ function svelteCommentRanges(source) {
   return ranges;
 }
 
-/** Every `class` attribute value in an HTML document, read from the parsed DOM. */
-function htmlClassValues(source) {
-  const window = new Window();
-  const document = new window.DOMParser().parseFromString(source, 'text/html');
-  const values = [...document.querySelectorAll('[class]')].map((el) => el.getAttribute('class'));
-  window.close();
-  return values;
+/** The `[start, end)` of every `<!-- -->` comment in markup. */
+function htmlCommentRanges(source) {
+  return [...source.matchAll(/<!--[\s\S]*?-->/gu)].map((match) => [
+    match.index,
+    match.index + match[0].length,
+  ]);
 }
 
 /**
  * A file's live code: comments blanked by a parser, never by pattern, so a quote or a URL in code
- * cannot hide one. `.html` is read as its `class` attribute values.
+ * cannot hide one. `.html` has only its `<!-- -->` comments blanked.
  */
 function codeOf(file, source) {
   if (file.endsWith('.svelte')) return blankRanges(source, svelteCommentRanges(source));
   if (file.endsWith('.css') || file.endsWith('.scss')) {
     return blankRanges(source, cssCommentRanges(source));
   }
+  if (file.endsWith('.html')) return blankRanges(source, htmlCommentRanges(source));
   return blankRanges(source, jsCommentRanges(source));
 }
 
@@ -132,12 +133,6 @@ function retiredTokenLines(corpus) {
   for (const [file, text] of Object.entries(corpus)) {
     // A file naming no token cannot hold a live one, so only the rest is parsed.
     if (SKIPPED.some((prefix) => file.startsWith(prefix)) || !RETIRED_TOKEN.test(text)) continue;
-    if (file.endsWith('.html')) {
-      for (const value of htmlClassValues(text)) {
-        if (RETIRED_TOKEN.test(value)) hits.push(`${file}:class="${value.slice(0, 140)}"`);
-      }
-      continue;
-    }
     for (const [index, line] of codeOf(file, text).split('\n').entries()) {
       if (RETIRED_TOKEN.test(line)) hits.push(`${file}:${index + 1} ${line.trim().slice(0, 140)}`);
     }
@@ -166,13 +161,22 @@ test('the absence scan reds on a retired class in live code of every scanned kin
   const planted = {
     'src/ui/svelte/apps/Planted.svelte':
       '<section class="fabricate-card manager-inspector-card"></section>',
+    'src/ui/svelte/apps/PlantedScript.svelte':
+      "<script>\n  const name = 'manager-field';\n</script>",
+    'src/ui/svelte/apps/PlantedDirective.svelte':
+      '<script>\n  let on = true;\n</script>\n<b class:manager-toolbar={on}></b>',
     'tests/components/planted.test.js': "root.querySelector('.manager-pagination')",
-    'scripts/foundry-smoke/planted.mjs': String.raw`page.locator('\bmanager-icon-button\b')`,
+    'scripts/foundry-smoke/planted.mjs': "page.locator('manager-icon-button')",
     'src/ui/svelte/components/PlantedModal.svelte':
       '<style>:global(.manager-modal) .fab-well { color: red }</style>',
     // The retired `fab-manager-button` token, planted as a rung chained beside the root.
     'styles/planted.css': '.fabricate-button.fabricate-button.fab-manager-button { height: 34px }',
+    'styles/after-string.css': '.a::before { content: "/* x" }\n.manager-search { color: red }',
     'openspec/specs/planted.html': '<p class="manager-search"></p>',
+    'openspec/specs/plantedText.html': '<p class="fabricate-field">manager-modal</p>',
+    'openspec/specs/plantedTemplate.html': '<template><i class="manager-button"></i></template>',
+    'openspec/specs/plantedStyle.html': '<style>.manager-field { color: red }</style>',
+    'openspec/specs/plantedScript.html': "<script>const c = 'manager-action-menu';</script>",
     'tests/components/survivors.test.js':
       "const names = 'manager-pagination-nav manager-status-toggle-track fab-manager-buttons';",
     'tests/components/modal-survivors.test.js':
@@ -182,11 +186,18 @@ test('the absence scan reds on a retired class in live code of every scanned kin
     retiredTokenLines(planted).map((hit) => hit.slice(0, hit.indexOf(':'))),
     [
       'src/ui/svelte/apps/Planted.svelte',
+      'src/ui/svelte/apps/PlantedScript.svelte',
+      'src/ui/svelte/apps/PlantedDirective.svelte',
       'tests/components/planted.test.js',
       'scripts/foundry-smoke/planted.mjs',
       'src/ui/svelte/components/PlantedModal.svelte',
       'styles/planted.css',
+      'styles/after-string.css',
       'openspec/specs/planted.html',
+      'openspec/specs/plantedText.html',
+      'openspec/specs/plantedTemplate.html',
+      'openspec/specs/plantedStyle.html',
+      'openspec/specs/plantedScript.html',
     ],
     'the scan must red on each planted token and on none of the out-of-scope names'
   );
@@ -199,6 +210,8 @@ test('the absence scan ignores a retired class named only in a comment', () => {
       'const a = 1; /* manager-button */',
       "const url = 'http://x'; // manager-field",
     ].join('\n'),
+    'src/a.mjs': '/* manager-search */\nexport const a = 1; // manager-toolbar',
+    'src/a.cjs': '// manager-field\nmodule.exports = 1; /* manager-modal */',
     'src/B.svelte': [
       '<!-- manager-search -->',
       '<script>',
@@ -210,7 +223,8 @@ test('the absence scan ignores a retired class named only in a comment', () => {
       '</style>',
     ].join('\n'),
     'styles/c.css': '/* manager-pagination */ .a { color: red }',
-    'openspec/specs/d.html': '<!-- manager-field --><p class="fabricate-field">manager-modal</p>',
+    'styles/c.scss': '/* manager-pagination */\n// manager-modal\n.a { color: red }',
+    'openspec/specs/d.html': '<!-- manager-field --><p class="fabricate-field">x</p>',
   };
   assert.deepEqual(retiredTokenLines(commented), [], 'a comment is history, not live code');
   const live = {
