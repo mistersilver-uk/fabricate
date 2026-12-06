@@ -1,7 +1,7 @@
 /**
- * Source contract: the uppercase micro-label is written in ONE place (issue 1505). The eyebrow is
- * the most-restated shape in the product, and it was never a component — it was a set of CSS
- * conventions that had drifted apart from each other.
+ * Source contract: the uppercase micro-label is written in one place. The eyebrow is
+ * the most-restated shape in the product, so it is a component rather than a set of CSS
+ * conventions that drift apart from each other.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -115,7 +115,7 @@ test('the kicker inks at the muted tone, which is the contrast correction the sp
 
 
 /**
- * A NESTED CHILD MUST NOT RE-DECLARE THE MARK'S INK (issue 1514). The remedy is always to DELETE
+ * A nested child must not re-declare the mark's ink. The remedy is always to delete
  * the child's `color`, never to narrow the primitive: the ink is right for all of its render sites,
  * and re-breaking them to spare one caller inverts the trade.
  */
@@ -169,7 +169,7 @@ function nodesWhere(node, test, found = []) {
   return found;
 }
 
-/** The size axis is for the published seam (issue 2815): an in-app caller draws the 8.5px scale. */
+/** The size axis is for the published seam: an in-app caller draws the 8.5px scale. */
 test('no in-app caller passes a size, so every Kicker in the app keeps the 8.5px scale', () => {
   const callers = sourceAstEntriesUnder('src').flatMap(([path, ast]) =>
     nodesWhere(

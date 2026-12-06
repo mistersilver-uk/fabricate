@@ -199,7 +199,7 @@ describe('journal run command protocol', () => {
       assert.equal(evaluated.privateEvaluation.rollFormula, 'PRIVATE_FORMULA');
       assert.equal(evaluated.decision.allowsSituationalModifier, !hidden);
       assert.equal(evaluated.decision.allowAdvantage, !hidden);
-      // The token binds the whole offer the authority enforces (issue 2007).
+      // The token binds the whole offer the authority enforces.
       assert.deepEqual(evaluated.decision.advantageOffer, {
         advantage: !hidden, disadvantage: false, kind: hidden ? null : 'keep', detail: null,
       });
@@ -314,7 +314,7 @@ describe('journal run command protocol', () => {
   }
 
   for (const operation of ['start', 'execute', 'beginStep', 'describeCheck']) {
-    it(`answers a crafting ${operation}'s Tool presence from that command's station only (issue 2265)`, async () => {
+    it(`answers a crafting ${operation}'s Tool presence from that command's station only`, async () => {
       const { engine, recipeManager, calls } = stationRecordingEngine();
       const shared = { engine: Reflect.ownKeys(engine), recipeManager: Reflect.ownKeys(recipeManager) };
       const operations = loadCraftingOperations()({ craftingEngine: engine }, () => null);
@@ -360,7 +360,7 @@ describe('journal run command protocol', () => {
             components: [{ id: 'herb', name: 'Herb' }],
             alchemy: { consumeOnFail: false, showAttemptHistoryToPlayers: false } };
           const runManager = new CraftingRunManager();
-          // Starting a run now prepares and SPENDS its stage (D-026), so the double must
+          // Starting a run prepares and spends its stage, so the double must
           // answer the craftability boundary the real start crosses.
           const engine = new CraftingEngine({ getRecipe: () => recipe,
             canCraft: () => ({ canCraft: true, missing: { ingredients: [], essences: [], tools: [] } }),
@@ -406,7 +406,7 @@ describe('journal run command protocol', () => {
   }
 
   for (const kind of ['matched', 'fizzle']) {
-    it(`prepares a ${kind} alchemy start whose trusted context is plain data (issue 2574)`, async () => {
+    it(`prepares a ${kind} alchemy start whose trusted context is plain data`, async () => {
       const oldGlobals = { game: globalThis.game };
       try {
         // Foundry Documents keep `uuid`, `id` and `parent` on the prototype, so a clone drops them.
@@ -562,7 +562,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('lets only a count check\'s wording keys through a redacted prompt, never its numbers (issue 2004)', async () => {
+  it('lets only a count check\'s wording keys through a redacted prompt, never its numbers', async () => {
     const originalGame = globalThis.game;
     const originalFromUuid = globalThis.fromUuid;
     try {
@@ -610,7 +610,7 @@ describe('journal run command protocol', () => {
 
   /**
    * `source-owner-required` was spelled, localized and vocabulary-tested, but nothing proved it
-   * FIRES (issue 1648, Q-H5): deleting the gate, or making `journalSourcesOwnedBy` return `true`,
+   * FIRES: deleting the gate, or making `journalSourcesOwnedBy` return `true`,
    * left every suite green while a non-GM could consume materials off an actor they do not own.
    */
   it('refuses a craft drawing materials from a source actor the sender does not own', async () => {
@@ -687,7 +687,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('executes a legacy crafting cancel once under the claim and refuses its repeat (issue 900)', async () => {
+  it('executes a legacy crafting cancel once under the claim and refuses its repeat', async () => {
     const oldGlobals = { game: globalThis.game, foundry: globalThis.foundry, fromUuid: globalThis.fromUuid };
     try {
       let ids = 0;
@@ -754,7 +754,7 @@ describe('journal run command protocol', () => {
     { label: 'refuses a legacy cancel at a revision it never had', run: { id: 'run-1' }, expectedRevision: 1,
       reason: 'stale-run' },
   ]) {
-    it(`${label} (issue 900)`, async () => {
+    it(label, async () => {
       const executed = [];
       const record = (name) => async () => {
         executed.push(name);
@@ -1008,8 +1008,8 @@ describe('journal run command protocol', () => {
   });
 
   it('never opens a roll prompt for the public craft API, and settles the check itself', async () => {
-    // Issue 1683. `promptCheck` awaits a HUMAN and has no timeout of its own -- `sendCommand` has
-    // one, the prompt does not -- so a macro or script calling `game.fabricate.craft()` hung
+    // `promptCheck` awaits a human and has no timeout of its own -- `sendCommand` has
+    // one, the prompt does not -- so a macro or script calling `game.fabricate.craft()` would hang
     // forever the moment the craft reached a stage with a check.
     let promptCalls = 0;
     const executed = [];
@@ -1058,11 +1058,10 @@ describe('journal run command protocol', () => {
   });
 
   it('opens the roll prompt for an interactive public craft, as the crafting screen asks', async () => {
-    // Issue 1780. The player app's Craft button reaches the same `executePublicCraft` as a macro,
-    // through `game.fabricate.craftRecipe({ interactive: true })`. Issue 1683 hard-coded the
-    // execute as non-interactive, and once `main.js` began forwarding the option (issue 1759)
-    // the crafting screen lost its roll dialog: the View Lab's `player-crafting-roll-prompt`
-    // frame went from a standing prompt to a bare crafting tab. The flag is the CALLER's.
+    // The player app's Craft button reaches the same `executePublicCraft` as a macro,
+    // through `game.fabricate.craftRecipe({ interactive: true })`. Executing as non-interactive
+    // would leave the crafting screen without its roll dialog (the View Lab's
+    // `player-crafting-roll-prompt` frame). The flag is the caller's.
     let promptCalls = 0;
     const executed = [];
     const { service } = commandHarness({
@@ -1111,9 +1110,9 @@ describe('journal run command protocol', () => {
   });
 
   it('finishes a ready public gather in one call, and leaves a waiting one alone', async () => {
-    // Issue 1759. Issue 1648 gave gathering a versioned lifecycle and `startGatheringAttempt` began
-    // selecting it unconditionally, which routes a READY attempt away from the engine's immediate
-    // resolution and into a started run awaiting execution.
+    // Gathering has a versioned lifecycle and `startGatheringAttempt` selects it unconditionally,
+    // which routes a ready attempt away from the engine's immediate resolution and into a started
+    // run awaiting execution.
     const executed = [];
     const ready = await executePublicGather({
       requestStart: async () => ({
@@ -1180,9 +1179,9 @@ describe('journal run command protocol', () => {
   });
 
   it('forwards the gathering screen\'s interactive flag to a ready public gather', async () => {
-    // Issue 1780, the gathering half: `GatheringView` starts an attempt with `interactive: true`
-    // and expects its roll dialog on a required check. `executePublicGather` hard-coded the
-    // execute as non-interactive, so a ready attempt with a check settled silently.
+    // The gathering half: `GatheringView` starts an attempt with `interactive: true`
+    // and expects its roll dialog on a required check. Executing as non-interactive would
+    // settle a ready attempt with a check silently.
     const executed = [];
     const ready = await executePublicGather({
       requestStart: async () => ({
@@ -1247,7 +1246,7 @@ describe('journal run command protocol', () => {
     assert.equal(settled.authorityUnavailable, true);
   });
 
-  it("keys a station's presentTools on a ready public gather's execute only when supplied (issue 2275)", async () => {
+  it("keys a station's presentTools on a ready public gather's execute only when supplied", async () => {
     const station = { systemId: 'survival', componentIds: [], toolIds: ['sickle'] };
     const payloads = [];
     for (const presentTools of [station, null]) {
@@ -1270,7 +1269,7 @@ describe('journal run command protocol', () => {
     assert.deepEqual(payloads, [{ trigger: 'manual', presentTools: station }, { trigger: 'manual' }]);
   });
 
-  it("answers a gathering execute's Tool presence from that command's station only (issue 2275)", async () => {
+  it("answers a gathering execute's Tool presence from that command's station only", async () => {
     const seen = [];
     const engine = {
       executeVersionedStage: (args) => {
@@ -1343,7 +1342,7 @@ describe('journal run command protocol', () => {
     assert.deepEqual(result.results, [resultItem]);
   });
 
-  it('carries a station as its own crafting payload key, only when one is supplied (issue 2265)', async () => {
+  it('carries a station as its own crafting payload key, only when one is supplied', async () => {
     const station = { systemId: 'smithing', componentIds: [], toolIds: ['anvil'] };
     const commands = [];
     const ready = { success: true, runId: 'run-1', runRevision: 2, requiresExecution: true, canExecuteImmediately: true };
@@ -1796,7 +1795,7 @@ describe('journal run command protocol', () => {
     assert.equal(posts, 0);
   });
 
-  it('answers a check refused at describe as roll-unavailable with its sentence (issue 2139)', async () => {
+  it('answers a check refused at describe as roll-unavailable with its sentence', async () => {
     const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const message = 'Crafting check cannot roll: the character value its target reads was not found.';
     const { service } = commandHarness({
@@ -1830,7 +1829,7 @@ describe('journal run command protocol', () => {
     await assert.rejects(failing.describeCheck({}), { code: 'STALE_RUN_STAGE' });
   });
 
-  it('the composed crafting and gathering tables both answer a describe refusal (issue 2139)', async () => {
+  it('the composed crafting and gathering tables both answer a describe refusal', async () => {
     const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const actor = { uuid: 'Actor.a', id: 'a' };
     const message = 'Crafting check cannot roll: the character value its target reads was not found.';
@@ -1918,7 +1917,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('prompts with the offer captured at prepare, not a config edited after it (issue 2005)', async () => {
+  it('prompts with the offer captured at prepare, not a config edited after it', async () => {
     const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const fixture = gatheringFixture({ mode: 'routed' });
     const routed = fixture.system.gatheringCraftingCheck.routed;
@@ -1973,8 +1972,8 @@ describe('journal run command protocol', () => {
   });
 
   /**
-   * QE2-8 reported that `journalStore`'s cancel discriminator now lets the prepare-token RELEASE
-   * fall through to a refresh.
+   * A dismissed roll releases the prepare token once and still answers with the cancelled
+   * refusal, not with the answer of the release command.
    */
   it('keeps a dismissed roll a refusal, and never returns the release command answer', async () => {
     const run = { id: 'released-run', lifecycleVersion: 1, runRevision: 2, status: 'waiting' };
@@ -2536,7 +2535,7 @@ describe('journal run command protocol', () => {
   });
 
   for (const disposition of ['fail', 'botch']) {
-    it(`hands an entitled player a rolled craft's handoff even when it ${disposition}s (issue 2006)`, async () => {
+    it(`hands an entitled player a rolled craft's handoff even when it ${disposition}s`, async () => {
       let posts = 0;
       const run = { id: 'run-1', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
       const { service } = commandHarness({
@@ -2741,7 +2740,7 @@ describe('journal run command protocol', () => {
     });
   };
 
-  it('hands a visible crafting reply its executed check projection, and a secret one none (issue 2005)', async () => {
+  it('hands a visible crafting reply its executed check projection, and a secret one none', async () => {
     const visible = await evidenceReply();
     assert.equal(visible.check.evidence.target, 14);
     assert.deepEqual(visible.check.visibility, { rollMode: 'publicroll', secret: false });
@@ -2749,7 +2748,7 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(await evidenceReply({ secret: true }), 'check'), 'a secret reply carries no evidence');
   });
 
-  // Issue 1644: the crafting detail marks the tier a shown roll routed through.
+  // The crafting detail marks the tier a shown roll routed through.
   it('hands a shown crafting roll its routed outcome id, and a hidden one none', async () => {
     const outcome = (reply) => reply.checkResult?.data?.outcomeId;
     assert.equal(outcome(await evidenceReply({ outcomeId: 'tier-fine' })), 'tier-fine');
@@ -2766,7 +2765,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('hands a blind roll no evidence, and the roller its own private roll (R8)', async () => {
+  it('hands a blind roll no evidence, and the roller its own private roll', async () => {
     const blind = await evidenceReply({ rollMode: 'blindroll' });
     assert.equal(blind.success, true, 'positive control: the command still succeeds');
     assert.ok(!Object.hasOwn(blind, 'check'), 'the roller never sees a blind roll');
@@ -2775,7 +2774,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('adds no check key for a stage with no rolled check, or for a gathering run (QE8 P3, P4)', async () => {
+  it('adds no check key for a stage with no rolled check, or for a gathering run', async () => {
     const unrolled = await evidenceReply({ required: false });
     assert.equal(unrolled.success, true);
     assert.ok(!Object.hasOwn(unrolled, 'check'), 'no rolled check, no key');
@@ -2784,7 +2783,7 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(gathering, 'check'), 'the projection is a crafting reply field');
   });
 
-  it('hands executed evidence only to an initiator the post-commit entitlement admits (G1)', async () => {
+  it('hands executed evidence only to an initiator the post-commit entitlement admits', async () => {
     const hidden = await evidenceReply({ entitled: false });
     assert.equal(hidden.success, true, 'positive control: the command still succeeds');
     assert.ok(!Object.hasOwn(hidden, 'check'), 'an unentitled initiator receives no evidence');
@@ -2802,7 +2801,7 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(errored, 'check') && !Object.hasOwn(errored, 'rollHandoff'));
   });
 
-  it('never lets a seeded private marker reach an unentitled reply (G1)', async () => {
+  it('never lets a seeded private marker reach an unentitled reply', async () => {
     const data = {
       ...UNDER_DATA,
       resolvedFormula: '3d6 + 7',
@@ -3080,8 +3079,8 @@ describe('journal run pause lifecycle at the real command boundary', () => {
   it(
     'leaves the authority usable for a DIFFERENT run after a real cancel settles',
     withGlobals(async () => {
-      // M25: the maintainer cancelled one of seven runs and every remaining run then reported
-      // `claim-held` with NO claim page on the ledger.
+      // Cancelling one of several runs must not leave every remaining run reporting
+      // `claim-held` with no claim page on the ledger.
       const { authority, commandOn, ledger, runs } = await pauseHarness({ runCount: 2 });
       const [first, second] = runs;
       const observed = [];
@@ -3390,7 +3389,7 @@ describe('journalLateReplyNotifier', () => {
   });
 });
 
-describe('each crafting journal leg answers its own refusal code (issue 3160)', () => {
+describe('each crafting journal leg answers its own refusal code', () => {
   const GONE = 'Actor.gone';
   const SOURCE = 'source-actor-not-found';
   const UNSUPPORTED = 'unsupported-operation';
@@ -3490,7 +3489,7 @@ describe('each crafting journal leg answers its own refusal code (issue 3160)', 
   }
 });
 
-describe('an absent runtime member answers unsupported-operation (issue 3160)', () => {
+describe('an absent runtime member answers unsupported-operation', () => {
   const UNSUPPORTED = { success: false, reason: 'unsupported-operation' };
   const args = {
     actor: { id: 'a' },

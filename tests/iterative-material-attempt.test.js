@@ -1,5 +1,5 @@
 /**
- * An Iterative Attempt that uses up Action Materials (issue 3014, D-3), through the real Journal
+ * An Iterative Attempt that uses up Action Materials, through the real Journal
  * command service: the plan, the shared pool, the revision layers, replay, definite and uncertain
  * effects, and materials never refunded.
  */

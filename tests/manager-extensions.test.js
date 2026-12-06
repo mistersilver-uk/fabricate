@@ -114,7 +114,7 @@ test('the registry is keyed by surface id and refuses only a conflict on the sam
   );
 });
 
-// Issue 1185 — the Manager's title bar reports whether a COMPANION MODULE is present, which
+// The Manager's title bar reports whether a companion module is present, which
 // no per-surface subscription can answer: a companion claiming a surface Core has never heard
 // of publishes to nobody, so the shell would never learn it exists.
 test('subscribeSurfaceIds reports the whole claimed surface set, whatever the surface is', () => {
@@ -192,8 +192,8 @@ test('registerWorldNavProvider rejects malformed providers deterministically', (
   );
 });
 
-// STILL REQUIRED, THOUGH NOW RENDERED DIFFERENTLY PER MODE (issue 1213). Provider mode renders no
-// tab strip, and the strip was the only thing that ever rendered `accessibleName` or `tooltip`.
+// `accessibleName` and `tooltip` are required on every Manager tab, though provider mode
+// renders no tab strip, and the strip is the only thing that renders either of them.
 test('accessibleName and tooltip stay required on a Manager tab', () => {
   for (const field of ['label', 'accessibleName', 'tooltip', 'icon']) {
     for (const value of ['', '   ', null, undefined, 7]) {
@@ -271,10 +271,10 @@ test('route chrome and header actions are validated as shape, not as content', (
   }
 });
 
-// A companion's header must be INDISTINGUISHABLE from a Core one, which means it needs the
+// A companion's header must be indistinguishable from a Core one, which means it needs the
 // treatments Core's own editors use — a ghost Back, a danger Delete, a primary Save — not just
-// `primary`, on the 38px rung Core's header actions stand on (issue 2257 D10). `fabricate-button`
-// leads every one of them (issue 1502).
+// `primary`, on the 38px rung Core's header actions stand on. `fabricate-button`
+// leads every one of them.
 const HEADER_ACTION_BASE = 'fabricate-button is-size-38';
 
 test('an action tone renders the Manager button class Core uses for its own controls', () => {
@@ -489,8 +489,8 @@ test('the registry publishes its hooks through the injected edge and defaults to
   }
 });
 
-// Issue 1302 — a tab may carry a BADGE, the tab contract becomes a closed key set, and the runtime
-// channel that restates a badge is scoped to the REGISTRATION rather than to a mount.
+// A tab may carry a badge, the tab contract is a closed key set, and the runtime
+// channel that restates a badge is scoped to the registration rather than to a mount.
 
 // Badges are attached to the shared `provider()` fixture here rather than inside it, so every
 // test above keeps registering the same badge-free tabs it always did.
@@ -562,7 +562,7 @@ function badgeHarness() {
   };
 }
 
-test('AC-1 — a tab may declare a badge, and Core renders it back frozen and unchanged', () => {
+test('a tab may declare a badge, and Core renders it back frozen and unchanged', () => {
   const registry = createManagerExtensionsRegistry({ emitHook: () => {} });
   const extension = badgedProvider({
     ids: ['ledger'],
@@ -583,7 +583,7 @@ test('AC-1 — a tab may declare a badge, and Core renders it back frozen and un
   assert.equal(tab.badge.count, 3, 'the count survives an attempt to rewrite it');
 });
 
-test('AC-2 — a malformed badge is refused at registration and the registry is unchanged', () => {
+test('a malformed badge is refused at registration and the registry is unchanged', () => {
   for (const [badge, fragment] of REFUSED_BADGES) {
     const registry = createManagerExtensionsRegistry({ emitHook: () => {} });
     assert.throws(
@@ -623,7 +623,7 @@ test('AC-2 — a malformed badge is refused at registration and the registry is 
   }
 });
 
-test('AC-3 — the tab key set is closed, and every key it names still registers', () => {
+test('the tab key set is closed, and every key it names still registers', () => {
   const registry = createManagerExtensionsRegistry({ emitHook: () => {} });
   const mistyped = provider({ ids: ['ledger'] });
   mistyped.tabs[0].badgeCount = 3;
@@ -659,7 +659,7 @@ test('AC-3 — the tab key set is closed, and every key it names still registers
   assert.equal(full.tab('ledger').badge.count, 3);
 });
 
-test('AC-4 — setWorldNavTabBadge states a badge at runtime on a surface a provider holds', () => {
+test('setWorldNavTabBadge states a badge at runtime on a surface a provider holds', () => {
   const harness = badgeHarness();
   harness.register(badgedProvider({ ids: ['ledger'] }));
 
@@ -672,7 +672,7 @@ test('AC-4 — setWorldNavTabBadge states a badge at runtime on a surface a prov
   );
 });
 
-test('AC-5 — an unheld surface and an undeclared tab are refused, and store nothing', () => {
+test('an unheld surface and an undeclared tab are refused, and store nothing', () => {
   const harness = badgeHarness();
   const otherSurface = [];
   harness.registry.subscribeNavTabBadges('crew-quarters', (badges) => otherSurface.push(badges));
@@ -703,7 +703,7 @@ test('AC-5 — an unheld surface and an undeclared tab are refused, and store no
   );
 });
 
-test('AC-6 — validation precedes the liveness check, and a refused call changes nothing', () => {
+test('validation precedes the liveness check, and a refused call changes nothing', () => {
   const harness = badgeHarness();
 
   // The refusal is IDENTICAL whoever sent it.
@@ -732,7 +732,7 @@ test('AC-6 — validation precedes the liveness check, and a refused call change
   );
 });
 
-test('AC-7 — a badge resolves through three layers, in one order', () => {
+test('a badge resolves through three layers, in one order', () => {
   const harness = badgeHarness();
   const registered = { count: 3, accessibleName: '3 claims waiting' };
   harness.register(
@@ -778,7 +778,7 @@ test('AC-7 — a badge resolves through three layers, in one order', () => {
   assert.deepEqual(resolveNavTabBadge(harness.tab('ledger'), harness.snapshot()), zero);
 });
 
-test('AC-8 — runtime badges are keyed per tab, and clearing one leaves the other', () => {
+test('runtime badges are keyed per tab, and clearing one leaves the other', () => {
   const harness = badgeHarness();
   harness.register(badgedProvider({ ids: ['ledger', 'crew'] }));
   const ledger = { count: 3, accessibleName: '3 claims waiting' };
@@ -798,7 +798,7 @@ test('AC-8 — runtime badges are keyed per tab, and clearing one leaves the oth
   );
 });
 
-test('AC-9 — a runtime badge is scoped to the registration and dropped with it', () => {
+test('a runtime badge is scoped to the registration and dropped with it', () => {
   const harness = badgeHarness();
   const registered = { count: 3, accessibleName: '3 claims waiting' };
   const unregister = harness.register(
@@ -824,7 +824,7 @@ test('AC-9 — a runtime badge is scoped to the registration and dropped with it
   );
 });
 
-test('AC-10 — the two registries publish exactly the methods each of them owns', () => {
+test('the two registries publish exactly the methods each of them owns', () => {
   assert.deepEqual(
     Object.keys(createManagerExtensionsRegistry({ emitHook: () => {} }).publicApi),
     ['registerWorldNavProvider', 'setWorldNavTabBadge'],
@@ -839,7 +839,7 @@ test('AC-10 — the two registries publish exactly the methods each of them owns
   );
 });
 
-test('AC-22 — navTabBadgeTotal sums the RESOLVED badge once per tab, never registered plus runtime', () => {
+test('navTabBadgeTotal sums the RESOLVED badge once per tab, never registered plus runtime', () => {
   const tabs = [
     { id: 'ledger', badge: { count: 3, accessibleName: '3 claims waiting' } },
     { id: 'crew', badge: { count: 2, accessibleName: '2 crew idle' } },
@@ -902,9 +902,9 @@ test('AC-22 — navTabBadgeTotal sums the RESOLVED badge once per tab, never reg
 });
 
 /**
- * The mount context's typedef is the seam's contract for a module this repository cannot see, and
- * it is a hand-maintained mirror of a literal in a Svelte file — so it rots in the silent direction
- * (issue 1332).
+ * The mount context's typedef is the seam's contract for a module this repository cannot see,
+ * and it is a hand-maintained mirror of a literal in a Svelte file — so it rots in the silent
+ * direction.
  *
  * @param {string} block The typedef's own comment text.
  * @returns {string[]} Every property name it documents, in order.

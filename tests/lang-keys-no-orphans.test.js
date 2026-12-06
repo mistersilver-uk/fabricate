@@ -1,6 +1,6 @@
 /**
- * An unreferenced `FABRICATE.*` STRING leaf in `lang/en.json` is an orphan (issue 680); the merge-
- * base engine (issue 2118) requires every head orphan to already be a base orphan, so none is new.
+ * An unreferenced `FABRICATE.*` string leaf in `lang/en.json` is an orphan; the merge-
+ * base engine requires every head orphan to already be a base orphan, so none is new.
  * `lang/en.json` is parsed by Foundry as strict JSON at runtime and cannot carry a comment, and no
  * source module reliably stands in for a leaf that is, by definition, unreferenced — so this family
  * has no `ratchet-exempt(lang-orphan)` marker; a flagged key must be wired up or deleted for real.
@@ -106,7 +106,7 @@ test('no lang key is newly orphaned, and the scan floor holds', (t) => {
   t.diagnostic(
     `compared ${listed.join(' and ')} corpus files with base ${result.base.slice(0, 12)}`
   );
-  // Each composed base is a namespace the scan reads only through its composing site (issue 1639).
+  // Each composed base is a namespace the scan reads only through its composing site.
   t.diagnostic(`UNVERIFIED composed bases (${unverified.length}): ${unverified.join(', ')}`);
   assert.ok(
     Math.min(...listed) >= SCAN_FLOOR,
@@ -239,7 +239,7 @@ const COMPOSER = [
   '',
 ].join('\n');
 
-test('a composed base credits only the leaves its composing site can produce (issues 1631, 1639)', () => {
+test('a composed base credits only the leaves its composing site can produce', () => {
   const repo = langRepo({
     [LANG_FILE]: langOf({ Area: { Validation: { StatusPass: 'ok' } } }),
     'src/a.js': COMPOSER,

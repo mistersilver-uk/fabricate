@@ -1,6 +1,6 @@
 /**
- * The library-search route-scope contract (issue 1462). The property pinned here is the one a first
- * draft of that feature violated:
+ * The library-search route-scope contract: two routes that share a search scope must not let a
+ * search term survive onto a screen that renders no search box for it.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -110,7 +110,7 @@ describe('manager library-search route scope', () => {
           scope,
           `"${other}" shares a search scope with "${route}", which writes ${term}. ` +
             'Navigating between them would not change scope, so the term would survive onto ' +
-            'a screen that renders no search box for it — the issue 1462 defect. Either give ' +
+            'a screen that renders no search box for it. Either give ' +
             'the routes distinct scopes or pair them explicitly in SCOPE_BROWSER_BY_VIEW.'
         );
       }

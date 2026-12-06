@@ -1,6 +1,6 @@
 /**
- * Issue 1117 — 1.23.0: merge a system's TWO modifier libraries into one `system.modifiers`. THE
- * MERGE ORDER and the retirement of BOTH old keys.
+ * 1.23.0: merge a system's two modifier libraries into one `system.modifiers`. The
+ * merge order and the retirement of both old keys.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -232,17 +232,16 @@ test('the runner applies 1.23.0, reports the collisions and never persists the t
 
   const summary = await runner.run();
 
-  // THIRTEEN, not one: issue 1096's 1.24.0 entry is a deliberate no-op that exists to mark
-  // the routed DC-source downgrade boundary, issue 1098's 1.25.0 seeds the failure-result
-  // policy, issue 1278's 1.26.0 lifts currency to world scope, issue 1282's 1.27.0 lifts travel,
-  // issue 1308's 1.28.0 lifts both character libraries, and issue 1315's 1.29.0 folds manual
-  // force lists into their picked lists, issue 1363's 1.30.0 lifts components, essences and
-  // tools to world scope, and issue 1373's 1.31.0 backfills each system's own tool prerequisites
-  // and check bonus as its own override, issue 1371's 1.32.0 elects each component's world
-  // essence map, issue 1608's 1.33.0 records the mark that keeps every existing subject
-  // modifier pick rolling, issue 1654's 1.34.0 merges equivalent world essences, and issue
-  // 2100's 1.35.0 stamps the old always-break alchemy default, and issue 2554's 1.36.0 reconciles
-  // orphaned essence and tool identities; the runner counts every entry it applies.
+  // Fourteen, not one: this entry (1.23.0) and the thirteen after it. The 1.24.0 entry is a
+  // deliberate no-op that marks the routed DC-source downgrade boundary; 1.25.0 seeds the
+  // failure-result policy; 1.26.0 lifts currency to world scope; 1.27.0 lifts travel;
+  // 1.28.0 lifts both character libraries; 1.29.0 folds manual force lists into their picked
+  // lists; 1.30.0 lifts components, essences and tools to world scope; 1.31.0 backfills each
+  // system's own tool prerequisites and check bonus as its own override; 1.32.0 elects each
+  // component's world essence map; 1.33.0 records the mark that keeps every existing subject
+  // modifier pick rolling; 1.34.0 merges equivalent world essences; 1.35.0 stamps the
+  // always-break alchemy default; and 1.36.0 reconciles orphaned essence and tool identities.
+  // The runner counts every entry it applies.
   assert.equal(summary.ran, 14);
   assert.equal(store.get('migrationVersion'), '1.36.0');
   assert.deepEqual(summary.unifiedModifierCollisions, [{ system: 'Herbalism', collisions: 1 }]);
@@ -295,7 +294,7 @@ test('1.23.0 is registered as the highest version, with a downgrade target that 
     /LOAD-BEARING/,
     'the label names the runner-ordering precondition the merge depends on'
   );
-  // NOT the tail of the registry any more: issue 1096's routed DC-source entry follows it.
+  // Not the tail of the registry: the routed DC-source entry follows it.
   assert.ok(
     registry.findIndex((migration) => migration.version === '1.23.0') < registry.length,
     'the entry is registered in version order'
@@ -351,8 +350,7 @@ test('the export upcast composes with 1.22.0: a PRE-1.22.0 bundle keeps its cata
   );
 });
 
-// The whole point of the 1.23.0 move: ONE library, read by the normalizer that owns it (issue
-// 1308).
+// The whole point of the 1.23.0 move: one library, read by the normalizer that owns it.
 test('the merged library normalizes as the modifier library, bounds and all', () => {
   const merged = systemOf(migrateUnifyModifierLibraries(world()));
   const normalized = normalizeModifierLibrary(merged.modifiers);

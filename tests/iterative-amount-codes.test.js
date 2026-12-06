@@ -1,4 +1,4 @@
-/** `amountCodes`, the one amount-expression chain readiness runs (issue 3162). */
+/** `amountCodes`, the one amount-expression chain readiness runs. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

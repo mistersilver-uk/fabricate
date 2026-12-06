@@ -1,6 +1,5 @@
 /**
- * The `1.32.0` component-essence election (issue 1371 r18-store, maintainer ruling M31). THE RULE,
- * STATED, AND PINNED BELOW ARM BY ARM
+ * The `1.32.0` component-essence election, whose rule is pinned below arm by arm.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -166,8 +165,8 @@ test('a malformed payload is skipped rather than repaired, and never throws', ()
   assert.equal(record(noSystems, 'ingot', 'sys-old').inherit.essences, true);
 });
 
-test('a row that EXISTS but authored no essences map reads as EMPTY, so it OVERRIDES (issue 1371 r19-store2)', () => {
-  // Rule 2's own words are "absence reading as empty".
+test('a row that EXISTS but authored no essences map reads as EMPTY, so it OVERRIDES', () => {
+  // The election's own words are "absence reading as empty".
   const data = migratedWorld();
   delete data.systems[2].components[0].essences;
   migrateComponentEssenceSections(data);
@@ -185,7 +184,7 @@ test('a row that EXISTS but authored no essences map reads as EMPTY, so it OVERR
   assert.deepEqual(record(paired, 'ingot', 'sys-new').essences, {});
 });
 
-test('a hostile world is SKIPPED level by level and the good record is still decided (issue 1371 r19-store2)', () => {
+test('a hostile world is SKIPPED level by level and the good record is still decided', () => {
   // The payload guard was pinned; the SYSTEM and RECORD guards were not, and the record guard is
   // the load-bearing one — without it a `null` member throws inside a startup migration.
   const data = migratedWorld();
@@ -211,7 +210,7 @@ test('a hostile world is SKIPPED level by level and the good record is still dec
   assert.deepEqual(data.componentScope.membership.junkNoSystem, { entityId: 'ingot' });
 });
 
-test('a record whose ids carry whitespace still finds its donor and its own row (issue 1371 r19-store2)', () => {
+test('a record whose ids carry whitespace still finds its donor and its own row', () => {
   // The pair is trimmed for the guard and the grouping key, and `bySystem` is keyed on the
   // TRIMMED system id, so a raw lookup found no system: no row, no override, and the record was
   // marked inheriting against a map it does not hold. Reachable from a GM repair macro.
@@ -229,8 +228,8 @@ test('a record whose ids carry whitespace still finds its donor and its own row 
   assert.deepEqual(padded.essences, { fire: 5 });
 });
 
-test('and the DONOR half of the same claim: padding the OLDEST record still elects from the oldest system (issue 1371 r20-store3)', () => {
-  // Quality round 6, R4. There are TWO downstream lookups keyed on the trimmed system id —
+test('and the DONOR half of the same claim: padding the OLDEST record still elects from the oldest system', () => {
+  // There are two downstream lookups keyed on the trimmed system id —
   // `decideEntity`'s and `electFromDonor`'s — and the case above pads the YOUNGEST record, so the
   // donor is found either way and only one of the two was measured.
   const data = migratedWorld();

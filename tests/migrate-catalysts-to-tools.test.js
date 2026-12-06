@@ -322,7 +322,7 @@ test('generated tool ids are stable across runs', () => {
 
 // The assertion above compares two calls WITHIN one run, so it holds no matter what
 // `generateToolId` hashes — including after a change to the hash input that silently renumbers
-// every tool in every already-migrated world (issue 1118).
+// every tool in every already-migrated world.
 test('generateToolId is pinned to a golden value (persisted ids must never drift)', () => {
   const out = migrateCatalystsToTools(
     [recipe('r1', 'sys-1', { catalysts: [{ componentId: 'forge', degradesOnUse: false }] })],

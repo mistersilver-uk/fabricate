@@ -1,4 +1,4 @@
-/** The crafting check a Preview dry run's press decides (issue 3013, D-3). */
+/** The crafting check a Preview dry run's press decides. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

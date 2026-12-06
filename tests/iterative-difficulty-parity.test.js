@@ -1,5 +1,5 @@
 /**
- * The Preview rolls an action against the difficulty the run prepares for it (issue 3087, D-8):
+ * The Preview rolls an action against the difficulty the run prepares for it:
  * for each custom field and each source of a difficulty, `previewCheckPlan({ action })`'s graded
  * target or required count equals the prepared `decisionPolicy.target` or `count.required`.
  */

@@ -1,5 +1,5 @@
 /**
- * Issue 771 — folder-name "match-by-name" normalization. Category is case-insensitive
+ * Folder-name "match-by-name" normalization. Category is case-insensitive
  * (resolving to the vocabulary casing); tag is lowercased; the two axes are independent.
  */
 import test from 'node:test';
