@@ -83,11 +83,11 @@ const downtimeNavRows = [
 ].filter((row) => row.includes(' span '));
 
 export function assertBadgeFixtureMirrorsComponent() {
-  // Both Downtime badges are the issue-summary vehicle. A sub-item badge drawn as
-  // `.manager-nav-count` would show a companion's attention signal as a record count while
-  // the parent rollup — the SUM of exactly those badges — drew as the issue pill. Matched on ONE
-  // rendered element rather than as two independent `includes`, which any two unrelated rows
-  // satisfy when both marks name the same class.
+  // Both Downtime badges are the issue-summary vehicle. A sub-item badge on `.manager-nav-count`
+  // would show a companion's attention signal as a record count while the parent rollup — the SUM
+  // of exactly those badges — drew as the issue pill; both use the issue pill so the two agree.
+  // Matched on ONE rendered element rather than as two independent `includes`, which any two
+  // unrelated rows satisfy when both marks name the same class.
   const classesOf = (hook) =>
     downtimeNavRows
       .filter((row) => row.includes(`${hook}=`))

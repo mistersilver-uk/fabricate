@@ -15,7 +15,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // component source rather than `styles/fabricate.css`.
 const emptyStatePath = resolve(__dirname, '../../src/ui/svelte/components/EmptyState.svelte');
 export const calloutPath = resolve(__dirname, '../../src/ui/svelte/components/Callout.svelte');
-// The shared side-panel icon fact row follows the same rule:
+// The shared side-panel icon fact row follows the same rule.
 const iconFactRowPath = resolve(__dirname, '../../src/ui/svelte/apps/manager/IconFactRow.svelte');
 const emptyStateSource = readFileSync(emptyStatePath, 'utf8');
 const calloutSource = readFileSync(calloutPath, 'utf8');

@@ -1069,7 +1069,7 @@ export function registerChecksCases() {
   });
 
   it('Checks carries the progressive PREVIEW SANDBOX through the draft and into the save', async () => {
-    // The allowlist rebuild the progressive block passes through. The
+    // The progressive block passes through an allowlist rebuild. The
     // manager's normalizer and the store's projection are graded in
     // `tests/progressive-preview-sandbox.test.js`; what this suite grades through the mounted
     // root is `cloneProgressiveCheck`, whose whitelist would otherwise hold the GM's experiment
@@ -1470,9 +1470,8 @@ export function registerChecksCases() {
     target.querySelector('[data-check-type-option="fixed"] input').click();
     assert.equal(emitted.at(-1).type, 'fixed', 'switching type emits the new type');
 
-    // The card's ONE add control, the dashed one at the foot of the list. The head carried a
-    // second `[data-add-outcome]` doing the same thing; it was removed on the maintainer's
-    // instruction, so this asserts through the control that survived.
+    // The card's one add control is the dashed one at the foot of the list; the head has no
+    // second `[data-add-outcome]`, so this asserts through the control at the foot.
     target.querySelector('[data-add-outcome-tier]').click();
     assert.equal(emitted.at(-1).relativeOutcomes.length, 2, 'adding appends a relative tier');
     assert.ok(emitted.at(-1).relativeOutcomes.at(-1).id, 'a new tier is given a generated id');
@@ -2311,7 +2310,7 @@ export function registerChecksCases() {
   });
 
   // The check-modifier RULE group is rendered through the shared RadioCardGroup primitive,
-  // and its hook attributes are a hand-maintained mirror:
+  // and its hook attributes are a hand-maintained mirror.
   it('checks view: the modifier rule group keeps its capture-harness hooks and shows an icon per option', () => {
     mountChecksView(
       {
@@ -2349,7 +2348,7 @@ export function registerChecksCases() {
       true,
       'the passed rule is pinned on the radio-cards'
     );
-    // The maintainer asked for TWO columns, and the count is the layout.
+    // The rule group is two columns, and the count is the layout.
     assert.match(
       group.querySelector('.manager-resolution-mode-options').getAttribute('style') || '',
       /--manager-radio-card-columns:\s*2/,
@@ -2528,7 +2527,6 @@ export function registerChecksCases() {
   it('checks view: the inert cause discriminates no-check from no-formula', () => {
     // Every case below carries a non-empty catalogue: the notice is gated on one.
     const catalogue = [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }];
-    // ALCHEMY `none` NO LONGER APPEARS HERE. It used to be this test's `noCheck` case.
     for (const { props, cause } of [
       {
         props: { resolutionMode: 'simple', craftingCheckSimple: { rollFormula: '  ' } },
@@ -3214,7 +3212,7 @@ export function registerChecksCases() {
     );
   });
 
-  // ── Behaviours pinned against surviving mutations ─────────────────────────────────────
+  // ── Mounting the Checks route ────────────────────────────────────────────────────────
 
 
   async function mountChecks(calls = [], storeOptions = {}) {
@@ -3618,9 +3616,8 @@ export function registerChecksCases() {
     // as the fallback for a rail mounted without a view-model and is unreachable here.
     await mountChecks([], routedCraftingOptions('1d20 + @prof'));
     await openChecksActivity('crafting');
-    // This suite installs no dice engine.
-    // want of one. That is exactly the condition the arms below measure, and the POSITIVE
-    // arm — a real d20 check whose heading reads `all 20 faces` — is asserted in
+    // This suite installs no dice engine. That is exactly the condition the arms below measure,
+    // and the positive arm — a real d20 check whose heading reads `all 20 faces` — is asserted in
     // `tests/components/check-preview-mounted.test.js`, which does install one.
     for (const formula of ['1d20 + @prof', '2d6 + @prof', '@prof']) {
       await mountChecks([], routedCraftingOptions(formula));

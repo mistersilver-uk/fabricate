@@ -9,13 +9,12 @@ import { blockFor, managerComponentDir } from './manager-layout-shared.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// The Books & Scrolls surface renders no page header of its own.
 /**
  * One guard for the three routes that declare their own `grid-template-rows`, because they
  * share one defect family.
  * A list does not fail on an unknown tag: it silently stops counting one, and the track assertion
  * then compares a short count against a short template and passes. A grid child such as
- * `<VocabularyTabs>` or `<VocabularyShell>` is a name no list holds, and `<Pagination>` and
+ * `<VocabularyShell>` is a name no list holds, and `<Pagination>` and
  * `<SharedDefinitionCallout>` are capitalised too.
  *
  * @param {object} args

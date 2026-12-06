@@ -209,7 +209,7 @@ describe('Button emits the element and classes its call sites are styled against
     assert.equal(button().getAttribute('aria-disabled'), 'true');
   });
 
-  // ── THE UNAVAILABLE STATE: the readable disabled form (design-system:1448) ───────────
+  // ── THE UNAVAILABLE STATE: the readable disabled form ───────────
   it('writes aria-disabled and is-unavailable for unavailable, and never disabled', async () => {
     await harness.mount({ role: 'primary', unavailable: true, description: 'Blocked for now.' });
     const node = button();

@@ -1220,7 +1220,7 @@ test('manager gathering task browser defines bounded toolbar and compact table g
 });
 
 // Each control is wrapped in a bare `<span class="fabricate-slider">`. The shape
-// of the repair is load-bearing rather than cosmetic. `ChanceSlider` writes
+// of this wrapper is load-bearing rather than cosmetic. `ChanceSlider` writes
 // `manager-drop-rate-control` on a CHILD of its root span, so every rule this fixture depends on
 // re-roots to a DESCENDANT chain — `.fabricate-slider .manager-drop-rate-control`,
 // `.fabricate-slider .manager-drop-rate-track`, `.fabricate-slider .manager-drop-rate-fill` and the

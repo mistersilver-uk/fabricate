@@ -1498,7 +1498,7 @@ export function registerBulkCases() {
         target.querySelector(`[${studio.toolbarClear}]`).click();
         await settle();
 
-        // ── THE ORDER, WHICH IS NOT THE OBVIOUS ONE (review round) ──────────────────
+        // ── THE ORDER, WHICH IS NOT THE OBVIOUS ONE ─────────────────────────────────
         // The keyboard moves FIRST and the region is still EMPTY when it lands. A `polite`
         // announcement is queued speech and NVDA and JAWS both cancel queued speech on a
         // focus change, so writing the sentence first — which is what the first cut did —
@@ -1516,7 +1516,7 @@ export function registerBulkCases() {
         );
       });
 
-      // ── THE TARGET IS INERT, AND THAT IS THE POINT (review round) ─────────────────
+      // ── THE TARGET IS INERT, AND THAT IS THE POINT ────────────────────────────────
       // The hop first went to the toolbar's page-selection box — a real
       // `<input type="checkbox">` whose `onchange` selects every rendered row. A GM who
       // clicked Clear with the mouse and then pressed the space bar to scroll would have
@@ -1559,7 +1559,7 @@ export function registerBulkCases() {
         assert.equal(focusHolder(studio), 'studio toolbar');
       });
 
-      // ── APPLY (review round) ─────────────────────────────────────────────────────
+      // ── APPLY ────────────────────────────────────────────────────────────────────
       // Apply is the third action that empties the selection, and it shipped in the first
       // cut with no coverage at all on any studio — while two of the three apply message
       // expressions were being rewritten. It is asserted here on the same terms as the

@@ -519,8 +519,8 @@ export function registerEssencesCases() {
     const iconTrigger = target.querySelector('.essence-icon-picker-trigger');
     const iconCaption = iconTrigger.querySelector('.essence-icon-picker-trigger-label').textContent;
     assert.equal(iconTrigger.title, `Change icon, ${iconCaption.trim()}`, 'named by its caption');
-    // The icon RESET is an icon-only overlay control on the tile itself now (maintainer
-    // feedback), not a control beside the picker, so its label is its accessible name and
+    // The icon RESET is an icon-only overlay control on the tile itself, not a control
+    // beside the picker, so its label is its accessible name and
     // its tooltip rather than visible text. Asserted on the control, which is what a GM
     // operates, plus the structural claim that it lives on the tile rather than in the
     // picker's row.
@@ -605,7 +605,7 @@ export function registerEssencesCases() {
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essences');
 
-    // The DELETE lives in the inspector now, and is WARNED, not blocked (maintainer round):
+    // The DELETE lives in the inspector, and is WARNED, not blocked:
     target.querySelector('[data-essence-id="water"] .manager-essence-identity').click();
     await tick();
     flushSync();

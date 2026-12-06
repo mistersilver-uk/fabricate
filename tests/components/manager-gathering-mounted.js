@@ -86,9 +86,9 @@ export function registerGatheringCases() {
 
 
   // The gathering EVENT browser's "Active environments" fact.
-  //   3. The `environment.enabled !== false` scoping filter regressing (covered by the
-  //      `env-thorn-disabled` environment below, which composes on every other axis and must
-  //      still read zero).
+  // The fact must also catch the `environment.enabled !== false` scoping filter regressing
+  // (covered by the `env-thorn-disabled` environment below, which composes on every other axis
+  // and must still read zero).
   it('computes the gathering event browser\'s "Active environments" fact through the shared seam', async () => {
     const calls = [];
     const gatheringEventFactEnvironments = [
@@ -2654,7 +2654,7 @@ export function registerGatheringCases() {
     });
   }
 
-  // Every destination this guard walks is a world route — Parties.
+  // Every destination this guard walks is a world route: parties, downtime, realms and map.
   const WORLD_EXIT_DESTINATION_VIEWS = Object.freeze({
     parties: 'world',
     downtime: 'world-downtime',

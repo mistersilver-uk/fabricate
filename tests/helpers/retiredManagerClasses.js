@@ -137,12 +137,6 @@ export const HISTORICAL_LINES = Object.freeze([
     why: RETIRED_2540,
   },
   {
-    file: 'tests/components/manager-button-reviewed-overrides.test.js',
-    includes: ' * Retiring `fab-manager-button` put `ArmedDangerButton`',
-    tokens: 1,
-    why: RETIRED_2540,
-  },
-  {
     file: 'openspec/specs/ui-extension-points/spec.md',
     includes: '- **THEN** it carries `fabricate-button is-size-38` and no `fab-manager-button`',
     tokens: 1,

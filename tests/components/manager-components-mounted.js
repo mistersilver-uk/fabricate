@@ -779,9 +779,8 @@ export function registerComponentsCases() {
   it('clears a staged progressive difficulty on Save when it is taken to zero', async () => {
     // The capability under test — "the GM can clear a difficulty back to null, and the
     // clear persists" — goes through the shared `Stepper`. The stepper's input deliberately
-    // ignores an empty
-    // string (so a half-typed value is never coerced to 0 mid-keystroke) and re-asserts
-    // the model value on blur, so blanking is structurally not expressible through it.
+    // ignores an empty string (so a half-typed value is never coerced to 0 mid-keystroke) and
+    // re-asserts the model value on blur, so blanking is structurally not expressible through it.
     const calls = [];
     await openComponentEditor(calls, { alchemyResolutionMode: 'progressive' });
 

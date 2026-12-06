@@ -2,10 +2,9 @@
  * Every reviewed override of the button rung still wins, measured in Chromium.
  * `ArmedDangerButton` and the converted popover triggers sit under the tripled root's (0,3,0)
  * rung. Each rule below was reviewed to restate that rung on its carrier, and every sheet rule
- * naming the root twice or more, plus
- * every re-spelled scoped rule, is derived beside them; each is drawn on markup its own
- * selector builds and must render every property it declares, by winning the cascade or by a tie
- * that renders the value it states.
+ * naming the root twice or more, plus every re-spelled scoped rule, is derived beside them; each
+ * is drawn on markup its own selector builds and must render every property it declares, by
+ * winning the cascade or by a tie that renders the value it states.
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';

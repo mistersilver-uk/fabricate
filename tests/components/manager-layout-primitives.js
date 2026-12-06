@@ -84,7 +84,7 @@ test('Fabricate app shells suppress host click focus outlines while preserving k
   assert.equal(
     css.includes('.fabricate-manager a:focus,'),
     false,
-    'and so is the manager copy — two roots restating one pair is the duplication 1501 ends'
+    'and so is the manager copy — two roots restating one pair is the duplication to avoid'
   );
 
   // The two halves are a pair and must name the same elements. The suppressing
@@ -843,8 +843,8 @@ test('every explainer and fact-row site renders through the primitive, not by ha
     ['scoped/EntityCatalogueShell.svelte', ['IconFactRow']],
     ['essences/EssenceOnCraftTab.svelte', ['Callout']],
     ['tools/ToolBrowserInspector.svelte', ['IconFactRow']],
-    // `CraftingSystemManagerRoot.svelte` is not on this list: its Tags & Categories inspector
-    // rail is retired, so the root imports the primitive nowhere.
+    // `CraftingSystemManagerRoot.svelte` is not on this list: the root renders no Tags & Categories
+    // inspector rail, so it imports the primitive nowhere.
     // `checks/ChecksRightMenu.svelte` is not on this list: the checks rail renders no explainer
     // card, and `the checks rail follows the Tool Studio's inspector convention` below is what
     // holds that.
@@ -1025,7 +1025,7 @@ test('collapsed manager rail reclaims content width and keeps section nav as an 
   );
 });
 
-// The bug that made the recipe library render ZERO visible rows at 900px.
+// The stacked body sizes each region to its content, so the recipe library keeps its rows.
 test('the stacked manager body sizes its regions to content instead of sharing its height', () => {
   const bodyRule = stackedBodyRule();
   assert.ok(bodyRule, 'the 1120px query must still carry a stacked-body rule');

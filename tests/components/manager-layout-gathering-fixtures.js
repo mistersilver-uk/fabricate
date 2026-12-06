@@ -20,7 +20,7 @@ export const partiesTabSource = readFileSync(partiesTabPath, 'utf8');
 export const partiesTabScoped = scopedComponentCss(partiesTabPath);
 export const partyExpandedBodyScoped = scopedComponentCss(partyExpandedBodyPath);
 
-// The chance slider fixture.
+// The `ChanceSlider` markup the layout tests mount, with its drop-rate classes.
 export const CHANCE_SLIDER_FIXTURE =
   '<span class="fabricate-slider manager-chance-slider manager-drop-rate-value" data-chance-slider>' +
   '<span class="manager-chance-slider-number manager-drop-rate-percent">' +

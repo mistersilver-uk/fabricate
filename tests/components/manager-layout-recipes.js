@@ -102,7 +102,7 @@ test('manager recipes browser defines a non-overflowing card row', () => {
     rowBlock.includes('padding: var(--fab-space-3);'),
     'the recipe row uses the library card padding'
   );
-  // The recipe row's own radius (9px) is not restated: the edge.
+  // The recipe row states no radius of its own; the shared browser-row edge supplies it.
   assert.equal(
     /border-radius:|border: 1px|background:/.test(rowBlock),
     false,
@@ -355,11 +355,10 @@ test('every declaration on the recipe tag chip rule wins the real cascade', asyn
 });
 
 test('the tag requirement row keeps its arm whole, and an EMPTY one is a row like any other', async () => {
-  // Not `recipe tag list spans the full row width on its own line below the controls`,
-  // which pinned the shape the design names as the
-  // defect: `.manager-recipe-option-tags-detail` carried `flex: 1 1 100%`, so the tag arm
-  // ALWAYS wrapped to a second full-width line whatever the row's width was, taking the match
-  // toggle, an `Add tag` dropdown and a bordered `No tags set` box with it.
+  // The tag arm stays whole inside the row rather than wrapping to a second full-width line
+  // (which `flex: 1 1 100%` on `.manager-recipe-option-tags-detail` would cause), taking the
+  // match toggle, an `Add tag` dropdown and a bordered `No tags set` box with it.
+  // Measured: the row stays inside its column, level with the component row.
   const stepperScoped = scopedComponentCss(
     resolve(__dirname, '../../src/ui/svelte/components/Stepper.svelte')
   );
@@ -511,7 +510,7 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
         );
       }
 
-      // AN EMPTY TAG ROW IS LEVEL WITH A COMPONENT ROW: every row stands on one 34px line (ruled 2026-10-18).
+      // AN EMPTY TAG ROW IS LEVEL WITH A COMPONENT ROW: every row stands on one 34px line.
       if (!surface.rowParity) continue;
       assert.ok(
         Math.abs(report.empty.row.height - report.component.row.height) <= 1,
@@ -1277,7 +1276,7 @@ test("the requirement row draws the library specimen's figures", async () => {
     assert.deepEqual(
       [report.remove.width, report.remove.height, report.remove.radius],
       [24, 24, '7px'],
-      'the remove is 24 by 24 at radius 7 (ruled 2026-10-18)'
+      'the remove is 24 by 24 at radius 7'
     );
     // A progressive stage row drops the row's box, so it drops the 52px floor with it.
     assert.equal(report.stage.minHeight, '0px', 'the stage row lifts the row floor');
@@ -1454,7 +1453,7 @@ test('the widest result rows hold one line just over each wrap rule, and wrap by
   }
 });
 
-// No separator, header to first row 8, rows 8 apart, adder 8 below.
+// Spacing: no separator, header to first row 8, rows 8 apart, adder 8 below.
 test('a choice group stands its header, rows and 28px adder 8px apart, with no separator, on both sides', async () => {
   const offer = recipeResultKinds({
     componentOptions: [{ id: 'cmp-ingot', name: 'Iron Ingot' }],
@@ -1582,11 +1581,11 @@ test('the Books & Scrolls route names one grid track per section and grows the t
   });
 });
 
-// The same defect family on the Tags & Categories route. The tab strip is retired and the
-// shared vocabulary shell is `<main>`'s only child, so the route names ONE grid track: a leading
-// `auto` track would size the shell's status line and leave the growing track to the panels
-// below it.
-test('the Tags & Categories route names one grid track for the shell it now renders', () => {
+// The same defect family on the Tags & Categories route. The shared vocabulary shell is
+// `<main>`'s only child and the route has no tab strip, so the route names ONE grid track:
+// a leading `auto` track would size the shell's status line and leave the growing track to the
+// panels below it.
+test('the Tags & Categories route names one grid track for its vocabulary shell', () => {
   assertOneTrackPerGridChild({
     viewFile: 'TagsCategoriesView.svelte',
     route: 'tags',
@@ -1969,7 +1968,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
     );
 
     // The library `<PickerRow>` specimen's dashed button: 28px, level with the stepper it stands
-    // beside, a 7px corner, and 11px/600 muted text at 12px padding (ruled 2026-10-18).
+    // beside, a 7px corner, and 11px/600 muted text at 12px padding.
     assert.equal(report.or.borderStyle, 'dashed', 'the "or…" trigger is an affordance, not a fill');
     assert.equal(report.or.height, 28, 'the specimen: 28px');
     assert.equal(report.or.borderRadius, '7px', 'the specimen: a 7px corner');
