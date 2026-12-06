@@ -204,7 +204,7 @@
     pickerClass="actor-bar-picker"
     popoverClass="actor-bar-popover"
     triggerClass="actor-bar-trigger"
-    triggerButton={{ role: 'neutral' }}
+    triggerButton={{ role: 'neutral', size: '38' }}
     valueClass="actor-bar-trigger-label"
     {triggerImg}
     triggerIcon={FALLBACK_PORTRAIT_ICON}

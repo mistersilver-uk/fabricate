@@ -23,6 +23,7 @@
      GM not having activated the scene.
 -->
 <script>
+  import Button from '../../components/Button.svelte';
   import Well from '../../components/Well.svelte';
   import { localize, viewScene } from '../../util/foundryBridge.js';
   import { sceneDocumentImage } from '../../util/sceneImages.js';
@@ -125,18 +126,20 @@
     </span>
 
     {#if canView}
-      <button
-        type="button"
-        class="gathering-linked-scene-visit"
-        data-gathering-scene-visit
-        onclick={(event) => {
-          event.stopPropagation();
-          handleView();
-        }}
-      >
-        <i class="fas fa-location-arrow" aria-hidden="true"></i>
-        {localize('FABRICATE.App.Gathering.Detail.SceneVisit')}
-      </button>
+      <span class="gathering-linked-scene-action">
+        <Button
+          role="neutral"
+          size="30"
+          icon="fas fa-location-arrow"
+          data-gathering-scene-visit=""
+          onclick={(event) => {
+            event.stopPropagation();
+            handleView();
+          }}
+        >
+          {localize('FABRICATE.App.Gathering.Detail.SceneVisit')}
+        </Button>
+      </span>
     {:else if permissionUnknown}
       <p class="gathering-linked-scene-wait is-fault" data-gathering-scene-permission-unknown>
         {localize('FABRICATE.App.Gathering.Detail.ScenePermissionUnknown')}
@@ -235,33 +238,9 @@
     color: var(--fab-danger-text);
   }
 
-  .gathering-linked-scene-visit {
+  .gathering-linked-scene-action {
     flex: 0 0 auto;
     margin-left: auto;
-    appearance: none;
-    -webkit-appearance: none;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
-    height: 30px;
-    padding: 0 var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 7px;
-    background: var(--fab-surface-soft);
-    color: var(--fab-text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .gathering-linked-scene-visit:hover {
-    border-color: var(--fab-border-strong);
-    background: var(--fab-surface-raised);
-  }
-
-  .gathering-linked-scene-visit:focus-visible {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
   }
 
   .gathering-linked-scene-wait {

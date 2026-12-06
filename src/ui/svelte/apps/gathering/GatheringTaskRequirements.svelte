@@ -100,10 +100,11 @@
                   name={tool.name}
                   art={tool.img || DEFAULT_TOOL_IMG}
                   markSize={38}
-                  detail={toolHint(tool.state)}
+                  bodyBasis="fill"
                   data-gathering-tool=""
                   data-tool-state={tool.state}
                 >
+                  {#snippet meta()}{toolHint(tool.state)}{/snippet}
                   {#snippet trailing()}
                     <Chip tone={TOOL_STATE_TONES[tool.state]}>{toolStateLabel(tool.state)}</Chip>
                   {/snippet}
