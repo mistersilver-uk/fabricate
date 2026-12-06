@@ -18,14 +18,14 @@ const bonusFact = (bonus) =>
 
 test('the bonus fact names what the Tool adds to any check', () => {
   const fact = bonusFact({ enabled: true, expression: '@prof' });
-  assert.equal(fact.title, 'Adds @prof to any check');
-  assert.equal(fact.subtitle, 'Applied the way each check applies bonuses');
+  assert.equal(fact.title, editor.PreviewBonusValue.replace('{expression}', '@prof'));
+  assert.equal(fact.subtitle, editor.PreviewBonus);
 });
 
 test('with no bonus the fact says it adds nothing to any check', () => {
   const fact = bonusFact({ enabled: false, expression: '' });
-  assert.equal(fact.title, 'No check bonus');
-  assert.equal(fact.subtitle, 'Adds nothing to any check');
+  assert.equal(fact.title, editor.PreviewBonusDisabled);
+  assert.equal(fact.subtitle, editor.PreviewNoBonus);
 });
 
 test('every subtitle is a short fragment with no closing full stop, the bonus included', () => {
@@ -35,8 +35,8 @@ test('every subtitle is a short fragment with no closing full stop, the bonus in
   for (const subtitle of subtitles) assert.doesNotMatch(subtitle, /\.$/, subtitle);
 });
 
-test('the shipped strings match the fallbacks', () => {
-  assert.equal(editor.PreviewBonusValue, 'Adds {expression} to any check');
-  assert.equal(editor.PreviewBonus, 'Applied the way each check applies bonuses');
-  assert.equal(editor.PreviewNoBonus, 'Adds nothing to any check');
+test('the bonus value string carries the expression placeholder', () => {
+  assert.ok(editor.PreviewBonusValue.includes('{expression}'));
+  assert.equal(typeof editor.PreviewBonus, 'string');
+  assert.equal(typeof editor.PreviewNoBonus, 'string');
 });

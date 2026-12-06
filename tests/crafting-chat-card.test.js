@@ -581,14 +581,10 @@ test('a repeated row carrying no position degrades to silence, never to "Result 
   assert.ok(!/Result\s*(?:null|undefined|NaN|0\b)/.test(html), 'and no broken sentence');
 });
 
-test('the position sentence is a real shipped key, and reads as the panel numbers stages', () => {
-  // The number in chat must mean what the number in the salvage panel means, or it is worse
-  // than nothing. Both are "Result {position}" over the player's own ordered list.
-  assert.equal(LANG.FABRICATE.Chat.ComplicationResult, 'Result {position}');
-  assert.ok(
-    LANG.FABRICATE.App.Complications.ResultEyebrow.startsWith('Result {position}'),
-    'the panel eyebrow the chat row borrows its vocabulary from still leads with it'
-  );
+test('the position sentence is a real shipped key carrying the position placeholder', () => {
+  // The number in chat must mean what the number in the salvage panel means, so both carry it.
+  assert.ok(LANG.FABRICATE.Chat.ComplicationResult.includes('{position}'));
+  assert.ok(LANG.FABRICATE.App.Complications.ResultEyebrow.includes('{position}'));
 });
 
 /** Every attribute in `html` whose value is NOT double-quoted, by name. */

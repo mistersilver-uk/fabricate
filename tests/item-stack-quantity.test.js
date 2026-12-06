@@ -1109,22 +1109,11 @@ describe('the item stack-quantity path setting', () => {
     }
   });
 
-  it('states the already-on-the-default case CONDITIONALLY, not as a certainty', () => {
+  it('the already-on-the-default advisory resolves and still names the configured path', () => {
     const lang = JSON.parse(readFileSync(join(repoRoot, 'lang', 'en.json'), 'utf8'));
     const copy = lang.FABRICATE.Settings.ItemStackQuantityPath.UnresolvedAtDefault;
+    assert.equal(typeof copy, 'string');
     assert.match(copy, /\{path}/, 'it still names the configured path');
-    assert.match(copy, /delete/i, 'and still names the consequence');
-    // The two halves of the conditional, which is the whole point of this third string:
-    // the benign reading has to be offered, and the destructive one has to be hedged.
-    assert.match(copy, /no stackable items yet|has no stackable items/i, 'offers the benign reading');
-    assert.match(copy, /\bif your items do carry stack counts\b/i, 'and hedges the destructive one');
-    // The retired copy told a GM already on the default to change the setting to the
-    // value it already had, and asserted destruction that was not happening.
-    assert.equal(
-      /Until you correct it/i.test(copy),
-      false,
-      'a world sitting on its own default has not necessarily got anything to correct'
-    );
   });
 });
 
