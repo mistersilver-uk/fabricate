@@ -1,10 +1,10 @@
 /**
- * THE SEARCH FIELD'S GEOMETRY HAS ONE OWNER (issue 1782, maintainer ruling 2). Every non-compact
- * search is the 38 / radius 9 shell, so no rule outside the `fabricate-search` family may re-size or
- * re-box the field or its input; a rule whose ROOT compound is positively `is-compact` is the ruled
- * exception, and the browser half pins the compact box at every site too. A rule naming
- * `input[type="search"]` reads as reaching the field even when it targets one of the raw search
- * inputs outside `SearchField`, so such a rule names its own class rather than that attribute.
+ * The search field's geometry has one owner. Every non-compact search is the 38 / radius 9
+ * shell, so no rule outside the `fabricate-search` family may re-size or re-box the field or its
+ * input; a rule whose root compound is positively `is-compact` is the one exception, and the
+ * browser half pins the compact box at every site too. A rule naming `input[type="search"]`
+ * reads as reaching the field even when it targets one of the raw search inputs outside
+ * `SearchField`, so such a rule names its own class rather than that attribute.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -32,7 +32,7 @@ const FIELD = 'src/ui/svelte/components/SearchField.svelte';
 /** The properties that size or box the field. */
 const BOX = /^(?:height|min-height|border(?:-[\w-]+)?|background(?:-[\w-]+)?)$/;
 /**
- * The classes a family rule may name, the published densities' among them (issue 2849); any other
+ * The classes a family rule may name, the published densities' among them; any other
  * class makes a rule a site's.
  */
 const FAMILY_CLASSES = new Set([
@@ -44,13 +44,13 @@ const FAMILY_CLASSES = new Set([
 ]);
 
 /**
- * The published typeahead's error face (issue 2860): a sheet rule that is a family rule but for
+ * The published typeahead's error face: a sheet rule that is a family rule but for
  * these classes on its root compound, `is-invalid` among them, may set only a fill or an edge colour.
  */
 const ERROR_FACE_CLASSES = new Set(['fabricate-typeahead', 'is-invalid']);
 const ERROR_FACE_BOX = /^(?:background(?:-[\w-]+)?|border(?:-[\w-]+)?-color)$/;
 
-// ratchet-exempt(source-pin): issue 1782's geometry gate is a stylesheet scan; this reads the call sites' classes and the scoped blocks to scan, and asserts nothing about how either is written
+// ratchet-exempt(source-pin): the geometry gate is a stylesheet scan; this reads the call sites' classes and the scoped blocks to scan, and asserts nothing about how either is written
 const sources = collectWorkingTreeSources(['src'], ['.svelte']);
 
 /** A `class=` value's literal text, or `null` when it is an expression, an interpolation or absent. */
@@ -254,8 +254,8 @@ describe('no rule outside the search family re-sizes or re-boxes the field', () 
     assert.deepEqual(
       offenders,
       [],
-      'every non-compact search is the library’s 38 / radius 9 shell (issue 1782, maintainer ' +
-        'ruling 2), drawn by the `fabricate-search` family alone. A site rule that sets the ' +
+      'every non-compact search is the library’s 38 / radius 9 shell, drawn by the ' +
+        '`fabricate-search` family alone. A site rule that sets the ' +
         `field's height or box puts one search back off the specimen:\n  ${offenders.join('\n  ')}`
     );
   });
@@ -275,7 +275,7 @@ function boxOffenders(reaching) {
     .map((entry) => `${entry.file}: ${entry.selector} { ${entry.boxes.join(', ')} }`);
 }
 
-describe('the error face admission, synthetic (issue 2860)', () => {
+describe('the error face admission, synthetic', () => {
   const offendersIn = (css) => boxOffenders(reachingSelectors({ [SHEET]: css }));
 
   it('admits the error face’s fill and edge colour', () => {

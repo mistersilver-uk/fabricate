@@ -1,4 +1,4 @@
-/** `inputProps['aria-invalid']` reaches `Stepper`'s real `<input>` in the numeric, formatted and vertical forms (issue 3042). */
+/** `inputProps['aria-invalid']` reaches `Stepper`'s real `<input>` in the numeric, formatted and vertical forms. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { afterEach, after, before, describe, it } from 'node:test';

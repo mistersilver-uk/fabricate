@@ -1,5 +1,5 @@
 /**
- * Issue 2837: a `StageBars` stage's `shares` paint `FillBar`'s sixteen tones over the bar's track,
+ * A `StageBars` stage's `shares` paint `FillBar`'s sixteen tones over the bar's track,
  * and its `thin` track is `FillBar`'s thin one, `--fab-bg-3`. Each reading is pinned as the docs
  * state it: the shares against the default track over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface`
  * and `--fab-bg-2`, the shares against the thin track, and the three state paints (success,

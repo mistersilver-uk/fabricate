@@ -1,8 +1,7 @@
 /**
- * `RunProgress` names each bar of its `StageBars` (issue 2455): an unnamed stage of several is
+ * `RunProgress` names each bar of its `StageBars`: an unnamed stage of several is
  * labelled "Stage n of m" through its own key, and a lone one takes the group's name, the kicker
- * when one is drawn and `ariaLabel` otherwise. A named stage of several reads "p%, stage n of m"
- * (issue 2610).
+ * when one is drawn and `ariaLabel` otherwise. A named stage of several reads "p%, stage n of m".
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

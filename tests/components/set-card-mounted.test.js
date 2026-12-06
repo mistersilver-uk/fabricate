@@ -1,5 +1,5 @@
 /**
- * `SetCard` (issue 2512): the set's name and kebab, the reserved and bare forms, and where focus
+ * `SetCard`: the set's name and kebab, the reserved and bare forms, and where focus
  * goes when a set is removed. `createRawSnippet` is imported by path so the snippets share the
  * mounted component's runtime.
  */

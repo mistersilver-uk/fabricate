@@ -1,5 +1,5 @@
 /**
- * Issues 2841 and 2903 — the published `Stepper`'s `size` rungs in Chromium, on the markup the seam
+ * The published `Stepper`'s `size` rungs in Chromium, on the markup the seam
  * draws: the dense `26` is 26px tall and as wide as the default, each button filling a 24 by 24
  * cell and the input a 24px-tall one to the stepper's inner edge; the toolbar `34` is 34px tall and
  * as wide as the default, its input filling the 28px row inside the 2px padding and its buttons
@@ -58,7 +58,7 @@ const COLUMNS = Object.freeze({
   'fill-grid-column': 'display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center',
 });
 
-describe('the published Stepper size rungs, rendered (issues 2841 and 2903)', () => {
+describe('the published Stepper size rungs, rendered', () => {
   let browser;
   let tab;
 

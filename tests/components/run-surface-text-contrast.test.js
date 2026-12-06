@@ -1,5 +1,5 @@
 /**
- * Issue 2329 and decision D13 of issue 2257: the run surfaces' small text takes the first of muted
+ * The run surfaces' small text takes the first of muted
  * and secondary that clears 4.5:1 on each flattened ground it is drawn on, in all seven themes.
  */
 import assert from 'node:assert/strict';

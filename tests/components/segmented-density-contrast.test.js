@@ -1,5 +1,5 @@
 /**
- * Issue 2814: the `SegmentedControl` `compact` and `field` tracks paint `--fab-bg-1`, and on that
+ * The `SegmentedControl` `compact` and `field` tracks paint `--fab-bg-1`, and on that
  * track, and bare in the `pill` shape on each ground the group names, the selected segment's ink and
  * the unselected segments' `--fab-text-muted` clear 4.5:1 in all seven themes under each published
  * tone but the soft accent one in the `pill` shape, which falls short on `--fab-bg-2`; under forced

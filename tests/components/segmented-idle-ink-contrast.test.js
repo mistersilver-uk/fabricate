@@ -1,5 +1,5 @@
 /**
- * Issues 2685 and 2368: an unselected `SegmentedControl` segment and its badge numeral ink `--fab-text-muted` on every
+ * An unselected `SegmentedControl` segment and its badge numeral ink `--fab-text-muted` on every
  * rung and tone, and clears 4.5:1 in all seven themes on the ground its track paints, or on the
  * grounds a bare tag track sits on.
  */

@@ -1,4 +1,4 @@
-/** `SearchablePopover` opened from a caller's anchor in a second window (issues 2459, 2593). */
+/** `SearchablePopover` opened from a caller's anchor in a second window. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';

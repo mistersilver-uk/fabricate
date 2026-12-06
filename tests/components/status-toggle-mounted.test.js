@@ -1,12 +1,12 @@
 /**
- * THE SWITCH, MOUNTED — the root-emission proof on the rendered DOM, per host (issue 1508).
+ * The switch, mounted: the root-emission proof on the rendered DOM, per host.
  * `tests/components/searchable-popover-area-scope.test.js` reads this component's
  * `const classes = $derived([…])` array and its `HOST_CLASSES` map;
  * `tests/components/re-rooted-controls-host-independence.test.js` writes the class string into its
  * own fixture as a literal and measures the sheet against it. Both would go on passing on a tree
  * where the component declared the array and stopped rendering `class={classes}` — and on that
- * tree all seventeen re-rooted rules in `styles/fabricate.css` match nothing, in both
- * applications, which is the whole of what issue 1508 set out to prevent.
+ * tree the re-rooted rules in `styles/fabricate.css` match nothing, in both
+ * applications, which is the failure this suite exists to catch.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

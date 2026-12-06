@@ -1,4 +1,4 @@
-/** Issue 2357 D2 and D3: the formatted Stepper's null endpoint reads muted on the outcome row, and widens to its label. */
+/** The formatted Stepper's null endpoint reads muted on the outcome row, and widens to its label. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

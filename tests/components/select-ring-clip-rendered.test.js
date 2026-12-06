@@ -1,5 +1,5 @@
 /**
- * Issue 2893: a Select trigger's keyboard ring reaches 4px past it, so no clipping ancestor of a
+ * A Select trigger's keyboard ring reaches 4px past it, so no clipping ancestor of a
  * trigger in the manager may leave less than that between the trigger and its own padding box.
  * Each subject of the manager-select fixture mounts a real manager surface; every trigger on it
  * is focused, as Tab would, and measured against each ancestor whose overflow clips, at the

@@ -1,5 +1,5 @@
 /**
- * Issue 2849 — the published `SearchField`'s `density` rungs and trailing count, measured in Chromium
+ * The published `SearchField`'s `density` rungs and trailing count, measured in Chromium
  * on the markup the seam draws: each rung's shell height and corner, the input stretched to it, the
  * lit border at each rung while the input holds focus, and the count beside the input inside the
  * shell's inset, on one line in the muted ink, the input yielding the width.
@@ -36,7 +36,7 @@ const CASES = Object.freeze({
 const WIDTHS = Object.freeze({ 'narrow-long-count': 180 });
 
 // The seam's own `before` hook loads the runtime, so the page is built in the suite's.
-describe('SearchField forms, rendered (issue 2849)', () => {
+describe('SearchField forms, rendered', () => {
   let browser;
   let tab;
 
@@ -92,7 +92,7 @@ describe('SearchField forms, rendered (issue 2849)', () => {
   const token = (name) =>
     tab.$eval(`[data-token="${name}"]`, (probe) => getComputedStyle(probe).color);
 
-  describe('SearchField density, rendered (issue 2849)', () => {
+  describe('SearchField density, rendered', () => {
     for (const [density, height, corner] of RUNGS) {
       it(`draws the ${density} shell ${height}px at radius ${corner}, its input stretched to it`, async () => {
         const figures = await measure(density);
@@ -130,7 +130,7 @@ describe('SearchField forms, rendered (issue 2849)', () => {
     });
   });
 
-  describe('SearchField countLabel, rendered (issue 2849)', () => {
+  describe('SearchField countLabel, rendered', () => {
     for (const [density, height] of RUNGS) {
       it(`draws the count after the input inside the ${density} shell's inset, centred, in the muted ink`, async () => {
         const { shell, input, count, countInk, padding } = await measure(`${density}-count`);

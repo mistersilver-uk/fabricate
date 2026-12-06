@@ -1,10 +1,10 @@
 /**
- * Issue 2837: `StageBars`' `track` and a stage's `shares` measured in Chromium, in the real
+ * `StageBars`' `track` and a stage's `shares` measured in Chromium, in the real
  * cascade of the module sheet and both components' scoped blocks. The `thin` track is 6px tall,
  * borderless and `--fab-bg-3`, so its fill is the whole 6px, where `FillBar`'s own thin rule
  * draws 4px and the default track's 1px border leaves a 4px fill; under forced colours the thin
  * track keeps a 1px edge as the default one does; and a stage's shares split its fill by weight.
- * The fill itself is drawn in the system text colour there (issue 2838).
+ * The fill itself is drawn in the system text colour there.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -143,7 +143,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('StageBars forms, rendered (issue 2837)', () => {
+describe('StageBars forms, rendered', () => {
   it('draws the thin track 6px tall, borderless, on --fab-bg-3, so the fill is the whole 6px', () => {
     for (const bar of rest.rows.thin) {
       assert.equal(bar.track, 6);

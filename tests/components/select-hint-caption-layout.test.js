@@ -1,4 +1,4 @@
-/** A hint-only Select (the Check tier's) draws its trigger where a bare one does (issue 3087 U-L3). */
+/** A hint-only Select (the Check tier's) draws its trigger where a bare one does. */
 
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -27,7 +27,7 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/components/Select.svelte',
 });
 
-describe('3087 Select hint without a label', () => {
+describe('Select hint without a label', () => {
   before(harness.setup);
   after(harness.teardown);
 
