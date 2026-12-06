@@ -13,7 +13,7 @@
     FIXED     each outcome carries an absolute, non-overlapping [start, end] segment
               of the roll range and matches on `start <= total <= end`. It never
               reads a DC, so an override shifts NOTHING and there is no DC to show.
-              Rendered as the presenter's `band` (issue 2152).
+              Rendered as the presenter's `band`.
 
   All of that arithmetic is decided builder-side; this component only reads it.
 
@@ -21,7 +21,7 @@
   record's `checkResult.data.outcomeId`, the engine's own record of which tier it routed
   through, so the marker cannot disagree with the award. Before a roll — and on a
   runless salvage, which records nothing — no tier is marked. The tiers are the shared
-  `OutcomeLadder` (issue 1644), each figure its bare band and each result a yield chip, and every
+  `OutcomeLadder`, each figure its bare band and each result a yield chip, and every
   `data-inventory-*` hook rides that ladder's per-item props.
 -->
 <script>
@@ -36,7 +36,7 @@
   const routedType = $derived(salvage?.routedType === 'fixed' ? 'fixed' : 'relative');
   const outcomes = $derived(Array.isArray(salvage?.routedOutcomes) ? salvage.routedOutcomes : []);
   const dc = $derived(Number.isFinite(salvage?.dc) ? salvage.dc : null);
-  // A relative roll-under or character-value check's base target, in place of a DC (issue 2005).
+  // A relative roll-under or character-value check's base target, in place of a DC.
   const target = $derived(salvage?.target ?? null);
   const rolledOutcomeId = $derived(
     result?.state === 'success' ? (result?.outcomeId ?? null) : null
@@ -138,17 +138,17 @@
     gap: var(--fab-space-2);
   }
 
-  /* THE ROW ONLY (issue 1514). The eyebrow itself is the shared `Kicker` now, which declares
-     every type property this rule used to — the size, the weight, the tracking, the transform
-     and the ink — so what is left here is what was genuinely the CALLER's: the flex row that
-     places the label beside its trailing figure, and the `line-height` that sets THAT figure's
-     leading. The kicker declares its own 1.3 and is unaffected by the inherited value. */
   .salvage-target-source {
     margin: 0;
     font-size: 11px;
     color: var(--fab-text-muted);
   }
 
+  /* The row only. The eyebrow itself is the shared `Kicker`, which declares every type
+     property — the size, the weight, the tracking, the transform and the ink — so this rule
+     holds the flex row that places the label beside its trailing figure, and the `line-height`
+     that sets that figure's leading. The kicker declares its own 1.3 and is unaffected by the
+     inherited value. */
   .salvage-body-title {
     display: flex;
     align-items: center;

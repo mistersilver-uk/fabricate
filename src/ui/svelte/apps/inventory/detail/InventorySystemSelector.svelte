@@ -1,12 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  InventorySystemSelector chooses which crafting-system PARTICIPATION the inspector
-  body scopes to, for a physical stack that backs a component in more than one system
-  (issue 766). It renders as the FIRST element in the component detail's header, above
-  the `Info | Salvage` tablist, and re-parameterizes the WHOLE body (name/img/essences/
+  InventorySystemSelector chooses which crafting-system participation the inspector
+  body scopes to, for a physical stack that backs a component in more than one system.
+  It renders as the first element in the component detail's header, above the
+  `Info | Salvage` tablist, and re-parameterizes the whole body (name/img/essences/
   used-by/produced-by/salvage).
 
-  It is the shared `Select` DROP-DOWN (issue 1511) — a VALUE choice ("pick which system's data
+  It is the shared `Select` drop-down — a value choice ("pick which system's data
   this body shows"), not content-tab navigation and not a segmented toggle. A drop-down is
   what scales: a physical item can be registered in more than two or three systems, and a
   segmented radiogroup would grow too wide and wrap. The primitive is a combobox over a
@@ -64,13 +64,12 @@
   );
 
   /**
-   * THE PANEL'S BAND, WHICH THE TRIGGER'S REFUSAL DOES NOT COVER (issue 1511, review round 1).
+   * The panel's band, which the trigger's refusal does not cover.
    *
-   * The trigger takes no floor and the block below says why. That refusal is about the CLOSED
-   * control and it stands; it says nothing about the open list, and this row's list was the worst
-   * of the six. `Select.svelte`'s band docblock states the rule: an `inline` caller states a
-   * `minWidth` whenever its widest option label needs more than the panel's resolved width less
-   * the row's chrome, and here the shortfall was not one pixel but sixty.
+   * The trigger takes no floor and the block below says why. That refusal is about the closed
+   * control; the open list takes a floor and a ceiling of its own. `Select.svelte`'s band
+   * docblock states the rule: an `inline` caller states a `minWidth` whenever its widest option
+   * label needs more than the panel's resolved width less the row's chrome.
    *
    * Both figures are measured in `tests/fixtures/player-select/` under Chromium against the
    * bundled system's own longest option, `Alchemists Supplies v1.6 — Salvageable, Tool`, and
@@ -104,12 +103,10 @@
 </script>
 
 <div class="inventory-system-selector" data-inventory-system-selector>
-  <!-- A `<span>` RATHER THAN THE `<label for>` THIS WAS (issue 1511). This was the only `for`/`id`
-       pair of the app's six selects, and there is no longer an `id`-bearing labelable control for
-       a `for` to address: the control is a `<button>`, named by this caption through
-       `aria-labelledby`. The stable hook rides onto that button through `triggerProps`, so the
-       smoke's own wait on `[data-inventory-system-select]` keeps resolving; the per-option hook
-       goes, because the primitive stamps `data-popover-option` from each option's value. -->
+  <!-- A `<span>` rather than a `<label for>`: the control is a `<button>`, so there is no
+       `id`-bearing labelable control for a `for` to address, and the button is named by this
+       caption through `aria-labelledby`. The stable hook rides onto that button through
+       `triggerProps`; the primitive stamps `data-popover-option` from each option's value. -->
   <span class="inventory-system-selector-label" id={captionId}>{label}</span>
   <Select
     size="inline"
@@ -133,13 +130,9 @@
 
   /* Quieter than the accent Info|Salvage segments: a leading, muted eyebrow.
 
-     HAND-ROLLED, AND RULED OUT AS A `Kicker` (issue 1511). The deciding difference is TYPE:
-     `Kicker` draws an 8.5px eyebrow at 0.11em tracking and this caption is 10px at 0.08em, a
-     different ramp step at a different tracking, so adopting it would visibly change a caption
-     this conversion is not otherwise touching. The second and smaller difference is structural -
-     `Kicker` forwards no `id` and takes no rest spread, so it cannot be the `aria-labelledby`
-     target the trigger's accessible name now comes from. The decision is recorded in the
-     ruled-out register in `openspec/specs/design-system/spec.md`, not only here. */
+     Hand-rolled rather than a `Kicker`, because of type: `Kicker` draws an 8.5px eyebrow at
+     0.11em tracking and this caption is 10px at 0.08em, a different ramp step at a different
+     tracking. */
   .inventory-system-selector-label {
     font-size: 10px;
     font-weight: 700;
@@ -148,22 +141,21 @@
     color: var(--fab-text-muted);
   }
 
-  /* NO TRIGGER FLOOR, ONE STATED PANEL BAND (issue 1511, amended at review round 1). The other
-     three converted rows floor their trigger at the measured width of their widest value, so the
-     control stops resizing with its value. This row cannot: its options are a system NAME plus a
-     data-driven affordance suffix, both of which a world author writes, so there is no widest
-     option to size against at authoring time. Measured in `tests/fixtures/player-select/` under
-     Chromium against the bundled system's own long label - "Alchemists Supplies v1.6 —
-     Salvageable, Tool" - the trigger measures 270.31px in Arial and 254.84px in Signika, while
-     the one-word "Alchemy" measures 78.11px, so a floor set for the first would leave the second
-     stranded in a box three times the width of its own value. The trigger therefore hugs its
-     value, as `Select` draws it by default.
+  /* No trigger floor, one stated panel band. The sort selects floor their trigger at the
+     measured width of their widest value, so the control stops resizing with its value. This
+     row cannot: its options are a system name plus a data-driven affordance suffix, both of
+     which a world author writes, so there is no widest option to size against at authoring
+     time. Measured in `tests/fixtures/player-select/` under Chromium against the bundled
+     system's own long label - "Alchemists Supplies v1.6 — Salvageable, Tool" - the trigger
+     measures 270.31px in Arial and 254.84px in Signika, while the one-word "Alchemy" measures
+     78.11px, so a floor set for the first would leave the second stranded in a box three times
+     the width of its own value. The trigger therefore hugs its value, as `Select` draws it by
+     default.
 
-     THE PANEL DOES NOT INHERIT THAT REFUSAL, and the first shipping of this conversion read it as
-     if it did. A closed control showing one value and an open list showing every value are
-     different questions: the list must be legible whatever the trigger happens to be showing, so
-     it takes a floor and a ceiling of its own. See `PARTICIPATION_PANEL_MIN_WIDTH` above for the
-     two figures and how each was measured.
+     The panel does not inherit that refusal. A closed control showing one value and an open
+     list showing every value are different questions: the list must be legible whatever the
+     trigger happens to be showing, so it takes a floor and a ceiling of its own. See
+     `PARTICIPATION_PANEL_MIN_WIDTH` above for the two figures and how each was measured.
 
      Everything else about the control is the rung's: 30px against the 28px minimum this block
      declared, the same 7px corner, and `--fab-bg-2` against the `--fab-surface-soft` it carried -

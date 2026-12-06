@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ONE titled list section inside the bulk panel (issue 859).
+  One titled list section inside the bulk panel.
 
-  It authors NOTHING of its own visually: `.inventory-detail-section` and
+  It authors nothing of its own visually: `.inventory-detail-section` and
   `.inventory-detail-section-title` are the shell's shared leaves, published by
   `InventoryDetailHeader` as ancestor-guarded globals and in scope here because the
   panel renders inside the shell. That is the whole reason the panel adopts the
