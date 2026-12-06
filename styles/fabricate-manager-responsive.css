@@ -37,7 +37,7 @@
 }
 
 @container fabricate-manager (max-width: 1120px) {
-  /* `grid-auto-rows: max-content` is LOAD-BEARING, not tidiness (issue 643). */
+  /* `grid-auto-rows: max-content` is LOAD-BEARING, not tidiness. */
   .fabricate-manager .manager-body,
   .fabricate-manager .manager-body.is-rail-collapsed {
     grid-template-columns: 1fr;
@@ -56,12 +56,12 @@
   .fabricate-manager[data-manager-view="world"][data-world-travel-tab="parties"] .manager-main {
     display: grid;
 
-    /* ONE track, not two. The leading `auto` was the browse view's own duplicate page header; with that deleted the Parties pane is the only child, and two tracks would leave it in the `auto` row this rule exists to keep it OUT of — sized to max-content, which is what carries the persistent footer off the bottom of the panel (issue 1515). */
+    /* ONE track, not two. The browse view has no page header of its own, so the Parties pane is the only child, and two tracks would leave it in the `auto` row this rule exists to keep it OUT of — sized to max-content, which is what carries the persistent footer off the bottom of the panel. */
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
   }
 
-  /* Stacked, the rail is a full-height nav sitting ABOVE the content it navigates to (issue 1372). */
+  /* Stacked, the rail is a full-height nav sitting ABOVE the content it navigates to. */
   .fabricate-manager .manager-rail {
     max-height: 320px;
     overflow: hidden auto;
@@ -180,7 +180,7 @@
     align-items: stretch;
   }
 
-  /* The essence row LEAVES both of these joins. `align-items: stretch` is a live flex property, so it would stretch the medallion and the whole control cluster to full card height; and `grid-template-columns` places nothing on a flex row (issue 1036). */
+  /* The essence row LEAVES both of these joins. `align-items: stretch` is a live flex property, so it would stretch the medallion and the whole control cluster to full card height; and `grid-template-columns` places nothing on a flex row. */
   .fabricate-manager .manager-component-row,
   .fabricate-manager .manager-environment-row,
   .fabricate-manager .manager-gathering-task-row {
@@ -245,7 +245,7 @@
     overflow: hidden;
   }
 
-  /* The side-rail routes keep a bounded body row, as they do above this rung: their columns out-specify the stack above, so without this the body scrolls as one page under a full-height rail. Knowledge leads the list so its top-level body rule is the first one naming it; its own 831px block, later in the sheet, still restacks it (issue 1976). */
+  /* The side-rail routes keep a bounded body row, as they do above this rung: their columns out-specify the stack above, so without this the body scrolls as one page under a full-height rail. Knowledge leads the list so its top-level body rule is the first one naming it; its own 831px block, later in the sheet, still restacks it. */
   .fabricate-manager[data-manager-view="knowledge"] .manager-body,
   .fabricate-manager[data-manager-view="component-edit"] .manager-body,
   .fabricate-manager[data-manager-view="recipe-edit"] .manager-body,
@@ -266,12 +266,12 @@
     overflow: hidden;
   }
 
-  /* The recipe editor's main is its scroller, so it gets back the overflow the shared `.manager-main` override above takes from it (issue 1976). */
+  /* The recipe editor's main is its scroller, so it gets back the overflow the shared `.manager-main` override above takes from it. */
   .fabricate-manager[data-manager-view="recipe-edit"] .manager-main {
     overflow: hidden auto;
   }
 
-  /* A d100 task's Results tab keeps the side rail and stacks its drop rail beneath the editor, so a tab switch never moves the nav or the tab bar (issue 1522). */
+  /* A d100 task's Results tab keeps the side rail and stacks its drop rail beneath the editor, so a tab switch never moves the nav or the tab bar. */
   .fabricate-manager[data-manager-view="gathering-task-edit"]:not([data-gathering-task-layout])
     .manager-body {
     grid-template-columns: 220px minmax(0, 1fr);

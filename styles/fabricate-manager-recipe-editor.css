@@ -6,7 +6,7 @@
 }
 
 .fabricate-manager .manager-recipe-steps-requirements .manager-chip {
-  /* Explicit pill: these are single-line chips made TALL to align with adjacent 34px controls, not chips that wrap (issue 883). */
+  /* Explicit pill: these are single-line chips made TALL to align with adjacent 34px controls, not chips that wrap. */
   border-radius: 999px;
   box-sizing: border-box;
   height: 34px;
@@ -23,9 +23,9 @@
   display: inline-flex;
 }
 
-/* A control-height chip: 34px so it lines up with the inputs and buttons beside it (issue 883). */
+/* A control-height chip: 34px so it lines up with the inputs and buttons beside it. */
 .fabricate-manager .manager-chip.manager-recipe-duration-trigger {
-  /* Explicit pill: these are single-line chips made TALL to align with adjacent 34px controls, not chips that wrap (issue 883). */
+  /* Explicit pill: these are single-line chips made TALL to align with adjacent 34px controls, not chips that wrap. */
   border-radius: 999px;
   box-sizing: border-box;
   height: 34px;
@@ -100,7 +100,7 @@
   border-top: 1px solid var(--fab-border);
 }
 
-/* The footer adder rows (issue 1512). Each converted list renders its adder as its own last child rather than as a sibling, so the control that used to be a stretched flex child of the card body is a flex child of an `<li>` inside `fabricate-sortable-list`; without these the dashed button shrinks to its label and stops sharing the card's edges with the rows above it. */
+/* The footer adder rows. Each converted list renders its adder as its own last child rather than as a sibling, so the control is a flex child of an `<li>` inside `fabricate-sortable-list`; without these the dashed button shrinks to its label and stops sharing the card's edges with the rows above it. */
 .fabricate-manager .manager-recipe-steps-add,
 .fabricate-manager .manager-checks-tier-add,
 .fabricate-manager .manager-salvage-stage-add {
@@ -115,7 +115,7 @@
   flex: 1 1 auto;
 }
 
-/* Requirement sections (Ingredients / Results / Tools / Access / Books & Scrolls) render their no-state message through the shared `EmptyState` primitive, so the second empty-state design that used to live here is gone (issues 785, 796). */
+/* Requirement sections (Ingredients / Results / Tools / Access / Books & Scrolls) render their no-state message through the shared `EmptyState` primitive, so this sheet carries no empty-state design of its own. */
 .fabricate-manager .manager-recipe-tab-empty {
   width: 100%;
 }
@@ -142,9 +142,9 @@
   background: var(--fab-overlay-light-04);
 }
 
-/* ── Recipe editor tab intro + rebuilt Tools tab (issue 643 §D) ─────────────── */
+/* ── Recipe editor tab intro + Tools tab ─────────────── */
 
-/* Mode-adaptive tab heading + intro copy, OUTSIDE any card (§D1/§B5/§C3). */
+/* Mode-adaptive tab heading + intro copy, OUTSIDE any card. */
 .fabricate-manager .manager-recipe-tab-intro {
   display: flex;
   flex-direction: column;
@@ -158,7 +158,7 @@
   font-weight: 600;
 }
 
-/* The deep-link out of a recipe tab to the canonical authoring screen — "Manage access" on the Access tab, "Open Books & Scrolls" on the Books & Scrolls tab (issue 1118). */
+/* The deep-link out of a recipe tab to the canonical authoring screen — "Manage access" on the Access tab, "Open Books & Scrolls" on the Books & Scrolls tab. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-tab-action {
   align-self: flex-start;
 }
@@ -213,7 +213,7 @@
   font-weight: 600;
 }
 
-/* Subtle × remove — never a loud red trash button (§D1). */
+/* Subtle × remove — never a loud red trash button. */
 .fabricate-manager .manager-recipe-tool-remove {
   position: relative;
   overflow: visible;
@@ -272,7 +272,7 @@
   margin: 0;
 }
 
-/* Centered hairline divider with a "PLUS, PER STEP" micro-label (§D2). */
+/* Centered hairline divider with a "PLUS, PER STEP" micro-label. */
 .fabricate-manager .manager-recipe-tools-divider {
   display: flex;
   align-items: center;
@@ -292,7 +292,7 @@
   background: var(--fab-border);
 }
 
-/* ── The Validation tab's aggregate header ── Rehomed from the deleted RecipeContextRail, which showed it only while this tab was open (issues 676, 1509, 1507). */
+/* ── The Validation tab's aggregate header ── It shows only while this tab is open. */
 .fabricate-validation .manager-recipe-validation-summary-row {
   display: flex;
   flex-wrap: wrap;
@@ -329,7 +329,7 @@
   min-width: 0;
 }
 
-/* THE SUMMARY'S THREE STATUS FACES, ON THE CLASSES THE SURFACE ACTUALLY EMITS (issue 1373). */
+/* THE SUMMARY'S THREE STATUS FACES, ON THE CLASSES THE SURFACE ACTUALLY EMITS. */
 .fabricate-validation .manager-recipe-rail-summary.is-pass .manager-recipe-rail-summary-medallion {
   color: var(--fab-success-text);
   background: var(--fab-success-soft);
@@ -412,7 +412,7 @@
   color: var(--fab-danger);
 }
 
-/* ── Rebuilt Validation tab (issue 643 §E): grouped, bordered, tagged row stack ─ */
+/* ── Validation tab: grouped, bordered, tagged row stack ─ */
 .fabricate-validation.manager-recipe-validation {
   display: flex;
   flex-direction: column;
@@ -503,7 +503,7 @@
   flex: 0 0 auto;
 }
 
-/* ── Rebuilt Results tab (issue 643 §C) ─────────────────────────────────────── */
+/* ── Results tab ─────────────────────────────────────── */
 .fabricate-manager .manager-recipe-results-section,
 .fabricate-manager .manager-recipe-ingredients-section {
   display: flex;
@@ -520,9 +520,9 @@
   list-style: none;
 }
 
-/* The full-width dashed add-set / add-stage row (§C6) is no longer expressed by a recipe-namespaced class (issue 1118): `.fabricate-button.is-dashed.manager-recipe-add-full` is retired here, and its four call sites take the primitive's `fullWidth` capability instead. */
+/* The full-width dashed add-set / add-stage row is not expressed by a recipe-namespaced class: its four call sites take the primitive's `fullWidth` capability instead. */
 
-/* Danger-bordered dashed panel for an outcome that produces nothing (§C5). */
+/* Danger-bordered dashed panel for an outcome that produces nothing. */
 .fabricate-manager .manager-recipe-result-empty {
   display: flex;
   align-items: center;
@@ -537,7 +537,7 @@
   margin: 0;
 }
 
-/* Uppercase "DIFFICULTY" micro-label beside the read-only badge (§C4). */
+/* Uppercase "DIFFICULTY" micro-label beside the read-only badge. */
 
 /* Nested ingredient editor: sets -> groups -> options + per-set essences. */
 .fabricate-manager .manager-recipe-ingredient-sets {
@@ -561,7 +561,7 @@
   max-width: 360px;
 }
 
-/* The one component-picker trigger for a picker that is not a requirement row: the tool replacement (issue 676). */
+/* The one component-picker trigger for a picker that is not a requirement row: the tool replacement. */
 .fabricate-button.fabricate-button.manager-tool-replacement-component-trigger {
   justify-content: flex-start;
   width: max-content;
@@ -589,14 +589,14 @@
   text-align: left;
 }
 
-/* The progressive stage row — an ordered, quantity-less list of single results whose position is the authored data — is `ProgressiveStageList`'s, which the recipe and salvage editors share (issue 2511); `fabricate-sortable-list-row` draws its box (issue 1512), and the `manager-progressive-stage-*` family below adds only what that list draws inside it. */
+/* The progressive stage row — an ordered, quantity-less list of single results whose position is the authored data — is `ProgressiveStageList`'s, which the recipe and salvage editors share; `fabricate-sortable-list-row` draws its box, and the `manager-progressive-stage-*` family below adds only what that list draws inside it. */
 
-/* Extra separation between the trailing controls, on top of the row's 12px gap: a read-only fact and a deep link packed at 8px read as one undifferentiated clump (issue 1286). */
+/* Extra separation between the trailing controls, on top of the row's 12px gap: a read-only fact and a deep link packed at 8px read as one undifferentiated clump. */
 .fabricate-manager .manager-progressive-stage-row .manager-progressive-stage-edit {
   margin-left: var(--fab-space-1);
 }
 
-/* A stage row's trailing controls sit in the requirement row's `.manager-recipe-option-controls`, right-aligned, on a recipe and a salvage stage alike (issue 1516). */
+/* A stage row's trailing controls sit in the requirement row's `.manager-recipe-option-controls`, right-aligned, on a recipe and a salvage stage alike. */
 .fabricate-manager .manager-progressive-stage-row .manager-recipe-option-controls {
   display: flex;
   align-items: center;
@@ -659,7 +659,7 @@
   color: var(--fab-text-muted);
 }
 
-/* The OR/AND label reads as a small pill so the divider looks like `[ — OR — ]` rather than bare centred text (issue 643). */
+/* The OR/AND label reads as a small pill so the divider looks like `[ — OR — ]` rather than bare centred text. */
 .fabricate-manager .manager-recipe-ingredient-set-or > span,
 .fabricate-manager .manager-recipe-ingredient-and-separator > span {
   flex: 0 0 auto;
@@ -682,7 +682,7 @@
   background: var(--fab-border);
 }
 
-/* The recipe name field is set in the serif, as the name it authors renders elsewhere (issue 643). */
+/* The recipe name field is set in the serif, as the name it authors renders elsewhere. */
 .fabricate-manager input[data-recipe-field="name"] {
   font-family: var(--fab-font-serif);
   font-weight: 600;
@@ -699,7 +699,7 @@
 }
 
 
-/* A progressive stage IS the shared list's row, so the item row inside it drops its own border / fill / padding — no double box (issues 643, 676). It wraps where the name would fall under its minimum: the DC and Edit first, then the name (issue 1516). */
+/* A progressive stage IS the shared list's row, so the item row inside it drops its own border / fill / padding — no double box. It wraps where the name would fall under its minimum: the DC and Edit first, then the name. */
 .fabricate-manager .manager-progressive-stage-row .manager-recipe-ingredient-option-row {
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -713,7 +713,7 @@
   background: none;
 }
 
-/* RETIRED in issue 1118: the recipe dashed add-buttons no longer need a container rule to pin their type (issue 643). */
+/* The recipe dashed add-buttons need no container rule to pin their type. */
 
 /* A requirement is a flat container by default (a single alternative reads as a bare row). */
 .fabricate-manager .manager-recipe-ingredient-requirement {
@@ -722,7 +722,7 @@
   gap: var(--fab-space-2);
 }
 
-/* §B2: the ANY-ONE-OF (OR) container is an accent box with a header pill, not a plain box with a left bar; its corner is the ladder's well radius (ruled 2026-10-18). Header, rows and adder stand 8px apart on the requirement's gap. */
+/* The ANY-ONE-OF (OR) container is an accent box with a header pill, not a plain box with a left bar; its corner is the ladder's well radius (ruled 2026-10-18). Header, rows and adder stand 8px apart on the requirement's gap. */
 .fabricate-manager .manager-recipe-ingredient-requirement.has-alternatives {
   padding: var(--fab-space-3);
   border: 1px solid var(--fab-accent-border);
@@ -737,7 +737,7 @@
   gap: var(--fab-space-2);
 }
 
-/* The pill names the group's state in the accent family (issue 1373). */
+/* The pill names the group's state in the accent family. */
 .fabricate-manager .manager-recipe-any-one-of-pill {
   display: inline-flex;
   align-items: center;
@@ -763,7 +763,7 @@
   gap: var(--fab-space-2);
 }
 
-/* ONE REQUIREMENT ROW, ON ONE LINE (issue 1373, maintainer round 5; `proto:4658`). Its 52px floor is the subject cell's 34px line inside the 8px inset and the 1px edge, so a tag row stands level with a named one (ruled 2026-10-18). */
+/* ONE REQUIREMENT ROW, ON ONE LINE, per the prototype. Its 52px floor is the subject cell's 34px line inside the 8px inset and the 1px edge, so a tag row stands level with a named one (ruled 2026-10-18). */
 .fabricate-manager .manager-recipe-ingredient-option-row {
   display: flex;
   flex-wrap: wrap;
@@ -778,7 +778,7 @@
   background: var(--fab-bg-1);
 }
 
-/* A TAG ROW IS EDGED IN THE TAG TINT (`proto:4658`), which is the design's one per-kind row treatment: the tag arm is the only one that carries several values at once, so its edge says where the list ends. */
+/* A TAG ROW IS EDGED IN THE TAG TINT, as in the prototype, which is the design's one per-kind row treatment: the tag arm is the only one that carries several values at once, so its edge says where the list ends. */
 .fabricate-manager .manager-recipe-ingredient-option-row.is-tag {
   border-color: color-mix(in srgb, var(--fab-purple) 34%, transparent);
 }
@@ -806,7 +806,7 @@
   background: transparent;
 }
 
-/* One tint per kind, on every glyph the row draws for its subject (`proto:4624`-`4627`), and on the kind menu's glyphs through each item's `tone`. */
+/* One tint per kind, on every glyph the row draws for its subject, as in the prototype, and on the kind menu's glyphs through each item's `tone`. */
 .fabricate-manager .manager-recipe-option-lead.is-component,
 .fabricate-manager .manager-recipe-option-mark.is-component,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-component > i {
@@ -831,14 +831,14 @@
   color: var(--fab-info);
 }
 
-/* The fifth hue (issue 1773): a taught recipe, which only a result awards. */
+/* The fifth hue: a taught recipe, which only a result awards. */
 .fabricate-manager .manager-recipe-option-lead.is-knowledge,
 .fabricate-manager .manager-recipe-option-mark.is-knowledge,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-knowledge > i {
   color: var(--fab-tag-rose);
 }
 
-/* THE KIND PICKER (`proto:2248`), which is what makes the row retypeable in place. The class rides the shared `<Select>`'s ROOT since issue 1510, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
+/* THE KIND PICKER, which is what makes the row retypeable in place. The class rides the shared `<Select>`'s ROOT, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
 .fabricate-manager .manager-recipe-option-kind {
   flex: 0 0 auto;
   width: 132px;
@@ -997,7 +997,7 @@
   outline: none;
 }
 
-/* The suggestions, beneath the field (`proto:2279`). No offsets here: `typeaheadPanel` portals the list to the application root and writes its placement inline, at the popover family's stacking level. */
+/* The suggestions, beneath the field, as in the prototype. No offsets here: `typeaheadPanel` portals the list to the application root and writes its placement inline, at the popover family's stacking level. */
 .fabricate-manager .manager-recipe-option-suggestions {
   position: absolute;
   z-index: 4000;
@@ -1015,7 +1015,7 @@
   scrollbar-width: thin;
 }
 
-/* `justify-content: flex-start` is NOT a restatement of the initial value (issue 1373, round 7). */
+/* `justify-content: flex-start` is NOT a restatement of the initial value. */
 .fabricate-manager .manager-recipe-option-suggestion {
   appearance: none;
   -webkit-appearance: none;
@@ -1083,7 +1083,7 @@
   min-width: 0;
 }
 
-/* THE ANY-OF / ALL-OF TRACK'S PLACE IN THE ROW (`proto:2268` gives it `flex: 0 0 auto`). */
+/* THE ANY-OF / ALL-OF TRACK'S PLACE IN THE ROW (the prototype gives it `flex: 0 0 auto`). */
 .fabricate-manager .manager-recipe-ingredient-option-row > .manager-segmented {
   flex: 0 0 auto;
 }
@@ -1136,7 +1136,7 @@
   text-overflow: ellipsis;
 }
 
-/* The row's small end-of-row type pill. Only ONE face of it is still emitted: the disabled one, the `Currency off` flag on a cost authored before the system turned currency off (issues 676, 1373). */
+/* The row's small end-of-row type pill. Only ONE face of it is still emitted: the disabled one, the `Currency off` flag on a cost authored before the system turned currency off. */
 .fabricate-manager .manager-recipe-req-tag {
   display: inline-flex;
   flex: 0 0 auto;
@@ -1282,7 +1282,7 @@
   font-size: 0.7rem;
 }
 
-/* A flat result row's list is the container its row wraps against (issue 1516). */
+/* A flat result row's list is the container its row wraps against. */
 .fabricate-manager .manager-recipe-ingredient-set-groups:has(> .manager-recipe-ingredient-option-row.is-result) {
   container: fabricate-result-rows / inline-size;
 }
@@ -1319,7 +1319,7 @@
   }
 }
 
-/* A choice group's members wrap the same way, against their own list, because a rolled member's range cell widens the row: under the width one line needs, the second line holds the toggle, the amount and then the range cell (issue 1773). */
+/* A choice group's members wrap the same way, against their own list, because a rolled member's range cell widens the row: under the width one line needs, the second line holds the toggle, the amount and then the range cell. */
 .fabricate-manager .manager-recipe-result-group-members {
   container: fabricate-result-members / inline-size;
 }
@@ -1373,7 +1373,7 @@
   }
 }
 
-/* A result-side choice group's header (issue 1773): one line of controls read as a sentence, whose chooser wraps whole beneath it on a narrow box, a selection line under a roll, and the help line. */
+/* A result-side choice group's header: one line of controls read as a sentence, whose chooser wraps whole beneath it on a narrow box, a selection line under a roll, and the help line. */
 .fabricate-manager .manager-recipe-award-header {
   display: grid;
   gap: var(--fab-space-2);
@@ -1462,11 +1462,11 @@
   background: var(--fab-border);
 }
 
-/* `.manager-recipe-option-tag-name` and `.manager-recipe-option-tags-detail` are retired: `proto:2252` draws the summary, the pill, the forced second line and its empty state on the row itself. */
+/* `.manager-recipe-option-tag-name` and `.manager-recipe-option-tags-detail` are not used: the prototype draws the summary, the pill, the forced second line and its empty state on the row itself. */
 
 /* The Any/All tag-match toggle's own track and segment rules are gone; it renders the shipped `SegmentedControl`, which carries its own scoped styles. */
 
-/* The requirement's single "or..." control (issue 643): one popover per requirement offering the ingredient kinds this system can honour, replacing the loose per-row and footer add-buttons. */
+/* The requirement's single "or..." control: one popover per requirement offering the ingredient kinds this system can honour, replacing the loose per-row and footer add-buttons. */
 .fabricate-manager .manager-recipe-requirement-adds {
   display: flex;
   flex-wrap: wrap;
@@ -1475,7 +1475,7 @@
   padding-top: 0;
 }
 
-/* ── THE ROW'S TWO IN-ROW AFFORDANCES, AND THE RULES THAT WERE NEVER PAINTING ── `or…` (`proto:2290`) and `+ Tag` (`proto:2256`) are the two dashed affordances a requirement row carries (issue 1373). */
+/* ── THE ROW'S TWO IN-ROW AFFORDANCES, AND THE RULES THAT NEVER PAINT ── `or…` and `+ Tag` are the two dashed affordances a requirement row carries. */
 
 /* The library `<PickerRow>` specimen's dashed button: 28px, level with the stepper, text alone at 11px/600 muted with 12px padding (ruled 2026-10-18), going `--fab-accent` on an accent edge on hover. */
 .fabricate-manager .manager-recipe-or-trigger {
@@ -1509,7 +1509,7 @@
 
 /* The READ-ONLY difficulty badge on a progressive result row. It deep-links to the component editor rather than editing in place: component.difficulty has four consumers, so an inline stepper would write across an aggregate boundary. */
 
-/* WHAT THIS RULE MAY STATE, AND WHAT IT CANNOT (issue 1373, the layer trap's 4th site) (issue 883). */
+/* WHAT THIS RULE MAY STATE, AND WHAT IT CANNOT. */
 .fabricate-manager .manager-chip.manager-recipe-tag-chip {
   flex: 0 0 auto;
   margin: 0;
@@ -1529,14 +1529,14 @@
   cursor: pointer;
 }
 
-/* §B1: the quantity is the shared horizontal Stepper; its input carries this class alongside `.fab-stepper-input`, so only mono alignment is added here — the stepper supplies the borderless chrome (issue 676). */
+/* The quantity is the shared horizontal Stepper; its input carries this class alongside `.fab-stepper-input`, so only mono alignment is added here — the stepper supplies the borderless chrome. */
 .fabricate-manager .manager-recipe-option-quantity {
   font-family: var(--fab-font-mono);
 }
 
 /* `.manager-recipe-option-currency` / `.manager-recipe-option-essence` and their two picker wrappers are retired: a currency row and an essence row are named through the same `.manager-recipe-option-name-field` every other kind uses. */
 
-/* §B1: subtle × remove — never a loud red trash/minus button; 24px with an explicit 9px glyph (ruled 2026-10-18). */
+/* Subtle × remove — never a loud red trash/minus button; 24px with an explicit 9px glyph (ruled 2026-10-18). */
 .fabricate-manager .manager-recipe-option-remove {
   position: relative;
   overflow: visible;
@@ -1603,7 +1603,7 @@
   background: var(--fab-surface);
 }
 
-/* A feature toggle that is inapplicable in the current config (issue 848: refund on player cancel requires Time requirements). The glyph and name dim; the switch keeps its own disabled face, so the two never multiply. */
+/* A feature toggle that is inapplicable in the current config (refund on player cancel requires Time requirements). The glyph and name dim; the switch keeps its own disabled face, so the two never multiply. */
 .fabricate-manager .manager-feature-tile.is-feature-disabled .manager-feature-tile-icon,
 .fabricate-manager .manager-feature-tile.is-feature-disabled .manager-feature-tile-head > strong {
   opacity: 0.55;
@@ -1938,7 +1938,7 @@
   width: 100%;
 }
 
-/* The per-site skin `Select` licenses, rooted at its own namespace and keyed on the tone `RoutingOverview` stamps, held off a read-only or disabled trigger; focus repaints the border in the accent, so the tone never hides the ring (issue 1777). */
+/* The per-site skin `Select` licenses, rooted at its own namespace and keyed on the tone `RoutingOverview` stamps, held off a read-only or disabled trigger; focus repaints the border in the accent, so the tone never hides the ring. */
 .fabricate-select .fabricate-select-trigger[data-routing-overview-tone='success']:not([aria-disabled='true']):not(:disabled) {
   border-color: var(--fab-success-border);
   color: var(--fab-success-text);

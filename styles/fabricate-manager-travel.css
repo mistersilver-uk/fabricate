@@ -1,4 +1,4 @@
-/* === GM Travel route (issue 257): world-level party management + per-system current-region overrides. === */
+/* === GM Travel route: world-level party management + per-system current-region overrides. === */
 .fabricate-manager .manager-travel-view {
   display: flex;
   flex-direction: column;
@@ -153,7 +153,7 @@
   border-color: var(--fab-border-strong);
 }
 
-/* A `<button>` since issue 1512, so core's `button` reset is neutralised here: it pins a height, a fill and a centred content box. No `min-height` is declared — `height: auto` keeps the box the 38px realm icon and this padding already set, and a figure here would invent one. `text-rendering` is inherited explicitly because `font: inherit` does not cover it and the UA sheet pins it on a form control, which re-measures every chip in the row. */
+/* A `<button>`, so core's `button` reset is neutralised here: it pins a height, a fill and a centred content box. No `min-height` is declared — `height: auto` keeps the box the 38px realm icon and this padding already set, and a figure here would invent one. `text-rendering` is inherited explicitly because `font: inherit` does not cover it and the UA sheet pins it on a form control, which re-measures every chip in the row. */
 .fabricate-manager .manager-travel-realms-header {
   appearance: none;
   -webkit-appearance: none;
@@ -217,7 +217,7 @@
   white-space: nowrap;
 }
 
-/* Three classes: the tighter 4px gap collides with the chip primitive’s 6px, and at two classes it would tie with the scoped block and lose (issue 883). */
+/* Three classes: the tighter 4px gap collides with the chip primitive’s 6px, and at two classes it would tie with the scoped block and lose. */
 .fabricate-manager .manager-chip.manager-travel-realms-count-chip {
   display: inline-flex;
   align-items: center;
@@ -381,7 +381,7 @@
   white-space: nowrap;
 }
 
-/* World > Parties (issue 1182). */
+/* World > Parties. */
 
 /* The pane scrolls itself at the prototype's `14px 18px 26px`, so the shared travel wrapper must not add a second inset around it. */
 .fabricate-manager .manager-travel-view.is-parties-pane {
@@ -471,7 +471,7 @@
   font-size: 9px;
 }
 
-/* === THE PICKER PRIMITIVE'S OWN ROOTS (issue 1464) === `.fabricate-picker` and `.fabricate-picker-popover` are written by `SearchablePopover` itself, on its root element and on the panel it portals out of that root. */
+/* === THE PICKER PRIMITIVE'S OWN ROOTS === `.fabricate-picker` and `.fabricate-picker-popover` are written by `SearchablePopover` itself, on its root element and on the panel it portals out of that root. */
 .fabricate-picker .manager-travel-picker-inline {
   display: flex;
   flex: 1;
@@ -521,7 +521,7 @@
   cursor: pointer;
 }
 
-/* COMPOSITE SEARCH FIELDS — the World > Parties add-a-member search and the travel-actor picker's inline field (issue 1515). */
+/* COMPOSITE SEARCH FIELDS — the World > Parties add-a-member search and the travel-actor picker's inline field. */
 @supports selector(:has(*)) {
   .fabricate-manager .manager-party-add-search .manager-party-add-query:focus-visible {
     outline: none;
@@ -552,7 +552,7 @@
   font-size: 9px;
 }
 
-/* The realm-override picker, moved from the card HEAD into the card's right column (`ui-integration/spec.md:1603-1604` pins every editing control to the centre column). */
+/* The realm-override picker, moved from the card HEAD into the card's right column (`ui-integration/spec.md` pins every editing control to the centre column). */
 .fabricate-manager .manager-travel-parties-override {
   flex: 0 0 auto;
   width: 100%;
@@ -634,9 +634,9 @@
   white-space: nowrap;
 }
 
-/* The recipe row-level "or…" popover no longer lets its option labels WRAP: `proto:4683` gives each entry the bare kind name, one word, in a 150px panel, so the shared single-line ellipsis above is the right treatment for all of them (issue 1373). */
+/* The recipe row-level "or…" popover does not let its option labels WRAP: the prototype gives each entry the bare kind name, one word, in a 150px panel, so the shared single-line ellipsis above is the right treatment for all of them. */
 
-/* The TWO-LINE option. A picker whose choices differ by a fact rather than by a name states that fact on a second line; the wrapper takes over the flex sizing the single-line name carries alone, so the label still ellipsises instead of pushing a trailing chip out of the row (issue 1010). */
+/* The TWO-LINE option. A picker whose choices differ by a fact rather than by a name states that fact on a second line; the wrapper takes over the flex sizing the single-line name carries alone, so the label still ellipsises instead of pushing a trailing chip out of the row. */
 .fabricate-picker-popover .manager-travel-option-lines {
   display: flex;
   flex: 1 1 auto;
@@ -686,14 +686,14 @@
   white-space: nowrap;
 }
 
-/* The recipe bulk panel's book picker. Its trigger sits in a 300px rail whose other controls are full-width selects, so a content-hugging button would read as a stray chip in a column of fields (issue 1010); it takes their `form` rung's 38 for the same reason. */
+/* The recipe bulk panel's book picker. Its trigger sits in a 300px rail whose other controls are full-width selects, so a content-hugging button would read as a stray chip in a column of fields; it takes their `form` rung's 38 for the same reason. */
 .fabricate-manager .fab-bulk-book-picker .fab-bulk-book-trigger {
   width: 100%;
   min-height: 38px;
   border-radius: 9px;
 }
 
-/* AND THE SAME JOB FOR THE SAME RAIL, one control along. `BulkEditSelect` was a native `<select>` whose own scoped rule carried `width: 100%` for exactly the reason above; it is a shared `<Select>` now, whose trigger is rendered by `SearchablePopover` (issue 1504). */
+/* AND THE SAME JOB FOR THE SAME RAIL, one control along. `BulkEditSelect` was a native `<select>` whose own scoped rule carried `width: 100%` for exactly the reason above; it is a shared `<Select>` now, whose trigger is rendered by `SearchablePopover`. */
 .fabricate-manager .fab-bulk-edit-select .fabricate-select-trigger {
   width: 100%;
 }
@@ -705,7 +705,7 @@
   border-radius: 9px;
 }
 
-/* THE PANEL, AT THE DESIGN'S OWN FIGURES. `proto:2258` states it as `padding:7px; border-radius:10px; background:var(--bg0); border:1px solid var(--border-strong); box-shadow` (a deep 16/38 drop, which `--fab-shadow-lg` already answers for); `display:flex; flex-direction:column; gap:5px` (issue 1373). */
+/* THE PANEL, AT THE DESIGN'S OWN FIGURES. The prototype states it as `padding:7px; border-radius:10px; background:var(--bg0); border:1px solid var(--border-strong); box-shadow` (a deep 16/38 drop, which `--fab-shadow-lg` already answers for); `display:flex; flex-direction:column; gap:5px`. */
 .fabricate-picker-popover.manager-travel-popover {
   position: absolute;
   top: calc(100% + 6px);
@@ -733,7 +733,7 @@
   min-width: 0;
 }
 
-/* `proto:2259` is `padding:7px 9px; border-radius:7px; border:1px solid var(--accent-border); background:var(--bg1)`, and that `--bg1` IS our `--fab-bg-0` under the ramp shift the panel block above describes - so the field sits on the same rung as the panel and is told apart by its accent edge rather than by a fill, which is what the design does. */
+/* The prototype's field is `padding:7px 9px; border-radius:7px; border:1px solid var(--accent-border); background:var(--bg1)`, and that `--bg1` IS our `--fab-bg-0` under the ramp shift the panel block above describes - so the field sits on the same rung as the panel and is told apart by its accent edge rather than by a fill, which is what the design does. */
 .fabricate-picker-popover .manager-travel-popover-search input {
   width: 100%;
   box-sizing: border-box;
@@ -751,7 +751,7 @@
   border-color: var(--fab-accent);
 }
 
-/* `proto:2260`: `max-height:180px; overflow:auto; display:flex; flex-direction:column; gap:2px`, and no inset of its own - the panel's 7px is what every left edge in the popover sits on (issue 1035). */
+/* Prototype: `max-height:180px; overflow:auto; display:flex; flex-direction:column; gap:2px`, and no inset of its own - the panel's 7px is what every left edge in the popover sits on. */
 .fabricate-picker-popover .manager-travel-popover-options {
   flex: 1 1 auto;
   min-height: 0;
@@ -762,7 +762,7 @@
   overflow-y: auto;
 }
 
-/* THE GRID FORM. `as="grid"` is a list of TILES rather than a column of lines — the essence source picker draws two columns of image tiles — and the primitive emits it as `data-picker-as` plus `data-picker-columns` on the list ELEMENT rather than as an inline style (issue 1503). */
+/* THE GRID FORM. `as="grid"` is a list of TILES rather than a column of lines — the essence source picker draws two columns of image tiles — and the primitive emits it as `data-picker-as` plus `data-picker-columns` on the list ELEMENT rather than as an inline style. */
 .fabricate-picker-popover .manager-travel-popover-options[data-picker-as='grid'] {
   display: grid;
 }
@@ -787,7 +787,7 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-/* The square tile (issue 2459). `squareTiles` makes each cell a text-free glyph or image named by its tooltip, so selection is the `--fab-surface-active` ground, the cursor the inset outline below and hover an outset outline that never fills. The list insets its own scroll box by that outline's 3px reach, so a corner tile's ring draws whole while the tiles stay flush with the query field, and its rows keep the tiles' square height, so a panel opened short of room scrolls its list rather than stacking one row over the next. */
+/* The square tile. `squareTiles` makes each cell a text-free glyph or image named by its tooltip, so selection is the `--fab-surface-active` ground, the cursor the inset outline below and hover an outset outline that never fills. The list insets its own scroll box by that outline's 3px reach, so a corner tile's ring draws whole while the tiles stay flush with the query field, and its rows keep the tiles' square height, so a panel opened short of room scrolls its list rather than stacking one row over the next. */
 .fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] {
   grid-auto-rows: max-content;
   gap: var(--fab-space-chip);
@@ -799,7 +799,7 @@
   padding: 3px;
 }
 
-/* Foundry core's 0.5s button transition is cancelled, as on every other picker cell (issue 2416). */
+/* Foundry core's 0.5s button transition is cancelled, as on every other picker cell. */
 .fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] .manager-travel-option {
   aspect-ratio: 1;
   justify-content: center;
@@ -838,7 +838,7 @@
   min-width: 0;
 }
 
-/* Optional grouped choices. A menu whose choices do not all mean the same thing gets one `role="group"` per meaning, each under its own heading — the recipe editor's "or…" menu splits OR alternatives ("Accept instead") from the essence requirement that bubbles to the ingredient SET ("Require as well") (issue 643). */
+/* Optional grouped choices. A menu whose choices do not all mean the same thing gets one `role="group"` per meaning, each under its own heading — the recipe editor's "or…" menu splits OR alternatives ("Accept instead") from the essence requirement that bubbles to the ingredient SET ("Require as well"). */
 .fabricate-picker-popover .manager-travel-popover-group {
   display: flex;
   flex-direction: column;
@@ -862,7 +862,7 @@
   text-transform: uppercase;
 }
 
-/* `proto:2261`: `display:flex; align-items:center; gap:8px; height:30px; padding:0 8px; border-radius:7px`. */
+/* Prototype: `display:flex; align-items:center; gap:8px; height:30px; padding:0 8px; border-radius:7px`. */
 .fabricate-picker-popover .manager-travel-option {
   box-sizing: border-box;
   width: 100%;
@@ -881,7 +881,7 @@
   cursor: pointer;
 }
 
-/* A set picker's rows keep their height when its list overflows, so the list scrolls rather than squeezing every row to the base rule's 30px floor (issue 1782). */
+/* A set picker's rows keep their height when its list overflows, so the list scrolls rather than squeezing every row to the base rule's 30px floor. */
 .fabricate-picker-popover .fabricate-set-picker-option {
   flex-shrink: 0;
 }
@@ -890,7 +890,7 @@
   background: var(--fab-surface-raised);
 }
 
-/* The key-hint row (issue 2459). `keyHints` draws the hints for the cursor's key map under a hairline, beneath any caller footer, and the one `footerAction` at the row's end. Its inline size is contained, so a long hint wraps rather than widening the panel. */
+/* The key-hint row. `keyHints` draws the hints for the cursor's key map under a hairline, beneath any caller footer, and the one `footerAction` at the row's end. Its inline size is contained, so a long hint wraps rather than widening the panel. */
 .fabricate-picker-popover .fabricate-picker-key-hints {
   display: flex;
   flex: 0 0 auto;
@@ -922,25 +922,25 @@
   color: var(--fab-accent);
 }
 
-/* THE KEYBOARD CURSOR. DOM focus stays on the search field — or on the trigger, where there is none — and the list is driven with `aria-activedescendant`, so the row the arrow keys are on has no focus of its own to paint with (issue 1503). */
+/* THE KEYBOARD CURSOR. DOM focus stays on the search field — or on the trigger, where there is none — and the list is driven with `aria-activedescendant`, so the row the arrow keys are on has no focus of its own to paint with. */
 .fabricate-picker-popover.manager-travel-popover .manager-travel-option[data-active-option='true'] {
   outline: 2px solid var(--fab-accent);
   outline-offset: -2px;
 }
 
-/* ── THE "or…" MENU (`proto:2292`-`2293`, `proto:4683`) ── The requirement row's kind menu: `ActionMenu` at the exemplar's 150px, headed `Accept instead`, over one-word entries. */
+/* ── THE "or…" MENU ── The requirement row's kind menu: `ActionMenu` at the exemplar's 150px, headed `Accept instead`, over one-word entries. */
 .fabricate-action-menu-panel.manager-recipe-or-menu {
   width: 150px;
   min-width: 150px;
   max-width: 150px;
 }
 
-/* The panel IS the inset, so the entries stack without a gap exactly as `proto:2292` draws them. */
+/* The panel IS the inset, so the entries stack without a gap exactly as the prototype draws them. */
 .fabricate-action-menu-panel.manager-recipe-or-menu .manager-action-menu-list {
   gap: 0;
 }
 
-/* `proto:4683`: a 28px entry, `font:600 11px` in secondary ink, the glyph in a 14px column so the four labels share one left edge. */
+/* Prototype: a 28px entry, `font:600 11px` in secondary ink, the glyph in a 14px column so the four labels share one left edge. */
 .fabricate-action-menu-panel.manager-recipe-or-menu button.manager-action-menu-item {
   min-height: 28px;
   grid-template-columns: 14px minmax(0, 1fr);

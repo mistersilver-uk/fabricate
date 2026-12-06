@@ -1,4 +1,4 @@
-/* === THE APP'S ONE SELECT (issue 1504) === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one THAT primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
+/* === THE APP'S ONE SELECT === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one THAT primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
 
 /* THE FOUNDRY HOST RESET IS THE FIRST DECLARATIONS, and each answers a core rule rather than a preference. */
 .fabricate-select-trigger {
@@ -33,7 +33,7 @@
   font-weight: 500;
 }
 
-/* 11.5px at the weight of the sort-direction `Button` sharing its `FilterBar` row (issue 2257 D8), as literals: `--fab-manager-recipe-control-font` is declared only inside `.fabricate-manager`, so a player surface reading it would fall back to inheritance. */
+/* 11.5px at the weight of the sort-direction `Button` sharing its `FilterBar` row as literals: `--fab-manager-recipe-control-font` is declared only inside `.fabricate-manager`, so a player surface reading it would fall back to inheritance. */
 .fabricate-select .fabricate-select-trigger-toolbar {
   min-height: 34px;
   border-radius: 9px;
@@ -42,7 +42,7 @@
   font-weight: 600;
 }
 
-/* Keyboard focus: the module's 2px accent ring, 2px clear (4px reach), beside the accent edge, which alone clears 3:1 against neither the unfocused edge nor the ground (issue 2893). */
+/* Keyboard focus: the module's 2px accent ring, 2px clear (4px reach), beside the accent edge, which alone clears 3:1 against neither the unfocused edge nor the ground. */
 .fabricate-select .fabricate-select-trigger:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 2px;
@@ -95,7 +95,7 @@
   margin-inline-start: auto;
 }
 
-/* `fill` (issue 2904): the picker root takes its slot's width and the trigger the root's, so a choice never changes the trigger's width. */
+/* `fill`: the picker root takes its slot's width and the trigger the root's, so a choice never changes the trigger's width. */
 .fabricate-picker.fabricate-select-fill {
   width: 100%;
 }
@@ -109,7 +109,7 @@
   border-radius: 11px;
 }
 
-/* THE BAND IS RESTATED HERE AS THE UNMEASURED FALLBACK, AND ONLY AS THAT (issue 1520). */
+/* THE BAND IS RESTATED HERE AS THE UNMEASURED FALLBACK, AND ONLY AS THAT. */
 .fabricate-picker-popover.fabricate-select-popover-form {
   min-width: 240px;
   max-width: 340px;
@@ -209,7 +209,7 @@
   margin-inline-start: auto;
 }
 
-/* THE LABELLED FORM. `.fabricate-field` and its first-child `> span` caption are already declared in this sheet, so the column, its gap and the caption's kicker treatment are inherited rather than restated. The note inks muted, a recorded correction of the specimen's subtle `k-hint` that clears 4.5:1 on every ground (issue 2315). */
+/* THE LABELLED FORM. `.fabricate-field` and its first-child `> span` caption are already declared in this sheet, so the column, its gap and the caption's kicker treatment are inherited rather than restated. The note inks muted, a recorded correction of the specimen's subtle `k-hint` that clears 4.5:1 on every ground. */
 .fabricate-select-note {
   color: var(--fab-text-muted);
   font-size: 10.5px;
@@ -217,7 +217,7 @@
   line-height: 1.5;
 }
 
-/* The published typeahead's error message shares the select's (issue 2860). */
+/* The published typeahead's error message shares the select's. */
 .fabricate-select-error,
 .fabricate-typeahead-error {
   color: var(--fab-danger-text);
@@ -242,7 +242,7 @@
   color-scheme: dark;
 }
 
-/* The recipe row's collapse ladder (issue 643 §8). Drop order is fixed: (1) description, (2) I/O + steps readout, (3) check pill — and NEVER the lock, enable or edit controls (issue 1010). */
+/* The recipe row's collapse ladder. Drop order is fixed: (1) description, (2) I/O + steps readout, (3) check pill — and NEVER the lock, enable or edit controls. */
 @container fabricate-recipes (max-width: 714px) {
   .fabricate-manager .manager-recipe-row .manager-recipe-description {
     display: none;
@@ -261,7 +261,7 @@
       var(--fab-manager-recipe-col-status) var(--fab-manager-recipe-col-edit) var(--fab-manager-recipe-col-select);
   }
 
-  /* Re-place the header labels onto the tracks this rung left (issue 1010): the template is rewritten here but the placements are authored outside every container query, so without these CHECK sits over the lock, STATUS over status + edit, and EDIT lands on the appended SELECT column. */
+  /* Re-place the header labels onto the tracks this rung left: the template is rewritten here but the placements are authored outside every container query, so without these CHECK sits over the lock, STATUS over status + edit, and EDIT lands on the appended SELECT column. */
   .fabricate-manager .manager-recipe-head-cell.is-check {
     grid-column: 1;
   }
