@@ -95,18 +95,18 @@ Routed keeps its multi-group list and Add result set; progressive is unchanged.
   The locked General row and the persisted per-category icon are SYSTEM-scope differences carried as panel data, not as a second shell: the world vocabulary route renders neither, and a recipe or component category may carry a persisted per-category icon edited inline from its row.
   A panel's `kind` — `recipeCategories`, `componentCategories` or `componentTags` — is the SCREEN's vocabulary id for one panel on both routes.
   It is neither the system's persisted field name (`categories`, `componentCategories`, `itemTags`) nor a row's own `kind` (`category`, `component-category`, `tag`), which is the same screen-name-versus-domain-noun ruling `ui-world-scope/spec.md` `## GM World Scoped Entity Routes` requirement 5 makes.
-- The screen states no total across the three vocabularies: its inspector rail is retired (issue 1915), and the left rail's own `Tags & Categories` badge sums the three panels' entry counts, each category panel's counting its reserved `General` row as `ui-world-scope/spec.md` `## GM World Vocabulary Route` requirement 5 says it does.
+- The screen states no total across the three vocabularies: its inspector rail is retired, and the left rail's own `Tags & Categories` badge sums the three panels' entry counts, each category panel's counting its reserved `General` row as `ui-world-scope/spec.md` `## GM World Vocabulary Route` requirement 5 says it does.
   A tag's reference count includes the recipe tag-placeholder ingredients that name it, not only the components carrying it.
-  **Known defect, recorded rather than implied correct (issue 1191):** every reference count on this screen is taken over the recipe and component cohorts as the two library searches currently filter them, not over the system's roster.
+  **Known defect, recorded rather than implied correct:** every reference count on this screen is taken over the recipe and component cohorts as the two library searches currently filter them, not over the system's roster.
   A recipe or component that an active library search excludes therefore contributes nothing, so a vocabulary entry can read `Unused` while the system still references it — and an `Unused` row deletes in **one click**, because the confirm strip's copy reassigns references and is skipped for a zero-reference row.
-  The intended contract is that `Unused` means unused _in this system_; issue 1081 preserved the existing cohort deliberately rather than change a rendered number under a performance heading.
-  As of issue 1462, leaving the recipe or component library clears that library's search term (see **GM Recipe Library**), so a search can no longer be carried into this screen and left applied there.
+  The intended contract is that `Unused` means unused _in this system_; the existing cohort is kept deliberately rather than changing a rendered number under a performance heading.
+  Leaving the recipe or component library clears that library's search term (see **GM Recipe Library**), so a search can no longer be carried into this screen and left applied there.
   The clear republishes both cohorts this screen counts before the destination route renders, so the wrong counts are not shown even for one frame.
-  The cohort choice itself is unchanged and issue 1191 stays open against it: a consumer reading this projection from outside the manager's route scope would still be counting the filtered cohort.
-  **Known defect, recorded rather than implied correct (issue 1397, folded into issue 1915):** two entries of one system vocabulary that differ only in case collapse to a single row, because the row builders de-duplicate on the normalized key the row id is derived from.
+  The cohort choice itself is unchanged and remains an open defect: a consumer reading this projection from outside the manager's route scope would still be counting the filtered cohort.
+  **Known defect, recorded rather than implied correct:** two entries of one system vocabulary that differ only in case collapse to a single row, because the row builders de-duplicate on the normalized key the row id is derived from.
   That row carries a `title` naming every spelling it stands for, and the disclosure is pointer-only: it reaches neither the keyboard nor a screen reader, which is why it is a last resort rather than the repair.
   Deleting the row removes every spelling that collapses to its key and reassigns their records by the same cascade, so no orphaned spelling returns as an `Unused` row on the next render.
-  The storage rule itself stays case-preserving, and reconciling it is issue 1411's.
+  The storage rule itself stays case-preserving, and reconciling it is a separate change.
 - Item tag list editor
 - Essences toggle (`features.essences`)
 - Property macros toggle (`features.propertyMacros`), also on Crafting Settings › Features
@@ -224,7 +224,7 @@ It surfaces `resolved === false` — the signal `resolveCheckFormulaDisplay` alr
 It treats `Actor#getRollData()`'s live `system` object as read-only and clones before any local augmentation.
 A rolled readout describes ONE (formula, actor, record, evaluation, target) tuple and is dropped when any of them changes, because a total no current configuration produces must not stay on screen.
 
-With additional dice enabled on a counting check, an `Additional dice` stepper above the roll button, its caption visible, adds dice to the simulated roll only (issue 2008).
+With additional dice enabled on a counting check, an `Additional dice` stepper above the roll button, its caption visible, adds dice to the simulated roll only.
 It is bounded by `min(max, available)` from the Preview-as actor's stored value for a path source, by `max` for a macro source, because the preview never runs the read macro, and by 0 otherwise, a path an active effect overrides included, and it is clamped to the bounds whenever they change, so a count above a lowered bound is never rolled.
 Its note reads `Up to {limit} for {actor} ({resource} {available}, at most {max} per roll).` (without a resource name `Up to {limit} for {actor} ({available} available, at most {max} per roll).`), `The preview never runs the read macro, so up to {max} can be added here.`, `{actor} has no stored number at {path}, so no dice can be added.`, `An active effect changes {actor}'s {path}, so no dice can be added.`, `Choose a character to see how many they can add.` or `This check has no source to pay for additional dice.`
 It never spends, updates a document or runs a macro: the count reaches the runner as the internal `simulatedAdditionalDice` option, which places the same contribution a real roll places, and no public allowlist forwards it.
@@ -300,7 +300,7 @@ Magnitude expressions remain deliberately LOOSER than the histogram's predicate 
 Its responsive behaviour reuses the SHIPPED `fabricate-manager` container ladder and introduces no new breakpoint: `styles/fabricate.css` already declares that container with blocks at 1320 / 1120 / 960 / 900 / 831 / 680, and `.fabricate-manager .manager-inspector` already carries `overflow-y: auto; max-height: 100%`.
 At the existing 1320 breakpoint and below, the odds histogram and the simulator readout become collapsed disclosures, headers and counts retained.
 At the existing 1120 breakpoint and below, the shipped rule already restacks `.manager-body` to one column with `grid-auto-rows: max-content` and hands scrolling to the body; the rail's own `overflow-y` / `max-height` is LEFT ALONE there, because that block unsets neither and a `max-content` track cannot be squeezed.
-The constraint is instead that `grid-auto-rows: max-content` MUST NOT be defeated and no `.manager-body` child may carry a definite height — that is the measured regression recorded above that block (issue 643: rail 225px, main 200px, inspector 179px, `.manager-table-scroll` squeezed to 24px), caused by zero-min-content children under implicit `auto` rows.
+The constraint is instead that `grid-auto-rows: max-content` MUST NOT be defeated and no `.manager-body` child may carry a definite height — that is the measured regression recorded above that block (rail 225px, main 200px, inspector 179px, `.manager-table-scroll` squeezed to 24px), caused by zero-min-content children under implicit `auto` rows.
 At the 1024x640 declared floor the layout is therefore STACKED, not a side rail, and every panel is reachable by scrolling `.manager-body`.
 That requires the studio's own workspace to restack there too, and a container query adds NO specificity — so an override inside one that ties with a base rule declared later in the sheet loses on source order and is dead.
 The workspace's column track is therefore set through a custom property the base rule reads and never declares, which cannot tie whichever order the two are read in; a source-text assertion cannot tell a dead rule from a live one, so this is pinned by measuring the rendered grid at the floor.
@@ -398,7 +398,7 @@ The Comparison reads `At or under` / `Strictly under` under a roll-under check.
 Numeric and fractional values edit through the formatted `Stepper` (`ui-visual-style/spec.md` § Numeric entry), so a multiplier reads `×½` and stays directly typeable, including an off-list `×0.7`.
 
 The formula card also renders one `In the roll prompt` group ("What the player can change before the dice are rolled.") with an `Offer a situational bonus` toggle writing `offerSituationalBonus`: on, it describes the bonus as adding to the total, raising the target or moving the threshold for the evaluation; off, "The prompt shows no bonus field."
-Below that offer, the same group authors the check's advantage rule (issue 2007; shape in `data-models/spec.md` § Check advantage record), sharing `CheckPromptOptions.svelte` across the simple, routed and progressive editors and never `CraftingCheckEditor.svelte` alone.
+Below that offer, the same group authors the check's advantage rule (shape in `data-models/spec.md` § Check advantage record), sharing `CheckPromptOptions.svelte` across the simple, routed and progressive editors and never `CraftingCheckEditor.svelte` alone.
 A summing check's block is a `SegmentedControl` reading `advantage.mode` — `Off`, `Roll extra, keep one` or `Bonus die` — under the eyebrow `Advantage and disadvantage`, each choice explained by a note beneath it.
 Off reads `The prompt has a single Roll button.`
 Keep reads `Advantage rolls {total}{dN} and keeps the {n }{highest|lowest}. Applies to the first dice group, {n}{dN}.` from the authored formula's first dice group, `lowest` replacing `highest` under a roll-under check; a keep check whose first dice group `findKeepGroup` refuses instead reads `The formula's first dice group is not a plain die, so the prompt has a single Roll button. Choose Bonus die, or start the formula with a plain die.` and hides the stepper below without discarding `extraDice`.
@@ -413,7 +413,7 @@ Relative outcome rows edit a fixed or added check's `dc` as `Benefit ±`, and a 
 Every band strip but a roll-high fixed-DC one is a read-only picture built by `checkBandModel.js` (`ui-visual-style/spec.md` § Threshold band strip), scaled `Target {T} ({source}). Success sits at the low end: a total {cmp} {T} succeeds.` under a roll-under check; the tier Steppers stay authoritative.
 A progressive summed check shows its budget, the direction axis and the prompt group but no Difficulty card, keeping its inactive target data, and a progressive roll-under check raises the blocking readiness above.
 
-Readiness adds three advantage issues to The roll (issue 2007), sharing that section's badge, warning dot and Validation row with every other roll issue.
+Readiness adds three advantage issues to The roll, sharing that section's badge, warning dot and Validation row with every other roll issue.
 `advantageKeepNoDie` (warning; sum, `keep`, the authored formula carries at least one dice group but `findKeepGroup` refuses it) names `checks-advantage-mode` and reads `Advantage keeps extra dice from the formula's first dice group, but that group is not a plain die, so players get a single Roll button. Choose Bonus die or turn advantage off.`
 `advantageKeepAfterReference` (warning; sum, `keep`, `findKeepGroup` succeeds with a character-value reference before the kept group) names the same control and reads `A character value comes before the formula's first dice group. If that value rolls dice, advantage still applies only to {n}{dN}.`
 `advantageBonusInvalid` (critical; sum, `bonus`, `bonusExpression` fails the grammar, including empty) names `checks-advantage-bonus` and reads `The advantage bonus is not a dice expression. Use dice and numbers joined by + or −, such as 1d8 + 1.`
@@ -443,9 +443,9 @@ A zero pool rolls nothing: it shows `0` captioned `net` and `pool reduced to 0`,
 A progressive count check shows its raw net and awards `max(0, net)`.
 Negative counts use the true minus sign.
 
-Readiness raises, in The roll: `countPoolInvalid` and `countThresholdInvalid` (critical: blank, dice or not arithmetic once every path is neutralized), `countFaceBeyondDie` (warning: an enabled explode or cancel face beyond the die, naming what follows), `countExplodeUnbounded` (critical: a recursive explosion on every face), `countTierWithoutSuccesses` (critical: a crafting recipe tier with no successes needed, raised only while at least one tier exists), and, for a literal base, `countPoolTooLarge` (critical: above the 999 dice Foundry rolls at once, raising no ceiling row), `countRequiredExceedsMaxPool` (critical) and `countRequiredExceedsBasePool` (warning) against the authored ceiling, which is the literal base plus `pool.additionalDice.max` while additional dice (issue 2008) are enabled and the base alone otherwise, a disabled record's retained `max` ignored; the base settles through the runtime's own pool resolver, so it floors float noise, rolls at least one die when a zero pool does not fail, and never reads below zero dice.
-A base reading the character raises no ceiling issue and ticks `countPoolCharacterDependent` on Validation only, never as a Difficulty card callout (frame 06 draws none); fixed ranges and progressive checks grade no required count.
-Frame 08's `Successes needed above the most dice that can be rolled`, frame 07's `Successes needed above the base pool` and frame 19's `A character path does not resolve` are among the count issues' titles.
+Readiness raises, in The roll: `countPoolInvalid` and `countThresholdInvalid` (critical: blank, dice or not arithmetic once every path is neutralized), `countFaceBeyondDie` (warning: an enabled explode or cancel face beyond the die, naming what follows), `countExplodeUnbounded` (critical: a recursive explosion on every face), `countTierWithoutSuccesses` (critical: a crafting recipe tier with no successes needed, raised only while at least one tier exists), and, for a literal base, `countPoolTooLarge` (critical: above the 999 dice Foundry rolls at once, raising no ceiling row), `countRequiredExceedsMaxPool` (critical) and `countRequiredExceedsBasePool` (warning) against the authored ceiling, which is the literal base plus `pool.additionalDice.max` while additional dice are enabled and the base alone otherwise, a disabled record's retained `max` ignored; the base settles through the runtime's own pool resolver, so it floors float noise, rolls at least one die when a zero pool does not fail, and never reads below zero dice.
+A base reading the character raises no ceiling issue and ticks `countPoolCharacterDependent` on Validation only, never as a Difficulty card callout (the reference draws none); fixed ranges and progressive checks grade no required count.
+`Successes needed above the most dice that can be rolled`, `Successes needed above the base pool` and `A character path does not resolve` are among the count issues' titles.
 Each of these rows names the control that clears it, as "Success-counting authoring" lists, so a notice's Review and a Validation row's View focus that control.
 With a Preview-as actor chosen it raises the TRANSIENT `countPathUnresolvedForPreview` and `countValueNotNumericForPreview`, which follow the same rule as the roll-under transient warnings: a section notice and a Validation row, and never a badge, dot, tally or enable gate.
 While additional dice are enabled on a count check, readiness adds three critical rows to The roll, and none fires while they are off or on a summing check.
@@ -461,7 +461,7 @@ With a Preview-as actor chosen and a valid path, the TRANSIENT `countAdditionalD
 The Formula card's first axis row pairs "What the roll produces" (`Add the dice` / `Count successes`) with "Which way is better" on every slot that rolls, and is absent for gathering `d100` and alchemy `none`.
 The product control writes only `evaluation.product`: a switch rewrites nothing, so `rollFormula`, `dc`, tier `dc`, adjustments, `target`, `pool`, `thresholdMode`, tier `successes`, overrides and triggers all survive both ways, and a never-counted record shows the normalizer's defaults.
 Each field has one editor: under count, `thresholdMode` is edited only by the per-die test under `Success on`, and the Difficulty card's Comparison does not render.
-A progressive counting check offers the same per-die test and writes the progressive slot's own `thresholdMode`; a summed progressive check shows no comparison control (#2067).
+A progressive counting check offers the same per-die test and writes the progressive slot's own `thresholdMode`; a summed progressive check shows no comparison control.
 
 In count mode the Formula card replaces the free-text formula, its `avg` and its token row with the structured pool: `Die`, `Base pool`, `Success on` with its per-die test, `Explode`, `Cancel`, `Modifiers and bonuses` (move the threshold or add dice) and `Zero pool`.
 The base pool and the threshold each offer `Number` or `Character value`; the choice is view state derived from the stored string, switching writes nothing, and the Stepper writes a string.
@@ -473,7 +473,7 @@ The inset under the pool states the composed roll as authored — the pool, the 
 It never shows a Foundry formula, a `cs`/`df` token or the retained `rollFormula`, and it constructs and evaluates no Roll; with no actor and a character-dependent input it asks for one, and a missing path is named rather than read as zero.
 Every surface that describes a count policy formats it from the one Foundry-free `describeCountPolicy`.
 
-A counting Formula card shows the `Allow players to roll additional dice` group (issue 2008) after the composed-roll inset and before `In the roll prompt`, on every count slot that rolls in all three activities.
+A counting Formula card shows the `Allow players to roll additional dice` group after the composed-roll inset and before `In the roll prompt`, on every count slot that rolls in all three activities.
 Both groups draw one titled option-group frame, the shared `<Well>` (`design-system/spec.md`), and this one carries its `StatusToggle` (`aria-pressed`, `aria-controls` naming the nested region) at the head's end.
 It is off by default, and while off no nested field renders, validates or is read.
 While on, it shows:
@@ -518,8 +518,8 @@ It focuses the product axis's `Count successes` choice and announces the change 
 
 #### Check Trigger Controls
 
-All three check editors (simple, routed, and progressive) ALWAYS render a single unified `CheckTriggers` editor (issue 419 recombine) — one trigger list per check, replacing the former separate per-die crit table and tool-breakage trigger card.
-Each trigger pairs an expressive dice-matching condition with three effects (issue 975): an outcome segmented control, a routed tier-step row, and (under `checkDriven` authority) a break-tools pill.
+All three check editors (simple, routed, and progressive) ALWAYS render a single unified `CheckTriggers` editor — one trigger list per check, replacing the former separate per-die crit table and tool-breakage trigger card.
+Each trigger pairs an expressive dice-matching condition with three effects: an outcome segmented control, a routed tier-step row, and (under `checkDriven` authority) a break-tools pill.
 
 - The outcome control forces the check to Automatic success / Automatic failure / No effect (relabelled Award all / Award none / No effect on a progressive editor, reusing the existing award keys), and is disabled + pinned to No effect for an `outcomeTier` condition.
   It is a three-segment button group, not a `<select>` — it is rendered through the shared `SegmentedControl` primitive with a per-option `variant` tinting the active segment success/neutral/danger.
@@ -528,14 +528,14 @@ Each trigger pairs an expressive dice-matching condition with three effects (iss
 - The per-trigger break-tools pill (and the routed per-tier `outcome.breakTools` column) renders ONLY under `checkDriven` authority (`showBreakTools={checkDriven}`); under `toolSpecific` it is hidden and a check never breaks tools.
 - There is no free-text trigger label, no per-block enable toggle, and no natural-1 auto-seed; an empty trigger list is inert and the GM adds triggers explicitly.
   Condition types are `rollTotal`, `progressiveValue` (progressive editors only), `diceGroup` aggregate, and `outcomeTier` (routed editors only); dice groups are labelled from the formula, with duplicate `NdS` groups disambiguated (`#1` / `#2`).
-- This authority gate applies per subsystem: crafting honours the system authority; salvage is gated on `features.salvage` identically to gathering — its checks tab hides when the feature is off and `salvageBreakageAuthority` falls back to `toolSpecific` (consistent with the gate acknowledged at lines 163 and 960); gathering exposes the per-trigger break-tools control only when `features.gathering === true`, otherwise it stays `toolSpecific`.
+- This authority gate applies per subsystem: crafting honours the system authority; salvage is gated on `features.salvage` identically to gathering — its checks tab hides when the feature is off and `salvageBreakageAuthority` falls back to `toolSpecific` (consistent with the gate acknowledged under **GM Checks Studio** and **Tools Tab**); gathering exposes the per-trigger break-tools control only when `features.gathering === true`, otherwise it stays `toolSpecific`.
 - **The tier-step effect gets its OWN row inside the trigger card**, below the outcome/break row rather than as a third field in it: at the pinned 1280x820 manager geometry the outcome control and the break pill already spend most of the trigger card's width, and a four-segment control plus an operand does not fit what is left.
   The row renders on **routed** check editors only (there are no tiers to step on a simple or progressive check) and is explicitly **not** gated on tool-breakage authority the way the break pill is — stepping is not a breakage concept.
   This is a control that routed **gathering** checks and **fixed**-type routed checks have never had: the retired toggle was relative crafting/salvage only, so those screens gain an effect they previously could not author at all.
 - The row carries a four-segment `SegmentedControl` (No step / Step up / Step down / Target tier) and a **stable operand slot** at one pinned width whose contents swap by mode — a shared stepper clamped at a minimum of 1 for `up`/`down`, the shared `Select` at its `inline` rung for `target`, and an inert disabled placeholder for `none` — so changing mode never moves the control out from under the GM's pointer in a wrapping row.
   The stepper and the `Select` trigger both FILL the pinned slot rather than sizing to their own content, and that direction is the requirement: the 160px pin and the no-movement guarantee are unchanged, so each primitive is made to fill the existing slot rather than the slot being re-measured to the primitive.
   The guarantee that holds across a mode swap is POSITION and WIDTH, not height: each mode renders its box at the same 160px width in the same place, so nothing under the GM's pointer moves horizontally and no row rewraps, but the three rendered boxes are NOT the same height — the stepper fills at its 38px default and the inert placeholder's disabled input takes the manager field's 38px, while the `target` select's `inline` rung is 30px — and the row's `align-items: flex-end` keeps their bottom edges level rather than their tops.
-  It is deliberately not a claim about the operand's whole appearance — the stepper keeps its own 7px radius (the library specimen's, since maintainer ruling 2026-09-28) and soft surface fill, the `Select` trigger takes the `inline` rung's 7px radius on `--fab-bg-2`, and the inert placeholder keeps the manager's field background, because a layout-context rule may take a SIZE from its slot but must not restyle the primitive's border, radius or fill (see line 88).
+  It is deliberately not a claim about the operand's whole appearance — the stepper keeps its own 7px radius (the library specimen's) and soft surface fill, the `Select` trigger takes the `inline` rung's 7px radius on `--fab-bg-2`, and the inert placeholder keeps the manager's field background, because a layout-context rule may take a SIZE from its slot but must not restyle the primitive's border, radius or fill (see **Feature Controls**).
   An operand sized to its own content would break the size half outright: it stands as a narrower island beside the modes that fill the slot, and a trigger that hugs its VALUE re-measures every time the GM chooses a longer tier name, which is the movement the pin exists to prevent.
   Every rendered `SegmentedControl` takes a radio `name` unique per CONTROL, not per trigger: a trigger card renders two of them, and a shared group name would make choosing a tier-step mode uncheck the outcome radio.
 - **The `target` select never displays a tier it has not persisted.**
@@ -595,7 +595,7 @@ The selected system's recipe visibility is authored on the Crafting group's **Se
 It is no longer on the System Overview page, and it authors the flat `visibilityMode` enum rather than the legacy `listMode` + `knowledge.mode` pair.
 
 - A single radio-card selector (the shared `RadioCardGroup` primitive, rendered directly) offers exactly four mutually-exclusive options: `global`, `restricted`, `item`, and `knowledge`.
-  The `ResolutionModeCard` wrapper this control used to reach that primitive through was removed at issue 1509; the control, its four options and its `.fabricate-option-cards` face are unchanged.
+  The control reaches that primitive with no `ResolutionModeCard` wrapper; its four options and its `.fabricate-option-cards` face are unchanged.
   Each option carries a label and description; exactly one mode is active for the whole system.
 - **Alchemy relabel (reveal-not-gate).** When `resolutionMode === "alchemy"` the card keys a `$derived` option set that renders the `restricted` option as "Manual (GM-granted access)" and rewords the item/knowledge/global descriptions from _gating_ to _reveal_ language (per `recipe-visibility`), because brewing is never gated by visibility.
   A non-alchemy system renders "Restricted" with gating language.
@@ -661,21 +661,21 @@ The identity sub-form (Name + Description only) SHALL participate in the Manager
 A navigation that re-enters the System Overview page on the same system (the validation-blocker link, or re-selecting the already-selected system) SHALL NOT prompt, because the form stays mounted and its pending edit survives.
 The optional-features toggles (the Currency participation toggle included) and the character-modifier / prerequisite cards on the same tab live-apply through the store and stage no draft, so they do not participate in this guard.
 
-The Settings tab additionally renders a **Character prerequisites** card (`CharacterPrerequisitesCard`, issue 544) — the WORLD library of reusable pass/fail conditions the GM attaches to a book/scroll to gate who may learn its recipes and to a Tool to gate who may wield it (behaviour in `recipe-visibility` and `data-models` -> Tool).
-Since issue 1308 it edits a world record on a page framed as settings for the SELECTED crafting system, which is the one place in the Manager where those two scopes meet.
+The Settings tab additionally renders a **Character prerequisites** card (`CharacterPrerequisitesCard`) — the WORLD library of reusable pass/fail conditions the GM attaches to a book/scroll to gate who may learn its recipes and to a Tool to gate who may wield it (behaviour in `recipe-visibility` and `data-models` -> Tool).
+It edits a world record on a page framed as settings for the SELECTED crafting system, which is the one place in the Manager where those two scopes meet.
 That is a deliberate interim state, and it is made honest in place rather than left implicit: the card header SHALL carry a neutral scope chip reading "every system" — the World rail's own wording, so the two surfaces say one thing — the hint SHALL state that the library is shared by every crafting system, and delete SHALL confirm, naming the cross-system reach, because an unconfirmed one-click delete whose blast radius is every system is not a recoverable mistake.
 The **Modifiers** card on the same tab SHALL carry the identical treatment, for the identical reason.
 Both chips go away when the follow-up change relocates the two editors to their own World route.
 It is an accordion list (one entry expanded at a time): each collapsed row shows the entry name and a live `@path op value` preview, and the expanded body edits the name, then the property `path` (rendered with a leading `@` affordance), an operator dropdown (the nine `CharacterPrerequisite.op` tokens), and a `value` field that is hidden for the valueless operators (`is true` / `is false` / `exists`).
 Add, delete, and an opt-in **Seed presets** action (enabled only for `dnd5e` / `pf2e` worlds, disabled with an explanatory tooltip otherwise) mirror the gathering character-modifier card's affordances.
 Each control live-applies through the admin store (`addCharacterPrerequisite` / `updateCharacterPrerequisite` / `deleteCharacterPrerequisite` / `seedCharacterPrerequisitePresetsForSystem`), staging no dirty draft.
-Since issue 1308 none of those actions takes a crafting-system id and none may early-return on an unselected system: the library they write is world scope, so a system-scoped guard would silently drop the edit.
+None of those actions takes a crafting-system id and none may early-return on an unselected system: the library they write is world scope, so a system-scoped guard would silently drop the edit.
 
 ### Settings-List Ergonomics
 
-Three Manager library lists — **Character modifiers** and **Character prerequisites** on System Settings, and **Currency units** on the World > Currency route — share a set of ergonomic affordances (issue 768).
-The Currency-units list moved out of System Settings with the rest of the currency editor (issue 1278), and the shared contract follows it: the ergonomics are a property of the list, not of the page it sits on.
-All three now edit WORLD records (issue 1308 moved the other two's data, though not yet their editors), so the shared contract additionally covers SCOPE DISCLOSURE: a list editing a world record from a system-framed page SHALL say so on its header and in its delete confirmation, and one editing it from a World route needs neither, because the route already said it.
+Three Manager library lists — **Character modifiers** and **Character prerequisites** on System Settings, and **Currency units** on the World > Currency route — share a set of ergonomic affordances.
+The Currency-units list moved out of System Settings with the rest of the currency editor, and the shared contract follows it: the ergonomics are a property of the list, not of the page it sits on.
+All three edit WORLD records (the other two's data is world scope, though not yet their editors), so the shared contract additionally covers SCOPE DISCLOSURE: a list editing a world record from a system-framed page SHALL say so on its header and in its delete confirmation, and one editing it from a World route needs neither, because the route already said it.
 
 The Character-modifiers list SHALL render as a compact summary-row accordion mirroring the Character-prerequisites card: each collapsed row is one line — a chevron, the modifier's icon, its label, and its expression shown inline with the leading `@` sigil stripped for a cleaner read — with the row actions (copy, delete) to the right; activating the summary expands the row to the editor (Icon, Label, Expression).
 The Character-modifier editor SHALL edit its `icon` with the shared pop-over `IconPicker` (the same control the Currency-unit and Character-prerequisite editors use), not a raw icon-class text input; a modifier with no explicit icon falls back to `fa-solid fa-user`.
@@ -749,7 +749,7 @@ It is not shown when `blocksSystem` is false.
 ## Item Sheets
 
 Fabricate no longer adds an item-sheet header learn control.
-The former control (`ItemSheetRecipeLearnControl.js`) was removed (issue #511); manual recipe learning is wired exclusively through the player **Inventory** surface — the book detail's learn affordances call `game.fabricate.learnRecipeFromInventory`, gated by `InventoryListingBuilder` (see §Books & Scrolls learning and `recipe-visibility/spec.md`).
+The former control (`ItemSheetRecipeLearnControl.js`) was removed; manual recipe learning is wired exclusively through the player **Inventory** surface — the book detail's learn affordances call `game.fabricate.learnRecipeFromInventory`, gated by `InventoryListingBuilder` (see §Books & Scrolls learning and `recipe-visibility/spec.md`).
 The learning flow itself (confirmation prompt, `consumeOnLearn` / `destroyWhenSpent` item removal, per-actor `learnedRecipes` write) is unchanged; only its invocation surface moved.
 
 ## Items Tab
@@ -806,7 +806,7 @@ Only shown when essences are enabled.
 **IDENTITY IS NOT AUTHORED AT SYSTEM SCOPE.**
 An essence's name, glyph, colour and description belong to its WORLD record, which every crafting system holding the essence resolves the same one of, so the system-scope Essence Rules editor renders no control that writes them — see `ui-world-scope/spec.md` `## GM World Essence Screens` requirement 10.
 The identity capabilities below are the WORLD essence entry editor's, and the system-scope route reaches them only through that editor.
-No system-scope create exists (issue 2554): the world Essence Catalogue's `+ New essence` is the only create, and every system-scope write of an essence row registers its world identity at the save chokepoint (`data-models/spec.md` -> Scoped Entity Definitions requirement 17).
+No system-scope create exists: the world Essence Catalogue's `+ New essence` is the only create, and every system-scope write of an essence row registers its world identity at the save chokepoint (`data-models/spec.md` -> Scoped Entity Definitions requirement 17).
 The one surface at system scope that still authors identity is the three-tab editor rendered where the world corpus cannot answer for the essence, whose in-system record is then the only record readable and which therefore has no shared definition to contradict.
 
 Capabilities:
@@ -844,7 +844,7 @@ Capabilities:
   The card is itself the drop target, so no second drop prompt renders beneath it — a card and a zone side by side state the same affordance twice.
   A sub-line states what the GM can do with the card; it never restates the card's own title or the raw uuid, which is what a copy-uuid action is for.
   The essence source's UNLINKED state keeps the drop-or-pick control, because an essence source is an in-system managed component and the pick half is the only route to that list.
-  The presentation toggle renders through `ViewToggle`, the shared segmented control's icon-only form over the closed list and grid pair (issue 2412), because a list glyph and a grid glyph ARE the two layouts.
+  The presentation toggle renders through `ViewToggle`, the shared segmented control's icon-only form over the closed list and grid pair, because a list glyph and a grid glyph ARE the two layouts.
 - A browser row that leads with the 40px medallion states selection as the accent ring alone and drops the inset left bar, which would otherwise bite into the medallion; the essence row is one of them, and on its grid card a left bar is not even the correct axis.
 - A browser that supports bulk selection states the ticked-row treatment through the one shared rule every such browser joins, so the state looks identical in every studio.
   A studio that writes the ticked class without joining that rule renders a ticked row indistinguishable from an unticked one, which is a defect rather than an omission.
@@ -962,7 +962,7 @@ When `checkBreakable` is false under check-driven authority, on-break controls a
 `flagBroken` authors zero or more Recipe-compatible repair `IngredientGroup`s with the shared AND-groups/OR-options interaction model and Component, Tag, Essence, and Currency match types.
 `replaceWith` authors exactly one managed Component target through a full-width shared searchable popover card.
 The Tool Studio does not create or edit direct Item targets; legacy direct Item discriminators remain readable and executable at runtime until the GM deliberately replaces them with a managed Component target.
-Requirements selects ids from the WORLD character-prerequisite library (issue 1308), the `bonus | usability` gate mode, and the enabled check bonus without embedding prerequisite definitions in the Tool.
+Requirements selects ids from the WORLD character-prerequisite library, the `bonus | usability` gate mode, and the enabled check bonus without embedding prerequisite definitions in the Tool.
 Its empty state SHALL say the library is empty for the WORLD rather than for this system, and a Tool save SHALL preserve the selected ids: `upsertTool` derives the same Valid Id Basis `_normalizeSystem` does, so a save on a world whose library cannot be vouched for prunes nothing rather than silently clearing the gate.
 The check bonus is PICKED from the world modifier library and never typed: the section offers a single-select list of `characterLibraries.modifiers[]` and writes the chosen entry's expression to `bonus.expression`, which stays a string.
 Selection is resolved BY EXPRESSION rather than by entry id, because a stored expression does not record which entry produced it, so where two entries carry the same expression the first is the selected one.
@@ -1123,17 +1123,17 @@ The flavour text is shown whole, in the one surface with room for it.
 The **Produces** list shows every produced group, **toned by role**.
 The result-group pill carries the GM-authored group name (Fabricate's outcome tiers are authored, so the name is the recipe's — never a crit/success/fail vocabulary the model does not have); its tone is the role the group plays, success-soft or danger-soft.
 The reserved `role: 'failure'` group — the failure output for plain `simple` resolution mode and alchemy-Simple checkMode alike — is **rendered** (danger-bordered), not filtered out, so a simple or alchemy recipe's failure output is visible.
-**The routed clause is CONDITIONAL, not absolute (issue 1098).**
+**The routed clause is CONDITIONAL, not absolute.**
 In a routed mode the list renders a failure-toned row for a result group assigned to a failure-marked outcome tier **when the system's `craftingCheck.failureResultPolicy` permits results on failure**, and renders none when it does not — matching what the engine will actually do.
 The successful-craft-makes-nothing warning still keys on the SUCCESS rows only: a recipe whose only group is a failure output still makes nothing when the craft succeeds, and says so.
-When the empty group belongs to a non-terminal step of a multi-step recipe, both this inspector pager and the recipe editor's result-group card render a neutral note that the step only advances the craft, without danger styling; the terminal-step and single-step cases keep the danger panel (issue 1907).
-The neutral tone additionally requires the step to DECLARE a result group: a step carrying none at all is an incomplete shell (`stepMissingResultGroup`), so the inspector keeps the danger note there rather than reporting an authored intent the recipe does not have (issue 1907), except a step before the last of a recipe in an `iterative` system, which `resultGroupRequired` lets have none and which reads the neutral note.
+When the empty group belongs to a non-terminal step of a multi-step recipe, both this inspector pager and the recipe editor's result-group card render a neutral note that the step only advances the craft, without danger styling; the terminal-step and single-step cases keep the danger panel.
+The neutral tone additionally requires the step to DECLARE a result group: a step carrying none at all is an incomplete shell (`stepMissingResultGroup`), so the inspector keeps the danger note there rather than reporting an authored intent the recipe does not have, except a step before the last of a recipe in an `iterative` system, which `resultGroupRequired` lets have none and which reads the neutral note.
 
 ## The On-failure section
 
 Each activity route's fifth section renders the `failureResultPolicy` `RadioCardGroup`, whose `perRecord` card copy is **per activity** — "Decided per recipe" / "Decided per salvageable item" / "Decided per gathering task", from the same record-noun vocabulary the Difficulty card reads.
 Crafting adds `consumeIngredientsOnFail` and `breakToolsOnFail`; the alchemy branch renders the policy beside its own behaviour flags, because alchemy `simple` is one of the two crafting modes where the reserved failure group is a live award.
-Since issue 2100, alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
+Alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
 Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block, renders a neutral note that the failure result policy applies to gathering tasks resolved by Check and that a d100 task has no failure outcome to produce, and cross-references `task.failureOutcome` read-only.
 Where the policy is inert — `routedByIngredients`, `progressive`, gathering `d100` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
 The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert on three of the modes.
@@ -1244,7 +1244,7 @@ The single-recipe delete states the same arithmetic in its confirmation, from th
 
 ## Books & Scrolls Surface
 
-`Books & Scrolls` is the `Crafting` group's recipe-item management surface, available whenever a crafting system is selected (the `Crafting` group is unconditional as of issue 745).
+`Books & Scrolls` is the `Crafting` group's recipe-item management surface, available whenever a crafting system is selected (the `Crafting` group is unconditional).
 It is a display name only: the surface manages every recipe item in the selected system regardless of the item's Foundry item type (book, scroll, ring, wand, gem, note), and `recipe item` remains the canonical noun.
 
 The surface lists every recipe item in the selected system (from `selectedSystem.recipeItemDefinitions`), and for each item shows its identity (image and name), the recipes it contains (its canonical `recipeIds[]` membership) as a count plus the linked recipe names, and that item's OWN use/learn caps (read from `item.caps`) as read-only chips: a use-cap chip (craft charges) and a learn-cap chip.
@@ -1272,12 +1272,12 @@ The one exception is recorded under Manager Shell's Crafting route-exit guard ru
 The learn cap authors `caps.learn.limitRecipes` / `maxRecipes` / `destroyWhenSpent` and `caps.learn.consumeOnLearn`; `consumeOnLearn` is hidden while the learn cap is enabled (the learn cap's `destroyWhenSpent` supersedes it).
 The surface reads configuration only (recipe-item definitions plus the recipes referencing each item) and never reads per-item-instance runtime flags, so the admin store stays Foundry-free.
 
-The item's Limits authoring surface (`RecipeItemLimitsTab`), in knowledge mode inside the `limitLearning` detail block, renders (issue 544) a **Limit applies** control and **Recipes allowed** stepper on one line, then a two-column line of searchable typeahead pickers: **Required Knowledge** (left, authoring `caps.learn.prerequisiteIds` — recipes the reader must already know) and **Learning prerequisites** (right, authoring `caps.learn.characterPrerequisiteIds`).
+The item's Limits authoring surface (`RecipeItemLimitsTab`), in knowledge mode inside the `limitLearning` detail block, renders a **Limit applies** control and **Recipes allowed** stepper on one line, then a two-column line of searchable typeahead pickers: **Required Knowledge** (left, authoring `caps.learn.prerequisiteIds` — recipes the reader must already know) and **Learning prerequisites** (right, authoring `caps.learn.characterPrerequisiteIds`).
 Each column is an uppercase label, a hint, a search input (typeahead) that filters the candidate options by name, and a wrap row of removable pills below it for the selected entries; the Learning prerequisites pill carries the option's `@path op value` preview as its title.
 Both pickers sit **inside** the `limitLearning` block, so they hide when Limited learning is off — matching the runtime rule that neither gate is enforced when the toggle is off.
 When there are no options (no candidate recipes / no `characterPrerequisites` library yet), the column shows an inline muted empty note in place of the search input (Learning prerequisites steers the GM to add them in System Settings first) rather than a detached paragraph.
 
-The recipe-item editor's right rail's **"How players see it"** section renders the ACTUAL player book detail component (`InventoryDetail`) fed a synthetic row built by the pure, import-free `buildRecipeItemPreviewRow` helper (issue 544) — rather than a bespoke re-implementation — so the preview can never drift from what players see (mirroring the shared-`recipeItemAccessBadge` no-drift precedent).
+The recipe-item editor's right rail's **"How players see it"** section renders the ACTUAL player book detail component (`InventoryDetail`) fed a synthetic row built by the pure, import-free `buildRecipeItemPreviewRow` helper — rather than a bespoke re-implementation — so the preview can never drift from what players see (mirroring the shared-`recipeItemAccessBadge` no-drift precedent).
 The synthetic row mirrors the exact shape `InventoryListingBuilder._buildRecipeItemRows` emits (mode → `learnable`/`craftable`, applicability-suppressed caps, `requirements` kept only when learnable + Limited learning, `blocked`/`reason` folded onto each recipe), so the embedded detail renders the real access badge, description, "Needs: &lt;name&gt;" requirement chips (with met/unmet state), and per-recipe Learn/Craft affordances.
 Because the GM preview has no actor, the **"Effective rules"** list's "Needs: &lt;name&gt;" rows (one per requirement, only when Limited learning is on; the character-prerequisite row's sub is the `@path op value` preview) each carry a GM-only **"Satisfied?"** toggle (`fabricate-toggle`, defaulting to satisfied so the preview opens unlocked).
 Flipping a requirement's toggle drives that requirement's synthetic `met` state, which flows to the embedded `InventoryDetail` live — its requirement chip flips met/unmet and its Learn buttons enable/disable — letting the GM preview exactly what a player in any qualification state would see.
@@ -1423,7 +1423,7 @@ Each pane nests the shared primitive inside its own tinted wrapper rather than a
 
 ## Recipe Dependency Graph
 
-The graph route itself is still planned (#442) — the rail item remains a disabled `Soon` placeholder behind `fabricate.experimentalFeatures`, per the Manager Shell navigation contract above.
+The graph route itself is still planned — the rail item remains a disabled `Soon` placeholder behind `fabricate.experimentalFeatures`, per the Manager Shell navigation contract above.
 What is specified here is the DATA contract the store already publishes and any implementation of that route MUST honour, because the bound below is a product decision about what a GM is shown, not an implementation detail of whichever view eventually renders it.
 
 **The graph is bounded by default.** The default bound is **500 nodes and 2,000 edges**.
@@ -1524,7 +1524,7 @@ Current GM editor behavior:
   Clearing it restores the system default by nulling only the active field, and a dormant DC or adjustment override survives with its own notice.
   Under a counting check it is labelled `Successes needed override` and edits `task.successesOverride` (0–20); a kept DC or adjustment override survives, is never rewritten and is named in its own dormant notice.
 - Reusable event authoring includes name, image, description, enabled state, danger/match tags, d100 drop rate, and modifier provider evidence.
-- The selected-system inspector exposes the WORLD character modifier library for gathering (issue 1308; per-system until then), with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.
+- The selected-system inspector exposes the WORLD character modifier library for gathering, with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.
   The inspector projection is an explicit allowlist, so neither library may be projected off the crafting system any more: a field omitted there is invisible to the UI, and one projected from the system would show a stale copy the corpus no longer carries.
 - D100 drop row and event editors expose character modifier references with modifier selection, `+`/`-` operator, optional min/max bounds, per-row override fields, and clear GM-facing evidence without leaking expression or macro internals to non-GM blind history.
 - The settings/tag area can edit gathering vocabularies for biomes and danger.
@@ -1541,7 +1541,7 @@ Current GM editor behavior:
 - Economy authoring SHALL expose no resolution control.
   Each Gathering Task authors its own mode on its Overview tab, which offers `straight`, `d100` and `routed`; `progressive` is not offered for authoring, and a legacy `progressive` task keeps its runtime behaviour until the GM chooses another mode.
   The economy block's `economy.resolutionMode` is compatibility data (see § GatheringEconomyConfig in `gathering-and-harvesting`) that no UI edits: the Economy view normalizes it and writes it back without exposing a control, and the engine never lets it override a task's `resolutionMode`.
-  The Checks › Gathering editor and the component editor's progressive-DC gate still read it, a known limitation tracked as issue 2696.
+  The Checks › Gathering editor and the component editor's progressive-DC gate still read it, a known limitation.
 - Stamina authoring exposes system-level stamina configuration, including max/current provider strategy, regeneration mode, regeneration rule, manual adjustment permissions, and task stamina costs.
 - GM controls allow authorized GMs to manually set an actor's current gathering stamina and, when Fabricate owns the maximum, maximum gathering stamina.
 - Risk / Encounters authoring exposes environment risk, task risk overrides, encounter table links, trigger hooks, and player-facing risk copy.

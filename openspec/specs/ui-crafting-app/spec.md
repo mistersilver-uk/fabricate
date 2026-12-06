@@ -132,13 +132,13 @@ and the browse half is the one that scales with the corpus.
   the discriminator salvage carries, and a check target refusal adds `data.targetRefusal`
   naming its reason (`resolution-modes/spec.md` § Check Target Resolution); a timed FINISH
   returns the same shape and leaves the run resumable.
-  The public craft runs the versioned lifecycle, whose descriptor refuses a target by throwing `CHECK_TARGET_INVALID` (`resolution-modes/spec.md` § Check Target Resolution); the run authority answers that refusal as `{ success: false, reason: 'roll-unavailable', message }` with the localized refusal sentence, exactly as it answers a check that cannot roll at evaluation (#2139).
+  The public craft runs the versioned lifecycle, whose descriptor refuses a target by throwing `CHECK_TARGET_INVALID` (`resolution-modes/spec.md` § Check Target Resolution); the run authority answers that refusal as `{ success: false, reason: 'roll-unavailable', message }` with the localized refusal sentence, exactly as it answers a check that cannot roll at evaluation.
   The Crafting tab clears the recipe's last result for a `roll-unavailable` refusal as it does for a `misconfigured` one, so no stale result box stands beside the refusal.
   Either way a target refusal answers before the roll prompt opens and posts no chat card and no roll message, and the Crafting tab notifies the refusal sentence.
 - A non-GM crafts directly against owned actors; there is no GM relay for player
   crafting.
-- An outcome that left a reward for the player to pick (`awardChoicePending` on the result,
-  issue 1773) names it in the run summary until it is settled from this client, and offers to
+- An outcome that left a reward for the player to pick (`awardChoicePending` on the result)
+  names it in the run summary until it is settled from this client, and offers to
   open that run in the Journal, where the pick is made; the crafting tab never hosts the pick.
 - Time-based countdowns are driven by world time only: a new `subscribeWorldTime`
   bridge refreshes calendar-aware durations and re-fetches the listing quietly when
@@ -237,10 +237,10 @@ Permanently deleting the selected components, as a peer of bulk salvage rather t
 ### Interactive Roll Prompt (path-agnostic)
 
 A check-bearing execution accepts a per-call `interactive` flag (default `false`, keeping macros/API silent).
-Every check-bearing execution that accepts `interactive`, the Journal run command included, also accepts `additionalDice` (default 0; issue 2008), honoured only when non-interactive, where an interactive call's prompt chooses instead.
+Every check-bearing execution that accepts `interactive`, the Journal run command included, also accepts `additionalDice` (default 0), honoured only when non-interactive, where an interactive call's prompt chooses instead.
 An invalid, unoffered or unaffordable value, or a non-zero value while additional dice are unavailable, refuses with a reason and is never clamped.
 When `true`, the shared system-agnostic dialog (`src/ui/svelte/apps/crafting/rollPrompt.js`, `promptCheckRoll`/`buildInteractiveRollOptions`) prompts the player to roll; a dismissed prompt yields `{ success: false, cancelled: true, results: null }` with guaranteed zero mutation, distinct from `success: false`.
-This is the PR #497 per-call-flag decision, consumed uniformly by the crafting store, salvage (inventory) store, alchemy store, gathering view, and the Journal's run action (`advanceCraftingRun` for a legacy run, the versioned `execute` command otherwise); `CraftingEngine.craft` discards any phantom run created by a cancelled interactive call.
+The flag is a per-call decision, consumed uniformly by the crafting store, salvage (inventory) store, alchemy store, gathering view, and the Journal's run action (`advanceCraftingRun` for a legacy run, the versioned `execute` command otherwise); `CraftingEngine.craft` discards any phantom run created by a cancelled interactive call.
 
 - **One modal, one header.**
 The prompt renders in Fabricate's shared modal chrome, the `Modal` component, never in a Foundry dialog, so it has one header: the activity check as its title and the actor and subject beneath it.
@@ -254,7 +254,7 @@ A stray outside click never dismisses it; Escape and the close control dismiss i
 The body reads: a generic dice glyph beside the formula and, when the check has one target, its DC chip (`DC N · meet or beat` inclusive, `DC N · beat` strict); the applied modifier chips or the bounded player choice; the situational bonus; roll mode; then the footer.
 A roll-over check against a character value names its number a target, never a DC: `Target N · meet or beat` or `Target N · beat`.
 The roll mode is the shared `Select`, whose options are Fabricate's own labels over the legacy `publicroll`/`gmroll`/`blindroll`/`selfroll` tokens, defaulting to the client's supported setting and otherwise to a public roll.
-A check whose advantage offer (issue 2007) is empty shows one Roll (`data-action="roll"`).
+A check whose advantage offer is empty shows one Roll (`data-action="roll"`).
 Otherwise the footer shows Disadvantage (when offered), Roll and Advantage in that order, each outer action carrying the sub-label its rule states.
 Advantage eligibility follows the check's advantage rule and is no longer tied to a plain `1d20`.
 Roll is the form's only submit button, so Enter from any field rolls normally and never with Advantage or Disadvantage.
@@ -267,7 +267,7 @@ A counting check's flavor carries the `({n} successes needed)` suffix (`(1 succe
 A `product: 'count'` check shows no formula and no DC chip; its body instead reads a pool line (`{pool}d{die} · each {comparison} {threshold}`, the chat card's own wording so the two cannot disagree), a rule line and a successes chip ("N successes needed").
 The pool line shows the SETTLED pool, floored after every benefit, and the settled threshold, and updates as the player's picks and flat bonus change without constructing or evaluating a Roll; a pending rolled bonus reads as `{pool}d{die} + {formula} dice · each {comparison} {threshold}` when bonuses add dice, or `{pool}d{die} · each {comparison} {threshold} + {formula}` when they move the threshold, and the line is announced politely.
 The rule line states the effective per-die threshold, whether it came from a character value (`(character value {v})`) and how far modifiers moved it, signed by the benefit so a +1 bonus reads `moved +1` in either direction, then the actual explode and cancel faces (`explodes on 9 or above once`, `2 or under cancels a success`) — the authored face, never the default one.
-A settled pool at or below zero that fails shows a warning `Notice`, "This roll fails automatically: the pool is reduced to zero.", and Roll stays enabled unless additional dice are enabled and even the most dice the player can buy cannot lift it, when each roll action whose pool stays at zero is disabled with a note (issue 2008 ruling R4, judged per action by `resolution-modes/spec.md` § Additional Dice).
+A settled pool at or below zero that fails shows a warning `Notice`, "This roll fails automatically: the pool is reduced to zero.", and Roll stays enabled unless additional dice are enabled and even the most dice the player can buy cannot lift it, when each roll action whose pool stays at zero is disabled with a note (judged per action by `resolution-modes/spec.md` § Additional Dice).
 No such warning shows while a pending rolled bonus could still add dice.
 A Tool bonus is rolled when the check is prepared, so the prompt's pool already carries its total; a rolled Tool contribution handed to the check runner unsettled is pending instead, with or without additional dice, so it shows no zero-pool warning, the pool line names it, and reachability never disables an action that could succeed with it.
 No retained formula, DC, expression or path is shown on a count prompt, single or bulk, and the prompt gains no focusable control of its own other than the additional-dice stepper.
@@ -276,7 +276,7 @@ Its modifier-destination copy and situational-bonus help ("Each adds dice"/"Each
 A hidden or redacted pool, meaning its `pool`, `die` and `threshold` are all unresolved, shows neither the pool line nor the rule line, but keeps its successes chip and modifier-destination wording, and never falls back to the retained roll formula or a summed DC.
 A fixed-range routed count check reads no `pool.required` either, so its prompt shows no successes chip, matching a fixed-range routed sum check's own missing DC chip.
 - **Additional dice.**
-  With additional dice enabled on a counting check (issue 2008; `resolution-modes/spec.md` § Additional Dice), the prompt offers an `Additional dice` control between the situational bonus and roll mode, drawn in the shared `<Well>`: its title, a resource line and a spend line, the shared `Stepper` from 0 to the limit at the row's end, and one `Notice` beneath.
+  With additional dice enabled on a counting check (`resolution-modes/spec.md` § Additional Dice), the prompt offers an `Additional dice` control between the situational bonus and roll mode, drawn in the shared `<Well>`: its title, a resource line and a spend line, the shared `Stepper` from 0 to the limit at the row's end, and one `Notice` beneath.
   The stepper defaults to 0, so opening the prompt and pressing Enter spends nothing; the shortfall is stated and never pre-selected.
   The lines read `{resource} {available} available · Spends {n} {resource}`, or without a resource name `{available} available · Spends {n}`, inked `--fab-text-muted`.
   Its states, the first that holds winning, are:
@@ -330,8 +330,8 @@ Above 1, the dialog disables the unchecked inputs once `maxPicks` are ticked and
 That is a UI affordance only: `evaluateCheckRoll` re-imposes the same cap on the returned selection, since a UI control's constraint is never the invariant.
 A descriptor carrying no usable `maxPicks` renders — and is reduced as — a single pick, so a descriptor built before the field existed cannot silently widen.
 This group is only the presentation of the crafting-check `playerPicks` combination rule: which modifiers are eligible, when the group is offered at all, the pre-selection and its tie-break, and how the picks SUM into the appended modifier term are normative in `resolution-modes/spec.md` §Check Source, not here.
-**CRAFTING and SALVAGE supply a `modifierChoice`** under `playerPicks` (issue 1095), and their dialogs render the modifier fieldset on the same terms; the pre-1095 claim that salvage never passes one retired with the crafting-only catalogue.
-**GATHERING supplies none**: it threads the modifier context and resolves a `playerPicks` selection deterministically, and its roll-time prompt is deferred to issue 683 with the rest of the seam (`resolution-modes/spec.md` §Check Source is normative).
+**CRAFTING and SALVAGE supply a `modifierChoice`** under `playerPicks`, and their dialogs render the modifier fieldset on the same terms; salvage passes one exactly as crafting does.
+**GATHERING supplies none**: it threads the modifier context and resolves a `playerPicks` selection deterministically, and its roll-time prompt is deferred with the rest of the seam (`resolution-modes/spec.md` §Check Source is normative).
 A roll under any other combination rule passes none — including `bySubject`, whose selection was already made at authoring time — so no `modifierChoice`, no fieldset.
 On a direct runner the formula line ends in a trailing `+ (modifier)[Modifiers]` slot while the choice is unanswered.
 A versioned Journal prompt shows its prepared formula without the slot or any flavour label, with the choice offered beneath it.
@@ -359,7 +359,7 @@ A sub-label shows only when it is identical for every subject; otherwise the but
 Each roll applies the one answer by its own check's rule — Advantage on a `2d6` subject and a `1d20` subject in the same batch keeps each subject's own dice.
 It is all-or-nothing across those subjects: offering a choice only some rolls could honour would be a lie about the rest of the batch.
 The prompt is not shown at all when no selected item has a usable check, and dismissal returns the same not-confirmed shape the single-item prompt returns.
-One additional-dice choice (issue 2008) applies to every eligible roll, offered only when those rolls share one actor and one resource.
+One additional-dice choice applies to every eligible roll, offered only when those rolls share one actor and one resource.
 Otherwise the control renders its title in the shared `<Well>` with no stepper and an info `Notice`, `Rolls in this batch use different resources, so no dice can be added.`
 Its limit counts the eligible rolls only, its maximum is the lowest any of them allows, and the total spend is shown before confirming: `Spends {n × rolls} {resource} across {rolls} rolls ({n} each)`, or `Not enough {resource} to buy a die for every roll.`
 Each footer action is disabled only when every covered roll would be disabled under it on that roll's own prompt (`resolution-modes/spec.md` § Additional Dice); when every action is, the note reads `Rolling is disabled: none of these rolls can reach the successes they need.` (`…this attempt cannot reach…` for one roll), and otherwise the single prompt's per-action notes apply.
@@ -401,18 +401,18 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
   A fixed range, an Otherwise tier and a progressive result have no target, so they state neither a target nor a margin, and a legacy record omits every row its evidence lacks.
   Every row is read from the executed check result alone, never from later actor or configuration state, and every `{token}` fills in one pass, so a label containing `{total}` is stated literally.
   Each row is escaped literal text in which no `[[`, `@path`, `@Name[…]` or `&Name[…]` shape survives for either Foundry enrichment pass or a game system's enricher, because a word joiner follows each; an `@path` may break only after its inner dots.
-  A system enricher with no sigil (such as StarWarsFFG's `:ability:` or `[AB]`) is not neutralized, and because Foundry re-walks text nodes after each pass it can also match text an earlier pass inserted; this is an accepted known limit (#2109).
+  A system enricher with no sigil (such as StarWarsFFG's `:ability:` or `[AB]`) is not neutralized, and because Foundry re-walks text nodes after each pass it can also match text an earlier pass inserted; this is an accepted known limit.
   A gmroll, blindroll or selfroll card, or a secret one, states no `Roll n` row, no dice line and no rows, because every client receives a message's content and flags whatever its whisper; the card is never whispered to compensate, no check Roll or pre-roll Roll joins its `rolls`, and it gains no evidence flags.
 - **A ROLLED result amount states its roll beside the produced line** on the crafting and salvage card, in the same `{formula} = {total}` shape and the same treatment the card's rolled-check-total row uses, so the run that says what was produced also says what produced it.
   An EMPTY AWARD — a total of zero or less, which creates no item — is stated as its own row naming what produced nothing, never omitted, because a player who watched the dice fall is owed the outcome.
   The card reads the roll the award recorded and never re-rolls it.
   The evaluated rolls are carried in the message's `rolls`, which is what sounds the dice and animates Dice So Nice; the custom card content survives that, and neither card is ever whispered, so carrying them hides it from nobody.
   The gathering card states no roll — it has its own builder and its own row shape — and the run journal is where a gathered amount's roll is read.
-- **A card lists the currency credits and knowledge grants its craft awarded** (issue 1773), as rows of the results section after the created Items, each drawing its kind's glyph in place of an image.
+- **A card lists the currency credits and knowledge grants its craft awarded**, as rows of the results section after the created Items, each drawing its kind's glyph in place of an image.
   A credit reads its label, when authored, beside its amount and unit, states a rolled amount's roll in the same `{formula} = {total}` treatment, and carries its reason; an empty credit is stated rather than omitted.
   A grant names the recipe it taught and says whether it was learned or already known.
   A rolled credit's evaluated roll rides the message's `rolls` after the rolled Item amounts.
-- **A card states a reward still to pick** (issue 1773): a result group whose chooser is the player awards nothing at the stage, so its card adds one row, "A reward is waiting to be chosen in the Journal", and the group's count roll rides the message's `rolls` after the credit rolls.
+- **A card states a reward still to pick**: a result group whose chooser is the player awards nothing at the stage, so its card adds one row, "A reward is waiting to be chosen in the Journal", and the group's count roll rides the message's `rolls` after the credit rolls.
   The selection roll appears only on the card of a group whose chooser is a roll.
   The settle posts its own card, listing what was claimed, when `features.chatOutput` is on.
 - **A counting check states its executed dice.**
@@ -423,7 +423,7 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
   That evidence is handed to the card builder at post time from the engine's own execution and is never persisted into check data, run history, a roll handoff or message flags; a secret check keeps it inside the authority.
   A gmroll, blindroll or selfroll count card, or a secret one, shows no net, no count rows and no tiles, and the card is never whispered to compensate.
   A public count card carries its count Roll and pre-rolls on the rule every public check follows, a card that is not public carries neither, and the gathering card stays roll-free.
-  A count check that bought dice (issue 2008) reads its summary `{pool}d{die} ({unbought} + {bought} bought), each {sym} {threshold}`, adds an `Additional dice` row, `{count} bought · spent {count} {resource}` (`{count} bought · spent {count}` without a resource name), and dashes the tiles of the original dice they added, marked `bought`, under the same public, non-secret gate.
+  A count check that bought dice reads its summary `{pool}d{die} ({unbought} + {bought} bought), each {sym} {threshold}`, adds an `Additional dice` row, `{count} bought · spent {count} {resource}` (`{count} bought · spent {count}` without a resource name), and dashes the tiles of the original dice they added, marked `bought`, under the same public, non-secret gate.
   The crafting result box and the salvage roll summary state the same row and tiles, and a refused spend posts no card.
   `data.boughtDice` (`data-models/spec.md` § CraftingRunStepState) is the one part of this evidence the check data keeps, and it names no resource.
 - The card is posted only on resolved success or rolled failure — never on cancelled, misconfigured, or time-gated outcomes.
@@ -603,8 +603,7 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
   mode).
   Each model also carries `stepCount`, the number of steps `Recipe.getExecutionSteps()`
   resolves, which is the field a detail body branches on to tell a multi-step recipe from
-  a single-step one outside `simple` mode, where `steps[]` is empty either way (issue
-  1907).
+  a single-step one outside `simple` mode, where `steps[]` is empty either way.
   `stepCount` counts AUTHORED structure and is independent of `features.multiStepRecipes`,
   so a collapsed feature-off chain still reports its real count — unlike the Journal run
   model's `multiStep`, which follows the enabled feature (`data-models` CraftingRun
@@ -654,7 +653,7 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
   Each entry also carries its effective authored `duration` when the step is timed.
   The `simple`-mode detail body renders these as an ordered list of per-step requirement blocks — a static preview of the whole recipe, not a live run-progress tracker.
   Each block renders inputs only; intermediate step yields are not shown.
-  A single-step recipe, and any recipe outside `simple` mode, carries `steps: []` and renders no per-step block list; what its PRODUCES row resolves against is governed by the product-step rule below rather than by this projection (issue 1907).
+  A single-step recipe, and any recipe outside `simple` mode, carries `steps: []` and renders no per-step block list; what its PRODUCES row resolves against is governed by the product-step rule below rather than by this projection.
   A Discovery-Mode teaser surfaces no step data (`steps: []`), redacted exactly as `result` and `outcomeTiers` are.
 - Only the **active** execution step's requirement block is interactive; every other step stays a read-only preview, consistent with the static-preview contract above.
   The active step is derived the way the engine derives it — the recipe's active run's `currentStepIndex` (`0` when there is no active run) indexed into `Recipe.getExecutionSteps()` — and is baked onto the projected model as `activeStepId` / `activeStepIndex`, so the rendered rail and the executing engine resolve the same step from the same reads.
@@ -682,15 +681,15 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
   A Discovery-Mode teaser always exposes `duration: null` and `steps: []`, so timing
   cannot leak through either the aggregate or a step.
 - Every PRODUCT read on the listing resolves against ONE step, the **product step**: the recipe's **terminal** execution step once it resolves more than one, and its only step otherwise.
-  A multi-step recipe's PRODUCES is therefore its final product rather than an earlier step's intermediate output, and a legally empty non-terminal result group (issue 1907) never drives a product surface.
-  The rule is single-sourced (`CraftingListingBuilder._productStep`) and is shared by the top-level expected output (`result`) and the `routedByCheck` outcome-tier table, which must not disagree about what the recipe makes (issue 1907).
+  A multi-step recipe's PRODUCES is therefore its final product rather than an earlier step's intermediate output, and a legally empty non-terminal result group never drives a product surface.
+  The rule is single-sourced (`CraftingListingBuilder._productStep`) and is shared by the top-level expected output (`result`) and the `routedByCheck` outcome-tier table, which must not disagree about what the recipe makes.
   Single-step recipes are unaffected (their only step is both first and terminal).
   `routedByCheck` continues to emit an empty top-level `result`, because its output is per outcome tier rather than one row.
-  Outside `simple` mode a recipe with more than one execution step resolves `result` against the product step's own FIRST authored ingredient set rather than `defaultSet`, because `IngredientSet.resultGroupId` is step-scoped and the first step's default set cannot route against the terminal step's groups (issue 1907).
+  Outside `simple` mode a recipe with more than one execution step resolves `result` against the product step's own FIRST authored ingredient set rather than `defaultSet`, because `IngredientSet.resultGroupId` is step-scoped and the first step's default set cannot route against the terminal step's groups.
   A single-step recipe outside `simple` keeps resolving `defaultSet`, which is the one case where the player's chosen route rather than the step decides the row.
-  That first authored set is a REPRESENTATIVE headline only: a product step routing several sets to different groups shows the first set's group in the one PRODUCES row, while the per-set product grid beneath it stays exact (issue 1907).
-  The `routedByIngredients` detail body follows the same rule: on a recipe with more than one execution step it renders the projected product-step `result` instead of the selected set's products, and swaps its routing hint for one saying the chosen option decides what THIS STEP consumes while PRODUCES is the recipe's final product (issue 1907).
-- Every PRODUCT row of a `knowledge` result (issue 1773) — the expected output, the per-set products, the step products and the outcome tiers — names its taught recipe only when the viewer is a GM, or `evaluateRecipeAccess` finds that recipe visible to the viewer and not a teaser, and it is not disabled.
+  That first authored set is a REPRESENTATIVE headline only: a product step routing several sets to different groups shows the first set's group in the one PRODUCES row, while the per-set product grid beneath it stays exact.
+  The `routedByIngredients` detail body follows the same rule: on a recipe with more than one execution step it renders the projected product-step `result` instead of the selected set's products, and swaps its routing hint for one saying the chosen option decides what THIS STEP consumes while PRODUCES is the recipe's final product.
+- Every PRODUCT row of a `knowledge` result — the expected output, the per-set products, the step products and the outcome tiers — names its taught recipe only when the viewer is a GM, or `evaluateRecipeAccess` finds that recipe visible to the viewer and not a teaser, and it is not disabled.
   Otherwise the row reads `FABRICATE.App.Crafting.Io.UnknownRecipe`, because `recipe-visibility` § Information Disclosure lets no non-revealed name reach a client field.
   The rule is single-sourced (`taughtNameReader`), and a product read handed no reader redacts.
   The post-craft chat card still names the recipe it taught, because by then the crafter has learned it.
@@ -746,7 +745,7 @@ The set is enumerated deliberately: a future extension is added to this list, so
 The **stacked row layout** exists because the default inline row lays every part on one line and lets only the name flex, so the name absorbs every other part's width.
 In a narrow column (the player inspector's 300px) that measures a **zero-width name** and overflows the trailing controls out of the panel — the row does not degrade gracefully, it fails.
 Stacked, the grip leads the row, the rocker trails it, and the stage's identity is a flexible **column** (the name in one wrapping text flow, then the numbers, then the state chip).
-Every progressive surface, stacked rows included, shows **both** the component's progressive DC ("DC N") and the cumulative threshold ("Reach ≥N"), per the issue #675 ruling and matching `resolution-modes` §Progressive Mode Semantics.
+Every progressive surface, stacked rows included, shows **both** the component's progressive DC ("DC N") and the cumulative threshold ("Reach ≥N"), matching `resolution-modes` §Progressive Mode Semantics.
 The "DC N" value is `component.difficulty`, which the GM authors via the stepper titled "This component's Progressive DC"; the **check-level** DC remains nonexistent (the projection resolves it to null, and a component's `dcOverride` does not shift these thresholds).
 
 **The per-stage complication strip.**
@@ -818,7 +817,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 - Each projected recipe carries exactly one `browseStatus` from the vocabulary:
   `available`, `locked`, `unknown`, `exhausted`, `missingMaterials`, `discovery`, `checkUnrollable`.
-- `checkUnrollable` states, before the player presses Craft, that the check the recipe's mode rolls would refuse this character before any roll — a target or pool path the character lacks, or another pre-roll target refusal — decided as the versioned descriptor decides it (#2139); it reads "Check can't roll" with its own blocking sentence.
+- `checkUnrollable` states, before the player presses Craft, that the check the recipe's mode rolls would refuse this character before any roll — a target or pool path the character lacks, or another pre-roll target refusal — decided as the versioned descriptor decides it; it reads "Check can't roll" with its own blocking sentence.
 - `discovery` is the Discovery-Mode redacted state for an undiscovered recipe (a
   player-facing "Undiscovered" badge).
 - `incomplete` is intentionally NOT a player badge: a recipe is either visible
@@ -913,8 +912,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   a real attempt.
 - The tier table resolves against the recipe's **product step**, the same step the
   headline PRODUCES row reads, so a `routedByCheck` recipe with more than one execution
-  step lists what its terminal step awards rather than what its first step awards (issue
-  1907).
+  step lists what its terminal step awards rather than what its first step awards.
 - A failure tier (`success === false`) never routes and awards nothing (empty
   `awardedResults`).
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
@@ -1085,7 +1083,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   carries no separate run id; the engine advances the active step).
 - The Run Summary's result box keeps its `Craft complete` or failure head and rolled total, and states the executed check's evidence rows — the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards) — through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
   It withholds them only for a blind or secret roll, so a private or self roll still shows its roller the evidence.
-  A counting check's sentence rows — `Count` (`{q} qualified − {c} cancelled = {n} net`) and a zero pool's `Pool` and `Result` — set in the body face as prose and wrap by word, while its figure rows keep the keyed row's mono (issue 2134); the salvage summary renders the same rows.
+  A counting check's sentence rows — `Count` (`{q} qualified − {c} cancelled = {n} net`) and a zero pool's `Pool` and `Result` — set in the body face as prose and wrap by word, while its figure rows keep the keyed row's mono; the salvage summary renders the same rows.
   Its tiles and their legend sit on the same neutral ground as its rows rather than on the box's tint, and the legend keys each mark by the very glyph the tile draws, beside the word that names it.
   A box whose check states evidence also states the outcome: "The result set is produced." on success, and "Nothing is produced; the failure policy applies." on a failure that awarded nothing; a failure that still awarded items states no sentence.
   The salvage summary never states that sentence.
@@ -1170,7 +1168,7 @@ Brew is the Workbench's one primary, a full-width green button, and it carries n
 - Confirmation dialogue when learn consumes item.
 - Success/failure notifications with actionable reasons.
 - Refresh list/detail state after completion.
-- The learning flow is invoked from the Inventory surface (the book detail's learn affordances → `game.fabricate.learnRecipeFromInventory`); the former item-sheet header learn control was removed (issue #511, `ItemSheetRecipeLearnControl.js` deleted).
+- The learning flow is invoked from the Inventory surface (the book detail's learn affordances → `game.fabricate.learnRecipeFromInventory`); the item-sheet header carries no learn control.
 
 ### Inventory Tab
 
@@ -1202,7 +1200,7 @@ It shares the selected character and the component-source actors with the Crafti
   A **tool row** is emitted for an owned document that resolves to a first-class library Tool of a system and to **no component of that same system**.
   Tool identity resolves through the shared WIDE tool presence matcher defined in `data-models/spec.md` `## Tool` requirement 12 — durable `roles[systemId].toolId`, then the Tool's own source references, then its snapshot-name fallback — and **never** through `tool.componentId`.
   It MUST be the wide presence matcher rather than the narrow durable-identity gate, so the inventory and the crafting tool gate can never disagree about what the player is carrying.
-  A component-only projection lists nothing at all for an owned item-sourced Tool, which carries `componentId: null` by construction; that was the shipped 1.8.0 behaviour, and it made every Tool authored in the Tool Studio invisible to its owner (issue 1119).
+  A component-only projection lists nothing at all for an owned item-sourced Tool, which carries `componentId: null` by construction; that was the shipped 1.8.0 behaviour, and it made every Tool authored in the Tool Studio invisible to its owner.
   A system with Tools and **zero** Components still lists its owned tools.
   A tool row's name, image and description resolve by the single precedence in `data-models/spec.md` `## Tool` requirement 13, with the generic `icons/svg/item-bag.svg` sentinel projected as **no image** so an unarted tool inherits the same default artwork an unarted component shows.
   A tool is never consumed, produced, salvaged or essence-bearing **in its tool role**, so a tool-only row carries no salvage surface, no essences, no used-by and no produced-by.
@@ -1245,7 +1243,7 @@ Brokenness is about **usability, not salvageability**, and MUST NOT gate the sal
   Broken banner → description → essences → **Sources** (hidden for books) → **Contributing** (essence rows only, gated `isEssence`) → Used by → **Required for** (tool rows only, gated `isTool`, spanning recipe / gathering kinds) → Produced by (gated `!isEssence`).
   Sources and Contributing are physical facts of the stack and stay card-scoped; every other Info leaf scopes to the selected participation.
   For a **tool-only** card the type chip reads **Tool**, and **Used by** and **Produced by** are OMITTED rather than rendered empty: a tool is neither consumed nor produced in that role, and "Not used by any known recipe" beneath a hammer several recipes require reads as a defect rather than as an empty state.
-  A **Required for** entry is indexed against BOTH the Tool's own id and, when present, its linked component id, so the disclosure survives `componentId: null` on an item-sourced Tool (issue 1119).
+  A **Required for** entry is indexed against BOTH the Tool's own id and, when present, its linked component id, so the disclosure survives `componentId: null` on an item-sourced Tool.
   Sources, Contributing, Used by, Required for and Produced by each render through the design-system `XrefList`: dense 22px rows of one line, the role or kind as the row's trailing detail, and Sources and Contributing their `×N` quantity.
   An entry's kind is one of the closed set recipe, salvage and gathering; a recipe entry opens that recipe, and a salvage or gathering entry is not a control.
 - **Used-by reverse index composition.**
@@ -1279,7 +1277,7 @@ The player's route to salvage.
 - **`dcOverride` shifts the simple DC and routed RELATIVE thresholds only.**
   A relative outcome carries a DC **delta**, so its effective threshold is `baseDc + delta` and an override moves it.
   A **fixed** outcome carries an absolute, non-overlapping `[start, end]` segment of the roll range, matches on `start <= total <= end`, and never reads a DC at all — so a **routed + fixed** salvage renders its authored ranges **verbatim** and shows **no DC**.
-  "Verbatim" names the numbers, not the glyphs: the panel renders the range through the same `netRange` formatter the Journal's counting band uses (issue 2152), so a fixed tier whose end is negative separates its bounds with a spaced en dash and the true minus sign (`−2 – −1`), never a raw template interpolation (`-2–-1`), and a single-value segment states its one number (`5`, never `5–5`).
+  "Verbatim" names the numbers, not the glyphs: the panel renders the range through the same `netRange` formatter the Journal's counting band uses, so a fixed tier whose end is negative separates its bounds with a spaced en dash and the true minus sign (`−2 – −1`), never a raw template interpolation (`-2–-1`), and a single-value segment states its one number (`5`, never `5–5`).
 - The action is the item header's one primary while the Salvage tab is open and no result ribbon stands; a note at the foot of the tab states what pressing it costs.
 - The action is **one-shot for every mode**: it rolls AND commits in a single gesture.
   The roll prompt IS the roll step; there is no separate confirm, no reroll, and no pre-roll dice box.
@@ -1296,7 +1294,7 @@ The player's route to salvage.
   Otherwise the selection falls through to another item and the ribbon renders against the wrong component; with single-copy components this is the common case.
 - **Result-driven tab routing.** A newly-arrived salvage result actively opens or reopens the Salvage tab in one ordered effect keyed on a NEW result reference — so it survives roll-dialog remounts, a manual Info click is not yanked back, a changed item key resets to Info, and the result branch wins when both fire.
 - **Required-tool disclosure before the attempt.** When the component's `salvage.toolIds` resolve to any library Tools, the panel renders a **Required tools** section (after the banner, before the roll summary) listing each tool's display name and image with an **available / unavailable** `Chip` treatment on the chip's DEFAULT density (`tone="positive"` / `tone="danger"`, an icon plus a localized label — two signals, never colour alone) mirroring the crafting recipe detail's tools group.
-  It was a `StatusPill` treatment until issue 1506 retired that component into the chip; the two signals, the tones and the mirroring are unchanged, and only the vehicle is.
+  The two signals are the chip's icon and its label, and the tones and the mirroring follow the recipe detail's tools group.
   The tool availability is computed builder-side against the **target salvage actor** (`salvage.targetActorId`, the first owned source) — the same single actor the engine validates and the store salvages — **not** the party aggregate the crafting recipe surface uses, so a tool held only by a non-target party member reads unavailable exactly as the engine will enforce it.
   Disclosure is independent of resolution mode **and** of the misconfigured state: a prerequisite is worth disclosing in every state.
   A present-but-broken tool reads unavailable; the panel renders availability only, with no distinct repair cue.

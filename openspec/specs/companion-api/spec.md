@@ -66,7 +66,7 @@ The carve-out remains published because a companion still reads what an actor al
 
 A `handle` accessor whose consumer resolves it LAZILY and guards the result with optional chaining MUST NOT be `_requireReady()`-gated, and MUST answer its constructor-`null` field instead, because optional chaining absorbs an ABSENT accessor but NOT a THROW.
 The accessors bound by this rule are `getCraftingEngine`, `getCurrencyConfigStore`, `getCharacterLibrariesStore`, `getComponentScopeStore`, `getEssenceScopeStore`, `getToolScopeStore`, `getVocabularyScopeStore`, `getActorInventoryCoinSpender` and `getActorPropertyCoinSpender`.
-A readiness throw from any of them would crash the path its consumer expected to degrade: the craftability read that should have yielded an empty coin ladder, `CraftingSystemManager._normalizeSystem` — where a throw is the issue-970 shape in which the manager never initializes at all — or a world screen that should have reported an unavailable corpus.
+A readiness throw from any of them would crash the path its consumer expected to degrade: the craftability read that should have yielded an empty coin ladder, `CraftingSystemManager._normalizeSystem` — where a throw leaves the manager never initializing at all — or a world screen that should have reported an unavailable corpus.
 `getGatheringRealmStore` is the deliberate counter-example and stays gated, no consumer resolving it during initialization.
 
 ## Behavioural Member Rules
@@ -158,7 +158,7 @@ Stating this positively is required rather than optional: a companion author who
 
 A Standalone Check Roll is therefore **not "a Fabricate check"**.
 A Fabricate check is always taken on a subject inside a crafting system, and carries that system's modifier catalogue, combination rule, tool bonuses, authored triggers, tier stepping and failure-result policy.
-A Standalone Check Roll is `@`-placeholder resolution against the actor's roll data, the retired-placeholder shim, the default advantage rule (issue 2007; R2) applied to the formula's authored first dice group — keep, one extra die, disadvantage offered, kept by direction — the free-text situational bonus with its `Roll.validate` net, the roll mode and the chat post, and the pass/fail or raw-total answer — **without the system-derived terms**, because there is no crafting system and no subject to derive them from.
+A Standalone Check Roll is `@`-placeholder resolution against the actor's roll data, the retired-placeholder shim, the default advantage rule applied to the formula's authored first dice group — keep, one extra die, disadvantage offered, kept by direction — the free-text situational bonus with its `Roll.validate` net, the roll mode and the chat post, and the pass/fail or raw-total answer — **without the system-derived terms**, because there is no crafting system and no subject to derive them from.
 A count row's forwarded Advantage answers ±1 die on the pool, the same default the record's `countDice` default states.
 
 Two members publish it.
@@ -196,13 +196,13 @@ Expressions accept strings or finite numbers; the pool die is an integer at leas
 The standalone `compare` key remains the sole inclusive versus strict comparison choice: `exceed` is strict and every other legacy value meets the target.
 For schemaVersion 1, `features.checkEvaluation` is a recursively frozen `{ version, modes, additionalDice }`, where each `modes` row is `{ product, direction, targetSources, interactive }`; a normalized evaluation is supported when a row matches its `product` and `direction`, lists its `target.source` in `targetSources`, and allows `interactive` when the request is interactive.
 `version` versions that shape; activating a mode appends a row without changing it.
-At version 1 the descriptor publishes five rows: `{ version: 1, modes: [{ product: 'sum', direction: 'over', targetSources: ['fixed'], interactive: true }, { product: 'sum', direction: 'over', targetSources: ['attribute'], interactive: true }, { product: 'sum', direction: 'under', targetSources: ['fixed', 'attribute'], interactive: true }, { product: 'count', direction: 'over', targetSources: ['fixed', 'attribute'], interactive: true }, { product: 'count', direction: 'under', targetSources: ['fixed', 'attribute'], interactive: true }], additionalDice: true }`, where `additionalDice: true` publishes that a count request may buy additional dice (issue 2008).
+At version 1 the descriptor publishes five rows: `{ version: 1, modes: [{ product: 'sum', direction: 'over', targetSources: ['fixed'], interactive: true }, { product: 'sum', direction: 'over', targetSources: ['attribute'], interactive: true }, { product: 'sum', direction: 'under', targetSources: ['fixed', 'attribute'], interactive: true }, { product: 'count', direction: 'over', targetSources: ['fixed', 'attribute'], interactive: true }, { product: 'count', direction: 'under', targetSources: ['fixed', 'attribute'], interactive: true }], additionalDice: true }`, where `additionalDice: true` publishes that a count request may buy additional dice.
 Malformed evaluation refuses `evaluationInvalid`; a valid combination absent from the capability rows refuses `evaluationUnsupported`, both before any rolling or prompting.
-Sum-under and attribute-target requests are active on the rows above interactively too, through the shared roll prompt and a forwarded decision (issue 2005), and so are count requests (issue 2006).
+Sum-under and attribute-target requests are active on the rows above interactively too, through the shared roll prompt and a forwarded decision, and so are count requests.
 An interactive count request opens the shared roll prompt in the `Modal` component, on the standalone overlay when no Fabricate window started it, showing the settled pool line and the successes needed; it posts the count Roll and grades against `pool.required`.
-Every interactive request's prompt is subtitled with the resolved actor's name alone, because a request carries no recipe or tier for the `{actor} · {subject}` form a crafting prompt shows (issue 2134).
+Every interactive request's prompt is subtitled with the resolved actor's name alone, because a request carries no recipe or tier for the `{actor} · {subject}` form a crafting prompt shows.
 A forwarded count decision opens no prompt, and its bonus adds dice or moves the threshold as the pool's `modifierDestination` says, graded the same way.
-An interactive or forwarded count request that carries Advantage or Disadvantage moves `poolDelta` by the check's `countDice` (issue 2007), the same rule a crafting or salvage count check honours, rather than refusing, and a non-interactive count request naming neither and buying no additional dice rolls its authored pool alone.
+An interactive or forwarded count request that carries Advantage or Disadvantage moves `poolDelta` by the check's `countDice`, the same rule a crafting or salvage count check honours, rather than refusing, and a non-interactive count request naming neither and buying no additional dice rolls its authored pool alone.
 `additionalDice`, when present, is a non-negative integer honoured on a non-interactive request with a count evaluation whose additional dice are enabled; a non-zero value on any other evaluation refuses `notOffered`.
 It buys that many dice under `resolution-modes/spec.md` § Additional Dice and spends them on the executing GM client, with the calling GM as the user, before the main roll.
 Buying requires `callSite: 'gmAction'`: a non-zero value on a `broadcast` request refuses `additionalDiceRefused` with reason `broadcastCallSite` before any read, and a `broadcast` interactive request shows the prompt's additional-dice control as unavailable for that reason.
@@ -226,7 +226,7 @@ First a **post-shim usability test**, defined identically to `resolveActiveCraft
 Then a **dice-engine test**, refusing `engineUnavailable`.
 Both are required because the shared evaluator reports "no engine" from **two** sites: a missing dice engine, and a formula the retirement shim empties with the dice engine fully present.
 Without the first gate, a formula such as `@craftingmod` reaches the pass/fail runner and returns through its non-blocking free pass as a **pass with the DC ignored**.
-That free pass remains reachable from a direct runner caller and is tracked as `fabricate#1296`; this contract closes it at the published member by refusing in front of it.
+That free pass remains reachable from a direct runner caller and is a known gap; this contract closes it at the published member by refusing in front of it.
 `noFormula` is tested first because "you gave me nothing to roll" is the better answer than "this client cannot roll" when both are true; the order is safe in either direction, because with no dice engine the shim fails **open** and keeps the residue rather than emptying it.
 
 **The runner's answer is discriminated by a four-step ladder, and the ladder is normative.**
@@ -271,7 +271,7 @@ The shipped internal `caller` discriminator is required of an internal call site
 ## The Outcome Vocabulary Added By The Standalone Check Roll
 
 The Standalone Check Roll adds exactly these outcomes: `checkPassed`, `checkFailed`, `rolled`, `rollFailed`, `cancelled`, `engineUnavailable`, `noFormula`, `invalidCallSite`, `notElected`, `invalidRollDecision`, `evaluationInvalid`, `evaluationUnsupported`, `poolUnresolved`, `targetUnresolved`, `additionalDiceRefused`, `decided`, and `nothingToDecide`.
-`additionalDiceRefused` (issue 2008) is a `success: false` refusal answered before any main roll with no executed fields; its `messageData` is `{ label, reason, actor, resource, n, limit, available }`, `reason` one of `ADDITIONAL_DICE_REFUSALS`, and its message is that reason's own sentence for the authored resource name and source.
+`additionalDiceRefused` is a `success: false` refusal answered before any main roll with no executed fields; its `messageData` is `{ label, reason, actor, resource, n, limit, available }`, `reason` one of `ADDITIONAL_DICE_REFUSALS`, and its message is that reason's own sentence for the authored resource name and source.
 `targetUnresolved` answers an attribute target Fabricate could not read as a number from the actor, with the message "{label} check could not read a number for its target from this character."
 `poolUnresolved` answers a count's `pool.base` or `pool.threshold` Fabricate could not read as a number from the actor, with the message "{label} check could not read a number for its dice pool from this character."
 A graded sum answer against a resolved target — `sum/over/attribute`, or `sum/under` with either source — keeps the `checkPassed`/`checkFailed` outcome but reports through the auxiliary `FABRICATE.Check.Roll.PassedTarget`/`FailedTarget` message keys with `{ label, total, target }`, where `target` is the runner's executed `data.target` and never the request `dc`; only `sum/over/fixed` keeps `Passed`/`Failed` with `{ dc }`.
@@ -387,10 +387,10 @@ The companion award inherits both branches rather than growing a second matcher,
 
 **Both pooled holdings members inherit that same resolver, and therefore that same name fallback and its telemetry.**
 They MUST: a pooled read predicts what a pooled consume will take, and a consume matches what salvage and bulk destroy match, so a read on one matcher and a write on another is precisely the gate that lies.
-A pooled consume can therefore emit issue-540 name-only-match telemetry, and so can a pooled read — the report is deduped per session on `(systemId, definition, item name)`, so a companion polling every stage cannot inflate it.
+A pooled consume can therefore emit name-only-match telemetry, and so can a pooled read — the report is deduped per session on `(systemId, definition, item name)`, so a companion polling every stage cannot inflate it.
 **What the read MUST NOT do is resolve the caller's own cost NAME through the reporting tier.**
 A cost's `name` is resolved to a crafting-system **definition** through the definition index's silent primitive, never through `componentNameMatch`'s warn-once reporter.
-The distinction is between an owned item resolving to a definition — the deprecated fallback the telemetry measures — and an authored requirement's spelling resolving to a definition, which is this member's own lookup and no part of what issue 540 is counting.
+The distinction is between an owned item resolving to a definition — the deprecated fallback the telemetry measures — and an authored requirement's spelling resolving to a definition, which is this member's own lookup and no part of what that telemetry counts.
 Reporting the second would corrupt the very measurement that justifies removing the first, with a signal whose magnitude is a companion's naming convention and its polling interval.
 
 The member calls the resolver **only after** its own component resolution has succeeded, which is what makes the carve-out's two throw conditions unreachable from a member that may not throw.
