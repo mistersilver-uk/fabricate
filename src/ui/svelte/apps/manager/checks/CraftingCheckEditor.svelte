@@ -66,8 +66,8 @@
     section = '',
     foundrySystemId = '',
     // The activity's own word for what a check is rolled for, so gathering never says recipe.
-    recordNoun = 'recipe',
-    recordNounPlural = 'Recipes',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
+    recordNounPlural = text('FABRICATE.Admin.Manager.Checks.RecordNoun.CraftingPlural', 'Recipes'),
     // The check modifiers this check APPLIES and the rule combining them, from the same
     // derivation the Modifiers section counts from rather than a second opinion.
     appliedModifiers = [],
@@ -430,7 +430,7 @@
         thresholdMode={value?.thresholdMode || 'meet'}
         dcMode={value?.dcMode || 'static'}
         {recordNoun}
-        tierOwner={tierCopy ? recordNoun : 'recipe'}
+        offersTiers={showTiers}
         {evaluation}
         character={previewCharacter}
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
