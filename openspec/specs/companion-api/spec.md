@@ -66,7 +66,7 @@ The carve-out remains published because a companion still reads what an actor al
 
 A `handle` accessor whose consumer resolves it LAZILY and guards the result with optional chaining MUST NOT be `_requireReady()`-gated, and MUST answer its constructor-`null` field instead, because optional chaining absorbs an ABSENT accessor but NOT a THROW.
 The accessors bound by this rule are `getCraftingEngine`, `getCurrencyConfigStore`, `getCharacterLibrariesStore`, `getComponentScopeStore`, `getEssenceScopeStore`, `getToolScopeStore`, `getVocabularyScopeStore`, `getActorInventoryCoinSpender` and `getActorPropertyCoinSpender`.
-A readiness throw from any of them would crash the path its consumer expected to degrade: the craftability read that should have yielded an empty coin ladder, `CraftingSystemManager._normalizeSystem` — where a throw leaves the manager never initializing at all — or a world screen that should have reported an unavailable corpus.
+A readiness throw from any of them would crash the path its consumer expected to degrade: the craftability read that should have yielded an empty coin ladder, `CraftingSystemManager._normalizeSystem` — where a throw leaves the manager uninitialized — or a world screen that should have reported an unavailable corpus.
 `getGatheringRealmStore` is the deliberate counter-example and stays gated, no consumer resolving it during initialization.
 
 ## Behavioural Member Rules
