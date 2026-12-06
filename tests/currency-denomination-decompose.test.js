@@ -1,5 +1,5 @@
 /**
- * `decomposeBaseAmount` — a terminal-base-unit figure said the way a table says it (issue 1342).
+ * `decomposeBaseAmount` — a terminal-base-unit figure said the way a table says it.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

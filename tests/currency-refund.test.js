@@ -1,5 +1,5 @@
 /**
- * Currency-refund coverage for the player-cancel reversal (issue 848). A cancel with refund ON must
+ * Currency-refund coverage for the player-cancel reversal. A cancel with refund ON must
  * give back the exact currency a craft spent at START.
  */
 import test from 'node:test';
@@ -51,8 +51,7 @@ function makeActor(gp = 0, sp = 0) {
       this._updates.push(payload);
       for (const [path, value] of Object.entries(payload)) setProperty(this, path, value);
       // A real `Document#update` RESOLVES THE DOCUMENT when it applied a change, and resolves
-      // `undefined` when the diff was empty — which is what an off-schema path produces (issue
-      // 1301).
+      // `undefined` when the diff was empty — which is what an off-schema path produces.
       return this;
     },
   };
@@ -86,7 +85,7 @@ test('ActorPropertyCoinSpender.refund applies the refund via a single actor.upda
 });
 
 test('refundCurrencySpends restores every spend against the system currency profile', async () => {
-  // Issue 1278: the system carries only participation; the ladder is WORLD scope.
+  // The system carries only participation; the ladder is world scope.
   const system = { id: 'sys-cur', requirements: { currency: { enabled: true } } };
   globalThis.game = {
     fabricate: {
@@ -112,7 +111,7 @@ test('Pf2eInventoryCoinAdapter.addCoins refunds via actor.inventory.addCoins (in
   assert.deepEqual(added, [{ gp: 3 }], 'a single denomination count is added back');
 });
 
-test('ActorInventoryCoinSpender.refund routes to the pf2e adapter addCoins (issue 848 gap fix)', async () => {
+test('ActorInventoryCoinSpender.refund routes to the pf2e adapter addCoins', async () => {
   const added = [];
   const actor = { inventory: { addCoins: async (coins) => added.push(coins) } };
   const adapters = new Map([['pf2e', new Pf2eInventoryCoinAdapter()]]);
@@ -130,8 +129,8 @@ test('MacroCoinSpender.refund runs the increment macro (the reserved refund flow
   const runs = [];
   const spender = new MacroCoinSpender({
     macros: { canAfford: 'M.afford', decrement: 'M.dec', increment: 'M.inc' },
-    // The RESOLVER is injected because the spender now gates on the macro document before it
-    // delegates (issue 1301), and this suite defines no `fromUuid`: without it every uuid here
+    // The RESOLVER is injected because the spender gates on the macro document before it
+    // delegates, and this suite defines no `fromUuid`: without it every uuid here
     // resolves nothing and refuses before reaching the injected runner, which would make this
     // case pass for the wrong reason if it asserted only `valid: false`.
     resolveMacro: async () => ({ type: 'script', command: 'return true;' }),
@@ -155,7 +154,7 @@ test('MacroCoinSpender.refund fails loudly when no increment macro is configured
   assert.equal(result.valid, false, 'a missing increment macro cannot silently drop a refund');
 });
 
-// Refund ACCUMULATION across aggregated groups (issue 902).
+// Refund ACCUMULATION across aggregated groups.
 
 const { aggregateCurrencySpends } = await import('../src/systems/currencyAffordance.js');
 const { validateCurrencyProfile: validateProfile } = await import(

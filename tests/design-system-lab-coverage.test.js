@@ -1,5 +1,5 @@
 /**
- * The coverage gate over the Primitive Lab's catalogue (issue 1487): every row addresses a drawing
+ * The coverage gate over the Primitive Lab's catalogue: every row addresses a drawing
  * `library.html` has, names a shipped and recorded component, and passes only props it declares.
  * It resolves addresses through the page's own `library.js` and `inject.js`, and reads the rows
  * through `scripts/lib/primitiveLabSmoke.js`, the reader `npm run lab:check` uses.
@@ -734,8 +734,8 @@ function unsectionedManifestRows({ library, manifestRows }) {
 }
 
 /**
- * The manifest rows with no specimen yet, by section. Phase 18 catalogues sections 10–11, deleting
- * a line as it lands; the rule below is exact both ways. A row that stays carries its reason.
+ * The manifest rows with no specimen yet, by section. A line is deleted as its specimen
+ * lands; the rule below is exact both ways. A row that stays carries its reason.
  */
 const AWAITING_SPECIMEN = Object.freeze({});
 

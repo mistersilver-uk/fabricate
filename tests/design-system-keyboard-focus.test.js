@@ -20,7 +20,7 @@ import { attributeText, elementTag, walkElements } from './helpers/svelteTemplat
 /** Foundry's `hasFocus` recognises these by TAG NAME alone, so they need no declaration. */
 const SELF_DECLARING_TAGS = new Set(['input', 'select', 'textarea']);
 
-/** The working tree's templates, parsed once for every clause in this file (issue 1497). */
+/** The working tree's templates, parsed once for every clause in this file. */
 function templates() {
   const tree = workingTree(TEMPLATE_CORPUS);
   return templatesOf(tree.readFile, tree.listFiles());
@@ -89,8 +89,7 @@ function focusPopulations(corpus = templates()) {
 }
 
 /**
- * The undeclared members of a population — the debt, as opposed to the compliant sites (issue
- * 1497).
+ * The undeclared members of a population — the debt, as opposed to the compliant sites.
  *
  * @returns {Array<{declared: string|null}>} The members that do not declare themselves focused.
  */
@@ -190,9 +189,9 @@ describe('design system: a programmatic focus target declares itself focused to 
     );
   });
 
-  // THE TWO POPULATIONS THE `tabindex="-1"` CLAUSE NEVER REACHED. `tabindex="-1"` is only ONE of
-  // the three ways an element in this corpus can hold focus, and it is the rarest: 42 elements, all
-  // compliant (issue 1497).
+  // The two populations the `tabindex="-1"` clause does not reach. `tabindex="-1"` is only ONE of
+  // the three ways an element in this corpus can hold focus, and it is the rarest, with every
+  // element compliant.
   it('the roving-tabindex sites stay outside clause (a) by construction', () => {
     const { roving, roleZero } = focusPopulations();
     assert.ok(

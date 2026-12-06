@@ -1,5 +1,5 @@
 /**
- * Issue 2217: a derivative source, an Item built from a compendium entry and changed into another
+ * A derivative source, an Item built from a compendium entry and changed into another
  * thing, registers on its own uuid for every kind. Fixtures resolve per uuid, because one document
  * answering every uuid makes each Item its own compendium source and hides the gate.
  */
