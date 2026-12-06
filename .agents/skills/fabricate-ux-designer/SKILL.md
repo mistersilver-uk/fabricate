@@ -29,7 +29,7 @@ For read-only UX review, return verdicts, findings, and recommended text; only w
 - `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` — when a design prototype exists and the question is whether a screen RENDERS like it: the local `scripts/visual-parity/` harness and the failure modes behind a false parity claim
 - relevant files under `src/ui/`, `src/ui/svelte/`, `styles/`, and `lang/`
 - the Vite dev server URL, only when the driver's brief names it
-- embedded screenshot images in the PR description (the CI `capture` frames), the `Foundry Parity Capture` workflow's artifact, View Lab frames you render yourself where harvested chrome exists, and smoke screenshots for views outside the case registry
+- embedded screenshot images in the PR description (the CI `capture` frames), the `Foundry Parity Capture` workflow's artifact when one was dispatched, View Lab frames you render yourself where harvested chrome exists, and smoke screenshots for views outside the case registry
 - the canonical [isolated worktree lifecycle](../fabricate-orchestrator/references/worktree-lifecycle.md)
 
 ## Workflow
@@ -45,7 +45,7 @@ When the work genuinely does add a primitive, the same change adds its specimen 
 6. If no live dev session is available and harvested chrome exists, render fresh frames yourself with the **View Lab**, the default producer, which needs no container, driver hand-off, or Docker: `node scripts/view-lab-screenshots.mjs apps <comma-separated-case-ids>` writes PNGs into `ui-screenshot-artifact/apps/` in seconds, and `ui-screenshot-artifact/apps/index.html` browses them grouped by screen with a multi-tag filter.
 Pick the case ids from `scripts/lib/viewLabCases.js`; an unknown id aborts immediately naming it.
 The lab needs harvested chrome (`npm run viewlab:chrome:harvest`, one-off) and fails closed without it rather than approximating.
-Without harvested chrome, judge the CI `capture` frames in the PR body or the `Foundry Parity Capture` workflow's artifact instead.
+Without harvested chrome, judge the CI `capture` frames in the PR body or the `Foundry Parity Capture` workflow's artifact when one was dispatched.
 7. Ask the workflow driver for container-backed Foundry validation ONLY when the view is outside the case registry, or when the question is about real Foundry runtime behaviour the lab does not model — not to re-photograph a view the registry covers.
 The smoke's `screenshots` profile is far slower than the lab, needs Docker and a licensed container, cannot run in CI, and serialises on one machine.
 8. For UI-changing PRs, verify the planned evidence from `npm run screenshots:ui:plan -- --base origin/main` against the frames CI published into the PR body — the View Lab `capture` job renders and publishes the changed-file-affected cases on every push, so evidence usually already exists before you ask for any.
