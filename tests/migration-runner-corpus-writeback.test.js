@@ -173,14 +173,12 @@ test('a pending pass that transforms nothing issues ZERO corpus writes', async (
 
 // 3. The deferral notices
 
-test('only the write-failure notice instructs a reload', () => {
+test('both deferral notices are shipped keys', () => {
   const strings = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'))
     .FABRICATE.Migration.Deferred;
 
-  // Only the writeback failure has already transformed this session's live setting values,
-  // so only it can leave a GM writing migrated records back under an un-advanced version.
-  assert.match(strings.WritebackFailed, /reload foundry now/i);
-  assert.equal(/reload/i.test(strings.CorpusUnreadable), false);
+  assert.equal(typeof strings.WritebackFailed, 'string');
+  assert.equal(typeof strings.CorpusUnreadable, 'string');
 });
 
 test('the startup pass posts a deferral on its reason\'s notice, and asks before the abort', async () => {

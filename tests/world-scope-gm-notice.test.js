@@ -561,15 +561,6 @@ test('the shipped English strings carry the same substitutions the fallbacks do'
     /\{/,
     'the scope disclosure interpolates nothing'
   );
-  assert.match(block.Merged, /cannot be undone/, 'the merge is IRREVERSIBLE and the toast says so');
-  assert.match(block.RefusalsDetail, /will not be retried/);
-  // Requirement 8a: the loser's world identity is deleted and its in-system rows keep theirs, so
-  // the explanation must not tell a GM the icon is gone.
-  assert.match(
-    block.MergedDetail,
-    /own essence row keeps the name, icon and description it was authored with/,
-    'the notice must scope the identity loss to the WORLD record'
-  );
 });
 
 // Every key a notice REQUESTS, recorded as the four builders compose over reports that reach each

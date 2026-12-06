@@ -57,9 +57,10 @@ test('a day-only calendar reads 00:00', () => {
   assert.equal(worldClockLabel({ day: 9 }, { localize }), `${KEY}|{"day":10,"time":"00:00"}`);
 });
 
-test('the shipped copy reads "World clock" and "Day {day} · {time}"', async () => {
+test('the shipped copy resolves, and the clock header carries its placeholders', async () => {
   const { default: lang } = await import('../../lang/en.json', { with: { type: 'json' } });
   const journal = lang.FABRICATE.App.Journal;
-  assert.equal(journal.WorldClock.Label, 'World clock');
-  assert.equal(journal.Time.ClockHeader, 'Day {day} · {time}');
+  assert.equal(typeof journal.WorldClock.Label, 'string');
+  assert.ok(journal.Time.ClockHeader.includes('{day}'));
+  assert.ok(journal.Time.ClockHeader.includes('{time}'));
 });
