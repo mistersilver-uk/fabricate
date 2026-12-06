@@ -12,7 +12,7 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-editor-tabs-family-',
   rawModules: APP_LOCALIZER_RAW_MODULES,
   compiledModules: [
-    // The manager's ONE chip (issue 883).
+    // The manager's ONE chip.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EditorTabs.svelte',
   ],
@@ -55,7 +55,7 @@ function marksOn(button) {
   }));
 }
 
-describe('EditorTabs emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('EditorTabs emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE RENDERED ROOT. */
   it('writes `fabricate-tabs` on the tablist, ahead of the caller`s container class', async () => {
     const root = await harness.mount({ tabs: TABS, activeTab: 'roll' });
@@ -102,7 +102,7 @@ describe('EditorTabs emits the namespace root its rules are anchored on (issue 1
   });
 });
 
-describe('EditorTabs draws the Rail Marker Family (issue 1429)', () => {
+describe('EditorTabs draws the Rail Marker Family', () => {
   it('draws a record count as a bare numeral and NOT as a chip', async () => {
     const root = await harness.mount({
       tabs: TABS,
@@ -299,8 +299,8 @@ describe('EditorTabs draws the Rail Marker Family (issue 1429)', () => {
   });
 });
 
-/** THE PASS MARK IS A LABEL (issue 1372, maintainer parity round 8). */
-describe('EditorTabs takes no glyph from a caller (issue 1372)', () => {
+/** The pass mark is a label. */
+describe('EditorTabs takes no glyph from a caller', () => {
   it('draws a tick as the ISSUE chip label, in the same box a count uses', async () => {
     const root = await harness.mount({
       tabs: TABS,
@@ -365,7 +365,7 @@ describe('EditorTabs takes no glyph from a caller (issue 1372)', () => {
     );
   });
 
-  it('draws the premium padlock from `tierGated` alone, never as a mark (issue 1779)', async () => {
+  it('draws the premium padlock from `tierGated` alone, never as a mark', async () => {
     const root = await harness.mount({
       tabs: [{ ...TABS[0], tierGated: true }, TABS[1]],
       annotated: true,
@@ -401,7 +401,7 @@ describe('EditorTabs takes no glyph from a caller (issue 1372)', () => {
   });
 });
 
-describe('EditorTabs names the Validation tab`s toned counts (issue 1522)', () => {
+describe('EditorTabs names the Validation tab`s toned counts', () => {
   const VALIDATION = [
     ...TABS,
     {
@@ -481,7 +481,7 @@ describe('EditorTabs names the Validation tab`s toned counts (issue 1522)', () =
   });
 });
 
-describe('EditorTabs names what a record count counts (issue 2491)', () => {
+describe('EditorTabs names what a record count counts', () => {
   const nameOf = async (badges, tabs = TABS) => {
     const root = await harness.mount({ tabs, activeTab: 'roll', badges });
     return buttonFor(root, 'outcomes').getAttribute('aria-label');
@@ -564,7 +564,7 @@ describe('EditorTabs names what a record count counts (issue 2491)', () => {
   });
 });
 
-describe('EditorTabs names a tab by its own count (issue 2896)', () => {
+describe('EditorTabs names a tab by its own count', () => {
   const COUNTED = [TABS[0], { ...TABS[1], count: 2 }];
   const localized = async () => {
     const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');

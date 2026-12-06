@@ -1,4 +1,4 @@
-/** THE SOURCE PICKER KEEPS DOM FOCUS ON ONE ELEMENT (issue 1503). */
+/** THE SOURCE PICKER KEEPS DOM FOCUS ON ONE ELEMENT. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -127,7 +127,7 @@ async function openPanel(props) {
   return { root, panel };
 }
 
-describe('1503 EssenceSourceSelector — the listbox focus model', () => {
+describe('EssenceSourceSelector — the listbox focus model', () => {
   it('holds focus on the query field and announces the row the cursor is on', async () => {
     const { panel } = await openPanel({});
     const holder = holderOf(panel);
@@ -166,7 +166,7 @@ describe('1503 EssenceSourceSelector — the listbox focus model', () => {
     assertRestingList(panel, holderOf(panel));
   });
 
-  it('carries a sheet rung for exactly the column counts the primitive admits (issue 2459)', () => {
+  it('carries a sheet rung for exactly the column counts the primitive admits', () => {
     const admitted = Array.from({ length: 12 }, (_, count) => count).filter(
       (count) => count > 1 && gridColumnCount('grid', count) === count
     );
@@ -345,7 +345,7 @@ describe('1503 EssenceSourceSelector — the listbox focus model', () => {
     assert.ok(globalThis.document.activeElement === holder, 'focus is still on the holder');
   });
 
-  // ── THE TWO EMPTINESSES, AND WHERE THE NOTE NOW SITS (issue 1503) ───────────────────────
+  // ── THE TWO EMPTINESSES, AND WHERE THE NOTE SITS ─────────────────────────────────────────────
   it('says the catalogue is empty when nothing is authored, across the whole panel', async () => {
     const { panel } = await openPanel({ items: [] });
 
@@ -472,8 +472,8 @@ describe('1503 EssenceSourceSelector — the listbox focus model', () => {
       String(columns),
       'and it declares the count the sheet draws, so one rung paints what the key map steps by'
     );
-    // AND THE ATTRIBUTE ROUTE IS NOT A PRECAUTION AGAINST A THING THAT NEVER HAPPENS. Since this
-    // picker began measuring its own rows (issue 1503) the primitive registers the list as a
+    // AND THE ATTRIBUTE ROUTE IS NOT A PRECAUTION AGAINST A THING THAT NEVER HAPPENS. This
+    // picker measures its own rows, so the primitive registers the list as a
     // secondary style target, so `anchoredPopover` rewrites this element's WHOLE `style`
     // attribute on every measure — an inline `display: grid` or column template would survive
     // exactly until the first one. What it writes here is empty, because happy-dom returns

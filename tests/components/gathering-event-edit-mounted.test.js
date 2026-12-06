@@ -1,4 +1,4 @@
-/** The gathering event editor's identity art, MOUNTED (issue 1522). */
+/** The gathering event editor's identity art, MOUNTED. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -57,7 +57,7 @@ async function mountEvent(event, onPickImagePath) {
   return { root, updates, tile: tileOf(root) };
 }
 
-describe('the gathering event art picker (issue 1522)', () => {
+describe('the gathering event art picker', () => {
   it('draws the stored art, or the default event art when none is stored', async () => {
     for (const [img, expected] of [
       ['icons/squall.webp', 'icons/squall.webp'],

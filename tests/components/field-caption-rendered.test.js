@@ -1,8 +1,8 @@
 /**
- * Issue 2532 — `Field` draws its first-child `<span>` caption as the kicker (8.5px/700, 0.11em,
+ * `Field` draws its first-child `<span>` caption as the kicker (8.5px/700, 0.11em,
  * upper case, muted) and its box carries the value type (12.5px/500), in any host, while a
- * caller's own caption class, a later span and a scoped rule keep what they declare. Issue 2315:
- * a `Select`'s note inks `--fab-text-muted`, which clears 4.5:1 on every ground it sits on.
+ * caller's own caption class, a later span and a scoped rule keep what they declare.
+ * A `Select`'s note inks `--fab-text-muted`, which clears 4.5:1 on every ground it sits on.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

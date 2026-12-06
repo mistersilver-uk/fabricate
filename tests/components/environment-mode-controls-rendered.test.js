@@ -1,4 +1,4 @@
-/* The environment editor's two mode controls are native radio groups (issue 2257, D5). */
+/* The environment editor's two mode controls are native radio groups. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';

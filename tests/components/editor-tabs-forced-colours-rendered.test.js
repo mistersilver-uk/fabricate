@@ -1,5 +1,5 @@
 /**
- * Issue 2897: under forced colours the strip's transparent tab borders are repainted in the
+ * Under forced colours the strip's transparent tab borders are repainted in the
  * reader's text colour under every tab, so the selected tab must be told from the others by its
  * indicator and not by its weight. The selected tab draws a `Highlight` indicator twice as thick
  * as the others' without moving its box, on the published `EditorTabs` and on the in-app strips

@@ -1,5 +1,5 @@
 /**
- * Issue 2006 — the player check card states a count check's successes needed beside its pool line,
+ * The player check card states a count check's successes needed beside its pool line,
  * in the shipped copy, and never a DC.
  */
 import { describe, it, before, after, afterEach } from 'node:test';

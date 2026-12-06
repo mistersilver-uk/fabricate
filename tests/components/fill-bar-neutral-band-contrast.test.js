@@ -1,5 +1,5 @@
 /**
- * Issue 2863: a centred `FillBar`'s in-band fill paints the `neutral` tone's ink,
+ * A centred `FillBar`'s in-band fill paints the `neutral` tone's ink,
  * `--fab-text-subtle`, which is weaker than the success and danger text inks the bar draws beyond
  * the band. Each reading is pinned as the docs state it, against the thin track and against the
  * default track over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2`, in all seven

@@ -66,7 +66,7 @@ function makeServices(result, { reject = false } = {}) {
 
 async function mountView(services) {
   target = document.createElement('div');
-  // THE MOUNT TARGET IS THE PLAYER APPLICATION ROOT (issue 1504, decision YY). `GatheringView`
+  // THE MOUNT TARGET IS THE PLAYER APPLICATION ROOT. `GatheringView`
   // renders a picker, which resolves its portal host by walking up to the nearest Fabricate
   // application root, and the only root this view has in production is `fabricate-app`. Mounted
   // into a bare `<div>` the panel lands on `<body>`, out of reach of every `target.querySelector`
@@ -96,7 +96,7 @@ describe('GatheringView mounted behavior', () => {
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-gathering-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // Issue 1648: the authority-refusal wording GatheringView reads. A module the
+    // The authority-refusal wording GatheringView reads. A module the
     // compiled tree imports but the temp tree lacks CANCELS this suite.
     const reasonsDestination = join(tempRoot, 'src/ui/presenters/journalRunReasons.js');
     mkdirSync(dirname(reasonsDestination), { recursive: true });
@@ -112,7 +112,7 @@ describe('GatheringView mounted behavior', () => {
       writeFileSync(recoveryDestination, readFileSync(resolve(repoRoot, modulePath), 'utf8'));
     }
 
-    // Issue 2008: GatheringView words an additional-dice notice through the prompt presenter.
+    // GatheringView words an additional-dice notice through the prompt presenter.
     for (const modulePath of [
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
@@ -163,7 +163,7 @@ describe('GatheringView mounted behavior', () => {
     const sceneImagesDestination = join(tempRoot, 'src/ui/svelte/util/sceneImages.js');
     mkdirSync(dirname(sceneImagesDestination), { recursive: true });
     writeFileSync(sceneImagesDestination, readFileSync(resolve(repoRoot, 'src/ui/svelte/util/sceneImages.js'), 'utf8'));
-    // The linked-scene image the environment card and the centre header share (issue 1518).
+    // The linked-scene image the environment card and the centre header share.
     const linkedSceneImage = 'src/ui/svelte/apps/gathering/linkedSceneImage.js';
     mkdirSync(dirname(join(tempRoot, linkedSceneImage)), { recursive: true });
     writeFileSync(join(tempRoot, linkedSceneImage), readFileSync(resolve(repoRoot, linkedSceneImage), 'utf8'));
@@ -177,7 +177,7 @@ describe('GatheringView mounted behavior', () => {
     writeFileSync(foundryCalendarDestination, readFileSync(resolve(repoRoot, 'src/systems/foundryCalendar.js'), 'utf8'));
 
     // GatheringView routes its crafting-data subscription through the invalidation-domain
-    // taxonomy (issue 1078 part B1). The module imports nothing, so this one entry closes the
+    // taxonomy. The module imports nothing, so this one entry closes the
     // graph; omitting it HANGS this suite (# cancelled) rather than failing it.
     const invalidationDomainsDestination = join(tempRoot, 'src/systems/invalidationDomains.js');
     mkdirSync(dirname(invalidationDomainsDestination), { recursive: true });
@@ -191,9 +191,9 @@ describe('GatheringView mounted behavior', () => {
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    // Issue 2053: the attempt buttons record the window a roll prompt opens in.
-    // Issue 1782: the drop-rate ramp the chance bar's `BandedBar` reads its fills from.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The attempt buttons record the window a roll prompt opens in.
+    // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
       'src/ui/svelte/util/rollPromptOrigin.js',
@@ -203,7 +203,7 @@ describe('GatheringView mounted behavior', () => {
       mkdirSync(dirname(rawDestination), { recursive: true });
       writeFileSync(rawDestination, readFileSync(resolve(repoRoot, rawModule), 'utf8'));
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
@@ -211,7 +211,7 @@ describe('GatheringView mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/EnvironmentCard.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte');
     // GatheringView now renders the center-column detail tree.
-    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar` (issue 1782).
+    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar`.
     for (const instrument of [
       'src/ui/svelte/components/FillBar.svelte',
       'src/ui/svelte/components/BandedBar.svelte',
@@ -224,7 +224,7 @@ describe('GatheringView mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringTaskRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventDetail.svelte');
-    // The tab strip and the shared EditorTabs it renders (issue 1518).
+    // The tab strip and the shared EditorTabs it renders.
     for (const tabStrip of [
       'src/ui/svelte/apps/gathering/GatheringDetailTabs.svelte',
       'src/ui/svelte/components/EditorTabs.svelte',
@@ -274,7 +274,7 @@ describe('GatheringView mounted behavior', () => {
   });
 
   it('announces the loading root as busy, and does not once the view is ready', async () => {
-    // Asserted on the RENDERED DOM (issue 1514).
+    // Asserted on the RENDERED DOM.
     await mountView({ listGatheringForActor: () => new Promise(() => {}) });
 
     const loadingRoot = target.querySelector('[data-gathering-state="loading"]');
@@ -366,7 +366,7 @@ describe('GatheringView mounted behavior', () => {
     );
   });
 
-  // Issue 1778: an available environment is the selectable list row's one button.
+  // An available environment is the selectable list row's one button.
   it('draws an available environment as one list-row button named by its name and drawn states', async () => {
     await mountView(makeServices(listing([
       environment({
@@ -471,7 +471,7 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(alert.querySelector('.fa-location-dot'), 'chip carries the location icon');
     assert.equal(alert.getAttribute('title'), 'No party realm set.', 'tooltip is the full reason message');
 
-    // The alert is one of the row's badges, beside the danger pip (issue 1778).
+    // The alert is one of the row's badges, beside the danger pip.
     const badges = realmCard.querySelector('.fabricate-list-row-badges');
     assert.ok(badges.contains(alert), 'alert is a badge after the name');
     assert.equal(alert.nextElementSibling, badges.querySelector('.gathering-env-card-event'), 'before the danger pip');
@@ -631,7 +631,7 @@ describe('GatheringView mounted behavior', () => {
     assert.equal(openCard.getAttribute('data-selected'), 'true', 'first selectable env is auto-selected');
   });
 
-  // Issue 1778: selection is the row's pressed state, which ListRow draws; the card paints none.
+  // Selection is the row's pressed state, which ListRow draws; the card paints none.
   it('marks the selected card pressed and leaves its selection look to the list row', async () => {
     await mountView(makeServices(listing([environment({ id: 'env-a', name: 'Alpha' })])));
 

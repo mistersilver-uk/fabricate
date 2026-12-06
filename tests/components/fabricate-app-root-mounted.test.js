@@ -40,18 +40,18 @@ const harness = createMountedComponentHarness({
   // message, never by guessing: `validateMountedComponentDependencies` walks the whole static
   // import closure and names the importer chain, the specifier and the target list.
   rawModules: [
-    // The Workpiece view an active iterative run draws (issue 3011).
+    // The Workpiece view an active iterative run draws.
     ...WORKPIECE_VIEW_RAW_MODULES,
-    // The iterative recipe's Crafting-tab face and the formula display the builder delegates to (issue 3011).
+    // The iterative recipe's Crafting-tab face and the formula display the builder delegates to.
     ...ITERATIVE_CRAFTING_FACE_RAW_MODULES,
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // Issue 1644: a candidate and its slot tile keep focus across a pending command.
+    // A candidate and its slot tile keep focus across a pending command.
     'src/ui/svelte/util/focusWhenEnabled.js',
-    // The salvage action's state the inspector header and panel share (issue 1518).
+    // The salvage action's state the inspector header and panel share.
     'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/config/flags.js',
     'src/config/hooks.js',
@@ -59,15 +59,15 @@ const harness = createMountedComponentHarness({
     'src/gatheringImageDefaults.js',
     'src/ui/presenters/CraftingListingBuilder.js',
     'src/ui/presenters/resultOutputRows.js',
-    // Issue 1773: a reward row's glyph and its unit's display name, and the choice-group shape.
+    // A reward row's glyph and its unit's display name, and the choice-group shape.
     'src/ui/presenters/resultKindGlyphs.js',
     'src/utils/choiceGroupShape.js',
     'src/systems/currencyProfile.js',
     'src/utils/randomId.js',
     'src/config/currencyPresets.js',
-    // Issue 2005: the check card's roll-under or character-value target line.
+    // The check card's roll-under or character-value target line.
     'src/ui/presenters/checkDescriptor.js',
-    // Issue 2006: a count card's successes needed, read as the engine reads it.
+    // A count card's successes needed, read as the engine reads it.
     'src/systems/countCheck.js',
     'src/systems/craftingCheckRefusal.js',
     'src/ui/presenters/heldToolBonus.js',
@@ -80,9 +80,9 @@ const harness = createMountedComponentHarness({
     'src/systems/foundryCalendar.js',
     'src/systems/inventorySnapshot.js',
     'src/utils/itemEssences.js',
-    // The shared salvage-failure fallback literal (issue 2092), read by SalvageRollSummary.
+    // The shared salvage-failure fallback literal, read by SalvageRollSummary.
     'src/systems/salvageMessages.js',
-    // Issue 1370 (epic 1357, PR 8a): the listing builder and the inventory snapshot enter
+    // The listing builder and the inventory snapshot enter
     // through the SHARED READ SEAM rather than reading `system.components` directly, and
     // these seven are that seam's whole closure. Same mechanical rule as everything else in
     // this list: drop one and this suite HANGS (`# cancelled`) rather than fails.
@@ -108,7 +108,7 @@ const harness = createMountedComponentHarness({
     'src/ui/playerNavModel.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // `ActorSelectTopBar`'s picker is a `<SearchablePopover>` now (issue 1475).
+    // `ActorSelectTopBar`'s picker is a `<SearchablePopover>`.
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
@@ -124,13 +124,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',
-    // Issue 1773: the award face's rows.
+    // The award face's rows.
     'src/ui/presenters/awardChoiceRows.js',
     'src/ui/svelte/apps/journal/runDetailPresentation.js',
     'src/ui/svelte/apps/journal/stageHeading.js',
     'src/ui/svelte/apps/journal/runRecovery.js',
     'src/systems/runLifecycleState.js',
-    // The run kinds the journal store filters by and its kind filter counts (issue 1644).
+    // The run kinds the journal store filters by and its kind filter counts.
     'src/ui/svelte/util/journalRunKinds.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/ui/svelte/util/craftingArtResolution.js',
@@ -144,9 +144,9 @@ const harness = createMountedComponentHarness({
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...CHECK_EVIDENCE_RAW_MODULES,
-    // Issue 2008: the player stores and GatheringView word additional-dice notices through it.
+    // The player stores and GatheringView word additional-dice notices through it.
     ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
-    // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
+    // The shared authority-refusal wording the Journal panels and stores read.
     'src/ui/presenters/journalRunReasons.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/gatheringConditionIcons.js',
@@ -163,10 +163,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/gathering/linkedSceneImage.js',
     'src/ui/presenters/worldTimeLabel.js',
     'src/utils/checkModifierPicks.js',
-    // The player complication projection (issue 1286). Reached TWICE from this tree:
+    // The player complication projection. Reached TWICE from this tree:
     'src/utils/complicationPlan.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/componentComplications.js',
     'src/utils/craftingCheckExpression.js',
@@ -182,7 +182,7 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     ...WORKPIECE_VIEW_COMPILED_MODULES,
-    // The player window's own shared roster (issue 1514), spread rather than listed.
+    // The player window's own shared roster, spread rather than listed.
     ...PLAYER_APP_COMPILED_MODULES,
     'src/ui/svelte/apps/PlayerExtensionHost.svelte',
     'src/ui/svelte/apps/alchemy/AlchemyDisciplineChooser.svelte',
@@ -192,7 +192,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/alchemy/KnownRecipesColumn.svelte',
     'src/ui/svelte/apps/alchemy/Workbench.svelte',
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
-    // Its sources picker (issue 1782).
+    // Its sources picker.
     'src/ui/svelte/components/SetPicker.svelte',
     'src/ui/svelte/apps/crafting/CraftButton.svelte',
     'src/ui/svelte/apps/crafting/CraftingView.svelte',
@@ -218,9 +218,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-    // The shared complication summary row and the two leaves it renders (issue 1286).
+    // The shared complication summary row and the two leaves it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/crafting/detail/RecipeBodyShell.svelte',
@@ -258,7 +258,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte',
-    // The inspector's cross-reference lists (issue 2321).
+    // The inspector's cross-reference lists.
     'src/ui/svelte/components/XrefList.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte',
@@ -645,7 +645,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.ok(Boolean(fault), 'Core renders its own error state in the panel');
     assert.equal(fault.dataset.playerExtensionFault, 'downtime');
     assert.match(fault.textContent, /downtime/, 'and it names the provider that failed');
-    // The strip is the shared `Notice` since issue 1514.
+    // The strip is the shared `Notice`.
     assert.equal(fault.getAttribute('role'), 'alert', 'the strip is still announced as an alert');
     assert.equal(
       fault.getAttribute('aria-live'),
@@ -902,7 +902,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
   });
 });
 
-/** The shell's invalidation-domain routing, mounted (issue 1078 part B1). */
+/** The shell's invalidation-domain routing, mounted. */
 describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
   /** The stores THIS component owns. `gathering` belongs to `GatheringView`. */
   const SHELL_STORES = [

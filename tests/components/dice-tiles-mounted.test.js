@@ -1,4 +1,4 @@
-/** Issue 2006 — the shared die tiles, MOUNTED, and laid out at chat-sidebar width (N28). */
+/** The shared die tiles, MOUNTED, and laid out at chat-sidebar width. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -76,7 +76,7 @@ function parsed(html) {
   return canonical(host.firstElementChild);
 }
 
-describe('2006 DiceTiles', () => {
+describe('DiceTiles', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -177,7 +177,7 @@ describe('2006 DiceTiles', () => {
       'qualified · cancelled · exploded · dashed\u{A0}=\u{A0}bought',
       'the words carry the key to a screen reader'
     );
-    // Each key draws the very glyph its tile draws, hidden from a screen reader (issue 2134).
+    // Each key draws the very glyph its tile draws, hidden from a screen reader.
     const glyphs = [...legend.querySelectorAll('i')];
     assert.deepEqual(
       glyphs.map((glyph) => [glyph.className, glyph.getAttribute('aria-hidden')]),
@@ -270,7 +270,7 @@ describe('2006 DiceTiles', () => {
       assert.equal(layout.overflow, 0, 'nothing scrolls sideways');
       assert.equal(layout.outside, 0, 'every tile and the overflow item stay inside the column');
       assert.ok(layout.rows >= 6, `forty tiles wrap onto several rows, measured ${layout.rows}`);
-      assert.deepEqual(layout.tile, [38, 44], 'frame 39’s tile');
+      assert.deepEqual(layout.tile, [38, 44], 'the tile');
     } finally {
       await view.close();
     }

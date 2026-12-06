@@ -1,4 +1,4 @@
-/** The END STATE of the `.fabricate-field` conversion, pinned in source (issue 1428). */
+/** The END STATE of the `.fabricate-field` conversion, pinned in source. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { SOURCES, definePrimitiveAdoptionContract } from '../helpers/primitiveAd
 /** The primitive whose adoption this file pins. */
 const FIELD_PATH = 'src/ui/svelte/components/Field.svelte';
 
-/** No component writes a raw `.fabricate-field`, and the empty array is the claim (issue 1777). */
+/** No component writes a raw `.fabricate-field`, and the empty array is the claim. */
 const RAW_FIELD_ALLOWLIST = Object.freeze([]);
 
 const { callSites } = definePrimitiveAdoptionContract({
@@ -145,7 +145,7 @@ function statedDeferral(bullet) {
   return stated ? { sites: stated[1], files: stated[2] } : null;
 }
 
-test('the spec states exactly the raw `.fabricate-field` deferral the allowlist holds (issue 1873)', () => {
+test('the spec states exactly the raw `.fabricate-field` deferral the allowlist holds', () => {
   const spec = readFileSync(
     resolve(import.meta.dirname, '../../openspec/specs/ui-visual-style/spec.md'),
     'utf8'

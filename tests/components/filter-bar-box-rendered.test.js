@@ -1,4 +1,4 @@
-/* The filter bar is one bordered box in every host, measured in a real browser (issue 2546).
+/* The filter bar is one bordered box in every host, measured in a real browser.
    The sheet draws the box once and insets it from the hosts that do not pad their content, opening
    the box with `--fab-space-3` only where the bar is the host's first thing; the hosts that pad
    their own content (the Tools content column and the interactables column) add nothing. The

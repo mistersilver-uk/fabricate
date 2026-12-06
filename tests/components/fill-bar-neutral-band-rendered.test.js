@@ -1,10 +1,10 @@
 /**
- * Issue 2863: a centred `FillBar` with a `neutralBand`, measured in Chromium in the real cascade
+ * A centred `FillBar` with a `neutralBand`, measured in Chromium in the real cascade
  * of the module sheet and the component's scoped block. A reading inside the band paints the
  * neutral ink on its own side of the midpoint and one beyond it the sign's ink; under forced
  * colours a banded bar draws its fill in the system text colour, solid beyond the band and as a
  * hollow 1px ring within it, so the two differ by shape as well as by side, while a bar with no
- * band is solid throughout (issue 2838).
+ * band is solid throughout.
  * The ring needs room: a fill about 2.4px wide paints solid, which is pinned beside one that keeps
  * it, and a thin banded track keeps an outline edge that leaves its 4px fill room for the ring.
  */
@@ -154,7 +154,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('FillBar neutral band, rendered (issue 2863)', () => {
+describe('FillBar neutral band, rendered', () => {
   it('paints a reading inside the band, its edge included, in the neutral ink on its own side', () => {
     const { probes, rows } = rest;
     for (const id of ['within', 'edge', 'thin-within']) {

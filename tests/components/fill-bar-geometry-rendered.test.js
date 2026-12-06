@@ -1,5 +1,5 @@
 /**
- * Issue 2821: `FillBar`'s geometry measured in Chromium. The thin track is 4px high with no border
+ * `FillBar`'s geometry measured in Chromium. The thin track is 4px high with no border
  * and paints `--fab-bg-3`, so the fill is the whole of it; the default and compact tracks keep
  * their 8px and 6px and their border. The bipolar fill grows from the midpoint of the track, to the
  * right above zero and to the left below it, whatever the writing direction.
@@ -101,7 +101,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('FillBar geometry, rendered (issue 2821)', () => {
+describe('FillBar geometry, rendered', () => {
   it('draws the default, compact and thin tracks 8px, 6px and 4px high', () => {
     assert.equal(rows.default.track.height, 8);
     assert.equal(rows.compact.track.height, 6);

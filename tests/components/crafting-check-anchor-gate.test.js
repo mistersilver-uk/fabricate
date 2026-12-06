@@ -1,4 +1,4 @@
-/** THE ANCHOR GATE (issue 1096). */
+/** The anchor gate. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -18,7 +18,7 @@ const harness = createMountedComponentHarness({
     ...CHECKS_TREE_RAW_MODULES,
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // The DC-macro card joined the routed tree with issue 1096's dcMode work.
+    // The DC-macro card is part of the routed tree, through its dcMode.
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/model/macroReference.js',
@@ -75,7 +75,7 @@ async function render({ type, resolutionMode }) {
 
 function anchoredSurfaces(target) {
   return {
-    // The DC-SOURCE CHOOSER is part of the anchored set now (issue 1096).
+    // The DC-source chooser is part of the anchored set.
     dcSource: target.querySelector('[data-dc-mode-option="dynamic"]') !== null,
     difficulty: target.querySelector('[data-check-difficulty-card]') !== null,
     tiers: target.querySelector('[data-routed-tiers]') !== null,
@@ -86,7 +86,7 @@ function anchoredSurfaces(target) {
 const ALL_SHOWN = { dcSource: true, difficulty: true, tiers: true, previewAgainst: true };
 const ALL_WITHHELD = { dcSource: false, difficulty: false, tiers: false, previewAgainst: false };
 
-describe('the anchor gate is exactly a routed-check mode AND fixed (issues 1096, 3009)', () => {
+describe('the anchor gate is exactly a routed-check mode AND fixed', () => {
   it('withholds all three anchored surfaces on routedByCheck + fixed', async () => {
     const target = await render({ type: 'fixed', resolutionMode: 'routedByCheck' });
     assert.deepEqual(

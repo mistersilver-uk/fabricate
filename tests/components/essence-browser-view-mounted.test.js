@@ -1,5 +1,5 @@
 /**
- * `EssenceBrowserView` mounted, in isolation (issue 1036).
+ * `EssenceBrowserView` mounted, in isolation.
  * Two things are proved here that the manager-root suite cannot: the browser's own
  * multi-select contract — instantiated as the THIRD studio through the shared
  * `browserBulkSelectionCases.js` rather than copied a third time — and the row/card state
@@ -35,15 +35,15 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-essence-browser-',
-  // The selection wiring is a runes composable (issue 1706), so it is COMPILED rather than copied;
+  // The selection wiring is a runes composable, so it is COMPILED rather than copied;
   // copied verbatim it throws `ReferenceError: $state is not defined`.
-  // ... and the browse-list wiring is a second one (issue 1716), reached through the view.
+  // ... and the browse-list wiring is a second one, reached through the view.
   runeModules: [
     'src/ui/svelte/apps/manager/bulkSelection.svelte.js',
     'src/ui/svelte/apps/manager/browserListState.svelte.js',
   ],
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -52,7 +52,7 @@ const harness = createMountedComponentHarness({
     // The lifted browse state's default page size, which the browse-list composable reads.
     'src/ui/model/managerBrowserViewState.js',
     'src/ui/model/essenceBrowserModel.js',
-    // ... which since issue 1688 runs on the shared adapter-driven pipeline.
+    // ... which runs on the shared adapter-driven pipeline.
     'src/ui/model/entityBrowserModel.js',
     'src/ui/model/essenceBulkEditModel.js',
     'src/utils/bulkSelectionModel.js',
@@ -60,24 +60,23 @@ const harness = createMountedComponentHarness({
     'src/ui/model/browserPagination.js',
     'src/ui/model/essenceValidation.js',
     'src/ui/svelte/apps/manager/essences/essenceStudio.js',
-    // The essence world-scope presentation leaf (issue 1372). `EssenceBrowserView` reads the
+    // The essence world-scope presentation leaf. `EssenceBrowserView` reads the
     // three-state membership answer and the inherit suffix from it; it imports nothing, so this
     // one entry closes the graph. An omission does not fail this suite, it CANCELS it.
     'src/ui/svelte/apps/manager/scoped/essenceScoped.js',
-    // The scope-to-section mapping (issue 1372). `EssenceBrowserView` reads ONE function from it,
+    // The scope-to-section mapping. `EssenceBrowserView` reads ONE function from it,
     // `scopedSectionLabel`, and unlike `essenceScoped.js` this one is not a leaf: it reaches the
     // world-scope projection, which reaches the scope vocabularies and the grouping migration.
     'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
     'src/systems/toolScope.js',
     'src/ui/svelte/stores/worldScopeProjection.js',
-    // Issue 1392 (epic 1357, PR 7a): `worldScopeProjection.js` counts the World Vocabulary's
-    // per-entry references now, so its own static closure reaches the vocabulary core and the
-    // shipped counter. The harness validates this closure and names the miss, unlike the
-    // hand-rolled trees elsewhere.
+    // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
+    // static closure reaches the vocabulary core and the shipped counter. The harness validates
+    // this closure and names the miss, unlike the hand-rolled trees elsewhere.
     'src/systems/worldVocabulary.js',
     'src/ui/model/vocabularyUsage.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js',
     'src/systems/worldScopeEntityGrouping.js',
@@ -93,7 +92,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/ViewToggle.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -162,16 +161,15 @@ function vocabularyOf(root, id) {
     capabilityStates: [...row.querySelectorAll('[data-essence-capability]')].map(
       (pill) => pill.dataset.essenceCapabilityState
     ),
-    // The essence's COLOUR, read off the tinted medallion (issue 1036, maintainer round 2).
-    // It used to be read off a `Chip` naming the colour token — "Lavender", "Sage" — and
-    // that chip is gone: the tile already carries the colour and a display name per theme
-    // colour is upkeep with no reader. The STATE did not go with it, so this reads it where
-    // it actually lives now, and the grid must still carry it.
+    // The essence's COLOUR, read off the tinted medallion.
+    // The tile carries the colour, with no chip naming the colour token — "Lavender", "Sage" —
+    // because a display name per theme colour is upkeep with no reader. So the colour is read
+    // where it lives, and the grid must still carry it.
     colour: row.querySelector('[data-medallion-tint]')?.dataset.medallionTint || '',
-    // And the chip must not come back.
+    // And no chip names the colour.
     colourChip: Boolean(row.querySelector('[data-essence-colour]')),
     disabledWord: row.textContent.includes('Disabled'),
-    // The component count renders PLAINLY now (issue 1036, maintainer round).
+    // The component count renders PLAINLY.
     components: row.querySelector('[data-essence-usage-components]').textContent.trim(),
     recipes: row.querySelector('[data-essence-usage-recipes]').textContent.trim(),
   };
@@ -184,7 +182,7 @@ before(async () => {
 
 after(() => harness.teardown());
 
-describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
+describe('EssenceBrowserView — rows, cards and presentation', () => {
   it('carries the SAME state vocabulary in the grid as in the list', async () => {
     const root = await harness.mount(props([CONFIGURED_DISABLED, PLAIN_ENABLED]));
     const asList = vocabularyOf(root, 'aether');
@@ -218,7 +216,7 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
       'the grid card removes no state; that is what makes the toggle a PRESENTATION toggle'
     );
 
-    // The card ACTIONS live in a divided footer now (issue 1036, maintainer round).
+    // The card ACTIONS live in a divided footer.
     assert.ok(
       root.querySelector('[data-essence-edit="aether"]'),
       'the grid card footer carries the edit pencil'
@@ -277,9 +275,9 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
   });
 
   it('carries ONE filter control on the bar, and it is the membership pair', async () => {
-    // ── THE TOOLBAR'S WEIGHT IS THE ASSERTION (issue 1372, maintainer parity round 8) ────────
+    // ── THE TOOLBAR'S WEIGHT IS THE ASSERTION ───────────────────────────────────────────────
     // The reference's bar carries a search field and exactly one filter — `In this system (n) |
-    // All world essences (n)` (`tmp/proto/essence-rules.png`). This bar carried four controls:
+    // All world essences (n)` (`tmp/proto/essence-rules.png`), and no further controls.
     const scope = {
       available: true,
       entityType: 'essence',
@@ -317,12 +315,11 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
   });
 
   it('widens to the world essences when this system has adopted NONE of them', async () => {
-    // ── THE COHORT'S ZERO POINT, HELD RATHER THAN ASSUMED (issue 1373) ───────────────────────
-    // The Tool rules list shipped this exact shape broken: its zero-state branch was gated on
-    // the raw per-system array while its counts, rows and pager were all computed over the
-    // widened cohort, so a system that had adopted nothing could not reach the world records by
-    // the membership segment OR by the zero state's own button — the one route in the product to
-    // adopting one. This studio is already correct, because `isEmpty` is fed `listCards`, which
+    // ── THE COHORT'S ZERO POINT, HELD RATHER THAN ASSUMED ────────────────────────────────────
+    // A zero-state branch gated on the raw per-system array, while the counts, rows and pager
+    // are computed over the widened cohort, would leave a system that had adopted nothing unable
+    // to reach the world records by the membership segment OR by the zero state's own button —
+    // the one route in the product to adopting one. This studio avoids that, because `isEmpty` is fed `listCards`, which
     // is `essenceCards` PLUS `absentCards`.
     const root = await harness.mount(props([], { scope: WORLD_ONLY_SCOPE }));
 
@@ -344,11 +341,10 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
   });
 
   it('states an enabled row and a disabled row through the same pill treatment', async () => {
-    // ── ONE STATE, ONE SHAPE (issue 1372, maintainer parity round 8) ─────────────────────────
-    // The row's Disabled badge passed `tone="neutral"` — a tone that was not in the retired
-    // pill's ramp at all, so `is-neutral` matched no rule and the badge rendered with the base
-    // `border: 1px solid transparent` and no fill: a bare dot and some small text beside a
-    // bordered, filled pill on the world catalogue one click away.
+    // ── ONE STATE, ONE SHAPE ─────────────────────────────────────────────────────────────────
+    // The row's Disabled badge resolves to a tone the chip family paints. An unpainted tone
+    // renders with the base `border: 1px solid transparent` and no fill: a bare dot and some
+    // small text beside a bordered, filled pill on the world catalogue one click away.
     const root = await harness.mount(props([CONFIGURED_DISABLED, PLAIN_ENABLED]));
     const pill = root.querySelector(
       '.manager-essence-row[data-essence-id="aether"] .manager-chip'
@@ -365,7 +361,7 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
   it('carries exactly one edit control, the one the capture navigates by', async () => {
     // The View Lab case `manager-essence-edit-first-state` and the smoke navigate by
     // `.manager-essence-row[data-essence-id="…"] [data-essence-edit]`, a hook both the labelled
-    // `Button` and the grid card's pencil carry (issue 2541).
+    // `Button` and the grid card's pencil carry.
     const root = await harness.mount(props([CONFIGURED_DISABLED]));
     const row = root.querySelector('.manager-essence-row[data-essence-id="aether"]');
     assert.equal(
@@ -382,7 +378,7 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
   });
 
   it('labels that control `Edit rules` and marks it as leaving the screen', async () => {
-    // `proto:1576`. The prototype's system essence-rules row ends in a LABELLED pill carrying
+    // The reference's system essence-rules row ends in a LABELLED pill carrying
     // the external-link glyph, because the words are what say which layer the control opens:
     const root = await harness.mount(props([CONFIGURED_DISABLED]));
     const row = root.querySelector('.manager-essence-row[data-essence-id="aether"]');
@@ -395,7 +391,7 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
       edit.querySelector('i.fa-arrow-up-right-from-square'),
       'and carries the prototype trailing glyph that marks a control leaving this screen'
     );
-    // THE ACCESSIBLE NAME, ASSERTED BY VALUE (issue 1422): a name dropped on the way renders
+    // THE ACCESSIBLE NAME, ASSERTED BY VALUE: a name dropped on the way renders
     // IDENTICALLY, every `data-*` selector above still resolves, and the frame is unchanged — so
     // nothing else in this file, and no screenshot, can tell a named control from an unnamed one.
     assert.equal(
@@ -403,7 +399,7 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
       'Edit rules for Aether',
       'the labelled variant names the essence AND the layer it opens'
     );
-    // A LABELLED CONTROL IS A `Button` (maintainer ruling, 2026-10-20, issue 2541): its words are
+    // A LABELLED CONTROL IS A `Button`: its words are
     // its label, so it is no icon-only control and shows no tooltip repeating them.
     assert.ok(
       edit.classList.contains('fabricate-button') &&
@@ -441,8 +437,8 @@ describe('1036 EssenceBrowserView — rows, cards and presentation', () => {
   });
 
   it('states MEMBERSHIP in the bar count, and falls back to the range without a corpus', async () => {
-    // `proto:1550` / `proto:4971`: `N shown · M of K in this system`. The range it replaces was
-    // already rendered verbatim by `Pagination` at the foot of the same list.
+    // The reference's `N shown · M of K in this system` stands in for a range that `Pagination`
+    // already renders verbatim at the foot of the same list.
     const scope = {
       available: true,
       sections: [],
@@ -531,7 +527,7 @@ describeBrowserListState({
   preservedAxes: { statusFilter: 'disabled', sortKey: 'source', viewMode: 'grid', pageSize: 5 },
 });
 
-describe('EssenceBrowserView membership axis (issue 1716)', () => {
+describe('EssenceBrowserView membership axis', () => {
   it('returns the membership axis to this system on a genuine switch', async () => {
     // The axis is component-local, so no lifted state carries it and only the callback can
     // return it; it names this system's records, for the source filter's own reason.
@@ -556,7 +552,7 @@ describe('EssenceBrowserView membership axis (issue 1716)', () => {
   });
 });
 
-describe('EssenceBrowserView initial member selection (issue 2034)', () => {
+describe('EssenceBrowserView initial member selection', () => {
   const AUTHORED_ROWS = [
     makeEssenceRow({ id: 'zinc', name: 'Zinc' }),
     makeEssenceRow({ id: 'aether', name: 'Aether' }),
@@ -627,7 +623,7 @@ describe('EssenceBrowserView initial member selection (issue 2034)', () => {
   });
 });
 
-describe('EssenceBrowserView sort (issue 1510)', () => {
+describe('EssenceBrowserView sort', () => {
   it('names the converted sort trigger and orders the rows by the key it chooses', async () => {
     // Aether is used by two components and Water by none, so the usage order inverts the name order.
     const root = await harness.mount(props([CONFIGURED_DISABLED, PLAIN_ENABLED]));

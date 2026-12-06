@@ -14,11 +14,11 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 // The sub-unit builder <select> renders each eligible unit as its label plus a
-// parenthetical abbreviation. Regression guard for issue 788: a unit whose
-// abbreviation is unauthored (normalized to '' by issue 763's normalizer, merged
-// as issue 789) must render its LABEL ONLY — never the raw generated unit id, and
-// never an empty " ()" parenthetical. The label-building lives inline in the
-// SystemEditView template, so this is asserted through a real mount.
+// parenthetical abbreviation. Regression guard: a unit whose abbreviation is
+// unauthored (normalized to '' by the normalizer) must render its LABEL ONLY —
+// never the raw generated unit id, and never an empty " ()" parenthetical. The
+// label-building lives inline in the SystemEditView template, so this is asserted
+// through a real mount.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-currency-subunit-',
@@ -44,18 +44,18 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/overlayHost.js'
   ],
   compiledModules: [
-    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
+    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
+    // The manager's ONE chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The shared no-state primitive (issue 785). Same rule, same consequence.
+    // The shared no-state primitive. Same rule, same consequence.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/IconPicker.svelte',
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // THE manager's labelled push-button (issue 1118). The currency card header and each expanded unit render it.
+    // THE manager's labelled push-button. The currency card header and each expanded unit render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'
@@ -89,7 +89,7 @@ function expandUnit(root, unitId) {
 }
 
 /**
- * The rows the expanded unit's sub-unit builder OFFERS, read from its open panel (issue 1510).
+ * The rows the expanded unit's sub-unit builder OFFERS, read from its open panel.
  *
  * @param {HTMLElement} root The harness mount target, which is the portal host.
  * @param {string} unitId The expanded currency unit.
@@ -115,7 +115,7 @@ after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 describe('currency sub-unit option label (mounted)', () => {
-  it('renders an unauthored-abbreviation unit as its label only — no parenthetical, no id (issue 788)', async () => {
+  it('renders an unauthored-abbreviation unit as its label only — no parenthetical, no id', async () => {
     const root = await harness.mount({ currencyUnits: CURRENCY_UNITS });
 
     // Expand gold; its sub-unit builder offers copper, whose abbreviation is empty.

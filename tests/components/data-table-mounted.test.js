@@ -1,4 +1,4 @@
-/** Issue 1782 — the library's `<DataTable>`: a captioned table, its rows, its pager and its states. */
+/** The library's `<DataTable>`: a captioned table, its rows, its pager and its states. */
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

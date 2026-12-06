@@ -1,5 +1,5 @@
 /**
- * Issue 3208: Crafting Settings' sections are the shared `InspectorCard`, measured in Chromium on
+ * Crafting Settings' sections are the shared `InspectorCard`, measured in Chromium on
  * the mounted view inside the manager shell: the card's fill and edge on the main pane's ground,
  * the column's gap between sibling cards, an option card on its card, the accent warning
  * card's distinctness, the legend's clip, and no sideways overflow at 880px.

@@ -1,4 +1,4 @@
-/** EssencePoolPanel (issues 917, 1644) — the crafting adapter onto the shared `EssencePool`. */
+/** EssencePoolPanel — the crafting adapter onto the shared `EssencePool`. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

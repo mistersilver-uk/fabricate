@@ -1,5 +1,5 @@
 /**
- * Every in-app `<EditorTabs>` caller hands the strip final text (issue 2601), because the strip
+ * Every in-app `<EditorTabs>` caller hands the strip final text, because the strip
  * localizes none of a tab's copy: `tabs` is `localizeTabs(…)`, or a list the caller declares whose
  * items carry no `labelKey`, `tooltipKey` or `ariaLabelKey` and spell no `label`, `tooltip` or
  * `ariaLabel` as a bare string.

@@ -217,23 +217,21 @@ test('the five Foundry-core focus resets are recognised, and a look-alike is not
   assert.deepEqual(
     [...new Set(exempt.map((entry) => entry.reset))].sort(byCodePoint),
     ['.fabricate'],
-    'the set of roots suppressing core focus has changed. It is ONE root now: issue 1501 ' +
-      'collapsed the app/manager pair onto the module root `.fabricate`, and issue 1520 deleted ' +
-      'the four per-area copies that outlived it — the interactable browser, the interactable ' +
-      'config sheet, the interactables manager and the roll-prompt dialog. Each of those emits ' +
-      '`fabricate` itself, so the module reset already reached every element the copy named, at ' +
-      'the same (0,2,1) rank and with a wider element list. A root arriving here is a per-area ' +
+    'the set of roots suppressing core focus has changed. It is ONE root: the module root ' +
+      '`.fabricate`, with no per-area copy for the interactable browser, the interactable ' +
+      'config sheet, the interactables manager or the roll-prompt dialog. Each of those emits ' +
+      '`fabricate` itself, so the module reset already reaches every element a copy would name, ' +
+      'at the same (0,2,1) rank and with a wider element list. A root arriving here is a per-area ' +
       'copy of a suppression the module root already writes, and it needs a reason no reader of ' +
       'either block could otherwise see.'
   );
   assert.equal(
     exempt.length,
     5,
-    'the one surviving block names 5 selectors. It was 24 across five blocks before issue 1520: ' +
-      'the module reset named six, the config, browser and manager copies named five each, and ' +
-      'the roll-prompt copy named three — 6 + 5 + 5 + 5 + 3 — of which 18 went with the four ' +
-      'deleted blocks, and issue 1777 took the module reset`s `select` leg with the last native ' +
-      'select a template rendered.'
+    'the one surviving block names 5 selectors. The module reset ' +
+      'carries no `select` leg, because no template renders a native select, and the per-area ' +
+      'copies (config, browser, manager and roll-prompt) are gone, so nothing else adds to the ' +
+      'count.'
   );
 
   // A rule that merely CONTAINS a reset compound is not a reset. This is the cheapest way to
@@ -294,19 +292,18 @@ test('a primitive family’s focus STRIP half is recognised, and a look-alike is
       'ten is the strip half of a pair `design-system/spec.md` requires, so one disappearing ' +
       'means that family repaints its ring ON TOP of Foundry core`s treatment in any host ' +
       'carrying neither application root — a deliberate edit here, never a silent one. `Field` ' +
-      'and `SearchField` joined at issue 1508 phase 1 and `ChanceSlider` and ' +
-      '`StatusToggle` at its phase 3, as each family was rooted at the class it emits; ' +
+      'and `SearchField`, `ChanceSlider` and `StatusToggle` are each rooted at the class they ' +
+      'emit; ' +
       '`Field`s member is ONE `:is()` compound because this recogniser accepts ' +
       'exactly one list member, while its RING half is two comma-separated legs because ' +
       '`bareElementRingRoot` reads one element per member. Both forms are asserted, here and in ' +
-      'the ring-root clause below, so neither can be "unified" into the other. `RadioCardGroup` ' +
-      'joined at issue 1509 phase 3 by SPLITTING the list its strip shared with the Tool ' +
-      'Requirements bonus row — the rule and its two declarations are unchanged; what changed is ' +
-      'that the option row`s member is now its own rule and therefore its own compound. ' +
+      'the ring-root clause below, so neither can be "unified" into the other. `RadioCardGroup`s ' +
+      'strip is its own rule, split from the list the Tool Requirements bonus row sits in, ' +
+      'so the option row`s member is its own compound. ' +
       '`StatusToggle` is ' +
       'the one family with TWO members: its checkbox host is a `<label>`, which never matches ' +
       '`:focus`, so that host`s strip is written on the `<input>` the label wraps while its ' +
-      'repaint stays a `:has()` ring on the label itself. `Notice` joined at issue 2452: its ' +
+      'repaint stays a `:has()` ring on the label itself. `Notice`s ' +
       'strip is scoped to its own `<style>`, because a published notice has no `.fabricate` ' +
       'ancestor to take the module pair from.'
   );
@@ -317,14 +314,11 @@ test('a primitive family’s focus STRIP half is recognised, and a look-alike is
       'compounds. The two numbers differ by one, and always for the same reason: `StatusToggle` ' +
       'declares two, because its checkbox host is a `<label>` that never matches `:focus` and ' +
       'that host`s strip is therefore written on the `<input>` the label wraps. Every other ' +
-      'family declares exactly one. `EditorTabs` is the eighth family (issue 1509) and its strip ' +
-      'is `.fabricate-tabs button:focus`, the shape `.fabricate-pagination button:focus` already ' +
-      'ships: a root whose own control is a bare `<button>` it renders itself. `RadioCardGroup` ' +
-      'is the ninth (issue 1509 phase 3) and its strip is the one that arrived by SPLITTING ' +
-      'rather than by writing: the rule already existed and already carried exactly ' +
-      '`outline: none; box-shadow: none`, but it shared a selector list with the Tool ' +
-      'Requirements bonus row and this recogniser accepts one compound, so the split is what ' +
-      'made an existing strip recognisable.'
+      'family declares exactly one. `EditorTabs` strip ' +
+      'is `.fabricate-tabs button:focus`, the shape `.fabricate-pagination button:focus` also ' +
+      'ships: a root whose own control is a bare `<button>` it renders itself. `RadioCardGroup`s ' +
+      'strip carries exactly `outline: none; box-shadow: none` in a rule of its own, apart from ' +
+      'the Tool Requirements bonus row, because this recogniser accepts one compound.'
   );
 
   // `declarationsIn` stamps the file onto each declaration and `primitiveFocusStrip` never reads
@@ -1414,7 +1408,7 @@ const STATE_TINTS = Object.freeze([
     `${COMPONENTS}/SegmentedControl.svelte`,
     '.manager-segmented .manager-segment.is-active, .manager-segmented .manager-segment.is-active .manager-segment-count',
     'highlight',
-    'under forced colours the chosen segment is the reader’s Highlight (issue 2872)',
+    'under forced colours the chosen segment is the reader’s Highlight',
   ],
   [
     MODULE_SHEET,
@@ -1453,7 +1447,7 @@ const STATE_TINTS = Object.freeze([
     file,
     `:global(.fab-bulk-inset .fab-bulk-inset-${row})`,
     `var(--fab-${fill})`,
-    `the staged ${verb} face, pressed: the reference’s staged pair (proto:5601-5604)`,
+    `the staged ${verb} face, pressed: the reference’s staged pair`,
   ]),
   [
     `${COMPONENTS}/SelectionCheckbox.svelte`,
@@ -1465,19 +1459,19 @@ const STATE_TINTS = Object.freeze([
     `${COMPONENTS}/SelectionCheckbox.svelte`,
     '.fab-selection-check.is-checked.is-success',
     'var(--fab-success)',
-    'the ticked success box, `.k-cb.done i`, for a done row (issue 2881)',
+    'the ticked success box, `.k-cb.done i`, for a done row',
   ],
   [
     `${COMPONENTS}/SelectionCheckbox.svelte`,
     '.fab-selection-check:is(.is-sm, .is-md, .is-lg):is(.is-checked, .is-indeterminate)',
     'highlight',
-    'under forced colours a ticked or mixed box is the reader’s Highlight (issue 2836)',
+    'under forced colours a ticked or mixed box is the reader’s Highlight',
   ],
   [
     `${COMPONENTS}/SelectionCheckbox.svelte`,
     '.fab-selection-input:disabled + .fab-selection-check:is(.is-sm, .is-md, .is-lg):is(.is-checked, .is-indeterminate)',
     'graytext',
-    'under forced colours a disabled ticked or mixed box is GrayText, its glyph still drawn (issue 2836)',
+    'under forced colours a disabled ticked or mixed box is GrayText, its glyph still drawn',
   ],
   [
     `${COMPONENTS}/LogList.svelte`,
@@ -1742,7 +1736,7 @@ const tintedHoverEdges = (corpus) =>
     })
     .sort(byCodePoint);
 
-// Decision 5's rule: a neutral hover fill under a tinted edge reads as a site tint.
+// A neutral hover fill under a tinted edge reads as a site tint.
 test('no hover in the sheet and every scoped block tints its edge over a rung fill unlisted', () => {
   assert.deepEqual(
     tintedHoverEdges(treeStyles()),
@@ -1871,7 +1865,7 @@ test('a reasoned marker above a native <select> exempts it, and prose or distanc
 });
 
 test('a converted select file renders no native <select>, marked or not', () => {
-  // THE THIRD POLARITY (issue 1504), and the one the two clauses above cannot express: a marker
+  // The third polarity, which the two clauses above cannot express: a marker
   // pays the ratchet while the operating system's drop-down goes on shipping. The scan reads the
   // template, not the markers, so a marked `<select>` in one of these files still fails here.
   const CONVERTED = [
@@ -1884,7 +1878,7 @@ test('a converted select file renders no native <select>, marked or not', () => 
     'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
-    // The relocated manager selects (issue 1777).
+    // The relocated manager selects.
     'src/ui/svelte/apps/manager/SystemBrowserInspector.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte',
@@ -1968,7 +1962,7 @@ test('no new native <select> is written into a JavaScript template string', (t) 
   );
 });
 
-/** The three DialogV2 bodies that keep a native select, with the body each renders (issue 1779). */
+/** The three DialogV2 bodies that keep a native select, with the body each renders. */
 const DIALOG_SELECT_BODIES = Object.freeze({
   'src/canvas/environmentDialog.js': [
     '<div class="fabricate-canvas-env-dialog">',
@@ -2560,7 +2554,7 @@ const declarationMap = (rule) =>
     ])
   );
 
-/** The utilities issue 1501 shipped, each declared ONCE and rooted at the module root. */
+/** The module utilities, each declared ONCE and rooted at the module root. */
 const MODULE_UTILITIES = Object.freeze([
   { name: 'visually-hidden', selector: '.fabricate .visually-hidden' },
   { name: 'fab-truncate', selector: '.fabricate .fab-truncate' },
@@ -2574,17 +2568,17 @@ const MODULE_FOCUS_PAIR = Object.freeze([
     half: 'the Foundry-core focus reset',
     compound: RESET_COMPOUND,
     declarations: { outline: 'none', 'box-shadow': 'none' },
-    // EMPTY SINCE ISSUE 1520, which is the state this pin was written to reach. Four area roots
-    // carried a byte-for-byte copy of this half; every one of them emits `fabricate`, so the
-    // module reset already reached the same elements at the same rank and source order alone
-    // decided which painted. An entry returning here is a regression, not a decision deferred.
+    // EMPTY, which is the state this pin was written to reach. An area root carrying a
+    // byte-for-byte copy of this half would emit `fabricate` too, so the module reset already
+    // reaches the same elements at the same rank and source order alone would decide which
+    // painted. An entry here is a regression, not a decision deferred.
     areaRoots: [],
   },
   {
     half: 'its paired :focus-visible ring',
     compound: RING_COMPOUND,
     declarations: { outline: '2px solid var(--fab-accent)', 'outline-offset': '2px' },
-    // EMPTY SINCE ISSUE 1520. Three area roots wrote a copy of this half and all three are gone.
+    // EMPTY. No area root writes a copy of this half.
     areaRoots: [],
   },
 ]);
@@ -2601,23 +2595,15 @@ const QUALIFIED_RING_COMPOUND = /^(\.[\w-]+):where\([^()]*\) [a-z]+:focus-visibl
 /**
  * Every root that may write a `:focus-visible` ring over BARE ELEMENTS, at ANY element shape.
  * Derived from the sheet rather than asserted: 8 roots over 8 blocks, every one of them
- * legitimate today, which is exactly why a ninth would not stand out to a reader. It was 9
- * over 10 until issue 1508 rooted `Field` and `SearchField` at the classes they emit and
- * each gained the ring half of its own pair, and 11 over 12 until its third phase did the same
- * for `ChanceSlider`. Issue 1509 rooted `EditorTabs` and its tab strip gained
- * `.fabricate-tabs button:focus-visible` — a `<root> <element>:focus-visible` block over a bare
- * `button`, which is exactly {@link RING_COMPOUND}'s shape and therefore exactly this population
- * — taking it to 13 over 14. Issue 1520 then deleted the interactable browser's, the interactable
- * config sheet's and the interactables manager's per-area rings, three roots over three blocks,
- * each a copy of the module ring reaching the same elements at the same rank; and the roll-prompt
- * dialog's `button, input` ring, a FOURTH block whose root stays. Three roots and four blocks, so
- * 13 over 14 became 10 over 10. Issue 1511 then took `.fabricate-app` out entirely, one root over
- * one block: its `select:focus-visible` ring was a VARIANT rather than a copy — an inset
- * `box-shadow` against the module's outset `outline`, written because an outset ring on a select
- * flush to an overflow-clipped container is clipped — and it was deleted rather than narrowed
- * because the player app's last native select converted and no carrier is left under that root.
- * Issue 2021 took `.fabricate-roll-prompt-dialog` out the same way, one root over one block: the
- * prompt left DialogV2 for `Modal`, so its dialog-rooted `select` ring has no carrier.
+ * legitimate today, which is exactly why a ninth would not stand out to a reader. `Field`,
+ * `SearchField`, `ChanceSlider` and `EditorTabs` are each rooted at the class they emit, and
+ * `EditorTabs`' tab strip carries `.fabricate-tabs button:focus-visible` — a
+ * `<root> <element>:focus-visible` block over a bare `button`, which is exactly
+ * {@link RING_COMPOUND}'s shape and therefore exactly this population. The per-area rings of the
+ * interactable browser, the interactable config sheet and the interactables manager are not
+ * here: each would be a copy of the module ring reaching the same elements at the same rank.
+ * Neither are `.fabricate-app` nor `.fabricate-roll-prompt-dialog`: no native select is left
+ * under either root to carry a `select` ring.
  * `StatusToggle` is NOT here and must not be, for a structural reason rather than an oversight:
  */
 const RING_ROOTS = Object.freeze(
@@ -2653,7 +2639,7 @@ function bareElementRingRoot(selector) {
   return roots.size === 1 ? [...roots][0] : null;
 }
 
-/** The classes issue 1501 considered, measured, and did NOT declare. */
+/** The classes considered, measured, and did NOT declare. */
 const WITHDRAWN_UTILITIES = Object.freeze([
   {
     name: 'fab-list-reset',
@@ -2665,7 +2651,7 @@ const WITHDRAWN_UTILITIES = Object.freeze([
   {
     name: 'fab-field-skin',
     why:
-      'withdrawn and not shipped (issue 1523, decision D4): its border, radius and fill tuple ' +
+      'withdrawn and not shipped: its border, radius and fill tuple ' +
       'is carried by blocks that are pinned by a test or script reading their selectors, are ' +
       'keyed on an ancestor chain or a rule-level guard a stamped class cannot express, or ' +
       'would repaint nothing by adopting it, so each block keeps its own declarations',
@@ -2673,7 +2659,7 @@ const WITHDRAWN_UTILITIES = Object.freeze([
   {
     name: 'fab-card-skin',
     why:
-      'withdrawn and not shipped (issue 1523, decision D4): the proposed `--fab-bg-2` tuple ' +
+      'withdrawn and not shipped: the proposed `--fab-bg-2` tuple ' +
       'and the info callout tuple each clear the two-adopter floor, but an adoption repaints ' +
       'nothing and owes its own blocker walk, so each block keeps its own declarations',
   },
@@ -2687,7 +2673,7 @@ test('each module utility is declared exactly once, at the module root', () => {
       declared.map((entry) => entry.selector),
       [selector],
       `\`.${name}\` must be declared exactly once, at \`${selector}\`. A second declaration is ` +
-        'the per-application copy issue 1501 collapsed, and it reaches the same elements at the ' +
+        'the per-application copy, and it reaches the same elements at the ' +
         'same rank, so which one paints is decided by source order rather than by anything a ' +
         'reader of either rule can see.'
     );
@@ -2763,8 +2749,8 @@ test('every emitted `data-gap` rung is declared, and each default is written as 
   assert.ok(
     emitted.length >= 12,
     `only ${emitted.length} \`data-gap\` emitters reached this scan, against the 16 the tree ` +
-      "held when this clause was written, 15 after issue 1371 rebuilt the component inspector's " +
-      'hero. The floor carries slack DELIBERATELY, so that removing one call site reds nothing ' +
+      'held when this clause was written. ' +
+      'The floor carries slack DELIBERATELY, so that removing one call site reds nothing ' +
       'and only a collapse gets here: a walk that stopped seeing call sites reports a clean ' +
       'mirror, which is the one direction an absence check cannot distinguish from success.'
   );
@@ -2866,7 +2852,7 @@ test('each half of the module focus pair is declared exactly once, at the module
 
 test('no area root writes a copy of either half of the module focus pair', () => {
   // GATE 1 PINS THE RESET ROOTS AND NOTHING PINNED THE RING ROOTS. A byte-identical
-  // `.fabricate-manager …:focus-visible` block is exactly the duplication issue 1501 removed; it
+  // `.fabricate-manager …:focus-visible` block is exactly a duplication of the module root; it
   // is a singleton under gate 8's `count >= 2` filter, gate 1 reads bare `:focus` and never sees
   // it, and the clause above counts only `.fabricate`-rooted blocks — so without this clause it
   // lands green. The two halves have DIFFERENT expected lists, derived from the tree rather than
@@ -2878,10 +2864,9 @@ test('no area root writes a copy of either half of the module focus pair', () =>
     assert.deepEqual(
       [...new Set(roots)].sort(byCodePoint),
       areaRoots,
-      `${half} must be written once at the module root, and since issue 1520 no area root ` +
+      `${half} must be written once at the module root, and no area root ` +
         'writes a copy of either half — the list above is empty and is meant to stay empty. ' +
-        'Issue 1501 collapsed the pair onto `.fabricate` and left four per-area copies standing; ' +
-        'issue 1520 discharged them. Any root arriving here is a fresh copy of a pair the module ' +
+        'Any root arriving here is a fresh copy of a pair the module ' +
         'already writes, reaching the same elements at the same rank, so which one paints is ' +
         'decided by source order rather than by anything a reader of either block can see. A ' +
         'genuine VARIANT — a different treatment, not a different spelling of the same one — is ' +

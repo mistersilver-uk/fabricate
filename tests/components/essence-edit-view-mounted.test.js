@@ -1,4 +1,4 @@
-/** `EssenceEditView` mounted, in isolation (issue 1036). */
+/** `EssenceEditView` mounted, in isolation. */
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -44,31 +44,30 @@ const harness = createMountedComponentHarness({
     'src/ui/model/essenceValidation.js',
     // RecipeItemEditor/ToolEditView/EssenceEditView resolve.
     'src/ui/svelte/apps/manager/validationFocus.js',
-    // …and the announcement half beside it (issue 1517, review r1).
+    // …and the announcement half beside it.
     'src/ui/svelte/apps/manager/validationAnnouncement.js',
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/apps/manager/essences/essenceStudio.js',
-    // The behaviour preview's "How players see it" card mounts the REAL player InventoryItemCard
-    // (issue 1036, round 3), fed synthetic rows by the pure essencePreviewRow helper — both
-    // import only craftingImageDefaults, so these three entries suffice.
+    // The behaviour preview's "How players see it" card mounts the REAL player InventoryItemCard,
+    // fed synthetic rows by the pure essencePreviewRow helper —
+    // both import only craftingImageDefaults, so these three entries suffice.
     'src/ui/svelte/util/essencePreviewRow.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
     // The essence colour fold, shared by the player card tile, its pips and the inspector.
     'src/ui/svelte/util/essenceTint.js',
-    // The world-scope model this editor renders since issue 1372. `essenceScoped.js` imports
+    // The world-scope model this editor renders. `essenceScoped.js` imports
     // nothing; `scopedStudio.js` is `InheritRow`'s and `MembershipActions`' row-set source and
     // reaches the projection and the three scope modules underneath it.
     'src/ui/svelte/apps/manager/scoped/essenceScoped.js',
     'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
     'src/ui/svelte/stores/worldScopeProjection.js',
-    // Issue 1392 (epic 1357, PR 7a): `worldScopeProjection.js` counts the World Vocabulary's
-    // per-entry references now, so its own static closure reaches the vocabulary core and the
-    // shipped counter. The harness validates this closure and names the miss, unlike the
-    // hand-rolled trees elsewhere.
+    // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
+    // static closure reaches the vocabulary core and the shipped counter. The harness validates
+    // this closure and names the miss, unlike the hand-rolled trees elsewhere.
     'src/systems/worldVocabulary.js',
     'src/ui/model/vocabularyUsage.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js',
     'src/systems/componentScope.js',
@@ -85,7 +84,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/apps/manager/scoped/MembershipActions.svelte',
-    // The rules screen's opening and closing cards (issue 1372). Both are STATIC imports of
+    // The rules screen's opening and closing cards. Both are STATIC imports of
     // `EssenceEditView`, so an omission HANGS this suite (`# cancelled`) rather than failing it.
     'src/ui/svelte/apps/manager/scoped/CopyRulesCard.svelte',
     'src/ui/svelte/apps/manager/scoped/SharedDefinitionCallout.svelte',
@@ -93,7 +92,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/Callout.svelte',
-    // The failed save's blocking notice (issue 1522).
+    // The failed save's blocking notice.
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
@@ -102,7 +101,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/EditorValidationSurface.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // THE manager's labelled push-button (issue 1118). `EditorValidationSurface`'s View action
+    // THE manager's labelled push-button. `EditorValidationSurface`'s View action
     // renders through the primitive, so it is a STATIC import of this tree; omitting it HANGS
     // this suite as `# cancelled`.
     'src/ui/svelte/components/Button.svelte',
@@ -113,7 +112,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/TintSwatches.svelte',
     'src/ui/svelte/components/TintPicker.svelte',
     'src/ui/svelte/components/Medallion.svelte',
-    // THE shared picker both of the two above now render (issue 1503). `IconPicker` and
+    // THE shared picker both of the two above render. `IconPicker` and
     // `EssenceSourceSelector` are `SearchablePopover` call sites, so the primitive is a STATIC
     // import of this tree; omitting it throws in `before()` and reports `# cancelled`.
     'src/ui/svelte/components/SearchablePopover.svelte',
@@ -123,13 +122,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceIdentityTab.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceOnCraftTab.svelte',
-    // The shared scoped validation shell (issue 1362).
+    // The shared scoped validation shell.
     'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceValidationTab.svelte',
     'src/ui/svelte/apps/manager/essences/EssenceBehaviorPreview.svelte',
-    // The REAL player essence/component tile the behaviour preview now mounts (issue 1036,
-    // round 3). A `.svelte` in the declared closure but absent HANGS the suite (# cancelled).
-    // It is a ListRow card (issue 1778).
+    // The REAL player essence/component tile the behaviour preview mounts. A
+    // `.svelte` in the declared closure but absent HANGS the suite (# cancelled). It is a
+    // ListRow card.
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/InventoryItemCard.svelte',
     'src/ui/svelte/apps/manager/EssenceEditView.svelte',
@@ -194,7 +193,7 @@ beforeEach(() => {
   delete globalThis.fromUuid;
 });
 
-describe('2491 EssenceEditView names what the On craft count counts', () => {
+describe('EssenceEditView names what the On craft count counts', () => {
   it('speaks the configured behaviours beside the tab label', async () => {
     const root = await harness.mount(props());
     const tab = root.querySelector('[data-essence-tab="oncraft"]');
@@ -209,7 +208,7 @@ describe('2491 EssenceEditView names what the On craft count counts', () => {
   });
 });
 
-describe('1036/7 EssenceEditView — the dropped macro must be a SCRIPT macro', () => {
+describe('EssenceEditView — the dropped macro must be a SCRIPT macro', () => {
   it('links a script macro and names it', async () => {
     globalThis.fromUuid = async (uuid) =>
       uuid === 'Macro.script' ? { name: 'Ember Infusion', type: 'script', command: 'x' } : null;
@@ -269,7 +268,7 @@ describe('1036/7 EssenceEditView — the dropped macro must be a SCRIPT macro', 
   });
 });
 
-describe('1036 EssenceEditView — the On-craft tab', () => {
+describe('EssenceEditView — the On-craft tab', () => {
   it('renders the suppression rather than removing the behaviour, for a DISABLED essence', async () => {
     const root = await harness.mount(props());
     openTab(root, 'oncraft');
@@ -333,9 +332,9 @@ describe('1036 EssenceEditView — the On-craft tab', () => {
     harness.remount();
   });
 
-  // The maintainer's round-2 ruling.
-  // the same way a linked item in the tool studio editor view does". Four defects were named
-  // off `manager-essence-edit-on-craft.png`, and each has an assertion here, because every
+  // A linked source renders as a linked item does in the tool studio editor view.
+  // Four defects were named off
+  // `manager-essence-edit-on-craft.png`, and each has an assertion here, because every
   // one of them is invisible in source unless you already know to look.
   it('renders a linked source exactly as the Tool Studio renders a linked Item', async () => {
     const copied = [];
@@ -359,7 +358,7 @@ describe('1036 EssenceEditView — the On-craft tab', () => {
       false,
       'so the uuid is not the sub-line'
     );
-    // ...and it is on the ADDRESS line the reference draws under the name (issue 1372). The two
+    // ...and it is on the ADDRESS line the reference draws under the name. The two
     // assertions are a pair: the uuid must be reachable without a click AND must not be occupying
     // the slot that tells the GM what the card is for.
     assert.equal(
@@ -458,7 +457,7 @@ describe('1036 EssenceEditView — the On-craft tab', () => {
   });
 });
 
-describe('1036 EssenceEditView — tab badges', () => {
+describe('EssenceEditView — tab badges', () => {
   it('counts CONFIGURED behaviours on the On-craft badge, not effects', async () => {
     const root = await harness.mount(props());
     assert.equal(
@@ -510,7 +509,7 @@ describe('1036 EssenceEditView — tab badges', () => {
     assert.ok(!/WARNING/i.test(colourRow.textContent), 'the colour row never warns');
     harness.remount();
   });
-  // ── THE WORLD-SCOPE LOCK (issue 1372, criterion 10) ─────────────────────────────────────────
+  // ── THE WORLD-SCOPE LOCK ──────────────────────────────────────────────────────────────────────────
 
   /**
    * A world essence scope projection with one membership record whose two sections differ.
@@ -632,7 +631,7 @@ describe('1036 EssenceEditView — tab badges', () => {
   it('renders none of the world-scope chrome when the corpus cannot answer for this essence', async () => {
     // THE DEFAULT PATH, pinned. An essence the world catalogue does not hold is an ordinary
     // state while `## CraftingSystem` requirement 36 holds, and the editor must render exactly as
-    // it did before issue 1372 — no banner, no switches, no lock.
+    // a plain editor — no banner, no switches, no lock.
     globalThis.fromUuid = async () => null;
     const root = await harness.mount(props());
     for (let i = 0; i < 6; i += 1) await Promise.resolve();
@@ -650,7 +649,7 @@ describe('1036 EssenceEditView — tab badges', () => {
   });
 });
 
-describe('1372 EssenceEditView — the system Essence Rules screen', () => {
+describe('EssenceEditView — the system Essence Rules screen', () => {
   /**
    * The same projection shape the lock tests above use.
    *
@@ -911,7 +910,7 @@ describe('1372 EssenceEditView — the system Essence Rules screen', () => {
     harness.remount();
   });
 
-  // ── THE READ OVERLAY MUST NOT LEAK INTO A WRITE (issue 1371 r19-store2) ──────────────────────
+  // ── THE READ OVERLAY MUST NOT LEAK INTO A WRITE ───────────────────────────────────────────────────
 
   it('sends NO colorToken from the rules screen, where the colour has no control at all', async () => {
     const saves = [];
@@ -998,8 +997,8 @@ describe('1372 EssenceEditView — the system Essence Rules screen', () => {
   });
 });
 
-// ── THE ROW ACTION MOVES FOCUS, AND SAYS SO (issue 1517) ────────────────────────────────────
-describe('EssenceEditView — the validation row action reaches the control (issue 1517)', () => {
+// ── THE ROW ACTION MOVES FOCUS, AND SAYS SO ──────────────────────────────────────────────────────
+describe('EssenceEditView — the validation row action reaches the control', () => {
   // Blank description (a warning row whose control is one field) plus a source that names a
   // component this system does not hold (a warning row whose control is a whole card). Two rows,
   // two destination shapes, one fixture.
@@ -1033,8 +1032,8 @@ describe('EssenceEditView — the validation row action reaches the control (iss
   }
 
   /**
-   * Wait for a sentence that is QUEUED BEHIND A FOCUS UTTERANCE (issue 1157, adopted here at
-   * 1517's review round). A `polite` region is queued speech and a focus change CANCELS queued
+   * Wait for a sentence that is QUEUED BEHIND A FOCUS UTTERANCE.
+   * A `polite` region is queued speech and a focus change CANCELS queued
    * speech, so the sentence is written after the move — the rule
    * `src/ui/svelte/util/announceAfterFocus.js` owns for the whole module. The delay is IMPORTED:
    */
@@ -1168,7 +1167,7 @@ describe('EssenceEditView — the validation row action reaches the control (iss
     harness.remount();
   });
 });
-// ── THE PAIR, AND THE HOST THAT JOINS IT (issue 1517, review r1) ────────────────────────────
+// ── THE PAIR, AND THE HOST THAT JOINS IT ───────────────────────────────────────────────────
 describeValidationAddressPairing({
   title: 'every essence address the producer emits is carried by a real control',
   producerFile: 'essences/essenceStudio.js',
@@ -1206,7 +1205,7 @@ describeValidationHostContract({
   ],
 });
 
-describe('3147 EssenceEditView — the property macro card follows a renamed macro', () => {
+describe('EssenceEditView — the property macro card follows a renamed macro', () => {
   const UUID = 'Macro.binding';
   let hooks;
   let docs;

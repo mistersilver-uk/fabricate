@@ -1,4 +1,4 @@
-/** Issue 1782 — the selected-essence inspector's rail sections, mounted on their own. */
+/** The selected-essence inspector's rail sections, mounted on their own. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';

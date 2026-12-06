@@ -46,7 +46,7 @@ describe('CraftingView mounted behavior', () => {
   });
 
   it('announces the loading root as busy, and does not once the view is ready', async () => {
-    // Asserted on the RENDERED DOM (issue 1514).
+    // Asserted on the RENDERED DOM.
     const loading = await harness.mount({
       services: services(fakeCraftingStore({ loading: true, loadedOnce: false, recipes: [] })),
     });
@@ -124,7 +124,7 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  it('3011: a started workpiece shows no run summary, and Continue opens that run in the Journal', async () => {
+  it('a started workpiece shows no run summary, and Continue opens that run in the Journal', async () => {
     const opened = [];
     const workpiece = {
       runId: 'run-9',
@@ -152,7 +152,7 @@ describe('CraftingView mounted behavior', () => {
     assert.deepEqual(opened, [['run-9', 'actor-crafter']], 'that run, for the crafting actor');
   });
 
-  it('3011: an iterative recipe with no workpiece yet shows no run summary or roll result', async () => {
+  it('an iterative recipe with no workpiece yet shows no run summary or roll result', async () => {
     const store = fakeCraftingStore({
       recipes: [recipe({ modeToken: 'iterative', iterative: { goal: {}, workpiece: null } })],
       lastRollResult: { 'recipe-1': { success: true, items: [] } }
@@ -163,7 +163,7 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(!target.querySelector('[data-recipe-section="roll-result"]'));
   });
 
-  it('1773: an outcome that left a reward to pick names it and opens that run in the Journal', async () => {
+  it('an outcome that left a reward to pick names it and opens that run in the Journal', async () => {
     const opened = [];
     const store = fakeCraftingStore({
       recipes: [recipe()],
@@ -182,7 +182,7 @@ describe('CraftingView mounted behavior', () => {
     assert.deepEqual(opened, ['run-7']);
   });
 
-  it('1773: an outcome that owes nothing names no reward', async () => {
+  it('an outcome that owes nothing names no reward', async () => {
     const store = fakeCraftingStore({
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, runId: 'run-7' } },
@@ -191,7 +191,7 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(!target.querySelector('[data-crafting-award-pending]'));
   });
 
-  it('1773: once the reward is settled in the Journal the outcome stops naming it', async () => {
+  it('once the reward is settled in the Journal the outcome stops naming it', async () => {
     const store = fakeCraftingStore({
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, runId: 'run-7', awardChoicePending: true } },
@@ -202,7 +202,7 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(!target.querySelector('[data-crafting-award-pending]'), 'the settled pick is gone');
   });
 
-  // Issue 1648: a failed CHECK now records an outcome too.
+  // A failed CHECK records an outcome too.
   it('paints the run summary as a failure when the recorded outcome is a failed check', async () => {
     const built = recipe();
     const store = fakeCraftingStore({
@@ -295,7 +295,7 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  // ── Issue 917: requirement rail wiring ────────────────────────────────────
+  // ── Requirement rail wiring ───────────────────────────────────────────────
 
   function railRecipe(overrides = {}) {
     return recipe({
@@ -344,7 +344,7 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  // 1615: step 2 is the step being crafted, so only step 1 may say it is not.
+  // Step 2 is the step being crafted, so only step 1 may say it is not.
   it('words a parked run\'s two read-only rails differently: the displayed step is not crafted, the active one is', async () => {
     const parked = multiStepRecipe({ activeStepId: 'step-2', displayedStepId: 'step-1' });
     const store = fakeCraftingStore({ recipes: [parked] });
@@ -414,9 +414,9 @@ describe('CraftingView mounted behavior', () => {
     });
   }
 
-  // Issue 1648, the reported bug's own header. EVERY player-app craft routes through the
+  // The run header. EVERY player-app craft routes through the
   // versioned-run authority, so "Ready to craft" over a refused authority promised something
-  // the Craft button could only refuse. The header now drops the chip and leads its blocking
+  // the Craft button could only refuse. The header drops the chip and leads its blocking
   // callout with the refusal — worded by the SHARED `journalRunReasonMessage` vocabulary, not a
   // second map — while an available authority leaves the ready state exactly as it was.
   for (const [name, availability, ready] of [
@@ -467,7 +467,7 @@ describe('CraftingView mounted behavior', () => {
 });
 
 /** THE CRAFTING TAB'S ADOPTION OF THE SHARED PRIMITIVES. */
-describe('the crafting tab conversions and the routings they refused (issue 1514)', () => {
+describe('the crafting tab conversions and the routings they refused', () => {
   /** Source text with COMMENTS REMOVED, in both syntaxes. */
   function code(file) {
     return readFileSync(resolve(repoRoot, file), 'utf8')
@@ -504,8 +504,8 @@ describe('the crafting tab conversions and the routings they refused (issue 1514
 
   /** THE TAB'S FOUR ONE-LINE PANE EMPTIES, and the two sites that are NOT among them. */
   it('routes the tab`s remaining one-line empties through the released `note` panel', () => {
-    // THE SOURCES BAR LEFT THIS LIST WITHOUT LEAVING THE TREATMENT (issue 1513). Its picker is
-    // the shared `SearchablePopover` now, so the sentence reaches the same `EmptyState note`
+    // The sources bar is not in this list but keeps the treatment. Its picker is
+    // the shared `SearchablePopover`, so the sentence reaches the same `EmptyState note`
     // panel through the primitive's `emptyDetail` prop rather than through markup of its own —
     // which is why the pair this loop asserts (imports `EmptyState` AND deleted its own class)
     // stopped being the readable proof for that file. `component-sources-bar-mounted.test.js`
@@ -535,8 +535,8 @@ describe('the crafting tab conversions and the routings they refused (issue 1514
     }
   });
 
-  it('leaves the step label a 12px headline, on a refusal that predates this change', () => {
-    // NOT this change's decision, and recorded so the delta's kicker table is not re-litigated:
+  it('leaves the step label a 12px headline, on a standing refusal', () => {
+    // A standing refusal, recorded so the kicker table is not re-litigated.
     const steps = 'src/ui/svelte/apps/crafting/detail/StepRequirementsList.svelte';
     assert.ok(!imports(steps, 'Kicker'), 'the step list draws no shared eyebrow');
     assert.match(

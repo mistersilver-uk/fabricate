@@ -1,5 +1,5 @@
 /**
- * Issue 2465 — `<ExprInput>` (`RollDataExpressionInput.svelte`): one input that shows and writes
+ * `<ExprInput>` (`RollDataExpressionInput.svelte`): one input that shows and writes
  * the stored expression unchanged and carries its caller's class and attributes, the reading it
  * draws of what the expression resolves to, the row of tokens that each insert a term at the caret,
  * and the one status region that speaks the reading after an edit.
@@ -40,7 +40,7 @@ const harness = createMountedComponentHarness({
 const templates = parsedTemplates();
 const component = templates.find(({ file }) => file === RDE);
 
-/** Props the component took before issue 2465, which no call site may pass again. */
+/** Props the component no longer takes, which no call site may pass. */
 const RETIRED_PROPS = Object.freeze(['sigil', 'dataField', 'inputAttrs']);
 
 /** Hooks the hand-rolled rows this field replaced carried, which no template may write again. */
@@ -235,7 +235,7 @@ before(() => harness.setup());
 afterEach(() => harness.remount());
 after(() => harness.teardown());
 
-describe('ExprInput (issue 2465)', () => {
+describe('ExprInput', () => {
   it('renders one text input holding the stored expression, with no affix', async () => {
     const target = await harness.mount({ value: '@abilities.dex.mod' });
     assert.equal(target.children.length, 1, 'one root element');
@@ -448,7 +448,7 @@ describe('ExprInput (issue 2465)', () => {
   });
 });
 
-describe('ExprInput: the row of tokens (issue 2465)', () => {
+describe('ExprInput: the row of tokens', () => {
   it('draws no row when it has no token to draw', async () => {
     for (const tokens of [undefined, [], ['', ' ']]) {
       harness.remount();
@@ -656,7 +656,7 @@ describe('ExprInput: the row of tokens (issue 2465)', () => {
   });
 });
 
-describe('ExprInput: the reading (issue 2465)', () => {
+describe('ExprInput: the reading', () => {
   const NUMBER_CHIP = Object.freeze([
     'SPAN',
     'manager-chip',
@@ -895,7 +895,7 @@ describe('ExprInput: the reading (issue 2465)', () => {
   }
 });
 
-describe('ExprInput: the reading describes the field (issue 2465)', () => {
+describe('ExprInput: the reading describes the field', () => {
   const described = (target) => target.querySelector('input').getAttribute('aria-describedby');
 
   it("writes the reading's id ahead of the description its caller passes", async () => {
@@ -937,7 +937,7 @@ describe('ExprInput: the reading describes the field (issue 2465)', () => {
   });
 });
 
-describe('ExprInput: the announced reading (issue 2465)', () => {
+describe('ExprInput: the announced reading', () => {
   /** The caller's floating echoes, awaited by `settle` so none outlives its test. */
   const echoed = [];
 
