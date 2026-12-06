@@ -41,6 +41,7 @@ A raw colour under `src/ui/**` or `styles/` fails the colour gate (`tests/compon
 The Claude bindings of the implementer, the UX designer and the quality engineer carry the Artifact tool and read the canvas themselves.
 
 The reviewer stays read-only: the Artifact tool can also publish and delete, which its sandbox forbids.
+The binding validator counts the Artifact tool among the mutation tools, so a read-only binding that lists it fails `npm run validate:agents`.
 Codex bindings have no Artifact tool at all.
 For every such binding the driver reads the pages into the scratchpad and puts their scratchpad paths and the canvas version in the brief.
 A binding handed no pages records the prototype as unavailable and keeps visual approval pending.

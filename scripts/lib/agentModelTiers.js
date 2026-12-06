@@ -94,8 +94,8 @@ export const STAGE_THRESHOLDS = {
  */
 const READONLY_BASH_ALLOWED = new Set(['foundry_integrator']);
 
-/** Tools that let a role mutate the workspace. A read-only sandbox must allow none of them. */
-export const WRITE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
+/** Tools that let a role mutate the workspace or publish outside it. A read-only sandbox must allow none of them. */
+export const WRITE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Artifact'];
 
 /** Tools that let a role spawn or route sub-agents. Role agents must never nest. */
 export const SPAWN_TOOLS = ['Agent', 'Task'];

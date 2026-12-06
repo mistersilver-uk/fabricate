@@ -126,7 +126,12 @@ test('3. the generator cannot emit a spawn tool, or a mutation tool into a read-
     {
       why: 'a mutation tool in a read-only role',
       role: { ...readOnly[0], tools: `${readOnly[0].tools}, Write` },
-      expected: /must omit all mutation tools \(Edit\/Write\/MultiEdit\/NotebookEdit\)/,
+      expected: /must omit all mutation tools/,
+    },
+    {
+      why: 'a publishing tool in a read-only role',
+      role: { ...readOnly[0], tools: `${readOnly[0].tools}, Artifact` },
+      expected: /must omit all mutation tools/,
     },
     {
       why: 'a full-access role that cannot write',
@@ -147,7 +152,7 @@ test('3. the generator cannot emit a spawn tool, or a mutation tool into a read-
     assert.ok(tools, `${rel} must declare tools`);
     for (const banned of SPAWN_TOOLS) assert.ok(!tools.includes(banned), `${rel} allows ${banned}`);
   }
-  assert.deepEqual(WRITE_TOOLS, ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+  assert.deepEqual(WRITE_TOOLS, ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Artifact']);
 });
 
 test('4. the render gate is wired into the command line, not just importable', () => {
