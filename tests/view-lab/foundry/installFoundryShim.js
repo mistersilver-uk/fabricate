@@ -664,8 +664,14 @@ export function installFoundryShim(world) {
     CONST: globalThis.CONST,
   };
 
-  globalThis.fromUuid = async (uuid) => world.documents.get(uuid) ?? null;
-  globalThis.fromUuidSync = (uuid) => world.documents.get(uuid) ?? null;
+  // An Item a craft created on an actor is not in the index, and Foundry resolves it through its
+  // parent, so the lookup falls back to the owned items.
+  const resolveUuid = (uuid) =>
+    world.documents.get(uuid) ??
+    (world.actorList ?? []).flatMap((actor) => actor.items ?? []).find((item) => item.uuid === uuid) ??
+    null;
+  globalThis.fromUuid = async (uuid) => resolveUuid(uuid);
+  globalThis.fromUuidSync = (uuid) => resolveUuid(uuid);
 
   return {
     randomID: random.randomID,
