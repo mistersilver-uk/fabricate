@@ -571,7 +571,9 @@ export function installFoundryShim(world) {
       if (mode === 'public') whisper = [];
       else if (mode === 'self') whisper = [globalThis.game?.user?.id].filter(Boolean);
       else if (whisper.length === 0 && (mode === 'gm' || mode === 'blind')) {
-        whisper = (globalThis.game?.users?.filter((user) => user.isGM) ?? []).map((user) => user.id);
+        whisper = (globalThis.game?.users?.filter((user) => user.isGM) ?? []).map(
+          (user) => user.id
+        );
       }
       data.whisper = whisper;
       data.blind = mode === 'blind';
@@ -668,7 +670,9 @@ export function installFoundryShim(world) {
   // parent, so the lookup falls back to the owned items.
   const resolveUuid = (uuid) =>
     world.documents.get(uuid) ??
-    (world.actorList ?? []).flatMap((actor) => actor.items ?? []).find((item) => item.uuid === uuid) ??
+    (world.actorList ?? [])
+      .flatMap((actor) => actor.items ?? [])
+      .find((item) => item.uuid === uuid) ??
     null;
   globalThis.fromUuid = async (uuid) => resolveUuid(uuid);
   globalThis.fromUuidSync = (uuid) => resolveUuid(uuid);
