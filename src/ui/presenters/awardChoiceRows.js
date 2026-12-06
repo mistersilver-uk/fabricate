@@ -1,5 +1,5 @@
 /**
- * The award face's rows (issue 1773): an owed choice as one `award` slot of `RequirementChooser`,
+ * The award face's rows: an owed choice as one `award` slot of `RequirementChooser`,
  * its alternatives as tiles with caller-formatted pips, an unclaimable one disabled with its reason
  * and, under up to N, every unpicked tile disabled once the ceiling is picked.
  */

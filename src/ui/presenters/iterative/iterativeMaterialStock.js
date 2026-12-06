@@ -1,5 +1,5 @@
 /**
- * What a run's Action Materials are judged against on its cards (issue 3070): the stock its
+ * What a run's Action Materials are judged against on its cards: the stock its
  * sources hold, how the viewer names a component or unit, and the authority's own two questions,
  * whether an option names something that exists and whether it is covered beside the other picks.
  */

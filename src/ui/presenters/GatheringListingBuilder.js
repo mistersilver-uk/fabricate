@@ -24,14 +24,14 @@ const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
 const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChance', 'full']);
 
 /**
- * Player-facing listing / view-model construction extracted from GatheringEngine
- * (issue 375). Owns `listForActor` and `getTaskDropBreakdown` plus the
+ * Player-facing listing / view-model construction for the gathering engine.
+ * Owns `listForActor` and `getTaskDropBreakdown` plus the
  * environment/run/history/task/event model builders that feed the UI services
  * bag. The engine keeps thin public delegators (`listForActor` /
  * `getTaskDropBreakdown`) that forward to this collaborator, so external callers
  * that dispatch by method name on the engine are unaffected.
  *
- * Like GatheringWorldTimeProcessor (issue 374) this is a one-directional engine
+ * Like GatheringWorldTimeProcessor this is a one-directional engine
  * → collaborator: it NEVER imports or calls back into the engine. The
  * read-side model builders move here verbatim; the shared helpers the write
  * path also consumes (selection, environment resolution, system accessors,
@@ -42,7 +42,7 @@ const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChanc
  */
 export class GatheringListingBuilder {
   /**
-   * GM-only reader for an in-flight blind run's secret record (issue 901).
+   * GM-only reader for an in-flight blind run's secret record.
    * Installed by {@link GatheringListingBuilder#useBlindRunSecrets}, not through
    * the constructor — see that method for why.
    * @type {Function|null}
@@ -145,7 +145,7 @@ export class GatheringListingBuilder {
     actor = null,
     rememberedActorId = null,
     presentTools = null,
-    // The scoped session's interactable (issue 2048). Each row keeps it only when the
+    // The scoped session's interactable. Each row keeps it only when the
     // interactable is that row's, so its own node pool drives the counts and the depletion gate.
     interactableRef = null,
   } = {}) {
@@ -350,7 +350,7 @@ export class GatheringListingBuilder {
   }
 
   /**
-   * Install the blind-run secret reader (issue 901).
+   * Install the blind-run secret reader.
    *
    * A post-construction seam rather than a constructor parameter, because this
    * builder is default-constructed inside `GatheringEngine`'s constructor, which
@@ -364,7 +364,7 @@ export class GatheringListingBuilder {
   }
 
   /**
-   * GM-only secret preview for an in-flight blind run (issue 901).
+   * GM-only secret preview for an in-flight blind run.
    *
    * The GM needs to know what the player will get: a blind run's actor flag
    * carries only a marker, so without this the GM's listing shows an anonymous
@@ -373,7 +373,7 @@ export class GatheringListingBuilder {
    * can mark it as something the player cannot see.
    *
    * Returns `{}` — no override — for every non-GM viewer, for non-blind runs, and
-   * for blind runs written before issue 901 (which carry their own real task id
+   * for blind runs with no secret-store entry (which carry their own real task id
    * and resolve through the normal path).
    *
    * @returns {object} Fields to merge over the run model.
@@ -400,7 +400,7 @@ export class GatheringListingBuilder {
         .map((run) => this._runModel({ run, viewer, terminal: false }))
         .filter(Boolean)
         // GM-only: replaces the anonymous blind row with the task the run will
-        // actually yield, marked as a secret preview (issue 901). Applied HERE
+        // actually yield, marked as a secret preview. Applied here
         // rather than inside `_runModel`, which is already past the
         // cognitive-complexity ceiling and so must not be edited.
         .map((model) => ({ ...model, ...this._blindRunSecretFields({ model, viewer }) }))

@@ -1,5 +1,5 @@
 /**
- * The Journal's reading of a crafting run's award choices (issue 1773): the picks it still owes,
+ * The Journal's reading of a crafting run's award choices: the picks it still owes,
  * each alternative as this viewer may name it and whether it can be claimed now, and whether this
  * viewer may send `chooseAward`.
  */

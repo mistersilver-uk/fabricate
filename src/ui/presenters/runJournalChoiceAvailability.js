@@ -1,7 +1,7 @@
 /**
  * One group's Journal choices, each option and held candidate probed against the stage's
  * satisfiable remainder — the other groups the held stock funds together — so a requirement short
- * elsewhere never locks a candidate (issue 1644). A candidate's `claimed` is what the rest of the
+ * elsewhere never locks a candidate. A candidate's `claimed` is what the rest of the
  * stage takes of that stack: exclusive component and tag claims plus the essence allocation's units.
  */
 import {

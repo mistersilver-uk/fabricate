@@ -1,5 +1,5 @@
 /**
- * The die tiles of a success-counting roll (issue 2006). {@link tileModel} is the one derivation of
+ * The die tiles of a success-counting roll. {@link tileModel} is the one derivation of
  * which tiles show, in which order and with which marks; `DiceTiles.svelte` and
  * {@link renderDiceTilesHtml}, the escaped renderer for stored chat content, both draw it.
  * `localize` is key-only, as every card module's is; an untranslated key reads its English copy.
@@ -12,10 +12,10 @@ import { esc } from './htmlEscape.js';
 /** The most tiles a model holds; the rest are counted as `more`, since a pool can reach 999. */
 export const DICE_TILE_LIMIT = 40;
 
-/** The marks a tile can carry, in the order it states them (decision 28). */
+/** The marks a tile can carry, in the order it states them. */
 export const DICE_TILE_MARKS = Object.freeze(['qualified', 'cancelled', 'exploded']);
 
-/** The token a bought die adds to its marks hook (issue 2008); its dashed border is its only paint. */
+/** The token a bought die adds to its marks hook; its dashed border is its only paint. */
 export const DICE_TILE_BOUGHT = 'bought';
 
 /** Font Awesome Free glyphs, one per mark. */
@@ -152,7 +152,7 @@ export function moreText(count, localize) {
 
 /**
  * The keys under the tiles, `[{ glyph, text }]`: each mark's own tile glyph beside its word, then
- * the dashed border, which has no glyph, when `bought` (issue 2134).
+ * the dashed border, which has no glyph, when `bought`.
  */
 export function legendKeys(localize, bought = 0) {
   const keys = DICE_TILE_MARKS.map((mark) => ({

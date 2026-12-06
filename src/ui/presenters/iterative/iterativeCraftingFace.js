@@ -1,8 +1,8 @@
 /**
- * The two faces of an iterative recipe on the player Crafting tab (issue 3011): the goal it works
- * toward before a workpiece exists, with the recipe Character Prerequisites the actor fails (issue
- * 3088), and the workpiece the actor's first active run of it holds. A viewer who is not a GM sees
- * no hidden counter in either, as on every other iterative surface.
+ * The two faces of an iterative recipe on the player Crafting tab: the goal it works
+ * toward before a workpiece exists, with the recipe Character Prerequisites the actor fails, and
+ * the workpiece the actor's first active run of it holds. A viewer who is not a GM sees no hidden
+ * counter in either, as on every other iterative surface.
  */
 import { iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
 import { actorRollData } from '../../../systems/checkTarget.js';

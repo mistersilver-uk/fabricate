@@ -12,7 +12,7 @@ import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 
 export const bulkFacade = {
   /**
-   * Cached (issue 859), which is sound only because every collaborator is read off `this` at call
+   * Cached, which is sound only because every collaborator is read off `this` at call
    * time: `this.craftingEngine` is `null` until `initialize()`, so a captured value stays null.
    */
   _getBulkSalvageService() {
@@ -23,7 +23,7 @@ export const bulkFacade = {
       getCraftingSystem: (systemId) => this.craftingSystemManager.getSystem(systemId),
       promptRollDecision: promptBulkCheckRoll,
       postChatMessage: (message) => this._postBulkSalvageChatMessage(message),
-      // One message per (system, actor) pair, not per row (issue 1286): both are GM-side
+      // One message per (system, actor) pair, not per row: both are GM-side
       // authorization inputs, and the rate limit is sized to the pair count.
       deliverComplications: (message) => this.complicationDeliveryWriter?.deliver(message),
       // The pre-run forecast reads it; unwired, it quietly falls back to the authored order.
@@ -115,7 +115,7 @@ export const bulkFacade = {
   },
 
   /**
-   * Takes an `actorId` per target, never a uuid (issue 859): neither the engine nor the service
+   * Takes an `actorId` per target, never a uuid: neither the engine nor the service
    * checks ownership, so `_resolveCraftingActor` via `game.actors` is the only gate, excluding
    * compendium and unlinked token actors. An unresolvable actor is a `notPermitted` row. Unlike
    * `salvageComponent`, `interactive` defaults true. `onProgress`'s `total` counts runnable rows.
@@ -166,7 +166,7 @@ export const bulkFacade = {
   },
 
   /**
-   * Deletes whole stacks under `salvageComponents`' gate and merge (issue 859). Not gated on
+   * Deletes whole stacks under `salvageComponents`' gate and merge. Not gated on
    * `features.salvage` or `salvage.enabled`: a player can already delete their own Items. No chat
    * card; the caller owns the confirmation.
    */

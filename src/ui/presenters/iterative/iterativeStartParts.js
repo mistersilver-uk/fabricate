@@ -1,5 +1,5 @@
 /**
- * The contributions a step start's consumption made (issue 3088): each read "{component}
+ * The contributions a step start's consumption made: each read "{component}
  * {±delta}" beside the counter it moved, named from the components the step consumed, and the
  * sentence that lists the started counters split so each can be drawn as its own node.
  */

@@ -51,7 +51,7 @@ const ITEM_FALLBACK_IMG = 'icons/svg/item-bag.svg';
 const COMPLICATIONS_HEADING_KEY = 'FABRICATE.Chat.Complications';
 
 /**
- * The key that names WHICH stage occurrence a complication row belongs to (issue 1286).
+ * The key that names which stage occurrence a complication row belongs to.
  *
  * Deliberately the salvage panel's own vocabulary — `FABRICATE.App.Complications.ResultEyebrow`
  * reads `Result {position} · {name} · DC {difficulty}` — reduced to the part a chat row needs.
@@ -64,13 +64,13 @@ const COMPLICATIONS_HEADING_KEY = 'FABRICATE.Chat.Complications';
  */
 const COMPLICATION_POSITION_KEY = 'FABRICATE.Chat.ComplicationResult';
 
-/** The pill a failed count check that netted below zero reads (issue 2006). */
+/** The pill a failed count check that netted below zero reads. */
 const COUNT_BOTCH_KEY = 'FABRICATE.Check.CountEvidence.Botch';
 
 /**
- * The two keys a ROLLED result amount reads (issue 1645), on the `FABRICATE.Chat.Roll` precedent
+ * The two keys a rolled result amount reads, on the `FABRICATE.Chat.Roll` precedent
  * the heading key above records: one sentence for an amount that produced something, one for an
- * EMPTY AWARD, whose total was zero or less and so created no item at all. Both carry `{formula}`
+ * empty award, whose total was zero or less and so created no item at all. Both carry `{formula}`
  * and `{total}`, following the journal's own `{formula} = {total}` rolled-total wording.
  */
 const ROLLED_AMOUNT_KEYS = Object.freeze({
@@ -138,14 +138,14 @@ export function rolledAmountText(rolled, quantity, localize = (key) => key) {
   return String(localize(key)).replace('{formula}', formula).replace('{total}', String(total));
 }
 
-/** The sentence a knowledge grant reads, by its recorded outcome (issue 1773). */
+/** The sentence a knowledge grant reads, by its recorded outcome. */
 const KNOWLEDGE_GRANT_KEYS = Object.freeze({
   granted: 'FABRICATE.Chat.RecipeLearned',
   alreadyKnown: 'FABRICATE.Chat.RecipeAlreadyKnown',
 });
 
 /**
- * One currency credit or knowledge grant as a full-width result row (issue 1773): the kind's glyph
+ * One currency credit or knowledge grant as a full-width result row: the kind's glyph
  * in place of an image, then a stack of the credit's label and amount or the grant's sentence, the
  * roll, and the reason it was given, so a recipe name is never ellipsized away at chat width.
  */
@@ -173,7 +173,7 @@ function renderReward(entry, localize) {
   ].join('');
 }
 
-/** A reward the player still has to pick in the Journal (issue 1773), as a full-width row. */
+/** A reward the player still has to pick in the Journal, as a full-width row. */
 function renderAwardChoice(localize) {
   return [
     '<li class="fabricate-craft-chat__item fabricate-craft-chat__item--reward" data-reward-kind="awardChoice">',
@@ -227,7 +227,7 @@ function renderRollTotal(value, label) {
   ].join('');
 }
 
-/** {@link renderRollTotal} for a public, non-secret check only (issue 2054), or ''. */
+/** {@link renderRollTotal} for a public, non-secret check only, or ''. */
 export function renderCheckTotal(check, value, label) {
   return isPublicCheckDisplay(check) ? renderRollTotal(value, label) : '';
 }
@@ -268,9 +268,9 @@ function renderEvidenceList(rows) {
 }
 
 /**
- * The executed check's evidence (issue 2005), or '' for a check that is not public and non-secret,
+ * The executed check's evidence, or '' for a check that is not public and non-secret,
  * a sum/over/fixed check or no check: Target, Pre-rolled and Margin rows, or for a count check its
- * die tiles and count rows (issue 2006). Text only: never a Roll or a flag.
+ * die tiles and count rows. Text only: never a Roll or a flag.
  */
 export function renderCheckEvidenceRows(check, localize = (key) => key) {
   if (!isPublicCheckDisplay(check)) return '';
@@ -282,7 +282,7 @@ export function renderCheckEvidenceRows(check, localize = (key) => key) {
 }
 
 /**
- * A public count check's summary line (issue 2006), stated in place of the numeric roll row, or ''
+ * A public count check's summary line, stated in place of the numeric roll row, or ''
  * for any other check.
  */
 export function renderCountSummary(check, localize = (key) => key) {
@@ -308,10 +308,10 @@ function renderCheckPill(model, keys, loc) {
 }
 
 /**
- * The rolled check's head (issue 2005, frames 37 and 38): a key map naming `checkSuccess` adds the
+ * The rolled check's head: a key map naming `checkSuccess` adds the
  * Success or Failure pill, and a public check's dice line replaces the bare total. A public count
- * check states its summary line instead, even for a pool that rolled nothing (issue 2006, frames
- * 39 to 41). A check that is not public states its pill alone, with no total (issue 2054).
+ * check states its summary line instead, even for a pool that rolled nothing.
+ * A check that is not public states its pill alone, with no total.
  */
 function renderCheckHead(model, keys, loc) {
   const countSummary = renderCountSummary(model.check, loc);
@@ -329,8 +329,8 @@ function renderCheckHead(model, keys, loc) {
 }
 
 /**
- * The localized tier-step SENTENCE (issue 975) for a realized tier change, as a
- * three-way dispatch on the resolved NET `mode`. A `target` step is directionless
+ * The localized tier-step sentence for a realized tier change, as a
+ * three-way dispatch on the resolved net `mode`. A `target` step is directionless
  * and countless — "you were placed on Masterwork" has no magnitude — so it reads its
  * own key; a relative `up`/`down` step renders the realized magnitude.
  *
@@ -388,7 +388,7 @@ export function renderSection({ heading, entries, modifier, localize = (key) => 
 }
 
 /**
- * Render ONE fired complication as a list item in the shared grid (issue 1286).
+ * Render one fired complication as a list item in the shared grid.
  *
  * Three authored strings reach it and all three are hostile-by-assumption: `name` and
  * `description` are GM prose, and `severity` is a vocabulary token that the persisted
@@ -493,7 +493,7 @@ function complicationPositionText(entry, localize) {
 }
 
 /**
- * Render the fired-complications section, or '' when nothing fired (issue 1286).
+ * Render the fired-complications section, or '' when nothing fired.
  *
  * The ONE renderer all four card builders use. It emits only classes the shipped
  * `fabricate-craft-chat` / `fabricate-gather-chat` rules already define, plus a
@@ -509,9 +509,9 @@ function complicationPositionText(entry, localize) {
  * reach a player. Putting a filter here as well would put the disclosure guarantee in two
  * places and make it ambiguous which one is authoritative.
  *
- * ## The stage position appears ONLY where it disambiguates (issue 1286)
+ * ## The stage position appears only where it disambiguates
  *
- * A complication fires once per RESULT ENTRY, so a component staged twice that went wrong
+ * A complication fires once per result entry, so a component staged twice that went wrong
  * twice legitimately contributes two rows carrying the same authored strings. Those rows
  * must not be merged — `openspec/specs/resolution-modes/spec.md` forbids de-duplicating
  * them, because each is an independently rolled consequence — so they are told apart
@@ -577,8 +577,8 @@ export function renderComplications({
  * @param {string}  model.actorName
  * @param {string}  [model.subjectName] - The recipe (crafting) or source component (salvage).
  * @param {Array<{name:string,img:string,quantity:number,rolled?:{formula:string,total:number}}>}
- *   [model.results] - A `rolled` entry states its roll; `quantity` 0 is an empty award (issue 1645).
- *   An entry whose `kind` is `currency` or `knowledge` is a credit or grant record (issue 1773).
+ *   [model.results] - A `rolled` entry states its roll; `quantity` 0 is an empty award.
+ *   An entry whose `kind` is `currency` or `knowledge` is a credit or grant record.
  * @param {Array<{name:string,img:string,quantity:number}>} [model.consumed]
  * @param {Array<{name:string,img:string}>}                 [model.tools]
  * @param {number}  [model.rollValue] - The rolled check total; rendered only when finite
@@ -586,11 +586,11 @@ export function renderComplications({
  * @param {{mode:'target'|'up'|'down',steps:number}} [model.tierStep] - Realized routed
  *   tier-step evidence (`data.tierStepApplied`), present only on an actual tier change.
  * @param {object|null} [model.check] - The executed check's display projection, whose evidence
- *   rows render only for a public, non-secret check (issue 2005).
+ *   rows render only for a public, non-secret check.
  * @param {string}  [model.failureReason]
  * @param {Array<{name:string,description:string,severity:string,componentName:string}>}
  *   [model.complications] - Component complications this resolution FIRED, already
- *   redacted to the player-visible set by the caller (issue 1286). Absent or empty
+ *   redacted to the player-visible set by the caller. Absent or empty
  *   renders nothing at all, so a system authoring none is byte-identical.
  * @param {object}  keys - The label-key map (e.g. {@link CRAFTING_CHAT_KEYS}).
  * @param {(key:string)=>string} [localize] - Localization lookup; defaults to identity.
@@ -642,13 +642,10 @@ export function buildResultCard(model = {}, keys, localize = (key) => key) {
     // Failure: consumed source + tools were forfeited together — one section.
     const forfeited = [...(model.consumed || []), ...(model.tools || [])];
     sections = [
-      // WHAT A FAILURE PRODUCED (issue 1098). Until the failure-result policy shipped,
-      // this branch never read `model.results` at all, so an award threaded to the card
-      // rendered as nothing — the seam that made "asserted on the posted chat card"
-      // unsatisfiable. It is FIRST, mirroring the success branch's what-you-got-then-what-
-      // it-cost order, and `renderSection` returns '' for an empty list, so every failure
-      // card that awards nothing is byte-for-byte what it was. Shared with crafting, whose
-      // simple/alchemy failure award had the same latent gap.
+      // What a failure produced. This branch reads `model.results`, so an award threaded to the
+      // card renders as a row. It is first, mirroring the success branch's what-you-got-then-
+      // what-it-cost order, and `renderSection` returns '' for an empty list, so a failure card
+      // that awards nothing has no such section. Shared with crafting, simple and alchemy alike.
       renderSection({
         heading: loc(keys.producedOnFailure),
         entries: model.results,

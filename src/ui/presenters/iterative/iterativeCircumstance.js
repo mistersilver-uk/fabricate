@@ -1,5 +1,5 @@
 /**
- * What a player reads of the Circumstance a workpiece's session is worked in (issue 3090): the
+ * What a player reads of the Circumstance a workpiece's session is worked in: the
  * banner's state, its badge in the circumstance's tint, its description and what follows. Ended,
  * resting and due steps carry their state as the well's title, with no kicker and no badge, so an
  * authored rest name is shown as authored. The `Well` banner draws the reading. Pure: `localize` is

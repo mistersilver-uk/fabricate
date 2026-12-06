@@ -1,5 +1,5 @@
 /**
- * The rows a result box and a result chat card state for an executed summed check (issue 2005),
+ * The rows a result box and a result chat card state for an executed summed check,
  * read from its display projection only: Target, Pre-rolled and Margin, or for a fixed roll-high
  * target Needed and Margin. `localize` is key-only, as every card module's is.
  */

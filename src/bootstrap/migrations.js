@@ -17,7 +17,7 @@ import {
   buildWorldScopeEntityNotice,
 } from '../systems/worldScopeEntityNotice.js';
 
-// One complete sentence per deferral reason (issue 1242): only the writeback failure instructs
+// One complete sentence per deferral reason: only the writeback failure instructs
 // a reload, since only it leaves this session holding transformed values under an old version.
 const MIGRATION_DEFERRAL_NOTICES = Object.freeze({
   [MIGRATION_DEFERRAL_REASONS.CORPUS_READ_FAILED]: 'FABRICATE.Migration.Deferred.CorpusUnreadable',
@@ -61,7 +61,7 @@ export function applyWorldEssenceMergeFlagRemap(mergeMap) {
 
 /** The GM notice for a deferred or an aborted pass; `true` means nothing further is reported. */
 function reportDeferralOrAbort(summary, localize) {
-  // A deferred pass (issue 1242) is not an abort: its own permanent notice, not the dialog.
+  // A deferred pass is not an abort: its own permanent notice, not the dialog.
   if (summary?.deferred === true) {
     const key =
       MIGRATION_DEFERRAL_NOTICES[summary.deferredReason] ??
@@ -190,7 +190,7 @@ function reportLaterVersionNotices(summary, localize) {
     ui.notifications?.warn?.(notice.message, { permanent: true });
   }
 
-  // 1.28.0 (issue 1308): identical copies are filtered upstream, so each collision here changed a
+  // 1.28.0: identical copies are filtered upstream, so each collision here changed a
   // rule invisibly.
   const characterLibraryCollisions = Array.isArray(summary?.characterLibraryCollisions)
     ? summary.characterLibraryCollisions
@@ -211,7 +211,7 @@ function reportLaterVersionNotices(summary, localize) {
 
 /** The 1.30.0 to 1.36.0 world-scope GM notices, in release order. */
 function reportWorldScopeNotices(summary, localize) {
-  // 1.30.0 (issue 1363). The report is `null` unless the migration ran, so an omission is silent;
+  // 1.30.0. The report is `null` unless the migration ran, so an omission is silent;
   // tests assert its presence.
   const worldScopeEntityReport = summary?.worldScopeEntityReport ?? null;
   if (worldScopeEntityReport && game.user?.isGM) {
@@ -221,7 +221,7 @@ function reportWorldScopeNotices(summary, localize) {
     );
   }
 
-  // 1.34.0 (issue 1654): always a permanent warning, as every message needs GM action (issue 1737).
+  // 1.34.0: always a permanent warning, as every message needs GM action.
   const worldEssenceMergeReport = summary?.worldEssenceMergeReport ?? null;
   if (worldEssenceMergeReport && game.user?.isGM) {
     const essenceNotice = buildWorldEssenceMergeNotice(worldEssenceMergeReport, localize);
@@ -231,7 +231,7 @@ function reportWorldScopeNotices(summary, localize) {
     }
   }
 
-  // 1.36.0 (issue 2554): silent when every list is empty.
+  // 1.36.0: silent when every list is empty.
   const scopedIdentityReconcileReport = summary?.scopedIdentityReconcileReport ?? null;
   if (scopedIdentityReconcileReport && game.user?.isGM) {
     dispatchSeverityNotice(

@@ -20,8 +20,8 @@ export function sumFormulaDisplay(
 ) {
   const resolution =
     rollFormula.length > 0 && craftingActor
-      ? // The SAME check-modifier context the engine rolls with (issues 770, 1055, 1095), for the
-        // CRAFTING activity, so the listed formula and the applied modifiers agree with the roll.
+      ? // The same check-modifier context the engine rolls with, for the
+        // crafting activity, so the listed formula and the applied modifiers agree with the roll.
         resolveCheckFormula(
           rollFormula,
           craftingActor,
