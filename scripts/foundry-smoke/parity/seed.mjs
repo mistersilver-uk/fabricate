@@ -4,8 +4,45 @@
  * its ids and gives the kit to a named actor; the other seeds add what the prototypes draw beyond it.
  */
 
-/** Build the Forgecraft system, its items, prerequisite and recipes; give `kit` to `actorId`. */
-export async function buildForgecraft({ actorId, kit }) {
+import { parityId } from './determinism.mjs';
+
+/** The keys of the items `buildForgecraft` creates; each is created under its `ids.items` id. */
+export const FORGECRAFT_ITEM_KEYS = Object.freeze([
+  'steel',
+  'iron',
+  'ore',
+  'charcoal',
+  'coal',
+  'grip',
+  'guard',
+  'haft',
+  'hammer',
+  'anvil',
+  'scrap',
+  'longsword',
+  'fineLongsword',
+  'masterLongsword',
+  'spearhead',
+  'fineSpearhead',
+  'horseshoe',
+]);
+
+/** The pinned ids `buildForgecraft` creates its folder, items and each `kit` entry's copies under. */
+export function forgecraftIds(kit) {
+  const copies = (key, quantity) =>
+    Array.from({ length: quantity }, (_, copy) => parityId('kit', `${key}:${copy}`));
+  return {
+    folder: parityId('folder', 'forgecraft'),
+    items: Object.fromEntries(FORGECRAFT_ITEM_KEYS.map((key) => [key, parityId('item', key)])),
+    kit: kit.map(([key, quantity]) => copies(key, quantity)),
+  };
+}
+
+/**
+ * Build the Forgecraft system, its items, prerequisite and recipes; give `kit` to `actorId`. Every
+ * document is created under its `ids` id (`forgecraftIds`) and found by it, never by position.
+ */
+export async function buildForgecraft({ actorId, kit, ids }) {
   const SYSTEM_NAME = 'Forgecraft';
   const FOLDER_NAME = 'Forgecraft demo';
   const api = game.fabricate;
@@ -164,17 +201,30 @@ export async function buildForgecraft({ actorId, kit }) {
 
   const types = [...(game.documentTypes?.Item ?? [])];
   const itemType = types.includes('loot') ? 'loot' : types.find((t) => t !== 'base') || types[0];
-  const folder = await Folder.create({ name: FOLDER_NAME, type: 'Item' });
+  const idOf = (key) => {
+    if (!ids.items[key]) throw new Error(`no pinned id for the item ${key}`);
+    return ids.items[key];
+  };
+  const folder = await Folder.create(
+    { _id: ids.folder, name: FOLDER_NAME, type: 'Item' },
+    { keepId: true }
+  );
   const created = await Item.createDocuments(
     ITEMS.map((entry) => ({
+      _id: idOf(entry.key),
       name: entry.name,
       type: itemType,
       img: entry.img,
       folder: folder.id,
       system: { description: { value: `<p>${entry.desc}</p>` } },
-    }))
+    })),
+    { keepId: true }
   );
-  const itemByKey = new Map(ITEMS.map((entry, index) => [entry.key, created[index]]));
+  const createdById = new Map(created.map((item) => [item.id, item]));
+  const itemByKey = new Map(ITEMS.map((entry) => [entry.key, createdById.get(idOf(entry.key))]));
+  if (itemByKey.size !== created.length || [...itemByKey.values()].some((item) => !item)) {
+    throw new Error(`seeded ${created.length} Forgecraft items of ${ITEMS.length}`);
+  }
 
   // -------------------------------------------------------------- system
   const system = await csm.createSystem({
@@ -682,17 +732,17 @@ export async function buildForgecraft({ actorId, kit }) {
 
   const actor = game.actors.get(actorId);
   const stacked = game.system.id === 'dnd5e';
-  const given = kit.flatMap(([key, quantity]) => {
+  const given = kit.flatMap(([key, quantity], index) => {
     const source = itemByKey.get(key);
     const data = source.toObject();
     delete data._id;
     delete data.folder;
     data.flags = { ...data.flags, core: { ...data.flags?.core, sourceId: source.uuid } };
     data._stats = { ...data._stats, compendiumSource: source.uuid };
-    if (stacked) return [{ ...data, system: { ...data.system, quantity } }];
-    return Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
+    if (stacked) return [{ ...data, _id: ids.kit[index][0], system: { ...data.system, quantity } }];
+    return ids.kit[index].map((_id) => ({ ...foundry.utils.deepClone(data), _id }));
   });
-  await actor.createEmbeddedDocuments('Item', given);
+  await actor.createEmbeddedDocuments('Item', given, { keepId: true });
   for (const recipe of [longsword, spear, horseshoes]) {
     if (recipes.getRecipe(recipe.id)?.enabled !== true) {
       await recipes.updateRecipe(recipe.id, { enabled: true }, { notify: false });
@@ -702,7 +752,7 @@ export async function buildForgecraft({ actorId, kit }) {
     systemId,
     recipeIds: { longsword: longsword.id, spear: spear.id, horseshoes: horseshoes.id },
     componentIds: componentId,
-    itemIds: created.map((item) => item.id),
+    itemIds: ITEMS.map((entry) => itemByKey.get(entry.key).id),
     folderId: folder.id,
   };
 }

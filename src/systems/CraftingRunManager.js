@@ -42,14 +42,14 @@ const HISTORY_LIMIT = 50;
  */
 export class CraftingRunManager extends RunContainerManagerBase {
   /**
-   * `isPrimaryGM` gates the timed world-time resume (issue 656): `processWorldTime` runs on every
-   * client off `updateWorldTime` and persists through `actor.setFlag`, a broadcast write. The
-   * default `() => true` fails OPEN for fixtures, so `src/bootstrap/composeServices.js` wires the
-   * real `activeGM` check (load-bearing).
+   * `isPrimaryGM` gates the timed world-time resume, a broadcast `actor.setFlag` write each client
+   * makes off `updateWorldTime`; it fails open for fixtures, so `composeServices.js` wires the real
+   * `activeGM` check (load-bearing). `randomID` mints every run, step, history and fizzle id.
    */
-  constructor({ isPrimaryGM = () => true } = {}) {
+  constructor({ isPrimaryGM = () => true, randomID = () => foundry.utils.randomID() } = {}) {
     super({ flagKey: 'craftingRuns', settlementOwners: (run) => run.steps ?? [] });
     this._isPrimaryGM = typeof isPrimaryGM === 'function' ? isPrimaryGM : () => true;
+    this.randomID = randomID;
   }
 
   /** A step's `timeRequirement` in seconds (0 when instant), so the engine can consume at START. */
@@ -78,7 +78,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
   _buildStepStates(recipe) {
     const steps = recipe.getExecutionSteps();
     return steps.map((step, index) => ({
-      stepId: step.id || foundry.utils.randomID(),
+      stepId: step.id || this.randomID(),
       stepName: step.name || `Step ${index + 1}`,
       index,
       requirements: this._buildStepRequirements(step),
@@ -109,7 +109,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
 
   async createRun(actor, recipe, componentSourceActors = [], userId = null, lifecycle = {}) {
     const container = this._getContainer(actor);
-    const runId = foundry.utils.randomID();
+    const runId = this.randomID();
     const stepStates = this._buildStepStates(recipe);
     const lifecycleFields = buildNewRunLifecycleFields(lifecycle);
     const run = {
@@ -415,7 +415,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     const container = this._getContainer(actor);
     const now = this._nowWorldTime();
     const entry = {
-      id: foundry.utils.randomID(),
+      id: this.randomID(),
       actorUuid: actor.uuid,
       userId: userId || game.user?.id || null,
       craftingSystemId: craftingSystemId ?? null,
@@ -464,7 +464,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     if (duplicate) return duplicate;
     const now = this._nowWorldTime();
     const entry = {
-      id: foundry.utils.randomID(),
+      id: this.randomID(),
       actorUuid: actor.uuid,
       userId: userId || game.user?.id || null,
       craftingSystemId: craftingSystemId ?? null,
