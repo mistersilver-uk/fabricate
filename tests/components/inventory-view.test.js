@@ -3199,8 +3199,6 @@ describe('InventoryDetailHeader (source contract)', () => {
     '.inventory-detail-total',
     '.inventory-chip',
     '.inventory-detail-section',
-    // The bulk section's eyebrow, the leaf's one consumer since both bodies draw `Kicker`.
-    '.inventory-detail-section-title',
     '.inventory-detail-row-name',
   ];
 
@@ -3244,7 +3242,6 @@ describe('InventoryDetailHeader (source contract)', () => {
     for (const leaf of [
       '.inventory-chip',
       '.inventory-detail-section',
-      '.inventory-detail-section-title',
       '.inventory-detail-row-name',
     ]) {
       assert.ok(
@@ -4175,7 +4172,7 @@ describe('Inventory primitive adoption', () => {
     );
   });
 
-  it('leaves the salvage success ribbon hand-rolled, because a Notice has no children slot', async () => {
+  it('draws the salvage success ribbon as a success card holding every slot', async () => {
     const { services } = salvageServices(salvageItem({}, { totalQuantity: 0 }), {
       salvageResult: {
         systemId: 'sys',
@@ -4194,14 +4191,12 @@ describe('Inventory primitive adoption', () => {
     assert.ok(Boolean(ribbon), 'the ribbon still reports the result');
     assert.equal(ribbon.getAttribute('role'), 'status', 'and still announces it');
     assert.ok(
-      !ribbon.classList.contains('fab-notice'),
-      '`Notice tone="success"` paints exactly this, and its CONTENT MODEL refuses it: the ' +
-        'trailing slot holds an underlined inline link in one state and a plain span in the ' +
-        'other, and the primitive has one `action` button and NO children slot'
+      ribbon.classList.contains('fabricate-card') && ribbon.classList.contains('is-tone-success'),
+      'the ribbon is the success-toned card, whose children slot holds either trailing state'
     );
     assert.ok(
       Boolean(ribbon.querySelector('[data-inventory-salvage-depleted]')),
-      'and the state with nowhere to go is the depleted one, a span rather than an action'
+      'and the depleted state, a span rather than an action, has its place in it'
     );
   });
 
@@ -4233,49 +4228,16 @@ describe('Inventory primitive adoption', () => {
     );
   });
 
-  it('leaves the required-tools eyebrow an h4, because a Kicker would drop it and its id', () => {
+  it('draws the required-tools eyebrow as a kicker inside the h4 that names the section', () => {
     const toolsPath = 'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte';
     const tools = code(toolsPath);
-    assert.ok(!imports(toolsPath, 'Kicker'), 'it imports no label primitive');
+    assert.ok(imports(toolsPath, 'Kicker'), 'it imports the label primitive');
     assert.match(
       tools,
-      /<h4 class="salvage-tools-title" id="salvage-tools-title">/u,
-      'the measured host set is {p, span, h3} with a SILENT `p` fallback, so converting would ' +
-        'drop this heading out of the outline; and the primitive forwards no `id`, so the ' +
-        'section naming it in `aria-labelledby` would lose its accessible name'
+      /<h4 class="salvage-tools-title" id="salvage-tools-title">\s*<Kicker/u,
+      'the heading keeps its level and its id, and the kicker sits inside it'
     );
-    assert.match(
-      tools,
-      /aria-labelledby="salvage-tools-title"/u,
-      'which is the reader in question'
-    );
-  });
-
-  it('leaves the shell section-eyebrow leaf to the one consumer laying out children', () => {
-    const shell = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte'),
-      'utf8'
-    );
-    const section = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte'),
-      'utf8'
-    );
-    assert.ok(
-      shell.includes(':global(:where(.inventory-detail) .inventory-detail-section-title)'),
-      'the published family survives for its one remaining consumer, the bulk section, whose ' +
-        'eyebrow cannot convert without a wrapper of its own'
-    );
-    assert.match(
-      section,
-      /class:has-trailing=\{titleTrailing != null\}/u,
-      'the consumer that cannot convert puts a modifier CLASS on the element `Kicker` would ' +
-        'replace, and the primitive forwards no class and no style'
-    );
-    assert.match(
-      section,
-      /\.inventory-detail-section-title\.has-trailing \{/u,
-      'and the rule that modifier switches on is the flex row the count sits in'
-    );
+    assert.match(tools, /aria-labelledby="salvage-tools-title"/u, 'which the section still reads');
   });
 
   it('leaves the bulk progress track at 4px and the card thumb fluid, both off the ladder', () => {

@@ -378,7 +378,17 @@ describe('SalvageRollSummary evidence rows', () => {
     // The shared salvage-failure fallback literal; an omission hangs this
     // suite (# cancelled) rather than failing it.
     rawModules: [...SHARED.rawModules, 'src/systems/salvageMessages.js'],
-    compiledModules: [MEDALLION, FACT_ROW, TILES, EVIDENCE, SALVAGE_SUMMARY],
+    compiledModules: [
+      MEDALLION,
+      FACT_ROW,
+      TILES,
+      EVIDENCE,
+      INSPECTOR_CARD,
+      'src/ui/svelte/components/Callout.svelte',
+      'src/ui/svelte/components/Chip.svelte',
+      'src/ui/svelte/components/ChipFrame.svelte',
+      SALVAGE_SUMMARY,
+    ],
     componentPath: SALVAGE_SUMMARY,
   });
   before(async () => {

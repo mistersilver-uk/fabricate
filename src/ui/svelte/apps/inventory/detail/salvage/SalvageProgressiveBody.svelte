@@ -186,14 +186,18 @@
     <Kicker as="span">{localize('FABRICATE.App.Inventory.Salvage.OrderedResultsTitle')}</Kicker>
     {#if !resolved}
       <span class="salvage-body-hint" data-inventory-salvage-roll-hint>
-        {localize('FABRICATE.App.Inventory.Salvage.RollToResolve')}
+        <Kicker as="span" size="9"
+          >{localize('FABRICATE.App.Inventory.Salvage.RollToResolve')}</Kicker
+        >
       </span>
     {:else if hasRecord}
       <span class="salvage-body-hint" data-inventory-salvage-recovered-count>
-        {localize('FABRICATE.App.Inventory.Salvage.RecoveredCount', {
-          recovered: recoveredCount,
-          total: stages.length,
-        })}
+        <Kicker as="span" size="9">
+          {localize('FABRICATE.App.Inventory.Salvage.RecoveredCount', {
+            recovered: recoveredCount,
+            total: stages.length,
+          })}
+        </Kicker>
       </span>
     {/if}
   </p>
@@ -275,15 +279,9 @@
     line-height: 1;
   }
 
-  /* The transform and the tracking are declared here: `Kicker` declares them for the label, not
-     for this span, so "Roll to resolve" draws in capitals from the values below. */
+  /* The hint is a `Kicker`; this wrapper only pushes it to the row's far edge. */
   .salvage-body-hint {
     margin-left: auto;
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--fab-text-subtle);
   }
 
   /* A positioning wrapper only — the chip inside is the shared `Chip`, which owns every
