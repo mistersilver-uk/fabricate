@@ -1,6 +1,6 @@
 /**
  * `salvageCheckUsability` — the SINGLE derivation of "which salvage check is active, and is it
- * usable" (issue 859). Most of this extraction must change nothing.
+ * usable". Most of this extraction must change nothing.
  */
 
 import { describe, it } from 'node:test';
@@ -92,11 +92,8 @@ describe('resolveSalvageCheck: the builder tuple, unchanged, for every mode', ()
 });
 
 describe('hasCheckFormula: the promoted predicate answers identically on every sub-config shape', () => {
-  // The predicate was promoted out of `CraftingEngine._hasCheckFormula`, and its call sites have
-  // MOVED since: issue 1094 replaced the `mode === 'alchemy'` guards of `_runCraftingCheck` with
-  // `resolveActiveCraftingCheckFormula(...).checkUsable`, so the only remaining caller in `src/` is
-  // `resolveSalvageCheck` — the mainline crafting readers now share the POST-SHIM selector rather
-  // than raw truthiness.
+  // The only caller of the predicate in `src/` is `resolveSalvageCheck`; the mainline crafting
+  // readers share the POST-SHIM selector rather than raw truthiness.
   const CHECK_CONFIGS = [
     {
       label: 'simple slot, authored',
@@ -261,7 +258,7 @@ describe('resolveSalvageCheck is pure', () => {
   });
 });
 
-// the retirement shim, applied BEFORE the emptiness test (issue 1094). These exist because
+// the retirement shim, applied BEFORE the emptiness test. These exist because
 // rewriting `resolveSalvageCheck` to skip the shim entirely left the whole 622-test file green.
 describe('resolveSalvageCheck applies the retirement shim before its emptiness test', () => {
   it('reports a placeholder-only formula as NOT usable', () => {

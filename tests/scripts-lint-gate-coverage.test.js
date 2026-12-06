@@ -1,6 +1,5 @@
 /**
- * WHAT STILL POLICES `scripts/` NOW THAT THE GATE IS A GLOB. 2. THE `LINTED_EXTENSIONS` MIRROR
- * (issue 933).
+ * What polices `scripts/` when the gate is a glob, and the `LINTED_EXTENSIONS` mirror.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -100,7 +99,7 @@ test('LINTED_EXTENSIONS covers every extension the ESLint scripts/ glob configur
     configured,
     "could not find the `files: ['scripts/**/*.{…}']` glob in eslint.config.js, so this guard is" +
       ' VACUOUS and would pass whatever the config said. Repair ESLINT_SCRIPTS_GLOB against the' +
-      ' config as it now reads — do not delete this assertion.'
+      ' config as it reads — do not delete this assertion.'
   );
   assert.ok(configured.length > 0, 'the ESLint scripts/ glob names no extensions at all');
 
@@ -114,7 +113,7 @@ test('LINTED_EXTENSIONS covers every extension the ESLint scripts/ glob configur
 });
 
 test('every scripts/ file ESLint configures is a file ESLint actually reaches', async () => {
-  // The inversion's own failure mode (issue #1660).
+  // The inversion's own failure mode.
   const eslint = new ESLint();
   const unreachable = [];
   for (const file of enumerateScriptFiles()) {

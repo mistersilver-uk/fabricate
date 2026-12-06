@@ -1,6 +1,6 @@
 /**
  * Unit tests for the pure salvage chat card formatter (`buildSalvageChatContent`). No Foundry
- * globals required (issue 675).
+ * globals required.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +108,7 @@ test('renders the roll total row when a public check has a finite value', () => 
   for (const visibility of NOT_PUBLIC) {
     const check = executedCheck({}, visibility);
     const html = buildSalvageChatContent(successModel({ rollValue: 15, check }));
-    assert.ok(!html.includes('__roll'), `no total for ${JSON.stringify(visibility)} (issue 2054)`);
+    assert.ok(!html.includes('__roll'), `no total for ${JSON.stringify(visibility)}`);
   }
 });
 
@@ -181,7 +181,7 @@ test('routes every label through the localize function', () => {
   }
 });
 
-test('a salvage card states public roll-under evidence and nothing for a private check (issue 2005)', () => {
+test('a salvage card states public roll-under evidence and nothing for a private check', () => {
   const shown = buildSalvageChatContent(
     successModel({ check: executedCheck() }),
     shippedLocalize
@@ -197,7 +197,7 @@ test('a salvage card states public roll-under evidence and nothing for a private
   }
 });
 
-test('a public sum/over fixed salvage card gains only the Needed and Margin rows (M3)', () => {
+test('a public sum/over fixed salvage card gains only the Needed and Margin rows', () => {
   const bare = buildSalvageChatContent(failureModel(), shippedLocalize);
   const html = buildSalvageChatContent(
     failureModel({ check: executedCheck(OVER_FIXED_DATA) }),

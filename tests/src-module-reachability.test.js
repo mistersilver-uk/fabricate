@@ -1,5 +1,5 @@
 /**
- * Every `src/` module is reachable from a shipped entry or is listed as known-dead (issue 1732).
+ * Every `src/` module is reachable from a shipped entry or is listed as known-dead.
  * Reachability follows static imports, `.svelte` script imports and literal `import()`, from the
  * entry the Vite library build bundles (`module.json` loads only that bundle). The ledger
  * `src-module-reachability.txt` is exact and removal-only: it names every unreachable file, and a

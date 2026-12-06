@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 
 const { aggregateShoppingList } = await import('../src/ui/svelte/util/shoppingListAggregator.js');
 
-// Issue 1493 needs a REAL evaluation, not a stub: the defect is that the aggregation never told the
-// evaluator who was crafting, and only the real currency probe is actor-bound.
+// The aggregation needs a REAL evaluation, not a stub: it must tell the evaluator who is
+// crafting, and only the real currency probe is actor-bound.
 globalThis.foundry = {
   utils: {
     randomID: () => 'aggregator-fixture-id',
@@ -550,10 +550,10 @@ describe('aggregateShoppingList', () => {
   });
 });
 
-// Issue 1493 — the aggregation is evaluated AGAINST THE CRAFTING ACTOR. Asserted on
+// The aggregation is evaluated AGAINST THE CRAFTING ACTOR. Asserted on
 // `aggregate.ingredients`, never on the arguments handed to the manager.
 
-const TOLL_SYSTEM_ID = 'sys-1493-shop';
+const TOLL_SYSTEM_ID = 'sys-toll-shop';
 
 /**
  * A real manager over a recipe whose single group offers "two specific planks OR 100 gp", against a
@@ -599,7 +599,7 @@ function tollDescriptions(manager, craftingActor, sourceActors) {
   return aggregate.ingredients.map((ingredient) => ingredient.description);
 }
 
-describe('aggregateShoppingList currency affordability (issue 1493)', () => {
+describe('aggregateShoppingList currency affordability', () => {
   it('drops the material from the list when the crafting actor can pay the cost instead', () => {
     const manager = makeTollManager();
     const rich = makePurseActor({ id: 'rich', gp: 1000 });
@@ -655,7 +655,7 @@ describe('aggregateShoppingList currency affordability (issue 1493)', () => {
   });
 });
 
-// Issue 1493 (revision 2) — a currency requirement is settled by AFFORDABILITY, and the entry
+// A currency requirement is settled by AFFORDABILITY, and the entry
 // carries the discriminator the shopping list branches on.
 
 function tollAggregate(manager, craftingActor, sourceActors) {
@@ -692,7 +692,7 @@ function currencyEntry(aggregate) {
   return aggregate.ingredients.find((ingredient) => ingredient.isCurrency === true) ?? null;
 }
 
-describe('aggregateShoppingList currency entries (issue 1493)', () => {
+describe('aggregateShoppingList currency entries', () => {
   it('marks an affordable cost satisfied, so it never reaches the acquire list', () => {
     const manager = makeTollManager();
     const rich = makePurseActor({ id: 'rich', gp: 1000 });
@@ -738,7 +738,7 @@ describe('aggregateShoppingList currency entries (issue 1493)', () => {
   });
 });
 
-// Issue 1493 (revision 3) — three claims the aggregation must not make. 1. that two entries it
+// Three claims the aggregation must not make. 1. that two entries it
 // deliberately kept apart are one thing.
 
 /** A manager whose one recipe yields exactly the ingredient states supplied. */
@@ -754,7 +754,7 @@ function aggregateOnce(manager, recipeId, quantity = 1) {
   return aggregateShoppingList([{ recipeId, quantity }], manager, [{ id: 'a', items: [] }]);
 }
 
-describe('aggregateShoppingList entry keys (issue 1493)', () => {
+describe('aggregateShoppingList entry keys', () => {
   it('splits a currency cost from a same-description item and gives each its own key', () => {
     // Reachable, not hypothetical: an INCOMPLETE currency match and an option with no match at all
     // both describe to "Unknown ingredient", and only a managed component carries an id.
@@ -797,7 +797,7 @@ describe('aggregateShoppingList entry keys (issue 1493)', () => {
   });
 });
 
-describe('aggregateShoppingList currency configuration reasons (issue 1493)', () => {
+describe('aggregateShoppingList currency configuration reasons', () => {
   const REASON =
     'Currency configuration is invalid: Currency unit "Gold" is missing an actor data path.';
 
@@ -862,7 +862,7 @@ describe('aggregateShoppingList currency configuration reasons (issue 1493)', ()
   });
 });
 
-describe('aggregateShoppingList currency affordability is a CONJUNCTION (issue 1493)', () => {
+describe('aggregateShoppingList currency affordability is a CONJUNCTION', () => {
   it('reports unaffordable when a LATER recipe naming the same cost cannot be paid', () => {
     // Ordered deliberately: affordable first, unaffordable second.
     const manager = makeRecipeManager(
@@ -900,7 +900,7 @@ describe('aggregateShoppingList currency affordability is a CONJUNCTION (issue 1
   });
 });
 
-describe('aggregateShoppingList currency verdict SCOPE (issue 1493)', () => {
+describe('aggregateShoppingList currency verdict SCOPE', () => {
   // The resolver answers "can this actor pay ONE craft of this recipe?" and nothing wider.
   function queuedCoinAggregate(quantity) {
     const manager = makeCoinOnlyManager();
