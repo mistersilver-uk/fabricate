@@ -488,7 +488,6 @@ function installRoll(world) {
  * Builds the world. `rolls` scripts the edge die every start formula and effect draws; a checked
  * action's routed check totals `world.nextTotal`. `currency` enables currency, credited and spent
  * through the real `actorProperty` writer on the actor's `system.currency` (`purse`, else 1 gp).
- * `i18n` replaces the identity `game.i18n`.
  */
 export function iterativeCommandWorld({
   steps = 2,

@@ -213,8 +213,10 @@ export async function chooseCharacter(optionId) {
   );
 }
 
-/** Registers the suite's hooks once per file: load the tree, reset the world, assert no writes. */
-/** `useLocalization` installs the suite's localizer and returns its restore thunk. */
+/**
+ * Registers the suite's hooks once per file: load the tree, reset the world, assert no writes.
+ * `useLocalization` installs the suite's localizer and returns its restore thunk.
+ */
 export function installPreviewSuite({ useLocalization = useShippedLocalization } = {}) {
   let restoreLocalization = null;
   before(async () => {
