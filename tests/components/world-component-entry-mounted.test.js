@@ -1230,8 +1230,7 @@ describe('world Component entry editor', () => {
    *    body's first child.
    *  - The hero's title, subline and glyph derive from the counts, rather than describing the
    *    subject (`World record`) under a fixed `fa-clipboard-check` glyph.
-   *  - The block badge reads `Blocking`; the reference's tone table gives `Blocking` / `Warning` /
-   *    `Pass`.
+   *  - The block badge reads `Blocking`; the warning and pass badges come from shared keys.
    */
   /**
    * Where this screen's pointer hit-tests live, and why not here.
@@ -2133,9 +2132,9 @@ describe('world Component entry editor', () => {
   });
 
   describe('the source card ACTS: all three controls forward, none is decoration', () => {
-    // The source card's three handlers, `onReplaceSource`, `onUnlinkSource` and
-    // `onCopySourceUuid`, are each proved to forward here: a no-op substituted for any of them
-    // fails one of these tests.
+    // The source card's three handlers, `onSourceDrop`, `onUnlinkSource` and `onCopySourceUuid`,
+    // are each proved to forward here: a no-op substituted for any of them fails one of these
+    // tests.
     it('Unlink reports the cut UP, because the shell owns the document write', async () => {
       const { target, calls, reports } = await open('ingot');
       const unlink = target.querySelector('[data-scoped-entry-source-unlink]');
