@@ -115,7 +115,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The requirement row family, each part on the states that draw it.
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
-  // The editor tab strip, which has neither a new state nor a new arrival behind its entry.
+  // One open slot's candidates, as a single-select radiogroup.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The data table, on the drop rules card and the crafting IO table.
   'src/ui/svelte/components/DataTable.svelte',
@@ -139,7 +139,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/InspectorCard.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
-  // The uppercase micro-label, on sixteen converted eyebrow sites.
+  // The uppercase micro-label, on the converted eyebrow sites.
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/KindAdder.svelte',
   'src/ui/svelte/components/ListRow.svelte',
@@ -183,7 +183,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/RangeBarMarker.svelte',
   // The requirement chooser, on the frame that opens it on a choice slot.
   'src/ui/svelte/components/RequirementChooser.svelte',
-  // The expression field, on the seventeen frames that draw it.
+  // The expression field, on the frames that draw it.
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
   // The routing line, on a routed result set in each mode and its open Assign panel.
   'src/ui/svelte/components/RouteSources.svelte',
@@ -196,16 +196,14 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The rule row and its sentence, on an opened trigger, presets and a drop modifier.
   'src/ui/svelte/components/RuleRow.svelte',
   'src/ui/svelte/components/RuleSentence.svelte',
-  // The searchable picker. This list is compared against `Object.keys(...).sort()`, so entries
-  // sit in sorted order of their paths.
   'src/ui/svelte/components/RunActionBar.svelte',
   'src/ui/svelte/components/RunProgress.svelte',
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
   // The picker's portaled panel, an internal part of the entry above. It
   // sorts immediately after its parent, which is the whole reason the part is named for the part
-  // rather than for a new piece of vocabulary. Its entry names fifteen frames against the
-  // parent's ten, because every caller that opens a panel draws this file and only this file.
+  // rather than for a new piece of vocabulary. Its entry names more frames than
+  // the parent's, because every caller that opens a panel draws this file and only this file.
   'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   // The track, whose 30px inline rung only the requirement row's amount toggle draws.
   'src/ui/svelte/components/SegmentedControl.svelte',
@@ -247,8 +245,6 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/ViewToggle.svelte',
   // The well below a card, on the Formula card's option groups.
   'src/ui/svelte/components/Well.svelte',
-  // The sheet, the one key here that is not a component path. It sorts last
-  // because this list is compared against `Object.keys(...).sort()` and `'src/'` < `'styles/'`.
   'src/ui/svelte/components/WorldClockChip.svelte',
   // The cross-reference list, on the inventory inspector, a tool's Required for and an
   // essence's Contributing.
@@ -257,6 +253,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/svelte/components/resultRows.js',
+  // The sheet, the one key here that is not a component path.
   'styles/fabricate.css',
 ];
 
@@ -1287,9 +1284,8 @@ test('the importer scan is measuring a populated tree, not silently matching not
   // Every clause below is satisfied by a scan that returns nothing for everything: zero measured
   // importers equals a `callers: []` row, and the promotion trigger cannot fire on a graph with no
   // edges. A uniformly-empty result reads exactly like a clean tree, and that is not
-  // hypothetical:
-  // broken quoting inside the scan returns zero importers for every row, and only asking it about
-  // a component known to have dozens of callers exposes that.
+  // hypothetical: broken quoting inside the scan returns zero importers for every row, and only
+  // asking it about a component known to have dozens of callers exposes that.
   //
   // So that question is asked here, every run. `Chip` is the one this manifest calls "the
   // highest-traffic primitive in the codebase"; the bound is far under its measured count so that

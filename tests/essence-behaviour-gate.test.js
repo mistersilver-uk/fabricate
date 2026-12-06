@@ -403,8 +403,8 @@ test('markStepPrepared PERSISTS essenceEnabled — its literal is a whitelist re
   );
 });
 
-test('a run armed before the snapshot existed (no snapshot key) reads as all-enabled', async () => {
-  // The essence is live-DISABLED, but the resuming run predates the field entirely, so it
+test('a run armed without an essenceEnabled snapshot (no snapshot key) reads as all-enabled', async () => {
+  // The essence is live-DISABLED, but the resuming run carries no snapshot at all, so it
   // must finish under the behaviour it was armed with.
   const system = makeSystem([
     makeEssence({ id: 'fire', enabled: false, propertyMacroUuid: 'Macro.fire' }),

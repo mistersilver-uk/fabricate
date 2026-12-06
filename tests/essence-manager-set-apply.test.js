@@ -369,7 +369,7 @@ test('the same input through the SET form completes and persists too', async () 
   );
   assert.ok(
     !('essences' in recipeManager.recipes.get('r2').toJSON().ingredientSets[0]),
-    'an emptied legacy map is omitted rather than written back as {} '
+    'an emptied legacy map is omitted rather than written back as {}'
   );
   assert.equal(countWrites('craftingSystems'), 1);
   assert.equal(countWrites('recipes'), 1);

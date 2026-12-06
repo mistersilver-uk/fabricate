@@ -1222,7 +1222,7 @@ test('craft(): the failure award is reported on the return value, the run record
   assert.match(String(card.content), /Sludge/, 'the failure card renders the produced item');
 });
 
-test('craft(): a failed check under never produces nothing, byte-for-byte as before', async (t) => {
+test('craft(): a failed check under never produces nothing and returns no results', async (t) => {
   const created = captureCraftChat(t);
   const { engine, craftingActor, sourceActor, recipe, runManager } =
     makeCraftingFailureSetup('never');
@@ -1233,7 +1233,7 @@ test('craft(): a failed check under never produces nothing, byte-for-byte as bef
   assert.equal(
     Object.hasOwn(result, 'disposition'),
     false,
-    'and carries no discriminator, so nothing about the old shape changed'
+    'and carries no discriminator'
   );
   assert.equal(craftingActor.createdItems.length, 0, 'nothing was created on the actor');
   assert.deepEqual(runManager.failurePayloads[0].createdResults, []);

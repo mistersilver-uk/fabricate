@@ -162,8 +162,8 @@ test('_normalizeSystem - v2 sourceComponentId survives with resolved sourceItemU
 });
 
 test('_normalizeSystem - stale sourceComponentId is preserved but skips legacy sourceItemUuid', () => {
-  // The component array is NON-EMPTY, which is what makes the component Valid Id Basis KNOWN: the id genuinely
-  // names nothing in this system, so the legacy uuid is dropped.
+  // The component array is NON-EMPTY, which is what makes the component Valid Id Basis KNOWN:
+  // the id genuinely names nothing in this system, so the legacy uuid is dropped.
   const manager = makeManager();
   const system = manager._normalizeSystem({
     id: 'sys-1',

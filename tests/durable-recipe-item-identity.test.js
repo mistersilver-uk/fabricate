@@ -93,7 +93,7 @@ function componentFlag(doc, systemId = 'sys') {
   return doc.getFlag('fabricate', `fabricate.roles.${systemId}.componentId`);
 }
 
-// A leaf helper for the sibling-preservation assertions .
+// A leaf helper for the sibling-preservation assertions.
 function roleLeaf(doc, systemId, role) {
   return doc.getFlag('fabricate', `fabricate.roles.${systemId}.${role}`);
 }
@@ -156,7 +156,7 @@ const BOOK_SCROLL_DEFS = [
   { id: 'def-scroll', name: 'Scroll', originItemUuid: 'Item.scroll' },
 ];
 
-// Flow 4b — a duplicated compendium-origin recipe item becomes a NEW definition
+// A duplicated compendium-origin recipe item becomes a NEW definition
 
 test('registering a book duplicated from a compendium-origin book yields a new definition, original untouched', async () => {
   resetRegistry();
@@ -212,7 +212,7 @@ test('registering a component duplicated from a compendium-origin component yiel
   assert.equal(clone.item.registeredItemUuid, 'Item.ore-copy');
 });
 
-// Flow 1 — double-import of the same pack item dedups to ONE definition
+// Double-import of the same pack item dedups to ONE definition
 
 test('double-import (NOT the bug): the same pack book imported to the world twice registers as ONE definition', async () => {
   resetRegistry();
@@ -581,7 +581,7 @@ test('a SEPARATE owned copy linked ONLY by roles.A resolves to A\'s def in A\'s 
   );
 });
 
-// Gap-closing tests (post-review): updated-branch re-point, tier-3 owned copy, component
+// Updated-branch re-point, tier-3 owned copy, component
 // both-routes, deleted-source branches
 
 test('addRecipeItemFromUuid updated branch clears the flag on the OLD source when originItemUuid drifts', async () => {

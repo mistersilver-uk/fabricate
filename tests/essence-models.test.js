@@ -148,7 +148,7 @@ describe('the extracted unchanged|enable|disable status axis', () => {
   }
 });
 
-// The add-new offer projection (the pure half of criteria 2 and 18)
+// The add-new offer projection
 
 describe('selectableEssenceOptions', () => {
   const OPTIONS = [
@@ -530,7 +530,7 @@ describe('describeEssenceDeleteImpact', () => {
   });
 
   it('makes EVERY selected essence deletable, carried or not', () => {
-    // The maintainer's change: a component-carried essence deletes exactly like an uncarried one,
+    // A component-carried essence deletes exactly like an uncarried one,
     // because the cascade strips it from every carrier.
     const impact = describeEssenceDeleteImpact(SELECTION);
     assert.equal(impact.deletable, 4, 'all four, including the component-carried Fire and Water');

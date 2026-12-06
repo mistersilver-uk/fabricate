@@ -213,7 +213,7 @@ test('an AUTHORED EMPTY tag list normalizes to ABSENT, so no reader can tell it 
   assert.deepStrictEqual(resolveComponent(world, record).tags, [], 'the resolved set is still a list');
 });
 
-// --- Essence: the soft disable, preserved verbatim (criteria 2 and 3) --------------------------
+// --- Essence: the soft disable, preserved verbatim -----------------------------------------------
 
 test('a disabled essence is a MEMBER that is off and keeps its overrides', () => {
   const [world] = normalizeEssenceWorldDefaults([
@@ -265,7 +265,7 @@ test('the two essence inherit switches are independent', () => {
   assert.deepStrictEqual(resolved.inherited, { effectSource: false, macro: true });
 });
 
-// --- Tool: the hard block, the repairRequirements seed, the breakage authority (criteria 2, 6) -
+// --- Tool: the hard block, the repairRequirements seed, the breakage authority -----------------
 
 test('the SEEDED sections are disjoint from the inherited ones, and stay that way', () => {
   // FIVE world-default sections, FOUR of them inherited since `1.31.0`.

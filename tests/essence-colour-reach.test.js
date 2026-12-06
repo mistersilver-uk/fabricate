@@ -86,7 +86,7 @@ test('the WORLD identity’s colour overlays the in-system row’s unauthored on
 test('the world colour wins over a STALE in-system colour, because the Essence Catalogue is where a GM sets it', async () => {
   // `_seedInSystemEssence` copies the world colour onto the row at join time and nothing
   // updates it afterwards, so a row that was joined before the GM recoloured the essence is
-  // exactly the stale case the maintainer's live world is in.
+  // exactly the stale case.
   const harness = makeEssenceStoreHarness({
     essences: [makeEssence({ id: 'fire', name: 'Fire', colorToken: 'butter' })],
     components: [coal()],
@@ -131,7 +131,7 @@ test('a world essence the roster does not hold, or no world store at all, change
   assert.equal(coalCardEssence(withoutStore).colorToken, 'butter');
 });
 
-// AND THE MARKER THE BULK PANEL GATES ITS COLOUR AXIS ON (r19-store2). The read overlay above is
+// AND THE MARKER THE BULK PANEL GATES ITS COLOUR AXIS ON. The read overlay above is
 // what makes a system-scope colour WRITE pointless wherever the world catalogue holds the essence,
 // so the essence bulk panel withholds its `Colour` axis on exactly the condition
 // `EssenceEditView`'s `scopedKnown` uses.
