@@ -296,6 +296,7 @@ test('a variant rule inherits the hairline its final class draws in the same fil
     { ...pair(rule('hr', 'height: 1px', FILL)), ...none },
     { ...variant('.page .q'), ...one('--fab-info-border', 'edge', 'background', 'ground') },
     { ...variant('.r, .q'), count: 1 },
+    { ...variant('.r, hr'), count: 1 },
     { ...variant('.r .q'), count: 1 },
     { ...variant('.r>.q'), count: 1 },
     { ...variant('.q:not(.p .r)'), count: 1 },

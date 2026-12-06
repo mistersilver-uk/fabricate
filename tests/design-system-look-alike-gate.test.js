@@ -404,6 +404,7 @@ test('a boxed control, a dashed box and a toned box name their near neighbour an
     { ...toned('var(--fab-info-border)', 'var(--fab-warning-soft)'), count: 1, ids: WELL_KIND },
     { ...toned('var(--fab-info-border)', 'var(--fab-bg-1)'), count: 1, ids: WELL_KIND },
     { ...toned('var(--fab-border)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
+    { ...toned('var(--fab-info-text)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
     { ...toned('var(--fab-purple-border)', 'var(--fab-purple-soft)'), count: 1, ids: TONED_KIND },
     { ...toned('var(--fab-accent-strong)', 'var(--fab-accent-soft)'), count: 1, ids: TONED_KIND },
     { ...toned('var(--fab-info)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
