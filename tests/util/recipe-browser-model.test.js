@@ -143,7 +143,7 @@ describe('recipeBrowserModel — sorting', () => {
     assert.equal(recipeCheckSubtitleSuffix(null, english), '');
   });
 
-  it('tones every pill by the pill drawn, and an unknown kind draws the warning `none` pill', () => {
+  it('tones every pill by the pill drawn, and an unknown kind draws a warning `none` pill', () => {
     const format = (_key, fallback, data) => fallback.replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
     const toneOf = (kind) => recipeCheckPill({ kind, dc: 1 }, format).tone;
     const difficulty = ['dc', 'target', 'attribute', 'dynamic', 'dynamicTarget', 'successes', 'dynamicSuccesses'];
@@ -159,7 +159,7 @@ describe('recipeBrowserModel — sorting', () => {
     assert.equal(recipeCheckPill(null, format).tone, 'warning');
   });
 
-  it('names an iterative row Per action in the pill, tooltip and fact, with no subline suffix', () => {
+  it('names an iterative row Per action in the pill, tooltip and fact, with no subline', () => {
     const keys = [];
     const format = (key, fallback) => {
       keys.push(key);
@@ -251,7 +251,7 @@ describe('recipeBrowserModel — sorting', () => {
       enableBlocked: true,
       enabled: false
     });
-    // The mirror case: `incomplete` alone can no longer promote a row the browser paints
+    // The mirror case: `incomplete` alone cannot promote a row the browser paints
     // no pill on at all.
     const incompleteOnly = makeRecipe({
       name: 'PillLess',
@@ -528,7 +528,8 @@ describe('recipeBrowserModel — row derivations', () => {
     assert.deepEqual(pills({}), [], 'a row of another mode carries no status and draws no pill');
   });
 
-  // The two directions are stated separately.
+  // The row pill reads `enableBlocked`: a structurally broken row gains the pill and an
+  // `incomplete`-only row loses it.
   describe('the row pill reads the activation predicate, not `incomplete`', () => {
     // A structurally broken recipe: un-enableable, yet `incomplete: false`.
     const structurallyBroken = { incomplete: false, enableBlocked: true };

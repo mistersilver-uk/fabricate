@@ -147,7 +147,7 @@ test('an unmet requirement ⇒ blocked with reason listing ONLY the unmet names'
   assert.equal(row.recipes[0].learnBlockedReason, 'Ritual, Master Only');
 });
 
-test('recipe images resolve the generic bag / empty to the blueprint, real paths pass through', () => {
+test('recipe images resolve the generic bag / empty to the blueprint; real paths pass', () => {
   const row = buildRecipeItemPreviewRow({
     key: 'k',
     mode: 'knowledge',

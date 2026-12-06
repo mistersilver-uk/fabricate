@@ -78,7 +78,7 @@ test('roll-prompt View Lab variants project valid checks and long world modifier
 });
 
 /**
- * The `under` state is frame 29: the real engine prompt names Sera Vane's target after the
+ * The `under` state's real engine prompt names Sera Vane's target after the
  * applied modifier, and explains it from the Smithing level and the Hard Work tier.
  */
 async function underPromptView(world) {
@@ -89,10 +89,10 @@ async function underPromptView(world) {
   assert.equal(system.craftingCheck.defaultModifierPolicy, 'addAll');
   assert.deepEqual(system.craftingCheck.defaultModifierIds, ['lab-mod-steady-hands']);
   const steady = resolveModifierLibrary(system, store).find((entry) => entry.id === 'lab-mod-steady-hands');
-  assert.deepEqual([steady?.label, steady?.expression], ['Steady hands', '1'], "frame 29's applied modifier");
+  assert.deepEqual([steady?.label, steady?.expression], ['Steady hands', '1'], 'the modifier');
   const recipe = world.fabricate.recipeManager.getRecipe('sm-r-horseshoe');
   const crafter = world.actorList.find((actor) => actor.id === 'lab-actor-brenna');
-  assert.deepEqual([crafter.name, recipe.name], ['Sera Vane', 'Hard Work'], "frame 29's subtitle");
+  assert.deepEqual([crafter.name, recipe.name], ['Sera Vane', 'Hard Work'], 'the subtitle');
   const stub = stubInteractiveRollEnvironment();
   const previousGame = globalThis.game;
   globalThis.game = { fabricate: { getCharacterLibrariesStore: () => store } };
@@ -121,7 +121,7 @@ async function underPromptView(world) {
   }
 }
 
-/** The `count` and `count-threshold` states: the horseshoe's real engine prompt, frames 35 and 30. */
+/** The `count` and `count-threshold` states: the horseshoe's real engine prompt. */
 async function countPromptView(world) {
   const manager = world.fabricate.craftingSystemManager;
   const frames = {
@@ -955,7 +955,7 @@ test('evaluateSync reads dice at an extreme and skips modifiers, as core does', 
   assert.equal(Number.isFinite(divided.total), false, 'and the async total is left as computed');
 });
 
-test('labRollPending holds every evaluate pending, leaking no timer, and nothing else', async () => {
+test('labRollPending holds every evaluate pending, leaks no timer, and nothing else', async () => {
   const timers = () => process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
   const turn = () => new Promise((resolve) => setImmediate(resolve));
   const Roll = makeRoll();

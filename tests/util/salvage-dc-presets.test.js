@@ -1,5 +1,5 @@
 /**
- * The salvage DC control's option model, and its five otherwise-unspecified cases.
+ * The salvage DC control's option model, and its edge cases.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,8 +28,8 @@ const labels = (options) => options.map((option) => option.label);
 
 describe('salvage DC presets', () => {
   it('offers the SYSTEM\'S OWN authored tiers, not a hard-coded DC list', () => {
-    // The brief's hard-coded `Standard 12 / Difficult 15 / Hard 17 / Very Hard 19` was
-    // rejected precisely because it misreports the world's real DCs.
+    // A hard-coded `Standard 12 / Difficult 15 / Hard 17 / Very Hard 19` list was rejected
+    // precisely because it misreports the world's real DCs.
     const options = buildSalvageDcOptions({ tiers: TIERS, systemDc: 15 });
     assert.deepEqual(values(options), ['system', 'dc:12', 'dc:17', 'custom']);
     assert.deepEqual(labels(options), [
@@ -127,7 +127,7 @@ describe('salvage DC presets', () => {
   });
 });
 
-// ── The preset source follows the salvage check's target ─────────────────────────────────
+// ── The preset source follows the salvage check's target ──────────────────────────────
 const attribute = (adjustmentKind = 'add', direction = 'under') => ({
   product: 'sum',
   direction,

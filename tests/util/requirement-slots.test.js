@@ -91,7 +91,7 @@ describe('buildRequirementSlots', () => {
     );
   });
 
-  // The whole point of the `delivered` rename: `have` on an essence requirement now
+  // The whole point of the `delivered` rename: `have` on an essence requirement
   // answers a different question upstream, so reading it would render 0 on every
   // essence tile while the pool bars showed the real number.
   it('reads an essence slot ratio from `delivered`, never `have`', () => {

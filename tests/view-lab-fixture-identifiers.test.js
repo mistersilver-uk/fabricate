@@ -204,7 +204,7 @@ const IDENTITY_SOURCES = {
   'data-environment-id': new Set(content.environments.map((entry) => entry.id)),
   'data-knowledge-actor': new Set(actors.map((entry) => entry.id)),
 
-  // The ten below were the gap this file's own header describes and did not actually close.
+  // The ten below are the identity hooks this file's header describes.
   'data-recipe-edit': new Set(content.recipes.map((entry) => entry.id)),
   'data-component-select': new Set(content.components.map((entry) => entry.id)),
   // The recipe browser's bulk selection control, the exact mirror of `data-component-select`
@@ -1761,8 +1761,9 @@ const EDITABLE_GATED_STATES = new Set([
 ]);
 
 test('no Journal fixture arms a clock the product could not have armed', () => {
-  // A stage cannot hold a `timeGate` without a `preparedConsumption`: both
-  // `markStepStarted` and the legacy `_startTimedStep` write the receipt before they arm the gate.
+  // A stage the product starts cannot hold a `timeGate` without a `preparedConsumption`:
+  // `markStepStarted` writes the receipt as it arms the gate, and `_startTimedStep` prepares the
+  // step before `markStepWaitingForTime` arms it.
   const offenders = [];
   for (const state of Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS)) {
     if (EDITABLE_GATED_STATES.has(state)) continue;

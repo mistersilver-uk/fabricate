@@ -33,11 +33,11 @@ const UNCLAIMED_BY_DESIGN = Object.freeze([
     reason:
       `The world ${entity} entry route exists and normalizes, but nothing navigates to it ` +
       'until a catalogue row opens it: the deep link is a catalogue row. A case could only ' +
-      'reach it by seeding a state no GM can, ' +
-      'which is the fixture-bypass hazard already recorded against this registry — and a case ' +
-      'that claimed it WITHOUT reaching it would publish a frame of a different screen as its ' +
-      'evidence, which is the exact failure this gate exists to prevent. The row that opens ' +
-      'it and its case ship together, and this entry is deleted then.',
+      'reach it by seeding a state no GM can, which is the fixture-bypass hazard already ' +
+      'recorded against this registry — and a case that claimed it WITHOUT reaching it would ' +
+      'publish a frame of a different screen as its evidence, which is the exact failure this ' +
+      'gate exists to prevent. The row that opens it and its case ship together, and this ' +
+      'entry is deleted then.',
   })),
 ]);
 

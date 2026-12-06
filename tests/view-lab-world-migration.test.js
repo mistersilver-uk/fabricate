@@ -397,8 +397,9 @@ test('every lab essence is WORLD-KNOWN after the pass, so the bulk Colour axis i
 
 test('the lab resolves an essence map for `sm-iron-ingot` that its OWN row does not carry', async () => {
   // The resolved view — the rules list and its inspector drawing what the system RESOLVES rather
-  // than the persisted row — is invisible in a freshly migrated world, because `1.32.0` elects each
-  // world map FROM a system's own row and marks that system inheriting only when the two are equal.
+  // than the persisted row — is invisible in a freshly migrated world, because `1.32.0` elects
+  // each world map FROM a system's own row and marks that system inheriting only when the two
+  // are equal.
   const { componentScope, craftingSystems } = await migrateLabWorldScopes();
   const smithing = labSystem(craftingSystems, LAB_SYSTEM_IDS.SMITHING);
   const persisted = smithing.components.find((row) => row.id === 'sm-iron-ingot');

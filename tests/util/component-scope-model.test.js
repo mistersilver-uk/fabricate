@@ -186,7 +186,7 @@ describe('the attribution sentence is clamped at zero', () => {
 
   it('and 2 other systems for a component three systems hold', () => {
     // The positive control: with the count above zero the clamp is invisible, which is exactly
-    // why the zero fixture is the criterion.
+    // why the zero fixture is the one that proves the clamp.
     assert.match(noteFor('list', 3), /shared with 2 other systems\./);
     assert.match(noteFor('editor', 3), /shared with 2 other systems\. .* belongs to Forge alone\./);
   });
@@ -404,7 +404,7 @@ describe('the world entry notes count MEMBERS only', () => {
   });
 
   it('and CLAIMS NO REACH when nothing is muted, because the tags reach nothing yet', () => {
-    // It used to close ` in every system that has rules`, and that was false: world tags are merged
+    // The note does not close ` in every system that has rules`: world tags are merged
     // by the resolver only and the read union discards them, so no system sees this list.
     const note = componentWorldTagNote(
       { defaults: { tags: ['ore'] }, systems: [{ member: true, mutedTags: [] }] },
@@ -455,7 +455,7 @@ describe('the entry validation check set renders at its declared severity', () =
     assert.ok(counts.blocking >= 1, 'and an unlinked record blocks');
   });
 
-  it('titles the two failing classification rows in the words the criterion names', () => {
+  it('titles the two failing classification rows in the words the validation list shows', () => {
     const { groups } = componentScopeValidationPresentation(blank, phrase);
     const titles = groups.flatMap((group) => group.rows.map((row) => row.title));
     assert.ok(titles.includes('No world category'));
@@ -937,7 +937,7 @@ function essenceCorpus({ inheriting, worldEssences }) {
 /** The system's own surviving in-system row, carrying its own essence map. */
 const IN_SYSTEM_ESSENCES = [{ id: 'ingot', name: 'Iron Ingot', essences: { iron: 2 }, tags: [] }];
 
-describe('the component read union answers an inheriting essence map from the world default', () => {
+describe('the component read union answers an inheriting essence map from the world', () => {
   it('declares `essences` as a component section beside `category`', () => {
     assert.deepEqual([...COMPONENT_SECTIONS], ['category', 'essences']);
   });

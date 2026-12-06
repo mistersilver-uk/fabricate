@@ -87,7 +87,7 @@ test('each world-shaping flag builds the world it claims, against the default wo
   });
 });
 
-test('the salvage-triggers Runework state gives the component editor progressive triggers', async () => {
+test('the salvage-triggers state gives the component editor progressive triggers', async () => {
   await withFabricateLifecycleReplay(async ({ world: control, loadModule }) => {
     const { buildLabWorld } = await loadModule('/tests/view-lab/world/labWorld.js');
     const triggersOf = (world) =>
