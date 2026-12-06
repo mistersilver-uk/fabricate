@@ -16,6 +16,7 @@
   import EmptyState from '../../components/EmptyState.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Medallion from '../../components/Medallion.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let { task = null } = $props();
@@ -93,17 +94,17 @@
           </h4>
           <ul class="gathering-task-tool-list">
             {#each tools as tool, index (tool.id ?? index)}
-              <li
-                class={`gathering-task-tool is-${tool.state}`}
-                data-gathering-tool
-                data-tool-state={tool.state}
-              >
-                <Medallion art={tool.img || DEFAULT_TOOL_IMG} alt="" size={38} />
-                <span class="gathering-task-tool-copy">
-                  <span class="gathering-task-tool-name" title={tool.name}>{tool.name}</span>
-                  <span class="gathering-task-tool-state">{toolStateLabel(tool.state)}</span>
-                  <span class="gathering-task-tool-hint">{toolHint(tool.state)}</span>
-                </span>
+              <li>
+                <Well data-gathering-tool="" data-tool-state={tool.state}>
+                  <div class={`gathering-task-tool is-${tool.state}`}>
+                    <Medallion art={tool.img || DEFAULT_TOOL_IMG} alt="" size={38} />
+                    <span class="gathering-task-tool-copy">
+                      <span class="gathering-task-tool-name" title={tool.name}>{tool.name}</span>
+                      <span class="gathering-task-tool-state">{toolStateLabel(tool.state)}</span>
+                      <span class="gathering-task-tool-hint">{toolHint(tool.state)}</span>
+                    </span>
+                  </div>
+                </Well>
               </li>
             {/each}
           </ul>
@@ -162,10 +163,6 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .gathering-task-tool-copy {

@@ -1227,7 +1227,7 @@
       "why": [
         "The player window's actor-selection top bar, a screen region rather than a primitive, with ONE caller, `src/ui/svelte/apps/FabricateAppRoot.svelte`.",
         "The 33 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css` are the World › Travel screen plus manager callers' overrides, anchored on manager-only containers the player window never renders.",
-        "The bar's own `<style>` block holds 17 scoped rules."
+        "The bar's own `<style>` block holds 14 scoped rules."
       ]
     },
     {
