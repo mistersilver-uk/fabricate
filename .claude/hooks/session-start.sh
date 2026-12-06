@@ -5,7 +5,7 @@
 # Failed steps are collected and named in the printed summary instead.
 set -uo pipefail
 
-[ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
+[[ "${CLAUDE_CODE_REMOTE:-}" == "true" ]] || exit 0
 
 failures=()
 hook_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
@@ -20,12 +20,12 @@ fi
 stamp="node_modules/.session-start.sha256"
 want="$(cat package.json package-lock.json "$hook_path" 2>/dev/null | sha256sum | cut -d' ' -f1)"
 have="$(cat "$stamp" 2>/dev/null || true)"
-if [ "$want" = "$have" ]; then
+if [[ "$want" == "$have" ]]; then
   echo "session-start: dependencies match the lockfile; skipping npm ci."
 else
   echo "session-start: running npm ci."
   rm -f "$stamp"
-  if npm ci --no-audit --no-fund >&2; then
+  if npm ci --ignore-scripts --no-audit --no-fund >&2; then
     { mkdir -p node_modules && printf '%s\n' "$want" > "$stamp"; } || failures+=("writing $stamp")
   else
     failures+=("npm ci")
@@ -47,7 +47,7 @@ Cloud session capabilities:
 - GitHub: gh GraphQL and porcelain commands are refused; use gh api REST calls only.
 SUMMARY
 
-if [ "${#failures[@]}" -gt 0 ]; then
+if [[ "${#failures[@]}" -gt 0 ]]; then
   echo
   echo "SETUP FAILED: ${failures[*]}."
   echo "Chromium-rendered suites will report 'cancelled' until this is fixed; a cancelled test is a failure."
