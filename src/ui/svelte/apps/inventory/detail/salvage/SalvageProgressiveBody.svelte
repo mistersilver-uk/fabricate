@@ -183,7 +183,9 @@
        Only with a RECORD, though — a runless salvage cannot count what it awarded, and a
        "0 of 4 recovered" derived from an absent record is a lie, not a default. -->
   <p class="salvage-body-title">
-    <Kicker as="span">{localize('FABRICATE.App.Inventory.Salvage.OrderedResultsTitle')}</Kicker>
+    <Kicker as="span" size="9"
+      >{localize('FABRICATE.App.Inventory.Salvage.OrderedResultsTitle')}</Kicker
+    >
     {#if !resolved}
       <span class="salvage-body-hint" data-inventory-salvage-roll-hint>
         <Kicker as="span" size="9"

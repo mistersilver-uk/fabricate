@@ -45,6 +45,8 @@ const TILES = 'src/ui/svelte/components/DiceTiles.svelte';
 const MEDALLION = 'src/ui/svelte/components/Medallion.svelte';
 const INSPECTOR_CARD = 'src/ui/svelte/components/InspectorCard.svelte';
 const RESULT_BOX = 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte';
+const CHIP = 'src/ui/svelte/components/Chip.svelte';
+const CHIP_FRAME = 'src/ui/svelte/components/ChipFrame.svelte';
 const AWARD_PILL = 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte';
 const SALVAGE_SUMMARY = 'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte';
 const CHECK_CARD = 'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte';
@@ -117,7 +119,17 @@ describe('RollResultBox evidence rows', () => {
   const harness = createMountedComponentHarness({
     ...SHARED,
     tmpPrefix: 'fabricate-roll-result-evidence-',
-    compiledModules: [MEDALLION, INSPECTOR_CARD, FACT_ROW, TILES, EVIDENCE, AWARD_PILL, RESULT_BOX],
+    compiledModules: [
+      MEDALLION,
+      INSPECTOR_CARD,
+      FACT_ROW,
+      TILES,
+      EVIDENCE,
+      CHIP,
+      CHIP_FRAME,
+      AWARD_PILL,
+      RESULT_BOX,
+    ],
     componentPath: RESULT_BOX,
   });
   before(async () => {
@@ -147,7 +159,11 @@ describe('RollResultBox evidence rows', () => {
   it('offers a break only after each @path dot, with the text unchanged', async () => {
     const root = await harness.mount({ result: result(executedCheck()) });
     const value = root.querySelector('[data-check-evidence="target"] .journal-fact-value');
-    assert.equal(value.textContent, UNDER_ROWS[0][2], 'copy and read-out carry no stray characters');
+    assert.equal(
+      value.textContent,
+      UNDER_ROWS[0][2],
+      'copy and read-out carry no stray characters'
+    );
     const html = value.innerHTML.replaceAll('<!---->', '');
     assert.equal((html.match(/<wbr>/g) ?? []).length, 2, 'two dots in the path, two breaks');
     assert.ok(html.includes('@skills.<wbr>smith.<wbr>level 12'), 'each directly after a path dot');
@@ -172,7 +188,10 @@ describe('RollResultBox evidence rows', () => {
       assert.equal(rowsOf(root).length, 3, rollMode);
       harness.remount();
     }
-    for (const visibility of [{ rollMode: 'blindroll' }, { rollMode: 'publicroll', secret: true }]) {
+    for (const visibility of [
+      { rollMode: 'blindroll' },
+      { rollMode: 'publicroll', secret: true },
+    ]) {
       const root = await harness.mount({ result: result(executedCheck(UNDER_DATA, visibility)) });
       assert.ok(!root.querySelector('.check-evidence'), JSON.stringify(visibility));
       harness.remount();
@@ -191,7 +210,10 @@ describe('RollResultBox evidence rows', () => {
       ['needed', 'Needed', 'DC 12, meet or beat'],
       ['margin', 'Margin', '+3'],
     ]);
-    assert.equal(over.querySelector('[data-roll-summary]').textContent, 'The result set is produced.');
+    assert.equal(
+      over.querySelector('[data-roll-summary]').textContent,
+      'The result set is produced.'
+    );
     const order = [...over.querySelector('[data-recipe-section]').children].map(
       (child) => child.className.split(' ', 1)[0]
     );
@@ -243,7 +265,10 @@ describe('RollResultBox evidence rows', () => {
     assert.deepEqual(tilesOf(root), modelTiles(COUNT_DISPLAY), 'the one tile model');
     assert.ok(root.querySelector('[data-dice-tiles-legend]'), 'the result box draws the legend');
     assert.deepEqual(rowsOf(root), COUNT_ROWS);
-    assert.equal(root.querySelector('[data-roll-summary]').textContent, 'The result set is produced.');
+    assert.equal(
+      root.querySelector('[data-roll-summary]').textContent,
+      'The result set is produced.'
+    );
     const order = [...root.querySelector('[data-recipe-section]').children].map(
       (child) => child.className.split(' ', 1)[0]
     );
@@ -272,9 +297,17 @@ describe('RollResultBox evidence rows', () => {
   });
 
   it('withholds a secret or blind count, tiles and rows alike', async () => {
-    for (const visibility of [{ rollMode: 'blindroll' }, { rollMode: 'publicroll', secret: true }]) {
-      const root = await harness.mount({ result: result(executedCountCheck(COUNT_DISPLAY, visibility)) });
-      assert.ok(!root.querySelector('[data-dice-tile-face], .check-evidence'), JSON.stringify(visibility));
+    for (const visibility of [
+      { rollMode: 'blindroll' },
+      { rollMode: 'publicroll', secret: true },
+    ]) {
+      const root = await harness.mount({
+        result: result(executedCountCheck(COUNT_DISPLAY, visibility)),
+      });
+      assert.ok(
+        !root.querySelector('[data-dice-tile-face], .check-evidence'),
+        JSON.stringify(visibility)
+      );
       harness.remount();
     }
   });
@@ -317,7 +350,10 @@ describe('RollResultBox evidence rows', () => {
     ]);
     harness.remount();
     const summed = await harness.mount({ result: result(executedCheck()) });
-    assert.ok(proseOf(summed).every(([, prose]) => !prose), 'a summed check states figures');
+    assert.ok(
+      proseOf(summed).every(([, prose]) => !prose),
+      'a summed check states figures'
+    );
   });
 
   it('says a failed count that netted below zero botched', async () => {
@@ -329,7 +365,9 @@ describe('RollResultBox evidence rows', () => {
       root.querySelector('[data-roll-summary]').textContent,
       'Botched. Nothing is produced; the failure policy applies.'
     );
-    assert.ok(root.querySelector(':scope [data-check-evidence="count"] .journal-fact-row.is-danger'));
+    assert.ok(
+      root.querySelector(':scope [data-check-evidence="count"] .journal-fact-row.is-danger')
+    );
   });
 
   it('marks the bought die on the last original tile and states its row', async () => {
@@ -342,7 +380,10 @@ describe('RollResultBox evidence rows', () => {
     const dashed = root.querySelectorAll('.fabricate-dice-tiles__tile--bought');
     assert.equal(dashed.length, 1, 'one tile paints dashed');
     assert.equal(dashed[0].getAttribute('aria-label'), '8, qualified, bought');
-    assert.match(root.querySelector('[data-dice-tiles-legend]').textContent, /dashed\u{A0}=\u{A0}bought$/u);
+    assert.match(
+      root.querySelector('[data-dice-tiles-legend]').textContent,
+      /dashed\u{A0}=\u{A0}bought$/u
+    );
     assert.deepEqual(rowsOf(root).at(-1), [
       'additionalDice',
       'Additional dice',
@@ -353,7 +394,10 @@ describe('RollResultBox evidence rows', () => {
   });
 
   it('withholds a secret or blind bought die, its tile, row and legend alike', async () => {
-    for (const visibility of [{ rollMode: 'blindroll' }, { rollMode: 'publicroll', secret: true }]) {
+    for (const visibility of [
+      { rollMode: 'blindroll' },
+      { rollMode: 'publicroll', secret: true },
+    ]) {
       const root = await harness.mount({ result: result(boughtCheck(visibility)) });
       assert.ok(
         !root.querySelector('[data-dice-tile-face], [data-dice-tiles-legend], .check-evidence'),
@@ -384,9 +428,9 @@ describe('SalvageRollSummary evidence rows', () => {
       TILES,
       EVIDENCE,
       INSPECTOR_CARD,
-      'src/ui/svelte/components/Callout.svelte',
-      'src/ui/svelte/components/Chip.svelte',
-      'src/ui/svelte/components/ChipFrame.svelte',
+      CHIP,
+      CHIP_FRAME,
+      AWARD_PILL,
       SALVAGE_SUMMARY,
     ],
     componentPath: SALVAGE_SUMMARY,
@@ -407,7 +451,9 @@ describe('SalvageRollSummary evidence rows', () => {
 
   it('gives a sum/over fixed salvage only its Needed and Margin rows', async () => {
     const base = { state: 'success', message: 'Salvaged.', rollValue: 15 };
-    const root = await harness.mount({ result: { ...base, check: executedCheck(OVER_FIXED_DATA) } });
+    const root = await harness.mount({
+      result: { ...base, check: executedCheck(OVER_FIXED_DATA) },
+    });
     assert.deepEqual(rowsOf(root), [
       ['needed', 'Needed', 'DC 12, meet or beat'],
       ['margin', 'Margin', '+3'],
@@ -440,7 +486,10 @@ describe('SalvageRollSummary evidence rows', () => {
       result: { state: 'success', message: 'Salvaged.', rollValue: 2, check: boughtCheck() },
     });
     assert.deepEqual(tilesOf(root).at(-1), [8, 'qualified bought']);
-    assert.match(root.querySelector('[data-dice-tiles-legend]').textContent, /dashed\u{A0}=\u{A0}bought$/u);
+    assert.match(
+      root.querySelector('[data-dice-tiles-legend]').textContent,
+      /dashed\u{A0}=\u{A0}bought$/u
+    );
     assert.deepEqual(rowsOf(root).at(-1), [
       'additionalDice',
       'Additional dice',
@@ -484,8 +533,25 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.ok(root.querySelector('[data-inventory-salvage-summary="failure"]'));
   });
 
+  it('draws a failed salvage as a danger outcome row inside the status card, with no callout', async () => {
+    const root = await harness.mount({
+      result: { state: 'failure', message: 'Salvage check failed.', check: executedCheck() },
+    });
+    const card = root.querySelector('[data-inventory-salvage-summary="failure"]');
+    assert.equal(card.getAttribute('role'), 'status', 'the card announces the outcome');
+    assert.ok(!card.className.includes('is-tone-'), 'the card itself stays untoned');
+    const row = card.querySelector('.salvage-summary-outcome');
+    assert.ok(Boolean(row), 'the outcome row sits inside the card');
+    assert.ok(row.parentElement.classList.contains('is-failure'), 'under the failure state');
+    assert.ok(Boolean(row.querySelector('.fa-circle-xmark')), 'with the failure glyph');
+    assert.ok(!card.querySelector('.manager-callout'), 'and no callout nested in the card');
+  });
+
   it('withholds a failed salvage evidence for a blind or secret roll', async () => {
-    for (const visibility of [{ rollMode: 'blindroll' }, { rollMode: 'publicroll', secret: true }]) {
+    for (const visibility of [
+      { rollMode: 'blindroll' },
+      { rollMode: 'publicroll', secret: true },
+    ]) {
       const check = executedCheck(UNDER_DATA, visibility);
       const root = await harness.mount({
         result: { state: 'failure', message: 'Salvage check failed.', check },
@@ -560,12 +626,22 @@ describe('CraftingCheckCard target line', () => {
   after(harness.teardown);
   afterEach(harness.remount);
 
-  const card = (extra) => ({ dc: null, rollFormula: '1d20', usable: true, mandatory: true, ...extra });
+  const card = (extra) => ({
+    dc: null,
+    rollFormula: '1d20',
+    usable: true,
+    mandatory: true,
+    ...extra,
+  });
 
   it('states the target and its source fact where a sum/over card states its DC', async () => {
     const root = await harness.mount({
       check: card({
-        target: { direction: 'under', text: 'Target 11 · stay at or under', source: 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1' },
+        target: {
+          direction: 'under',
+          text: 'Target 11 · stay at or under',
+          source: 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1',
+        },
       }),
     });
     const target = root.querySelector('[data-check-target="under"]');

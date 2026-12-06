@@ -20,12 +20,9 @@
   two stacked green boxes make neither one mean anything.
 -->
 <script>
-  import Callout from '../../../../components/Callout.svelte';
-  import Chip from '../../../../components/Chip.svelte';
+  import AwardPill from '../../../crafting/detail/AwardPill.svelte';
   import InspectorCard from '../../../../components/InspectorCard.svelte';
-  import Medallion from '../../../../components/Medallion.svelte';
   import CheckEvidenceRows from '../../../crafting/detail/CheckEvidenceRows.svelte';
-  import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
   import { SALVAGE_CHECK_FAILED_FALLBACK } from '../../../../../../systems/salvageMessages.js';
 
@@ -81,29 +78,24 @@
     aria-live="polite"
   >
     <div class="salvage-summary is-{state}">
-      {#if state === 'failure'}
-        <Callout
-          tone="danger"
-          icon="fas fa-circle-xmark"
-          title={localize('FABRICATE.App.Inventory.Salvage.OutcomeFailure')}
-        />
-      {:else}
-        <p class="salvage-summary-outcome">
-          <i
-            class="fas"
-            class:fa-circle-check={state === 'success'}
-            class:fa-hourglass-half={state === 'waiting'}
-            aria-hidden="true"
-          ></i>
-          <span>
-            {#if state === 'success'}
-              {localize('FABRICATE.App.Inventory.Salvage.OutcomeSuccess')}
-            {:else}
-              {localize('FABRICATE.App.Inventory.Salvage.OutcomeWaiting')}
-            {/if}
-          </span>
-        </p>
-      {/if}
+      <p class="salvage-summary-outcome">
+        <i
+          class="fas"
+          class:fa-circle-check={state === 'success'}
+          class:fa-hourglass-half={state === 'waiting'}
+          class:fa-circle-xmark={state === 'failure'}
+          aria-hidden="true"
+        ></i>
+        <span>
+          {#if state === 'success'}
+            {localize('FABRICATE.App.Inventory.Salvage.OutcomeSuccess')}
+          {:else if state === 'waiting'}
+            {localize('FABRICATE.App.Inventory.Salvage.OutcomeWaiting')}
+          {:else}
+            {localize('FABRICATE.App.Inventory.Salvage.OutcomeFailure')}
+          {/if}
+        </span>
+      </p>
       {#if displayMessage}
         <p class="salvage-summary-message" data-inventory-salvage-message>
           {displayMessage}{#if hasRoll}{` ${countWords?.before ?? localize('FABRICATE.App.Inventory.Salvage.SummaryWithRoll')}`}
@@ -115,13 +107,7 @@
       {#if awarded.length > 0}
         <ul class="salvage-summary-awarded" data-inventory-salvage-awarded>
           {#each awarded as entry, index (entry.name + ':' + index)}
-            <Chip tag="li" truncate title={entry.name}>
-              <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: missing art
-                 gets the house fallback rather than a broken-image glyph. -->
-              <!-- ratchet-exempt(design-system): a 14px inline mark inside an award chip, not a record tile; the art ladder's 22 would outgrow the chip -->
-              <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={14} />
-              {entry.name}
-            </Chip>
+            <AwardPill item={{ name: entry.name, img: entry.img }} variant="roll" />
           {/each}
         </ul>
       {/if}
@@ -137,7 +123,7 @@
   }
 
   /* The card tints only the waiting state; a success is told by the outcome line's own ink,
-     since the ribbon below is already a success box, and a failure by a danger callout. */
+     since the ribbon below is already a success box, and a failure by its danger ink. */
 
   /* RollResultBox's head: a title beside its glyph, sentence case. */
   .salvage-summary-outcome {
@@ -152,6 +138,10 @@
 
   .salvage-summary.is-success .salvage-summary-outcome {
     color: var(--fab-success-text);
+  }
+
+  .salvage-summary.is-failure .salvage-summary-outcome {
+    color: var(--fab-danger-text);
   }
 
   .salvage-summary.is-waiting .salvage-summary-outcome {

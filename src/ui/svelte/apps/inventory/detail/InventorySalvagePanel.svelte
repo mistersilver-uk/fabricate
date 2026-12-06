@@ -169,7 +169,7 @@
     </p>
   {/if}
   {#if actingSystemLabel}
-    <Kicker data-inventory-salvage-acting-system="">{actingSystemLabel}</Kicker>
+    <Kicker size="9" data-inventory-salvage-acting-system="">{actingSystemLabel}</Kicker>
   {/if}
   <!-- Suppressed when misconfigured. The banner derives a mode/usability
        tone — for a Simple no-check config that is the green "you'll recover this" ramp —

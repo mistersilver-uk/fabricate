@@ -41,15 +41,15 @@ function suite(title, componentPath, extra, run) {
   });
 }
 
-suite('InventoryBulkRow container level', ROW, [`${C}Well.svelte`, `${C}Kicker.svelte`], (h) => {
-  it('draws its box through the shared well, with the row layout inside it', async () => {
+const LIST_ROW = [`${C}ListRow.svelte`];
+
+suite('InventoryBulkRow row level', ROW, LIST_ROW, (h) => {
+  it('draws the row through the shared list row, keeping the hook on the list item', async () => {
     const root = await h.mount({ name: 'Iron', attrs: { 'data-probe': 'x' } });
     const item = root.querySelector('li[data-probe]');
     assert.ok(Boolean(item), 'the hook stays on the list item');
-    const well = item.querySelector('.fab-well');
-    assert.ok(Boolean(well), 'the item holds a well');
-    assert.ok(Boolean(well.querySelector('.inventory-detail-row-name')), 'row inside');
-    assert.ok(well.querySelectorAll('.fab-well').length === 0, 'no well nests in a well');
+    assert.ok(Boolean(item.querySelector('.fabricate-list-row')), 'the item holds a list row');
+    assert.ok(!item.querySelector('.fab-well'), 'and no well of its own');
   });
 });
 
@@ -63,11 +63,11 @@ suite('InventoryBulkSection eyebrow', SECTION, [`${C}Kicker.svelte`], (h) => {
 });
 
 suite(
-  'SalvageToolRequirements container levels',
+  'SalvageToolRequirements row level',
   TOOLS,
-  [`${C}Well.svelte`, `${C}Kicker.svelte`, `${C}Chip.svelte`],
+  [...LIST_ROW, `${C}Kicker.svelte`, `${C}Chip.svelte`],
   (h) => {
-    it('keeps the named heading around a kicker and draws each row in a well', async () => {
+    it('keeps the named heading around a kicker and draws each row as a list row', async () => {
       const root = await h.mount({
         toolStates: [{ componentId: 'a', name: 'Hammer', available: true }],
       });
@@ -75,7 +75,7 @@ suite(
       assert.ok(Boolean(heading), 'the heading keeps its level and id');
       assert.ok(Boolean(heading.querySelector('.fab-kicker')), 'the eyebrow is a kicker');
       const row = root.querySelector('[data-inventory-salvage-tool="a"]');
-      assert.ok(Boolean(row.querySelector('.fab-well')), 'the row is a well');
+      assert.ok(Boolean(row.querySelector('.fabricate-list-row')), 'the row is a list row');
       assert.equal(row.getAttribute('data-io-satisfied'), 'true');
     });
   }

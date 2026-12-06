@@ -8,6 +8,7 @@
   shared ladder's rows.
 -->
 <script>
+  import Chip from '../../../components/Chip.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
 
@@ -18,30 +19,31 @@
       name: 'crafting-io-output-name',
       qty: 'crafting-io-output-qty',
     },
-    roll: {
-      base: 'crafting-roll-award',
-      name: 'crafting-roll-award-name',
-      qty: 'crafting-roll-award-qty',
-    },
   });
 
   let { item, variant = 'output' } = $props();
 
   const shape = $derived(VARIANTS[variant] ?? VARIANTS.output);
   const kind = $derived(item?.kind ?? 'component');
+  const amount = $derived(item?.amountText ?? `×${item?.qty ?? 1}`);
+  const hasAmount = $derived(item?.amountText != null || item?.qty != null);
   const artwork = $derived(resolveCraftingArt(item?.img, item?.glyph));
 </script>
 
-<li
-  class={shape.base}
-  data-award-kind={kind}
-  data-io-output={variant === 'output' ? kind : undefined}
->
-  {#if variant === 'roll'}<Medallion art={artwork.art} icon={artwork.icon} alt="" size={22} />
-  {:else}<Medallion art={artwork.art} icon={artwork.icon} alt="" size={30} />{/if}
-  <span class={shape.name}>{item?.name}</span>
-  <span class={shape.qty}>{item?.amountText ?? `×${item?.qty ?? 1}`}</span>
-</li>
+{#if variant === 'roll'}
+  <Chip tag="li" truncate title={item?.name} data-award-kind={kind}>
+    <!-- ratchet-exempt(design-system): a 14px inline mark inside a 20px text pill, not a record tile; the art ladder's 22 would grow every pill -->
+    <Medallion art={artwork.art} icon={artwork.icon} alt="" size={14} />
+    {item?.name}
+    {#if hasAmount}<span class="crafting-roll-award-qty">{amount}</span>{/if}
+  </Chip>
+{:else}
+  <li class={shape.base} data-award-kind={kind} data-io-output={kind}>
+    <Medallion art={artwork.art} icon={artwork.icon} alt="" size={30} />
+    <span class={shape.name}>{item?.name}</span>
+    <span class={shape.qty}>{amount}</span>
+  </li>
+{/if}
 
 <style>
   /* The output pill draws no box: its group's Well is the only container, and the roll pill is a single line. */
@@ -53,27 +55,6 @@
 
   .crafting-io-output-name {
     font-size: 13px;
-  }
-
-  /* Capped to the column so a long name ellipsizes instead of widening or wrapping the pill, so
-     every roll pill is the thumb's height. */
-  .crafting-roll-award {
-    max-width: 100%;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: var(--fab-space-2xs) var(--fab-space-2) var(--fab-space-2xs) var(--fab-space-2xs);
-    border: 1px solid var(--fab-border);
-    border-radius: 7px;
-    background: var(--fab-surface);
-    font-size: 12px;
-  }
-
-  .crafting-roll-award-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .crafting-io-output-qty,

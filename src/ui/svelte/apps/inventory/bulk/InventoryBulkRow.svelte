@@ -1,89 +1,29 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  One row in a bulk panel list: thumbnail, name, an optional muted
-  sub-line, and whatever the list needs on the right.
+  One row in a bulk panel list: thumbnail, name, an optional muted detail, and a trailing snippet.
 
-  The right-hand side is a snippet and not a `mode` prop. The panel has four
-  lists and their trailing content genuinely differs — the queue shows a certainty
-  chip (plus a danger chip when the item is broken) and a remove control, the
-  blocked list shows a reason and a remove control, the yield preview shows a
-  quantity and a certainty chip, and the report shows an outcome chip and its roll.
-  A single `mode` prop with a four-way branch would carry three dead branches in
-  every render and would have to grow a fifth the next time a list is added. A
-  snippet keeps the row owning exactly what is common — the 30px thumb, the shared
-  `.inventory-detail-row-name` leaf, the ellipsis behaviour, the box — which is the
-  point: this is the ONE place that markup exists instead of four near-copies.
+  The trailing side is a snippet rather than a `mode` prop because the four lists (queue, blocked,
+  yield preview, report) each put different content there. The row is the shared dense `ListRow`
+  at a fixed 30px mark through `resolveCraftingArt`, so art-less results get the house fallback.
 
-  The shared `Medallion` at a fixed 30px, through `resolveCraftingArt`.
-  `InventoryItemCard`'s recorded reason for declining that tile
-  (its hard-set width/height fights a responsive `aspect-ratio` square) does not
-  apply to a row thumb that is a fixed size by design, and resolving through the
-  shared helper means a result with no authored artwork gets the house fallback
-  rather than a broken-image glyph.
-
-  Props:
-   - img / name: the row's artwork and its (already-localized or authored) name.
-   - note: an optional muted second line (the acting system, a missing-preview
-     note, a skip reason detail). Empty renders nothing at all, not an empty line.
-   - attrs: extra attributes for the `<li>` (the row's `data-` hooks).
-   - trailing: the right-hand snippet described above.
+  Props: `img` / `name` (the artwork and the already-localized name), `note` (an optional detail,
+  drawn only when non-empty), `attrs` (extra attributes for the `<li>`, its `data-` hooks) and
+  `trailing` (the right-hand snippet).
 -->
 <script>
-  import Well from '../../../components/Well.svelte';
-  import Medallion from '../../../components/Medallion.svelte';
+  import ListRow from '../../../components/ListRow.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
 
   let { img = '', name = '', note = '', attrs = {}, trailing = null } = $props();
 </script>
 
 <li {...attrs}>
-  <Well>
-    <div class="bulk-row">
-      <Medallion {...resolveCraftingArt(img)} alt="" size={30} />
-      <span class="bulk-row-text">
-        <!-- The shell's shared leaf, not a private copy: the queue row's name then
-             reads exactly like the inspector's own row names. -->
-        <span class="inventory-detail-row-name">{name}</span>
-        {#if note}<span class="bulk-row-note">{note}</span>{/if}
-      </span>
-      {#if trailing}
-        <span class="bulk-row-trailing">{@render trailing()}</span>
-      {/if}
-    </div>
-  </Well>
+  <ListRow
+    {...resolveCraftingArt(img)}
+    {name}
+    detail={note}
+    markSize={30}
+    {trailing}
+    truncateName
+  />
 </li>
-
-<style>
-  .bulk-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .bulk-row-text {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2xs);
-  }
-
-  .bulk-row-note {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 10.5px;
-    font-weight: 400;
-    line-height: 1.4;
-    color: var(--fab-text-subtle);
-  }
-
-  /* The trailing group never shrinks: a long component name ellipses, the chip and
-     the control it sits beside stay legible. */
-  .bulk-row-trailing {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-  }
-</style>

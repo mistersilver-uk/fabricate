@@ -17,11 +17,10 @@
   roll-under or character-value check states its target and source instead.
 -->
 <script>
-  import Medallion from '../../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
   import Chip from '../../../../components/Chip.svelte';
-  import Well from '../../../../components/Well.svelte';
+  import ListRow from '../../../../components/ListRow.svelte';
   import EmptyState from '../../../../components/EmptyState.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
 
@@ -35,7 +34,7 @@
 
 <div class="salvage-body" data-inventory-salvage-body={checkUsable ? 'simple-check' : 'no-check'}>
   <p class="salvage-body-title">
-    <Kicker as="span"
+    <Kicker as="span" size="9"
       >{checkUsable
         ? localize('FABRICATE.App.Inventory.Salvage.OnASuccess')
         : localize('FABRICATE.App.Inventory.Salvage.YouWillRecover')}</Kicker
@@ -66,21 +65,22 @@
     <ul class="salvage-result-list" data-inventory-salvage-results>
       {#each results as entry, index (entry.id ?? entry.componentId ?? index)}
         <li data-inventory-salvage-result={entry.componentId}>
-          <Well>
-            <div class="salvage-result-row">
-              <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: a result whose
+          <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: a result whose
                component has no authored art renders the house fallback rather than a
                broken-image glyph. -->
-              <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={22} />
-              <span class="salvage-result-name">{entry.name}</span>
-              <span class="salvage-result-qty">×{entry.quantity}</span>
+          <ListRow
+            {...resolveCraftingArt(entry.img ?? '')}
+            name={entry.name}
+            quantity={`×${entry.quantity}`}
+          >
+            {#snippet trailing()}
               {#if !checkUsable}
                 <Chip tone="positive" icon="fas fa-circle-check"
                   >{localize('FABRICATE.App.Inventory.Salvage.Guaranteed')}</Chip
                 >
               {/if}
-            </div>
-          </Well>
+            {/snippet}
+          </ListRow>
         </li>
       {/each}
     </ul>
@@ -139,31 +139,6 @@
     gap: var(--fab-space-chip);
     margin: 0;
     padding: 0;
-  }
-
-  .salvage-result-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .salvage-result-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .salvage-result-qty {
-    flex: 0 0 auto;
-    font-family: var(--fab-font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--fab-text-secondary);
   }
 
   /* Two signals, never colour alone: the danger ramp AND a warning glyph. */

@@ -45,9 +45,6 @@ const PARENTS = Object.freeze({
   bulkPanel: scopedComponentCss(
     resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte')
   ),
-  bulkRow: scopedComponentCss(
-    resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte')
-  ),
 });
 
 /** Adds a component's scope hash to every classed element of a fixture drawn from its markup. */
@@ -84,11 +81,11 @@ const BENCH_CHIP = `<div class="alchemy-bench-grid">${['Emberroot', 'Frostcap']
   )
   .join('')}</div>`;
 
-/** A queue row: `InventoryBulkRow`'s box and trailing group around the panel's own remove. */
-const BULK_ROW = (row, panel) => `<ul style="list-style:none;margin:0;padding:0">
-  <li class="bulk-row ${row}"><span style="display:block;width:30px;height:30px"></span>
-  <span class="bulk-row-text ${row}"><span>A long component name</span></span>
-  <span class="bulk-row-trailing ${row}"><span style="display:inline-block;width:60px;height:20px"></span><button type="button" class="bulk-remove fab-hit-area ${panel}" aria-label="Remove">${GLYPH}</button></span>
+/** A queue row: the shared list row's trailing group around the panel's own remove. */
+const BULK_ROW = (panel) => `<ul style="list-style:none;margin:0;padding:0">
+  <li><div class="fabricate-list-row" data-list-row="dense" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid"><span style="display:block;width:30px;height:30px"></span>
+  <span class="fabricate-list-row-name" style="flex:1 1 auto;min-width:0">A long component name</span>
+  <span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:60px;height:20px"></span><button type="button" class="bulk-remove fab-hit-area ${panel}" aria-label="Remove">${GLYPH}</button></span></div>
   </li></ul>`;
 
 /** The mounted primitives, each by the harness that compiles it. */
@@ -340,7 +337,7 @@ ${Object.values(PARENTS)
   <div data-case="pick" style="width:300px;margin:12px">${scoped(PICK, PARENTS.panel)}</div>
   <div data-case="staged" style="width:300px;margin:12px">${scoped(STAGED, PARENTS.panel)}</div>
   <div data-case="benchChip" style="width:300px;margin:12px">${scoped(BENCH_CHIP, PARENTS.workbench)}</div>
-  <div data-case="bulkRow" style="width:300px;margin:12px">${BULK_ROW(PARENTS.bulkRow.hashClass, PARENTS.bulkPanel.hashClass)}</div>
+  <div data-case="bulkRow" style="width:300px;margin:12px">${BULK_ROW(PARENTS.bulkPanel.hashClass)}</div>
   ${SHEET_CONTROLS.map(
     ([cls, wrapper, width, height]) =>
       `<div data-case="${cls}" class="row ${wrapper}" style="--gap:${reachOf(width)}px;width:fit-content"><button class="neighbour" data-neighbour="before"></button><button type="button" class="${cls}" style="${cls === 'fab-hit-area' ? `width:${width}px;height:${height}px;padding:0` : ''}">${GLYPH}</button><button class="neighbour" data-neighbour="after"></button></div>`

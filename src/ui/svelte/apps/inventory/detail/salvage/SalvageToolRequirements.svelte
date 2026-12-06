@@ -18,10 +18,9 @@
   datum lives in the view-model but drives no rendering here).
 -->
 <script>
-  import Medallion from '../../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
-  import Well from '../../../../components/Well.svelte';
+  import ListRow from '../../../../components/ListRow.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import Chip from '../../../../components/Chip.svelte';
 
@@ -44,10 +43,8 @@
         data-inventory-salvage-tool={tool.componentId ?? tool.name ?? ''}
         data-io-satisfied={tool.available ? 'true' : 'false'}
       >
-        <Well>
-          <div class="salvage-tools-row">
-            <Medallion {...resolveCraftingArt(tool.img ?? '')} alt="" size={22} />
-            <span class="salvage-tools-name">{tool.name}</span>
+        <ListRow {...resolveCraftingArt(tool.img ?? '')} name={tool.name}>
+          {#snippet trailing()}
             {#if tool.available}
               <Chip tone="positive" icon="fas fa-screwdriver-wrench"
                 >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsAvailable')}</Chip
@@ -57,8 +54,8 @@
                 >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsUnavailable')}</Chip
               >
             {/if}
-          </div>
-        </Well>
+          {/snippet}
+        </ListRow>
       </li>
     {/each}
   </ul>
@@ -88,21 +85,5 @@
     gap: var(--fab-space-chip);
     margin: 0;
     padding: 0;
-  }
-
-  .salvage-tools-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .salvage-tools-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
   }
 </style>
