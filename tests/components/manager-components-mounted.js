@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { writable } from 'svelte/store';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
-// The shipped array transform the store publishes hydrated cards through (issue 1081). The
+// The shipped array transform the store publishes hydrated cards through. The
 // DOM guards below drive the REAL one rather than restating it, so a revert to re-wrapping
 // the same card objects turns them red. Safe to import here: the projection is a deliberate
 // leaf with no `.svelte` and no Foundry globals in its graph, and this is the test file's own
@@ -96,14 +96,14 @@ export function registerComponentsCases() {
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'components');
     assert.equal(target.querySelectorAll('.manager-component-row').length, 2);
-    // The view renders NO page header of its own (issue 676).
+    // The view renders no page header of its own.
     assert.ok(
       target.querySelector('.manager-main .manager-section-header') === null,
       'the browser renders no second page header'
     );
     assert.ok(target.textContent.includes('Drop items to add components'));
     assert.ok(target.textContent.includes('Iron Ore'));
-    // THE SOURCE-ORIGIN PILL IS GONE FROM THE ROW (issue 1371, parity round 4; gap-list row 114).
+    // The source-origin pill is absent from the row.
     assert.ok(
       !target.querySelector('[data-component-id="c1"] .manager-chip.is-accent'),
       'no `Compendium` / `Items Directory` pill on a system rules row'
@@ -133,7 +133,7 @@ export function registerComponentsCases() {
     search.value = 'iron';
     search.dispatchEvent(new Event('input', { bubbles: true }));
 
-    // Issue 676: components group and filter by CATEGORY.
+    // Components group and filter by category.
     assert.ok(
       target.querySelector('[aria-label="Filter components by tag"]') === null,
       'the legacy tag dropdown is gone'
@@ -163,11 +163,10 @@ export function registerComponentsCases() {
     assert.equal(target.querySelectorAll('.manager-component-row').length, 1);
     assert.ok(target.textContent.includes('Iron Ore'), 'the category filter narrows the list');
 
-    // NO CATEGORY BADGE ON THE ROW since issue 1371's parity round 4 (gap-list row 114). The
-    // reference's system row carries one state pill — `Salvage` — because CATEGORY is the group
-    // band's whole subject, and a chip repeating it on every row inside that band is the noise
-    // the band exists to remove. It stays a selectable FILTER option, which is the half of the
-    // Recipe Studio's badge-vs-filter asymmetry that survives.
+    // The row carries no category badge. The reference's system row carries one state pill —
+    // `Salvage` — because category is the group band's whole subject, and a chip repeating it
+    // on every row inside that band is noise. It stays a selectable filter option, which is the
+    // half of the Recipe Studio's badge-vs-filter asymmetry that survives.
     assert.ok(
       !target.querySelector('[data-component-id="c1"] [data-component-category]'),
       'the row states no category: the band it sits under already does'
@@ -185,10 +184,10 @@ export function registerComponentsCases() {
       target.textContent.includes('Glass Vial'),
       'the uncategorized component falls into general'
     );
-    // ── THE ACTIVE-FILTER CHIP ROW IS GONE (gap-list row 103) ────────────────────────────
-    // The reference's toolbar is TWO rows — [search, category, essence] then [Select all, Group
-    // by category, Sort by, count] — and this one was four. The chip run was the third of them,
-    // and each of the three filters already shows its own state in the control that set it.
+    // ── No active-filter chip row ─────────────────────────────────────────────────────
+    // The reference's toolbar is two rows — [search, category, essence] then [Select all, Group
+    // by category, Sort by, count] — so a chip run would be a third row, and each of the three
+    // filters already shows its own state in the control that set it.
     assert.ok(
       !target.querySelector('[data-component-filter-chip]'),
       'no third toolbar row restating what the three controls above already show'
@@ -199,7 +198,7 @@ export function registerComponentsCases() {
     await tick();
     flushSync();
     assert.equal(target.querySelectorAll('.manager-component-row').length, 2);
-    // The count is the sentence the reference writes for the in-system cohort (`proto:1069`),
+    // The count is the sentence the reference writes for the in-system cohort,
     // computed over the rows the body is drawing.
     assert.equal(
       target.querySelector('[data-component-count]').textContent.trim(),
@@ -216,7 +215,7 @@ export function registerComponentsCases() {
       'raw source UUID should not render as inspector text'
     );
 
-    // Copy, Unlink and Delete are HOSTED here (issue 676).
+    // Copy, Unlink and Delete are hosted here.
     target.querySelector('[data-component-inspector-menu]').click();
     flushSync();
     const menuLabels = [...target.querySelectorAll('[role="menuitem"]')].map((item) =>
@@ -239,7 +238,7 @@ export function registerComponentsCases() {
       componentInspector.querySelector('.manager-component-inspector-identity .fab-medallion'),
       'the inspector identity renders the shared Medallion, not a bespoke preview img'
     );
-    // THE TWO STAT TILES ARE GONE (gap-list row 118): the subline states both numbers.
+    // The two stat tiles are absent: the subline states both numbers.
     assert.equal(componentInspector.querySelectorAll('[data-component-fact]').length, 0);
     assert.equal(
       componentInspector.querySelector('[data-component-inspector-subline]').textContent.trim(),
@@ -262,7 +261,7 @@ export function registerComponentsCases() {
       'component-edit',
       'row Edit action should route into the manager component-edit view'
     );
-    // 'Component Rules' since issue 1362: the crumb takes the screen's own title.
+    // 'Component Rules': the crumb takes the screen's own title.
     Array.from(target.querySelectorAll('.manager-breadcrumbs button'))
       .find((button) => button.textContent.trim() === 'Component Rules')
       .click();
@@ -336,13 +335,13 @@ export function registerComponentsCases() {
       false,
       'the words belong in the tooltip only: repeating them on every row crowded the description'
     );
-    // THE DANGLING LINK IS STATED IN THE INSPECTOR, NOT ON THE ROW (issue 1371, parity round 4).
+    // The dangling link is stated in the inspector, not on the row.
     assert.ok(
       Boolean(target.querySelector('[data-component-inspector] [data-component-source-missing]')),
       'a missing source still reaches the GM, one pane over'
     );
 
-    // Issue 676: the rebuilt browser is a LIST.
+    // The rebuilt browser is a list.
     const c1Difficulty = target.querySelector(
       '[data-component-id="c1"] [data-component-difficulty]'
     );
@@ -408,7 +407,7 @@ export function registerComponentsCases() {
       'component-edit',
       'row Edit should land on the component-edit route'
     );
-    // Issue 676, decision 4: the editor header is the COMPONENT's identity.
+    // The editor header is the component's identity.
     const editHeading = target.querySelector('[data-component-edit-heading]');
     assert.ok(editHeading, 'the component editor renders its own identity heading');
     assert.equal(
@@ -420,13 +419,10 @@ export function registerComponentsCases() {
       editHeading.querySelector('.fab-medallion'),
       'the heading leads with the shared Medallion, as the recipe editor does'
     );
-    // `{system} rules · {effective category} · {mode}` since issue 1371's parity round 4
-    // (`proto:5719`, gap-list row 125). The subline used to end in a SOURCE segment naming where
-    // the linked Item lives, which under epic 1357 is world data stated on the world entry — so
-    // the one line this screen has for context spent half of it on a fact that is not this
-    // screen's. The reference spends it on the three facts that decide what the editor below can
-    // author: whose rules these are, what they classify the component as, and how salvage
-    // resolves here.
+    // The subline reads `{system} rules · {effective category} · {mode}`: the three facts that
+    // decide what the editor below can author — whose rules these are, what they classify the
+    // component as, and how salvage resolves here. It names no source segment, since the
+    // linked Item is world data stated on the world entry.
     assert.equal(
       editHeading.querySelector('[data-component-edit-subline]').textContent.trim(),
       'Alchemy rules · Reagent · Simple',
@@ -443,7 +439,7 @@ export function registerComponentsCases() {
       target.querySelector('[data-component-edit-section="identity"]'),
       'Identity card should render in the editor'
     );
-    // Issue 676: there is NO right rail. Both hooks survive the rebuild inside the
+    // There is no right rail. Both hooks live inside the
     // single scrolling column's identity strip — `scripts/foundry-test-run.mjs`
     // hard-waits on each, and the "source" wait aborts Phase D0 before every
     // downstream frame.
@@ -462,13 +458,12 @@ export function registerComponentsCases() {
     rail.innerHTML = '<aside class="manager-inspector"><section class="fabricate-card"></section></aside>';
     assert.ok(Boolean(rail.querySelector(':scope .manager-inspector .fabricate-card')), 'it can match');
 
-    // ── THE SOURCE REGISTER IS GONE FROM THIS SCREEN (issue 1371, parity round 4) ──────────
+    // ── The source register is absent from this screen ──────────────────────────────────
     // Open-sheet on the name, the overflow's Copy source UUID and Unlink Source Item, and the
-    // drop-to-replace target were all asserted here. `rebuild-spec.md` D3 removes every one of
-    // them: under epic 1357 the record naming the source Item is world catalogue data, so it is
-    // authored on the world Component entry and this screen carries the ONE exit that goes
-    // there. The removal is asserted rather than deleted, and the three unused recorders below
-    // are the proof that no path still reaches them.
+    // drop-to-replace target are not offered here: the record naming the source Item is world
+    // catalogue data, so it is authored on the world Component entry and this screen carries
+    // the one exit that goes there. The removal is asserted rather than deleted, and the three
+    // unused recorders below are the proof that no path still reaches them.
     assert.ok(
       !target.querySelector('[data-component-edit-action="open-source"]'),
       'the name no longer opens the linked Item sheet from a system rules screen'
@@ -514,7 +509,7 @@ export function registerComponentsCases() {
       'Essences section should render'
     );
 
-    // Tags are TOGGLE PILLS (issue 676).
+    // Tags are toggle pills.
     const mineral = target.querySelector('[data-component-edit-tag-toggle="mineral"]');
     assert.ok(mineral, 'every system itemTag renders as a pill, selected or not');
     assert.equal(
@@ -611,15 +606,14 @@ export function registerComponentsCases() {
   // (recipes via ResolutionModeService, salvage via CraftingEngine, gathering via
   // GatheringEngine#difficultyForResult), each with its OWN resolution mode. The
   // control gated on the RECIPE mode alone, so a system that resolved recipes by
-  // check but salvaged progressively read difficulty and could never author it —
-  // exactly the shape that shipped broken in issue 676, with no test to catch it.
+  // check but salvaged progressively read difficulty and could never author it.
   const difficultyConsumerCases = [
     {
       name: 'progressive recipes',
       options: { alchemyResolutionMode: 'progressive' },
     },
     {
-      name: 'routedByCheck recipes with progressive salvage (the issue 676 regression)',
+      name: 'routedByCheck recipes with progressive salvage',
       options: { alchemyResolutionMode: 'routedByCheck', salvageResolutionMode: 'progressive' },
     },
     {
@@ -643,7 +637,7 @@ export function registerComponentsCases() {
   }
 
   // Starting Counter Rules are library data: the card writes the iterative library at once, so the
-  // component draft never turns dirty for it, and it sits before Complications (issue 3088).
+  // component draft never turns dirty for it, and it sits before Complications.
   const ITERATIVE_COMPONENT_SYSTEM = {
     alchemyResolutionMode: 'iterative',
     salvageResolutionMode: 'progressive',
@@ -783,9 +777,9 @@ export function registerComponentsCases() {
   });
 
   it('clears a staged progressive difficulty on Save when it is taken to zero', async () => {
-    // The CAPABILITY under test — "the GM can clear a difficulty back to null, and the
-    // clear persists" — is unchanged. The GESTURE changed in issue 676, when this control
-    // became the shared `Stepper`: the stepper's input deliberately ignores an empty
+    // The capability under test — "the GM can clear a difficulty back to null, and the
+    // clear persists" — goes through the shared `Stepper`. The stepper's input deliberately
+    // ignores an empty
     // string (so a half-typed value is never coerced to 0 mid-keystroke) and re-asserts
     // the model value on blur, so blanking is structurally not expressible through it.
     const calls = [];
@@ -889,7 +883,7 @@ export function registerComponentsCases() {
       'add group should render an editable result group'
     );
 
-    // Issue 676: the per-component salvage gate now defaults OFF (decision 6).
+    // The per-component salvage gate defaults OFF.
     const enableToggle = target.querySelector('[data-recipe-field="salvageEnabled"]');
     assert.equal(enableToggle.disabled, false, 'one result group enables the salvage toggle');
     enableToggle.click();
@@ -897,7 +891,7 @@ export function registerComponentsCases() {
     flushSync();
 
     // One routing control per non-empty outcome name on the routed salvage check. The hook rides
-    // the shared picker's trigger button since issue 1510, so the query is unchanged and the
+    // the shared picker's trigger button, so the query reaches it and the
     // per-row identity it carries is still the outcome's own name.
     const routes = target.querySelectorAll('[data-salvage-routing] [data-salvage-route]');
     assert.equal(routes.length, 3, 'one routing control per routed outcome tier name');
@@ -914,7 +908,7 @@ export function registerComponentsCases() {
       'routed mode should render the DC-override field'
     );
 
-    // The routing row's badge and connector name its select (issues 1510, 2513), never the
+    // The routing row's badge and connector name its select, never the
     // generic control label.
     assert.equal(
       assertSelectHasResolvedName(target, '[data-salvage-route="Success"]'),
@@ -1005,8 +999,8 @@ export function registerComponentsCases() {
   });
 
   it('the salvage result adder is NOT filtered by the component browser search', async () => {
-    // THE DEFECT (issue 676): `salvageComponentOptions` projected from `itemCards`. The rows
-    // name from the same options, through the requirement row (issue 1516).
+    // `salvageComponentOptions` must not project from `itemCards`, which the browser search
+    // filters. The rows name from the same options, through the requirement row.
     const calls = [];
     await openComponentSalvageEditor(calls, {
       // Matches ONLY "Iron Ore" (c1) — the component being edited.
@@ -1083,7 +1077,7 @@ export function registerComponentsCases() {
     section.querySelector('[data-add-salvage-group]').click();
     await tick();
     flushSync();
-    // The adder picks the component it adds (issue 1516).
+    // The adder picks the component it adds.
     target.querySelector(':scope [data-salvage-section] [data-add-salvage-result]').click();
     await tick();
     flushSync();
@@ -1136,7 +1130,7 @@ export function registerComponentsCases() {
     await tick();
     flushSync();
 
-    // Issue 676: the facet is CATEGORY now.
+    // The facet is category.
     chooseSelectOption(target, '[data-component-category-filter]', 'Reagent');
     await tick();
     flushSync();
@@ -1157,8 +1151,8 @@ export function registerComponentsCases() {
     assert.equal(target.textContent.includes('No components match these filters'), false);
   });
 
-  // ── The selected and edited component card hydrate too (issue 1081) ──────────────────
-  describe('component hydration reaches the selected and edited card (issue 1081)', () => {
+  // ── The selected and edited component card hydrate too ───────────────────────────────
+  describe('component hydration reaches the selected and edited card', () => {
     /** 30 cards in their own category, so they fill page 1 and push the stored-first card off it. */
     const AETHER_LIBRARY = Array.from({ length: 30 }, (_, index) => ({
       id: `x${String(index + 1).padStart(2, '0')}`,
@@ -1283,7 +1277,7 @@ export function registerComponentsCases() {
         .click();
       await tick();
       flushSync();
-      // The picker is a Results card (issue 1522).
+      // The picker is a Results card.
       target.querySelector('[data-gathering-task-tab="results"]').click();
       await tick();
       flushSync();
@@ -1308,8 +1302,8 @@ export function registerComponentsCases() {
     });
   });
 
-  // ── A hydrated card actually REACHES the screen (issue 1081) ─────────────────────────
-  describe('a hydrated component card reaches the rendered surfaces (issue 1081)', () => {
+  // ── A hydrated card actually reaches the screen ─────────────────────────────────────
+  describe('a hydrated component card reaches the rendered surfaces', () => {
     /** The resolution `hydrate()` produces for a linked component whose document is gone. */
     const RESOLVED = Object.freeze({
       description: 'Prose from the source document',
@@ -1403,7 +1397,7 @@ export function registerComponentsCases() {
       return { fill };
     }
 
-    // THE INSPECTOR'S HYDRATED SURFACE IS ITS REMEDIATION PARAGRAPH (issue 1371, parity round 4).
+    // The inspector's hydrated surface is its remediation paragraph.
     const inspectorRemediation = () =>
       target.querySelector('[data-component-inspector] [data-component-source-missing]');
     const rowDescription = () =>
@@ -1467,7 +1461,7 @@ export function registerComponentsCases() {
     });
   });
 
-  describe('a dirty component editor guards the way out (issue 1705)', () => {
+  describe('a dirty component editor guards the way out', () => {
     /** Open c1's editor over a salvage yield on c2 to leave by, and stage one tag edit into it. */
     async function openDirtyEditor(calls, storeOptions = {}) {
       await openComponentSalvageEditor(calls, {
@@ -1495,7 +1489,7 @@ export function registerComponentsCases() {
     const promptCount = (calls) =>
       calls.filter(([name]) => name === 'confirmDiscardDirtyComponentDraft').length;
 
-    it('prompts on a hop to another component, which keeps the view token (issue 676)', async () => {
+    it('prompts on a hop to another component, which keeps the view token', async () => {
       const calls = [];
       await openDirtyEditor(calls);
       const yieldEdit = target.querySelector('[data-salvage-result-edit="c2"]');
@@ -1539,7 +1533,7 @@ export function registerComponentsCases() {
     }
   });
 
-  // The folder-aware drop through the shell's import flow model (issue 1721).
+  // The folder-aware drop through the shell's import flow model.
   describe('folder-aware component drop', () => {
     const GROUPS = [
       { folderId: 'f1', folderName: 'Reagent', itemCount: 2, itemUuids: ['Item.a', 'Item.b'] },

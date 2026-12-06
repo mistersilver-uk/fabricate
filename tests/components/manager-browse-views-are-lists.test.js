@@ -1,4 +1,4 @@
-/** THE FOUR REMAINING `role="table"` BROWSE VIEWS ARE LISTS (issue 1515). */
+/** The four `role="table"` browse views render as lists. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,7 +53,7 @@ function markupOf(source) {
     .replace(/^\s*\/\/.*$/gm, '');
 }
 
-describe('the four remaining table-role browse views are lists', () => {
+describe('the four table-role browse views are lists', () => {
   it('emits role="list" and role="listitem", and none of the table roles', () => {
     const scanned = [];
 
@@ -111,7 +111,7 @@ describe('the four remaining table-role browse views are lists', () => {
         markup.includes(view.identity),
         `${view.file} renders no ${view.identity}. Selection has to route through a real ` +
           'control: a listitem is not operable, and a handler-bearing <div> with tabindex="0" ' +
-          'is what this change removed.'
+          'is the shape these views avoid.'
       );
     }
 

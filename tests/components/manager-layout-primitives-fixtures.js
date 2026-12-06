@@ -1,4 +1,4 @@
-/** Fixtures and rendered-geometry readers for `manager-layout-primitives.js` (issue 1670). */
+/** Fixtures and rendered-geometry readers for `manager-layout-primitives.js`. */
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -11,11 +11,11 @@ import { css, managerButtonClassesFor, scopedStyles } from './manager-layout-sha
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // The shared no-state and standing-statement primitives keep their CSS in their own
-// scoped `<style>` blocks (issue 785), not in the global sheet, so the rules that used to
-// be read out of `styles/fabricate.css` are read out of the component source instead.
+// scoped `<style>` blocks, not in the global sheet, so their rules are read out of the
+// component source rather than `styles/fabricate.css`.
 const emptyStatePath = resolve(__dirname, '../../src/ui/svelte/components/EmptyState.svelte');
 export const calloutPath = resolve(__dirname, '../../src/ui/svelte/components/Callout.svelte');
-// The shared side-panel icon fact row (issue 881) follows the same rule:
+// The shared side-panel icon fact row follows the same rule:
 const iconFactRowPath = resolve(__dirname, '../../src/ui/svelte/apps/manager/IconFactRow.svelte');
 const emptyStateSource = readFileSync(emptyStatePath, 'utf8');
 const calloutSource = readFileSync(calloutPath, 'utf8');
@@ -120,7 +120,7 @@ export async function readShortWindowRailGeometry({
 
 /**
  * The title strip's computed box, plus the badge and status's visually hidden names, read in a
- * real browser against the shipped sheet and the shipped markup (issues 1777, 2257).
+ * real browser against the shipped sheet and the shipped markup.
  */
 export async function readTitleBarGeometry() {
   const context = await openLayoutContext({

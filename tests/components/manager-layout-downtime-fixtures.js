@@ -1,4 +1,4 @@
-/** Fixtures and rendered-geometry readers for `manager-layout-downtime.js` (issue 1670). */
+/** Fixtures and rendered-geometry readers for `manager-layout-downtime.js`. */
 
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -12,7 +12,7 @@ import { css } from './manager-layout-shared.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// -- The GM Downtime preview at a real window width (issue 1185) ------------------------
+// -- The GM Downtime preview at a real window width ------------------------
 const downtimePreviewPath = resolve(
   __dirname,
   '../../src/ui/svelte/apps/manager/downtime/WorldDowntimePreview.svelte'
@@ -75,19 +75,19 @@ export async function readDowntimePreviewArrangement(paneWidth) {
   }
 }
 
-// -- Downtime rail tab badges, measured (issue 1302) --------------------------------------
-// One row per rendered element, from the mounted suite's census of the group (issue 1777).
+// -- Downtime rail tab badges, measured --------------------------------------
+// One row per rendered element, from the mounted suite's census of the group.
 const downtimeNavRows = [
   ...DOWNTIME_NAV_CENSUS.base,
   ...Object.values(DOWNTIME_NAV_CENSUS.deltas).flat(),
 ].filter((row) => row.includes(' span '));
 
 export function assertBadgeFixtureMirrorsComponent() {
-  // BOTH Downtime badges are the ISSUE-SUMMARY vehicle (issue 1515). The sub-item badge was
-  // `.manager-nav-count`, which drew a companion's attention signal as a record count while
+  // Both Downtime badges are the issue-summary vehicle. A sub-item badge drawn as
+  // `.manager-nav-count` would show a companion's attention signal as a record count while
   // the parent rollup — the SUM of exactly those badges — drew as the issue pill. Matched on ONE
   // rendered element rather than as two independent `includes`, which any two unrelated rows
-  // satisfy now that both marks name the same class.
+  // satisfy when both marks name the same class.
   const classesOf = (hook) =>
     downtimeNavRows
       .filter((row) => row.includes(`${hook}=`))
@@ -115,7 +115,7 @@ export function railPage(navMarkup, bodyClass = '') {
 }
 
 
-// -- The companion Downtime panel's layout contract (issue 1213) -------------------------
+// -- The companion Downtime panel's layout contract -------------------------
 // The chain is applied WHOLE, deliberately. Two earlier probes of this same rule reached the
 // wrong conclusion by shortening it -- one set `height: 100%` on the companion root alone,
 // which reads as definite while its ancestor is auto, and one appended a tall child to a

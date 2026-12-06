@@ -1,5 +1,5 @@
 /**
- * Issue 2548 — `<ListState>`: a browse list's loading form, an `aria-busy` region holding a status
+ * `<ListState>`: a browse list's loading form, an `aria-busy` region holding a status
  * line over static skeleton rows, its error form, a danger `Notice`, and otherwise the list's own
  * body with nothing around it. Loading masks error, and error masks the body.
  */
@@ -32,7 +32,7 @@ const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex], [conten
 const regionOf = (target) => target.querySelector('.fabricate-list-state');
 const skeletonRowsOf = (target) => [...target.querySelectorAll('.fabricate-list-state-row')];
 
-describe('ListState (issue 2548)', () => {
+describe('ListState', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());

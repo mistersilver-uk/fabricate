@@ -1,5 +1,5 @@
 /**
- * Recipe browser, tag requirement and requirement-picker layout, measured in a real browser (issue 1670).
+ * Recipe browser, tag requirement and requirement-picker layout, measured in a real browser.
  */
 
 import test from 'node:test';
@@ -38,7 +38,7 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// The recipe library is a list of CARD rows (issue 643).
+// The recipe library is a list of CARD rows.
 test('manager recipes browser defines a non-overflowing card row', () => {
   const tableBlock = blockFor('.fabricate-manager .manager-recipes-table');
   const rowBlock = blockFor('.fabricate-manager .manager-recipe-row');
@@ -47,7 +47,7 @@ test('manager recipes browser defines a non-overflowing card row', () => {
   const groupListBlock = blockFor('.fabricate-manager .manager-recipe-group-list');
 
   assert.ok(tableBlock.includes('display: flex;'), 'the recipes table stacks its category groups');
-  // A single column header sits above the whole list (issue 643). It mirrors the row's
+  // A single column header sits above the whole list. It mirrors the row's
   // flex split (identity + cluster) and its cluster shares the row cluster's fixed
   // template, so the labels line up with the cells beneath them.
   const headBlock = blockFor('.fabricate-manager .manager-recipe-table-head');
@@ -102,7 +102,7 @@ test('manager recipes browser defines a non-overflowing card row', () => {
     rowBlock.includes('padding: var(--fab-space-3);'),
     'the recipe row uses the library card padding'
   );
-  // The recipe row's own radius (9px) was retired by issue 883: the edge.
+  // The recipe row's own radius (9px) is not restated: the edge.
   assert.equal(
     /border-radius:|border: 1px|background:/.test(rowBlock),
     false,
@@ -116,8 +116,8 @@ test('manager recipes browser defines a non-overflowing card row', () => {
   );
 
   // Selection is the accent BORDER. A ring plus an inset left bar is the same statement
-  // made twice, and the bar bit into the row's medallion. The COMPONENT row joined the
-  // opt-out in issue 676: it now leads with the same Medallion, so it had the same defect.
+  // made twice, and the bar bit into the row's medallion. The component row leads with the
+  // same Medallion, so it has the same defect.
   assert.ok(
     blockFor(
       '.fabricate-manager .manager-recipe-row.is-selected,\n.fabricate-manager .manager-component-row.is-selected,\n.fabricate-manager .manager-essence-row.is-selected'
@@ -139,7 +139,7 @@ test('manager recipes browser defines a non-overflowing card row', () => {
   }
 });
 
-// The collapse ladder (issue 643 §8). Drop order is fixed and monotonic.
+// The collapse ladder. Drop order is fixed and monotonic.
 test('manager recipe row collapses in the specified order and never drops its controls', () => {
   const tableBlock = blockFor('.fabricate-manager .manager-recipes-table');
   assert.ok(
@@ -195,11 +195,11 @@ test('manager recipe row collapses in the specified order and never drops its co
   );
   assert.ok(
     nameRowBlock.includes('flex-wrap: wrap;'),
-    'pills that do not fit wrap to their own line, so the name keeps its text (issue 3012)'
+    'pills that do not fit wrap to their own line, so the name keeps its text'
   );
 });
 
-// Issue 1010 — the bulk selection column. It is APPENDED to the cluster template rather
+// The bulk selection column. It is appended to the cluster template rather
 // than prepended, and that is what makes the column header's four explicit `grid-column`
 // placements survive: a prepend would have shifted every one of them by a track.
 test('the recipe cluster appends a bulk selection column that the ladder never drops', () => {
@@ -237,7 +237,7 @@ test('the recipe cluster appends a bulk selection column that the ladder never d
   );
 });
 
-// ── EVERY DECLARATION ON THE TAG CHIP'S RULE ACTUALLY WINS (issue 1373) ────────────────────
+// ── Every declaration on the tag chip's rule actually wins ──────────────────────────────────
 test('every declaration on the recipe tag chip rule wins the real cascade', async () => {
   const selector = '.fabricate-manager .manager-chip.manager-recipe-tag-chip {';
   const ruleStart = css.indexOf(selector);
@@ -355,8 +355,8 @@ test('every declaration on the recipe tag chip rule wins the real cascade', asyn
 });
 
 test('the tag requirement row keeps its arm whole, and an EMPTY one is a row like any other', async () => {
-  // REPLACES `recipe tag list spans the full row width on its own line below the controls`
-  // (issue 1373, maintainer round 5). That test pinned the shape the design names as the
+  // Not `recipe tag list spans the full row width on its own line below the controls`,
+  // which pinned the shape the design names as the
   // defect: `.manager-recipe-option-tags-detail` carried `flex: 1 1 100%`, so the tag arm
   // ALWAYS wrapped to a second full-width line whatever the row's width was, taking the match
   // toggle, an `Add tag` dropdown and a bordered `No tags set` box with it.
@@ -526,7 +526,7 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
   }
 });
 
-// In foundry-native, the one palette where the tag ink and the tag hue part (issue 2534).
+// In foundry-native, the one palette where the tag ink and the tag hue part.
 test("a tag chip is the choice-group drawing's 28px `#` pill in the tag ink", async () => {
   const context = await openLayoutContext({
     viewport: { width: 640, height: 200 },
@@ -596,7 +596,7 @@ test("a tag chip is the choice-group drawing's 28px `#` pill in the tag ink", as
     assert.equal(report.text, '#solvent', 'the chip reads `#` and the stored spelling');
     assert.notEqual(report.tagInk, report.hue, 'foundry-native parts the tag ink from its hue');
     assert.equal(report.color, report.tagInk, 'the lit chip inks with `--fab-purple-text`');
-    assert.equal(report.removeSize, report.oldChipSize, 'the `×` keeps its 0.62rem (ruling 4)');
+    assert.equal(report.removeSize, report.oldChipSize, 'the `×` keeps its 0.62rem');
     assert.equal(report.minWidth, 'auto', 'the chip hugs its tag: no minimum width');
     assert.equal(report.armGap, '8px', "the drawing's 8px between chips");
   } finally {
@@ -605,11 +605,11 @@ test("a tag chip is the choice-group drawing's 28px `#` pill in the tag ink", as
 });
 
 test('a suggestion reads from the left edge the typed query does, under the host button rule', async () => {
-  // `proto:2280` draws a suggestion as `display:flex; align-items:center; gap:8px; height:30px;
+  // The design draws a suggestion as `display:flex; align-items:center; gap:8px; height:30px;
   // padding:0 8px`, then a 12px glyph and a label at `font:500 11px var(--sans)`. There is no
   // centring anywhere in it, and there cannot be: the panel shares the left edge of the field it
   // completes, so a suggestion that does not start where the query starts is not continuing the
-  // GM's own typing (issue 1373, maintainer round 7).
+  // GM's own typing.
   // IT SHIPPED CENTRED, and the sheet looked right. `.manager-recipe-option-suggestion` is a
   // `<button>` declaring `display: flex` and `text-align: left` - and `text-align` positions
   // the CONTENT of a text container, not the ITEMS of a flex one, so it landed on nothing.
@@ -657,7 +657,7 @@ test('a suggestion reads from the left edge the typed query does, under the host
                 <i class="fas fa-cube manager-recipe-option-mark is-component"></i><span>Iron Ingot</span>
               </button>
             </span>
-            <!-- The tag picker's own option row (proto:2261), the same shape from the same
+            <!-- The tag picker's own option row, the same shape from the same
                  panel family and therefore exposed to the same host rule. It is here because
                  reading its declaration is not the same as measuring it: the question the
                  sheet cannot answer on its own is which of two declarations the cascade keeps,
@@ -733,12 +733,12 @@ test('a suggestion reads from the left edge the typed query does, under the host
 });
 
 test('the picker popover is the design’s panel, field and rows, not a heavy sheet', async () => {
-  // THE `+ Tag` PICKER THE MAINTAINER PUT BESIDE THE DESIGN (issue 1373). `proto:2258`-`2263`
-  // states the whole panel: a 7px-inset column over `var(--bg0)` with a 10px corner and a 5px
-  // gap; a 7px/9px field with a 7px corner edged in `--accent-border` over `var(--bg1)`; a 2px-
-  // gapped list carrying its own scroll; and 30px rows at `0 8px` with a 7px corner. Ours drew
-  // a 240px sheet on `--fab-bg-3` — the LIGHTEST rung, over a pane painted darker than it — with
-  // a 6px corner, an 8px-inset divider-ruled field, an 8px-inset list and 40px rows.
+  // The `+ Tag` picker matches the design. The design states the whole panel: a 7px-inset column
+  // over `var(--bg0)` with a 10px corner and a 5px gap; a 7px/9px field with a 7px corner edged
+  // in `--accent-border` over `var(--bg1)`; a 2px-gapped list carrying its own scroll; and 30px
+  // rows at `0 8px` with a 7px corner. A 240px sheet on `--fab-bg-3` — the LIGHTEST rung, over a
+  // pane painted darker than it — with a 6px corner, an 8px-inset divider-ruled field, an
+  // 8px-inset list and 40px rows would not match.
   const popoverScoped = scopedComponentCss(
     resolve(__dirname, '../../src/ui/svelte/components/SearchablePopoverPanel.svelte')
   );
@@ -829,13 +829,13 @@ test('the picker popover is the design’s panel, field and rows, not a heavy sh
       };
     });
 
-    assert.equal(report.panel.radius, '11px', 'proto:2258 draws 10px; the panel rung is 11');
-    assert.equal(report.panel.padding, '6px', 'proto:2258 insets it by 7px, nearest step 6');
-    assert.equal(report.panel.gap, '4px', 'proto:2258 gaps its column by 5px, nearest step 4');
+    assert.equal(report.panel.radius, '11px', 'the design draws 10px; the panel rung is 11');
+    assert.equal(report.panel.padding, '6px', 'the design insets it by 7px, nearest step 6');
+    assert.equal(report.panel.gap, '4px', 'the design gaps its column by 5px, nearest step 4');
     assert.equal(
       report.panel.background,
       report.bg0,
-      'the panel takes the darkest rung we publish, as proto:2258 takes the one below its pane'
+      'the panel takes the darkest rung we publish, as the design takes the one below its pane'
     );
     assert.notEqual(
       report.panel.background,
@@ -843,35 +843,35 @@ test('the picker popover is the design’s panel, field and rows, not a heavy sh
       'and no longer the LIGHTEST rung, which drew the panel brighter than the pane under it'
     );
 
-    assert.equal(report.field.radius, '7px', 'proto:2259 corners the field at 7px');
+    assert.equal(report.field.radius, '7px', 'the design corners the field at 7px');
     assert.equal(
       report.field.borderColour,
       report.accentEdge,
-      'proto:2259 edges the field in the accent border, not the neutral one'
+      'the design edges the field in the accent border, not the neutral one'
     );
     assert.equal(
       report.field.background,
       report.bg0,
-      'proto:2259 fills the field with the rung our --fab-bg-0 answers for'
+      'the design fills the field with the rung our --fab-bg-0 answers for'
     );
     assert.ok(
       Math.abs(report.field.height - 30) <= 1,
       `the field stands on the ladder's 30 (measured ${report.field.height.toFixed(1)}px)`
     );
 
-    assert.equal(report.list.gap, '2px', 'proto:2260 gaps the list by 2px');
-    assert.equal(report.list.padding, '0px', 'proto:2260 gives the list no inset of its own');
+    assert.equal(report.list.gap, '2px', 'the design gaps the list by 2px');
+    assert.equal(report.list.padding, '0px', 'the design gives the list no inset of its own');
     assert.equal(
       report.list.paddingLeft,
       '0px',
       'the panel’s own inset is what the list’s left edge sits on'
     );
 
-    assert.equal(report.row.radius, '7px', 'proto:2261 corners an option row at 7px');
-    assert.equal(report.row.gap, '8px', 'proto:2261 gaps the row’s glyph from its label by 8px');
+    assert.equal(report.row.radius, '7px', 'the design corners an option row at 7px');
+    assert.equal(report.row.gap, '8px', 'the design gaps the row’s glyph from its label by 8px');
     assert.ok(
       Math.abs(report.row.height - 30) <= 1,
-      `proto:2261 stands an option row at 30px (measured ${report.row.height.toFixed(1)}px)`
+      `the design stands an option row at 30px (measured ${report.row.height.toFixed(1)}px)`
     );
     assert.notEqual(
       report.row.justify,
@@ -883,7 +883,7 @@ test('the picker popover is the design’s panel, field and rows, not a heavy sh
   }
 });
 
-test("the tag catalogue's new-tag footer keeps a long name inside the 300px panel (issue 2515)", async () => {
+test("the tag catalogue's new-tag footer keeps a long name inside the 300px panel", async () => {
   const popoverScoped = scopedComponentCss(
     resolve(__dirname, '../../src/ui/svelte/components/SearchablePopoverPanel.svelte')
   );
@@ -956,12 +956,12 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
 });
 
 test('the any-of / all-of toggle is edged and lit in the tag hue, not the warm one', async () => {
-  // `proto:4628` is `segStyle`: the chosen segment takes the design's own translucent tag value
-  // and `var(--text)`, the unchosen one is transparent over the muted ink (issue 2685), and `proto:2268`
+  // The design's `segStyle`: the chosen segment takes the design's own translucent tag value
+  // and `var(--text)`, the unchosen one is transparent over the muted ink, and the design
   // edges the track in the same hue at a lower alpha. That hue is the tag family - it is the
   // value the row's own border, the tag chips and the `+ Tag` pill already carry here, which is
   // `--fab-purple` - so a warm track puts the one control that is ABOUT tags in a different
-  // family from everything beside it (issue 1373, maintainer round 7).
+  // family from everything beside it.
   const segmentedScoped = scopedComponentCss(
     resolve(__dirname, '../../src/ui/svelte/components/SegmentedControl.svelte')
   );
@@ -1057,7 +1057,7 @@ test('the any-of / all-of toggle is edged and lit in the tag hue, not the warm o
       'the unchosen segment takes the resting ink'
     );
     // `overflow: hidden` is what lets the segments meet the track's own rounded ends without
-    // each restating a corner radius (`proto:2268`).
+    // each restating a corner radius.
     assert.equal(report.trackOverflow, 'hidden', 'the track clips its segments to its own ends');
     // …and the clip is exactly why the focus ring has to turn inward. An outline paints outside
     // the border box, so the shared positive offset would be clipped away and a keyboard user
@@ -1073,11 +1073,9 @@ test('the any-of / all-of toggle is edged and lit in the tag hue, not the warm o
 });
 
 test('every requirement kind marks itself in its OWN tint, on the plate and on the chosen chip', async () => {
-  // `proto:4624`-`4627` is the design's `KINDMETA`, and a tint is half of every entry in it:
-  // `proto:4645` resolves the entry PER ROW, and premium's `RewardRow` puts the same
-  // `presentation.tint` on the plate (`:62`) AND on the chosen chip's glyph (`:80`) and on
-  // each suggestion's (`:129`). The plate shipped tinted; the chip and the suggestions did
-  // not, so a NAMED row's mark was one inherited ink whatever kind the row was.
+  // A tint is half of every entry in the design's `KINDMETA`, resolved per row, and premium's
+  // `RewardRow` puts the same `presentation.tint` on the plate, on the chosen chip's glyph and
+  // on each suggestion's. So a named row's mark is tinted by its kind, not one inherited ink.
   const context = await openLayoutContext({
     viewport: { width: 900, height: 420 },
     deviceScaleFactor: 1,
@@ -1141,7 +1139,7 @@ test('every requirement kind marks itself in its OWN tint, on the plate and on t
       assert.equal(
         kind.mark,
         kind.token,
-        `the chosen chip's ${kind.kind} glyph takes the same tint the plate does (RewardRow.svelte:80)`
+        `the chosen chip's ${kind.kind} glyph takes the same tint the plate does`
       );
     }
     // …and the four are four, not one token wearing four class names.
@@ -1155,7 +1153,7 @@ test('every requirement kind marks itself in its OWN tint, on the plate and on t
   }
 });
 
-test("the requirement row draws the library specimen's figures (issue 2515)", async () => {
+test("the requirement row draws the library specimen's figures", async () => {
   const context = await openLayoutContext({
     viewport: { width: 900, height: 320 },
     deviceScaleFactor: 1,
@@ -1347,7 +1345,7 @@ function mountedGroupPage(body) {
 
 // Arial, not Signika: its natural wrap (flat about 706-710, members about 799-800) sits 7-11px under
 // the rules, so this test pins the rule values and not the real-font fit, which View Lab measures.
-test('the widest result rows hold one line just over each wrap rule, and wrap by rule at it (issue 2515)', async () => {
+test('the widest result rows hold one line just over each wrap rule, and wrap by rule at it', async () => {
   const ranged = (entry, from, to) => ({ ...entry, selectionRange: { from, to } });
   const markup = await resultGroupMarkup([
     { id: 'r1', kind: 'currency', unit: 'gold', quantity: 5 },
@@ -1456,7 +1454,7 @@ test('the widest result rows hold one line just over each wrap rule, and wrap by
   }
 });
 
-// Ruled 2026-10-18 (issue 2515): no separator, header to first row 8, rows 8 apart, adder 8 below.
+// No separator, header to first row 8, rows 8 apart, adder 8 below.
 test('a choice group stands its header, rows and 28px adder 8px apart, with no separator, on both sides', async () => {
   const offer = recipeResultKinds({
     componentOptions: [{ id: 'cmp-ingot', name: 'Iron Ingot' }],
@@ -1584,11 +1582,10 @@ test('the Books & Scrolls route names one grid track per section and grows the t
   });
 });
 
-// The same defect family on the Tags & Categories route (issue 878). It carried its own duplicate
-// page header until then, which happened to give it exactly three children for the shared
-// three-track `auto auto 1fr`. Deleting the header took it to two, and issue 1915 to ONE: the tab
-// strip is retired and the shared vocabulary shell is `<main>`'s only child, so a leading `auto`
-// track would size the shell's status line and leave the growing track to the panels below it.
+// The same defect family on the Tags & Categories route. The tab strip is retired and the
+// shared vocabulary shell is `<main>`'s only child, so the route names ONE grid track: a leading
+// `auto` track would size the shell's status line and leave the growing track to the panels
+// below it.
 test('the Tags & Categories route names one grid track for the shell it now renders', () => {
   assertOneTrackPerGridChild({
     viewFile: 'TagsCategoriesView.svelte',
@@ -1624,9 +1621,9 @@ test('the Component Rules route names one grid track per child and grows the lis
   });
 });
 
-// Rendered-geometry guard for the reserved General row (issue 878). Its explanatory
-// sentence used to stack under the name, making it the one card in an `align-items: start`
-// grid whose content exceeded the 34px icon tile — so it stood visibly taller than every
+// Rendered-geometry guard for the reserved General row. Its explanatory sentence must not
+// stack under the name, which would make it the one card in an `align-items: start` grid whose
+// content exceeds the 34px icon tile, visibly taller than every
 // sibling. Source-reading cannot see that; only layout can, so this measures both cards.
 test('the reserved vocabulary row renders exactly as tall as a custom row', async () => {
   const context = await openLayoutContext({ viewport: { width: 760, height: 600 } });
@@ -1823,10 +1820,10 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
       };
     });
 
-    assert.equal(report.panel.width, 150, '`proto:2292` draws a 150px panel');
-    assert.equal(report.panel.borderRadius, '11px', "the shared menu panel's 11 (issue 2257)");
+    assert.equal(report.panel.width, 150, 'the design draws a 150px panel');
+    assert.equal(report.panel.borderRadius, '11px', "the shared menu panel's 11");
     assert.equal(report.headerText, 'Accept instead');
-    assert.equal(report.headerTransform, 'uppercase', '`proto:2293` sets the eyebrow in caps');
+    assert.equal(report.headerTransform, 'uppercase', 'the design sets the eyebrow in caps');
 
     for (const entry of report.entries) {
       assert.notEqual(
@@ -1838,13 +1835,13 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
         Math.abs(entry.glyphIndent) <= 1,
         `the ${entry.kind} entry's glyph starts at its own left edge (indent ${entry.glyphIndent}px)`
       );
-      assert.equal(entry.fontSize, '11px', `\`proto:4683\`: the ${entry.kind} entry is 11px`);
-      assert.equal(entry.fontWeight, '600', `\`proto:4683\`: the ${entry.kind} entry is 600`);
-      assert.equal(entry.minHeight, '28px', `\`proto:4683\`: a 28px ${entry.kind} entry`);
+      assert.equal(entry.fontSize, '11px', `the design: the ${entry.kind} entry is 11px`);
+      assert.equal(entry.fontWeight, '600', `the design: the ${entry.kind} entry is 600`);
+      assert.equal(entry.minHeight, '28px', `the design: a 28px ${entry.kind} entry`);
       assert.equal(entry.borderRadius, '7px', `the ${entry.kind} entry is concentric at 7`);
       assert.ok(entry.height >= 28, `the ${entry.kind} entry paints 28px or more (${entry.height}px)`);
-      assert.equal(entry.glyphFontSize, '10px', '`proto:4683`: a 10px glyph');
-      assert.equal(entry.glyphWidth, '14px', '`proto:4683`: a 14px glyph column');
+      assert.equal(entry.glyphFontSize, '10px', 'the design: a 10px glyph');
+      assert.equal(entry.glyphWidth, '14px', 'the design: a 14px glyph column');
       assert.ok(
         entry.labelHeight <= entry.labelLineHeight * 1.5,
         `the ${entry.kind} entry's one-word label fits a 150px panel on one line ` +
@@ -1873,15 +1870,15 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
   assert.match(
     orMenuSource,
     /menuClass="manager-recipe-or-menu"/,
-    '`proto:2292` fixes the panel at 150px through the class the measured panel carries'
+    'the design fixes the panel at 150px through the class the measured panel carries'
   );
 });
 
 
 
 test("the requirement row's two dashed affordances paint at all, and at the design's two scales", async () => {
-  // MEASURED, BECAUSE THE SHEET SAID OTHERWISE AND WAS NOT PAINTING (issue 1373, round 8).
-  // In foundry-native, the one palette where the tag ink parts from the tag hue (issue 2534).
+  // Measured rather than read from the sheet, which can declare a value it does not paint.
+  // In foundry-native, the one palette where the tag ink parts from the tag hue.
   const chipScopedForTriggers = scopedComponentCss(
     resolve(__dirname, '../../src/ui/svelte/components/Chip.svelte')
   );
@@ -1983,7 +1980,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
     assert.equal(
       report.or.background,
       'rgba(0, 0, 0, 0)',
-      '`proto:2290` gives the affordance no fill of its own'
+      'the design gives the affordance no fill of its own'
     );
     assert.notEqual(
       report.or.justifyContent,
@@ -1992,7 +1989,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
     );
 
     // The library choice-group unit's dashed `button.k-chip`: a 28px pill in the tag ink at
-    // 11px/600, level with the 28px chips it stands among (issue 2534).
+    // 11px/600, level with the 28px chips it stands among.
     assert.equal(report.tag.borderStyle, 'dashed', 'the `+ Tag` pill is an affordance too');
     assert.equal(report.tag.height, 28, 'the drawing: 28px, the chips\' height');
     assert.equal(report.tag.borderRadius, '999px', 'the drawing: a pill');
@@ -2039,7 +2036,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
   }
 });
 
-test('Repeats is the "up to N, by roll" drawing\'s quiet 26px status button (issue 2534)', async () => {
+test('Repeats is the "up to N, by roll" drawing\'s quiet 26px status button', async () => {
   const button = (hook, disabled = '') =>
     `<button type="button" class="fabricate-button manager-recipe-award-repeats" ${hook} ${disabled}><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Unique</span></button>`;
   const context = await openLayoutContext({
@@ -2096,7 +2093,7 @@ test('Repeats is the "up to N, by roll" drawing\'s quiet 26px status button (iss
     });
 
     assert.equal(report.height, 26, 'the drawing: 26px, under the family\'s 34px');
-    assert.equal(report.radius, '7px', 'the drawing: a 7px corner (A3)');
+    assert.equal(report.radius, '7px', 'the drawing: a 7px corner');
     assert.equal(report.border, 'rgba(0, 0, 0, 0)', 'the drawing: no edge');
     assert.equal(report.color, report.secondary, 'the drawing: secondary ink');
     assert.equal(report.fontSize, '10.5px', 'the drawing: 10.5px');

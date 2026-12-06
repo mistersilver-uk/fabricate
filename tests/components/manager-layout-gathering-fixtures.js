@@ -1,4 +1,4 @@
-/** Fixtures and rendered-geometry readers for `manager-layout-gathering.js` (issue 1670). */
+/** Fixtures and rendered-geometry readers for `manager-layout-gathering.js`. */
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -20,7 +20,7 @@ export const partiesTabSource = readFileSync(partiesTabPath, 'utf8');
 export const partiesTabScoped = scopedComponentCss(partiesTabPath);
 export const partyExpandedBodyScoped = scopedComponentCss(partyExpandedBodyPath);
 
-// Issue 883 retired the last two hand-rolled copies of the chance slider.
+// The chance slider fixture.
 export const CHANCE_SLIDER_FIXTURE =
   '<span class="fabricate-slider manager-chance-slider manager-drop-rate-value" data-chance-slider>' +
   '<span class="manager-chance-slider-number manager-drop-rate-percent">' +

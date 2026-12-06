@@ -1,9 +1,9 @@
 /**
- * Every reviewed override of the button rung still wins, measured in Chromium (issue 2540).
- * Retiring `fab-manager-button` put `ArmedDangerButton` and the converted popover triggers under
- * the tripled root's (0,3,0) rung, which they never matched before. Each rule below was reviewed
- * to restate that rung on its carrier, and every sheet rule naming the root twice or more, plus
- * every scoped rule issue 2540 re-spelled, is derived beside them; each is drawn on markup its own
+ * Every reviewed override of the button rung still wins, measured in Chromium.
+ * `ArmedDangerButton` and the converted popover triggers sit under the tripled root's (0,3,0)
+ * rung. Each rule below was reviewed to restate that rung on its carrier, and every sheet rule
+ * naming the root twice or more, plus
+ * every re-spelled scoped rule, is derived beside them; each is drawn on markup its own
  * selector builds and must render every property it declares, by winning the cascade or by a tie
  * that renders the value it states.
  */
@@ -95,7 +95,7 @@ const SCOPED_OVERRIDES = Object.freeze([
   ],
 ]);
 
-/** The scoped blocks issue 2540 re-spelled; every resting rule naming the doubled root is held. */
+/** The scoped blocks that re-spell the rung; every resting rule naming the doubled root is held. */
 const RESPELLED_BLOCKS = Object.freeze([
   'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
   'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',

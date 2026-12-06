@@ -1,7 +1,8 @@
 /**
- * Issue 2257 D13: a log entry's time clears 4.5:1 on every ground the journal's Finished list draws
+ * A log entry's time clears 4.5:1 on every ground the journal's Finished list draws
  * it on, in all seven themes: muted at rest, secondary on the raised hover ground.
- * Issue 2342: a hovered failed entry keeps its danger ground, deepened toward the solid danger, and its time clears 4.5:1 there.
+ * A hovered failed entry keeps its danger ground, deepened toward the solid danger, and its time
+ * clears 4.5:1 there.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

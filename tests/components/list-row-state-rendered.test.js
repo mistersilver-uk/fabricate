@@ -1,5 +1,5 @@
 /**
- * Issue 2851 — a read-only `ListRow`'s selected face and a busy row, measured in Chromium: the face
+ * A read-only `ListRow`'s selected face and a busy row, measured in Chromium: the face
  * paints the active wash and the accent edge on each of the four grounds a published row is
  * mounted on without moving the row's box, and the spinner takes the mark's box exactly, with the
  * busy button under the progress cursor and refusing the hover wash.
@@ -103,7 +103,7 @@ const tokenAs = (token, property) =>
     [token, property]
   );
 
-describe('ListRow selected without onOpen, rendered (issue 2851)', () => {
+describe('ListRow selected without onOpen, rendered', () => {
   for (const ground of GROUNDS) {
     it(`paints the active wash and the accent edge on ${ground}, at the plain row's box`, async () => {
       const plain = await rowOf('plain');
@@ -120,7 +120,7 @@ describe('ListRow selected without onOpen, rendered (issue 2851)', () => {
   }
 });
 
-describe('ListRow busy, rendered (issue 2851)', () => {
+describe('ListRow busy, rendered', () => {
   it('draws the spinner in the mark’s box, in place of the art, and the row keeps its height', async () => {
     const plain = await rowOf('plain');
     const busy = await rowOf('busy');

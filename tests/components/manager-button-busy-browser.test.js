@@ -1,5 +1,5 @@
 /**
- * Issue 2540 — `Button`'s `busy` at the six sites that adopt it. The mounted half flips each site
+ * `Button`'s `busy` at the six sites that adopt it. The mounted half flips each site
  * from idle to busy and reads focus, ARIA, `disabled`, the label and the swallowed press; the
  * Chromium half draws both markups under the module sheet and reads what happy-dom cannot: the
  * Tab order, the suppressed hover and the busy focus ring's contrast in two themes.
@@ -409,7 +409,7 @@ function setTheme(page, theme) {
   }, theme);
 }
 
-describe('Button busy at its six adopting sites (issue 2540)', () => {
+describe('Button busy at its six adopting sites', () => {
   const measured = new Map();
   let browser;
   let page;

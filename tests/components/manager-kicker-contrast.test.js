@@ -1,5 +1,5 @@
 /**
- * Issue 2298: every `.manager-kicker` shares one ink, `--fab-text-muted`, which clears 4.5:1 in all
+ * Every `.manager-kicker` shares one ink, `--fab-text-muted`, which clears 4.5:1 in all
  * seven themes on each ground a manager panel head sits on, where subtle fell short at 8.5px.
  */
 import assert from 'node:assert/strict';

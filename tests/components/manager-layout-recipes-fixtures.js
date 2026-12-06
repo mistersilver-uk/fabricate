@@ -1,4 +1,4 @@
-/** Fixtures and rendered-geometry readers for `manager-layout-recipes.js` (issue 1670). */
+/** Fixtures and rendered-geometry readers for `manager-layout-recipes.js`. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,14 +9,14 @@ import { blockFor, managerComponentDir } from './manager-layout-shared.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// Until issue 785 the Books & Scrolls surface carried its own duplicate page header.
+// The Books & Scrolls surface renders no page header of its own.
 /**
- * ONE GUARD FOR THE THREE ROUTES THAT DECLARE THEIR OWN `grid-template-rows` (issue 1371,
- * round 3), because it is one defect family and it has now shipped three times.
+ * One guard for the three routes that declare their own `grid-template-rows`, because they
+ * share one defect family.
  * A list does not fail on an unknown tag: it silently stops counting one, and the track assertion
- * then compares a short count against a short template and passes. Issue 1429 turned a grid child
- * into `<VocabularyTabs>` and issue 1915 replaced it with `<VocabularyShell>`, neither a name any
- * list was holding, and `<Pagination>` and `<SharedDefinitionCallout>` are capitalised too.
+ * then compares a short count against a short template and passes. A grid child such as
+ * `<VocabularyTabs>` or `<VocabularyShell>` is a name no list holds, and `<Pagination>` and
+ * `<SharedDefinitionCallout>` are capitalised too.
  *
  * @param {object} args
  * @param {string} args.viewFile the `.svelte` under `apps/manager/`.
@@ -69,7 +69,7 @@ export function assertOneTrackPerGridChild({
   assert.equal(
     main.includes('manager-section-header'),
     false,
-    `${viewFile} must not render a second page header (issue 676/785/878)`
+    `${viewFile} must not render a second page header`
   );
 
   const block = blockFor(`.fabricate-manager[data-manager-view="${route}"] .manager-main`);
@@ -99,7 +99,7 @@ export function assertOneTrackPerGridChild({
   also(main, children);
 }
 
-// ── THE "or…" MENU (issue 1373, maintainer round 8) ──────────────────────────────────────
+// ── The "or…" menu ───────────────────────────────────────────────────────────────────────
 // The panel a requirement row opens to accept a different KIND of ingredient in its place.
 const orMenuPath = resolve(__dirname, '../../src/ui/svelte/components/PickerRowKindMenu.svelte');
 export const orMenuSource = readFileSync(orMenuPath, 'utf8');
@@ -117,7 +117,7 @@ export const OR_MENU_GLYPHS = {
   essence: 'fa-solid fa-flask-vial',
   currency: 'fa-solid fa-coins',
 };
-// ── THE KIND PICKER (issue 1510) ─────────────────────────────────────────────────────────
+// ── The kind picker ──────────────────────────────────────────────────────────────────────
 /**
  * The requirement row's kind control exactly as `PickerRow` renders it: the picker ROOT
  * with the trigger nested inside, because the root is where `.fabricate-select` and the caller's

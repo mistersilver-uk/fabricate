@@ -1,5 +1,5 @@
 /**
- * THE manager's labelled push-button, mounted (issues 1096 and 1118).
+ * The manager's labelled push-button, mounted.
  * `is-warning-action` is the sharpest of them. Five of the six roles emit `is-${role}` and
  * `warning` does not: the sheet declares `.fabricate-button.is-warning-action` and declares
  * `.fabricate-button.is-warning` NOWHERE. That asymmetry is the entire reason `ROLE_CLASSES`
@@ -98,7 +98,7 @@ describe('Button emits the element and classes its call sites are styled against
     assert.ok(!button().classList.contains('is-full-width'), button().className);
   });
 
-  // ── THE 38px RUNG (issue 1371) ────────────────────────────────────────────────────────
+  // ── The 38px rung ─────────────────────────────────────────────────────────────────────
   it('emits NO size class by default, so every shipped button keeps its 34px control', async () => {
     await harness.mount({ role: 'primary' });
     assert.equal(button().className, 'fabricate-button is-primary');
@@ -113,7 +113,7 @@ describe('Button emits the element and classes its call sites are styled against
     );
   });
 
-  it('emits is-size-28 for the 28px rung (issue 2515)', async () => {
+  it('emits is-size-28 for the 28px rung', async () => {
     await harness.mount({ role: 'dashed', size: '28' });
     assert.equal(button().className, 'fabricate-button is-dashed is-size-28');
   });
@@ -136,7 +136,7 @@ describe('Button emits the element and classes its call sites are styled against
     }
   });
 
-  // ── THE LEADING ICON (issue 2540) ─────────────────────────────────────────────────────
+  // ── The leading icon ──────────────────────────────────────────────────────────────────
   it('draws one hidden <i> carrying the icon class as the first child', async () => {
     const children = createRawSnippet(() => ({ render: () => '<span>Add</span>' }));
     await harness.mount({ icon: 'fas fa-plus', children });
@@ -163,7 +163,7 @@ describe('Button emits the element and classes its call sites are styled against
     assert.equal(button().className, 'fabricate-button is-ghost');
   });
 
-  // ── THE BUSY STATE (issue 2540) ───────────────────────────────────────────────────────
+  // ── The busy state ────────────────────────────────────────────────────────────────────
   it('writes aria-busy and aria-disabled for busy, and never disabled', async () => {
     await harness.mount({ role: 'primary', busy: true });
     const node = button();

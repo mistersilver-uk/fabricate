@@ -1,9 +1,9 @@
 /**
- * Issue 1778 — ListRow's selectable form, measured in Chromium: the card layout's button keeps its
+ * ListRow's selectable form, measured in Chromium: the card layout's button keeps its
  * content's height, a default row's button outgrows Foundry's fixed button height, a focused row's
  * ring sits inside the row where a scrolling list cannot clip it, and a truncated name keeps 6ch
- * before its badges wrap beneath it. Issue 2547: an untruncated name's badges follow the name.
- * Issue 2793: a point on the aside presses the button. Issue 2843: a point on a `trailing` control
+ * before its badges wrap beneath it. An untruncated name's badges follow the name.
+ * A point on the aside presses the button. A point on a `trailing` control
  * reaches it, and on content in `leading`, `badges` and `meta` reaches that content.
  */
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ const CASES = Object.freeze({
     onOpen: open,
     badges: snippet(`<span class="probe-badges">${'<span></span>'.repeat(3)}</span>`),
   },
-  // Issue 2547: an untruncated name, its badges after it.
+  // An untruncated name, its badges after it.
   untruncated: {
     name: 'Moonlit Glade',
     onOpen: open,
@@ -67,7 +67,7 @@ const CASES = Object.freeze({
     onOpen: open,
     badges: snippet(`<span class="probe-badges">${'<span></span>'.repeat(2)}</span>`),
   },
-  // Issue 2321: a read-only row and an opening one, side by side in one cross-reference list.
+  // A read-only row and an opening one, side by side in one cross-reference list.
   still: { name: 'Carve Bone Idol', detail: 'Recipe', truncateName: true, detailAlign: 'end' },
   opening: {
     name: 'Carve Bone Idol',
@@ -85,13 +85,13 @@ const CASES = Object.freeze({
     onOpen: open,
     inset: 'row',
   },
-  // Issue 2793: the aside the published seam fills, beneath the overlay.
+  // The aside the published seam fills, beneath the overlay.
   aside: {
     name: 'Moonpetal tincture',
     onOpen: open,
     aside: snippet('<div class="probe-aside"><span>Stage 2 of 3</span></div>'),
   },
-  // Issue 2843: the control the published seam fills `trailing` with, with `onOpen` and an aside,
+  // The control the published seam fills `trailing` with, with `onOpen` and an aside,
   // and bare in a row with no form; and content with a native `title` in each slot.
   trailing: { name: 'Moonpetal tincture', onOpen: open, trailing: snippet(CONTROL) },
   trailingAside: {
@@ -193,7 +193,7 @@ const within = (inner, outer) =>
   ['left', 'top'].every((side) => inner[side] >= outer[side] - 0.01) &&
   ['right', 'bottom'].every((side) => inner[side] <= outer[side] + 0.01);
 
-describe('ListRow selectable form, rendered (issue 1778)', () => {
+describe('ListRow selectable form, rendered', () => {
   it("keeps the card layout's button the height of its content", async () => {
     const card = await tab.evaluate(() => {
       const button = document.querySelector('[data-case="card"] .fabricate-list-row-open');
@@ -343,7 +343,7 @@ describe('ListRow selectable form, rendered (issue 1778)', () => {
   });
 });
 
-describe('ListRow badges after an untruncated name, rendered (issue 2547)', () => {
+describe('ListRow badges after an untruncated name, rendered', () => {
   /** The head's gap and the name's and badges' boxes, for one case. */
   const head = (caseId) =>
     tab.evaluate((id) => {
@@ -381,7 +381,7 @@ describe('ListRow badges after an untruncated name, rendered (issue 2547)', () =
   });
 });
 
-describe('ListRow inset and detailAlign, rendered (issue 2321)', () => {
+describe('ListRow inset and detailAlign, rendered', () => {
   /** A row's border box and the right edge of its content box. */
   const rowBox = (caseId) =>
     tab.evaluate((id) => {
@@ -427,7 +427,7 @@ describe('ListRow inset and detailAlign, rendered (issue 2321)', () => {
   });
 });
 
-describe('ListRow slots, rendered (issue 2843)', () => {
+describe('ListRow slots, rendered', () => {
   /** What the element at the centre of `selector` in `caseId` is, in `page`: the control or the button. */
   const hitAt = (view, caseId, selector) =>
     view.evaluate(

@@ -1,4 +1,4 @@
-/** The END STATE of the `.fabricate-filter-bar` and `.fabricate-search` conversions (issue 1039). */
+/** The end state of the `.fabricate-filter-bar` and `.fabricate-search` conversions. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -13,7 +13,7 @@ const FIELD_PATH = 'src/ui/svelte/components/SearchField.svelte';
 /** The bar has NO allowlist, and the empty array is the claim rather than an omission. */
 const RAW_TOOLBAR_ALLOWLIST = Object.freeze([]);
 
-/** No raw `.fabricate-search` site is left: the two typeaheads became `Typeahead` (issue 1782). */
+/** No raw `.fabricate-search` site remains: the two typeaheads use `Typeahead`. */
 const RAW_SEARCH_ALLOWLIST = Object.freeze([]);
 
 /** `Typeahead` forwards its caller's one route to the field, so its callers are read instead. */
@@ -84,7 +84,7 @@ const field = definePrimitiveAdoptionContract({
   primitive: FIELD_PATH,
   contractClass: 'fabricate-search',
   allowlist: RAW_SEARCH_ALLOWLIST,
-  // 34 sites in 33 components and the typeahead's forward (issue 1782); the floors keep headroom.
+  // 34 sites in 33 components and the typeahead's forward; the floors keep headroom.
   callSiteFloor: 14,
   fileFloor: 12,
   detectorFixture: {
@@ -152,7 +152,7 @@ function namingOffenders(tag, sites) {
     .sort((a, b) => a.localeCompare(b));
 }
 
-test('every search field takes exactly one naming route (issue 1782)', () => {
+test('every search field takes exactly one naming route', () => {
   assert.ok(field.callSites.length >= 14, 'the field has lost most of its call sites');
   const offenders = namingOffenders(
     'SearchField',
@@ -168,7 +168,7 @@ test('every search field takes exactly one naming route (issue 1782)', () => {
   );
 });
 
-test('every typeahead takes exactly one naming route, which also names its list (issue 1782)', () => {
+test('every typeahead takes exactly one naming route, which also names its list', () => {
   const sites = componentCallSites('Typeahead');
   assert.ok(sites.length >= 4, `only ${sites.length} <Typeahead> call sites were found`);
   assert.ok(
@@ -217,7 +217,7 @@ test('no call site restates the class the primitive emits itself', () => {
   );
 });
 
-/** The ruled compact exception (issue 1782, maintainer ruling 2): four fields, two typeaheads. */
+/** The ruled compact exception: four fields, two typeaheads. */
 const RULED_COMPACT_SITES = Object.freeze([
   'SearchField src/ui/svelte/apps/manager/gathering-task/GatheringTaskComponentBrowserCard.svelte',
   'SearchField src/ui/svelte/apps/manager/gathering-task/GatheringTaskDropsCard.svelte',
@@ -227,8 +227,8 @@ const RULED_COMPACT_SITES = Object.freeze([
   'Typeahead src/ui/svelte/apps/manager/gathering-task/GatheringTaskComponentBrowserCard.svelte',
 ]);
 
-test('only the ruled sites take the compact density, each as a literal (issue 1782)', () => {
-  // The typeahead's two fields, its function form's and its data form's (issue 2860).
+test('only the ruled sites take the compact density, each as a literal', () => {
+  // The typeahead's two fields, its function form's and its data form's.
   const forwards = field.callSites.filter((site) => site.file === TYPEAHEAD_PATH);
   assert.deepEqual(
     forwards.map((site) => site.attribute('density')),
@@ -252,7 +252,7 @@ test('only the ruled sites take the compact density, each as a literal (issue 17
   assert.deepEqual(
     compact,
     [...RULED_COMPACT_SITES],
-    'every non-compact search is the 38 shell (maintainer ruling 2); a new compact site, or a ' +
+    'every non-compact search is the 38 shell; a new compact site, or a ' +
       'ruled one moving to the shell, is a ruling change and lands with one'
   );
 });
