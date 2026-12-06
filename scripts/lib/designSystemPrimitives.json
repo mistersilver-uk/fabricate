@@ -31,7 +31,7 @@
       "scope": "shared",
       "why": [
         "The anchored popover: a non-modal `role=\"dialog\"` named by `ariaLabel` or its `title`, holding a caller's controls in its `body`, placed under or over an anchor the caller names by id.",
-        "Two independent importers: the published seam's adapter `publishedComponents.svelte.js`, for a companion, and the recipe Preview's `PreviewOutcomeChooser.svelte`, so it is shared."
+        "Independent importers: the published seam's adapter `publishedComponents.svelte.js`, for a companion, and the recipe Preview's `PreviewOutcomeChooser.svelte`, so it is shared."
       ]
     },
     {
@@ -96,7 +96,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The two-step arm-then-confirm destructive control, rendered by more than ten importing files.",
+        "The two-step arm-then-confirm destructive control, rendered by many importing files.",
         "It is a caller of `Button` at `role=\"danger\"`: its busy face is `Button`'s `busy`, `aria-disabled` and never `disabled`, so it keeps focus."
       ]
     },
@@ -118,7 +118,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The bulk delete card the manager's bulk panels share, with 2 callers.",
+        "The bulk delete card the manager's bulk panels share.",
         "`library.html`'s `<SelectionBar> <BulkEditPanel>` entry specifies the bar and the panel and names no delete card, so it stays `target`, and every caller is a manager bulk panel, so it is manager-only."
       ]
     },
@@ -129,7 +129,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The bulk panel shell, with 6 callers: `recipes/RecipeBulkEditPanel`, `essences/EssenceBulkEditPanel`, `components/ComponentBulkEditPanel`, `scoped/ComponentCatalogueBulkPanel`, `scoped/ToolCatalogueBulkPanel` and `scoped/EssenceCatalogueBulkPanel`.",
+        "The bulk panel shell, with callers: `recipes/RecipeBulkEditPanel`, `essences/EssenceBulkEditPanel`, `components/ComponentBulkEditPanel`, `scoped/ComponentCatalogueBulkPanel`, `scoped/ToolCatalogueBulkPanel` and `scoped/EssenceCatalogueBulkPanel`.",
         "It draws `library.html`'s `<BulkEditPanel>`, and every caller is a manager bulk editor, so it is manager-only."
       ]
     },
@@ -162,7 +162,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The bulk selection toolbar, with 4 callers: `RecipesBrowserView`, `EssenceBrowserView`, `ComponentsBrowserView` and `scoped/EntityListInspectorFrame`.",
+        "The bulk selection toolbar, with callers: `RecipesBrowserView`, `EssenceBrowserView`, `ComponentsBrowserView` and `scoped/EntityListInspectorFrame`.",
         "It draws `library.html`'s `<SelectionBar>`, and every caller is a manager browser, so it is manager-only."
       ]
     },
@@ -173,7 +173,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The staging inset inside the bulk panel, with 2 callers: a recessed card holding a 28px search well, a fixed five-row window and a pager, drawing a row in one of four kinds.",
+        "The staging inset inside the bulk panel, with callers: a recessed card holding a 28px search well, a fixed five-row window and a pager, drawing a row in one of four kinds.",
         "The system Component Rules list's panel and the world Component catalogue's panel draw it, so it is manager-only."
       ]
     },
@@ -206,7 +206,7 @@
       "evidence": "targeted",
       "scope": "shared",
       "why": [
-        "The complication summary row, with 4 callers reaching the player crafting and inventory apps as well as the component editor.",
+        "The complication summary row, with callers reaching the player crafting and inventory apps as well as the component editor.",
         "`library.html`'s `<SortableList>` entry names component complications among the rows it opens in place, so this row is specified as that list's row content and has no entry of its own, and it is shared because both applications render it."
       ]
     },
@@ -240,7 +240,7 @@
       "scope": "shared",
       "why": [
         "The player progressive stage row's content in `SortableList`'s `row` snippet: the stage's `Medallion` art, its name and its DC and cumulative threshold, inline in the crafting body (`ProgressiveBody`) and stacked in the salvage body.",
-        "It has no library entry of its own, and its two callers are player applications, so it is shared."
+        "It has no library entry of its own, and its callers are player applications, so it is shared."
       ]
     },
     {
@@ -350,7 +350,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The labelled icon-and-fact row, with more than eight importing files.",
+        "The labelled icon-and-fact row, with many importing files.",
         "`<StatBox>` is the nearest mark, but a stat box is a boxed value and this is a row of label-plus-fact, so no library entry is matched and it stays `target`, and only the manager draws it, so it is manager-only."
       ]
     },
@@ -361,7 +361,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The always-editable record name, with 2 callers: `PartyExpandedBody.svelte` draws its bare branch on a World › Parties card and `world/TravelInspector.svelte` its `labelled` branch in the realm inspector.",
+        "The always-editable record name, with callers: `PartyExpandedBody.svelte` draws its bare branch on a World › Parties card and `world/TravelInspector.svelte` its `labelled` branch in the realm inspector.",
         "No library entry names it, and both callers are manager screens, so it is manager-only."
       ]
     },
@@ -372,8 +372,8 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The inline vocabulary add field, with 3 callers, `VocabularyPanel.svelte`, `ImportFolderMappingModal.svelte` and the Crafting Action editor's `ActionIdentitySection.svelte`.",
-        "No `library.html` entry names it, and all three callers are manager screens, so it is manager-only."
+        "The inline vocabulary add field, called by `VocabularyPanel.svelte`, `ImportFolderMappingModal.svelte` and the Crafting Action editor's `ActionIdentitySection.svelte`.",
+        "No `library.html` entry names it, and all its callers are manager screens, so it is manager-only."
       ]
     },
     {
@@ -383,7 +383,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "How a Fabricate record points at a game-world document, as the `<LinkField>` entry of `library.html` states, rendered by more than ten importing files.",
+        "How a Fabricate record points at a game-world document, as the `<LinkField>` entry of `library.html` states, rendered by many importing files.",
         "Its family is rooted at `fabricate-link-field`, so it is shared, though every importer today is a manager screen."
       ]
     },
@@ -405,7 +405,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The manager's library entry row: a glyph tile, a name, a value in the mono face and the caller's own trailing control, with 3 callers.",
+        "The manager's library entry row: a glyph tile, a name, a value in the mono face and the caller's own trailing control.",
         "No library entry names it, and every caller is a manager library card, so it is manager-only."
       ]
     },
@@ -441,7 +441,7 @@
       "why": [
         "The one panel for picking anything from a catalogue, as `library.html`'s `<SearchPopover>` entry states, in a list form and a grid form.",
         "It stays `target` because its async `source`, `loading` and `error` have no caller.",
-        "The family is 77 `.manager-travel-*` rules in `styles/fabricate.css`: 43 `.manager-travel-*` rules under `.fabricate-picker` in `styles/fabricate.css`, the primitive's own on its own namespace root, and 33 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css`, the World › Travel screen plus manager callers' overrides of their own trigger sites."
+        "The family is the `.manager-travel-*` rules in `styles/fabricate.css`: the `.manager-travel-*` rules under `.fabricate-picker` in `styles/fabricate.css`, the primitive's own on its own namespace root, and the `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css`, the World › Travel screen plus manager callers' overrides of their own trigger sites."
       ]
     },
     {
@@ -462,7 +462,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The subject-and-modifier picker, with 2 callers, `ComponentSalvageCard.svelte` and `gathering-task/GatheringTaskRequirementsTab.svelte`.",
+        "The subject-and-modifier picker, called by `ComponentSalvageCard.svelte` and `gathering-task/GatheringTaskRequirementsTab.svelte`.",
         "`library.html`'s `<RuleRow> <RuleSentence>` entry specifies the condition editor, which is a different thing, so no entry is matched and it stays `target`, and both callers are manager editors, so it is manager-only."
       ]
     },
@@ -486,7 +486,7 @@
       "scope": "manager-only",
       "why": [
         "The shared vocabulary shell: the failure status line, the 2-up category grid and the full-width panel beneath it, as `<main>`'s one element child on both Tags & Categories routes.",
-        "Its two callers are those routes, and no library entry names it, so it is manager-only."
+        "Its callers are those routes, and no library entry names it, so it is manager-only."
       ]
     },
     {
@@ -497,7 +497,7 @@
       "scope": "manager-only",
       "why": [
         "One panel of the shared vocabulary shell: the head the primitive does not draw (icon tile, title, subline), the sort toolbar, and `VocabularyPanel` beneath them.",
-        "Its two callers are the shell's two routes, and no library entry names it, so it is manager-only."
+        "Its callers are the shell's two routes, and no library entry names it, so it is manager-only."
       ]
     },
     {
@@ -507,7 +507,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "An essence drawn as a chip in the colour the world Essence Catalogue gave it, with four callers including the system Component Rules list's row badges in `src/ui/svelte/apps/manager/components/ComponentRow.svelte`.",
+        "An essence drawn as a chip in the colour the world Essence Catalogue gave it, with callers including the system Component Rules list's row badges in `src/ui/svelte/apps/manager/components/ComponentRow.svelte`.",
         "`library.html`'s `<EssenceChip>` specifies it, and every caller is a manager screen, so it is manager-only."
       ]
     },
@@ -540,7 +540,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The gathering modifier panel, with two callers: `src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte` renders it for a task's drop and `src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte` for a gathering event.",
+        "The gathering modifier panel, with callers: `src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte` renders it for a task's drop and `src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte` for a gathering event.",
         "No specimen specifies a condition-and-character modifier editor, so it names no library entry, and it is manager-only."
       ]
     },
@@ -573,7 +573,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The category-group header of a grouped browser list, with 2 callers.",
+        "The category-group header of a grouped browser list.",
         "`<ListRow>` specifies the row, and the group header above a run of rows is not one of the four entries under that head, so it stays `target`."
       ]
     },
@@ -584,7 +584,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The essence source picker, with 2 importing files: `essences/EssenceOnCraftTab.svelte` and `essences/EssenceBrowserInspector.svelte`.",
+        "The essence source picker, with importing files: `essences/EssenceOnCraftTab.svelte` and `essences/EssenceBrowserInspector.svelte`.",
         "`library.html`'s `<SearchPopover>` entry names essences among the catalogues it picks from, and this picker is a different shape, so it names no entry and stays `target`."
       ]
     },
@@ -630,7 +630,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The shared icon picker, rendered by more than ten importing files beside the published seam's adapter.",
+        "The shared icon picker, rendered by many importing files beside the published seam's adapter.",
         "No library entry specifies it, so it stays `target`, and it is shared."
       ]
     },
@@ -686,7 +686,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The filter bar, with more than ten importers: the manager's browse surfaces, scoped list frame and Vocabulary panel, and the interactables browser.",
+        "The filter bar, with many importers: the manager's browse surfaces, scoped list frame and Vocabulary panel, and the interactables browser.",
         "`library.html`'s `<FilterBar>` specifies it as a bordered box, so it is shared."
       ]
     },
@@ -697,7 +697,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The tint swatch panel, which is the `<TintPicker>` specimen, rendered by 6 importing files: two open it as a popover and four essence surfaces render it inline.",
+        "The tint swatch panel, which is the `<TintPicker>` specimen, rendered by its importing files: some open it as a popover and the essence surfaces render it inline.",
         "Its sibling `TintPickerButton.svelte` is the panel's popover trigger, the entry's popover-trigger unit."
       ]
     },
@@ -718,7 +718,7 @@
       "status": "shipped",
       "evidence": "broad",
       "scope": "shared",
-      "why": "`TintSwatches` is `TintPicker`'s inline strip, extracted into its own file and published through `game.fabricate.api.ui`: a `radiogroup` of Fabricate's tints, each swatch a `radio` named by its tint, with one Tab stop and arrow, Home and End keys that move focus and choose. Two importers, `components/TintPicker.svelte`, whose `inline` layout the four essence surfaces draw, and `src/ui/publishedComponents.svelte.js`, the seam's runtime adapter, for the premium companion's identity cards. Its styles are its own scoped block, rooted at `fabricate-tint-swatches`, so it draws alike under any root. Its library specimen reads `shipped`, and its broad-signal override names the frames that draw the strip and its specimen mounted through the seam."
+      "why": "`TintSwatches` is `TintPicker`'s inline strip, extracted into its own file and published through `game.fabricate.api.ui`: a `radiogroup` of Fabricate's tints, each swatch a `radio` named by its tint, with one Tab stop and arrow, Home and End keys that move focus and choose. Its importers, `components/TintPicker.svelte`, whose `inline` layout the four essence surfaces draw, and `src/ui/publishedComponents.svelte.js`, the seam's runtime adapter, for the premium companion's identity cards. Its styles are its own scoped block, rooted at `fabricate-tint-swatches`, so it draws alike under any root. Its library specimen reads `shipped`, and its broad-signal override names the frames that draw the strip and its specimen mounted through the seam."
     },
     {
       "path": "src/ui/svelte/components/Medallion.svelte",
@@ -739,9 +739,9 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "A dropdown-plus-removable-pills multi-select, with 2 callers: `recipe/RecipeCraftingModifierField.svelte` and `SubjectModifierPicker.svelte`.",
+        "A dropdown-plus-removable-pills multi-select, with callers: `recipe/RecipeCraftingModifierField.svelte` and `SubjectModifierPicker.svelte`.",
         "`<SetPicker>` specifies editing membership of a set too large to render, which this is not, so it names no entry and stays `target`.",
-        "Its family is 12 `.manager-availability-*` rules under `.fabricate-pill-select` in `styles/fabricate.css`."
+        "Its family is the `.manager-availability-*` rules under `.fabricate-pill-select` in `styles/fabricate.css`."
       ]
     },
     {
@@ -774,7 +774,7 @@
       "scope": "shared",
       "why": [
         "The app's one select: a trigger, an option list over `SearchablePopover` with the query field suppressed, and a configurable tick.",
-        "Its family is in the global sheet and the component has no `<style>` block: 64 `.fabricate-select-*` rules in `styles/fabricate.css`, 27 of them CALL-SITE overrides on the trigger box.",
+        "Its family is in the global sheet and the component has no `<style>` block: the `.fabricate-select-*` rules in `styles/fabricate.css`, some of them CALL-SITE overrides on the trigger box.",
         "`library.html`'s `<Select>` specifies it, and both applications render it, so it is shared.",
         "`fill` stretches the trigger to the width of its slot so a companion's column keeps one width whichever option is chosen; it is the one trigger-box prop, and every other per-site skin stays a descendant rule of the caller's wrapper."
       ]
@@ -833,7 +833,7 @@
       "status": "shipped",
       "evidence": "broad",
       "scope": "shared",
-      "why": "A tiled strip of spans whose dividers are dragged, as `library.html`'s `<RangeBar>` entry states, with four callers: `checks/CraftingCheckEditor.svelte`, `checks/SimpleCraftingCheckEditor.svelte`, the Times of day panel and the iterative Action editor's difficulty field."
+      "why": "A tiled strip of spans whose dividers are dragged, as `library.html`'s `<RangeBar>` entry states, with callers: `checks/CraftingCheckEditor.svelte`, `checks/SimpleCraftingCheckEditor.svelte`, the Times of day panel and the iterative Action editor's difficulty field."
     },
     {
       "path": "src/ui/svelte/components/RunProgress.svelte",
@@ -898,7 +898,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with 3 callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint.",
+        "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint.",
         "`library.html`'s `<PickerRowAmount>` specifies it, and it is manager-only."
       ]
     },
@@ -909,7 +909,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with 4 callers including `src/ui/svelte/components/ChoiceGroup.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`.",
+        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with callers including `src/ui/svelte/components/ChoiceGroup.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`.",
         "`library.html`'s `<KindAdder>` specifies it, and it is manager-only."
       ]
     },
@@ -942,7 +942,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The one list implementation of design-system/spec.md requirement \"An ordered row opens in place to its editing body\", with five independent importers.",
+        "The one list implementation of design-system/spec.md requirement \"An ordered row opens in place to its editing body\", with independent importers.",
         "`library.html`'s `<SortableList>` specifies it, and both applications render it, so it is shared."
       ]
     },
@@ -964,7 +964,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The character-value expression field, with two independent callers: the Difficulty card's roll-under target (`checks/CheckDifficultyCard.svelte`) and the success-counting pool's base and threshold (`checks/CheckCountInputField.svelte`).",
+        "The character-value expression field, with independent callers: the Difficulty card's roll-under target (`checks/CheckDifficultyCard.svelte`) and the success-counting pool's base and threshold (`checks/CheckCountInputField.svelte`).",
         "No library entry names it, and it is manager-only."
       ]
     },
@@ -975,7 +975,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The titled option group of the Checks Studio, with two independent callers: the Formula card's roll-prompt group (`checks/CheckPromptOptions.svelte`) and a counting pool's additional-dice group (`checks/CheckAdditionalDiceFields.svelte`).",
+        "The titled option group of the Checks Studio, with independent callers: the Formula card's roll-prompt group (`checks/CheckPromptOptions.svelte`) and a counting pool's additional-dice group (`checks/CheckAdditionalDiceFields.svelte`).",
         "No library entry names it, and it is manager-only."
       ]
     },
@@ -997,7 +997,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The Player sees block of a check override, with two independent callers: the component editor's salvage check override (`component/CheckOverrideField.svelte`) and the gathering task editor's check override (`gathering-task/GatheringTaskCheckOverrideCard.svelte`).",
+        "The Player sees block of a check override, with independent callers: the component editor's salvage check override (`component/CheckOverrideField.svelte`) and the gathering task editor's check override (`gathering-task/GatheringTaskCheckOverrideCard.svelte`).",
         "No library entry names it, and it is manager-only."
       ]
     },
@@ -1072,7 +1072,7 @@
       "scope": "shared",
       "why": [
         "The condition-to-effect rule row, or one condition the caller combines (All/Any): a head stating the rule, a field chain the caller's `schema` draws step by step, a `RuleSentence` restating it, and presets offered while the rule is unauthored.",
-        "It has three importers and is shared."
+        "It has several importers and is shared."
       ]
     },
     {
@@ -1083,7 +1083,7 @@
       "scope": "shared",
       "why": [
         "The rule sentence: a translator-owned frame whose clauses are joined by a translator-owned join, every fragment from its own key and none re-cased.",
-        "Two callers, `RuleRow.svelte`, whose sentence this is, and the Sessions screen's Modifier summary, and it is shared."
+        "Its callers are `RuleRow.svelte`, whose sentence this is, and the Sessions screen's Modifier summary, and it is shared."
       ]
     },
     {
@@ -1182,7 +1182,7 @@
       "scope": "manager-only",
       "why": [
         "The list and grid switch, `SegmentedControl`'s icon-only form over the closed list and grid pair, its two radios named by required, already-localized labels and the group by its `ariaLabel`.",
-        "Two independent callers, `src/ui/svelte/apps/manager/EssenceBrowserView.svelte` and `src/ui/svelte/apps/manager/iterative/ActionsBrowserView.svelte`, clear the two-importer membership bar, and both are manager browse screens, so it is manager-only."
+        "Its independent callers, `src/ui/svelte/apps/manager/EssenceBrowserView.svelte` and `src/ui/svelte/apps/manager/iterative/ActionsBrowserView.svelte`, clear the two-importer membership bar, and both are manager browse screens, so it is manager-only."
       ]
     },
     {
@@ -1226,8 +1226,8 @@
       "callers": ["src/ui/svelte/apps/FabricateAppRoot.svelte"],
       "why": [
         "The player window's actor-selection top bar, a screen region rather than a primitive, with ONE caller, `src/ui/svelte/apps/FabricateAppRoot.svelte`.",
-        "The 33 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css` are the World › Travel screen plus manager callers' overrides, anchored on manager-only containers the player window never renders.",
-        "The bar's own `<style>` block holds 14 scoped rules."
+        "The `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css` are the World › Travel screen plus manager callers' overrides, anchored on manager-only containers the player window never renders.",
+        "The bar's own `<style>` block holds its own scoped rules."
       ]
     },
     {
@@ -1237,7 +1237,7 @@
       "callers": ["src/ui/svelte/apps/manager/ManagerTitleBar.svelte"],
       "why": [
         "The manager's title band: the PREMIUM mark while a companion is installed, then a caller's status caption.",
-        "ONE importer, `src/ui/svelte/apps/manager/ManagerTitleBar.svelte`, which formats the summary, so it is a non-member on the `LogList` and `XrefList` precedent."
+        "Its importer, `src/ui/svelte/apps/manager/ManagerTitleBar.svelte`, which formats the summary, so it is a non-member on the `LogList` and `XrefList` precedent."
       ]
     },
     {
@@ -1298,7 +1298,7 @@
       "why": [
         "The recipe item's limits tab, a route tab rather than a candidate primitive.",
         "ONE caller, `src/ui/svelte/apps/manager/RecipeItemEditor.svelte`.",
-        "The file carries 29 scoped rules."
+        "The file carries its own scoped rules."
       ]
     },
     {
@@ -1328,7 +1328,7 @@
       "callers": ["src/ui/svelte/apps/journal/ActionsPanel.svelte"],
       "why": [
         "The Journal's run action bar, implementing the specified library component; a `null` primary, pause or cancel draws none.",
-        "ONE independent importer, `src/ui/svelte/apps/journal/ActionsPanel.svelte`, is below the two-importer membership bar."
+        "Its independent importer, `src/ui/svelte/apps/journal/ActionsPanel.svelte`, is below the two-importer membership bar."
       ]
     },
     {
@@ -1338,7 +1338,7 @@
       "callers": ["src/ui/svelte/apps/FabricateAppRoot.svelte"],
       "why": [
         "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value.",
-        "ONE independent importer, `src/ui/svelte/apps/FabricateAppRoot.svelte`, is below the two-importer membership bar."
+        "Its independent importer, `src/ui/svelte/apps/FabricateAppRoot.svelte`, is below the two-importer membership bar."
       ]
     },
     {
@@ -1348,7 +1348,7 @@
       "callers": ["src/ui/svelte/apps/journal/StepDetails.svelte"],
       "why": [
         "The Journal's slot row, implementing the specified library component.",
-        "ONE independent importer, `src/ui/svelte/apps/journal/StepDetails.svelte`, is below the two-importer membership bar, and crafting draws `RequirementChooser` instead."
+        "Its independent importer, `src/ui/svelte/apps/journal/StepDetails.svelte`, is below the two-importer membership bar, and crafting draws `RequirementChooser` instead."
       ]
     },
     {
@@ -1358,7 +1358,7 @@
       "callers": ["src/ui/svelte/apps/journal/HistoryList.svelte"],
       "why": [
         "The log list: a `list` named by its required `ariaLabel`, each entry a `listitem` whose open control is a pressed-while-selected button, an 11px line over a caller-formatted time and an optional 26px tile.",
-        "ONE importer, `src/ui/svelte/apps/journal/HistoryList.svelte`, is below the two-importer membership bar."
+        "Its importer, `src/ui/svelte/apps/journal/HistoryList.svelte`, is below the two-importer membership bar."
       ]
     },
     {
@@ -1368,7 +1368,7 @@
       "callers": ["src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte"],
       "why": [
         "The cross-reference list: a read-only list named by its own kicker, each row ListRow's dense row or its selectable dense form, with a caller-formatted detail at the trailing edge.",
-        "ONE importer, `src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte`, is below the two-importer membership bar."
+        "Its importer, `src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte`, is below the two-importer membership bar."
       ]
     },
     {
@@ -1463,7 +1463,7 @@
       "name": "<ActorPicker>",
       "verdict": "composition",
       "replacement": "trigger + SearchPopover",
-      "why": "A pill trigger that opens the popover — which already counted it as one of its four callers."
+      "why": "A pill trigger that opens the popover — which already counted it as one of its callers."
     },
     {
       "name": "<AddButton>",
