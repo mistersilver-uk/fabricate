@@ -206,13 +206,11 @@
         </div>
       </div>
 
-      <!-- The essence run. The subline above counts
-           the essences and, before this revision, that count was the whole of what the inspector
-           said about them: `1 essence`, in plain text, for a fact the rules library's row draws as
-           a chip and the world bulk panel draws in colour. Each essence is now drawn under the
-           subline as the shared `EssenceChip` — its glyph, its name and its quantity, inked in the
+      <!-- The essence run: each essence drawn as a chip, as the rules library's row and the world
+           bulk panel draw it, rather than only counted in the subline above. The chip is the
+           shared `EssenceChip` — its glyph, its name and its quantity, inked in the
            colour the Essence Catalogue gave it — at the inspector's own chip scale, the one the
-           `Tags in effect` run below uses. It is gated on there BEING any: an empty run under
+           `Tags in effect` run below uses. It is gated on there being any: an empty run under
            `0 essences` would say the same nothing twice. -->
       {#if essences.length > 0}
         <div class="manager-chip-row" data-component-essence-list>
@@ -333,7 +331,8 @@
       {/if}
 
       <div class="manager-component-inspector-block">
-        <!-- `Salvage in` and the name as two nodes, as the prototype draws them. No whitespace between the parts: the lead carries its own trailing
+        <!-- `Salvage in` and the name as two nodes, as the prototype draws them.
+           No whitespace between the parts: the lead carries its own trailing
              space, so the sentence is byte-identical to the one-string form it replaces. -->
         <p class="manager-micro-label" data-component-salvage-label>
           {salvageHeading.lead}<span data-component-salvage-system>{salvageHeading.name}</span

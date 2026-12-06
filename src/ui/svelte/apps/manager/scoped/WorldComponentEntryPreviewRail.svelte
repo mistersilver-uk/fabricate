@@ -3,7 +3,7 @@
   The Component `How players see it` rail, drawn by the prototype on the world entry
   and on the system rules editor.
 
-  ONE RAIL, TWO SCREENS (M27), from one template; the editor's second implementation had already
+  One rail, two screens, from one template; the editor's second implementation had already
   drifted into a different layout. `scope` is the only thing the two screens say differently.
   It is the GRID'S SECOND COLUMN, not a child of the scroller, which went blank on scroll. It
   answers `HOW PLAYERS SEE IT`, not `World record`, so it draws the inventory tile, what USES the
@@ -21,15 +21,15 @@
     icon = 'fas fa-cube',
     categoryLabel = '',
     tags = [],
-    // THE ESSENCES A PLAYER MEETS (M31): chip rows from `componentEssenceChips`, over the map
+    // The essences a player meets: chip rows from `componentEssenceChips`, over the map
     // each screen states — the entry its draft's world map, the editor the map this system
     // resolves. Empty by default, so a caller that passes nothing renders what it did.
     essences = [],
     linked = true,
     factGroups = [],
     text = (key, fallback) => fallback,
-    // THE SCOPE THE RAIL SPEAKS FOR (M27): `world` is the entry's reading and `system` the rules
-    // editor's, `What a player sees in {system}.`. `world` by default.
+    // The scope the rail speaks for: `world` is the entry's reading and `system` the rules
+    // editor's, reading `What a player sees in {system}.` — `world` by default.
     scope = 'world',
     systemLabel = '',
   } = $props();
@@ -103,7 +103,7 @@
             {/each}
           </div>
         {/if}
-        <!-- THE ESSENCE RUN, under the tags and on the tag run's layout rule (M29): the one
+        <!-- The essence run, under the tags and on the tag run's layout rule: the one
              behaviour fact a player-facing tile states, drawn from the map the card beside it
              authors, so the preview follows the draft. -->
         {#if essences.length > 0}

@@ -106,7 +106,7 @@
       )?.name ?? ''
     )
   );
-  // THE BULK INSETS OFFER THE WORLD VOCABULARY AND NOTHING ELSE (M18): the union of what the
+  // The bulk insets offer the world vocabulary and nothing else: the union of what the
   // records carry offered the SYSTEMS' categories as the world's, and missed unapplied tags.
   const categoryOptions = $derived(worldVocabularyComponentCategories(scope));
   // THE SOURCE FILTER TAKES THE ITEM ROSTER: `Broken link` is a RESOLUTION question.
@@ -228,7 +228,7 @@
           await attemptWrite(failed, entityId, () => actions?.setWorldTags?.(entityId, next));
         }
       }
-      // THE ESSENCE AXIS WRITES THE WORLD SECTION, ONE RECORD AT A TIME (M31): the section is
+      // The essence axis writes the world section, one record at a time: the section is
       // REPLACED, so the plan merges over each record's current map and skips an unchanged one.
       for (const { entityId, essences } of componentBulkEssencePlan(
         entityIds,
@@ -253,7 +253,7 @@
    */
   async function deleteBulk(entityIds, clearSelection) {
     if (bulkDeleting || bulkApplying) return;
-    // ONLY WHAT THE PLAN SAYS MAY GO (epic decision 7). The control stays ENABLED per requirement
+    // Only what the plan says may go. The control stays enabled per requirement
     // 16, so the refusal is enforced HERE too: a rule a GM can walk into may not live in a label.
     const { deletable } = componentBulkDeletePlan(entries, entityIds);
     if (deletable.length === 0) {
@@ -361,7 +361,7 @@
 
 <!--
   THE LIST'S FIRST ELEMENT: the surface that makes a component, and NOTHING beside it, on THIS
-  screen because a world component is a world record. THE ZONE TAKES THE WHOLE ROW (M13).
+  screen because a world component is a world record. The zone takes the whole row.
 -->
 {#snippet componentCreateZone()}
   <ItemDropZone
@@ -536,10 +536,10 @@
 {/snippet}
 
 <!--
-  THE ROW'S ESSENCE CHIPS (M30): the prototype's catalogue row draws none, so this is a ruled
+  The row's essence chips: the prototype's catalogue row draws none, so this is a ruled
   extra, and it wears the rules row's chip exactly so a GM reads one chip on both screens. It
   renders through the frame's opt-in `rowMeta`, which lands before `rowTrailing`'s stat columns
-  and outside the identity button. IT IS `EssenceChip`, NOT A HAND-ROLLED `Chip` (M29): the
+  and outside the identity button. It is `EssenceChip`, not a hand-rolled `Chip`: the
   hand-rolled run dropped the one part nobody restates, the COLOUR.
 -->
 {#snippet componentRowEssences(entry)}
@@ -621,7 +621,7 @@
     white-space: nowrap;
   }
 
-  /* THE ROW'S ESSENCE CHIP RUN (M30), restated because the frame's meta column is a WRAPPING
+  /* The row's essence chip run, restated because the frame's meta column is a wrapping
      flex: the run itself never wraps, so many essences widen the column rather than the row. */
   .manager-world-component-row-essences {
     display: inline-flex;

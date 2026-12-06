@@ -1,6 +1,6 @@
 /**
  * The component editor's three select vocabularies, in the shared `<Select>`'s option
- * shape. Every label is the authored `<option>` text, verbatim, and
+ * shape. Every label keeps the text of the `<option>` it replaced, verbatim, and
  * each list keeps its leading row — the inherit offer, the Unrouted sentinel, the system default —
  * first. It lives beside the view rather than in it because the view is far past its size ledger's
  * ceiling. Localized copy arrives through an injected `text`, so this stays a pure leaf.

@@ -51,9 +51,9 @@
     browserState = $bindable(null),
     selectedId = $bindable(''),
     onSelect = () => {},
-    // WHETHER THE FIRST SHOWN ROW IS INSPECTED ON OPEN (M14). Opt-in.
+    // Whether the first shown row is inspected on open. Opt-in.
     autoSelectFirst = false,
-    // WHETHER THE BULK DOCK REACHES THE INSPECTOR COLUMN'S EDGES (M24). Opt-in.
+    // Whether the bulk dock reaches the inspector column's edges. Opt-in.
     flushBulkDock = false,
     onOpenEntry = () => {},
     rowMeta = undefined,

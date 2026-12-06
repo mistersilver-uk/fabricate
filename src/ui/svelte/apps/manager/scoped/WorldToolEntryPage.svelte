@@ -1061,7 +1061,7 @@
                     >
                   </div>
                   <!--
-                    THE TRACK RUNS THE RAMP, AND AN EARLIER ROUND WAS WRONG TO REMOVE IT: the
+                    The track runs the ramp: the
                     design's own markup styles this control with a four-stop ramp.
                   -->
                   <ChanceSlider
@@ -1499,8 +1499,9 @@
     padding: 0 var(--fab-space-6);
   }
 
-  /* The prototype's box. The 40px bottom clearance is a literal deliberately: a one-off scroll
-     clearance inside the spec's documented exempt band, not a spacing-scale step. */
+  /* The tab panel's box, as the prototype draws it. The 40px bottom clearance is a literal
+     deliberately: a one-off scroll clearance inside the spec's documented exempt band, not a
+     spacing-scale step. */
   .manager-world-tool-entry-panel {
     display: flex;
     flex-direction: column;

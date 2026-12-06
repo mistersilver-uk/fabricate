@@ -134,8 +134,8 @@ function nameOf(entry) {
 }
 
 /**
- * THE ORDER THE THREE SOURCE KINDS SORT IN, as a rank rather than a string compare: comparing
- * Localized labels would make row order follow the client's language.
+ * The order the three source kinds sort in, as a rank rather than a string compare: comparing
+ * localized labels would make row order follow the client's language.
  */
 const SOURCE_KIND_ORDER = Object.freeze({ pack: 0, world: 1, none: 2 });
 
@@ -339,7 +339,7 @@ export function componentWorldCategoryNote(entry, phrase) {
   return componentWorldSectionNote(entry, 'category', phrase);
 }
 
-/** The entry's essence note (M31): the same two counted clauses over the `essences` section. */
+/** The entry's essence note: the same two counted clauses over the `essences` section. */
 export function componentWorldEssenceNote(entry, phrase) {
   return componentWorldSectionNote(entry, 'essences', phrase);
 }
@@ -472,14 +472,14 @@ export function componentWorldEssencesAuthored(worldEssences) {
 }
 
 /**
- * Whether the rules editor's essence inherit choice is offered (M31): withheld over an unauthored
+ * Whether the rules editor's essence inherit choice is offered: withheld over an unauthored
  * world, since the switch resolves the in-system map either way. An EMPTY map does offer it.
  */
 export function componentEssenceInheritOffered(worldEssences) {
   return componentWorldEssencesAuthored(worldEssences);
 }
 
-/** The system-scope essence note (M31), in {@link componentCategoryNote}'s three branches. */
+/** The system-scope essence note, in {@link componentCategoryNote}'s three branches. */
 export function componentEssenceNote({ worldEssences, inheriting, systemName }, phrase) {
   if (!componentWorldEssencesAuthored(worldEssences)) {
     return {
@@ -614,7 +614,7 @@ export function componentDeleteNote(systemNames, phrase) {
 }
 
 /** Which of a bulk selection can be deleted, and which systems hold the rest: the entry's own
- * refusal (epic decision 7), applied per record and read off the join rows so it names them. */
+ * refusal, applied per record and read off the join rows so it names them. */
 export function componentBulkDeletePlan(entries, entityIds) {
   const wanted = new Set((Array.isArray(entityIds) ? entityIds : []).map((id) => String(id ?? '')));
   const deletable = [];
@@ -806,7 +806,7 @@ export function offeredWorldComponentCategories(vocabulary) {
 }
 
 /**
- * The world category NAMES the World Vocabulary store publishes (M18), from
+ * The world category names the World Vocabulary store publishes, from
  * `scope.worldVocabulary.categories`; a scope without the field offers nothing, the truthful
  * answer for an unknown vocabulary. The corpus union it replaced listed the SYSTEMS' categories.
  */
@@ -815,7 +815,7 @@ export function worldVocabularyComponentCategories(scope) {
 }
 
 /**
- * The world tag NAMES the store publishes (M18) — the twin of
+ * The world tag names the store publishes — the twin of
  * {@link worldVocabularyComponentCategories}. The corpus union it replaced failed both ways: a
  * migrated record's tag read as the world's, and a world tag nothing applied was not offered.
  */
@@ -864,7 +864,7 @@ export function componentBulkMembershipModes(phrase) {
 export function componentBulkWriteCount({ selected, systems, category, tags, essences = 0 }) {
   const rows = Number(selected) || 0;
   const systemCount = Number(systems) || 0;
-  // The essence axis counts ONE world write per changed record (M31), the plan's own length.
+  // The essence axis counts one world write per changed record, the plan's own length.
   return (
     rows * systemCount + (category ? rows : 0) + (tags ? rows : 0) + (Number(essences) || 0)
   );
@@ -882,7 +882,7 @@ export function componentBulkApplyLabel(
   const selected = Number(count) || 0;
   const systemCount = Number(systems) || 0;
   const membership = systemCount > 0 && (mode === 'add' || mode === 'remove');
-  // THE ESSENCE AXIS ALONE names its write the way the category axis does (M25); combined with
+  // The essence axis alone names its write the way the category axis does; combined with
   // any other axis it falls through to the record count below.
   if (essences && !membership && !category && !tags) {
     return phrase(
@@ -945,7 +945,7 @@ export function componentBulkApplyLabel(
   );
 }
 
-// THE BULK PANEL'S ESSENCE AXIS (M25). A world component has NO world-level essence value under
+// The bulk panel's essence axis. A world component has no world-level essence value under
 // M25 — essences are each system's own rules — so this axis writes into every selected component's
 // rules in every system holding it. The three helpers below are pure over the raw roster the root
 // already hands the page, so the page never reaches into a system to decide what to write.
@@ -970,7 +970,7 @@ function carriedEssencesOf(rules) {
 
 /**
  * How many of the selection already carry each essence — the `n` of the inset's `n/N`, read off
- * each record's WORLD MAP (M31) through the same {@link componentWorldEssenceMap} the chips and
+ * each record's world map through the same {@link componentWorldEssenceMap} the chips and
  * the filter read, so the count cannot disagree with the rows beside it.
  */
 export function componentBulkEssenceCarried(entityIds, { entries = [], systems = [] } = {}) {
@@ -996,7 +996,7 @@ export function mergeStagedEssences(carried, staged) {
 
 /**
  * The writes an essence instruction makes: ONE `updateWorldDefaultSection(entityId, 'essences',
- * map)` per selected record whose world map would change, in selection order (M31). The world
+ * map)` per selected record whose world map would change, in selection order. The world
  * record carries an `essences` SECTION (`data-models/spec.md` `### Component scope` requirement
  * 2a); M25's in-system route persisted where no world screen could read it. Each merge's base is
  * the record's CURRENT world map, and an unchanged record is skipped.
@@ -1364,9 +1364,9 @@ export function componentRulesSubtitle({ systemName, category, salvageModeLabel 
   );
 }
 
-// THE ROW'S ESSENCES AND THE TOOLBAR'S ESSENCE FILTER (M30) both read ONE map per world component,
+// The row's essences and the toolbar's essence filter both read one map per world component,
 // {@link componentWorldEssenceMap}, so the filter and the chips can never disagree. THE MAP IS THE
-// WORLD RECORD'S `essences` SECTION (M31): values beside `category`, inherited by every system
+// World record's `essences` section: values beside `category`, inherited by every system
 // with rules unless it overrides, `undefined` while unauthored and `{}` as an authored "none". A
 // record with no section falls back to the union of its per-system values.
 

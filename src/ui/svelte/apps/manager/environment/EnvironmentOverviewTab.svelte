@@ -399,7 +399,7 @@
             {/if}
 
             <!-- A `<div>`, not a `<label>`: `Select.svelte`'s host invariant, so the caption
-                 names the trigger and the hint is reattached. -->
+                 names the trigger and the hint is named through `ariaDescribedBy`. -->
             <Field as="div" class="manager-environment-context-field">
               <span id={dangerCaptionId}
                 >{text(

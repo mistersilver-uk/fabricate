@@ -31,7 +31,7 @@ function beyondDieEffect(kind, direction) {
 
 const FACE_KINDS = ['explode', 'cancel'];
 
-/** An enabled `from` rule with no face (imported or API data) blocks the roll (ruling R2). */
+/** An enabled `from` rule with no face (imported or API data) blocks the roll. */
 function countFaceSetReadiness(result, pool, raise) {
   const fromRules = FACE_KINDS.filter(
     (kind) => pool[kind].enabled && pool[kind].faces.kind === 'from'
@@ -88,7 +88,7 @@ function formulaGroupName(rollFormula, groupId) {
 }
 
 /**
- * Retained dice triggers the pool can never fire (ruling R3), named against the formula they were
+ * Retained dice triggers the pool can never fire, named against the formula they were
  * written for, as `{ key, fallback, data }` fragments the copy layer localizes: a warning only, and
  * the triggers are never rewritten, so they work again after switching back.
  */

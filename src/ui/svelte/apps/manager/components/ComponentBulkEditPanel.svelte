@@ -496,7 +496,8 @@
 
        `info` is retained. `openspec/specs/ui-visual-style/spec.md` → "Standing statements"
        would put a permanent explanation at neutral, and the prototype asks for the tint here and
-       on the world twin at `scoped/ComponentCatalogueBulkPanel.svelte`. -->
+       on the world twin at `scoped/ComponentCatalogueBulkPanel.svelte`, and the two panels change tone
+       together or not at all. -->
   <Callout
     tone="info"
     text={text(

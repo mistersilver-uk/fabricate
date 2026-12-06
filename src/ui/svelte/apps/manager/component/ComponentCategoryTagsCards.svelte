@@ -155,8 +155,8 @@
       {#if tagDraft.length > 0}
         <!-- The pill is the shared `Chip`, with `aria-pressed` as the state
            rather than a class, and written without internal whitespace because call sites
-           assert on exact `textContent`. THE LABEL ALONE, with no leading glyph and no
-           trailing state circle (UX F-F): the pair roughly doubled each chip's width, and
+           assert on exact `textContent`. The label alone, with no leading glyph and no
+           trailing state circle: the pair roughly doubled each chip's width, and
            `aria-pressed` is what a screen reader reads. -->
         <div class="manager-component-tag-run" data-component-edit-tags>
           {#each tagDraft as option (option.tag)}

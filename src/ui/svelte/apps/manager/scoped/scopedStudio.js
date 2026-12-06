@@ -56,8 +56,8 @@ const SECTION_COPY = Object.freeze({
 });
 
 /**
- * The label one section renders under. EXPORTED so a catalogue's counts read the ONE list (issue
- * 1380); the table stays private, and an unknown section falls back to its key, not a blank cell.
+ * The label one section renders under. EXPORTED so a catalogue's counts read the one list; the
+ * table stays private, and an unknown section falls back to its key, not a blank cell.
  */
 export function scopedSectionLabel(section, text) {
   const copy = SECTION_COPY[section];
@@ -67,7 +67,7 @@ export function scopedSectionLabel(section, text) {
 
 /**
  * Per-step SENTENCE FRAGMENTS for the refused-save report, keyed as {@link SECTION_COPY} is, plus
- * the two entry-level steps a component's Save stages that are not sections (M34). A fragment
+ * the two entry-level steps a component's Save stages that are not sections. A fragment
  * inflects inside a sentence and a title does not, so both forms live here and are keyed alike.
  */
 const SAVE_STEP_FRAGMENT = Object.freeze({

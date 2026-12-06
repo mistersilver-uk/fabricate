@@ -106,10 +106,10 @@
     restingHint = '',
     selectedId = $bindable(''),
     onSelect = () => {},
-    // The first row is inspected on open when a lane asks (M14). Off by default, so the essence and
+    // The first row is inspected on open when a lane asks. Off by default, so the essence and
     // tool catalogues open on the resting inspector.
     autoSelectFirst = false,
-    // The bulk dock reaches the inspector's edges (M24): the flush scroller carries the column's
+    // The bulk dock reaches the inspector's edges: the flush scroller carries the column's
     // inset as `--fab-manager-inspector-pad`, so the pinned foot is not clipped short.
     flushBulkDock = false,
     armedToken = $bindable(''),
@@ -421,7 +421,7 @@
     }))
   );
 
-  // ── `SYSTEM COUNT` rather than `SYSTEMS` ───────────────────── The
+  // ── `System count` rather than `Systems` ── The
   // reference names this key `System count` on both world catalogues it draws — components
   // and tools — and it is what the key sorts by: the number of
   // crafting systems holding the record.
@@ -502,7 +502,7 @@
       {/if}
       {#if !available}
         <div class="manager-scoped-list-unavailable">
-          <!-- Warning stands. -->
+          <!-- `warning`, not neutral: an unavailable list is live state, not a standing note. -->
           <Callout
             tone="warning"
             text={text(
@@ -826,7 +826,7 @@
         aria-label={text('FABRICATE.Admin.Manager.Scoped.List.Inspector', 'Details')}
       >
         {#if bulk && selection.count > 0}
-          <!-- THE CLASS IS ON THE SCROLLER, NOT THE ASIDE (M24). -->
+          <!-- The class is on the scroller, not the aside. -->
           <div class="manager-scoped-list-inspector-scroll" class:is-flush-bulk={flushBulkDock}>
             {@render bulk([...selectedIds], rowContext(null))}
           </div>
@@ -1126,8 +1126,7 @@
     cursor: default;
   }
 
-  /* ── The world Component Catalogue's two micro-type corrections ────── UX
-     round-2 finding F-K. */
+  /* ── The world Component Catalogue's two micro-type rules ── */
   :global(.fabricate-manager[data-manager-view='world-components'])
     .manager-scoped-list-sort-label {
     font-size: 0.531rem;

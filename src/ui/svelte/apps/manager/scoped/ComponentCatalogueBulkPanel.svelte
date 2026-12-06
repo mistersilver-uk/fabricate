@@ -17,7 +17,7 @@
   else, because every write is a read-modify-write of the whole payload and they have to run
   sequentially behind one in-flight flag. The dock names the write, which
   `design-system/spec.md` requires of a bulk commit action. The chrome is the shipped
-  primitives throughout, and the geometry is the reference's on the published rungs (M24).
+  primitives throughout, and the geometry is the reference's on the published rungs.
 
   `onApply(staged)` is never called with an empty instruction — Apply is disabled until an axis
   is staged. `essences` is `essenceId -> quantity` with `0` meaning strip, resolved into
@@ -84,7 +84,7 @@
     categoryOptions = [],
     tagOptions = [],
     essences = [],
-    // THE PROJECTED ENTRIES, for the essence group's two facts (M31): the `n/N` counts records
+    // The projected entries, for the essence group's two facts: the `n/N` counts records
     // whose WORLD map carries an essence, and the write count is one world write per changed
     // record. Only the page holds the projection; the staged map is this panel's.
     entries = [],
@@ -94,7 +94,7 @@
     onClearSelection = () => {},
     onApply = () => {},
     onDelete = null,
-    // WHICH OF THE SELECTION THE DELETE MAY TOUCH (epic decision 7), computed by the page because
+    // Which of the selection the delete may touch, computed by the page because
     // only it holds the projected entries. `null` means "every selected component is free", so a
     // call site not yet taught the plan behaves as it did rather than withholding a delete.
     deletePlan = null,
@@ -112,7 +112,7 @@
   let stagedCategory = $state(UNCHANGED);
   /** @type {Record<string, 'add'|'remove'>} */
   let stagedTags = $state({});
-  /** `essenceId -> quantity`, `0` meaning strip; absent meaning unchanged (M25). */
+  /** `essenceId -> quantity`, `0` meaning strip; absent meaning unchanged. */
   let stagedEssences = $state({});
 
   /**
@@ -174,7 +174,7 @@
     (membershipStaged || categoryStaged || tagsStaged || essencesStaged) && !inert
   );
 
-  // THE ESSENCE AXIS'S TWO FACTS, READ OFF EACH RECORD'S WORLD MAP (M31): how many of the
+  // The essence axis's two facts, read off each record's world map: how many of the
   // selection carry each essence, and one world write per record whose map changes.
   const selectedComponentIds = $derived(
     (Array.isArray(selectedIds) ? selectedIds : []).map((id) => String(id))
@@ -258,7 +258,7 @@
   );
 
   /**
-   * THE DELETE'S THREE FACTS, ALL READ OFF ONE PLAN (epic decision 7). A selection with nothing
+   * The delete's three facts, all read off one plan. A selection with nothing
    * held normalises to the whole selection, so the counts, labels and note are what they were.
    */
   const plan = $derived({
@@ -517,7 +517,7 @@
     );
   }
 
-  /** Stage one essence's value, or unstage it (M25); the inset walks the states, this owns the map. */
+  /** Stage one essence's value, or unstage it; the inset walks the states, this owns the map. */
   function stageEssence(essenceId, value) {
     if (inert || !essenceId) return;
     const next = { ...stagedEssences };
@@ -581,7 +581,8 @@
     The standing explanation is second, directly under the register: it says what
     CANNOT be bulk-edited, so it belongs before the groups a GM is about to read rather than after
     the decision they have made. `info` is retained: the widened tone union would put a standing
-    note at neutral, but the prototype draws the tint on this note and on its per-system twin.
+    note at neutral, but the prototype draws the tint on this note and on its per-system twin, and the
+    two change tone together or not at all.
   -->
   <Callout
     tone="info"
@@ -684,7 +685,7 @@
   {/if}
 
   <!--
-    THE ESSENCE VALUES GROUP (M25), drawn by the inset the system panel also draws. IT WRITES THE
+    The essence values group, drawn by the inset the system panel also draws. It writes the
     WORLD SECTION (M31, superseding M25's route): one `updateWorldDefaultSection(id, 'essences',
     map)` per record whose map changes, which every inheriting system follows at once. M25's write
     went into each component's IN-SYSTEM rules, which no world screen reads.
@@ -767,7 +768,7 @@
   `tests/design-system-keyboard-focus.test.js` is the gate, and all six arrived with this panel.
 -->
 <!--
-  THE DANGER LEG, IN THE DOCK, beside the Apply; it refuses what the entry refuses (epic decision 7)
+  The danger leg, in the dock, beside the Apply; it refuses what the entry refuses
   and stays enabled when nothing can go (requirement 16), so the armed label states the outcome.
   Starting the write renames the focused control, so the polite region below says its busy label.
 -->

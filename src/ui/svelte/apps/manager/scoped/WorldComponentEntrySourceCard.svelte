@@ -226,7 +226,7 @@
          snippet and renders a `<div role="note">` root when one is present, so nesting is legal;
          the control stays a sibling here because folding it in would move this screen's frame. -->
     <div class="manager-component-entry-duplicate">
-      <!-- Warning stands against the widened tone union: `duplicateCount`
+      <!-- `warning`, not neutral, under the widened tone union: `duplicateCount`
            is live state on this record that an import would act on, which is the conditional
            hazard warning names rather than a standing note. -->
       <Callout

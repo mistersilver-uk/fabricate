@@ -66,7 +66,7 @@
     systems = [],
     entityId = '',
     worldItems = [],
-    // THE WORLD ESSENCE CATALOGUE, for the `Essence contribution` card's rows (M31): one row per
+    // The world essence catalogue, for the `Essence contribution` card's rows: one row per
     // entry in the catalogue's order, nothing for a key it does not list, and a sentence at none.
     worldEssences = [],
     onBackToCatalogue = () => {},
@@ -146,7 +146,7 @@
     },
   });
 
-  /** How the two non-section fields land (M34). `null` — a cleared list — writes as empty. */
+  /** How the two non-section fields land. `null` — a cleared list — writes as empty. */
   const DRAFT_WRITERS = Object.freeze({
     tags: (family, id, value) => family?.setWorldTags?.(id, Array.isArray(value) ? value : []),
     aliases: (family, id, value) =>
@@ -259,7 +259,7 @@
 
   const systemRows = $derived(Array.isArray(entry?.systems) ? entry.systems : []);
   const holdingNames = $derived(componentHoldingSystemNames(systemRows));
-  // THE STAGED VALUES, WHICH THE WHOLE SCREEN READS (M34): every control previews the draft, and
+  // The staged values, which the whole screen reads: every control previews the draft, and
   // `null` — the baseline's spelling of an absent value — reads as empty here.
   const stagedDefault = (section) => draft?.defaults?.[section] ?? persisted.defaults[section];
   const worldCategory = $derived(String(stagedDefault('category') ?? '').trim());
@@ -311,7 +311,7 @@
     sourceLinked ? source.description : String(identity.description ?? '')
   );
 
-  // THE OFFERED CATEGORIES ARE THE WORLD VOCABULARY'S, AND NOTHING ELSE (M18): the corpus union
+  // The offered categories are the world vocabulary's, and nothing else: the corpus union
   // this replaced IS the systems' list on a migrated world. THE RECORD'S OWN VALUE IS NOT
   // RE-OFFERED, and THE RESERVED BUCKET IS REFUSED ON THE WAY THROUGH by the shipped
   // case-insensitive predicate, since no layer below can refuse it.
@@ -336,12 +336,12 @@
   // authors, not the union of what the corpus applies: that union
   // offered a migrated default's tags as the world's and denied a fresh vocabulary existed.
   const tagVocabulary = $derived(worldVocabularyComponentTags(scope));
-  // THE APPLIED-BUT-UNAUTHORED TAGS (M33): the STAGED list minus the vocabulary, drawn after the
+  // The applied-but-unauthored tags: the staged list minus the vocabulary, drawn after the
   // vocabulary's chips as lit, clearable chips whose ACCESSIBLE NAME says they are not in it.
   const unauthoredTags = $derived(worldTags.filter((tag) => !tagVocabulary.includes(tag)));
 
   const categoryNote = $derived(entry ? componentWorldCategoryNote(entry, phrase) : '');
-  // The tag note counts the STAGED list (M34) over the record's own mutes, so it follows the run.
+  // The tag note counts the staged list over the record's own mutes, so it follows the run.
   const tagNote = $derived(
     entry
       ? componentWorldTagNote(
@@ -351,7 +351,7 @@
       : ''
   );
 
-  // THE `Essence contribution` CARD (M31): the map it and the rail show is the DRAFT's section,
+  // The `Essence contribution` card: the map it and the rail show is the draft's section,
   // read positive-only, because the normalizer keeps only positive quantities.
   const draftEssenceMap = $derived.by(() => {
     const raw = draft?.defaults?.essences ?? persisted.defaults.essences;
@@ -501,7 +501,7 @@
       );
       return;
     }
-    // STAGED, NOT WRITTEN (M34): `Save entry` lands it through `updateWorldDefaultSection`.
+    // Staged, not written: `Save entry` lands it through `updateWorldDefaultSection`.
     stageSection('category', offered[0] ?? '');
   }
 
@@ -517,7 +517,7 @@
     );
   }
 
-  // The alias list is STAGED too (M34); `Save entry` writes it whole through `updateEntity`.
+  // The alias list is staged too; `Save entry` writes it whole through `updateEntity`.
   function addAlias(uuid) {
     if (aliasUuids.includes(uuid)) return;
     stageSection('aliases', [...aliasUuids, uuid]);
@@ -593,7 +593,7 @@
           {#if activeTab === 'definition'}
             <!--
               THE IDENTITY CARD: for a LINKED record the three values are the Item's, drawn under a
-              lock pill. IT CARRIES NO DROP ZONE (M17) — the source card below draws one that does
+              lock pill. It carries no drop zone — the source card below draws one that does
               the same thing, and two affordances on one tab for one write is what the ruling cut.
             -->
             <InspectorCard
@@ -810,7 +810,7 @@
                       >
                     {/each}
                     <!--
-                      THE APPLIED-BUT-UNAUTHORED TAGS (M33), lit because the record applies them,
+                      The applied-but-unauthored tags, lit because the record applies them,
                       with the ACCESSIBLE NAME saying they are not in the vocabulary. NOT `struck`,
                       which the rules editor owns for the OPPOSITE claim: muted in this system.
                     -->

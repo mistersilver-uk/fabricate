@@ -14,9 +14,9 @@
   the withholding is never mistaken for the malformed-input case. For the same reason THE RULE
   SENTENCE STOPS AT THE RULE. Controlled through `onChange`.
 
-  The card also carries the `Which way is better` axis and the `In the roll prompt` group (issue
-  2005). Under, the dice stay as rolled and modifiers raise the target, so the inset joins the
-  target chip and the modifier chips with `+` and joins nothing to the dice.
+  The card also carries the `Which way is better` axis and the `In the roll prompt` group. Under,
+  the dice stay as rolled and modifiers raise the target, so the inset joins the target chip and
+  the modifier chips with `+` and joins nothing to the dice.
 
   `What the roll produces` writes only `evaluation.product`. Counting replaces the
   input, its reading, the inset and the token row with `CheckCountPoolFields`; nothing is rewritten.
