@@ -186,8 +186,7 @@ const sourceCorpus = collectWorkingTreeSources(CORPUS_ROOTS, CORPUS_EXTENSIONS);
 const sourceFiles = Object.keys(sourceCorpus);
 
 /**
- * Hooks the CAPTURE DRIVER hard-codes, which appear in no case and were therefore guarded by
- * nothing.
+ * Hooks the CAPTURE DRIVER hard-codes, which appear in no case, so nothing else guards them.
  */
 const RAIL_BUTTON_CLASS = 'manager-nav-button';
 const DRIVER_HOOKS = [
@@ -713,8 +712,9 @@ test('no case reaches a rail entry by one of the four ambiguous labels', () => {
 });
 
 test('every expectSelector names UI that still exists', () => {
-  // The step sweep above never looked at `expectSelector`, so a hook named only there — which is
-  // the normal shape for a case whose whole job is to assert a state — was guarded by nothing.
+  // The step sweep above never reads `expectSelector`, so a hook named only there — which is
+  // the normal shape for a case whose whole job is to assert a state — would be guarded by
+  // nothing.
   const sources = emittingSources();
   const haystack = [...sources.values()].join('\n');
   const missing = [];
@@ -782,8 +782,8 @@ const RAIL_FILL_LAYOUT_CASES = {
   'manager-world-downtime-narrow': { tracks: 2, width: 960 },
 };
 const RAIL_FILL_LAYOUT_CASE_IDS = Object.keys(RAIL_FILL_LAYOUT_CASES);
-// And one case inside each band the app ladder's rungs moved: 680-720 and 960-1000, where the
-// arrangement a viewport query or an off-ladder rung used to stack now keeps both columns.
+// And one case inside each band the app ladder's rungs moved: 680-720 and 960-1000, where, in the
+// arrangement a viewport query or an off-ladder rung would stack, both columns hold.
 const BAND_LAYOUT_CASES = {
   'manager-world-parties-card-700': { tracks: 2, width: 700, height: 900 },
   'world-component-entry-980': { tracks: 2, width: 980, height: 860 },
@@ -2813,7 +2813,7 @@ test('no case resolves a token through a probe inside a void element', () => {
 });
 
 // The side-rail routes' own scrollers below the 1120px rung: the two editors whose
-// band override is put back, and the stacked catalogue whose list-over-inspector layout scrolls.
+// band override is kept, and the stacked catalogue whose list-over-inspector layout scrolls.
 test('the side-rail band cases name the scroller that owns their overflow', () => {
   const scrollers = {
     'manager-recipe-edit-step-narrow': 'main.manager-recipe-edit-main',
@@ -3736,8 +3736,8 @@ test('the no-selection World Parties case clears selection through the real Mana
 });
 
 test("the two day-one repair frames drop the fixture's OWN world component records", () => {
-  // Both of these cases photograph an absence of the fixture's authored world component records.
-  // A mirror guard in both directions.
+  // Both of these cases photograph an absence of the fixture's authored world component records,
+  // so the lab flags, the mount page and the world fixture must agree in both directions.
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   const emptyCatalogue = getCaseById('world-tool-entry-on-break-repair-empty-catalogue');
@@ -4267,8 +4267,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
   }
   /**
    * `expectOverflowY` above is what every downtime case owes: the PANEL owns the vertical overflow,
-   * not the shell around it. It used to be required of all six, and the preview satisfied it by
-   * carrying a 720px `min-height` that no content asked for.
+   * not the shell around it. Only the cases below that scroll are required to prove it.
    */
   const scrolls = cases.filter((entry) => entry.expectScrollable);
   assert.deepEqual(
@@ -4914,7 +4913,7 @@ test('the broad SearchablePopoverPanel signal captures every deliberate picker s
   );
 });
 
-// The forty-three frames a change to the shared positioning seam must publish: every case whose
+// The frames a change to the shared positioning seam must publish: every case whose
 // walk leaves a panel measured, clamped and portaled, across both application roots and the two GM
 // canvas windows. They include the cases that leave a typeahead combobox's suggestion list open
 // over a scroller, the cases that leave a `Typeahead`'s open, and the converted manager selects
@@ -5030,7 +5029,7 @@ for (const seamFile of [
         'pass is visible in each of them and in no other frame in the registry; the clause above ' +
         'asserts each one says so in its own `expectSelector`, bar the one exception it names. ' +
         'A SHORTER list means a case dropped the seam from its `sourceMatches` ' +
-        'and now shows a panel nothing routes to; a LONGER one means the seam was added to a ' +
+        'and shows a panel nothing routes to; a LONGER one means the seam was added to a ' +
         'frame that draws its trigger closed, which publishes evidence that cannot move.'
     );
   });
@@ -5340,7 +5339,7 @@ test('every declared smoke label is one the harness can actually emit', () => {
     `only ${emitted.size} capture labels were extracted from the smoke harness; the extraction is ` +
       'probably broken, which would make every assertion below vacuous'
   );
-  // And a NEGATIVE control, named rather than generic: the exact string the wrong revision used.
+  // And a NEGATIVE control, named rather than generic: the exact wrong string.
   assert.ok(
     !emitted.has('interactable-config'),
     '"interactable-config" is a step id, not a capture label. If it is being extracted as one, ' +
@@ -5639,7 +5638,7 @@ test('every lab input the registry cannot attribute selects surface coverage', (
   // The regression the whole rule exists to prevent, asserted as itself.
   assert.notDeepEqual(mapChangedFilesToCases(['tests/view-lab/world/labFlags.js']), []);
   // …and the other direction, which is the point of coverage: it is a real narrowing, not the
-  // corpus wearing a new name.
+  // corpus under another name.
   assert.ok(coverage < publishableCases().length / 3, 'coverage must be a fraction of the corpus');
 });
 
@@ -5798,9 +5797,9 @@ test('a surface is represented by a frame that shows it, not by a variant of it'
 });
 
 test('an unattributable lab input does not swallow the frames its co-changed render files select', () => {
-  // The union `mapChangedFilesToCases` performs is load-bearing now in a way it was not when the
-  // lab-input answer was the whole corpus: coverage does NOT contain the detailed states a render
-  // file selects, so a PR touching the mount page and a component must get BOTH.
+  // The union `mapChangedFilesToCases` performs is load-bearing: coverage does NOT contain the
+  // detailed states a render file selects, so a PR touching the mount page and a component must
+  // get BOTH.
   const renderFile = 'src/ui/svelte/apps/manager/recipe/RecipeToolsTab.svelte';
   const detailed = selectedIds([renderFile]);
   const together = selectedIds(['tests/view-lab/mount.js', renderFile]);
@@ -5818,8 +5817,7 @@ test('an unattributable lab input does not swallow the frames its co-changed ren
 });
 
 test('widening unions with what was already attributed, at every level it can happen', () => {
-  // The defect this pins shipped in the first revision of surface coverage and was caught in
-  // review.
+  // Widening must union with what was already attributed at every level.
   const INSIDE_A_CASE_LITERAL = 'manager-recipe-edit-tools';
   assert.ok(
     !LAB_SURFACE_CASE_IDS.includes(INSIDE_A_CASE_LITERAL),
@@ -5976,11 +5974,9 @@ test('the two Access roster frames are pinned to the crowded roster the shim see
   assert.equal(noMatch.steps.at(-1).selector, '[data-access-roster-search="players"]');
 });
 
-// The registry totals used to be hand-copied into four documents, and they drifted three separate
-// times: `AGENTS.md` once claimed 155 cases, `CONTRIBUTING.md` 181 and `scripts/README.md` 219.
-// A generated README region replaced them, but it changed with every case added or removed, so
-// every open PR conflicted with every other. No document states the counts now; the registry is
-// their only record, and this test keeps any of them from coming back.
+// Registry totals are not hand-copied into documents, because hand-copied counts drift and a
+// generated region changes with every case and conflicts every open PR. The registry is the only
+// record, and this test keeps any count from being stated.
 
 /** The documents that have carried a registry count. */
 const TOTALS_CARRIERS = Object.freeze([
@@ -5990,7 +5986,7 @@ const TOTALS_CARRIERS = Object.freeze([
   '.agents/skills/fabricate-orchestrator/SKILL.md',
 ]);
 
-/** Every sentence shape that has stated a registry count, including the retired generated region. */
+/** Every sentence shape that has stated a registry count, including a generated region. */
 const RETIRED_COUNT_PATTERNS = Object.freeze([
   /the registry holds (\d+) cases: (\d+) `exact`, (\d+) `window`, (\d+) `beyond`/,
   /which is (\d+) of the (\d+) publishable cases/,
@@ -6219,8 +6215,8 @@ test('every case literal parses as its own attributable region', () => {
 });
 
 // Registry order is guarded by one golden per case file rather than one for the whole registry, so
-// a PR adding a case to one surface changes one small file. Three assertions carry what the single
-// 505-line golden used to: cross-file order, within-file order, and no golden left behind.
+// a PR adding a case to one surface changes one small file. Three assertions carry the order
+// guarantee: cross-file order, within-file order, and no golden left behind.
 
 const CASE_ID_GOLDENS = 'tests/fixtures/view-lab/case-ids';
 const CASE_FILE_ORDER_GOLDEN = 'tests/fixtures/view-lab/caseFileOrder.golden.txt';
@@ -6276,8 +6272,8 @@ test('the sharded goldens compose into the whole registry order', () => {
   assert.deepEqual(
     [...caseIds],
     goldenLines(CASE_FILE_ORDER_GOLDEN).flatMap((path) => goldenLines(caseIdGolden(path))),
-    'the flat registry is no longer the case files concatenated in manifest order, so the ' +
-      'per-file goldens no longer guard what one whole-registry golden used to'
+    'the flat registry is not the case files concatenated in manifest order, so the per-file ' +
+      'goldens do not guard the whole registry'
   );
 });
 
@@ -6347,7 +6343,7 @@ test('a registry change confined to case literals selects only those cases', () 
     assert.deepEqual(selectedForCase(id, [idLine + 1]), [id]);
   }
 
-  // Two cases of one file, two hunks: the honest answer is two frames, where it used to be 157.
+  // Two cases of one file, two hunks: the honest answer is two frames, not the whole corpus.
   const siblings = caseFileSources.get(caseFile(inline[3]).path);
   const [first, second] = inline.filter((id) => siblings.includes(`    id: '${id}',`)).slice(0, 2);
   const file = caseFile(first);
@@ -6397,9 +6393,9 @@ test('a comment-only registry change selects one frame — not 157, and not none
   ]);
 });
 
-test('a lab input no longer swallows the render files it ships with', () => {
-  // The old blanket branch answered for the whole changed set and returned before the render files
-  // were consulted.
+test('a lab input does not swallow the render files it ships with', () => {
+  // A blanket branch that answered for the whole changed set before the render files were
+  // consulted would drop their frames.
   const selected = selectedIds([
     'tests/view-lab/world/labRunStates.js',
     'src/ui/svelte/apps/manager/SystemEditView.svelte',
@@ -6414,8 +6410,8 @@ test('a lab input no longer swallows the render files it ships with', () => {
     selected.includes('fabricate-journal'),
     'the union dropped the run-state selection it started from'
   );
-  // A union of two subsets, not a capitulation to everything — which is what "keeps both" would
-  // trivially be satisfied by, and was, for as long as any lab input meant all 157 frames.
+  // A union of two subsets, not a capitulation to everything, which would trivially satisfy
+  // "keeps both".
   assert.ok(
     selected.length < publishableCases().length,
     'the union widened back to the whole corpus'
@@ -6589,8 +6585,8 @@ function recurringWindows(source, owner, size) {
 }
 
 test('a patch whose hunk headers do not land still selects exactly what its content names', () => {
-  // The regression this replaces: the same patch with its headers moved down three lines selected
-  // all 181 frames.
+  // A patch whose headers moved down three lines still selects only the frames its content names,
+  // not the whole corpus.
   const inline = caseIds.filter((id) => isInlineCase(id));
   for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
     const file = caseFile(id);
@@ -6611,8 +6607,8 @@ test('a patch whose hunk headers do not land still selects exactly what its cont
 });
 
 test('ADDING a case still narrows to that case when the hunk header numbers are wrong', () => {
-  // The frame a PR that adds a case most needs is that case's own. Before content anchoring, a base
-  // that had moved this file cost exactly that: 181 frames instead of the one that is new.
+  // The frame a PR that adds a case most needs is that case's own, even when the base moved the
+  // file.
   const id = 'coverage-experimental-off-player';
   const file = caseFile(id);
   const patch = patchAdding(file.source, caseLiteralLines(id));
@@ -7405,9 +7401,9 @@ test('a mount.js change outside its player regions selects surface coverage', ()
 });
 
 test('a mount.js patch confined to a canvas region selects every canvas frame and only those', () => {
-  // The canvas half of the claim above, and it is the one that is newly load-bearing: the mount
-  // page now draws FIVE windows, so a region marked here but attributed to the wrong predicate
-  // would publish player or manager frames as evidence of a canvas change.
+  // The canvas half of the claim above: the mount page draws five windows, so a region marked
+  // here but attributed to the wrong predicate would publish player or manager frames as
+  // evidence of a canvas change.
   const canvas = canvasCaseIds();
   assert.ok(canvas.length > 0, 'the registry must hold canvas cases for this to measure anything');
   for (const [region, text] of CANVAS_MOUNT_REGION_ANCHORS) {
@@ -9942,8 +9938,8 @@ test('the validation surface is represented by a frame that can draw its View de
       `critical issue and a tick, or the in-group sort is published by nothing; it is ${JSON.stringify(members)}`
   );
 
-  // And that frame has to prove it drew the BUTTON. A ROW WAS THE FIRST ATTEMPT AND COULD NOT FAIL,
-  // which is why the clause is written on the hook instead.
+  // And that frame has to prove it drew the button: a row assertion could not fail, so the clause
+  // is written on the hook.
   const recipeFrame = getCaseById('manager-recipe-edit-validation');
   assert.equal(
     typeof recipeFrame.expectSelector,
@@ -10058,7 +10054,7 @@ test('the validation hook reader sees what renders and not what merely appears',
 });
 
 test('each validation frame names a hook the component it opens actually writes', () => {
-  // THE SUITE-WIDE `expectSelector` CHECK CANNOT DO THIS, and the gap is measured rather than
+  // The suite-wide `expectSelector` check cannot do this, and the gap is measured rather than
   // assumed. It is also the contract a later adoption of `EditorValidationSurface` has to keep.
   const pins = [
     [
@@ -10075,7 +10071,7 @@ test('each validation frame names a hook the component it opens actually writes'
       'manager-recipe-edit-validation',
     ],
     [
-      // The row ACTION's hook, which the same frame's selector now names.
+      // The row ACTION's hook, which the same frame's selector names.
       'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
       'viewDataAttr=data-recipe-issue-view',
       'manager-recipe-edit-validation',
@@ -10155,9 +10151,9 @@ test('every world tool id the capture cases click exists in the lab world, proje
     );
   }
 
-  // AND THE EXEMPTIONS ARE LIVE. An entry naming a pair no case makes, or one whose record has
-  // since gained a membership, is a permission that has stopped describing anything - and it
-  // would sit here silently granting the next author a pass they did not ask for.
+  // And the exemptions are live. An entry naming a pair no case makes, or one whose record has a
+  // membership, is a permission that describes nothing - and it would sit here silently granting
+  // the next author a pass they did not ask for.
   for (const key of MEMBERLESS_ROW_CASES) {
     const [caseId, id] = key.split('|');
     assert.ok(
@@ -10167,7 +10163,7 @@ test('every world tool id the capture cases click exists in the lab world, proje
     assert.equal(
       scope.entries.find((candidate) => candidate.id === id)?.membershipCount,
       0,
-      `${key} exempts a record that HAS a membership now, so the exemption is stale`
+      `${key} exempts a record that HAS a membership, so the exemption is stale`
     );
   }
 
