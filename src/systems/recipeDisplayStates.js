@@ -106,13 +106,13 @@ export function resolveIngredientDescription(recipe, deps, ingredient) {
     return `${ingredient.quantity || 1}x ${name}`;
   }
   // Resolve the essence name, not the raw generated essenceId, so a tile reads "3x Fire essence"
-  // (the opaque-id class). The pure handler's describe stays generic.
+  // rather than an opaque id. The pure handler's describe stays generic.
   if (match?.type === 'essence' && match.essenceId) {
     const name = deps.essenceName(recipe, match.essenceId);
     const amount = Math.max(0, Number(match.amount) || 0);
     return `${amount}x ${name} essence`;
   }
-  // Currency is the same opaque-id class: both describers print the generated
+  // Currency has the same raw-id problem: both describers print the generated
   // `match.unit`, so `formatCurrencyRequirement`, the renderer `costLabel` uses, resolves it.
   if (match?.type === 'currency' && getMatchHandler(match).isComplete(match)) {
     return formatCurrencyRequirement(match, deps.currencyUnits(recipe));
