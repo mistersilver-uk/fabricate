@@ -43,7 +43,8 @@ export function isRollExpression(expression) {
 /** Re-exported beside the read half; the import-free implementation is `checkModifierPicks.js`. */
 export { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 
-/** The legacy `byRecipe`, accepted on read and never re-emitted. */
+/** The pre-1.22.0 `byRecipe` combination-rule value (now `bySubject`), accepted on read and
+ * never re-emitted. */
 const LEGACY_POLICY_ALIASES = new Map([['byRecipe', 'bySubject']]);
 
 /** Not exported: a frozen Set still mutates, so `policyDefersSelection` is the public reader. */
@@ -95,7 +96,8 @@ function readSubjectModifierIds(activity, subject) {
  * The one context bag the evaluation and display paths both resolve through, so a shown formula
  * cannot disagree with the rolled one. Arity three: `activity` selects which selection triple
  * and subject field are read. `maxModifierPicks` is read raw (`undefined` when never asked).
- * `system` still supplies a surviving legacy library copy on an unmigrated client.
+ * `system` still supplies a surviving system-level legacy library copy on a client not yet
+ * migrated to 1.28.0.
  */
 export function buildCheckModifierContext(
   system,
