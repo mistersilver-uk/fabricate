@@ -397,7 +397,7 @@ describe('EssenceSourceSelector — the listbox focus model', () => {
     );
   });
 
-  // ── CRITERION 1: THE TRIGGER SURVIVES THE SPREAD ────────────────────────────────────────
+  // ── THE TRIGGER SURVIVES THE SPREAD ────────────────────────────────────────────────
   it('keeps the accessible name the snippet wrote, after the primitive spread', async () => {
     const stored = await mountSelector({ value: { id: 'cloth', name: 'Linen Cloth' } });
     const holding = trigger(stored);
@@ -455,7 +455,7 @@ describe('EssenceSourceSelector — the listbox focus model', () => {
     );
   });
 
-  // ── CRITERION 3(a): WHAT A MOUNTED DOM CAN SEE OF THE GRID ──────────────────────────────
+  // ── WHAT A MOUNTED DOM CAN SEE OF THE GRID ──────────────────────────────────────
   it('emits the grid form on the list rather than styling it inline', async () => {
     const { panel } = await openPanel({});
     const list = panel.querySelector('[role="listbox"]');

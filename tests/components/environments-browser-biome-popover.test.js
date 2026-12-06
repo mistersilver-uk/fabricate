@@ -105,7 +105,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/apps/manager/InlineRenameField.svelte',
     'src/ui/svelte/apps/manager/RealmOverridePicker.svelte',
-    // The three card components the parties rebuild added.
+    // The three card components of the parties tab.
     'src/ui/svelte/apps/manager/PartyMemberRow.svelte',
     'src/ui/svelte/apps/manager/PartyAddMemberPanel.svelte',
     'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte',
@@ -220,7 +220,7 @@ async function openBiomePopover(trigger) {
   flushSync();
 }
 
-// File-level, because this harness now serves the shared crafting-system switch run below as
+// File-level, because this harness serves the shared crafting-system switch run below as
 // well as the popover describe; a `before` inside one describe never reaches another.
 before(async () => {
   await harness.setup();

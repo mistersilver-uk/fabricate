@@ -1,5 +1,5 @@
 /**
- * THE WORLD ESSENCE COLOUR, EVERYWHERE AN ESSENCE IS DRAWN (ruling M29).
+ * THE WORLD ESSENCE COLOUR, EVERYWHERE AN ESSENCE IS DRAWN.
  */
 
 import assert from 'node:assert/strict';
@@ -99,7 +99,7 @@ const EARTH = { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken:
 /** No icon and no colour: the state the lab world seeds on purpose (`labContent.js`'s `air`). */
 const AIR = { id: 'air', name: 'Air', quantity: 3 };
 
-describe('Chip — the `tint` prop (M29)', () => {
+describe('Chip — the `tint` prop', () => {
   before(async () => {
     await chip.setup();
   });
@@ -243,7 +243,7 @@ describe('EssenceChip — the essence-to-chip mapping, owned once', () => {
   });
 });
 
-describe('ComponentRow — the badges carry the essence colour (M29)', () => {
+describe('ComponentRow — the badges carry the essence colour', () => {
   before(async () => {
     await row.setup();
   });
@@ -287,7 +287,7 @@ describe('ComponentRow — the badges carry the essence colour (M29)', () => {
   });
 });
 
-describe('ComponentBrowserInspector — the essence run under the subline (M29)', () => {
+describe('ComponentBrowserInspector — the essence run under the subline', () => {
   before(async () => {
     await inspector.setup();
   });
@@ -346,7 +346,7 @@ describe('ComponentBrowserInspector — the essence run under the subline (M29)'
   });
 });
 
-describe('EssenceQuantityCard — the tile is the shared glyph chip in the essence’s colour (M29)', () => {
+describe('EssenceQuantityCard — the tile is the shared glyph chip in the essence’s colour', () => {
   before(async () => {
     await card.setup();
   });

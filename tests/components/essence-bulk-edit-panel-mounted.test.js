@@ -492,7 +492,7 @@ describe('EssenceBulkEditPanel — the staged axes', () => {
     harness.remount();
   });
 
-  it('stages a real colour token without naming it in the section sub-hint (maintainer feedback)', async () => {
+  it('stages a real colour token without naming it in the section sub-hint', async () => {
     // No colour-NAME copy in the essence editor.
     // colour combinations" — the palette cell (`[data-manager-color-token].is-selected`)
     // already marks which token is staged, so the sub-hint states the generic fact instead
@@ -529,7 +529,7 @@ describe('EssenceBulkEditPanel — the staged axes', () => {
 });
 
 describe('EssenceBulkEditPanel — the colour axis and the world catalogue', () => {
-  // M29 draws every system-scope essence in the colour the world Essence Catalogue gave it.
+  // A system-scope essence is drawn in the colour the world Essence Catalogue gave it.
 
   it('WITHHOLDS the colour axis when the world corpus holds the selection, and says why', async () => {
     const root = await harness.mount(

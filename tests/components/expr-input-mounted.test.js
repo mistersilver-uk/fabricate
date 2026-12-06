@@ -40,7 +40,7 @@ const harness = createMountedComponentHarness({
 const templates = parsedTemplates();
 const component = templates.find(({ file }) => file === RDE);
 
-/** Props the component no longer takes, which no call site may pass. */
+/** Retired props the component does not take, which no call site may pass. */
 const RETIRED_PROPS = Object.freeze(['sigil', 'dataField', 'inputAttrs']);
 
 /** Hooks the hand-rolled rows this field replaced carried, which no template may write again. */

@@ -314,7 +314,7 @@ test('a primitive family’s focus STRIP half is recognised, and a look-alike is
       'compounds. The two numbers differ by one, and always for the same reason: `StatusToggle` ' +
       'declares two, because its checkbox host is a `<label>` that never matches `:focus` and ' +
       'that host`s strip is therefore written on the `<input>` the label wraps. Every other ' +
-      'family declares exactly one. `EditorTabs` strip ' +
+      'family declares exactly one. The `EditorTabs` strip ' +
       'is `.fabricate-tabs button:focus`, the shape `.fabricate-pagination button:focus` also ' +
       'ships: a root whose own control is a bare `<button>` it renders itself. `RadioCardGroup`s ' +
       'strip carries exactly `outline: none; box-shadow: none` in a rule of its own, apart from ' +
@@ -2748,8 +2748,8 @@ test('every emitted `data-gap` rung is declared, and each default is written as 
 
   assert.ok(
     emitted.length >= 12,
-    `only ${emitted.length} \`data-gap\` emitters reached this scan, against the 16 the tree ` +
-      'held when this clause was written. ' +
+    `only ${emitted.length} \`data-gap\` emitters reached this scan, against the 16 emitters ` +
+      'the floor was sized from. ' +
       'The floor carries slack DELIBERATELY, so that removing one call site reds nothing ' +
       'and only a collapse gets here: a walk that stopped seeing call sites reports a clean ' +
       'mirror, which is the one direction an absence check cannot distinguish from success.'

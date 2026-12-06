@@ -414,9 +414,9 @@ describe('CraftingView mounted behavior', () => {
     });
   }
 
-  // The run header. EVERY player-app craft routes through the
-  // versioned-run authority, so "Ready to craft" over a refused authority promised something
-  // the Craft button could only refuse. The header drops the chip and leads its blocking
+  // EVERY player-app craft routes through the versioned-run authority, so the run header
+  // must not promise "Ready to craft" over a refused authority, which the Craft button could
+  // only refuse. The header drops the chip and leads its blocking
   // callout with the refusal — worded by the SHARED `journalRunReasonMessage` vocabulary, not a
   // second map — while an available authority leaves the ready state exactly as it was.
   for (const [name, availability, ready] of [

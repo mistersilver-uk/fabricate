@@ -339,10 +339,10 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   it('keeps focus in the row when the LAST chip is removed and no add control is left', async () => {
     // The ladder runs out. `Chip` resolves its focus destination BEFORE it removes
     // the chip: the next chip's remove control, else the previous chip's, else the nearest
-    // enclosing `[data-chip-remove-fallback]`. This row hung that hook on its add control, which
-    // renders only while an UNSELECTED realm remains — so with one realm in the world and that
-    // realm selected there was no next chip, no previous chip and no add control, and removing
-    // the last chip dropped focus to `<body>`. That is the unfocused-window state (Space pauses
+    // enclosing `[data-chip-remove-fallback]`. A hook hung on this row's add control, which
+    // renders only while an UNSELECTED realm remains, would fail: with one realm in the world and
+    // that realm selected there is no next chip, no previous chip and no add control, and removing
+    // the last chip would drop focus to `<body>`. That is the unfocused-window state (Space pauses
     // the game, the arrows pan the canvas) with the keyboard user stranded at the top of the
     // document. The row itself is the rung that cannot disappear.
     await mountTab(baseProps({

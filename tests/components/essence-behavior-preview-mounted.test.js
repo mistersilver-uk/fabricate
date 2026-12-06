@@ -161,9 +161,9 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
   });
 
   it('tints the "On a component" preview pip to the essence colour when one is chosen', async () => {
-    // Maintainer feedback: the carrying component's essence PIP rendered in the fixed
-    // `--fab-text` regardless of the essence's own colour. `buildEssencePreviewRow` now
-    // shapes `colorToken` onto the pip, and `InventoryItemCard` emits the `--fab-pip-tint`
+    // The carrying component's essence PIP takes the essence's own colour, not the fixed
+    // `--fab-text`. `buildEssencePreviewRow` shapes `colorToken` onto the pip, and
+    // `InventoryItemCard` emits the `--fab-pip-tint`
     // inline var for it — the same mechanism the essence tile above already uses.
     const root = await harness.mount({
       essence: makeEssenceRow({ id: 'fire', name: 'Fire', colorToken: '--fab-tag-mauve' }),
@@ -232,8 +232,8 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
     // ── Layered wording ─────────────────────────────────────────────────────────────────────
     // At world scope the reference says who INHERITS — `Default effects from Starlit Filament`
     // over `Systems that inherit copy these onto anything crafted with it`
-    // (`tmp/proto/essence-entry.png`). The same `Transfers active effects / From None`
-    // wording at both scopes mentions no system or inheritance, so a GM editing a record every
+    // (`tmp/proto/essence-entry.png`). Wording of `Transfers active effects / From None`
+    // at both scopes would mention no system or inheritance, so a GM editing a record every
     // crafting system copies could not tell that from this panel.
     const essence = makeEssenceRow({
       id: 'aether',

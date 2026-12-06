@@ -1,4 +1,4 @@
-/** THE TINTED ESSENCE CHIP STAYS READABLE ON EVERY THEME (M29). */
+/** THE TINTED ESSENCE CHIP STAYS READABLE ON EVERY THEME. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -201,7 +201,7 @@ function labelRatioOnSelectedRow(sample) {
 /** @type {Map<string, object>} keyed `${theme}/${tint}`; `${theme}/` is the untinted control. */
 const measured = new Map();
 
-describe('the tinted essence chip and tile, rendered on every theme (M29)', () => {
+describe('the tinted essence chip and tile, rendered on every theme', () => {
   const markup = { chip: '', tile: '' };
 
   before(async () => {

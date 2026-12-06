@@ -332,10 +332,9 @@ describe('EssenceEditView — the On-craft tab', () => {
     harness.remount();
   });
 
-  // A linked source renders as a linked item does in the tool studio editor view.
-  // Four defects were named off
-  // `manager-essence-edit-on-craft.png`, and each has an assertion here, because every
-  // one of them is invisible in source unless you already know to look.
+  // A linked source renders as a linked item does in the tool studio editor view. Four defects
+  // were named off `manager-essence-edit-on-craft.png`, and each has an assertion here, because
+  // every one of them is invisible in source unless you already know to look.
   it('renders a linked source exactly as the Tool Studio renders a linked Item', async () => {
     const copied = [];
     const root = await harness.mount(props({ onCopySourceUuid: (uuid) => copied.push(uuid) }));

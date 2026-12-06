@@ -319,8 +319,8 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
     // A zero-state branch gated on the raw per-system array, while the counts, rows and pager
     // are computed over the widened cohort, would leave a system that had adopted nothing unable
     // to reach the world records by the membership segment OR by the zero state's own button —
-    // the one route in the product to adopting one. This studio avoids that, because `isEmpty` is fed `listCards`, which
-    // is `essenceCards` PLUS `absentCards`.
+    // the one route in the product to adopting one. This studio avoids that, because
+    // `isEmpty` is fed `listCards`, which is `essenceCards` PLUS `absentCards`.
     const root = await harness.mount(props([], { scope: WORLD_ONLY_SCOPE }));
 
     assert.equal(

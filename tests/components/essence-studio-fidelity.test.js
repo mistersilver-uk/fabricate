@@ -144,8 +144,6 @@ describe('essence studio prototype fidelity', () => {
     );
   });
 
-  // ── The five items ──────────────────────────────────────────────
-
   it('removes the colour-name chip everywhere it merely restated a tinted tile', () => {
     // The rendered symptom: "Lavender", "Sage", "Peach", "Aqua", "Butter" chips beside every
     // essence name in the row, the grid card and the inspector hero, plus a colour-name
@@ -176,7 +174,7 @@ describe('essence studio prototype fidelity', () => {
     );
   });
 
-  it('drops the editor and bulk-panel colour-name caption too (later maintainer feedback)', () => {
+  it('drops the editor and bulk-panel colour-name caption too', () => {
     for (const [label, source] of [
       ['editor identity caption', identityTabSource],
       ['bulk edit panel', bulkPanelSource],
@@ -291,7 +289,7 @@ describe('essence studio prototype fidelity', () => {
   });
 
   it('matches the bulk-delete armed danger button to the inspector-action label size', () => {
-    // The rendered symptom (maintainer feedback).
+    // An armed delete button set in a different label size from the inspector actions looks mismatched.
     const styles = styleBlock(bulkDeleteCardSource);
     assert.ok(
       /:global\(\.fabricate-card\.fab-bulk-delete-card \.fabricate-button\) \{[^}]*font-size: 0\.72rem;/s.test(
@@ -325,7 +323,7 @@ describe('essence studio prototype fidelity', () => {
   });
 
   it('gives the editor icon control a SQUARE tile its column is sized to', () => {
-    // The rendered symptom.
+    // A block (fill-width) tile would stretch the icon control instead of sizing to its column.
     const medallionTag = identityTabSource.match(/<Medallion[^>]*\/>/)?.[0] ?? '';
     assert.ok(medallionTag, 'the identity tab renders a Medallion tile');
     assert.equal(
@@ -576,7 +574,7 @@ describe('essence studio prototype fidelity', () => {
     );
   });
 
-  // ── The two defects the maintainer read off the published frames ────────────────
+  // ── Two defects visible in the published frames ─────────────────────────────────
 
   it('compacts the presentation toggle to glyph tiles without losing its name', () => {
     // The rendered symptom: the prototype draws list/grid as two compact glyph tiles

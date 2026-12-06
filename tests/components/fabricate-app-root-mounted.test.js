@@ -1148,7 +1148,7 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
     }));
 
   it('quietly rebuilds the Journal when the run authority reports its refusal lifted', async () => {
-    // M25: the listing captures the authority's availability as it builds.
+    // The listing captures the authority's availability as it builds.
     const restoredHook = 'fabricate.journalRunAuthorityRestored';
     const loads = [];
     const services = fakeServices();
