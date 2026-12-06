@@ -8,17 +8,20 @@
 import test from 'node:test';
 
 import {
+  MANIFEST_CORPUS,
   STYLE_CORPUS,
   assertFloor,
   assertGateFindings,
   checkGate,
+  MANIFEST_PATH,
   gateOver,
+  memberPaths,
   styleCorpusOf,
   workingTree,
   ruleKey,
   withoutImportant,
 } from './helpers/designSystemRatchet.js';
-import { varReferencesIn } from './helpers/styleBlockScan.js';
+import { splitSelectorList, varReferencesIn } from './helpers/styleBlockScan.js';
 
 const STATUS = 'accent|success|info|warning|danger';
 const TOKEN_ROLES = [
@@ -48,6 +51,21 @@ const PROPERTY_ROLES = [
   ['face', /^font-family$/u],
 ];
 const HAIRLINE_SIZES = new Set(['height', 'width', 'block-size', 'inline-size']);
+const DATA_MARK = /-(?:fill|share|mark|line|dot|grip)$/u;
+const COMPOUND_BREAK = /[\s>+~]+/u;
+
+/** The first class of each selector's last compound, or `null` for an item with none. */
+const finalClasses = (selector) =>
+  splitSelectorList(selector).map((item) => {
+    const compound = item
+      .replaceAll(/\([^()]*\)/gu, '')
+      .trim()
+      .split(COMPOUND_BREAK)
+      .at(-1);
+    return /\.(-?[_a-z][\w-]*)/iu.exec(compound)?.[1] ?? null;
+  });
+const everyClass = (selector, test) =>
+  finalClasses(selector).every((name) => name !== null && test(name));
 
 const roleIn = (roles, name) => roles.find(([, pattern]) => pattern.test(name))?.[0] ?? null;
 
@@ -60,19 +78,36 @@ function tokenReads(value) {
 }
 
 /**
+ * Whether a ground declaration may read a token of `role`: an edge token in a rule drawn 1px, or
+ * whose final class is one drawn 1px in its file, and an ink token in a member's data-mark rule.
+ */
+function fillExcuses(corpus, members) {
+  const drawn = corpus.declarations.filter(
+    ({ property, value }) =>
+      HAIRLINE_SIZES.has(property.toLowerCase()) && withoutImportant(value) === '1px'
+  );
+  const rules = new Set(drawn.map(ruleKey));
+  const classes = new Set(
+    drawn.flatMap(({ file, selector }) => finalClasses(selector).map((name) => `${file} ${name}`))
+  );
+  const hairline = (declaration) =>
+    rules.has(ruleKey(declaration)) ||
+    everyClass(declaration.selector, (name) => classes.has(`${declaration.file} ${name}`));
+  return (role, declaration) =>
+    role === 'edge'
+      ? hairline(declaration)
+      : role === 'ink' &&
+        members.has(declaration.file) &&
+        everyClass(declaration.selector, (name) => DATA_MARK.test(name));
+}
+
+/**
  * One side's style declarations: the mapped ones, the roled token reads among them, and the
  * `{ file, line, id, value }` mismatches. A declaration is the site, so `line` is its own.
  */
 function scanTokenRoles(readFile, files) {
   const corpus = styleCorpusOf(readFile, files);
-  const hairlines = new Set(
-    corpus.declarations
-      .filter(
-        ({ property, value }) =>
-          HAIRLINE_SIZES.has(property.toLowerCase()) && withoutImportant(value) === '1px'
-      )
-      .map(ruleKey)
-  );
+  const excused = fillExcuses(corpus, memberPaths(readFile));
   const mapped = [];
   const reads = [];
   const findings = [];
@@ -85,9 +120,9 @@ function scanTokenRoles(readFile, files) {
       const role = roleIn(TOKEN_ROLES, token);
       if (!role || role === 'elevation') continue;
       reads.push(token);
-      const hairline =
-        role === 'edge' && propertyRole === 'ground' && hairlines.has(ruleKey(declaration));
-      if (role === propertyRole || hairline) continue;
+      if (role === propertyRole || (propertyRole === 'ground' && excused(role, declaration))) {
+        continue;
+      }
       findings.push({
         file: declaration.file,
         line: declaration.at,
@@ -101,12 +136,15 @@ function scanTokenRoles(readFile, files) {
 }
 
 const TOKEN_ROLE_GATE = {
-  ...gateOver([STYLE_CORPUS], (readFile, files) => scanTokenRoles(readFile, files).findings),
+  ...gateOver(
+    [STYLE_CORPUS, MANIFEST_CORPUS],
+    (readFile, files) => scanTokenRoles(readFile, files).findings
+  ),
   newFileMarkers: false,
 };
 
 const tree = () => {
-  const { readFile, listFiles } = workingTree(STYLE_CORPUS);
+  const { readFile, listFiles } = workingTree(STYLE_CORPUS, MANIFEST_CORPUS);
   return scanTokenRoles(readFile, listFiles());
 };
 
@@ -197,6 +235,51 @@ test('a mismatch in a fallback or a nested at-rule fails, and a hairline fill is
     { ...hairline('2px'), count: 1 },
     { ...caseOf('height: 1px', 'background: var(--fab-text)'), count: 1 },
     { ...caseOf('height: 1px', 'color: var(--fab-border)'), count: 1 },
+  ]);
+});
+
+test('a variant rule inherits the hairline its final class draws in the same file', (t) => {
+  const OTHER = 'src/ui/svelte/Other.svelte';
+  const base = rule('.page .r', 'height: 1px', 'background: var(--fab-border)');
+  const fill = (selector) => rule(selector, 'background: var(--fab-info-border)');
+  const variant = (selector) => ({ head: { [PROBE]: block(KEEP, base, fill(selector)) } });
+  assertGateFindings(t, TOKEN_ROLE_GATE, BASE, [
+    { ...variant('.page.is-world .r'), ...none },
+    { ...variant('.r:hover, .page > .r::after'), ...none },
+    { ...variant('.page .q'), ...one('--fab-info-border', 'edge', 'background', 'ground') },
+    { ...variant('.r, .q'), count: 1 },
+    { ...variant('.r .q'), count: 1 },
+    {
+      head: { [PROBE]: block(KEEP, base), [OTHER]: block(KEEP, fill('.page.is-world .r')) },
+      count: 1,
+    },
+  ]);
+});
+
+test('an ink token fills a data mark only in a member file', (t) => {
+  const MEMBER = 'src/ui/svelte/components/Bar.svelte';
+  const base = {
+    ...BASE,
+    [MANIFEST_PATH]: JSON.stringify({ designSystemPrimitives: [{ path: MEMBER }] }),
+    [MEMBER]: block(KEEP),
+  };
+  const filled = (
+    selector,
+    declaration = 'background: var(--fab-success-text)',
+    file = MEMBER
+  ) => ({
+    head: { [file]: block(KEEP, rule(selector, declaration)) },
+  });
+  assertGateFindings(t, TOKEN_ROLE_GATE, base, [
+    ...['-fill.is-on', '-share', '-mark', '-line', '-dot', '-grip'].map((suffix) => ({
+      ...filled(`.bar .bar${suffix}`),
+      ...none,
+    })),
+    { ...filled('.bar-fill', 'background-color: var(--fab-text-muted)'), ...none },
+    { ...filled('.bar-body'), ...one('--fab-success-text', 'ink', 'background', 'ground') },
+    { ...filled('.bar-fill, .bar-body'), count: 1 },
+    { ...filled('.bar-fill', 'border-color: var(--fab-text)'), count: 1 },
+    { ...filled('.bar-fill', undefined, PROBE), count: 1 },
   ]);
 });
 

@@ -3345,9 +3345,11 @@ The Checks Studio's titled option groups, the manager rail's crafting-system car
 
 ### Requirement: A look-alike of a container or a kicker fails outside the design system
 
-A scoped `<style>` block in a `.svelte` file that is not a member row of `scripts/lib/designSystemPrimitives.json` MUST NOT re-create a container or a kicker by hand.
+A scoped `<style>` block in a `.svelte` file outside the design system MUST NOT re-create a container or a kicker by hand.
 A rule re-creates a container when it declares a visible border, the card's radius 11 or the well's radius 9, a ground that is not transparent and a non-zero padding together, and a kicker when it declares upper case, non-zero letter-spacing and a font size at or below 10px together.
+A file is inside the design system when it is a member row of `scripts/lib/designSystemPrimitives.json`, or a `notAPrimitive` row that names a library entry or whose one caller is a member row.
 `tests/design-system-look-alike-gate.test.js` compares every such rule with the base commit and names the primitive to use: `<Card>` for a container at radius 11, `<Well>` for one at radius 9 whatever its ground, and `<Kicker>` for a kicker.
+A container is named by its near neighbour instead when it has one: `<Button>`, `<Field>` or `<ListRow>` for a control (a pointer cursor, or a `height` or `min-height` of 26, 28, 30, 34, 38 or 44px), `<Empty>` for a dashed border, and a toned `<Well>` or `<Callout>` when its border and soft fill come from one status family; each still fails.
 It sits beside "The card draws one box and its callers only place it" and "A well is the one container level below a card", which define the boxes it protects.
 A finding new to base fails unless its rule carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright, with no marker accepted.
 
@@ -3369,7 +3371,10 @@ The roles are ground (`--fab-bg-0` to `--fab-bg-3`, `--fab-surface` and its `-so
 The properties with a role are ground (`background`, `background-color`), ink (`color`, `fill`, `stroke`, `caret-color`, `text-decoration-color`, `-webkit-text-fill-color`), edge (`border`, its side and logical forms and their `-color`, `outline`, `outline-color`, `column-rule`, `column-rule-color`), space (`padding*`, `margin*`, `gap`, `row-gap` and `column-gap`) and face (`font-family`).
 A property with no role, a custom-property declaration and an unroled token are not judged.
 `box-shadow` is held by `tests/components/design-system-debt-ratchets.test.js`, so an elevation token's property is not judged here.
-An edge token MAY ground a rule drawn 1px wide or tall, which is a hairline drawn as a fill.
+An edge token MAY ground a rule drawn 1px wide or tall, which is a hairline drawn as a fill, and a variant rule whose final class is drawn 1px in the same file.
+An ink token MAY fill a data mark, a graphical object measured at 3:1 against its ground.
+The gate takes a ground property in a member row's file as one when its rule's final class ends in `-fill`, `-share`, `-mark`, `-line`, `-dot` or `-grip`.
+A ground token MAY draw an edge that knocks a gap between marks, such as a band separator or a slider-thumb ring; the gate still reports it, so its site carries a reasoned marker.
 `tests/design-system-token-role-gate.test.js` compares every mapped declaration in the global sheet and every scoped block with the base commit.
 A mismatch new to base fails unless its site carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright.
 

@@ -14,9 +14,9 @@ import {
   assertFloor,
   assertGateFindings,
   checkGate,
+  designSystemPaths,
   gateOver,
   gateRepo,
-  memberPaths,
   styleCorpusOf,
   workingTree,
   ruleKey,
@@ -28,6 +28,13 @@ const SCOPE_ROOT = 'src/ui/svelte/';
 const CARD_TAG = '<Card>';
 const WELL_TAG = '<Well>';
 const KICKER_TAG = '<Kicker>';
+const CONTROL_TAGS = '<Button>, <Field> or <ListRow>';
+const EMPTY_TAG = '<Empty>';
+const TONED_TAGS = 'toned <Well> or <Callout>';
+const CONTROL_HEIGHTS = new Set(['26px', '28px', '30px', '34px', '38px', '44px']);
+const STATUS = 'accent|success|info|warning|danger|purple';
+const STATUS_TOKEN = new RegExp(String.raw`--fab-(${STATUS})(?:-[\w-]+)?\b`, 'u');
+const SOFT_TOKEN = new RegExp(String.raw`--fab-(${STATUS})-soft\b`, 'u');
 const RADIUS_PRIMITIVE = new Map([
   ['11px', CARD_TAG],
   ['9px', WELL_TAG],
@@ -76,7 +83,31 @@ function smallSize(value, definitions) {
   return candidates.some((text) => (sizeOf(text) ?? Infinity) <= KICKER_CEILING_PX);
 }
 
-/** The primitive a rule's declarations re-create as a container, or `null`. */
+/** Whether a rule is a control: a pointer cursor, or a height on the control ladder. */
+const isControl = (declarations) =>
+  plain(lastOf(declarations, 'cursor') ?? '') === 'pointer' ||
+  ['height', 'min-height'].some((name) =>
+    CONTROL_HEIGHTS.has(plain(lastOf(declarations, name) ?? ''))
+  );
+
+/** The status family the first of `values` to read a token matching `pattern` names, or `null`. */
+const familyOf = (values, pattern) =>
+  values.map((value) => value && pattern.exec(value)?.[1]).find(Boolean) ?? null;
+
+/** The near neighbour a boxed rule is when it is not a plain card or well, or `null`. */
+function nearNeighbour(declarations, edges, grounds) {
+  if (isControl(declarations)) return ['control', CONTROL_TAGS];
+  if (edges.some((value) => value !== undefined && /\bdashed\b/u.test(plain(value)))) {
+    return ['container', EMPTY_TAG];
+  }
+  const edgeColours = ['border', 'border-color'].map((name) => lastOf(declarations, name));
+  const soft = familyOf(grounds, SOFT_TOKEN);
+  return soft !== null && soft === familyOf(edgeColours, STATUS_TOKEN)
+    ? ['container', TONED_TAGS]
+    : null;
+}
+
+/** The `[kind, primitive]` a rule's declarations re-create as a box, or `null`. */
 function containerOf(declarations) {
   const radius = containerRadius(lastOf(declarations, 'border-radius') ?? 'none');
   if (!radius) return null;
@@ -87,7 +118,8 @@ function containerOf(declarations) {
     .flatMap(([, values]) => values);
   const drawn = edges.some((value) => value !== undefined && drawsBorder(value));
   const grounded = grounds.some((value) => value !== undefined && hasGround(value));
-  return drawn && grounded && padding.some(spaced) ? RADIUS_PRIMITIVE.get(radius) : null;
+  if (!drawn || !grounded || !padding.some(spaced)) return null;
+  return nearNeighbour(declarations, edges, grounds) ?? ['container', RADIUS_PRIMITIVE.get(radius)];
 }
 
 /** Whether a rule's declarations draw a kicker: upper case, tracked, and small. */
@@ -123,11 +155,11 @@ function declarationsByRule(corpus) {
 
 /**
  * One side's scoped blocks outside the design system: the files holding one, their rules, and the
- * look-alike `{ file, line, id, value }` findings. A member row of the manifest is not scanned.
+ * look-alike `{ file, line, id, value }` findings. A file inside the design system is not scanned.
  */
 function scanLookAlikes(readFile, files) {
   const corpus = styleCorpusOf(readFile, files);
-  const members = memberPaths(readFile);
+  const members = designSystemPaths(readFile);
   const scoped = (file) =>
     file.startsWith(SCOPE_ROOT) && file.endsWith('.svelte') && !members.has(file);
   const blocks = Object.keys(corpus.styles).filter(scoped);
@@ -136,10 +168,9 @@ function scanLookAlikes(readFile, files) {
   const findings = [];
   for (const rule of rules) {
     const declarations = byRule.get(ruleKey(rule)) ?? new Map();
-    const container = containerOf(declarations);
-    const kind = container
-      ? ['container', container]
-      : isKicker(declarations, corpus.definitions) && ['kicker', KICKER_TAG];
+    const kind =
+      containerOf(declarations) ??
+      (isKicker(declarations, corpus.definitions) && ['kicker', KICKER_TAG]);
     if (!kind) continue;
     const { file, line, selector } = rule;
     findings.push({
@@ -166,13 +197,15 @@ const tree = () => {
   return scanLookAlikes(readFile, listFiles());
 };
 const GUIDANCE =
-  'Draw the container with <Card> at radius 11 or <Well> at radius 9, and a kicker with <Kicker>, ' +
+  'Draw the container with Card, Well or Callout per the near-neighbour rule, a dashed empty ' +
+  'state with <Empty>, a control with <Button>, <Field> or <ListRow>, and a kicker with <Kicker>, ' +
   'rather than re-creating it in a scoped block. A file new to base takes no ratchet-exempt marker.';
 
 const MEMBER = 'src/ui/svelte/components/Well.svelte';
 const PROBE = 'src/ui/svelte/Probe.svelte';
-const manifestOf = (...paths) =>
-  JSON.stringify({ designSystemPrimitives: paths.map((path) => ({ path })), notAPrimitive: [] });
+const manifestWith = (paths, notAPrimitive = []) =>
+  JSON.stringify({ designSystemPrimitives: paths.map((path) => ({ path })), notAPrimitive });
+const manifestOf = (...paths) => manifestWith(paths);
 const block = (...rules) => `<div></div>\n<style>\n${rules.join('\n')}\n</style>\n`;
 const rule = (selector, ...declarations) => `${selector} {\n  ${declarations.join(';\n  ')};\n}`;
 
@@ -299,6 +332,50 @@ test('a member is not scanned, a promotion drops a file out, and a demotion brin
   ]);
   assertGateFindings(t, LOOK_ALIKE_GATE, { ...BASE, [MEMBER]: offender }, [
     { head: { [MANIFEST_PATH]: manifestOf() }, count: 1 },
+  ]);
+});
+
+test('a non-member row naming a library entry, or whose one caller is a member, is inside', (t) => {
+  const OTHER = 'src/ui/svelte/Other.svelte';
+  const part = (library, ...callers) => ({
+    head: {
+      [PROBE]: fileWith(rule('.x', ...WELL)),
+      [MANIFEST_PATH]: manifestWith([MEMBER], [{ path: PROBE, library, callers }]),
+    },
+  });
+  assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
+    { ...part('<Probe>', OTHER), ...none },
+    { ...part(null, MEMBER), ...none },
+    { ...part(null, OTHER), count: 1, ids: WELL_KIND },
+    { ...part(null, MEMBER, OTHER), count: 1, ids: WELL_KIND },
+    { ...part(undefined, PROBE), count: 1, ids: WELL_KIND },
+  ]);
+});
+
+test('a boxed control, a dashed box and a toned box name their near neighbour and still fail', (t) => {
+  const boxed = (...declarations) => ({
+    head: { [PROBE]: fileWith(rule('.x', ...declarations)) },
+  });
+  const CONTROL_KIND = kind('control', CONTROL_TAGS);
+  const EMPTY_KIND = kind('container', EMPTY_TAG);
+  const TONED_KIND = kind('container', TONED_TAGS);
+  const toned = (edge, ground) =>
+    boxed(...withDeclaration('background', ground, withDeclaration('border', `1px solid ${edge}`)));
+  assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
+    { ...boxed(...WELL, 'cursor: pointer'), count: 1, ids: CONTROL_KIND },
+    { ...boxed(...WELL, 'height: 34px'), count: 1, ids: CONTROL_KIND },
+    { ...boxed(...WELL, 'min-height: 44px'), count: 1, ids: CONTROL_KIND },
+    { ...boxed(...WELL, 'cursor: default', 'height: 32px'), count: 1, ids: WELL_KIND },
+    {
+      ...boxed(...withDeclaration('border', '1px dashed var(--fab-border-strong)')),
+      count: 1,
+      ids: EMPTY_KIND,
+    },
+    { ...boxed(...WELL, 'border-style: dashed'), count: 1, ids: EMPTY_KIND },
+    { ...toned('var(--fab-info-border)', 'var(--fab-info-soft)'), count: 1, ids: TONED_KIND },
+    { ...toned('var(--fab-info-border)', 'var(--fab-warning-soft)'), count: 1, ids: WELL_KIND },
+    { ...toned('var(--fab-info-border)', 'var(--fab-bg-1)'), count: 1, ids: WELL_KIND },
+    { ...toned('var(--fab-border)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
   ]);
 });
 

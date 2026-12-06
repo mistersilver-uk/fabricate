@@ -54,6 +54,18 @@ export function memberPaths(readFile) {
   return new Set((manifest.designSystemPrimitives ?? []).map((row) => row.path));
 }
 
+/**
+ * The paths inside the design system on one side: each member row, and each non-member row that
+ * names a library entry or whose one caller is a member row.
+ */
+export function designSystemPaths(readFile) {
+  const members = memberPaths(readFile);
+  const inside = ({ library, callers = [] }) =>
+    (library ?? null) !== null || (callers.length === 1 && members.has(callers[0]));
+  const parts = JSON.parse(readFile(MANIFEST_PATH) ?? '{}').notAPrimitive ?? [];
+  return new Set([...members, ...parts.filter(inside).map((row) => row.path)]);
+}
+
 /** A trigger set spanning several corpora, for a gate whose measure reads each of them. */
 export const inAny =
   (...corpora) =>
