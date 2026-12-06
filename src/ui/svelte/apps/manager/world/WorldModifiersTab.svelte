@@ -146,8 +146,7 @@
     return bounds.unsafe ? 'unsafe' : '';
   }
 
-  // Verbatim, sigil included: the editor below is a plain input the GM writes the `@` into. The field
-  // is a plain input and the GM writes the `@` themselves, so a list
+  // Verbatim, sigil included: the editor below is a plain input the GM writes the `@` into, so a list
   // that hid it would be showing a value nobody typed — and hiding, on the one screen that
   // teaches the requirement, exactly the character the requirement is about.
   function modifierExpressionDisplay(entry) {

@@ -240,9 +240,8 @@
     });
   }
 
-  // The three option lists the selects speak, mapped to the shared `<Select>`'s
-  // `{value, label}` shape and nothing else: the same order, values and rendered text as the
-  // `<option>` set they carry. The strategy list localises at derivation time rather than in
+  // The three option lists the selects speak, in the shared `<Select>`'s `{value, label}` shape.
+  // The strategy list localises at derivation time rather than in
   // the template.
   const currencySpendStrategyOptions = $derived(
     CURRENCY_SPEND_STRATEGY_OPTIONS.map((option) => ({

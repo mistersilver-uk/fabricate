@@ -345,8 +345,8 @@
 <style>
   /* The width of the operator control. `.fabricate-select-trigger` declares no width at all by
      design, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
-     `<button>`; a trigger's box belongs to the row it sits in. Without this rule the button hugs its value, so
-     the operator control measured 72.91px on "is false", 92.28px on "≥ · at least" and 109.66px
+     `<button>`; a trigger's box belongs to the row it sits in. Without this rule the button hugs
+     its value, so the operator control measured 72.91px on "is false", 92.28px on "≥ · at least" and 109.66px
      on "≠ · not equals" inside a 218px column, and picking a different comparison visibly
      re-flowed the path and value fields beside it. Measured in Chromium against the fixture's
      declared Arial face; the same three values render at one width with it.

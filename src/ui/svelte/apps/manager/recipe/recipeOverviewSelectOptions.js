@@ -1,6 +1,6 @@
 /**
  * The Overview tab's four select vocabularies, in the shared `<Select>`'s option shape, and its
- * step-mode control's options and hint. Every label is carried verbatim from the `<option>` text —
+ * step-mode control's options and hint. Every label keeps the text of the `<option>` it replaced —
  * the localized category name, the tier's `name (DC n)` join and its unnamed fallback — so nothing a
  * GM reads changes with the control, and each blank row stays first with its exact copy. It lives
  * beside the tab rather than in it because the tab is at its size ledger's ceiling.

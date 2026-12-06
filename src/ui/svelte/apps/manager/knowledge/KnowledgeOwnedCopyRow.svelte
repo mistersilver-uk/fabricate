@@ -139,7 +139,8 @@
     <span class="manager-knowledge-copy-identity">
       <Medallion art={copy.img} icon="fas fa-book" size={38} alt="" />
       <span class="manager-knowledge-copy-copy">
-        <!-- The prototype's rhythm — name, type, quantity — which leaves the second line to the state chips. -->
+        <!-- The prototype's rhythm — name, type, quantity — which leaves the second line to the
+             state chips. -->
         <span class="manager-knowledge-copy-heading">
           <strong class="manager-knowledge-copy-name" title={copy.name}>{copy.name}</strong>
           <Chip data-knowledge-type={copy.type} data-knowledge-recipe-count={copy.recipeCount}
