@@ -53,8 +53,8 @@ describe('RecipeValidationTab (mounted)', () => {
     const target = await harness.mount({
       recipe: { name: '', enabled: true, ingredientSets: [], resultGroups: [] }
     });
-    // Each blocking issue is merged into its owning check row (§E3).
-    // both the check and the issue id, and reads as a BLOCKS ENABLE (is-block) state.
+    // Each blocking issue is merged into its owning check row, which carries
+    // both the check and the issue id, and reads as a blocks-enable (is-block) state.
     assert.ok(target.querySelector('[data-issue="noName"]'), 'noName issue listed');
     assert.ok(target.querySelector('[data-issue="noIngredientSet"]'), 'noIngredientSet issue listed');
     assert.ok(target.querySelector('[data-issue="noResultGroup"]'), 'noResultGroup issue listed');
@@ -65,7 +65,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('flags a repeated result id as a blocking row worded by the save path`s own message (issue 2713)', async () => {
+  it('flags a repeated result id as a blocking row worded by the save path`s own message', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Brew',
@@ -86,7 +86,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // ── THE RAIL IS A TALLY OF THE ROWS (issue 1517, docs round) ─────────────────────────────
+  // ── The rail is a tally of the rows ──────────────────────────────────────────────────────
   const unnamedStepRecipe = {
     name: 'Refine Ore',
     enabled: true,
@@ -179,7 +179,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('surfaces the alchemy result-selection and signature-collision blockers (issue 549)', async () => {
+  it('surfaces the alchemy result-selection and signature-collision blockers', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Mana Potion',
@@ -206,7 +206,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('flags a result teaching a recipe its system no longer holds (issue 1773)', async () => {
+  it('flags a result teaching a recipe its system no longer holds', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Teacher',
@@ -226,7 +226,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('flags a rolled choice of rewards with no selection roll and no ranges (issue 1773)', async () => {
+  it('flags a rolled choice of rewards with no selection roll and no ranges', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Rewarding',
@@ -248,7 +248,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('words each choice-of-rewards problem as its own (issue 1773)', async () => {
+  it('words each choice-of-rewards problem as its own', async () => {
     const pair = [{ id: 'a', componentId: 'x' }, { id: 'b', componentId: 'y' }];
     const target = await harness.mount({
       recipe: {
@@ -277,7 +277,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('flags a choice of rewards in a progressive system’s result set (issue 1773)', async () => {
+  it('flags a choice of rewards in a progressive system’s result set', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Staged',
@@ -292,7 +292,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('reports an alchemy recipe with no blockers as ready (issue 549)', async () => {
+  it('reports an alchemy recipe with no blockers as ready', async () => {
     const target = await harness.mount({
       recipe: { name: 'Mana Potion', enabled: true, ingredientSets: [{ id: 's1' }], resultGroups: [{ id: 'r1' }] },
       alchemy: { checkMode: 'simple' },
@@ -358,7 +358,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // ── THE ROW ACTION'S SECOND ARGUMENT (issue 1517) ──────────────────────────────────────
+  // ── The row action's second argument ───────────────────────────────────────────────────
   const rowActionArgs = (calls) => calls.map((call) => call.slice(0, 2));
 
   it('passes the offending result set’s own address alongside the route', async () => {
@@ -430,7 +430,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // Issue 2513: a result set no ingredient set reaches, under ingredient routing.
+  // A result set no ingredient set reaches, under ingredient routing.
   it('lists an unreachable result set as a warning row that focuses that set', async () => {
     const calls = [];
     const target = await harness.mount({
@@ -478,7 +478,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // ── AN ITERATIVE RECIPE (issue 3010) ──────────────────────────────────────────────────────
+  // ── An iterative recipe ──────────────────────────────────────────────────────────────────
   describe('an iterative recipe', () => {
     let original;
     before(() => {
@@ -615,7 +615,7 @@ describe('RecipeValidationTab (mounted)', () => {
       ...issue(code, stepIndex), actionName
     });
 
-    it('names the counter or action each addressed issue concerns (issue 3038)', async () => {
+    it('names the counter or action each addressed issue concerns', async () => {
       const target = await harness.mount({
         recipe: sword,
         iterativeReadiness: {
@@ -656,7 +656,7 @@ describe('RecipeValidationTab (mounted)', () => {
       harness.remount();
     });
 
-    it('hands View the counter row of an addressed Counter Instance, else the counters section (issue 3038)', async () => {
+    it('hands View the counter row of an addressed Counter Instance, else the counters section', async () => {
       const calls = [];
       const target = await harness.mount({
         recipe: sword,
@@ -689,7 +689,7 @@ describe('RecipeValidationTab (mounted)', () => {
       harness.remount();
     });
 
-    it('hands View the step configuration for a counter fault under a step check (issue 3038)', () => {
+    it('hands View the step configuration for a counter fault under a step check', () => {
       const { issues } = iterativeRecipeReadiness({
         counterIds: ['heat'],
         steps,
@@ -698,7 +698,7 @@ describe('RecipeValidationTab (mounted)', () => {
       assert.equal(issues[0].focusTarget, 'iterative-step-1');
     });
 
-    it('forwards counterId, counterName and actionName, and never an actionId (issue 3038)', () => {
+    it('forwards counterId, counterName and actionName, and never an actionId', () => {
       const input = {
         counterIds: ['heat'],
         steps,
@@ -828,7 +828,7 @@ describe('RecipeValidationTab (mounted)', () => {
   });
 });
 
-/** THE SURFACE ITSELF, MOUNTED (issue 1517). */
+/** The surface itself, mounted. */
 describe('EditorValidationSurface row action (mounted)', () => {
   const surfaceHarness = createMountedComponentHarness({
     repoRoot,
@@ -880,7 +880,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
     surfaceHarness.teardown();
   });
 
-  it('tones each status chip by its severity and keeps the status class as a hook (issue 3037)', async () => {
+  it('tones each status chip by its severity and keeps the status class as a hook', async () => {
     const target = await surfaceHarness.mount({
       groups: [
         groupOf('checks', [
@@ -944,7 +944,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
     surfaceHarness.remount();
   });
 
-  it('lists every issue before the passes when a site asks for issues first (issue 2130)', async () => {
+  it('lists every issue before the passes when a site asks for issues first', async () => {
     const target = await surfaceHarness.mount({
       issuesFirst: true,
       groups: [
@@ -1145,11 +1145,9 @@ describe('EditorValidationSurface row action (mounted)', () => {
   });
 });
 
-// THE HOST HALF, WHICH NOTHING READ (issue 1517, review r2). Four of the five hosts registered
-// this contract and the recipe editor — the oldest of them, and the one every other conversion was
-// modelled on — did not, so its ordering was guarded by nothing: deferring `activeTab = route`
-// into a microtask, which is precisely the mistake the ordering exists to prevent, left the whole
-// suite green. The clauses are the same five, over this host's own facts.
+// The host half of the contract, registered for the recipe editor. The route write must precede
+// the handover in the handler's source, which a deferral of `activeTab = route` placed after it
+// breaks. The clauses are the same five, over this host's own facts.
 describeValidationHostContract({
   title: 'RecipeEditView wires the row action in the order the mechanism needs',
   hostFile: 'RecipeEditView.svelte',

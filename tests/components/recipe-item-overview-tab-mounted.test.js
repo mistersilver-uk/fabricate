@@ -22,7 +22,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
-    // The shared eyebrow (issue 1505). All three field labels are `<Kicker>`s.
+    // The shared eyebrow. All three field labels are `<Kicker>`s.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemOverviewTab.svelte',
   ],
@@ -40,7 +40,7 @@ before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
 
-describe('ItemDropZone emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('ItemDropZone emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE LINK FIELD'S RENDERED ROOT. */
   it('writes `fabricate-link-field` first on its root div, in the linked state', async () => {
     const root = await harness.mount({
@@ -80,9 +80,8 @@ describe('ItemDropZone emits the namespace root its rules are anchored on (issue
   });
 
   it('renders the two faces of its DERIVED hook bag, one per link state, never both', async () => {
-    // `data-recipe-item-link` and `data-recipe-item-dropzone` were `kind === 'recipe-item' && item`
-    // and `&& !item` inside the primitive (issue 1509 replaced all thirteen such branches with one
-    // `hookAttrs` bag). They key on `item`, NOT on the caller's id, so this site's bag is
+    // `data-recipe-item-link` and `data-recipe-item-dropzone` come from the one `hookAttrs` bag the
+    // caller hands the primitive. They key on `item`, not on the caller's id, so this site's bag is
     // `$derived` on its own link state; a static object here would render both or neither, and
     // that is a state no mount of a single face can see.
     const linked = await harness.mount({
@@ -177,7 +176,7 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     dropzone.dispatchEvent(drop);
     assert.deepEqual(calls, ['Compendium.fabricate.items.Item.primer']);
 
-    // Issue 1036/7: still rejects every payload that is not an Item naming a document.
+    // Rejects every payload that is not an Item naming a document.
     for (const payload of [
       { type: 'Actor', uuid: 'Actor.hero' },
       { type: 'Macro', uuid: 'Macro.dc' },

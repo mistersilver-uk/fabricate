@@ -1,4 +1,4 @@
-/** `RuleRow` and `RuleSentence`: one condition → effect rule and its restatement (issue 1782). */
+/** `RuleRow` and `RuleSentence`: one condition → effect rule and its restatement. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

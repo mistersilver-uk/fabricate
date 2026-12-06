@@ -1,5 +1,5 @@
 /**
- * Issue 2751: a source chip's hint keeps the chip's gap from the name before it, truncating chip
+ * A source chip's hint keeps the chip's gap from the name before it, truncating chip
  * or not, removable or not. Measured in Chromium on `RouteSources` under the module stylesheet.
  */
 import assert from 'node:assert/strict';
@@ -74,7 +74,7 @@ const separation = (id) =>
     };
   }, id);
 
-describe('a route source hint, rendered (issue 2751)', () => {
+describe('a route source hint, rendered', () => {
   for (const [id, shape] of [
     ['fixed', 'a fixed source'],
     ['chosen', 'a removable source'],

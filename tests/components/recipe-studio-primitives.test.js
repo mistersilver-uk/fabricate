@@ -1,5 +1,5 @@
-// One combined suite for the four Recipe Studio behavioural primitives (issue 643
-// §7). They are leaves importing nothing but Svelte, so each mounts from a one-entry harness; the
+// One combined suite for the four Recipe Studio behavioural primitives. They are leaves
+// importing nothing but Svelte, so each mounts from a one-entry harness; the
 // harnesses are built from a table rather than four near-identical files, because
 // `tests/**` duplication counts against the SonarCloud new-code gate.
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -35,7 +35,7 @@ const harnesses = new Map(
 const SVELTE_NAMED_IMPORT = /^\s*import\s*\{[\w\s,]*\}\s*from\s*(?:'svelte'|"svelte");?\s*$/;
 
 // The one shared module a leaf may also import: the harness adds it to every tree rendering a user
-// of it, so it propagates no allowlist entry (issue 2868).
+// of it, so it propagates no allowlist entry.
 const FOCUS_TOOLTIP_IMPORT =
   /^\s*import\s*\{\s*createFocusTooltip\s*\}\s*from\s*'..\/util\/focusTooltip\.svelte\.js';?\s*$/;
 
@@ -208,7 +208,7 @@ describe('Medallion (mounted)', () => {
     assert.match(style, /width:52px;height:52px/);
   });
 
-  // `art` renamed `src` in issue 1506.
+  // `src` is the deprecated alias of `art`.
   it('still answers to the DEPRECATED `src` alias, and lets `art` win over it', async () => {
     const aliased = await harnessFor('Medallion').mount({ src: 'icons/svg/book.svg' });
     assert.equal(
@@ -230,7 +230,7 @@ describe('Medallion (mounted)', () => {
 });
 
 /**
- * THE GLYPH-CHIP VARIANT (issue 1371, parity round 5, UX finding F12).
+ * The glyph-chip variant.
  * The rest of the geometry is the caller's — `size` and `glyph` are existing props and the variant
  * deliberately restates neither, because a primitive that took the row's dimensions as an
  * argument and then hard-coded them in a variant would hold two answers to one question.
@@ -271,11 +271,9 @@ describe('Medallion glyph-chip variant (mounted)', () => {
     );
   });
 
-  // RE-POINTED by issue 1506, which deleted the surface wash at every medallion and with it the
-  // `has-tint` class that gated it. The property this case exists for is unchanged — the variant
-  // and the tint are two axes and a row chip needs both — but the tint's reach is now the GLYPH
-  // alone, so it is read where the tint still lands: the data hook and the custom property the
-  // base rule inks the glyph from.
+  // The variant and the tint are two axes and a row chip needs both. The tint reaches the glyph
+  // alone, so it is read where it lands: the data hook and the custom property the base rule
+  // inks the glyph from.
   it('adds is-glyph-chip when asked, and composes with the tint', async () => {
     const root = await harnessFor('Medallion').mount({ variant: 'glyph-chip', tint: 'sage' });
     const tile = root.querySelector('[data-medallion]');
@@ -313,8 +311,6 @@ describe('Medallion glyph-chip variant (mounted)', () => {
     // `border: 0` rather than `border-width: 0`.
     assert.deepEqual(declarationsOf('.fab-medallion.is-glyph-chip'), ['border: 0']);
   });
-
-  // Issue 1506 deleted `cancels the tint WASH while keeping the tinted glyph`.
 });
 
 describe('CollapsibleGroupHeader (mounted)', () => {

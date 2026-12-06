@@ -1,4 +1,4 @@
-/** RequirementRail over the shared RequirementChooser (issues 917 and 1518). */
+/** RequirementRail over the shared RequirementChooser. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 const repoRoot = resolve(import.meta.dirname, '../..');
 const RAIL_PATH = 'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte';
 
-// Issue 1493 — the currency fixture is evaluated END TO END, not hand-written.
+// The currency fixture is evaluated end to end, not hand-written.
 globalThis.foundry = {
   utils: {
     randomID: () => 'fixed-id',
@@ -104,7 +104,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SlotTile.svelte',
     'src/ui/svelte/components/RequirementChooser.svelte',
     'src/ui/svelte/components/Well.svelte',
-    // The shared eyebrow (issue 1505). The rail's header title is a `<Kicker>`.
+    // The shared eyebrow. The rail's header title is a `<Kicker>`.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte',
   ],
@@ -303,10 +303,8 @@ describe('RequirementRail mounted behavior', () => {
     assert.deepEqual(pips, ['2/2', '0/1', '2/4']);
   });
 
-  // ISSUE 1506 MOVED THE VEHICLE, not the behaviour. The authored key used to reach the glyph as
-  // a `--fab-chip-color` inherited from the slot wrapper, because the retired essence tile took
-  // no colour argument. The shared tile takes a `tint` PROP, so the property is emitted by the
-  // tile itself and the wrapper carries no style at all.
+  // The authored key reaches the glyph through the shared tile's `tint` prop, so the tile
+  // itself emits the property and the slot wrapper carries no style at all.
   it('tints an authored essence glyph through the shared tag palette', async () => {
     const target = await harness.mount({ slots: slots() });
     const essence = tilesIn(target)[2];
@@ -316,7 +314,7 @@ describe('RequirementRail mounted behavior', () => {
     assert.ok(glyph.querySelector('i').classList.contains('fa-sun'));
   });
 
-  // One essence, ONE component — and since issue 1506 one component for the whole app.
+  // One essence, one component, shared by the whole app.
   it('draws the essence glyph with the shared tile', async () => {
     const target = await harness.mount({ slots: slots() });
     const glyph = tilesIn(target)[2].querySelector('[data-medallion]');
@@ -351,7 +349,7 @@ describe('RequirementRail mounted behavior', () => {
     );
   });
 
-  // Issue 2142: the caption states the alternative count whichever option is chosen.
+  // The caption states the alternative count whichever option is chosen.
   it('captions a choice slot whose chosen option is an essence by its alternatives', async () => {
     const restoreI18n = installLangBackedI18n(repoRoot);
     try {
@@ -508,7 +506,7 @@ describe('RequirementRail mounted behavior', () => {
     assert.equal(target.querySelector('[data-requirement-rail-live]').textContent.trim(), 'Picked for you.');
   });
 
-  // Issue 1493. Every case below renders a REAL craftability through the real
+  // Every case below renders a real craftability through the real
   // projection: `buildRequirementSlots(evaluateCraftability(fixture))`.
 
   it('draws no have/need pip on a currency tile, affordable or not', async () => {
@@ -571,7 +569,7 @@ describe('RequirementRail mounted behavior', () => {
     );
   });
 
-  // Issue 1493 (revision 2) — every currency accessible name is on a KEYED path.
+  // Every currency accessible name is on a keyed path.
 
   it('reads the unresolvable currency name through its localization key', async () => {
     // Proves the sentence is keyed rather than composed. The harness returns the key for
@@ -614,9 +612,9 @@ describe('RequirementRail mounted behavior', () => {
   });
 });
 
-// Issue 1493 (revision 3) — the rail's currency copy, read from the REAL `lang/en.json`.
+// The rail's currency copy, read from the real `lang/en.json`.
 
-describe('RequirementRail currency copy (issue 1493)', () => {
+describe('RequirementRail currency copy', () => {
   let restoreI18n = () => {};
 
   before(async () => {

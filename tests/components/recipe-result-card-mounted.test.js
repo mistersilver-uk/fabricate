@@ -1,8 +1,8 @@
 /**
- * `RecipeResultGroupCard` renders every result through `PickerRow` (issue 1516): the hooks the
- * retired row carried, keying by entry identity, the rolled-amount error and the Fixed | Rolled
- * round trip through the card's own `onChange`; and its `Result` adder and offered kinds on a
- * recipe, and its component picker on a gathering task (1773).
+ * `RecipeResultGroupCard` renders every result through `PickerRow`: the row hooks, keying by
+ * entry identity, the rolled-amount error and the Fixed | Rolled round trip through the card's
+ * own `onChange`; and its `Result` adder and offered kinds on a recipe, and its component picker
+ * on a gathering task.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -46,7 +46,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/apps/manager/StageComplicationList.svelte',
     'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
-    // Issue 2512: the set card and the routing line every result set draws.
+    // The set card and the routing line every result set draws.
     'src/ui/svelte/components/SetCard.svelte',
     'src/ui/svelte/components/RouteSources.svelte',
     CARD_PATH,
@@ -257,7 +257,7 @@ describe('RecipeResultGroupCard: Fixed | Rolled through the card', () => {
     }));
 });
 
-describe('RecipeResultGroupCard: results sharing an id (issue 2169)', () => {
+describe('RecipeResultGroupCard: results sharing an id', () => {
   const DUPLICATES = Object.freeze([
     { id: 'dup', componentId: 'cmp-herb', quantity: 1 },
     { id: 'dup', componentId: 'cmp-water', quantity: 2 },
@@ -514,7 +514,7 @@ describe('RecipeResultGroupCard: what a result row offers', () => {
   });
 });
 
-describe('RecipeResultGroupCard: a currency result draws its unit (issue 2515)', () => {
+describe('RecipeResultGroupCard: a currency result draws its unit', () => {
   const resultKinds = recipeResultKinds({
     componentOptions: COMPONENTS,
     currencyUnits: [
@@ -550,7 +550,7 @@ describe('RecipeResultGroupCard: a currency result draws its unit (issue 2515)',
   });
 });
 
-describe('RecipeResultGroupCard: focus after a removal (issue 1773)', () => {
+describe('RecipeResultGroupCard: focus after a removal', () => {
   it('moves to the row taking the removed one’s place, else the one before, else the adder', async () => {
     const { target } = await mountCard(
       ['r1', 'r2', 'r3'].map((id) => ({ id, componentId: 'cmp-herb', quantity: 1 })),
@@ -572,7 +572,7 @@ describe('RecipeResultGroupCard: focus after a removal (issue 1773)', () => {
   });
 });
 
-describe('RecipeResultGroupCard: a result choice group (issue 1773)', () => {
+describe('RecipeResultGroupCard: a result choice group', () => {
   const members = (target) => [...target.querySelectorAll('[data-recipe-result-member]')];
   const chooserRadio = (target, value) =>
     target.querySelector(`[data-recipe-group-chooser="${value}"] input`);
@@ -698,7 +698,7 @@ describe('RecipeResultGroupCard: a result choice group (issue 1773)', () => {
     const repeats = () => target.querySelector('[data-recipe-group-repeats]');
     assert.equal(repeats().getAttribute('data-recipe-group-repeats'), 'unique');
     const mark = repeats().firstElementChild;
-    assert.ok(mark.matches('i.fa-ellipsis'), 'a `···` mark leads the button (issue 2534)');
+    assert.ok(mark.matches('i.fa-ellipsis'), 'a `···` mark leads the button');
     assert.equal(mark.getAttribute('aria-hidden'), 'true', 'and is not announced');
     assert.ok(
       mark.nextElementSibling.matches('.manager-recipe-award-repeats-words'),
@@ -877,7 +877,7 @@ describe('RecipeResultGroupCard: a result choice group (issue 1773)', () => {
     });
     const cell = members(target)[0].querySelector('[data-recipe-range-cell]');
     assert.ok(cell.previousElementSibling.classList.contains('manager-recipe-option-divider'));
-    // The ruled position (issue 2534): at the row's end, after the amount and before the remove.
+    // The control sits at the row's end, after the amount and before the remove.
     const controls = [
       ...members(target)[0].querySelector('.manager-recipe-option-controls').children,
     ];
@@ -1051,7 +1051,7 @@ describe('RecipeResultGroupCard: a result choice group (issue 1773)', () => {
     assert.ok(
       list.children.length === members(target).length &&
         [...list.children].every((child) => child.hasAttribute('data-recipe-result-member')),
-      'the members list holds the members and nothing between them (issue 2515)'
+      'the members list holds the members and nothing between them'
     );
     const fromBox = await readMenu(target, adder);
     assert.deepEqual(fromBox, {
@@ -1090,6 +1090,6 @@ describe('RecipeResultGroupCard: a result choice group (issue 1773)', () => {
     );
     assert.ok(Boolean(adder), 'the box draws its adder');
     assert.ok(!adder.hasAttribute('aria-haspopup'), 'one kind opens no menu');
-    assert.ok(adder.classList.contains('is-size-28'), 'and stands on the 28px rung (issue 2515)');
+    assert.ok(adder.classList.contains('is-size-28'), 'and stands on the 28px rung');
   });
 });

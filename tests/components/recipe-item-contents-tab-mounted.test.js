@@ -16,11 +16,11 @@ const harness = createMountedComponentHarness({
   rawModules: [
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
-    // The recipe thumbnails resolve through the shared pure image helper (issue 544).
+    // The recipe thumbnails resolve through the shared pure image helper.
     'src/ui/svelte/util/craftingImageDefaults.js',
   ],
   compiledModules: [
-    // `SetPicker` and the primitives it renders (issue 1782): its tokens are the one chip, its
+    // `SetPicker` and the primitives it renders: its tokens are the one chip, its
     // rows the shared Avatar, and its panel the searchable popover.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/Avatar.svelte',
@@ -119,7 +119,7 @@ describe('RecipeItemContentsTab (mounted)', () => {
     assert.ok(tab.root.querySelector('[data-recipe-item-contents-empty]'));
   });
 
-  it('renders the blueprint (not the item-bag) for a recipe with a generic/empty image (issue 544)', async () => {
+  it('renders the blueprint (not the item-bag) for a recipe with a generic/empty image', async () => {
     const tab = await mountTab({
       linkedRecipes: [
         { id: 'bag', name: 'Forge Club', category: 'Smithing', img: 'icons/svg/item-bag.svg' },

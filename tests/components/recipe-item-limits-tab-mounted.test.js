@@ -22,19 +22,19 @@ const harness = createMountedComponentHarness({
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     // The Limits tab's "Character prerequisites to learn" picker imports the pure
-    // prerequisite engine (issue 544).
+    // prerequisite engine.
     'src/systems/characterPrerequisites.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the harness
+    // The manager's one chip. A `.svelte` the tree renders but the harness
     // omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The shared no-state primitive (issue 785). A `.svelte` the tree renders but
+    // The shared no-state primitive. A `.svelte` the tree renders but
     // the harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
-    // Both fields are the shared typeahead, whose field is the search (issue 1782).
+    // Both fields are the shared typeahead, whose field is the search.
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/Typeahead.svelte',
@@ -90,7 +90,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     option.click();
   }
 
-  it('adds a learning prerequisite via the typeahead, then appends a second (issue 544)', async () => {
+  it('adds a learning prerequisite via the typeahead, then appends a second', async () => {
     const patches = [];
     const props = {
       recipeItem: learnDraft({ limitLearning: true }),
@@ -174,7 +174,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     );
   });
 
-  it('adds and removes Required Knowledge via the typeahead + pill (issue 544)', async () => {
+  it('adds and removes Required Knowledge via the typeahead + pill', async () => {
     const patches = [];
     const props = {
       recipeItem: learnDraft({ limitLearning: true }),
@@ -348,7 +348,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     flushSync();
   }
 
-  it('says "No matches" only while a query matches nothing (issue 1782)', async () => {
+  it('says "No matches" only while a query matches nothing', async () => {
     const root = await mountBothFields();
     const note = () => root.querySelector('.fabricate-typeahead-list[role="status"]');
     for (const [selector, term] of LIMITS_FIELDS) {
@@ -367,7 +367,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     }
   });
 
-  it('names each field and its list by its own column caption (issue 1782)', async () => {
+  it('names each field and its list by its own column caption', async () => {
     const root = await mountBothFields();
     for (const [selector, term, caption] of LIMITS_FIELDS) {
       const field = root.querySelector(selector);
@@ -472,7 +472,7 @@ describe('RecipeItemLimitsTab (mounted)', () => {
     assert.deepEqual(patches, [{ caps: { item: { limitUses: true } } }]);
   });
 
-  it('seeds learnsAllowed: 1 in the SAME patch when Limited learning is toggled on with no count (issue 544)', async () => {
+  it('seeds learnsAllowed: 1 in the SAME patch when Limited learning is toggled on with no count', async () => {
     const patches = [];
     const root = await harness.mount({
       recipeItem: learnDraft({ limitLearning: false, learnsAllowed: undefined }),

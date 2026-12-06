@@ -1,5 +1,5 @@
 /**
- * The iterative recipe Validation tab's provenance rows, mounted (issue 3205): the Requirements
+ * The iterative recipe Validation tab's provenance rows, mounted: the Requirements
  * pass, one Results row per result set, the issue row that replaces the pass, and a never-produced
  * set as a warning the tiles count.
  */

@@ -16,10 +16,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the harness
+    // The manager's one chip. A `.svelte` the tree renders but the harness
     // omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // The promoted tab-strip primitive (issue 1362). This is a DEPENDENCY DECLARATION.
+    // The promoted tab-strip primitive. This is a dependency declaration.
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemEditorTabs.svelte',
   ],
