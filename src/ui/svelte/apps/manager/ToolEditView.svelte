@@ -307,9 +307,9 @@
   />
 
   <div class="manager-tool-edit-composition">
-    <!-- `tabindex="-1"`, not `0`: the panel is the route-only row's focus destination
-         and must be focusable programmatically, but `0` put an empty scroll container in the Tab
-         order between the strip and the first field. -->
+    <!-- `tabindex="-1"`: the panel is the route-only row's focus destination and must be
+         focusable programmatically, and an empty scroll container stays out of the Tab order
+         between the strip and the first field. -->
     <div
       class="manager-tool-editor-panel"
       role="tabpanel"
