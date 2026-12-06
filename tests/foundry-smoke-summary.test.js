@@ -23,7 +23,7 @@ import {
 } from './helpers/interactablesSmokeLocators.js';
 
 // A stand-in for "some pattern supplied as an in-source default", built here.
-const RETIRED_OBJECTS_WAIVER = /reading 'OBJECTS'/;
+const OBJECTS_READ_WAIVER = /reading 'OBJECTS'/;
 
 /** One smoke module's own text, so an ordered pin cannot be satisfied across a module boundary. */
 function smokeModule(fileSuffix) {
@@ -104,7 +104,7 @@ test('parseAllowedConsoleErrorPatterns fails fast on a malformed pattern, naming
 });
 
 test('--allowed-console-error-patterns APPENDS to the in-source defaults, never replaces them', () => {
-  const combined = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'my-benign-pattern');
+  const combined = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'my-benign-pattern');
 
   // The appended pattern is honoured...
   assert.ok(isConsoleErrorWaived('saw my-benign-pattern in the log', combined));
@@ -114,27 +114,27 @@ test('--allowed-console-error-patterns APPENDS to the in-source defaults, never 
 
   // Defaults come first, then the CSV patterns; nothing is dropped.
   assert.equal(combined.length, 2);
-  assert.equal(combined[0], RETIRED_OBJECTS_WAIVER);
+  assert.equal(combined[0], OBJECTS_READ_WAIVER);
 });
 
 test('an unrelated error is still gating even with a waiver pattern set', () => {
-  const combined = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'my-benign-pattern');
+  const combined = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'my-benign-pattern');
   assert.equal(isConsoleErrorWaived('a real Fabricate regression', combined), false);
 });
 
 test('a pageerror is waivable by a matching pattern and NOT by a non-matching one', () => {
   // The pageerror handler tests err.message against the same pattern set, so a
   // matching appended pattern waives it — the deliberate existing capability.
-  const waived = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'benign lifecycle glitch');
+  const waived = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'benign lifecycle glitch');
   assert.ok(isConsoleErrorWaived('benign lifecycle glitch during teardown', waived));
 
   // A non-matching pattern does not waive it.
-  const nonMatching = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'some other thing');
+  const nonMatching = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'some other thing');
   assert.equal(isConsoleErrorWaived('benign lifecycle glitch during teardown', nonMatching), false);
 
   // And a supplied default keeps waiving with no CLI patterns at all, so an empty CSV narrows
   // nothing.
-  const defaultsOnly = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], '');
+  const defaultsOnly = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], '');
   assert.ok(isConsoleErrorWaived("Cannot read properties of undefined (reading 'OBJECTS')", defaultsOnly));
 });
 
@@ -180,7 +180,7 @@ test('the console-error throw hands back a copy, so the catch cannot append to w
 test('no input waives a step failure — an all-waived console list still throws on the step', () => {
   // Model the full pipeline: the waiver removed every console error (consoleErrors is empty because
   // all matched a pattern), yet a step failed.
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'everything is benign');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'everything is benign');
   const capturedButAllWaived = ['everything is benign here', "reading 'OBJECTS'"];
   const gatingConsoleErrors = capturedButAllWaived.filter((text) => !isConsoleErrorWaived(text, patterns));
   assert.deepEqual(gatingConsoleErrors, []); // all waived → nothing gates on console
@@ -194,7 +194,7 @@ test('no input waives a step failure — an all-waived console list still throws
 });
 
 test('a clean run with all console errors waived does not throw', () => {
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'benign');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'benign');
   const captured = ['a benign thing', "reading 'OBJECTS'"];
   const gating = captured.filter((text) => !isConsoleErrorWaived(text, patterns));
   const outcome = evaluateSmokeOutcome({
@@ -207,7 +207,7 @@ test('a clean run with all console errors waived does not throw', () => {
 // ── The shared capture-routing seam (both handlers go through it) ─────────
 
 test('classifyCapturedError routes a matching error to waived and a non-matching one to gating', () => {
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'benign lifecycle glitch');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'benign lifecycle glitch');
 
   // The Foundry canvas-artefact default and an appended pattern both waive.
   assert.deepEqual(classifyCapturedError("reading 'OBJECTS' blew up", patterns), { waived: true });
@@ -220,11 +220,11 @@ test('classifyCapturedError routes a matching error to waived and a non-matching
 test('classifyCapturedError routes identically regardless of console-vs-pageerror origin', () => {
   // Both handlers feed the SAME classifier, so a pageerror message and a console
   // error text with the same content route the same way — pageerror stays waivable.
-  const patterns = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'shared benign');
+  const patterns = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'shared benign');
   const text = 'shared benign teardown noise';
   assert.equal(classifyCapturedError(text, patterns).waived, true);
 
-  const nonMatching = appendAllowedConsoleErrorPatterns([RETIRED_OBJECTS_WAIVER], 'something else');
+  const nonMatching = appendAllowedConsoleErrorPatterns([OBJECTS_READ_WAIVER], 'something else');
   assert.equal(classifyCapturedError(text, nonMatching).waived, false);
 });
 

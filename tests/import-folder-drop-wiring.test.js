@@ -329,8 +329,8 @@ test('folder import commit — the collaborators still write per call when nothi
   }
   assert.equal(writes.calls, 4, 'each single-item import persists immediately, one write each');
 
-  // And the set-apply primitive still persists on its own, so the new `persist` option did
-  // not silently un-persist the GM browser's one-shot bulk edit.
+  // And the set-apply primitive still persists on its own, so the `persist` option cannot
+  // silently un-persist the GM browser's one-shot bulk edit.
   await manager.applyBulkEditToComponents('sys1', ids, { category: 'Reagent' });
   assert.equal(writes.calls, 5, 'an unbatched bulk edit still issues its own write');
 

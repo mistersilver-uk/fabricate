@@ -146,7 +146,7 @@ describe('a manager button takes the corner its height is on', () => {
     );
   });
 
-  it('and the two sites this ruling moved take the 26-32px band’s 7px exactly', () => {
+  it('and the two converted sites below the band take the 26-32px band’s 7px exactly', () => {
     const bySelector = new Map(
       convertedButtonsBelowTheBand().map((entry) => [entry.selector, entry])
     );

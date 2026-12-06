@@ -18,7 +18,7 @@ const MANAGER = 'src/ui/svelte/apps/manager';
 const SCOPED = `${MANAGER}/scoped`;
 const ROOT = `${MANAGER}/CraftingSystemManagerRoot.svelte`;
 // The page header's action ladder is its own unit, so the header seams below are rendered by
-// these two while the gateway still declares their handlers.
+// these two while the gateway declares their handlers.
 const HEADER_ACTIONS = `${MANAGER}/ManagerHeaderActions.svelte`;
 const CRAFTING_ACTIONS = `${MANAGER}/ManagerHeaderCraftingActions.svelte`;
 const ADMIN_STORE = 'src/ui/svelte/stores/adminStore.js';

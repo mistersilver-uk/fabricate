@@ -560,8 +560,8 @@ describe('the per-site accessor mapping', () => {
     // `gatheringResultCreation` is the odd one out and is deliberately NOT consolidated
     // onto `createOrStackComponentItem`, which defaults an absent field to 1. Flipping
     // that 0 to a 1 inflates every gathered stack by one on the very first award onto an
-    // existing item, and it is a drift the table does not
-    // discover — so it is asserted against SOURCE, not against the table.
+    // existing item, and it is a drift the table does not discover — so it is asserted against
+    // SOURCE, not against the table.
     assert.deepEqual(
       [...countAbsentDefaults(0).entries()],
       [['src/gatheringResultCreation.js', 1]],

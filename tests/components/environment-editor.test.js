@@ -523,9 +523,8 @@ describe('environment composition editor structure', () => {
     'one dispatcher serves all four menus, and each verb reaches the prop it always did',
     { file: LIST, fn: 'runMenuAction' },
     {
-      // The Included rows belong to `SortableList`, so `onReorder` is not a prop of this list and
-      // the move-up and move-down verbs are the primitive's drag; the
-      // dispatcher reaches five props and spells neither verb.
+      // The Included rows belong to `SortableList`, so `onReorder` is not among the dispatcher's
+      // calls. The dispatcher reaches five props and spells no move-up or move-down verb.
       calls: ['onInclude', 'onForceInclude', 'onExclude', 'onRestore', 'onOpenSource'],
       compares: ['include', 'force-include', 'exclude', 'restore', 'open-source'],
       callsWith: [

@@ -50,7 +50,7 @@ const CATALOGUE_PROPS = [
   // starts a card's height below the app header bar.
   'columnLead',
   'countUnit',
-  // ── Row-and-inspector parity switches ────────────────────────────────────────────────────
+  // ── Row-and-inspector opt-in switches ────────────────────────────────────────────────────
   // Every one is opt-in and defaults to what the component and essence catalogues
   // render, which is the property that let the tool catalogue reach the design without moving
   // either of them: `describeEntry` (the linked source's description, as the second rung of a
@@ -65,7 +65,7 @@ const CATALOGUE_PROPS = [
   'filters',
   'hookValue',
   'icon',
-  // Two more parity switches, both catalogue-only opt-outs:
+  // Two more opt-in switches, both catalogue-only opt-outs:
   'inspectorBody',
   'inspectorBodyPlacement',
   'inspectorCaption',
@@ -79,7 +79,7 @@ const CATALOGUE_PROPS = [
   'onOpenSystemRules',
   'onSelect',
   'openEntryLabel',
-  // ── Parity switches ──────────────────────────────────────────────────────────────────────
+  // ── Opt-in switches ──────────────────────────────────────────────────────────────────────
   // Every one is opt-in and defaults to what the essence and tool catalogues render.
   'openEntryLabelled',
   'restingHint',
@@ -225,9 +225,9 @@ describe('the two file-naming gates the shell may not trip', () => {
   it('no new scoped component starts with `World` unless it is a declared entry child', () => {
     // `manager-contract.test.js` filters this directory on that prefix and asserts exactly seven
     // placeholder PAGES; an eighth `World…` file makes that count wrong unless both gates agree
-    // it is a child. The world Component entry has
-    // two, each a card or the rail rather than a route, and this list is the second half of
-    // that agreement — the first is `SCOPED_ENTRY_CHILDREN` in the contract suite.
+    // it is a child. The world Component entry has two
+    // child files, each a card or the rail rather than a route, and this list is the second
+    // half of that agreement — the first is `SCOPED_ENTRY_CHILDREN` in the contract suite.
     const CHILDREN = [
       'WorldComponentEntryPreviewRail.svelte',
       'WorldComponentEntrySourceCard.svelte',

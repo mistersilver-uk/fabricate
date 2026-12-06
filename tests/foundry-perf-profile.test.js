@@ -167,10 +167,9 @@ test('seeding writes a bounded number of times whatever the corpus size', () => 
 });
 
 test('a multi-point inventory series seeds the point that was asked for', () => {
-  // The real fixtures' `held-inventory` carries a 100 / 500 / 1,000
-  // series and a bare `fixture.inventory` is only its FIRST point, so an unparameterised seeder
-  // would run the whole profile at the cheapest point of the axis while reporting it under the
-  // axis's name.
+  // The real fixtures' `held-inventory` carries a 100 / 500 / 1,000 series and a bare
+  // `fixture.inventory` is only its FIRST point, so an unparameterised seeder would run the whole
+  // profile at the cheapest point of the axis while reporting it under the axis's name.
   const base = fakeFixture({ recipes: 2, components: 4, stacks: 6 });
   const series = [6, 12, 24].map((stacks) => fakeFixture({ recipes: 2, components: 4, stacks }));
   const fixture = {

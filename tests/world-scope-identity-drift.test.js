@@ -1,5 +1,5 @@
 /**
- * `reportWorldIdentityDrift`, parts (b) and (c). Drifting the corpus is not a code mutation.
+ * `reportWorldIdentityDrift`, two checks. Drifting the corpus is not a code mutation.
  */
 
 import assert from 'node:assert/strict';
@@ -71,7 +71,7 @@ test('the ZERO case: an equal world reports NOTHING, and it really examined some
   assert.equal(compared, 16, 'every lifted field of every entity type is in the comparison');
 });
 
-test('(b) per-lifted-field positive coverage: exactly one entry, naming the tuple and the field', () => {
+test('per-lifted-field positive coverage: exactly one entry, naming the tuple and field', () => {
   for (const [entityType, fields] of Object.entries(WORLD_IDENTITY_FIELDS)) {
     for (const field of fields) {
       const { systems, scopeCorpus } = equalWorld();
@@ -128,7 +128,7 @@ test('the detector is TOTAL: a malformed corpus answers an empty list', () => {
   }
 });
 
-test('(c) the detector is neither ALWAYS-EQUAL nor ALWAYS-UNEQUAL, on ONE corpus', () => {
+test('the detector is neither ALWAYS-EQUAL nor ALWAYS-UNEQUAL, on ONE corpus', () => {
   // BOTH DIRECTIONS, ON THE REAL DETECTOR.
   const clean = equalWorld();
   assert.deepEqual(
