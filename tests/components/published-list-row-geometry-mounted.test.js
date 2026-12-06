@@ -1,5 +1,5 @@
 /**
- * The published `ListRow`'s `markSize`, `density`, `layout`, `truncateName` and `detailAlign`
+ * The published `ListRow`'s `markSize`, `density`, `layout`, `truncateName` and `detailAlign`:
  * each draws, an update changes or removes it in the same root, and a value outside
  * its set draws the default.
  * Limit: happy-dom lays nothing out, so the drawn sizes, the ellipsis and the card's column are

@@ -1484,7 +1484,7 @@ test('the values the comparison holds over are the ones the family declares, not
   const measured = await measure(sheet);
   const bare = (control) => measured[control].bare;
 
-  // The four properties that do resolve.
+  // What resolves in the bare host:
   assert.equal(bare('button')['box-sizing'], 'border-box');
   // 9px, not the shared base block's 6: the tripled root reaches the probe.
   assert.equal(bare('button')['border-radius'], '9px');
@@ -1806,7 +1806,7 @@ test('each re-rooted family declares its own focus ring, and none of them reache
       ['.fabricate-slider input:focus', '.fabricate-slider input[type="range"]:focus-visible'],
       // The tab strip's pair.
       ['.fabricate-tabs button:focus', '.fabricate-tabs button:focus-visible'],
-      // The toggle's two pairs. The first is the converted one rather than an added one.
+      // The toggle's two pairs.
       [
         '.fabricate-toggle.fabricate-toggle:focus',
         '.fabricate-toggle.fabricate-toggle:focus-visible',
