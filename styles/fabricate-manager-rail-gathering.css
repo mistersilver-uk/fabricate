@@ -674,7 +674,7 @@
   border-style: solid;
   border-width: 0 2px 2px 0;
 
-  /* ratchet-exempt(design-system): a chevron drawn with borders is a glyph, and glyphs take ink */
+  /* ratchet-exempt(design-system): the disclosure chevron is a direction mark drawn in muted ink, not a box edge */
   border-color: var(--fab-text-muted);
 
   /* Lifted or lowered by 2px, so the turned square's point sits on the head's centre line. */

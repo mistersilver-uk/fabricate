@@ -242,7 +242,7 @@
 
   .fab-selection-checkbox:not(.is-disabled):hover
     .fab-selection-check:not(.is-checked, .is-indeterminate) {
-    /* ratchet-exempt(design-system): the hover edge lifts one rung up the ink ladder the control outline is drawn from */
+    /* ratchet-exempt(design-system): hover lifts the unchecked edge from the control outline's subtle ink to the next ink rung */
     border-color: var(--fab-text-muted);
   }
 
