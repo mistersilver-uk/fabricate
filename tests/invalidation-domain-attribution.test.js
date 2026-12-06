@@ -1,6 +1,6 @@
 /**
- * Every mutation site attributes its invalidation domains. Why this
- * is a COUNTING guard rather than a pinned list
+ * Every mutation site attributes its invalidation domains. The guard finds the sites by scanning
+ * the managers rather than by a pinned list, so a new site is covered without editing this file.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

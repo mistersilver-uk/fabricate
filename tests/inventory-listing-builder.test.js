@@ -2125,9 +2125,9 @@ describe('InventoryListingBuilder - derived broken verdict', () => {
   });
 });
 
-// 703 — System-Validity Gate entity tier: a component whose salvage config is invalid (a `blocks:
-// 'visibility'` critical) is dropped from a non-GM viewer's salvage panel, retained for a GM, and
-// its stored `enabled` flag is never mutated.
+// System-Validity Gate entity tier: a component whose salvage config is invalid (a
+// `blocks: 'visibility'` critical) is dropped from a non-GM viewer's salvage panel, retained for a
+// GM, and its stored `enabled` flag is never mutated.
 
 describe('InventoryListingBuilder - salvage entity-tier visibility gate', () => {
   // Simple mode requires exactly one salvage result group; two makes the component's

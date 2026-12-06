@@ -1,7 +1,7 @@
 /**
- * Revisioned inventory / knowledge snapshot reads. 1. **The recipe-item
- * prefilter cannot change an answer.** It is a SUPERSET filter, so the only way it can be wrong is
- * by dropping an item some recipe's own matcher would have accepted.
+ * Revisioned inventory / knowledge snapshot reads. The recipe-item prefilter cannot change an
+ * answer: it is a SUPERSET filter, so the only way it can be wrong is by dropping an item some
+ * recipe's own matcher would have accepted.
  */
 
 import { describe, it } from 'node:test';
