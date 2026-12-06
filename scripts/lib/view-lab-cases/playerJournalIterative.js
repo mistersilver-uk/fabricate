@@ -1,5 +1,5 @@
 /**
- * The player Journal's iterative workpieces, on the lab's `workpiece` Ironworks (issue 3011): the
+ * The player Journal's iterative workpieces, on the lab's `workpiece` Ironworks: the
  * list, every state of the Workpiece view a player can reach, and the history a closed one leaves.
  */
 
@@ -8,7 +8,7 @@ import { playerCase, responsiveLayout } from './caseFactories.js';
 
 /**
  * The world every frame here renders: Ironworks as `workpiece`, or a material state over it
- * through `extra.iterative` (issue 3070), in one of the `iterative-*` run states.
+ * through `extra.iterative`, in one of the `iterative-*` run states.
  */
 export const workpiece = (state, extra = {}) => ({
   tab: 'journal',

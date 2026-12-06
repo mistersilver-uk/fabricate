@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The hero-demo capture (issue 2571): walk the View Lab's `world=demo` through a scripted journey
+ * The hero-demo capture: walk the View Lab's `world=demo` through a scripted journey
  * and write numbered PNG frames plus a `manifest.json` of per-frame durations for encoding.
  *
  *   node scripts/demo-capture.mjs [output-dir] [--seed <n>] [--scale <factor>] [--no-captions]

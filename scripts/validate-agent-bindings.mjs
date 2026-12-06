@@ -302,8 +302,7 @@ function harnessDocList(io) {
     'AGENTS.md',
     'CLAUDE.md',
     'CONTRIBUTING.md',
-    // The two narratives CONTRIBUTING.md used to carry, moved beside the code they describe (issue
-    // #1661).
+    // The two narratives CONTRIBUTING.md used to carry, moved beside the code they describe.
     'scripts/README.md',
     '.github/workflows/README.md',
     '.agents/docs/foundry-and-architecture.md',

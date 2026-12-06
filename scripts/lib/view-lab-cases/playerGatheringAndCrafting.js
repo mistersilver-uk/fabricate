@@ -20,14 +20,14 @@ import { playerCountResultCases } from './playerCountResultCases.js';
 
 /** The single-subject roll prompt: Fabricate's own modal, mounted over the player window. */
 const SINGLE_PROMPT = '.fabricate-app [data-manager-modal][data-roll-prompt="single"]';
-/** The files a count prompt case is drawn from (issue 2006). */
+/** The files a count prompt case is drawn from. */
 const COUNT_PROMPT_SOURCES = Object.freeze([
   CRAFTING_SIMPLE,
   /^src\/ui\/svelte\/apps\/crafting\/RollPrompt(?:Target|Footer)?\.svelte$/,
   /^src\/ui\/svelte\/apps\/crafting\/rollPrompt(?:Target)?\.js$/,
 ]);
 
-/** The iterative recipe's Crafting-tab frames (issue 3011): Ironworks as `workpiece`, Forge a Longsword open. */
+/** The iterative recipe's Crafting-tab frames: Ironworks as `workpiece`, Forge a Longsword open. */
 const ironRecipe = (id, name) =>
   Object.freeze([
     { selector: '.crafting-browser-search input', fill: name },
@@ -54,7 +54,7 @@ const iterativeCraftingCase = (entry) =>
     ...entry,
   });
 
-/** Issue 2005's player-rendering states: open the horseshoe and press Craft, prompting. */
+/** The player-rendering states: open the horseshoe and press Craft, prompting. */
 const CRAFT_HORSESHOE = Object.freeze([
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
   { selector: '[data-crafting-craft][data-crafting-craft-disabled="false"]' },
@@ -100,7 +100,7 @@ const CHAT_SOURCES = [
   /^src\/systems\/craftCardFields\.js$/,
 ];
 
-/** What a canvas station changes: the chip, the station-aware Tool match and the grant that sets it (issue 2277). */
+/** What a canvas station changes: the chip, the station-aware Tool match and the grant that sets it. */
 const CANVAS_STATION_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/gathering\//,
   /^src\/ui\/SvelteFabricateApp\.svelte\.js$/,
@@ -121,7 +121,7 @@ const TOOL_STATE = (state) =>
 const STATION_CHIP = (text) =>
   `:has(.actor-bar-tool-chip .actor-bar-condition-label:text-is("${text}"))`;
 
-/** Issue 1526: Bend Horseshoe opened and queued on the shopping list, once or `times` over. */
+/** Bend Horseshoe opened and queued on the shopping list, once or `times` over. */
 const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
   { selector: '.crafting-browser-search input', fill: 'Bend Horseshoe' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
@@ -132,7 +132,7 @@ const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
 /** The currency tile in the requirement rail, in the state a case is named for. */
 const CURRENCY_TILE = (state) =>
   `[data-recipe-section="requirement-rail"] [data-requirement-slot="s1-currency"][data-slot-state="${state}"]`;
-/** What a currency cost's player-side surfaces are drawn from (issue 1526). `RequirementChooser` is a broad signal, which selects these frames already. */
+/** What a currency cost's player-side surfaces are drawn from. `RequirementChooser` is a broad signal, which selects these frames already. */
 const CURRENCY_SOURCES = Object.freeze([
   CRAFTING_SHARED,
   CRAFTING_SIMPLE,
@@ -175,7 +175,7 @@ export const CASES = Object.freeze([
       { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
       { selector: '[data-crafting-craft][data-crafting-craft-disabled="false"]' },
     ],
-    // Frame 27: Disadvantage and Advantage each state the keep rule under their label.
+    // Disadvantage and Advantage each state the keep rule under their label.
     expectSelector:
       SINGLE_PROMPT +
       ':has(.manager-modal-footer button[data-action="disadvantage"] .action-note:text-is("keep the worse"))' +
@@ -239,7 +239,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/craftingStore/,
     ],
   }),
-  // Issue 2005: a check that offers no situational bonus shows no field, and focus falls to Roll.
+  // A check that offers no situational bonus shows no field, and focus falls to Roll.
   playerCase({
     id: 'player-crafting-roll-prompt-under-bonus-off',
     label: 'Player app — roll-under crafting roll prompt with no bonus offer',
@@ -373,7 +373,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: DESCRIPTOR_SOURCES,
   }),
-  // Issue 1521: a formula the crafter cannot reduce to a number is a danger notice after the strip.
+  // A formula the crafter cannot reduce to a number is a danger notice after the strip.
   playerCase({
     id: 'player-crafting-check-formula-unresolved',
     label: 'Player app — crafting check whose roll formula cannot be read for this character',
@@ -388,7 +388,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: DESCRIPTOR_SOURCES,
   }),
-  // The listing says the check cannot roll for this character instead of Ready to craft (issue 2139).
+  // The listing says the check cannot roll for this character instead of Ready to craft.
   playerCase({
     id: 'player-crafting-check-unrollable-status',
     label: 'Player app — a recipe whose check cannot roll for this character',
@@ -500,7 +500,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: CHAT_SOURCES,
   }),
-  // Issue 2132: a failed card's reason line, inked into the chat's own ink as the pill is.
+  // A failed card's reason line, inked into the chat's own ink as the pill is.
   playerCase({
     id: 'player-crafting-chat-card-under-fail',
     label: 'Player app — failed roll-under crafting result card, with its failure reason',
@@ -519,7 +519,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: CHAT_SOURCES,
   }),
-  // Issue 2153: the GM-only card's needs-attention line, for a complication macro it cannot run.
+  // The GM-only card's needs-attention line, for a complication macro it cannot run.
   playerCase({
     id: 'player-crafting-chat-card-gm-complication-fault',
     label: 'Player app — GM-only complication card, with a macro that needs attention',
@@ -545,7 +545,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/CraftingChatCard\.js$/,
     ],
   }),
-  // Issue 1773: a card's credit, with its label, roll and reason, and its learned and already-known
+  // A card's credit, with its label, roll and reason, and its learned and already-known
   // grants, each a full-width row whose recipe name is never ellipsized away.
   playerCase({
     id: 'player-crafting-chat-card-rewards',
@@ -566,7 +566,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [...CHAT_SOURCES, /^src\/systems\/(?:resultKindAward|craftChatEntries)\.js$/],
   }),
-  // Issue 1773: a stage that left a reward to pick says on its public card where it is chosen.
+  // A stage that left a reward to pick says on its public card where it is chosen.
   playerCase({
     id: 'player-crafting-chat-card-award-pending',
     label: 'Player app — crafting result card naming a reward still to be chosen',
@@ -584,7 +584,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: CHAT_SOURCES,
   }),
-  // The control: a sum/over fixed card gains the pill, dice line, and Needed and Margin rows (M1, M3).
+  // The control: a sum/over fixed card gains the pill, dice line, and Needed and Margin rows.
   playerCase({
     id: 'player-crafting-chat-card-over-control',
     label: 'Player app — roll-over crafting result card, with its Needed and Margin rows',
@@ -650,7 +650,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/rollPrompt(?:Target)?\.js$/,
     ],
   }),
-  // Issue 2006: the note names the faces actually authored, a from-face explosion and cancel.
+  // The note names the faces actually authored, a from-face explosion and cancel.
   playerCase({
     id: 'player-crafting-roll-prompt-count-explode',
     label: 'Player app — success-counting crafting roll prompt naming its chosen faces',
@@ -702,7 +702,7 @@ export const CASES = Object.freeze([
     sourceMatches: COUNT_PROMPT_SOURCES,
   }),
   // The recipe detail behind the count prompt: the pool line in place of a formula, its successes
-  // needed (issue 2006) and no DC chip.
+  // needed and no DC chip.
   playerCase({
     id: 'player-crafting-check-count',
     label: 'Player app — success-counting crafting check in the recipe detail',
@@ -763,7 +763,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'gathering'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/gathering\//, PLAYER_DETAIL_HEADER],
   }),
-  // Issue 1521: the stamina pool is an info strip under its kicker, the node legend a line after it.
+  // The stamina pool is an info strip under its kicker, the node legend a line after it.
   playerCase({
     id: 'player-gathering-economy-strip',
     label: 'Player app — Gathering stamina pool strip',
@@ -789,9 +789,9 @@ export const CASES = Object.freeze([
       { selector: '.gathering-env-card[data-environment-id="hb-env-ridge"]' },
       { selector: '.gathering-task-row[data-task-id="hb-task-ridgemoss"] .gathering-task-summary' },
     ],
-    // Issue 1644: the find section states its one drop on the shared yield scale.
+    // The find section states its one drop on the shared yield scale.
     expectSelector: '[data-gathering-drops-state="ready"] [data-yield-scale] [data-yield-entry]',
-    // Issue 2257 D15: the borderless 26px mark.
+    // The borderless 26px mark.
     expectLayout: {
       containerSelector: '[data-gathering-drops] [data-yield-scale]',
       controls: [
@@ -819,7 +819,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'gathering'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/gathering\//],
   }),
-  // Issue 2153: the posted result card's event section, re-inked for the chat's parchment.
+  // The posted result card's event section, re-inked for the chat's parchment.
   playerCase({
     id: 'player-gathering-chat-card-event',
     label: 'Player app — gathering result card, with the event that fired',
@@ -840,7 +840,7 @@ export const CASES = Object.freeze([
   playerCase({
     id: 'player-gathering-drop-open',
     label: 'Player app — Gathering drop modifiers open',
-    // The only state that draws the opened breakdown (issue 1644): the world's five-row drop table,
+    // The only state that draws the opened breakdown: the world's five-row drop table,
     // authored with coal last although its chance is second, so the scale shows authored order.
     reaches: 'beyond',
     smokeLabels: [],
@@ -858,7 +858,7 @@ export const CASES = Object.freeze([
       '[data-gathering-drops]' +
       ':has([data-gathering-drops-disclosure][aria-expanded="true"][aria-controls])' +
       ' [data-gathering-drop-modifiers]',
-    // Issue 2257 D15: the borderless 26px mark on the five-row scale.
+    // The borderless 26px mark on the five-row scale.
     expectLayout: {
       containerSelector: '[data-gathering-drops] [data-yield-scale]',
       controls: [
@@ -871,7 +871,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'gathering'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/gathering\//],
   }),
-  // Issue 2277: the player window opened with a Tool-station grant, which the lab never set before.
+  // The player window opened with a Tool-station grant, which the lab never set before.
   playerCase({
     id: 'player-gathering-station-tool-available',
     label:
@@ -1001,7 +1001,7 @@ export const CASES = Object.freeze([
       PLAYER_DETAIL_HEADER,
     ],
   }),
-  // Issue 1773: the Produces list previews a currency reward by its label and expression, and a
+  // The Produces list previews a currency reward by its label and expression, and a
   // knowledge reward by the recipe it teaches, each with its kind's glyph.
   playerCase({
     id: 'player-crafting-results-kinds',
@@ -1022,7 +1022,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/(?:resultOutputRows|CraftingListingBuilder)\.js$/,
     ],
   }),
-  // Issue 1526: the player side of a currency requirement. Bend Horseshoe costs gold under a
+  // The player side of a currency requirement. Bend Horseshoe costs gold under a
   // currency-enabled Smithing, and the four cases photograph the four states the rail and the
   // shopping list draw for it.
   playerCase({
@@ -1087,7 +1087,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: CURRENCY_SOURCES,
   }),
-  // Issue 1773: a group the player chooses from previews who chooses and how many over its
+  // A group the player chooses from previews who chooses and how many over its
   // alternatives, one Well beneath the plain result.
   playerCase({
     id: 'player-crafting-results-choice-group',
@@ -1110,7 +1110,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
     ],
   }),
-  // Issue 1773: two groups drawn by roll preview who chooses and how many, each by roll.
+  // Two groups drawn by roll preview who chooses and how many, each by roll.
   playerCase({
     id: 'player-crafting-results-rolled-group',
     label: 'Player app — Crafting outputs with two rewards drawn by roll',
@@ -1133,7 +1133,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
     ],
   }),
-  // Issue 1773: a craft that left a reward to pick names it and offers the run in the Journal.
+  // A craft that left a reward to pick names it and offers the run in the Journal.
   playerCase({
     id: 'player-crafting-outcome-award-pending',
     label: 'Player app — a craft outcome owing a reward the player picks in the Journal',
@@ -1151,7 +1151,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/journalRunReply\.js$/,
     ],
   }),
-  // Issue 1773: a routed tier that pays a credit previews it as a reward, not as an Item.
+  // A routed tier that pays a credit previews it as a reward, not as an Item.
   playerCase({
     id: 'player-crafting-routed-tier-reward',
     label: 'Player app — Crafting routed tier awarding a currency credit',
@@ -1163,7 +1163,7 @@ export const CASES = Object.freeze([
       { selector: '.crafting-recipe-row[data-recipe-id="rw-r-blade"]' },
     ],
     expectTab: 'crafting',
-    // One shared-ladder tier drawing both rows (issue 1644).
+    // One shared-ladder tier drawing both rows.
     expectSelector:
       '[data-recipe-section="outcome-tiers"]' +
       ' [data-outcome-tier]:has([data-award-kind="component"]):has([data-award-kind="currency"])',
@@ -1192,7 +1192,7 @@ export const CASES = Object.freeze([
     label: 'Player app — Crafting category filter list',
     smokeLabels: [],
     reaches: 'beyond',
-    // The full-width panel, and the only player option list with a sentinel row (issue 1511).
+    // The full-width panel, and the only player option list with a sentinel row.
     query: { tab: 'crafting' },
     position: { width: 1100, height: 760 },
     steps: [{ selector: '[data-crafting-category-filter]' }],
@@ -1207,7 +1207,7 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // Issue 1523: the browser's two selected faces, a favourited recipe's star and the pressed
+  // The browser's two selected faces, a favourited recipe's star and the pressed
   // Favourites filter showing only that recipe.
   playerCase({
     id: 'player-crafting-favourites',
@@ -1241,12 +1241,12 @@ export const CASES = Object.freeze([
   playerCase({
     id: 'player-crafting-sources-picker',
     label: 'Player app — Crafting component sources picker',
-    // The panel thirty-three frames claim and none opens (issue 1513).
+    // The panel thirty-three frames claim and none opens.
     reaches: 'beyond',
     smokeLabels: [],
     query: { tab: 'crafting' },
     steps: [{ selector: '[data-crafting-sources-add]' }],
-    // The portaled form, as of the phase that routed this control onto the set picker (issue 1782).
+    // The portaled form, as of the phase that routed this control onto the set picker.
     expectSelector:
       '.fabricate-picker-popover.fabricate-set-picker-popover ' +
       '.manager-travel-popover-options .fabricate-set-picker-option',
@@ -1279,12 +1279,12 @@ export const CASES = Object.freeze([
     reaches: 'exact',
     query: { tab: 'crafting' },
     // The crafting list pages at twelve rows, and the lab world now holds more recipes than
-    // that ahead of the Runeblade alphabetically (issue 1907), so narrow the list first.
+    // that ahead of the Runeblade alphabetically, so narrow the list first.
     steps: [
       { selector: '.crafting-browser-search input', fill: 'Runeblade' },
       { selector: '.crafting-recipe-row[data-recipe-id="rw-r-blade"]' },
     ],
-    // Issue 2257 D14, D19: 24px chips led by a 14px picture inside their tier's body, under a 10px
+    // 24px chips led by a 14px picture inside their tier's body, under a 10px
     // glyph, and the shorter ladder no longer pushes the Ruined tier below the pane's fold.
     expectCenterHit:
       '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-ruined"] [data-outcome-empty]',
@@ -1322,7 +1322,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/craftingStore/,
     ],
   }),
-  // Issue 1644: after a live craft of the Runeblade, the tier its roll routed through is marked.
+  // After a live craft of the Runeblade, the tier its roll routed through is marked.
   playerCase({
     id: 'player-crafting-routed-reached',
     label: 'Player app — Crafting routed by check after its roll, the reached tier marked',
@@ -1388,7 +1388,7 @@ export const CASES = Object.freeze([
     id: 'player-crafting-roll-prompt',
     label: 'Player app — Crafting roll prompt with modifier choice',
     smokeLabels: ['player-crafting-roll-prompt'],
-    // The interactive check roll prompt, standing and unanswered, with the `playerPicks` fieldset issue 855 adds.
+    // The interactive check roll prompt, standing and unanswered, with the `playerPicks` fieldset.
     reaches: 'exact',
     query: { tab: 'crafting', dialog: 'open', rollPromptState: 'pick-one' },
     steps: [
@@ -1603,7 +1603,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
-  // Issue 1644: a tag slot matching two held stacks, one short, opens the held-stack picker.
+  // A tag slot matching two held stacks, one short, opens the held-stack picker.
   playerCase({
     id: 'player-crafting-stack-picker',
     label: 'Player app — Crafting held-stack picker on a tag slot',
@@ -1616,7 +1616,7 @@ export const CASES = Object.freeze([
       '[data-recipe-section="stacks"][data-alt-kind="stack"] [role="radiogroup"]' +
       ':has([role="radio"][aria-checked="true"]:not(.is-short))' +
       ':has([role="radio"].is-short[aria-describedby]:not(:disabled))',
-    // Issue 2257: the borderless chip's 11px glyph, and a short stack dimming only its chip and
+    // The borderless chip's 11px glyph, and a short stack dimming only its chip and
     // name, so its reading stays at full opacity.
     expectLayout: {
       controls: [
@@ -1744,7 +1744,7 @@ export const CASES = Object.freeze([
       },
       { selector: '.requirement-rail-wand' },
     ],
-    // Issue 2257 D16: the short, met and partial tiles' rings outside the tile, and the 16.4px pip.
+    // The short, met and partial tiles' rings outside the tile, and the 16.4px pip.
     expectLayout: {
       controls: [
         {
@@ -1818,7 +1818,7 @@ export const CASES = Object.freeze([
   playerCase({
     id: 'player-crafting-routed-multistep',
     label: 'Player app — Crafting routed multistep with an empty first step',
-    // Issue 1907: the first step's routed group is authored EMPTY, so the selected set produces
+    // The first step's routed group is authored EMPTY, so the selected set produces
     // nothing and the Produces row has to come from the TERMINAL step instead. `gl-r-lens` is the
     // world's only multi-step `routedByIngredients` recipe — Jewellery's feature is off by design.
     reaches: 'beyond',
@@ -1870,7 +1870,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/playerResultOrder/,
       /^src\/utils\/progressiveResultOrder\.js$/,
     ],
-    // The crafting half of the complication band (issue 1286): `ProgressiveBody` passes `complications` unconditionally.
+    // The crafting half of the complication band: `ProgressiveBody` passes `complications` unconditionally.
     expectSelector:
       '[data-recipe-mode="progressive"]' +
       ':has([data-recipe-section="progressive-stages"] ' +
@@ -1999,7 +1999,7 @@ export const CASES = Object.freeze([
     expectSelector: `${ITERATIVE_FACE('workpiece')}:has([data-crafting-continue]):has([data-iterative-next-session])`,
     expectCenterHit: '[data-crafting-continue]',
   }),
-  // Issue 3088: the Spear requires Guild crafter, which the crafter is not, so nothing starts it.
+  // The Spear requires Guild crafter, which the crafter is not, so nothing starts it.
   iterativeCraftingCase({
     id: 'player-crafting-iterative-requirements-unmet',
     label: 'Player app — Crafting an iterative recipe whose requirements are unmet',

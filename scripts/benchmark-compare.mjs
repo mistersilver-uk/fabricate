@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** `npm run benchmark:compare` — diff two class-2 run records (issue 1071). */
+/** `npm run benchmark:compare` — diff two class-2 run records. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
