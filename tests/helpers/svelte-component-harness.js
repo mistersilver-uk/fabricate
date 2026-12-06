@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the award rows read a created item's quantity, so three more modules join the result-box closure; this flat allowlist has no cohesive group to extract.
 // Shared harness for mounted Svelte component tests.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -645,6 +646,10 @@ export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
   'src/utils/checkAdjustmentFormat.js',
   'src/utils/scalars.js',
+  // An award row reads its quantity off the created item.
+  'src/systems/itemStackQuantity.js',
+  'src/config/stackQuantityPathPresets.js',
+  'src/utils/objectPath.js',
 ]);
 
 /**

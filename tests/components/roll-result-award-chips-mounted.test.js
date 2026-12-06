@@ -1,0 +1,114 @@
+/**
+ * The player result box draws one award chip per item the craft created, read from the
+ * engine's `results` documents: the item's name, its art and the quantity it holds. A failed
+ * roll that awarded nothing draws none.
+ */
+import assert from 'node:assert/strict';
+import { dirname, resolve } from 'node:path';
+import { describe, it, before, after, afterEach } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
+import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  CHECK_EVIDENCE_RAW_MODULES,
+  createMountedComponentHarness,
+} from '../helpers/svelte-component-harness.js';
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const MEDALLION = 'src/ui/svelte/components/Medallion.svelte';
+const INSPECTOR_CARD = 'src/ui/svelte/components/InspectorCard.svelte';
+const FACT_ROW = 'src/ui/svelte/apps/journal/JournalFactRow.svelte';
+const TILES = 'src/ui/svelte/components/DiceTiles.svelte';
+const EVIDENCE = 'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte';
+const CHIP = 'src/ui/svelte/components/Chip.svelte';
+const CHIP_FRAME = 'src/ui/svelte/components/ChipFrame.svelte';
+const AWARD_PILL = 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte';
+const RESULT_BOX = 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte';
+
+const harness = createMountedComponentHarness({
+  repoRoot,
+  rawModules: [
+    ...FOUNDRY_BRIDGE_RAW_MODULES,
+    ...CHECK_EVIDENCE_RAW_MODULES,
+    'src/ui/svelte/util/craftingArtResolution.js',
+    'src/ui/svelte/util/craftingImageDefaults.js',
+  ],
+  rootClass: 'fabricate fabricate-app',
+  tmpPrefix: 'fabricate-roll-result-award-chips-',
+  compiledModules: [
+    MEDALLION,
+    INSPECTOR_CARD,
+    FACT_ROW,
+    TILES,
+    EVIDENCE,
+    CHIP,
+    CHIP_FRAME,
+    AWARD_PILL,
+    RESULT_BOX,
+  ],
+  componentPath: RESULT_BOX,
+});
+
+/** A created Item document as `CraftingEngine` returns it: a stack quantity under `system`. */
+const createdItem = (name, quantity) => ({
+  name,
+  img: 'icons/svg/item-bag.svg',
+  system: { quantity },
+});
+
+/** The result the engine's craft returns for a success that created `items`. */
+const successResult = (items) => ({
+  success: true,
+  results: items,
+  message: 'Successfully crafted Salve',
+});
+
+const chipsOf = (root) => [...root.querySelectorAll('[data-award-kind]')];
+
+/** The count a chip draws beside its name, with the multiplication sign stripped. */
+const quantityOf = (chip) =>
+  Number(chip.querySelector('.crafting-roll-award-qty').textContent.replaceAll(/\D/gu, ''));
+
+describe('RollResultBox award chips', () => {
+  before(async () => {
+    await harness.setup();
+    globalThis.game.i18n.localize = shippedLocalize;
+  });
+  after(harness.teardown);
+  afterEach(harness.remount);
+
+  it('draws one chip per created item, carrying the quantity it holds', async () => {
+    const root = await harness.mount({
+      result: successResult([createdItem('Healing Salve', 3), createdItem('Clean Bandage', 1)]),
+    });
+    const chips = chipsOf(root);
+    assert.equal(chips.length, 2, 'one chip per created item');
+    assert.equal(chips[0].title, 'Healing Salve', 'the chip names the created item');
+    assert.equal(chips[1].title, 'Clean Bandage');
+    assert.ok(Boolean(chips[0].querySelector('.crafting-roll-award-qty')), 'the chip draws it');
+    assert.equal(quantityOf(chips[0]), 3, 'the stack quantity');
+    assert.ok(Boolean(chips[0].querySelector('[data-medallion]')), 'the chip draws the item art');
+  });
+
+  it('reads an unstacked created item as one unit', async () => {
+    const root = await harness.mount({
+      result: successResult([{ name: 'Rusted Key', img: null }]),
+    });
+    const chips = chipsOf(root);
+    assert.equal(chips.length, 1);
+    assert.equal(quantityOf(chips[0]), 1, 'one unit');
+  });
+
+  it('draws no chip for a failed roll that created nothing', async () => {
+    const root = await harness.mount({
+      result: { success: false, results: null, message: 'The roll failed.' },
+    });
+    assert.ok(
+      Boolean(root.querySelector('[data-recipe-section="roll-result"]')),
+      'the box renders'
+    );
+    assert.equal(chipsOf(root).length, 0, 'no award chips');
+    assert.ok(!root.querySelector('.crafting-roll-awards'), 'no award list at all');
+  });
+});

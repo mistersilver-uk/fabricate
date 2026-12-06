@@ -14,8 +14,18 @@
   import CheckEvidenceRows from './CheckEvidenceRows.svelte';
   import AwardPill from './AwardPill.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { readStackQuantity } from '../../../../../systems/itemStackQuantity.js';
 
   let { result = null } = $props();
+
+  /** One created Item document as an award row: its name, its art and its stack quantity. */
+  function awardRow(document) {
+    return {
+      name: String(document?.name ?? ''),
+      img: typeof document?.img === 'string' ? document.img : null,
+      qty: readStackQuantity(document),
+    };
+  }
 
   const success = $derived(result?.success !== false);
   const outcome = $derived(result?.outcome ?? result?.checkResult?.outcome ?? null);
@@ -25,12 +35,16 @@
   );
   const total = $derived(zeroPool ? null : (result?.total ?? result?.checkResult?.total ?? null));
   const message = $derived(typeof result?.message === 'string' ? result.message : '');
+  // The engine's `results` are the created Item documents: each is read as one award row, with its
+  // art and the stack quantity it holds. The `items` and `awardedResults` shapes stay for other callers.
   const items = $derived(
-    Array.isArray(result?.items)
-      ? result.items
-      : Array.isArray(result?.awardedResults)
-        ? result.awardedResults
-        : []
+    Array.isArray(result?.results)
+      ? result.results.map(awardRow)
+      : Array.isArray(result?.items)
+        ? result.items
+        : Array.isArray(result?.awardedResults)
+          ? result.awardedResults
+          : []
   );
   // What the outcome means for the award, beside the check's evidence; a failure that still
   // awarded items says nothing rather than claim nothing was produced.

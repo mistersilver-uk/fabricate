@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one more per-site row for the roll result box's award quantity; the table is one flat mapping with no cohesive group to extract.
 /** The canonical item stack-quantity accessor. */
 
 import { describe, it, test } from 'node:test';
@@ -241,6 +242,12 @@ const SITE_MAPPING = [
     accessor: 'readStackQuantity',
     sites: 1,
     anchors: ['const held = readStackQuantity(item);'],
+  },
+  {
+    site: 'RollResultBox award row quantity',
+    file: 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte',
+    accessor: 'readStackQuantity',
+    sites: 1,
   },
   {
     site: 'CraftingEngine._restoreComponentItem + award creation (payload writes)',
