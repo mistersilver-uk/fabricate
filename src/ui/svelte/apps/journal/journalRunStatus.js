@@ -16,7 +16,8 @@ import { supplyIsEmpty } from '../../../presenters/iterative/iterativeSupply.js'
 // `In progress` whether it is counting the world clock down or sitting between stages, since
 // no filter tab selects a separate waiting state. `derivedStatus` keeps both values because
 // the projection distinguishes where the clock is; the player is shown one word, and the
-// difference they can act on is carried beside it by the attention vocabulary below and beneath it by the progress rail.
+// difference they can act on is carried beside it by the attention vocabulary below and
+// beneath it by the progress rail.
 
 /**
  * Presentation descriptor for a run status pill.

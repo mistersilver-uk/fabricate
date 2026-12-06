@@ -11,8 +11,9 @@
    - inline: the one-line form — the stack becomes a row and the 38px icon tile becomes a
      bare inline glyph, so the panel reads as a single sentence with a leading mark rather
      than as a centred hero block. It is not a smaller `compact`: `compact` keeps the tile (at
-     32px) and keeps the column, and a "nothing goes wrong with this component yet" line sitting directly above an Add
-     button cannot afford either. The Component Studio's complications section is its first consumer.
+     32px) and keeps the column, and a "nothing goes wrong with this component yet" line
+     sitting directly above an Add button cannot afford either. The Component Studio's
+     complications section is its first consumer.
    - note: the popover form — the panel itself is released. No dashed edge, no corner, no
      fill and no tile: one quiet line at the popover's own type scale, reading from the left.
      It is not a smaller `inline`; `inline` puts the sentence on one line and keeps the box,

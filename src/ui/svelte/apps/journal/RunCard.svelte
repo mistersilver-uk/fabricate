@@ -132,8 +132,8 @@
   );
 
   // A countdown needs a deadline. An unbegun stage has none, and `Left: None` is the string a
-  // MATURED wait prints, so the row shows its rail and says nothing about time (U3's defect on
-  // the Active surface). What it is waiting for is the attention chip's job.
+  // MATURED wait prints, so the row shows its rail and says nothing about time. What it is
+  // waiting for is the attention chip's job.
   const showsTiming = $derived(hasGate || showsStageRail);
 
   // The control's name is the visible name, then every state the row only draws.

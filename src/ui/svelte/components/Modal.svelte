@@ -9,7 +9,8 @@
   It draws one frame, the library's banded Modal: a 60px `--fab-bg-2` header band, a padded body
   and a `--fab-bg-2` footer band.
 
-  Props; each default leaves a caller that omits the prop unchanged:
+  Props beyond the chrome's own `open`, `title`, `subtitle`, `closeLabel`, `width`, `dialogProps`,
+  `onClose`, `body` and `footer`; each default leaves a caller that omits it unchanged:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `closeOnOutsideClick` | boolean | `true` | `false` keeps a stray click, and an Escape outside the dialog, from dismissing; Escape inside it still calls `onClose`. |

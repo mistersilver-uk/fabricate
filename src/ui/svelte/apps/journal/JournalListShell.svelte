@@ -196,9 +196,9 @@
   /* A width floor at the widest sort value. The `<button>` hugs the value it is showing, so
      switching from "Soonest Ready" to "Newest" would shrink the control and shuffle the title
      beside it. The floor is the measured width of the trigger showing that widest value -
-     "Soonest Ready", 112.64px under the Arial fallback the repository's Chromium gates render against and 105.73px
-     under Foundry's own Signika, both at the `inline` rung's 11.5px - taken at the next whole
-     pixel above the wider of the two and no further.
+     "Soonest Ready", 112.64px under the Arial fallback the repository's Chromium gates render
+     against and 105.73px under Foundry's own Signika, both at the `inline` rung's 11.5px -
+     taken at the next whole pixel above the wider of the two and no further.
 
      It stops at the measurement rather than being rounded up generously: the header row is
      `flex-wrap: wrap` with `justify-content: space-between`, so an over-sized floor wraps the

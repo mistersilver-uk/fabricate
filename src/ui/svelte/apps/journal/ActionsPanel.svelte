@@ -40,7 +40,7 @@
   // to the ordinary primary the command would refuse.
   const awaitingStart = $derived(currentContract && actions.atStageStart === true);
   const reason = $derived(reasonFor(actions.disabledReason, gateReady));
-  // An iterative run is worked card by card: no primary, no pause, its own begin and cancel (D-6).
+  // An iterative run is worked card by card: no primary, no pause, its own begin and cancel.
   const workpiece = $derived(
     run?.iterative ? workpieceBar({ run, busy, canCancel, reason, localize, now }) : null
   );

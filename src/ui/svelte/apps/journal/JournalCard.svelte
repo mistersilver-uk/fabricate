@@ -15,7 +15,7 @@
 <section class="journal-card" data-journal-card={kind}>
   {#if title !== ''}
     <!--
-      `h3` is one of the three hosts `Kicker` renders, so this card's heading keeps its place
+      `h3` is one of the three `as` hosts `Kicker` takes, so this card's heading keeps its place
       in the document outline.
     -->
     <Kicker as="h3">{title}</Kicker>
