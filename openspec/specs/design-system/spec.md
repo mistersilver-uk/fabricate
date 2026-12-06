@@ -3372,10 +3372,11 @@ The roles are ground (`--fab-bg-0` to `--fab-bg-3`, `--fab-surface` and its `-so
 The properties with a role are ground (`background`, `background-color`), ink (`color`, `fill`, `stroke`, `caret-color`, `text-decoration-color`, `-webkit-text-fill-color`), edge (`border`, its side and logical forms and their `-color`, `outline`, `outline-color`, `column-rule`, `column-rule-color`), space (`padding*`, `margin*`, `gap`, `row-gap` and `column-gap`) and face (`font-family`).
 A property with no role, a custom-property declaration and an unroled token are not judged.
 `box-shadow` is held by `tests/components/design-system-debt-ratchets.test.js`, so an elevation token's property is not judged here.
-An edge token MAY ground a rule drawn 1px wide or tall, which is a hairline drawn as a fill, and a variant rule that sets no other size and whose final class and pseudo-element are drawn 1px in the same file.
+A selector's final class is the first class of its last compound.
+An edge token MAY ground a hairline drawn as a fill: a rule that sets a 1px `width`, `height`, `inline-size` or `block-size`, or a variant rule that sets no other size of those and whose every selector's final class, with its pseudo-element, is drawn 1px by a rule in the same file.
 An ink token MAY fill a data mark, a graphical object measured at 3:1 against its ground.
 The gate accepts an ink token in a ground property of a member row's file when every selector's final class ends in `-fill`, `-share`, `-mark`, `-line`, `-dot` or `-grip`.
-The gate reports a ground token drawn as a knockout edge, the gap between marks such as a band separator or a slider-thumb ring: a carried site needs nothing, a new site in a base file takes a reasoned marker, and a new file avoids the pattern.
+A ground token in an edge property draws a knockout edge, the gap between marks such as a band separator or a slider-thumb ring, and is a mismatch like any other: a carried site needs nothing, a new site in a file present at base takes a reasoned marker, and a file absent at base avoids the pattern.
 `tests/design-system-token-role-gate.test.js` compares every mapped declaration in the global sheet and every scoped block with the base commit.
 A mismatch new to base fails unless its site carries a reasoned `ratchet-exempt(design-system)` marker, and a file absent at base meets the gate outright.
 
