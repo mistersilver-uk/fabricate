@@ -116,7 +116,7 @@ Without `onOpen`, or for an item carrying `opens: false`, the row is not a contr
 Every row MUST stand one height whether it opens or not.
 A cross-reference list has no remove and no reorder.
 The player inventory inspector's Sources, Contributing, Used by, Required for and Produced by sections are its first callers.
-With one importer, `XrefList` is recorded as a non-member on the `LogList` precedent.
+With too few importers to qualify, `XrefList` is recorded as a non-member on the `LogList` precedent.
 The manager's cross-reference lists are adoption debt.
 
 #### Scenario: A list mixes rows that open with rows that do not
@@ -242,7 +242,7 @@ Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn 
 `valence` is `positive` (the default), `negative` or `neutral`.
 An unknown `direction` or `layout` reads as `ascending` or `row`, and a `currentIndex` that is not an in-range integer reaches nothing.
 It is stated, never operated: it has no event.
-Its one importer is the published-component seam's runtime adapter, through which the premium companion's player faction ladder draws it, so it is recorded as a non-member on the `LogList` and `XrefList` precedent.
+Its importer is the published-component seam's runtime adapter, through which the premium companion's player faction ladder draws it, so it is recorded as a non-member on the `LogList` and `XrefList` precedent.
 A tier's valence restates what its name already says and is never the only carrier of it: it is drawn in colour alone and reaches no assistive technology, so a caller MUST NOT use valence to convey a standing its tier names do not state.
 
 #### Scenario: A character stands on the middle rung of a descending ladder
@@ -266,7 +266,7 @@ The open state is the caller's: a press reports the state asked for and draws no
 Its disabled head MUST be `aria-disabled="true"`, never natively disabled, so a head that holds focus keeps it and keeps its Tab stop, and a press there asks for nothing.
 Open and closed MUST differ by the chevron's direction and never by colour alone, the chevron turning at once, so nothing moves under either motion setting, and drawn in system colours under forced colours, and the head's keyboard ring is the window's 2px accent ring drawn inside the card's edge, apart from its 1px edge.
 Its box is the card's, radius 11 and a 1px `--fab-border` edge on `--fab-bg-2`, and its head is at least 38px tall.
-Its one importer is the published-component seam's runtime adapter, through which the premium companion's faction card draws it, so it is recorded as a non-member on the `TierTrack` precedent; the in-app whole-header rows that "An ordered row opens in place to its editing body" names still draw their own header, and moving one onto it is a later change.
+Its importer is the published-component seam's runtime adapter, through which the premium companion's faction card draws it, so it is recorded as a non-member on the `TierTrack` precedent; the in-app whole-header rows that "An ordered row opens in place to its editing body" names still draw their own header, and moving one onto it is a later change.
 
 #### Scenario: A closed card keeps what its body holds
 
@@ -323,10 +323,10 @@ A candidate MUST have two or more independent callers to enter the set.
 An independent caller is any other file under `src/` that imports the component by path, which is the reading a gate can decide and the one `scripts/lib/componentImporters.js` implements.
 A primitive published through `game.fabricate.api.ui` is imported by the seam's runtime adapter, which binds its manifest `path`, and that import is one of its measured callers; its companion consumer is named in its row's `why`.
 A candidate with fewer is recorded as ruled out WITH ITS CALLERS NAMED — or with the fact that it has none — so the absence is a decision rather than an oversight, and so a later reader can re-test the count rather than re-derive it.
-That bar is measured over EVERY `.svelte` under `src/ui/svelte/` and not only over `src/ui/svelte/components/`, because nothing in this requirement turns on which directory a candidate sits in and a component under `apps/` can acquire twenty callers without anyone asking whether it belongs in the vocabulary — one has.
+That bar is measured over EVERY `.svelte` under `src/ui/svelte/` and not only over `src/ui/svelte/components/`, because nothing in this requirement turns on which directory a candidate sits in and a component under `apps/` can acquire many callers without anyone asking whether it belongs in the vocabulary — one has.
 `tests/design-system-primitives.test.js` holds a register of every path outside `components/` that clears the bar and carries no manifest row, and a path leaves that register only by GAINING a row in one of the two manifest tables, so a component crossing the bar is a decision somebody has to record rather than a threshold nothing watches.
-`environment/GatheringModifierEditor.svelte` is the worked example of that register doing its job: a composition reaching two independent callers is owed a manifest row and cannot be recorded as a non-member instead, so with the gathering task and gathering event inspector leaves as its two callers, it is a manager-only row in the member table naming no library entry, because no specimen specifies a condition-and-character modifier editor.
-`AppTitleBar` (`components/AppTitleBar.svelte`) is the shipped implementation of the library's `<AppTitleBar>` entry; its one importer is `apps/manager/ManagerTitleBar.svelte`, the manager's call site, which composes the selected system's resolution summary from the shell's mode label, recipe count and system name, so it is recorded as a non-member on the `LogList`, `StageNav` and `XrefList` precedent.
+`environment/GatheringModifierEditor.svelte` is the worked example of that register doing its job: a composition reaching two independent callers is owed a manifest row and cannot be recorded as a non-member instead, so with the gathering task and gathering event inspector leaves as its callers, it is a manager-only row in the member table naming no library entry, because no specimen specifies a condition-and-character modifier editor.
+`AppTitleBar` (`components/AppTitleBar.svelte`) is the shipped implementation of the library's `<AppTitleBar>` entry; its importer is `apps/manager/ManagerTitleBar.svelte`, the manager's call site, which composes the selected system's resolution summary from the shell's mode label, recipe count and system name, so it is recorded as a non-member on the `LogList`, `StageNav` and `XrefList` precedent.
 The title bar (`AppTitleBar`) and the page header (`PageHeader`) are distinct entries.
 
 Those recorded callers MUST be a structured field on the row rather than a sentence, and `tests/design-system-primitives.test.js` MUST assert the field EQUALS what the import graph measures.
@@ -364,7 +364,7 @@ Every specimen in `openspec/specs/design-system/library.html` and every row of t
 `target` means the entry is specified and the shipped component does not yet match it, or nothing ships at all.
 `shipped` means the shipped component matches the specimen's API and geometry.
 An entry whose specimen states no Svelte API therefore cannot read `shipped`, because a specimen that names no props gives nothing to match: it stays `target` until that API is written, and the library's "Entries without an API" migrations row is the record of every entry in that position.
-`divergent` means a recorded decision keeps the shipped component different; such an entry MUST state why the component stays different, and only a maintainer decision may put one there.
+`divergent` means the shipped component is deliberately kept different; such an entry MUST state why the component stays different, and only a maintainer decision may put one there.
 A heading that names several primitives MUST declare a status PER NAME, so every member of the set carries exactly one, and the block's own value is the weakest of them — `divergent` if any name is, otherwise `target` if any name is, otherwise `shipped`.
 The status is declared on the block rather than inside the heading, because a status written there would be read as part of the vocabulary the heading is: the census pins the text of the 20 prose headings verbatim, and the 52 naming headings are pinned instead by the rule that a naming heading is exactly the names it declares and nothing else, which is what keeps the status chip beside the heading rather than inside it.
 
@@ -481,7 +481,7 @@ It also emits `fab-expr-input-reading` on its reading, a class no rule paints, s
 Its reading is `Chip`'s and each token is `Button`'s, whose families it does not restate: its one rule on a token reaches `Button`'s own classes through a chained `:global` selector and sets the token's shrink, width floor, height, corner, line height and face alone.
 It writes no rule in the module sheet, wraps its input in nothing and portals nothing, so its input, its row and its status region are siblings in its caller's own column.
 The requirement-row family sits in the shared directory, scoped `manager-only` on its member rows like the expression field it composes: `PickerRow` with its parts `PickerRowNameField`, `PickerRowAmount`, `PickerRowKindMenu` and `PickerRowRewardBody`, `ChoiceGroup` with `ChoiceGroupAwardHeader` and `PickerRowRangeCell`, `KindAdder`, and the modules they read, `pickerRowKinds.js`, `resultGroupEdits.js` and `resultRows.js`.
-It writes no root of its own and keeps its `manager-recipe-*` family, every global-sheet rule of which is rooted at `.fabricate-manager` (the two exceptions are the three layout rules for `manager-recipe-award-repeats-words` in `ChoiceGroupAwardHeader`'s own scoped block, which are unrooted and travel with the component, and the tag catalogue's new-tag footer, `manager-recipe-tag-create`, which is rooted at the picker's `.fabricate-picker-popover` namespace root because its panel portals out of the manager), so it is not adoptable outside the manager until that family is re-rooted, and that re-rooting, together with flipping the expression field's scope, is the change that would make its rows shared; the move changes no emitted family class, no declaration and no rendered frame.
+It writes no root of its own and keeps its `manager-recipe-*` family, every global-sheet rule of which is rooted at `.fabricate-manager` (the exceptions are the layout rules for `manager-recipe-award-repeats-words` in `ChoiceGroupAwardHeader`'s own scoped block, which are unrooted and travel with the component, and the tag catalogue's new-tag footer, `manager-recipe-tag-create`, which is rooted at the picker's `.fabricate-picker-popover` namespace root because its panel portals out of the manager), so it is not adoptable outside the manager until that family is re-rooted, and that re-rooting, together with flipping the expression field's scope, is the change that would make its rows shared; the move changes no emitted family class, no declaration and no rendered frame.
 `PickerRowAmount` and `KindAdder` have library entries of their own, so both rows read `shipped`, in the same family and `manager-only` scope.
 `PickerRowAmount` gains `formula`, `{ resolve, unresolvedLabel, tokens?, tokensLabel?, placeholder?, hint? }`, which supersedes `rollable`, and the Fixed | Formula toggle then draws for every kind; the second segment reads `FABRICATE.Admin.Manager.Recipe.AmountFormula` unless the caller passes `amount.rolledLabel`.
 Under `formula` an absent `amount.min` or `amount.max` is unbounded and the stepper shows a stored number verbatim, so a stored 0 reads 0, where every other caller still shows an absent or non-positive amount as 1; a `null` amount is unset and reads "—", the stepper's `allowUnset` placeholder, and clearing the field writes `{ quantity: null }`.
@@ -536,11 +536,11 @@ It reads a class another entry's namespace owns as that primitive's caller conta
 For every other clause the other entry's class stays an application root by name.
 It reads a composed class list as well as a written one, because a primitive that builds its classes in `<script>` writes no `class="…"` attribute at all and a markup-only extractor would report such a family clean while measuring nothing.
 It reads a declared class MAP as well.
-A family class a component chooses PER HOST lives in a frozen map in `<script>` rather than in the class array or in the markup, and a reader that stops at the array reports the family clean while rules naming that class stay application-rooted and unseen: `StatusToggle`'s `HOST_CLASSES` is what puts `manager-tool-setting-toggle` into the DOM, and two shipped rules name it.
+A family class a component chooses PER HOST lives in a frozen map in `<script>` rather than in the class array or in the markup, and a reader that stops at the array reports the family clean while rules naming that class stay application-rooted and unseen: `StatusToggle`'s `HOST_CLASSES` is what puts `manager-tool-setting-toggle` into the DOM, and the shipped rules name it.
 The composed reader takes the array's FIRST literal, so a primitive's root belongs at the head of that array — a root written below the first interpolated member is a root the gate reports as unemitted while every re-rooted rule in the sheet goes on matching.
 A third place a family class hides is the PROP DEFAULT, and it is the one a reader stopping at the array and the markup cannot see at all.
 A family class a component takes as a PROP with a DEFAULT lives in that default: not in the class array, not in a class map, and not in the markup, because the markup writes only the interpolated binding.
-`EditorTabs` is the shipped instance, with three vocabulary props whose defaults name eleven of its family's thirteen selectors — and a reader that stopped there would report the family clean while every one of those selectors stayed application-rooted and unseen.
+`EditorTabs` is the shipped instance, with three vocabulary props whose defaults name most of its family's selectors — and a reader that stopped there would report the family clean while every one of those selectors stayed application-rooted and unseen.
 The mechanical form is the FROZEN MAP the class-map reader already reads, so the DEFAULT is credited as emission with no new extractor.
 That also draws the boundary the mechanism needs: a value a CALLER passes stays the caller's, never enters the primitive's written set, and its rules stay caller-owned — which is what keeps a per-site vocabulary such as a caller's own tab class out of the primitive's family until a change deliberately folds it in.
 
@@ -550,8 +550,8 @@ The picker is therefore held to the geometry as well as the markup — its panel
 
 The test for "exercised" is TRANSITIVE, and stating it is what counts each of the three re-rooted controls as exercised, `Button` through `SearchablePopover`'s trigger.
 A primitive rendered by another primitive that a second application renders is exercised in that application, because the cascade reaches it there by the same route and knows nothing about which component wrote the markup.
-`Button` is exercised TRANSITIVELY: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it for a caller that passes `triggerButton` — the player window's `ActorSelectTopBar` does, so the actor trigger is a `Button` in the second application, and no importer outside the manager renders it directly.
-`Pagination` is exercised DIRECTLY — nine of its 31 importers are player-app components — and `IconButton` is exercised both directly, by the journal history and the shopping list, and transitively, because `Pagination` renders two of them as its page arrows and those nine player components render that pager.
+`Button` is exercised TRANSITIVELY: every importer but one is under `src/ui/svelte/apps/manager/`, and that one is `components/SearchablePopover.svelte`, which renders it for a caller that passes `triggerButton` — the player window's `ActorSelectTopBar` does, so the actor trigger is a `Button` in the second application, and no importer outside the manager renders it directly.
+`Pagination` is exercised DIRECTLY — some of its importers are player-app components — and `IconButton` is exercised both directly, by the journal history and the shopping list, and transitively, because `Pagination` renders two of them as its page arrows and those player components render that pager.
 A capability that nothing exercises is still worth having, and is not debt: it is the state a primitive is in between being made portable and being carried somewhere, and the requirement is what keeps the two from being confused.
 
 The player window is the second application for `EmptyState`, `Avatar` and `SegmentedControl`, and it deepens the `Medallion`, `Kicker`, `FillBar`, `Callout` and `Notice` adoptions that preceded it.
@@ -561,7 +561,7 @@ A docblock refusing such a caller is therefore a claim about the tree at the tim
 The same rule reaches a REASON as well as a refusal: a refusal standing on three grounds whose first two the tree has since falsified is restated to record which one survived, which is what `FabricateAppRoot`'s companion-fault strip did when it moved to a notice on the announcement ground alone.
 
 What the adoption does NOT reach is stated with it, because a conversion issue that only reports its successes cannot be audited.
-`SegmentedControl` and `Stepper` each end at ONE player caller, below the two-caller membership bar: the only further candidates were refused on ARIA semantics and on content model respectively, and a bar that a change declines to clear on the merits is a measurement rather than a shortfall.
+`SegmentedControl` and `Stepper` each end at a single player caller, below the membership bar: the only further candidates were refused on ARIA semantics and on content model respectively, and a bar that a change declines to clear on the merits is a measurement rather than a shortfall.
 
 A COMPOSITION of existing members with many callers is the third outcome, and it is neither of the two the register already had.
 It is not a primitive, because a candidate that decomposes entirely into existing members MUST NOT enter the set; and it is not a recordable non-member either, because that record caps a component at one caller.
@@ -580,7 +580,7 @@ A component may also be MOVED into the shared directory WITHOUT gaining a root o
 Giving such a component a root would create a class owning NO rule, which the gate's family and owned floors correctly refuse, and which is an application root BY NAME to the entry that does own them.
 The ASYMMETRY belongs beside that corollary, because the two are related without being converse: one is about a component's LOCATION, the other about a family's OWNERSHIP AT SCALE despite partial primitive authorship.
 A class family WRITTEN BY a shared primitive is still not the primitive's to root while hand-written callers carry the same family at scale.
-`manager-availability-*` was the worked case: it was written by `ModifierPillSelect` and by six manager views at 37 further sites, none of them inside a `ModifierPillSelect`, so rooting those rules at a class only the primitive emits would have un-styled every one of them.
+`manager-availability-*` was the worked case: it was written by `ModifierPillSelect` and by manager views at further sites, none of them inside a `ModifierPillSelect`, so rooting those rules at a class only the primitive emits would have un-styled every one of them.
 Such a family stays app-rooted, recorded with the change that converts the callers, until that change lands.
 This example is RESOLVED: every site renders its destination primitive, and what is left is rooted at `fabricate-pill-select`, the class the primitive writes on its own root and nothing else in the tree does.
 The deferral was discharged by retiring its premise rather than by arguing with it, which is the shape this rule expects — a family stops being app-rooted when the hand-written callers stop existing, never because the primitive's share of them grew.
@@ -999,7 +999,7 @@ A theme foundation read only by a companion module is declared and exempted the 
 
 Control height MUST be one of 26, 28, 30, 34, 38, or 44 for a control a spec marks touch-reachable.
 The values 32, 36 and 40 are RETIRED as CONTROL heights and MUST NOT be reintroduced as such.
-The search field is 38 at radius 9 on every non-compact site of Fabricate's own, the journal included, and it carries the one named EXCEPTION to the retired 32: `SearchField`'s `density="compact"` at its four ruled sites, recorded as an exception and never as a rung, so the 26 / 28 / 30 / 34 / 38 / 44 ladder stays closed.
+The search field is 38 at radius 9 on every non-compact site of Fabricate's own, the journal included, and it carries the one named EXCEPTION to the retired 32: `SearchField`'s `density="compact"` at its ruled sites, recorded as an exception and never as a rung, so the 26 / 28 / 30 / 34 / 38 / 44 ladder stays closed.
 The two gathering typeaheads draw the compact box through `Typeahead`, which passes `density` through to its field, and as typeahead opt-outs they add no site to its four.
 A `Select` that shares a row with a non-compact search takes the `form` rung, so the row is one 38px shell; a select on a toolbar's second row keeps `toolbar`.
 The `Select` `toolbar` rung is 34px at radius 9, 11.5px at weight 600, the literal weight of the sort-direction `Button` sharing its `FilterBar` row.
@@ -1010,7 +1010,7 @@ The `Select` `toolbar` rung is 34px at radius 9, 11.5px at weight 600, the liter
 `Kicker`'s `for`, a non-blank string, draws the kicker as a `<label>` carrying `for` in the kicker's own type, so the caption names the control it points at, and draws no `id`.
 `Field`'s `readOnly` of `true` draws a text input, number input or textarea that also carries `readonly` with a dashed edge on no fill and the editable control's height, ink and edge colour, and the error state keeps its colours over the dash; it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
 `Field`'s disabled text input, number input or textarea draws the manager baseline's disabled face, `--fab-text-muted` ink on the `--fab-overlay-light-04` wash with the default cursor, which the field's own box rule MUST NOT out-rank; the read-only and error states keep their own fill over it, and it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
-`SearchField`'s `density` of `toolbar` or `inline` draws the default shell at `Select`'s rung of that name, 34 or 30, each at its band's corner; the published seam withholds `compact`, so the exception stays at its four ruled sites.
+`SearchField`'s `density` of `toolbar` or `inline` draws the default shell at `Select`'s rung of that name, 34 or 30, each at its band's corner; the published seam withholds `compact`, so the exception stays at its ruled sites.
 `Button`'s `'24'` and `'26'` rungs draw a dense row's adders and step buttons, each at its band's corner; they are no touch-reachable control heights, and each is still its own 24px pointer target.
 Art and portraits carry their own size ladder and are not controls, and this is that ladder rather than a forward reference to one.
 ART — a record's tile, the icon chip — is 22, 24, 26, 28, 30, 32, 34, 36, 38 or 44 with 26 the default.
@@ -1032,7 +1032,7 @@ Resizing to the nearest rung in the same change would smuggle a layout move into
 The scenario below therefore binds a NEW or RESIZED geometry and not a conversion that preserves one.
 The six player identity tiles are on the art ladder: `apps/PlayerDetailHeader.svelte` draws its record tile at the art ladder's 38.
 It also reconciled the census with the two ladders this requirement publishes: `design-system-debt-ratchets.test.js` holds each art-tile component to its own kind's ladder, `Medallion` to the art ladder and `Avatar` to the portrait ladder.
-The remaining population is 5 off-ladder art tiles in 5 files, each under a `ratchet-exempt` reason: the 56px slot tile (the specimen's own tap target, not a record tile), the two identity previews of an essence's colour and icon (124 and 150px), and the 14px inline mark in the salvage award pill and in `OutcomeLadder`'s yield chip; no portrait is off its ladder and no site passes a non-literal size.
+The remaining population is the off-ladder art tiles, each under a `ratchet-exempt` reason: the 56px slot tile (the specimen's own tap target, not a record tile), the two identity previews of an essence's colour and icon (124 and 150px), and the 14px inline mark in the salvage award pill and in `OutcomeLadder`'s yield chip; no portrait is off its ladder and no site passes a non-literal size.
 A conversion onto a shared primitive takes that primitive's shipped geometry, and a conflict the library's planned-migrations table records as open stays open: the conversion never settles it by drawing the specimen's value.
 The icon chip's corner follows its rung — 6 at 22 and 24, 7 at 26, 28, 30 and 32, 9 at 34, 36 and 38 and at any size off the ladder, 11 at 44 — while its flat 0.9rem glyph is off the glyph ladder above, is not corrected here, and is not visible to a ratchet counting tile sizes.
 Radius tracks the size of the thing: 6 for chips at or below 24px, 7 for controls of 26 to 32px, 9 for controls of 34 to 38px and for rows and wells, 11 for a 44px control and for cards and panels, and 999 for pills and tracks.
@@ -1096,7 +1096,7 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
 Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.
-A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own four tone rules, whose ramps take `accent` too.
+A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own tone rules, whose ramps take `accent` too.
 A card never contains a card.
 
 #### Scenario: A caller rule restates the card's box
@@ -1997,7 +1997,7 @@ A change proposing to stage such a control states which of the two it is, and th
 The session form is `SetPicker`'s `commit="choose"`: it writes each choice as it is made, announces a multi-selectable list, and draws no token run, because the session control draws its working set itself; the crafting component sources bar is that control.
 A `Typeahead` that appends one id per choice to a short list its caller renders — the recipe-item limits tab's required-knowledge and character-prerequisite fields, appending through `patchLearn`, and the gathering modifier editor's character-modifier search — is outside this requirement's subject for the same reason the session control is: it owns no token run, no bound and no staging.
 Two look-alikes are adjudicated out by their widgets.
-The recipe editor's Books & Scrolls tab renders remove-only rows that write per row, by its own recorded decision that a recipe joins a book only from the book's editor, so nothing in it is searched, bounded or staged.
+The recipe editor's Books & Scrolls tab renders remove-only rows that write per row, because a recipe joins a book only from the book's editor, so nothing in it is searched, bounded or staged.
 The access inspector's two rosters are each searchable and paged at six, and each row toggle persists the whole access snapshot and is its own reversal, so the inspector's content IS the set, already bounded by its pager, and a trigger would hide the grant state in a column whose only job is showing it.
 The requirement row's tag adder is outside this requirement too: its set is the row's own chip run, which the row draws and removes from itself, and each choice writes one add or one remove at once, so it is the shared picker's multi-select panel rather than `SetPicker`; what binds it is the announcement, which `multiple` makes.
 One record's membership is this control's; a MULTI-RECORD edit is the staging inset's, and the requirement below states what that one owns.
@@ -2113,7 +2113,7 @@ It has been adopted: the player window's `ActorSelectTopBar` renders its actor p
 `IconPicker` and `EssenceSourceSelector` render THROUGH the shared picker and are no longer look-alikes.
 Each keeps its own TRIGGER through a snippet and its own CLASS FAMILY through declared class props, and the family is preserved rather than folded for a measured reason: the View Lab case registry's own walk, the live Foundry smoke and about thirty assertions address those trigger classes by name, so a rename would edit all three to change nothing a GM sees and belongs to the family-rename change instead.
 Which specimen capabilities remain UNBUILT is recorded with the measurement that says so: an async source and its loading and error states have ZERO shipped callers, because no importer passes a promise.
-`multiple` is BUILT and no longer among them; it ships with the one caller that needed it, and the checklist family it serves is routed onto it rather than adjudicated out.
+`multiple` is BUILT and no longer among them; it ships with the caller that needed it, and the checklist family it serves is routed onto it rather than adjudicated out.
 A primitive that has cleared this bar BELONGS in the shared directory, as the picker in `src/ui/svelte/components/` does; a shared primitive left under one application's directory tells every reader, and the View Lab's broad-signal routing, that it is that application's component.
 The bar runs the other way too, and moved out of the same directory in the same change: a 506-line screen region with one caller is not a shared component, whichever primitives it reuses.
 `IconPicker`'s trigger, list and query-field names, its placeholder and its no-match line are the caller's whenever it passes `ariaLabel`, `listLabel`, `searchLabel`, `searchPlaceholder` and `noMatchesText`; a caller that passes none draws Fabricate's copy, localized by the app root's localizer, and a tree mounted without one draws its English and no placeholder.
@@ -2709,7 +2709,7 @@ Every select in the product MUST therefore render the app’s own option list, u
 Consistency across machines is the reason, so a surface MUST NOT opt back into the native popup merely because a list is short.
 
 THE IMPLEMENTATION IS `src/ui/svelte/components/Select.svelte`, composed over `SearchablePopover` with the query field suppressed, and a surface that needs a one-of-N choice MUST render through it rather than restate its markup.
-The shared CONTROLS that hosted a native select — `Pagination` from the primitive set (on `SegmentedControl`), `BulkEditSelect`, an adjudicated non-member with one caller, and `EntityListInspectorFrame`, a shared component still on the unregistered-shared ledger — are converted, so no member of the shared primitive set renders an operating-system popup.
+The shared CONTROLS that hosted a native select — `Pagination` from the primitive set (on `SegmentedControl`), `BulkEditSelect`, an adjudicated non-member with a single caller, and `EntityListInspectorFrame`, a shared component still on the unregistered-shared ledger — are converted, so no member of the shared primitive set renders an operating-system popup.
 
 A converted control keeps the identity handles its drivers address it by, and there are TWO of them rather than one.
 The `data-*` hook a capture step, a mounted test and the smoke drive the control by moves onto the control's TRIGGER, because a hook forwarded to the wrapper around it would still resolve and would silently point one element too high.
@@ -2721,12 +2721,12 @@ The caption keeps its class and its layout and stops being a hit target, which i
 This rule REPLACES an earlier explanation that said a `<label>` cannot name a `<button>` at all; a `<button>` is labelable and the primitive's own labelled form relies on exactly that containment, so the conclusion was right and the ground beneath it was not.
 
 AN `inline` CALLER STATES A PANEL `minWidth` whenever its widest option LABEL needs more than the panel's resolved width less the row's chrome, measured at 52px for a ticked row and 32px for an unticked one, and the trigger's own width floor is not that figure.
-The two are different boxes: the panel draws every label at a fixed 12px where the `inline` trigger reads at 11.5px, and a ticked row adds a tick gutter and a row gap the trigger has no counterpart for, so a floor sized to the widest VALUE leaves the widest OPTION ellipsised — which is what the first shipping of the player app's conversion did at two of its six sites.
+The two are different boxes: the panel draws every label at a fixed 12px where the `inline` trigger reads at 11.5px, and a ticked row adds a tick gutter and a row gap the trigger has no counterpart for, so a floor sized to the widest VALUE leaves the widest OPTION ellipsised — which is what the first shipping of the player app's conversion did at some of its sites.
 
 A shared skin that a conversion appears to strand is NARROWED onto its remaining native carrier rather than deleted, until the last carrier converts.
 Deleting it early drops a still-shipping control to the platform's own treatment, which is the defect this requirement exists to remove.
 The player app's shared select skin is the first one to reach the end of that rule rather than to be narrowed by it.
-Three rules under `.fabricate-app` themed the closed control, its option list and its focus ring, and all three are DELETED with the app's last native select, because no select is rendered under `.fabricate-app` any more — the shared play-surface class the player window and the three interactables windows all emit.
+The rules under `.fabricate-app` that themed the closed control, its option list and its focus ring are DELETED with the app's last native select, because no select is rendered under `.fabricate-app` any more — the shared play-surface class the player window and the interactables windows all emit.
 That is the rule's reach and therefore the right test: the manager's remaining selects and the three `DialogV2` bodies carry their own skins, and neither ever inherited this one.
 The manager's skin renders no native select: its element-level baseline, option list and `base-select` picker, the `.form-group` and gathering event editor `select` legs, and the `select` leg of the module focus pair are DELETED, because none of the three `DialogV2` bodies carries a Fabricate root for any of them to reach.
 The carriers a root's skin answers for are this repository's own markup under that root; a companion module renders its own DOM inside the player host and styles it itself.
@@ -3272,7 +3272,7 @@ Widening the composition with a background prop for one such caller is not the a
 - **THEN** the failure renders as a danger-toned notice with a live-region role
 - **AND** it is not drawn with the same treatment as the view's empty or no-actor state
 
-#### Scenario: Five views draw the same three rules
+#### Scenario: Views draw the same chrome
 
 - **WHEN** two or more views render the same loading, error or empty chrome up to a class-name prefix
 - **THEN** that chrome is one composition with the branch set as a prop
@@ -3393,7 +3393,7 @@ The row is what the gate compels, so a component that ships with no specimen cle
 Where a proposal conflicts with a shipped component, the change MUST either adopt the shipped behaviour or state why it is being replaced.
 
 A component extracted as an internal part of an existing primitive, whose only caller is that primitive, does not enter the set and does not add a vocabulary name.
-It carries a `NOT_A_PRIMITIVE` row naming its parent's library entry and its one caller.
+It carries a `NOT_A_PRIMITIVE` row naming its parent's library entry and its caller.
 This is an exception to the `library: null` clause above, stated as one: on a part's row, `library` names the specimen that specifies its parent rather than one that specifies the part itself, and it is the only row shape in either table where that reading holds — so the undocumented register, whose only sanctioned direction is shorter, is not grown to record a part the library already specifies under its parent.
 `SlotTile` and `ChoiceOptionList` are not disturbed by this: each was adjudicated as owed a specimen of its own, which is the other branch of this rule.
 A part that would need a specimen of its own is not a part; it is a candidate, and the caller bar decides it.
