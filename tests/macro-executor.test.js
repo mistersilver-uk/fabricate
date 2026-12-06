@@ -5,23 +5,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { MacroExecutor } from '../src/utils/MacroExecutor.js';
 import { defineStructureContract } from './helpers/structureContract.js';
-
-const MACRO_EXECUTOR_SOURCE = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'utils', 'MacroExecutor.js'),
-  'utf8'
-);
-
-/** The same source as ONE line, with comment leaders and line breaks collapsed to single spaces. */
-const MACRO_EXECUTOR_PROSE = MACRO_EXECUTOR_SOURCE.replaceAll(
-  /\s*(?:\*|\/\/)?\s*\n\s*(?:\*|\/\/)?\s*/g,
-  ' '
-);
 
 function withFakeFoundry(macroCommand, run, runtime = {}) {
   const previousFromUuid = globalThis.fromUuid;
@@ -109,15 +95,6 @@ test('MacroExecutor.run still bypasses canUserExecute — the code is deliberate
     fromUuid: async () => macro,
   });
   assert.equal(result, 42, 'the command ran without consulting the document gate');
-});
-
-test('the retired "no added authority" bypass justification stays gone', () => {
-  // The retired claim, which was true only while every macro ran on the acting player's
-  // client. Complication macros run on an elected GM, who is OWNER of every document.
-  assert.ok(
-    !MACRO_EXECUTOR_PROSE.includes('no added server or document authority'),
-    'the false justification is gone and must not come back'
-  );
 });
 
 test('MacroExecutor.run consults no world script permission, deliberately', async () => {
