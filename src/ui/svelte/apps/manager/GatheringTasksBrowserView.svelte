@@ -64,7 +64,7 @@
       ...vocabularyIds(systemConfig.vocabularies?.biomes?.values),
     ])
   );
-  // The toolbar's three filter vocabularies, each label carried verbatim from the `<option>` text.
+  // The toolbar's three filter vocabularies.
   const statusSelectOptions = $derived([
     {
       value: 'all',

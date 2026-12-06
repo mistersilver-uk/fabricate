@@ -1,6 +1,7 @@
 <!--
   The manager's one multi-select toolbar: the tri-state page box, the selected-count readout,
-  `Select all {N} results` and Clear, in the last row of a browser's toolbar. Its root joins the host browser's filter-row class, so it inherits that toolbar's
+  `Select all {N} results` and Clear, in the last row of a browser's toolbar. Its root joins the
+  host browser's filter-row class, so it inherits that toolbar's
   row metrics; `is-selection` is authored in the sheet beside the rows it joins.
 
   Props:

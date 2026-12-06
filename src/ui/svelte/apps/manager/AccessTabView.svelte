@@ -209,9 +209,8 @@
         the markup does not already say. (Note the compiler does NOT report that one —
         `a11y_no_redundant_roles` fires for `<nav role="navigation">` and
         `<button role="button">`, but Svelte 5.56 exempts `<ul role="list">`, because the
-        redundancy is a documented Safari/VoiceOver workaround. Verified, because the
-        issue-924 delta asserted the opposite. It is dropped on the merits, not to placate
-        a gate.)
+        redundancy is a documented Safari/VoiceOver workaround. It is dropped on the merits,
+        not to placate a gate.)
 
         `aria-current`, not `aria-pressed`. This is single-select master-detail: a row
         cannot be un-pressed, and selecting another silently un-presses the first, so

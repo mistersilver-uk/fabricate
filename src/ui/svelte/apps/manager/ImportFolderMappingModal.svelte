@@ -28,7 +28,7 @@
     itemTags = [],
     // Inline category creation, reusing the vocabulary store op. Returns truthy on success
     // (or `false` to surface add-failed feedback in InlineVocabularyAdd). Tags are
-    // assign-from-existing only (Design G) — a new tag is created in Tags & Categories.
+    // assign-from-existing only — a new tag is created in Tags & Categories.
     onAddCategory = async () => {},
     // commit(decisions) — decisions is [{ folderId, folderName, itemUuids, category, addTags }]
     // for the NON-skipped rows only. category '' means "no category assignment".

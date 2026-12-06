@@ -1,6 +1,7 @@
 <!--
   The manager's one bulk-edit panel chrome: the eyebrow and Clear, the accent count hero, the
-  caller's staged axes, and the docked Apply. It replaces a browser's single-row inspector for as long as the selection is non-empty, and renders through
+  caller's staged axes, and the docked Apply. It replaces a browser's single-row inspector for as
+  long as the selection is non-empty, and renders through
   `InspectorPanel`, whose pinned foot is the dock.
 
   Props:

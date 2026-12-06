@@ -558,9 +558,8 @@
               )}</span
             >
             <!--
-            The shared control: the same track/fill/range structure the gathering drop rows render
-            through `ChanceSlider`, with the same `--fab-drop-rate-value` /
-            `--fab-drop-rate-color` derived inline.
+            The shared control: this view renders `ChanceSlider`, as the gathering drop rows do, and
+            `ChanceSlider` derives `--fab-drop-rate-value` / `--fab-drop-rate-color` itself.
 
             `min={1}` is kept, and it is NOT drift: an event's floor genuinely is 1. This
             surface says so in its own hint ("Chance from 1 to 100…"), enforces it in

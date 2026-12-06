@@ -257,8 +257,8 @@
   data-books-scrolls
 >
   <!-- No per-view page header: the shell's `.manager-header` already renders the system
-       kicker, the "Books & Scrolls" title and a subtitle, as it does for the components and
-       recipes libraries. -->
+       kicker, the "Books & Scrolls" title and a subtitle, so a second one would restate the title
+       inside the panel, as on the components and recipes libraries. -->
   <section
     class={`manager-books-scrolls-drop-zone ${dropError ? 'is-error' : ''}`}
     data-books-scrolls-drop-zone

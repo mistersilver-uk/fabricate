@@ -338,7 +338,8 @@
           class:is-single={economy.stamina.regen.policy !== 'overTime'}
         >
           <!-- The shared `<Select>`'s own labelled form renders each caption and its select as
-               one column, so the captions ride `label=` and no wrapper is needed. The option labels are carried verbatim. -->
+               one column, so the captions ride `label=` and no wrapper is needed. The option
+               labels are carried verbatim. -->
           <Select
             value={economy.stamina.regen.policy}
             options={regenPolicyOptions}
@@ -538,7 +539,8 @@
 <style>
   /* The width of the two regeneration controls. `.fabricate-select-trigger` declares no width
      at all, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
-     `<button>`. Without this rule the two cells of a two-column grid rendered at different widths and the unit
+     `<button>`. Without this rule the two cells of a two-column grid rendered at different widths and
+     the unit
      cell re-sized as the GM changed it.
 
      Both are the primitive's own labelled form, whose `<Field>` emits `.fabricate-select-field`, so

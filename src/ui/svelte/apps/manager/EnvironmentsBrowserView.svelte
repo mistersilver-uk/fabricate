@@ -246,7 +246,7 @@
       )
     )
   );
-  // The toolbar's four filter vocabularies, each label carried verbatim from the `<option>` text.
+  // The toolbar's four filter vocabularies.
   const statusSelectOptions = $derived([
     {
       value: 'all',

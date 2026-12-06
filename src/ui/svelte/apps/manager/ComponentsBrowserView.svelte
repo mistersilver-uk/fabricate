@@ -278,7 +278,7 @@
       label: sortLabel(key),
     }))
   );
-  // The two filter lists, each label carried verbatim from the `<option>` text.
+  // The two filter lists.
   const categorySelectOptions = $derived([
     {
       value: 'all',

@@ -354,7 +354,7 @@
   // Its two twins.
   let componentBulkDeleteOutcome = $state('');
   let essenceBulkDeleteOutcome = $state('');
-  // The essence library's lifted view-state, the third studio's alongside the two above.
+  // The essence library's lifted view-state, like the two above.
   let essenceBrowserState = $state(createEssenceBrowserState());
   // ── Every other browse surface's lifted view-state ──────────────────────── The
   // three studios above each have their own declaration.
@@ -680,7 +680,7 @@
   });
   const itemCards = $derived($viewState.itemCards || []);
   // Reference counting for the Tags & Categories screen delegates to the pure
-  // `buildVocabularyUsage` helper, which — unlike the pre-689 inline count.
+  // `buildVocabularyUsage` helper.
   const tagCategoryUsage = $derived(
     buildVocabularyUsage($viewState.recipes || [], itemCards, {
       recipeTagPlaceholderCounts: $viewState.recipeTagPlaceholderCounts,
@@ -787,7 +787,8 @@
     await store.reorderModifier(fromIndex, toIndex);
   }
 
-  // Character prerequisites — pass/fail learning gates, world scope, so these handlers take no system id and need no selection either.
+  // Character prerequisites — pass/fail learning gates, world scope, so these handlers take no
+  // system id and need no selection either.
   const selectedCharacterPrerequisites = $derived(
     Array.isArray($viewState.worldCharacterPrerequisites)
       ? $viewState.worldCharacterPrerequisites
@@ -994,7 +995,8 @@
       'progressive'
   );
   // The system-scoped half of that question, shared by three surfaces:
-  // the single-component editor control, the browser row's read-only DC badge.
+  // the single-component editor control, the browser row's read-only DC badge and the
+  // inspector's DC line.
   const componentDifficultyAxisProgressive = $derived(
     selectedSystem?.resolutionMode === 'progressive' ||
       salvageResolutionMode === 'progressive' ||
@@ -1178,7 +1180,7 @@
       selectedEssenceStrict?.icon ||
       'fas fa-mortar-pestle'
   );
-  // The tint needs no world read of its own : `adminStore`'s projection
+  // The tint needs no world read of its own: `adminStore`'s projection
   // already overlays the world colour onto the in-system row's `colorToken`.
   const essenceEditTint = $derived(
     essenceEditDraft?.colorToken ?? selectedEssenceStrict?.colorToken ?? ''
@@ -1932,7 +1934,7 @@
 
   function normalizedActiveView(view, system, environmentsAvailable, essencesAvailable) {
     // `checks` is retained as a redirect to the first available child, so existing
-    // deep links.
+    // deep links still resolve.
     if (system && view === 'checks') return resolveChecksRedirect(checks.checksNavArgs);
     // A child whose feature was switched off while it was open falls back to the same
     // redirect rather than rendering a route the rail no longer offers.
@@ -2135,7 +2137,7 @@
         return true;
       },
     },
-    // Criterion 23: the guard compares the essence, not only the view token.
+    // The guard compares the essence, not only the view token.
     'essence-edit': {
       active: () => activeView === 'essence-edit',
       subject: () => selectedEssenceId,
@@ -2643,7 +2645,7 @@
     openCraftingSection('access');
   }
 
-  // Remove one book from this recipe's membership (a recipe item has many books) — used by the
+  // Remove one book from this recipe's membership (a recipe can belong to many books) — used by the
   // Books & Scrolls tab's per-book unlink.
   async function handleRemoveRecipeItem(recipeItemId) {
     const rid = recipeDraft?.id;

@@ -251,7 +251,7 @@
         .sort()
         .join(','),
       showSalvage ? salvageSignature() : '',
-      // Its OWN term, like `category`. Omit it and the issue-651 failure returns verbatim: the GM
+      // Its own term, like `category`. Omit it and the failure returns verbatim: the GM
       // authors a complication, nothing is dirty, and the edit is discarded on exit.
       complicationsSignature(),
       dirty ? 'dirty' : 'clean',
@@ -604,7 +604,7 @@
   // `isDirty()` build a matching literal keeps ONE list rather than two kept in sync.
   function salvageSignatureOf(salvage) {
     return JSON.stringify({
-      // The per-component salvage gate; omit it and the 651 failure returns here.
+      // The per-component salvage gate; omit it and toggling the gate never enables Save.
       enabled: salvage.enabled,
       resultGroups: salvage.resultGroups,
       outcomeRouting: salvage.outcomeRouting,
@@ -612,7 +612,7 @@
       adjustmentOverride: salvage.adjustmentOverride,
       successesOverride: salvage.successesOverride,
       allowPlayerResultReorder: salvage.allowPlayerResultReorder,
-      // Omit this and the issue-651 bug returns verbatim for the modifier pick.
+      // Omit this and a modifier pick authors nothing dirty, so the edit is discarded on exit.
       checkModifierIds: salvage.checkModifierIds,
     });
   }
@@ -672,7 +672,7 @@
 
   function isDirty() {
     if (!component) return false;
-    // THE INHERIT FLAG IS A DRAFT FIELD LIKE ANY OTHER; omit it and the issue-651 failure returns.
+    // The inherit flag is a draft field like any other; omit it and a toggle never enables Save.
     if (categoryInheritDirty) return true;
     if (essenceInheritDirty) return true;
     if (categoryDraft !== normalizeComponentCategory(component?.category)) return true;

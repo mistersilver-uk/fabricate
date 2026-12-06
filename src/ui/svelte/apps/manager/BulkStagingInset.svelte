@@ -4,9 +4,8 @@
   three times and the world Component catalogue's panel draws the same object three more.
 
   The well, the rows container and the pager are identical in all six and only the rows differ, so
-  the rows are `children` and everything around them is this file. The world panel is the
-  intended second caller, and `tests/design-system-primitives.test.js` is what notices when it
-  adopts this inset.
+  the rows are `children` and everything around them is this file. The world Component catalogue's
+  bulk panel (`scoped/ComponentCatalogueBulkPanel.svelte`) is its second caller.
 
   THE ROWS CARRY THIS COMPONENT'S CLASSES, NOT THE CALLER'S. A snippet rendered as `children` carries
   the scope hash of the component that DEFINES it, so a scoped `.fab-bulk-inset-row` here would match
@@ -111,8 +110,8 @@
     {#if drawsRows}
       {#each rowList as row (row.id)}
         {#if kind === 'stepper'}
-          <!-- A static box holding a control, as the prototype draws it: the shared `Stepper` is the control,
-               because a number a GM can change is a stepper. -->
+          <!-- A static box holding a control, as the prototype draws it: the shared `Stepper` is the
+               control, because a number a GM can change is a stepper. -->
           <div
             class="fab-bulk-inset-row is-stepper"
             class:is-staged={Boolean(row.active)}
