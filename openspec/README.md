@@ -68,7 +68,8 @@ They are unrelated; do not
 
 ## Implementation and reconciliation
 
-1. The implementer reads the delta via `gh issue view` and makes the canonical spec
+1. The implementer reads the delta via
+   `gh api repos/{owner}/{repo}/issues/<n> --jq .body` and makes the canonical spec
    changes it requires under `openspec/specs/`, alongside code and tests.
 2. Post-implementation review and the docs loop **reconcile** the actual canonical-spec
    diff against the proposed delta in the issue: either the implementation is a faithful
