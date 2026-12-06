@@ -20,7 +20,7 @@ For read-only UX review, return verdicts, findings, and recommended text; only w
 
 ## Required context
 
-- `openspec/specs/design-system/spec.md` FIRST for any visual or component work — the rules the canonical primitive set obeys, its geometry ladders, its Svelte APIs, the near-neighbour routing rules, and the browse/editor/player screen recipes
+- `.agents/skills/fabricate-ux-designer/references/primitive-index.md` FIRST for any visual or component work, then on demand the `openspec/specs/design-system/spec.md` requirement its row names — the rules the canonical primitive set obeys, its geometry ladders, its Svelte APIs, the near-neighbour routing rules, and the browse/editor/player screen recipes
 - `openspec/specs/design-system/library.html` — where the set ITSELF is enumerated, one primitive per `div.spec-head > h4` heading, each rendered at its canonical geometry; open it in a browser when a written value needs to be seen rather than read
 - `scripts/lib/designSystemPrimitives.json` — the machine-readable half of that enumeration, one row per shipped primitive keyed on the implementation path a diff names
 - `openspec/specs/ui-integration/spec.md` next, then other UI-related specs as needed
@@ -34,7 +34,7 @@ For read-only UX review, return verdicts, findings, and recommended text; only w
 
 ## Workflow
 
-1. Read the relevant UI spec before making recommendations, starting with `openspec/specs/design-system/spec.md`.
+1. Read the relevant UI spec before making recommendations, starting with the primitive index (`.agents/skills/fabricate-ux-designer/references/primitive-index.md`) and the design-system requirements its rows name.
 2. Inspect the current Svelte components, stores, styles, and localized strings.
 3. Route every control in the proposal through the design system before designing anything new: **reuse** the primitive that owns the meaning, **extend** it with a prop when it lacks the behaviour, and **add** a primitive only when neither holds and two or more independent callers justify it.
 Cite the entry you relied on, by name, in the recommendation.
