@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2904). It mounts four `Select`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts four `Select`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each in a 240px target
   beneath the visible text that names it: three with `fill`, one per `size`, and one without, so
   the frame shows filled triggers as wide as their column beside one that hugs its label. Every

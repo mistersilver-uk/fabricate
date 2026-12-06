@@ -1,10 +1,10 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2841). It mounts the forms issue 2841 publishes
+  A View Lab specimen, not a Fabricate surface. It mounts the published forms
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a
   caption of the companion's own: progress tiles, a `StatBox` whose `children` slot holds a thin
   `FillBar`, at the start and default layouts and the success tone, a danger tile, and a tile
   without the slot; a `Stepper` at the dense `size` `26` beside one at the default rung, and one at
-  the toolbar `size` `'34'` unfilled and filled (issue 2903); a card's
+  the toolbar `size` `'34'` unfilled and filled; a card's
   actions as `Button`s in the `accent` and `urgent` roles beside the `ghost` baseline, each at rest,
   for the pointer and the keyboard, disabled and busy; a negative specimen of an urgent button
   beside a pressed toggle, which the contract forbids in one view; and `IconPicker`s tinted ember,

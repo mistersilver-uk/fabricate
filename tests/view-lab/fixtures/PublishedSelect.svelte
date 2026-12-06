@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2454). It mounts two `Select`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts two `Select`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each named by the visible
   text the companion draws above it, so a case's steps open and choose from what the fixture
   mounts. Every word is a companion's final text, so none is localized.

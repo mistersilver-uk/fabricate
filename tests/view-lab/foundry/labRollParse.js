@@ -1,6 +1,6 @@
 /**
  * The View Lab's `Roll.parse`: a substituted formula into plain roll terms shaped like the output
- * RECORDED from Foundry (issues 1097, 2007). `labRollTerms.js` builds term instances from it.
+ * recorded from Foundry. `labRollTerms.js` builds term instances from it.
  */
 
 /**

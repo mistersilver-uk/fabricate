@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2601). It mounts ten `IconButton`s through
+  A View Lab specimen, not a Fabricate surface. It mounts ten `IconButton`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, each named by its
   `ariaLabel` and each beside a caption of the companion's own: one per published role at the
   default rung, a second ghost-danger that nothing focuses, the two compact rungs, a disabled one,

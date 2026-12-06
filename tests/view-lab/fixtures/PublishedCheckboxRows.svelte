@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2881). It mounts decorative
+  A View Lab specimen, not a Fabricate surface. It mounts decorative
   `SelectionCheckbox`es through the page-session seam `game.fabricate.api.ui` binds, as a
   companion does, each inside an objective row of the companion's own: a `<button aria-pressed>`
   holding the box's target and the objective's text, the text alone struck through while done. The rows are a

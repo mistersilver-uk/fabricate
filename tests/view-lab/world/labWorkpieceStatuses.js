@@ -1,5 +1,5 @@
 /**
- * The Workpiece Status lab states (issue 3089), each over the workpiece library: `statusLibrary`
+ * The Workpiece Status lab states, each over the workpiece library: `statusLibrary`
  * adds the statuses `roaring`, `veneration` and `sealed`, the every-session effects `cool`, `draw`
  * and `strain`, and the actions that apply them. A state is a library made from the workpiece one
  * it is given. This module imports nothing, so the world files that install it share no cycle.
@@ -105,6 +105,6 @@ export const LAB_STATUS_STATES = Object.freeze({
   // No statuses and no every-session effects, so both sections draw their empty line.
   sessionRulesEmpty: (workpiece) => structuredClone(workpiece),
   sessionRulesInvalid: invalidStatusLibrary,
-  // The player's Workpiece and its runs (issue 3089, P5): `sealed` carries no description.
+  // The player's Workpiece and its runs: `sealed` carries no description.
   statuses: describedStatusLibrary,
 });

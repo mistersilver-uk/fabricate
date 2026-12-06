@@ -1,5 +1,5 @@
 /**
- * The only events a Primitive Lab fixture's `act` may drive (issue 2339), each dispatched on an
+ * The only events a Primitive Lab fixture's `act` may drive, each dispatched on an
  * element the specimen rendered and settled before it returns. Every event bubbles, because Svelte
  * delegates `click`, `keydown` and `input` to the root. Focus is synthetic: an act's state must not
  * depend on holding document focus, which another specimen's act or a press elsewhere takes away.

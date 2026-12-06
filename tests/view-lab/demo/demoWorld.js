@@ -1,4 +1,4 @@
-/** Assemble the hero-demo world (issue 2571) and boot the real Fabricate runtime against it. */
+/** Assemble the hero-demo world and boot the real Fabricate runtime against it. */
 import { settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
 import { buildCastActors, buildDocumentIndex } from '../world/labActors.js';

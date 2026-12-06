@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2862). It mounts `Disclosure`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts `Disclosure`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each filling the `head` and
   `body` slots with its own content: a closed card, an open one, the card the case's step opens by
   a press through the companion's own update, the card a second step focuses, a disabled closed and

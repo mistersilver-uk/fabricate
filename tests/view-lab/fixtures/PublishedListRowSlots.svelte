@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2843). It mounts three `ListRow`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts three `ListRow`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each with content slots
   requested: a whole-row button holding all four, a published `Medallion` in `leading`, a `Chip`
   in `badges`, a line of text in `meta` and an icon-only `IconButton` in `trailing`; a read-only row
