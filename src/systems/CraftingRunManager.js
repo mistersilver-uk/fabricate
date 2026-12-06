@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): the injected `randomID` source, as GatheringRunManager takes it, mints every run, step, history and fizzle id
 import { cloneJson } from '../utils/scalars.js';
 
 import { persistAwardChoiceSettlement } from './awardChoiceSettle.js';
@@ -43,10 +42,9 @@ const HISTORY_LIMIT = 50;
  */
 export class CraftingRunManager extends RunContainerManagerBase {
   /**
-   * `isPrimaryGM` gates the timed world-time resume (issue 656): `processWorldTime` runs on every
-   * client off `updateWorldTime` and persists through `actor.setFlag`, a broadcast write. The
-   * default `() => true` fails OPEN for fixtures, so `src/bootstrap/composeServices.js` wires the
-   * real `activeGM` check (load-bearing).
+   * `isPrimaryGM` gates the timed world-time resume, a broadcast `actor.setFlag` write each client
+   * makes off `updateWorldTime`; it fails OPEN for fixtures, so `composeServices.js` wires the real
+   * `activeGM` check (load-bearing). `randomID` mints every run, step, history and fizzle id.
    */
   constructor({ isPrimaryGM = () => true, randomID = () => foundry.utils.randomID() } = {}) {
     super({ flagKey: 'craftingRuns', settlementOwners: (run) => run.steps ?? [] });
