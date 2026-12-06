@@ -561,7 +561,7 @@
     border-top: 1px solid var(--fab-border);
   }
 
-  /* Checks Studio frame 26: the kicker over a hairline table of `bg-1` rows, a 150px label track. */
+  /* The Checks Studio prototype: the kicker over a hairline table of `bg-1` rows, a 150px label track. */
   .manager-tool-bonus-behaviour-block {
     display: flex;
     flex-direction: column;
