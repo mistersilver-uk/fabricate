@@ -31,7 +31,7 @@ export function effectiveTarget(anchor, grading, targetDelta = 0) {
 }
 
 /**
- * The forced outcome from the unified trigger list (issue 419): a matching `success`/`failure`
+ * The forced outcome from the unified trigger list: a matching `success`/`failure`
  * trigger forces that disposition, and a forced failure beats a forced success. `outcomeTier`
  * conditions are skipped here, because the tier is resolved after this, but stay live for tier
  * steps and tool breakage. Answers `{ disposition }` or `null`.
@@ -120,8 +120,8 @@ export function fixedRangeHolds(outcome, value) {
 
 /**
  * Match a total to a routed tier, or `null`. The best qualifying tier wins. Under, a fixed range
- * matches `total − targetDelta`, so a benefit shifts toward the better, lower end (ruling D3); the
- * matched value floors, so a whole-number range covers `[start, end + 1)` (issue 2059).
+ * matches `total − targetDelta`, so a benefit shifts toward the better, lower end; the
+ * matched value floors, so a whole-number range covers `[start, end + 1)`.
  * With nothing qualifying, Otherwise applies, else `clampToNearest` routes to the least demanding
  * tier; there is no top-end clamp.
  */
@@ -145,7 +145,7 @@ function matchRoutedOutcome(routing, { total, comparison, clampToNearest }) {
 }
 
 /**
- * The single derivation of routed tier order (issue 975), worst first: Otherwise tiers lowest in
+ * The single derivation of routed tier order, worst first: Otherwise tiers lowest in
  * authored order, then the rest by {@link tierRanking}, ties in authored order. Callers locate a
  * tier by id, never by identity, because this is a copy.
  */
@@ -277,7 +277,7 @@ function appliedTierStepTriggerIds(stepping, winningTarget) {
 }
 
 /**
- * Apply every matching trigger's `tierStep` to the rolled tier (issue 975); "up" is better.
+ * Apply every matching trigger's `tierStep` to the rolled tier; "up" is better.
  * Stepping preserves disposition: under a forced outcome the array in play is that disposition's
  * subset, so `data.success` always agrees with the final tier. A winning target sets the base,
  * the net relative offset applies, and the result clamps to the array (`stepClamped`, unrelated
@@ -343,10 +343,10 @@ function minSuccessTierFailed(routing, { minOutcomeId, matched }) {
 
 /**
  * Classify one total against a routed check's tiers: the whole post-roll resolution, which
- * `runFormulaRouted` calls so the Checks Studio's odds histogram cannot drift from it (issue
- * 1097). Order is load-bearing: forced reroute (an extreme tier), then the relative tier step,
- * then the minimum gate on the final tier. A caller synthesising `diceGroups` must build them
- * through `rolledDiceGroups`, or per-die triggers go silently invisible. `matched` is the
+ * `runFormulaRouted` calls so the Checks Studio's odds histogram cannot drift from it. Order is
+ * load-bearing: forced reroute (an extreme tier), then the relative tier step, then the minimum
+ * gate on the final tier. A caller synthesising `diceGroups` must build them through
+ * `rolledDiceGroups`, or per-die triggers go silently invisible. `matched` is the
  * effective tier (`null` when the gate blocked it, naming it in `blockedOutcomeId`). `dc` is the
  * resolved anchor; `evaluation` and the settled `targetDelta` supply direction and placement.
  */

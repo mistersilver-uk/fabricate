@@ -1,4 +1,4 @@
-/** Payload, actor and marker helpers the companion reward effect kinds share (issue 1954). */
+/** Payload, actor and marker helpers the companion reward effect kinds share. */
 import { sourceCarriesCompanionEffectMarker } from '../config/flags.js';
 import { getByPath } from '../utils/objectPath.js';
 import { isPlainObject } from '../utils/scalars.js';

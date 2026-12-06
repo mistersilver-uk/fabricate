@@ -1,6 +1,6 @@
 /**
- * The internal companion effect executor (issue 1954). No ingress invokes it yet: bootstrap does
- * not wire it, so no effect runs in this increment.
+ * The internal companion effect executor. No ingress invokes it: bootstrap does
+ * not wire it, so no effect runs.
  *
  * It walks the stored record's effects in plan order under the held run claim. Per subwrite it
  * checks the claim, persists `applying` with the intent, checks the claim again, writes once,

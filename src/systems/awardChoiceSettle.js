@@ -1,5 +1,5 @@
 /**
- * Settling a pending award choice (issue 1773): which alternatives are claimable now, whether an
+ * Settling a pending award choice: which alternatives are claimable now, whether an
  * owed choice blocks the next stage, and the `award-choice`, `settle-choice` and `post-chat`
  * operation the executor's award-choice lane runs on an active or terminal run.
  */

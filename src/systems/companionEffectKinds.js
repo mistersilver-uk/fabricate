@@ -1,5 +1,5 @@
 /**
- * The companion reward effect kinds (issue 1954). `plan(payload, evidence)` validates a payload
+ * The companion reward effect kinds. `plan(payload, evidence)` validates a payload
  * and resolves its world actors, answering `{ failure }` or `{ replayClass, units }`; each unit
  * names its positional `subwriteId` and `target`, and carries `write` and `probe`.
  */

@@ -346,14 +346,14 @@ export class GatheringStaminaService {
    * does not have stamina enabled, regen is off, the pool has no max, or world
    * time has not advanced a full interval.
    *
-   * `lastRegenWorldTime` is an ACCRUAL anchor (issue 403) and is monotonic
+   * `lastRegenWorldTime` is an accrual anchor and is monotonic
    * non-decreasing, in three cases:
-   *  - ABSENT (no key, or a non-finite value) → SEED it at `now` and persist. This
+   *  - absent (no key, or a non-finite value) → seed it at `now` and persist. This
    *    is the pool `setActorStamina` produces on an actor with no prior entry (it
    *    carries the anchor forward only when a previous one existed), so a GM
    *    `setGatheringStamina` on a fresh actor lands here. Freezing instead of
    *    seeding would stop that pool regenerating permanently and invisibly.
-   *  - present and `now < anchor` (world time ran backwards) → FREEZE: write no
+   *  - present and `now < anchor` (world time ran backwards) → freeze: write no
    *    actor state at all. Re-anchoring would mint free stamina on the way
    *    forward again.
    *  - present and `now === anchor` → nothing to do.

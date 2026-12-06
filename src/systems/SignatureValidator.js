@@ -9,7 +9,7 @@ import { getMatchHandler } from '../models/match/matchTypes.js';
 import { AlchemySignatureReport } from './AlchemySignatureReport.js';
 
 /**
- * Process-wide counters (issue 1074), since the row path builds its validator deep inside
+ * Process-wide counters, since the row path builds its validator deep inside
  * `RecipeManager`; `reportBuilds` exposes a cache that saved comparisons by answering stale.
  */
 const _counters = {
@@ -103,7 +103,7 @@ function isInertSignature(entry) {
 }
 
 /**
- * The runtime specificity order (issue 774): `A` dominates `B` when a transversal of `A` satisfies
+ * The runtime specificity order: `A` dominates `B` when a transversal of `A` satisfies
  * `B` and none of `B` satisfies `A`, containment of required groups rather than units consumed.
  * The enable-time guard rejects the symmetric case and the runtime matcher picks the unique
  * dominator, both through `someTransversalSatisfies`, so they never disagree.
@@ -169,7 +169,7 @@ export class SignatureValidator {
   }
 
   /**
-   * Whether two ingredient sets are INSEPARABLE (issue 774): a transversal of each satisfies the
+   * Whether two ingredient sets are inseparable: a transversal of each satisfies the
    * other. The superset-tolerant runtime matcher resolves a one-directional pair to its dominator
    * and fizzles on incomparable siblings, so only this symmetric case blocks enabling.
    */
@@ -186,7 +186,7 @@ export class SignatureValidator {
 
   /**
    * The sorted managed-component names both signatures share, naming a conflict without leaking an
-   * id (issue 550): an id with no managed name is dropped, never shown.
+   * id: an id with no managed name is dropped, never shown.
    */
   _overlapComponentNames(entryA, entryB, systemComponents) {
     const idsA = new Set();
@@ -222,7 +222,7 @@ export class SignatureValidator {
 
   /**
    * The enabled recipes' `(recipe, ingredient set)` entries, each with its 1-based set position (a
-   * conflict names a set by its author name or position, never the raw id, issue 550), and
+   * conflict names a set by its author name or position, never the raw id), and
    * `cohortIndexByRecipeId` over the WHOLE cohort, so the enable-time gate can place a disabled
    * candidate in audit order. `null` for an unknown system.
    */
@@ -242,7 +242,7 @@ export class SignatureValidator {
     return { system, components, entries, cohortIndexByRecipeId };
   }
 
-  /** One recipe's audit entries; the candidate check compiles through it too (issue 1074). */
+  /** One recipe's audit entries; the candidate check compiles through it too. */
   compileRecipeEntries(recipe, components, cohortIndex = 0) {
     return (recipe?.ingredientSets || []).map((set, index) => ({
       recipe: { id: recipe.id, name: recipe.name },
@@ -289,7 +289,7 @@ export class SignatureValidator {
       ingredientSetA: entryA.setId,
       recipeB: entryB.recipe,
       ingredientSetB: entryB.setId,
-      // A stable code and params the UI localizes (issue 550): set names or positions and
+      // A stable code and params the UI localizes: set names or positions and
       // component names, never raw ids.
       code: 'signatureCollision',
       params: {
@@ -307,8 +307,8 @@ export class SignatureValidator {
   }
 
   /**
-   * The cold build of a reusable `AlchemySignatureReport`: one full audit, the per-revision budget
-   * issue 1074 allows; `RecipeManager` owns the revision guard. `null` for an unknown system.
+   * The cold build of a reusable `AlchemySignatureReport`: one full audit, the one audit allowed per revision;
+   * `RecipeManager` owns the revision guard. `null` for an unknown system.
    */
   compileReport(systemId) {
     const compiled = this.compileSystemEntries(systemId);

@@ -1,5 +1,5 @@
 /**
- * The keep transform (issue 2007): on the CONSTRUCTED Roll, the authored first dice group `nDS`
+ * The keep transform: on the constructed Roll, the authored first dice group `nDS`
  * rolls `extraDice` more dice and keeps `n`, the best in the check's direction, never by string
  * rewriting. `Die` is core's `foundry.dice.terms.Die`; without it nothing is transformed.
  */

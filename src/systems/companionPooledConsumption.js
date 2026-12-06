@@ -1,9 +1,9 @@
 /**
- * The Pooled Holdings Consume: `game.fabricate.consumePooledHoldings` (issue 1342), taking costs
+ * The Pooled Holdings Consume: `game.fabricate.consumePooledHoldings`, taking costs
  * from what a set of actors holds between them; the only contract member that removes value.
  * Costs arrive as ids (`{type: 'component', systemId, componentId, quantity}` or
  * `{type: 'currency', unitId, amount}`), never names: core's name matcher is case-sensitive and
- * deprecated (issue 540).
+ * deprecated.
  * Components first, currency second: a deleted item is restored exactly from its pre-delete
  * `toObject()` with `keepId` (only `_stats` is refreshed), while a currency give-back may not
  * exist (`macro` with no `increment`), creates treasure (`pf2e`) or lands in another

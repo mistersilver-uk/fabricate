@@ -1,8 +1,8 @@
 /**
- * Component-creation stacking (issue 858): a produced component matching one already held
+ * Component-creation stacking: a produced component matching one already held
  * increments that stack rather than spawning a duplicate, for salvage and crafting alike through
  * {@link createOrStackComponentItem}. The quantity path is the GM-configured one from
- * `itemStackQuantity.js` (issue 1024).
+ * `itemStackQuantity.js`.
  */
 
 import { itemStackQuantityPath, readStackQuantity } from './itemStackQuantity.js';

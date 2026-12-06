@@ -1,5 +1,5 @@
 /**
- * Visibility for Fabricate's roll-free chat cards (issue 859), applied to the data with the V13 or
+ * Visibility for Fabricate's roll-free chat cards, applied to the data with the V13 or
  * V14 applier and vocabulary picked together (`.agents/docs/foundry-and-architecture.md`).
  */
 

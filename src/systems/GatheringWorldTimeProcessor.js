@@ -7,9 +7,8 @@ import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionN
 import { idOf, iterateCollection, iterableToArray } from './gatheringEngineInternals.js';
 
 /**
- * GM-gated, world-time-driven maintenance passes extracted from GatheringEngine
- * (issue 374). Runs stamina regeneration, environment-scoped node respawn, and
- * interactable-scoped node respawn off the same world-time tick that matures
+ * GM-gated, world-time-driven maintenance passes. Runs stamina regeneration, environment-scoped
+ * node respawn, and interactable-scoped node respawn off the same world-time tick that matures
  * timed gathering runs.
  *
  * This collaborator is UNGUARDED by design: the engine calls
@@ -126,7 +125,7 @@ export class GatheringWorldTimeProcessor {
   }
 
   /**
-   * Respawn interactable-SCOPED resource nodes as world time passes (issue 302).
+   * Respawn interactable-scoped resource nodes as world time passes.
    * Scans every scene region behaviour for `fabricate.interactable` gathering
    * tasks that own their own node pool (`taskNodeLink === 'unlinked'`, with a
    * real `node`) in a nodes-enabled system, advances each pool through the same

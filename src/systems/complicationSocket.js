@@ -1,5 +1,5 @@
 /**
- * GM-authoritative delivery of progressive component complications (issue 1286), specified in
+ * GM-authoritative delivery of progressive component complications, specified in
  * `openspec/specs/recipes-and-steps/spec.md` § GM-authoritative execution and the sections after
  * it. The acting client commits the award, posts the player card and relays the complication to
  * the elected GM as an action on the existing `module.fabricate` channel. The payload is
