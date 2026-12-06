@@ -640,7 +640,7 @@ function _normalizeGatheringTask(task = {}, randomID = _fallbackRandomID) {
     // absent one inherits `gatheringCraftingCheck.defaultModifierIds`.
     ...authoredCheckModifierIds(task.checkModifierIds),
     // The task's text/macro failure feedback, through the shared attach its mirror
-    // uses, so an authored value is kept by both library rebuilds.
+    // uses, so an authored value survives this rebuild and its mirror's.
     ...authoredFailureOutcome(task.failureOutcome),
     // Optional per-task gathering DC override, replacing the system default at gather time; null
     // means use the default. Guarded explicitly because `Number(null)` is a spurious `0` override.
@@ -1213,7 +1213,7 @@ export function createAdminStore(services) {
   // `adminComponentRowProjection.js`. Cleared in `refresh()` on a resolved-system-id change.
   const itemCardCache = new Map();
   let itemCardCacheSystemId = '';
-  // Coalesces the per-card `onHydrated` callbacks of one page into ONE republish: a
+  // Coalesces the per-card `onHydrated` callbacks of one page into one republish: a
   // page hydrates 25 cards on 25 microtasks, and 25 republishes would re-run every reader 25 times.
   let itemCardRepublishScheduled = false;
   // The cards that reported a fill since the last republish, held by IDENTITY; only these get a
@@ -2679,7 +2679,7 @@ export function createAdminStore(services) {
       return;
     }
 
-    // ONE world walk per refresh, before the phase-1 publish so the delete
+    // One world walk per refresh, before the phase-1 publish so the delete
     // describer has it on the very first render rather than after the async phase.
     learnedRecipeActorIndex = buildLearnedRecipeActorIndex(services.getWorldActors?.() || []);
     learnedRecipeIndexStale = false;
@@ -4172,7 +4172,7 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // Cascade delete: strip the deleted tag from every component carrying it AND from
+  // Cascade delete: strip the deleted tag from every component carrying it and from
   // every recipe tag-placeholder ingredient naming it before dropping it from the vocabulary.
   async function removeTag(tag) {
     const systemManager = services.getCraftingSystemManager();

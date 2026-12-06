@@ -49,7 +49,7 @@ const ROUTE_CHROME = 'Fabricate World navigation route chrome';
 const NAV_TAB_BADGE = 'Fabricate World navigation tab badge';
 
 // The first four are exactly `OPTIONAL_TAB_FIELDS`, so a companion learns one vocabulary. `icon`
-// and `image` have NO registration counterpart: artwork is how a drill-down says it is
+// and `image` have no registration counterpart: artwork is how a drill-down says it is
 // one, and a tab that declared it could never turn it off.
 const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([
   ...OPTIONAL_TAB_FIELDS,

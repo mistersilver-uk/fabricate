@@ -635,8 +635,9 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
     // rebuilt only by a full `refresh()`. With the studio open, a player learning from a scroll
     // would leave the card understating "Will be forgotten by N characters". Marking is
     // deliberately all this does: `updateActor` fires for every module's flag writes, so rebuilding
-    // the index here would be a world walk per foreign write, and
-    // republishing to make it visible would re-derive the whole manager on the same cadence. The store rebuilds on the next read that needs it.
+    // the index here would be a world walk per foreign write, and republishing to make it visible
+    // would re-derive the whole manager on the same cadence. The store rebuilds on the next read
+    // that needs it.
     const markLearnerIndexStale = () => this._adminStore?.markLearnedRecipeIndexStale?.();
     const reprojectRuns = () => this._adminStore?.iterative?.scheduleActiveRunsRefresh?.();
     const reprojectOnActorCrud = () => {
