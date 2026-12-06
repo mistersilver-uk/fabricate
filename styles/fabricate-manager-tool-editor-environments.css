@@ -1,6 +1,6 @@
 /* ========================================================================== Manager — Tool Studio editor ========================================================================== */
 
-/* The inspector track is 340px here too. The recorded hold on 340 for the Tool Rules list justifies itself on the track being "shared with the collapsed variant and the editor route" — and the collapsed variant is 340, but this route was 320, so the shared figure the deviation rests on did not exist and the rail jumped 20px every time a GM opened a Tool from the list and came back. */
+/* The inspector track is 340px here too. The recorded hold on 340 for the Tool Rules list justifies itself on the track being "shared with the collapsed variant and the editor route" — and the collapsed variant is 340, so the rail holds its width when a GM opens a Tool from the list and comes back. */
 .fabricate-manager[data-manager-view="tool-edit"] .manager-body {
   grid-template-columns: 210px minmax(0, 1fr) 340px;
   grid-template-rows: max-content max-content minmax(0, 1fr);
@@ -116,7 +116,7 @@
   grid-row: 2 / 4;
 }
 
-/* Two rows, for the reason the `tools` route's block above gives: the title band is no longer suppressed here either, and a single-row template put the editor's own body into an implicit row while the band took the declared one. */
+/* Two rows, for the reason the `tools` route's block above gives: the title band renders here too, and a single-row template would put the editor's own body into an implicit row while the band took the declared one. */
 .fabricate-manager[data-manager-view="tool-edit"] {
   grid-template-rows: auto minmax(0, 1fr);
 }
@@ -332,8 +332,6 @@
   gap: var(--fab-space-1);
 }
 
-/* No row rules are declared for a toggle-field class: no element carries it. */
-
 .fabricate-manager .manager-tool-info-strip {
   display: flex;
   align-items: flex-start;
@@ -399,8 +397,6 @@
   margin-left: auto;
 }
 
-/* The prerequisite list's own grid, its `> label` row and its `small` detail line are gone. */
-
 .fabricate-manager .manager-tool-preview-chips {
   display: flex;
   flex-wrap: wrap;
@@ -413,7 +409,7 @@
   min-width: 0;
 }
 
-/* The rail's closing note is an inset like every other one in this column, so it takes the same rung for the reason the identity block above states. */
+/* The rail's closing note is an inset like every other one in this column, so it recesses `--fab-bg-0` inside `--fab-bg-1` for the reason the identity block above states. */
 .fabricate-manager .manager-tool-preview-live {
   display: flex;
   align-items: flex-start;
@@ -571,7 +567,7 @@
   padding: 0 var(--fab-space-3) var(--fab-space-3);
 }
 
-/* No hairline under the head. The overridden face carried a `border-top` the inheriting face and the reference both lack, so the two faces of one card were two shapes and the overridden one read as two stacked panels. */
+/* No hairline under the head. The overridden face has no `border-top`, like the inheriting face and the reference, so the two faces of one card are one shape and not two stacked panels. */
 .fabricate-manager .manager-tool-rule-card-body {
   padding-top: var(--fab-space-3);
 }
@@ -745,7 +741,7 @@
   font-weight: 600;
 }
 
-/* The rail column's full width, which the `toolbar` rung's trigger deliberately never declares; the rung paints the 34px box, the 9px corner and the `--fab-bg-1` fill this rule used to state, at its own 11.5px rather than the 0.68rem declared here. */
+/* The rail column's full width, which the `toolbar` rung's trigger deliberately never declares; the rung paints the 34px box, the 9px corner and the `--fab-bg-1` fill, at its own 11.5px rather than the 0.68rem declared here. */
 .fabricate-manager .manager-tool-actor-select .fabricate-select-trigger {
   width: 100%;
 }
@@ -923,8 +919,6 @@
   }
 }
 
-/* The Tool Studio's checklist row is gone with its component. */
-
 .fabricate-manager .manager-tool-replacement-card {
   width: 100%;
   box-sizing: border-box;
@@ -978,7 +972,7 @@
   line-height: 1.25;
 }
 
-/* A bare glyph, not a tile. The reference draws bordered tiles on the rail's rule rows and bare marks in the pane; ours had it exactly the other way round, so the two columns of one screen each wore the other's treatment. */
+/* A bare glyph, not a tile. The reference draws bordered tiles on the rail's rule rows and bare marks in the pane, so each column keeps its own treatment and not the other's. */
 .fabricate-manager .manager-tool-authority-icon {
   display: inline-flex;
   align-items: center;
@@ -1003,7 +997,7 @@
   color: var(--fab-text-muted);
 }
 
-/* The block above states the whole argument for both. */
+/* The same recessed inset as the breakage-mode block above, which states the argument for both. */
 .fabricate-manager .manager-tool-breakage-chance-card {
   display: grid;
   gap: var(--fab-space-3);
@@ -1064,7 +1058,7 @@
   background: var(--fab-bg-1);
 }
 
-/* The on-break fieldset no longer draws its own rule or heading: it is the body of the `When it breaks` card, which carries both. */
+/* The on-break fieldset draws no rule or heading of its own: it is the body of the `When it breaks` card, which carries both. */
 .fabricate-manager .manager-tool-on-break {
   margin: 0;
   padding: 0;
@@ -1087,8 +1081,6 @@
   background: none;
   box-shadow: none;
 }
-
-/* The prerequisite check box is `SelectionCheckbox`, so no hand-rolled box rule is declared. */
 
 /* The section's standing sentence. Prototype: `font: 400 10.5px/1.5 var(--sans); color: var(--muted)` — 0.66rem is 10.56px against the 16px root, the nearest rung. */
 .fabricate-manager .manager-tool-requirements-summary.manager-tool-requirements-summary {
@@ -1242,7 +1234,7 @@
 
 }
 
-/* D0: the rules editor is a two-column grid — the content column and a 326px `How players see it` rail — and those two columns are the world entry's page frame rather than a grid of this route's own. What this rule keeps is one `minmax(0, 1fr)` row in place of `.manager-main`'s `auto auto 1fr`, at (0,3,0) because the route's own `.manager-main` rule stands earlier in this sheet at the same rank. */
+/* The rules editor is a two-column grid — the content column and a 326px `How players see it` rail — and those two columns are the world entry's page frame rather than a grid of this route's own. What this rule keeps is one `minmax(0, 1fr)` row in place of `.manager-main`'s `auto auto 1fr`, at (0,3,0) because the route's own `.manager-main` rule stands earlier in this sheet at the same rank. */
 .fabricate-manager .manager-main.manager-component-edit-main {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -1250,7 +1242,7 @@
   overflow: hidden;
 }
 
-/* ── The component editor's panel surface ── The editor's panels used to be `.manager-task-core-card` — gathering's card, on `--fab-bg-3`. */
+/* ── The component editor's panel surface ── The editor's panels are their own surface, not gathering's `.manager-task-core-card` on `--fab-bg-3`. */
 .fabricate-manager .manager-component-panel {
   display: grid;
   gap: var(--fab-space-3);
@@ -1313,7 +1305,7 @@
   min-width: 0;
 }
 
-/* Prototype: 15px/600 serif. It is no longer a `<button>` — identity is authored on the world entry and the card has one exit — but the Foundry button reset stays, because the rule is joined below by `button.manager-component-identity-name` for any host that still renders one, and removing it would leave that selector declaring nothing. */
+/* Prototype: 15px/600 serif. It is not a `<button>` — identity is authored on the world entry and the card has one exit — but the Foundry button reset stays, because the rule is joined below by `button.manager-component-identity-name` for any host that still renders one, and removing it would leave that selector declaring nothing. */
 .fabricate-manager .manager-component-identity-name {
   height: auto;
   min-width: 0;
@@ -1477,7 +1469,7 @@
   overflow-y: auto;
 }
 
-/* The reference row. Its edge, corner and fill now live in the one browser-row treatment that every manager row joins, so only what is specific to this row — the column stack that carries the inline editor, the dirty-pip anchor and the state transition — is declared here. */
+/* The reference row. Its edge, corner and fill live in the one browser-row treatment that every manager row joins, so only what is specific to this row — the column stack that carries the inline editor, the dirty-pip anchor and the state transition — is declared here. */
 .fabricate-manager .manager-tools-row {
   display: flex;
   flex-direction: column;
@@ -2091,8 +2083,7 @@
   border-color: var(--fab-warning);
 }
 
-/* The same two states on the `SortableList`-drawn Included row, whose family class is its own
-: the primitive owns the row's box, so only the state paint is restated here. */
+/* The same two states on the `SortableList`-drawn Included row, whose family class is its own: the primitive owns the row's box, so only the state paint is restated here. */
 .fabricate-manager .manager-environment-comp-entry.is-selected {
   border-color: var(--fab-accent);
   box-shadow: inset 0 0 0 1px var(--fab-accent);
@@ -2225,7 +2216,7 @@
   flex: 0 0 34px;
 }
 
-/* ── The shared overflow action menu ── This family used to be `.manager-environment-comp-menu*`, rooted at `.fabricate-manager` and named for one of its two callers. */
+/* ── The shared overflow action menu ── This family is rooted at `.fabricate-action-menu`, not `.fabricate-manager`, and is named for neither of its two callers. */
 .fabricate-action-menu.fabricate-action-menu {
   position: relative;
   min-width: 0;

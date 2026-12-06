@@ -258,7 +258,7 @@
   gap: var(--fab-space-chip);
   align-items: center;
 
-  /* Bumped a step: the "N in · N out" readout was too small to read comfortably next to the DC pill. */
+  /* A step above the base scale so the "N in · N out" readout reads comfortably next to the DC pill. */
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -274,7 +274,7 @@
   align-items: center;
   color: var(--fab-text-subtle);
 
-  /* Bumped a step in lockstep with the counts above. */
+  /* A step above the base scale, in lockstep with the counts above. */
   font-size: 0.64rem;
   font-weight: 400;
 }
@@ -377,7 +377,7 @@
   min-width: 0;
 }
 
-/* Recipe-studio help / hint / intro copy (the section intros, "crafter picks…", the validation-row and result-set summaries) ran ~2.5px over the prototype's 10px body scale at the global.manager-muted 0.78rem. */
+/* Recipe-studio help / hint / intro copy (the section intros, "crafter picks…", the validation-row and result-set summaries) sits at 0.64rem to match the prototype's 10px body scale; the global `.manager-muted` 0.78rem is ~2.5px over it. */
 .fabricate-manager[data-manager-view="recipe-edit"] .manager-muted,
 .fabricate-manager[data-manager-view="recipes"] .manager-muted {
   font-size: 0.64rem;
@@ -446,7 +446,7 @@
   background: var(--fab-accent-soft);
 }
 
-/* Informational policy card, reusing the `--fab-info-*` tokens the shared `Callout`'s info tone wears — the strip this used to name became one. */
+/* Informational policy card, reusing the `--fab-info-*` tokens the shared `Callout`'s info tone wears. */
 .fabricate-toggle-card.manager-recipe-status-card.is-info.is-on {
   border-color: var(--fab-info-border);
   background: var(--fab-info-soft);
@@ -562,11 +562,11 @@
 
 /* The three-row filter bar. Row one is every FILTER (search, status, lock, category); row two is the two VIEW controls (grouping, ordering), split by a rule; row three is the active-filter chips and the count. */
 .fabricate-manager .manager-recipe-toolbar {
-  /* One type line across the bar: the segmented status/lock toggles and the sort-direction toggle at 0.72rem, and the `toolbar` rung's select triggers at 11.5px at that toggle's weight */
+  /* One type line across the bar: the segmented status/lock toggles and the sort-direction toggle at 0.72rem, and the `toolbar` rung's select triggers at 11.5px at that toggle's weight. */
   gap: var(--fab-space-2);
 }
 
-/* The Component Studio's toolbar is the same bar: ruling 1 makes the recipe treatment win wherever the two disagree, so the component browser joins every rule below rather than re-deriving a second, drifting filter bar. Its search field states its own box and type. */
+/* The Component Studio's toolbar is the same bar: the recipe treatment wins wherever the two disagree, so the component browser joins every rule below rather than re-deriving a second, drifting filter bar. Its search field states its own box and type. */
 .fabricate-manager .manager-recipe-filter-row,
 .fabricate-manager .manager-component-filter-row,
 .fabricate-manager .manager-essence-filter-row {
@@ -680,7 +680,7 @@
   cursor: pointer;
 }
 
-/* The count is quiet right-aligned metadata, not a control. As a bordered mono chip it read as something to press, and it reported "6 of 6" — a number that never told the GM which page they were on. */
+/* The count is quiet right-aligned metadata, not a control. A bordered mono chip would read as something to press, and "6 of 6" never told the GM which page they were on. */
 .fabricate-manager .manager-recipe-count,
 .fabricate-manager .manager-component-count {
   margin-left: auto;
@@ -690,7 +690,7 @@
   white-space: nowrap;
 }
 
-/* The direction toggle sat at the base `.fabricate-button` scale (16px/700, 6px radius) — bold and boxy next to the compact 0.72rem segmented toggles and the sort by micro-label, so it read as oversized. */
+/* The direction toggle sits at the compact 0.72rem segmented-toggle scale and the "Sort by" micro-label's, not the base `.fabricate-button` scale (16px/700, 6px radius), which is bold and boxy beside them. */
 .fabricate-button.fabricate-button.fabricate-button.manager-recipe-sort-direction,
 .fabricate-button.fabricate-button.fabricate-button.manager-component-sort-direction,
 .fabricate-button.fabricate-button.fabricate-button[data-essence-sort-direction] {
@@ -2245,7 +2245,7 @@
   min-height: 0;
 }
 
-/* The edge, corner and fill come from the one browser-row treatment; this card carried its own 10px corner and a solid fill until then. */
+/* The edge, corner and fill come from the one browser-row treatment; this card declares no corner or fill of its own. */
 .fabricate-manager .manager-vocabulary-card {
   min-width: 0;
   overflow: hidden;
@@ -2395,8 +2395,6 @@
   min-width: 0;
   margin-top: var(--fab-space-3);
 }
-
-/* The picker's `.fabricate-button` child rules are not declared here. */
 
 .fabricate-manager .manager-essence-source-thumb {
   display: inline-grid;
@@ -2948,7 +2946,7 @@
   min-width: 0;
 }
 
-/* The inherit row set. no group chrome — no header, no divider, no empty state — because a one-section entity draws exactly one row, and chrome around a single control costs more vertical space than the control it frames. */
+/* The inherit row set. No group chrome — no header, no divider, no empty state — because a one-section entity draws exactly one row, and chrome around a single control costs more vertical space than the control it frames. */
 .fabricate-manager .manager-scoped-inherit-row {
   display: flex;
   flex-direction: column;
@@ -2988,7 +2986,7 @@
   min-width: 0;
 }
 
-/* ── The scoped-entity list shells' host-sheet stem ── A requirement-7 correction, not a reopening. */
+/* ── The scoped-entity list shells' host-sheet stem ── */
 
 /* The filter row, and the selection row that joins it. Same metrics as the three studio filter rows, restated rather than joined onto them for the reason the `.is-selection` note gives: those selectors are pinned by exact string in `tests/components/manager-layout.test.js`. */
 .fabricate-manager .manager-scoped-list-filter-row {
@@ -3000,7 +2998,7 @@
   min-width: 0;
 }
 
-/* ── The selection band ── Prototype: a tinted, enclosed band standing under the filter row while a selection is active — `background: var(--accent-soft)`, `border: 1px solid var(--accent-border)`, `border-radius: 9px`, `padding: 8px 11px`, `gap: 9px` — rather than the hairline-topped continuation of the filter row that shipped here. */
+/* ── The selection band ── Prototype: a tinted, enclosed band standing under the filter row while a selection is active — `background: var(--accent-soft)`, `border: 1px solid var(--accent-border)`, `border-radius: 9px`, `padding: 8px 11px`, `gap: 9px`. */
 .fabricate-manager .manager-scoped-list-filter-row.is-selection {
   gap: var(--fab-space-2);
   padding: var(--fab-space-2) var(--fab-space-3);
@@ -3615,7 +3613,7 @@
   margin-top: 0;
 }
 
-/* The manager's control treatment. note the vehicle: it is the `.fabricate-field` wrapper that styles the control, not the `.manager-input` class the markup puts on the control itself — `.manager-input` has no rule anywhere in this file and never has. */
+/* The manager's control treatment. Note the vehicle: it is the `.fabricate-field` wrapper that styles the control, not the `.manager-input` class the markup puts on the control itself — `.manager-input` has no rule anywhere in this file and never has. */
 
 /* Field's own element-typed chrome, and it is a second rule rather than a widened floor. */
 .fabricate-field input[type="text"],

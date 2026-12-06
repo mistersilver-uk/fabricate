@@ -9,7 +9,7 @@
   grid-template-columns: 56px minmax(0, 1fr) 340px;
 }
 
-/* Three rows, because the title band renders here now. This route used to suppress `.manager-titlebar` and therefore declared a two-row template: the band, restored, became row 1, the tools context header inherited `minmax(0, 1fr)` with its 0 minimum, and the body fell into an implicit `auto` row that took the height - so the header collapsed to nothing and the screen lost its breadcrumb, its `Tool Rules` title and its subtitle. */
+/* Three rows, because the title band renders here: in a two-row template the band takes row 1, the tools context header inherits `minmax(0, 1fr)` with its 0 minimum, and the body falls into an implicit `auto` row that takes the height - so the header collapses to nothing and the screen loses its breadcrumb, its `Tool Rules` title and its subtitle. */
 .fabricate-manager[data-manager-view="tools"] {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
@@ -1073,7 +1073,7 @@
   min-width: 0;
 }
 
-/* ── A3. the identity card ── Prototype: a 56px chip and a copy column. */
+/* ── A3. The identity card ── Prototype: a 56px chip and a copy column. */
 .fabricate-manager .manager-component-entry-identity-body {
   display: flex;
   align-items: flex-start;
@@ -1262,7 +1262,7 @@
   min-width: 0;
 }
 
-/* ── A5. the world classification card ── One card, two columns. */
+/* ── A5. The world classification card ── One card, two columns. */
 .fabricate-manager .manager-component-entry-classification-body {
   display: grid;
   grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
@@ -1542,7 +1542,7 @@
   line-height: 1.5;
 }
 
-/* ── A7. delete from the world ── Prototype: the danger card at the foot, in place of the header `Delete`. */
+/* ── A7. Delete from the world ── Prototype: the danger card at the foot, in place of the header `Delete`. */
 .fabricate-manager .manager-scoped-entry-danger {
   background: var(--fab-danger-soft);
   border-color: var(--fab-danger-border);
@@ -1753,7 +1753,7 @@
 
 /* === ISSUE 1371 · PARTS C AND D — THE SYSTEM COMPONENT RULES LIST AND ITS EDITOR === */
 
-/* ── C3. the toolbar's second row ── The prototype puts the selection register, the two view controls and the count on one row. */
+/* ── C3. The toolbar's second row ── The prototype puts the selection register, the two view controls and the count on one row. */
 .fabricate-manager .manager-component-filter-row.is-secondary {
   display: flex;
   flex-wrap: wrap;
@@ -1779,7 +1779,7 @@
   background: var(--fab-border);
 }
 
-/* ── C5. the row ── Prototype: gap 11 (snapped to 12), padding 10/13 (snapped to 12), radius 9, the `--fab-bg-1` fill and a hairline. */
+/* ── C5. The row ── Prototype: gap 11 (snapped to 12), padding 10/13 (snapped to 12), radius 9, the `--fab-bg-1` fill and a hairline. */
 .fabricate-manager .manager-components-list .manager-component-row {
   flex-wrap: nowrap;
   gap: var(--fab-space-3);
@@ -1907,7 +1907,7 @@
   font-size: 0.5rem;
 }
 
-/* ── C7. the inspector ── Prototype: a scrolling body with 13px gaps (snapped to 12), over the `InspectorPanel` foot. */
+/* ── C7. The inspector ── Prototype: a scrolling body with 13px gaps (snapped to 12), over the `InspectorPanel` foot. */
 .fabricate-manager .manager-component-inspector-body {
   display: flex;
   flex: 1 1 auto;
@@ -2090,7 +2090,7 @@
 
 /* The `World catalogue` pill's paint is not writeable here, and the six declarations that used to try are deleted rather than kept as a comment on a rule nobody could see. */
 
-/* ── D4. category alongside tags ──────────────────────────────────────────── */
+/* ── D4. Category alongside tags ──────────────────────────────────────────── */
 .fabricate-manager .manager-component-rules-duo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
@@ -2216,7 +2216,7 @@
   line-height: 1.45;
 }
 
-/* ── D5. the essence grid is four columns ─────────────────────────────────── */
+/* ── D5. The essence grid is four columns ─────────────────────────────────── */
 .fabricate-manager .manager-component-rules-card .manager-component-essence-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2486,7 +2486,7 @@
 
 /* A row with no rules sits on the same surface as one with rules. */
 
-/* ── A1. the unsaved marker in the header band ── A 7px warning dot and the words beside the action pair, shown only while the draft is dirty. */
+/* ── A1. The unsaved marker in the header band ── A 7px warning dot and the words beside the action pair, shown only while the draft is dirty. */
 .fabricate-manager .manager-header-unsaved {
   display: inline-flex;
   flex: 0 0 auto;
