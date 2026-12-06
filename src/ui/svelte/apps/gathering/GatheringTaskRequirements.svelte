@@ -1,10 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
   GatheringTaskRequirements renders a task's "Requirements" section — the
-  required-tool cards (with present/damaged/missing state) plus any remaining
-  blocking reasons as text lines. It is shared by GatheringTaskRow (inline, in
-  the expanded accordion body) and GatheringTaskDetail (the right-column task
-  inspector), so both surfaces stay identical.
+  required-tool rows (with present/damaged/missing state) plus any remaining
+  blocking reasons as text lines. It is the right-column task inspector's
+  requirements card, rendered by GatheringTaskDetail.
 
   Tool-blocked and the environment-level scene gate are excluded from the text
   lines: tools have their own panel, and the scene gate is shown once above the
@@ -13,16 +12,18 @@
   the always-visible right-column section never renders empty.
 -->
 <script>
+  import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
-  import Medallion from '../../components/Medallion.svelte';
-  import Well from '../../components/Well.svelte';
+  import ListRow from '../../components/ListRow.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let { task = null } = $props();
 
   /** The tool tile's stand-in when a tool record carries no artwork of its own. */
   const DEFAULT_TOOL_IMG = 'icons/svg/item-bag.svg';
+  const TOOL_STATE_TONES = { present: 'positive', damaged: 'warning', missing: 'danger' };
 
   const blocked = $derived(task?.attemptable !== true);
   const blockedReasons = $derived(Array.isArray(task?.blockedReasons) ? task.blockedReasons : []);
@@ -75,7 +76,7 @@
   }
 </script>
 
-<div class="gathering-task-details" data-gathering-details>
+<InspectorCard class="gathering-task-details" data-gathering-details="">
   <Kicker as="p">{requirementsHeading}</Kicker>
 
   {#if isEmpty}
@@ -95,16 +96,18 @@
           <ul class="gathering-task-tool-list">
             {#each tools as tool, index (tool.id ?? index)}
               <li>
-                <Well data-gathering-tool="" data-tool-state={tool.state}>
-                  <div class={`gathering-task-tool is-${tool.state}`}>
-                    <Medallion art={tool.img || DEFAULT_TOOL_IMG} alt="" size={38} />
-                    <span class="gathering-task-tool-copy">
-                      <span class="gathering-task-tool-name" title={tool.name}>{tool.name}</span>
-                      <span class="gathering-task-tool-state">{toolStateLabel(tool.state)}</span>
-                      <span class="gathering-task-tool-hint">{toolHint(tool.state)}</span>
-                    </span>
-                  </div>
-                </Well>
+                <ListRow
+                  name={tool.name}
+                  art={tool.img || DEFAULT_TOOL_IMG}
+                  markSize={38}
+                  detail={toolHint(tool.state)}
+                  data-gathering-tool=""
+                  data-tool-state={tool.state}
+                >
+                  {#snippet trailing()}
+                    <Chip tone={TOOL_STATE_TONES[tool.state]}>{toolStateLabel(tool.state)}</Chip>
+                  {/snippet}
+                </ListRow>
               </li>
             {/each}
           </ul>
@@ -120,20 +123,9 @@
       </ul>
     {/if}
   {/if}
-</div>
+</InspectorCard>
 
 <style>
-  /* Requirements section — shared by the task row accordion body and the
-     right-column task inspector. */
-  .gathering-task-details {
-    padding: var(--fab-space-3);
-    border-top: 1px solid var(--fab-border);
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    background: var(--fab-surface);
-  }
-
   .gathering-task-details-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -157,50 +149,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-  }
-
-  .gathering-task-tool {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .gathering-task-tool-copy {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-
-  .gathering-task-tool-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 600;
-    font-size: 13px;
-  }
-
-  .gathering-task-tool-state {
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .gathering-task-tool.is-present .gathering-task-tool-state {
-    color: var(--fab-success-text);
-  }
-
-  .gathering-task-tool.is-damaged .gathering-task-tool-state {
-    color: var(--fab-warning-text);
-  }
-
-  .gathering-task-tool.is-missing .gathering-task-tool-state {
-    color: var(--fab-danger-text);
-  }
-
-  .gathering-task-tool-hint {
-    font-size: 11px;
-    color: var(--fab-text-muted);
   }
 
   .gathering-task-blocked {

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  LinkedScene renders the gathering environment's linked scene inside an expanded
-  task card: a rectangular scene thumbnail next to the scene name, plus either a
+  LinkedScene renders the gathering environment's linked scene inside an inspector
+  card (the gathering detail's scene banner and the event detail): a rectangular scene thumbnail next to the scene name, plus either a
   "View Scene" button (when the player is allowed to navigate there) or a "Wait
   until the GM activates the linked scene" hint.
 
