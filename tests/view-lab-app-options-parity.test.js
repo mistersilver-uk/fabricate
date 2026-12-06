@@ -107,8 +107,7 @@ test('the player window minimum size matches the constants and the CSS floor', (
   assert.equal(Number(minHeight[1]), APP_CHROME['fabricate-app'].minHeight);
 
   // `_updatePosition` clamps to the COMPUTED box, so the CSS floor is what actually binds during a
-  // lab capture. If it and the constant disagree, the lab silently captures the CSS one (issue
-  // 1520).
+  // lab capture. If it and the constant disagree, the lab silently captures the CSS one.
   const css = readStylesheet();
   const floorRule = /\.fabricate\.fabricate-app-window\s*\{([^}]*)\}/.exec(css);
   assert.ok(

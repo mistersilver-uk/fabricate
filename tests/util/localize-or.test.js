@@ -1,4 +1,4 @@
-/** `localizeOr` (issue 1521): one replacer fills whichever template was chosen, never core `format`. */
+/** `localizeOr`: one replacer fills whichever template was chosen, never core `format`. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 

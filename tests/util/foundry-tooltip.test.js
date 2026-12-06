@@ -1,5 +1,5 @@
 /**
- * The tooltip facade a Fabricate root hands its tree (issue 2601) reads `game.tooltip` on each
+ * The tooltip facade a Fabricate root hands its tree reads `game.tooltip` on each
  * call, never at import, so the manager Foundry constructs after `init` is the one it drives.
  */
 import assert from 'node:assert/strict';

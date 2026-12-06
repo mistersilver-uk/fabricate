@@ -13,7 +13,7 @@ import { BROAD_SIGNAL_PATTERN, VIEW_LAB_CASES, normalizePath } from '../scripts/
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The windows the lab mounts. Everything reachable from these is photographable (issue 1520). */
+/** The windows the lab mounts. Everything reachable from these is photographable. */
 const MOUNTED_ROOTS = [
   'src/ui/svelte/apps/FabricateAppRoot.svelte',
   'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
@@ -21,23 +21,23 @@ const MOUNTED_ROOTS = [
   'src/ui/svelte/apps/InteractableConfigRoot.svelte',
   'src/ui/svelte/apps/interactables/InteractablesManagerRoot.svelte',
   'src/ui/svelte/apps/crafting/RollPrompt.svelte',
-  // The published-component seam's adapter: a companion mounts through it, and the lab's specimen does too (issue 2424).
+  // The published-component seam's adapter: a companion mounts through it, and the lab's
+  // specimen does too.
   'src/ui/publishedComponents.svelte.js',
 ];
 
 /** Components inside the closure that no case claims ON PURPOSE, each with the reason. */
 const UNCLAIMED_BY_DESIGN = Object.freeze([
-  // `Essence` LEFT THIS LIST at issue 1372, and it left rather than being kept alongside a claim.
   ...['Component', 'Tool'].map((entity) => ({
     path: `src/ui/svelte/apps/manager/scoped/World${entity}EntryPage.svelte`,
     reason:
-      `The world ${entity} entry route exists and normalizes (issue 1362), but NOTHING NAVIGATES ` +
-      'TO IT until its catalogue ships: the deep link is a catalogue row, and this PR ships the ' +
-      'catalogue as a placeholder. A case could only reach it by seeding a state no GM can, ' +
-      'which is the fixture-bypass hazard already recorded against this registry — and a case ' +
-      'that claimed it WITHOUT reaching it would publish a frame of a different screen as its ' +
-      'evidence, which is the exact failure this gate exists to prevent. PRs 6a, 6b and 6c ship ' +
-      'the row that opens it and its case together, and delete this entry.',
+      `The world ${entity} entry route exists and normalizes, but nothing navigates to it ` +
+      'until a catalogue row opens it: the deep link is a catalogue row. A case could only ' +
+      'reach it by seeding a state no GM can, which is the fixture-bypass hazard already ' +
+      'recorded against this registry — and a case that claimed it WITHOUT reaching it would ' +
+      'publish a frame of a different screen as its evidence, which is the exact failure this ' +
+      'gate exists to prevent. The row that opens it and its case ship together, and this ' +
+      'entry is deleted then.',
   })),
 ]);
 

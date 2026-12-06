@@ -1,5 +1,5 @@
 /**
- * The iterative workbench's lab world (issue 3011): the `workpiece` Ironworks, the run each
+ * The iterative workbench's lab world: the `workpiece` Ironworks, the run each
  * `iterative-*` Journal state persists, and the controller that answers the Journal's commands.
  */
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ import {
   installLabRunStates,
 } from './view-lab/world/labRunStates.js';
 
-/** Issue 3011's reachable-state matrix, as the run states its frames render, written out by hand. */
+/** The reachable-state matrix, as the run states its frames render, written out by hand. */
 const MATRIX_STATES = Object.freeze([
   'list',
   'history',
@@ -84,9 +84,9 @@ const MATRIX_STATES = Object.freeze([
   'redacted',
   'sessions',
   'narrow',
-  // Issue 3070: a material refused under the claim.
+  // A material refused under the claim.
   'refusal-material-short',
-  // Issue 3081: a take refused for want of a session, and a step resting after its goal.
+  // A take refused for want of a session, and a step resting after its goal.
   'refusal-session-supply-empty',
   'refusal-session-supply-unavailable',
   'resting',
@@ -97,10 +97,10 @@ const MATRIX_STATES = Object.freeze([
   'statuses-none',
   'statuses-not-in',
   'statuses-then',
-  // Issue 3087: a workpiece whose crafting check is off, before and after a landed session.
+  // A workpiece whose crafting check is off, before and after a landed session.
   'check-off',
   'check-off-landed',
-  // Issue 3090: the circumstance banner's states, the ledger bonus and penalty, and a needs card.
+  // The circumstance banner's states, the ledger bonus and penalty, and a needs card.
   'circumstance-working',
   'circumstance-follow',
   'circumstance-rolled',
@@ -215,7 +215,7 @@ test('every iterative Journal case names a tabled state and the workpiece world'
   for (const viewCase of cases) {
     assert.ok(isWorkpieceState(viewCase.query.iterative), viewCase.id);
     assert.ok(Object.hasOwn(ITERATIVE_SCENARIOS, viewCase.query.journalCaseState), viewCase.id);
-    // The action cards are the one state the smoke's player also reaches (issue 3046).
+    // The action cards are the one state the smoke's player also reaches.
     const paired = viewCase.id === 'player-journal-iterative-cards';
     assert.equal(viewCase.reaches, paired ? 'window' : 'beyond', viewCase.id);
     assert.deepEqual(viewCase.smokeLabels, paired ? [viewCase.id] : [], viewCase.id);

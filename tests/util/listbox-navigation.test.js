@@ -14,7 +14,7 @@ import {
 } from '../../src/ui/svelte/util/listboxNavigation.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 
-// The arithmetic of a keyboard cursor over a listbox, unit-tested WITHOUT MOUNTING (issue 1503).
+// The arithmetic of a keyboard cursor over a listbox, unit-tested WITHOUT MOUNTING.
 
 describe('listbox navigation: the cursor arithmetic', () => {
   describe('nextActiveIndex', () => {
@@ -216,7 +216,7 @@ describe('listbox navigation: the cursor arithmetic', () => {
     });
   });
 
-  // THE DISABLED AXIS (issue 1504). A converted `<select>` can gate an option — a premium tier, a
+  // THE DISABLED AXIS. A converted `<select>` can gate an option — a premium tier, a
   // mode this world cannot reach — and a cursor that lands on one announces a row whose Enter does
   // nothing.
   describe('nextActiveIndex with an `isDisabled` predicate', () => {
@@ -295,7 +295,7 @@ describe('listbox navigation: the cursor arithmetic', () => {
 
     it('is TODAY`S ARITHMETIC for every caller that passes no predicate', () => {
       // The compatibility contract in one case: absent `disabled` means absent predicate means the
-      // pre-1504 numbers, with no skip scan run at all.
+      // plain arithmetic, with no skip scan run at all.
       const never = () => false;
       for (const [current, key] of [
         [-1, 'ArrowDown'],
@@ -329,7 +329,7 @@ describe('listbox navigation: the cursor arithmetic', () => {
     });
   });
 
-  // THE TYPE-AHEAD (issue 1504). A native `<select>` jumps to the option a typed character names.
+  // THE TYPE-AHEAD. A native `<select>` jumps to the option a typed character names.
   describe('typeAheadCursor', () => {
     const LABELS = ['Anvil', 'Beaker', 'Ash', 'Coin', 'Amber'];
 
@@ -715,7 +715,7 @@ describe('listbox navigation: the cursor arithmetic', () => {
   });
 });
 
-describe('squareTileName (issue 2459)', () => {
+describe('squareTileName', () => {
   it('is the label, joined to a gated tile`s reason', () => {
     assert.equal(squareTileName({ label: 'Anvil' }), 'Anvil');
     assert.equal(squareTileName({ label: 'Anvil', disabledReason: 'Spent' }), 'Anvil');
@@ -728,7 +728,7 @@ describe('squareTileName (issue 2459)', () => {
   });
 });
 
-describe('panelTabExit (issue 2676)', () => {
+describe('panelTabExit', () => {
   before(() => setupDOM());
   after(() => teardownDOM());
 

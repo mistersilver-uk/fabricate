@@ -1,5 +1,5 @@
 /**
- * Every lab state map (issue 3096): each key is named by a case `query` on each screen that renders
+ * Every lab state map: each key is named by a case `query` on each screen that renders
  * it, or carries a reasoned waiver, so a missing row fails here rather than waiting on a hand audit.
  */
 import assert from 'node:assert/strict';
@@ -92,10 +92,7 @@ test('every check state is named on each screen that renders it, or waived with 
       const reason = waived[screen];
       if (reason) {
         assert.ok(reason.length > 20, `${key} on ${screen}: the waiver gives its reason`);
-        assert.ok(
-          !covered.has(screen),
-          `${key} on ${screen}: a case now covers it, drop the waiver`
-        );
+        assert.ok(!covered.has(screen), `${key} on ${screen}: a case covers it, drop the waiver`);
       } else if (!covered.has(screen)) {
         missing.push(`${key} on ${screen}`);
       }
@@ -135,7 +132,7 @@ const STATE_MAPS = Object.freeze({
   LAB_CIRCUMSTANCE_RECIPE_STATES,
   LAB_STATUS_STATES,
   LAB_MODIFIER_STATES,
-  LAB_START_RULE_RECIPE_STATES, // the ingredient start-rule recipe states (#3088)
+  LAB_START_RULE_RECIPE_STATES, // the ingredient start-rule recipe states
   LAB_REQUIREMENT_STATES,
   LAB_REQUIREMENT_RECIPE_STATES,
   LAB_MATERIAL_STATES,
@@ -160,7 +157,7 @@ function unnamedStates(maps, exclusions, isNamed) {
       } else if (!String(excluded[key] ?? '').trim()) {
         missing.push(`${mapName}.${key}: the exclusion gives no reason`);
       } else if (isNamed(key)) {
-        missing.push(`${mapName}.${key}: a case now names it, drop the exclusion`);
+        missing.push(`${mapName}.${key}: a case names it, drop the exclusion`);
       }
     }
     for (const key of Object.keys(excluded)) {
@@ -193,7 +190,7 @@ test('the guard reports an unnamed state, a blank reason and a stale exclusion',
   assert.deepEqual(unnamedStates(maps, exclusions, isNamed), [
     'LAB_PROBE_STATES.unnamed',
     'LAB_PROBE_STATES.blank: the exclusion gives no reason',
-    'LAB_PROBE_STATES.stale: a case now names it, drop the exclusion',
+    'LAB_PROBE_STATES.stale: a case names it, drop the exclusion',
     'LAB_PROBE_STATES.gone: no such state',
     'LAB_GONE_STATES: no audited map',
   ]);

@@ -1,9 +1,8 @@
 /**
- * Every `BROAD_SIGNAL_CASE_OVERRIDES` entry names a frame that draws its component (issues 1572,
- * 1603).
+ * Every `BROAD_SIGNAL_CASE_OVERRIDES` entry names a frame that draws its component.
  *
  * The existing clauses prove an override's case ids EXIST and publish; none proves the case renders
- * the component, so re-pointing an entry at a frame that draws none of it stayed green. A frame
+ * the component, so re-pointing an entry at a frame that draws none of it would stay green. A frame
  * draws a component when the case is also selected by a change to one of the component's
  * transitive `.svelte` importers (or the `.svelte.js` seam adapter), which is how `mapChangedFilesToCases` already attributes a
  * screen to the files that render it.
@@ -76,12 +75,9 @@ test('a case no importer of the component selects is refused', () => {
 
 /**
  * The entries no importer's own change selects. Removal-only: an entry that starts to be reached
- * must leave the list, and a new one may not join it. Each of the five that were here named a frame
- * the importer's `sourceMatches` did not spell. Each is now proven by naming the importer that draws
- * it (issue 1603 part (a)), or repointed at a frame the importer already selects. A stylesheet key
- * has no importers, so it is outside this property.
+ * must leave the list, and a new one may not join it. A stylesheet key has no importers, so it
+ * is outside this property.
  */
-// tracked: issue 1603
 const UNPROVEN_BY_IMPORTERS = [];
 
 test('every override names only frames that draw its component, bar the recorded baseline', () => {
@@ -92,7 +88,7 @@ test('every override names only frames that draw its component, bar the recorded
     UNPROVEN_BY_IMPORTERS,
     'an override names a case that no change to a transitive importer of the component selects, ' +
       'so the frame may not draw it and the primitive keeps publishing a frame that cannot show ' +
-      'it. Name a case that renders the component; or, if the frame now draws it, remove the ' +
+      'it. Name a case that renders the component; or, if the frame draws it, remove the ' +
       'entry from UNPROVEN_BY_IMPORTERS.'
   );
 });
