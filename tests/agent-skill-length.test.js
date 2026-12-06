@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 
-import { main, skillLengthViolation } from '../scripts/validate-agent-bindings.mjs';
+import { skillLengthViolation } from '../scripts/lib/skillLength.js';
+import { main } from '../scripts/validate-agent-bindings.mjs';
 
 /** A valid SKILL.md for `name` of exactly `lines` lines, joined by `eol`, plus `tail`. */
 function skillBody(name, lines, { eol = '\n', tail = eol } = {}) {

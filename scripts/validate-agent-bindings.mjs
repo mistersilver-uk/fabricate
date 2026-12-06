@@ -14,10 +14,9 @@ import {
   resolveRole,
   toolParityErrors,
 } from './lib/agentModelTiers.js';
+import { SKILL_LINE_LIMIT, skillLengthViolation } from './lib/skillLength.js';
 
 const SKILLS_ROOT = '.agents/skills';
-// The SKILL.md core limit `.agents/skills/README.md` states.
-const SKILL_LINE_LIMIT = 150;
 
 // A backtick token is treated as a checkable repo path only when it is conservative: a known root
 // file, or slash-joined under a known top-level segment, with no glob/template/expression
@@ -419,17 +418,6 @@ function validateSkillFrontmatter(ctx, dir, skill, skillPath) {
     description && !/[<>]/.test(description),
     `${skillPath} frontmatter description must not contain angle brackets`
   );
-}
-
-/**
- * `{ code: 'skill-too-long', path, lines, limit }` when a SKILL.md exceeds the README's limit, else
- * `null`. One trailing newline is not a line, a blank last line is, and CRLF counts as LF.
- */
-export function skillLengthViolation(path, text) {
-  const lines = text.replace(/\r?\n$/, '').split(/\r?\n/).length;
-  return lines > SKILL_LINE_LIMIT
-    ? { code: 'skill-too-long', path, lines, limit: SKILL_LINE_LIMIT }
-    : null;
 }
 
 function validateSkills(ctx) {
