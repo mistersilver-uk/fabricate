@@ -32,7 +32,7 @@ test('the routed slot carries dcMode and macroUuid through a full normalizer reb
   assert.equal(normalized.routed.dcMode, 'dynamic');
   assert.equal(normalized.routed.macroUuid, 'Macro.abc');
 
-  // THE REBUILD, not the first pass: the normalizer is an allowlist, so a key it does not
+  // The rebuild, not the first pass: the normalizer is an allowlist, so a key it does not
   // emit is dropped the second time round even though it survived the first.
   const rebuilt = manager._normalizeCraftingCheck(normalized);
   assert.equal(rebuilt.routed.dcMode, 'dynamic', 'a second rebuild must not drop the mode');
@@ -58,7 +58,7 @@ test('salvage and gathering store the same routed shape, since they share the no
     salvageCraftingCheck: { routed: { rollFormula: '1d20', dcMode: 'dynamic' } },
     gatheringCraftingCheck: { routed: { rollFormula: '1d20', dcMode: 'dynamic' } },
   });
-  // Stored, not offered: their editors withhold the chooser by decision — a dynamic macro
+  // Stored, not offered: their editors withhold the chooser by design — a dynamic macro
   // and a per-record `dcOverride` are two answers to where the number comes from.
   assert.equal(system.salvageCraftingCheck.routed.dcMode, 'dynamic');
   assert.equal(system.gatheringCraftingCheck.routed.dcMode, 'dynamic');

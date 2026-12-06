@@ -78,7 +78,7 @@ test('a closed run owing a pick is listed and counted under Active, with its cho
   );
   assert.equal(choice.alternatives[0].name, 'Award stage-0', 'a component reads its library name');
   assert.equal(choice.alternatives[1].amountText, '3 gp');
-  // Hand-off 6: the stage's own results read as recorded while its pick is owed.
+  // The stage's own results read as recorded while its pick is owed.
   const [step] = run.steps;
   assert.equal(step.createdResultsRecorded, true);
   assert.equal(step.pendingAwardChoices.length, 1, 'the step projects its pending choice');

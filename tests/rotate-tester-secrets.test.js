@@ -38,7 +38,7 @@ const FABRICATE_CONFIG = {
   },
 };
 
-/** The premium repository's schema: one `testerSecretEnv` per group, as this one's now is. */
+/** The premium repository's schema: one `testerSecretEnv` per group, as this one's is. */
 const PREMIUM_CONFIG = {
   channels: {
     beta: {
