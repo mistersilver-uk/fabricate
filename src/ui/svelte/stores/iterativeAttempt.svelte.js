@@ -1,9 +1,9 @@
 /**
- * The Journal's Iterative Attempt store (issue 3011, D-3): the press that takes one Crafting Action
+ * The Journal's Iterative Attempt store: the press that takes one Crafting Action
  * through `takeAction`, the answer it leaves in the pane, and what an unknown or stale answer keeps.
  * It shares the journal's one busy key, so no other command runs while a press saves. It holds
  * rendered copy and ids only: the ledger of a result comes from the reloaded session row. A press
- * sends the material choices its card shows, and a resend the first press's (issue 3070).
+ * sends the material choices its card shows, and a resend the first press's.
  */
 import { isTerminalRunStatus, normalizeRevision } from '../../../systems/runLifecycleState.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';

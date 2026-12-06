@@ -1,5 +1,5 @@
 /**
- * The browse-listing shape the four player stores share (issue 1673): the load envelope, a page
+ * The browse-listing shape the four player stores share: the load envelope, a page
  * window over one list, and the first-visible selection fallback. `items` is a thunk, never an
  * array: a store's filtered list depends on this window's page state, so the thunk is read inside
  * the window's own `$derived.by` to subscribe across the module boundary, where passing the array

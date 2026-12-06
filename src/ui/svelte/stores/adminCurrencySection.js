@@ -1,5 +1,5 @@
 /**
- * The world currency ladder (issue 1278), a section of `createAdminStore` (issue 1708). It owns no
+ * The world currency ladder, a section of `createAdminStore`. It owns no
  * writable: every read and write goes through the injected `CurrencyConfigStore`.
  */
 import {
@@ -67,7 +67,7 @@ function deleteSubUnitFromList(units, parentUnitId, subUnitId) {
   return { nextUnits, changed };
 }
 
-// The world currency projection (issue 1278): a top-level sibling of `selectedSystem`, never a
+// The world currency projection: a top-level sibling of `selectedSystem`, never a
 // key inside it, because the config is world scope and a system change must not appear to move it.
 export function emptyWorldCurrencyState() {
   return {
@@ -81,7 +81,7 @@ export function emptyWorldCurrencyState() {
   };
 }
 
-// The derived `validateCurrencyProfile` report for the world ladder (issue 1493), published as a
+// The derived `validateCurrencyProfile` report for the world ladder, published as a
 // sibling of `worldCurrency` because `CurrencyConfig` is exactly its own four keys. Only `valid`
 // and `errors` are published.
 function emptyWorldCurrencyValidation() {
@@ -172,7 +172,7 @@ export function createCurrencySection({ services, randomID, refresh }) {
   }
 
   /**
-   * Move one currency unit from `fromIndex` to `toIndex` (issue 768); array order is the persisted
+   * Move one currency unit from `fromIndex` to `toIndex`; array order is the persisted
    * order. Takes no system id, because the ladder is world scope.
    */
   async function reorderCurrencyUnit(fromIndex, toIndex) {

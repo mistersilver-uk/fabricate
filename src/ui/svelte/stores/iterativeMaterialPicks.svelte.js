@@ -1,5 +1,5 @@
 /**
- * The player's material picks on the Workpiece view's cards (issue 3070, D-6), keyed
+ * The player's material picks on the Workpiece view's cards, keyed
  * `runId:actionId:materialId` and never persisted. A run's picks are dropped when its focus step
  * changes or it leaves the active list, and every pick when another run is selected.
  */

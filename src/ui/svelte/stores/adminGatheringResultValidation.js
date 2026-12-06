@@ -1,5 +1,5 @@
 /**
- * The gathering task editor's result-set validation (issue 2713), the blocking errors a straight or
+ * The gathering task editor's result-set validation, the blocking errors a straight or
  * routed task's Save and Validation tab read. A result id may not repeat within one task, as it may
  * not within a recipe scope, because the editor and the award path address a result by its id.
  */
@@ -30,7 +30,7 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
         errors.push(`${resultLabel} quantity must be a positive finite number`);
       }
       // `Result` owns the remaining field contract, and its legacy quantity default is applied
-      // only after the raw check above so zero cannot become one; `Roll` is injected (issue 1645).
+      // only after the raw check above so zero cannot become one; `Roll` is injected.
       if (result?.id && seenIds.has(result.id)) {
         errors.push(`${resultLabel} repeats the id of an earlier result`);
       }

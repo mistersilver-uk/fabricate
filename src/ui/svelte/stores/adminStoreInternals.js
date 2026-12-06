@@ -1,6 +1,6 @@
 /**
  * adminStoreInternals — the file-private helpers `adminStore` shares with the pure GM
- * browser projection modules extracted beside it (issue 1090).
+ * browser projection modules extracted beside it.
  *
  * This module exists for exactly one reason: each helper here is called by BOTH the
  * retained store and one of the extracted projections. A copy on each side would be a
