@@ -37,7 +37,7 @@
   // Which control renders is `atStageStart` alone, never inferred from whether the begin
   // control is ENABLED or from a `disabledReason` string: a stage at its start boundary with
   // an unmade choice must keep showing the (disabled) begin control, not silently swap back
-  // to the ordinary primary the command would refuse (issue 1648, M15).
+  // to the ordinary primary the command would refuse.
   const awaitingStart = $derived(currentContract && actions.atStageStart === true);
   const reason = $derived(reasonFor(actions.disabledReason, gateReady));
   // An iterative run is worked card by card: no primary, no pause, its own begin and cancel (D-6).
@@ -181,10 +181,10 @@
 </div>
 
 <style>
-  /* The action bar's `margin-left: auto` right-aligns within THIS block, so this block must reach
-     the card's edge. Left at the flex default it shrank to its content, and a decision sat flush
-     right only when its own max-content happened to saturate the line - true of the long begin
-     prompt, false of the shorter cancel one (issue 1648, M16/M26, UX2-1). */
+  /* The action bar's `margin-left: auto` right-aligns within this block, so this block must
+     reach the card's edge. At the flex default it would shrink to its content, and a decision
+     would sit flush right only when its own max-content happened to saturate the line - true
+     of the long begin prompt, false of the shorter cancel one. */
   .journal-actions {
     flex: 1 1 auto;
     min-width: 0;

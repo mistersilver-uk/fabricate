@@ -1,5 +1,5 @@
 /**
- * The result-side choice group's authoring edits (issue 1773), as pure functions over the editor's
+ * The result-side choice group's authoring edits, as pure functions over the editor's
  * draft: convert, add and remove an alternative, and the four header settings, each writing only
  * what the group's cell reads (`data-models` Result requirements 8 to 13); and the problems the
  * Validation tab reports, read through the predicates the save refuses on (`choiceGroupShape.js`).

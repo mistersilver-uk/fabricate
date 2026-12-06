@@ -6,14 +6,14 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `as` | `'label'` \| `'div'` \| `'fieldset'` | none | REQUIRED-SHAPED; see the invariants. An unrecognised or missing value renders a `<div>` and `console.warn`s. |
-  | `size` | `26` \| `28` \| `30` \| `34` \| `38` | `38` | The text-like control's height, a control-height rung at its radius band, as a number or its string (`'30'`); any other value draws `38` (issue 2848). |
+  | `size` | `26` \| `28` \| `30` \| `34` \| `38` | `38` | The text-like control's height, a control-height rung at its radius band, as a number or its string (`'30'`); any other value draws `38`. |
   | `face` | `'sans'` \| `'serif'` \| `'mono'` | `'sans'` | The control's family: `sans` inherits, `serif` and `mono` are the type ladder's faces; any other value draws `sans`. |
   | `type` | `'text'` \| `'number'` | `'text'` | `number` draws a caller's `<input type="number">` with no step buttons; any other value draws `text`. |
   | `invalid` | boolean | `false` | Only `true` draws the danger edge and fill, and only on a control that also carries the caller's `aria-invalid="true"`. |
-  | `align` | `'start'` \| `'center'` \| `'end'` | `'start'` | The text-like control's logical text alignment, so `end` is the left edge right to left; any other value draws `start` (issue 2900). |
-  | `readOnly` | boolean | `false` | Only `true` draws the read-only face, a dashed edge on no fill, and only on a control that also carries the caller's `readonly` attribute; any other value draws none (issue 2938). |
+  | `align` | `'start'` \| `'center'` \| `'end'` | `'start'` | The text-like control's logical text alignment, so `end` is the left edge right to left; any other value draws `start`. |
+  | `readOnly` | boolean | `false` | Only `true` draws the read-only face, a dashed edge on no fill, and only on a control that also carries the caller's `readonly` attribute; any other value draws none. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
-  | `children` | snippet | `undefined` | Conventionally a `<span>` caption followed by the control. The sheet draws a first-child `<span>` as the kicker, below a caller's caption class, and the box carries the value type its control inherits (issue 2532). |
+  | `children` | snippet | `undefined` | Conventionally a `<span>` caption followed by the control. The sheet draws a first-child `<span>` as the kicker, below a caller's caption class, and the box carries the value type its control inherits. |
 
   Rest spread:
   - `{...rest}` lands on the host element, carrying `data-*` hooks, `id`, `aria-*`, `title`, and

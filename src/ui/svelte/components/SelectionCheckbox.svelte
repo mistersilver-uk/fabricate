@@ -8,11 +8,11 @@
   | --- | --- | --- | --- |
   | `checked` / `indeterminate` / `disabled` | booleans | `false` | The three input states. `indeterminate` is a DOM PROPERTY, not an attribute, so it is applied through an effect rather than markup — written in markup it would do nothing at all, silently. |
   | `density` | `'compact'` \| `'default'` \| `'comfortable'` | `'default'` | 16px, 20px and 22px border-box squares, all at radius 6. Each box is declared, never derived: a scale that multiplied one number would make the shipped 16px box a function of the new ones. An unrecognised value falls back rather than emitting an unstyled class. |
-  | `decorative` | boolean | `false` | Only `true` draws the box ALONE, `aria-hidden` and with no input, for a host element that already carries the checked state itself: a multi-select picker row announces it with `aria-selected`, a companion's pressable row with `aria-pressed`, and an input inside that row would nest one control in another. `wrapper`, `label`, `ariaLabel`, `disabled`, `onChange` and the rest spread do nothing in this form (issue 2881). |
-  | `tone` | `'default'` \| `'success'` | `'default'` | `success` fills a ticked box that is not mixed with the success family, for a done row; any other value draws the accent. The tick, not the colour, carries the state (issue 2881). |
+  | `decorative` | boolean | `false` | Only `true` draws the box alone, `aria-hidden` and with no input, for a host element that already carries the checked state itself: a multi-select picker row announces it with `aria-selected`, a companion's pressable row with `aria-pressed`, and an input inside that row would nest one control in another. `wrapper`, `label`, `ariaLabel`, `disabled`, `onChange` and the rest spread do nothing in this form. |
+  | `tone` | `'default'` \| `'success'` | `'default'` | `success` fills a ticked box that is not mixed with the success family, for a done row; any other value draws the accent. The tick, not the colour, carries the state. |
   | `wrapper` | `'label'` \| `'contents'` | `'label'` | `label` renders a `<label>` around the input and box, for a host whose action group would otherwise leave the visible box with no label association and no click target. `contents` renders the two as bare siblings, for a host whose OWN root is a `<label>` — nesting labels is invalid HTML and an ambiguous click target. |
   | `ariaLabel` / `element` | already-localized string / bindable | `''` / `null` | The accessible name — this is an import-free leaf — and the real input, exposed so a host can manage focus, since it is visually hidden and cannot be reached by query without reaching through this component's internals. |
-  | `label` | snippet | `undefined` | Visible text drawn after the box inside the `label` wrapper, wrapping beside it, which names the input; `contents` and `decorative` ignore it (issue 2836). |
+  | `label` | snippet | `undefined` | Visible text drawn after the box inside the `label` wrapper, wrapping beside it, which names the input; `contents` and `decorative` ignore it. |
   | `onChange(checked)` | function | no-op | The state a press asks for; the input keeps showing `checked` until the caller passes the new one. |
 
   Rest spread:
@@ -204,7 +204,7 @@
 
   /* A compact box that is `checked` and mixed keeps the mixed ink, which reads on the soft fill:
      `.is-sm.is-checked`'s on-accent ink is for the solid fill and outranks the rule above, so this
-     restates the mixed ink one class heavier, `.is-success` excepted (issue 2926). */
+     restates the mixed ink one class heavier, `.is-success` excepted. */
   .fab-selection-check.is-sm.is-indeterminate:not(.is-success) {
     color: var(--fab-accent);
   }

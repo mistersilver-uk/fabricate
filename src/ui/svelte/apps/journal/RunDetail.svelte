@@ -50,7 +50,7 @@
   );
   const terminal = $derived(isTerminalRunStatus(status));
   const workpiece = $derived(terminal ? null : (run?.iterative ?? null));
-  // The Active row's "waiting on you" signal, so the opened run agrees with its list (M10).
+  // The Active row's "waiting on you" signal, so the opened run agrees with its list.
   const attention = $derived(runAttentionPresentation(run, now));
   const stages = $derived(Array.isArray(run?.steps) ? run.steps : []);
   const currentIndex = $derived(
@@ -83,7 +83,7 @@
     };
   });
   const summaryGate = $derived(viewedStage?.timeGate ?? (viewedIsCurrent ? currentGate : null));
-  // THE BAR READS THE GATE'S DEADLINE, NEVER ELAPSED WALL TIME (issue 1648). `applyResume`
+  // The bar reads the gate's deadline, never elapsed wall time. `applyResume`
   // re-anchors `availableAt` past every paused second, so `required - remaining` carries any
   // number of pause cycles already and agrees with the remaining-time labels beside it.
   const elapsed = $derived.by(() => {

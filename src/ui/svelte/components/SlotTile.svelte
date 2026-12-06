@@ -161,7 +161,7 @@
     color: var(--fab-on-danger);
   }
 
-  /* Met and short pips keep their on-colours; every other pip takes the page ground (issue 2257). */
+  /* Met and short pips keep their on-colours; every other pip takes the page ground. */
   .is-partial .fab-slot-pip {
     background: var(--fab-warning);
     color: var(--fab-bg-0);

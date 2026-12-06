@@ -30,8 +30,8 @@
     `role="menuitem"`, `tabindex="-1"`, with no `aria-selected` and no `aria-activedescendant`.
     Enter/Space/ArrowDown on the trigger open and focus the FIRST item, ArrowUp the LAST, arrows
     wrap, Home/End jump, and Escape closes and RETURNS FOCUS TO THE TRIGGER.
-  - TWO DELIBERATE DEVIATIONS FROM THE APG: a disabled `menuitem` is a native `<button disabled>`, so
-    arrow navigation SKIPS it; and Tab returns focus to the TRIGGER, kept as published (issue 2700).
+  - Two deliberate deviations from the APG: a disabled `menuitem` is a native `<button disabled>`, so
+    arrow navigation skips it; and Tab returns focus to the trigger.
   - IT IS PORTALED, AND THAT IS MEASURED RATHER THAN HYPOTHETICAL: a row menu opened near the bottom
     of a long list inside an `overflow: auto` panel is cut off by that panel's own edge, and
     `tests/components/overlay-portal-host-position.test.js` measures it with `elementFromPoint`,
@@ -40,12 +40,12 @@
     rooted at the two namespace classes it writes — one on its own root and one on the portaled
     panel — per `openspec/specs/design-system/spec.md`, which also owns the portal-host contract.
   - Published through `game.fabricate.api.ui` with `items`, `ariaLabel`, `align` and `onSelect`
-    only, the seam dropping each item's `data` (`ui-extension-points`' issue 2652 group).
+    only, the seam dropping each item's `data`.
   - The headed list's static `data-action-menu-list` hook tells the seam's gate its two menu divs apart.
   - Each element it focuses in the menu carries `data-action-menu-focused` while it holds focus, the marker the
     sheet paints, because a focus moved after a pointer press matches no `:focus-visible`.
   - An open menu whose root leaves its document closes, moving no focus and choosing nothing, as
-    `dismissOnOutsideClick`'s `onDetached` states (issue 2671).
+    `dismissOnOutsideClick`'s `onDetached` states.
   - A repeating Enter in the menu is prevented, never stopped, so the repeats of an Enter held from
     the press that opened it choose nothing; `tests/components/published-action-menu-mounted.test.js`.
 -->

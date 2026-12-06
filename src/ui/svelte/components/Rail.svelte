@@ -4,7 +4,7 @@
   Props: `label` (the kicker, already localized, which then names the section as a `group`),
   `class` (an EXTRA class, appended to `fab-rail`) and `children` (the body). Unlabelled it is an
   unnamed `<section>`, never a `region`. The rest spread lands on the root after the naming.
-  No caller restyles the kicker (issue 2257).
+  No caller restyles the kicker.
 -->
 <script>
   let { label = '', class: extraClass = '', children = undefined, ...rest } = $props();

@@ -21,7 +21,7 @@ export const componentCatalogue = (componentOptions) => ({
 });
 
 /**
- * What a recipe's result rows offer and name (issue 1773): `component` always, `currency` while
+ * What a recipe's result rows offer and name: `component` always, `currency` while
  * the system takes part in currency and the world has units, and `knowledge` while learned
  * knowledge is observable. `readonlyKinds` draws an authored row of either kind inert while its
  * kind is not offered for that reason: currency off, or learning not observable.
@@ -102,7 +102,7 @@ export function resultAmountInvalid(result, text) {
 /**
  * A keyed `{#each}` key per record: its id on that id's first occurrence, `id#n` for a later
  * duplicate with `n` counting up from its index past every id and key in the set, and the index for
- * a missing id, so a repeated id cannot throw `each_key_duplicate` (issues 2169, 2713).
+ * a missing id, so a repeated id cannot throw `each_key_duplicate`.
  */
 export function uniqueRowKeys(records) {
   const list = Array.isArray(records) ? records : [];

@@ -15,10 +15,8 @@
 <section class="journal-card" data-journal-card={kind}>
   {#if title !== ''}
     <!--
-      `h3` is one of the three hosts `Kicker` renders (`Kicker.svelte:93`), so this card's
-      heading keeps its place in the document outline. The line box moves 12.00 to 11.05 —
-      measured in the View Lab, NOT the 15.00 the plan's arithmetic assumed, because a
-      bare heading here computes `line-height: 12px` rather than the inherited 1.25.
+      `h3` is one of the three hosts `Kicker` renders, so this card's heading keeps its place
+      in the document outline.
     -->
     <Kicker as="h3">{title}</Kicker>
   {/if}

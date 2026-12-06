@@ -29,19 +29,18 @@
   const availability = $derived(step?.selectionAvailability ?? null);
   const plan = $derived(step?.selectionPlan ?? {});
 
-  // WHAT THE STAGE ACTUALLY SPENT, not what it would need (issue 1648, M21).
-  // A started stage's materials are gone, so the live held/needed probe that describes an
-  // OPEN stage describes nothing about a started one — it read `0/0` against an essence
-  // the stage had already consumed. The builder's start-time receipt is rendered instead,
-  // with the same rows and the same essence recap the finished run already shows, so the
-  // record reads identically before and after the run ends. Nothing here is derived from
+  // What the stage actually spent, not what it would need. A started stage's materials are
+  // gone, so the live held/needed probe that describes an open stage describes nothing about a
+  // started one. The builder's start-time receipt is rendered instead, with the same rows and
+  // the same essence recap the finished run shows, so the record reads identically before and
+  // after the run ends. Nothing here is derived from
   // the requirement snapshot: an unrecorded quantity stays unrecorded.
   const record = $derived(step?.consumptionRecord ?? null);
   const consumedCurrency = $derived(presentCurrencySpends(record?.currencySpends, localize));
-  // A stage that consumed no items, paid nothing and spent no essence is a DIFFERENT state from
+  // A stage that consumed no items, paid nothing and spent no essence is a different state from
   // one whose record is withheld or absent — that one renders no receipt at all, because
   // `consumptionRecord` is null and the requirement rail takes the branch. This one has a record
-  // saying it took nothing, and says so rather than leaving a blank band (D-031).
+  // saying it took nothing, and says so rather than leaving a blank band.
   const spentNothing = $derived(
     started &&
       consumedMaterials.length === 0 &&
@@ -66,10 +65,9 @@
     )
   );
   const routes = $derived(availability?.routes ?? []);
-  // The route this stage will spend. A stage a multi-step run has just advanced into carries NO
+  // The route this stage will spend. A stage a multi-step run has just advanced into carries no
   // persisted plan and no requirement snapshot, so the projection's resolved route is the only
-  // field that names it — reading the snapshot alone sent `setSelection` an empty route id, which
-  // it refused, so the player's pick was never persisted and begin then refused too (M17).
+  // field that names it; the snapshot alone would hand `setSelection` an empty route id.
   const routeId = $derived(
     plan?.selectedIngredientSetId ?? availability?.selectedIngredientSetId ?? snapshot?.id ?? null
   );
@@ -386,10 +384,10 @@
       </p>{/if}
   {/if}
   {#if started}
-    <!-- A started stage reports its RECEIPT, never the requirement rail: the rail probes a live
-         inventory this stage already emptied (issue 1648, M21). The heading is UNCONDITIONAL, so
-         a stage whose receipt is empty — a currency-only or zero-requirement one — still says it
-         spent at start rather than rendering nothing at all (QE2-3, UX2-4). -->
+    <!-- A started stage reports its receipt, never the requirement rail: the rail probes a live
+         inventory this stage already emptied. The heading is unconditional, so a stage whose
+         receipt is empty — a currency-only or zero-requirement one — still says it spent at
+         start rather than rendering nothing at all. -->
     <section class="journal-stage-consumed" data-journal-stage-consumed>
       <div class="journal-stage-consumed-heading">
         <Kicker as="span">{localize('FABRICATE.App.Journal.Stage.Consumed')}</Kicker>
@@ -551,9 +549,8 @@
 
   /* The accepted four-column truncated-name image card the history sections use, so a stage's
      consumed materials read the same before and after the run finishes. `StageCard` owns the same
-     meaning in `.fab-stage-card-items.is-grid`, but that rule is Svelte-SCOPED to a component this
-     surface does not render, so reaching it from here needs a design-system primitive rather than
-     a selector (issue 1648, UX2 nit). */
+     meaning in `.fab-stage-card-items.is-grid`, but that rule is Svelte-scoped to a component this
+     surface does not render, so it cannot be reached from here with a selector. */
   .journal-stage-consumed-items {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

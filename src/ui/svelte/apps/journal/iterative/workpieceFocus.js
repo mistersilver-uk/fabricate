@@ -1,5 +1,5 @@
 /**
- * Moves focus where a settled press leaves it (issue 3011): the named card's button, the
+ * Moves focus where a settled press leaves it: the named card's button, the
  * begin control, else the first enabled control of the detail pane. `detail` is that pane.
  */
 const FOCUSABLE =

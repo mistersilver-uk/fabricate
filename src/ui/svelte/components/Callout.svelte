@@ -1,8 +1,8 @@
 <!--
-  THE STANDING STATEMENT: a leading semantic glyph beside a note that is always true, in a rounded
-  strip. A CALLOUT is documentation — always true, stays put — while a NOTICE is state that just
-  happened and goes away; `components/Notice.svelte` is the other one. It exists because two tabs of
-  one screen had drifted into two of it (issue 785).
+  The standing statement: a leading semantic glyph beside a note that is always true, in a rounded
+  strip. A callout is documentation — always true, stays put — while a notice is state that just
+  happened and goes away; `components/Notice.svelte` is the other one. Two tabs of one screen
+  share one callout rather than drawing two.
 
   `tone` (`neutral` by default, plus `info`, `accent`, `warning`, `success`, `danger`) repaints the
   edge, the fill, the GLYPH's ink and the TITLE's ink, and nothing else; an unknown value falls back
@@ -12,7 +12,7 @@
   which measures 4.48:1 in `ironblood-forge` and fails AA. `title`, `text`, `icon`, an `actions`
   snippet drawn inside the strip so a note and the control answering it are one object, and an
   extra `class` are the rest; `text` may be omitted when `items` carry the body. `actionsPlacement`
-  (`'inline'` by default, or `'below'`, issue 2855) stacks the actions in a full-width column
+  (`'inline'` by default, or `'below'`) stacks the actions in a full-width column
   beneath the glyph and body; any other value draws `'inline'`. `items`
   (`[{ icon, lead, text }]`) lists glyph-led points under the body, each glyph inked as the leading
   one; every field of an item is optional and renders only when non-empty, and a member that is not
@@ -21,7 +21,7 @@
   Rest spread:
   - `{...rest}` lands on the root, written after `class`, and carries a caller's `data-*` hook.
 
-  The geometry is the specimen's and the QUIET treatment is the DEFAULT (issue 1505), with
+  The geometry is the specimen's and the quiet treatment is the default, with
   `tone="info"` opt-in; there is deliberately no `quiet` prop, because a second geometry is the drift
   this component removes. Its CSS is scoped here rather than in `styles/fabricate.css`, so
   `VIEW_RECIPES` in `scripts/ui-pr-screenshot-evidence.mjs` maps a change to the views that render it.
@@ -184,7 +184,7 @@
     gap: var(--fab-space-2);
   }
 
-  /* Below (issue 2855): the actions wrap onto their own row, a column as wide as the strip. */
+  /* Below: the actions wrap onto their own row, a column as wide as the strip. */
   .manager-callout.is-actions-below {
     flex-wrap: wrap;
   }

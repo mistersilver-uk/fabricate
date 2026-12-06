@@ -93,10 +93,10 @@
     gap: var(--fab-space-1);
   }
 
-  /* The pager's three controls share ONE size rule, TYPE INCLUDED (issue 1648). The 26px box was
-     already shared; `font-size` was not, so the arrows - which are `IconButton`s, painted by a
-     sheet that sets no size on their glyph - inherited the surrounding body type and drew a
-     chevron half again as tall as the digits inside identical boxes. */
+  /* The pager's three controls share one size rule, type included: the 26px box and the
+     `font-size`. The arrows are `IconButton`s, painted by a sheet that sets no size on their
+     glyph, so without a `font-size` here they would inherit the surrounding body type and draw
+     a chevron taller than the digits inside identical boxes. */
   :global(.fabricate-icon-button.fabricate-icon-button.fab-stage-nav-arrow),
   .fab-stage-nav-number {
     box-sizing: border-box;

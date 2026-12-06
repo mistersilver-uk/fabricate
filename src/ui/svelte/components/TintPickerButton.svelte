@@ -12,11 +12,11 @@
     colorToken = 'sage',
     customColor = '',
     ariaLabel = '',
-    // Left unset, `TintPicker` names the palette in the localized default (issue 2257).
+    // Left unset, `TintPicker` names the palette in the localized default.
     presetGridLabel = undefined,
     customHexLabel = undefined,
     // Free-hex entry is opt-in: only a caller whose stored model carries a `customColor` sibling
-    // (the gathering biome) passes true (issue 2352).
+    // (the gathering biome) passes true.
     allowCustom = false,
     // TRUE when the caller's model holds no authored colour at all: `colorToken` normalizes an
     // absent value onto a preset, so without this the control would assert an authored choice

@@ -1,5 +1,5 @@
 <!--
-  The award face (issue 1773): each reward a run still owes as an `award` slot of the requirement
+  The award face: each reward a run still owes as an `award` slot of the requirement
   chooser, the picks held here until confirm sends one `chooseAward`, and after the last settle a
   focusable success notice naming what was claimed.
 

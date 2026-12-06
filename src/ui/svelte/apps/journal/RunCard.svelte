@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  RunCard renders one active run in the left column as a selectable ListRow (issue 1778): a 30px
+  RunCard renders one active run in the left column as a selectable ListRow: a 30px
   mark, the ellipsised name with its bolt and status chips as badges, the subtitle and step as
   meta, and the world-time countdown and progress as the aside beneath the row's one button.
 
@@ -31,8 +31,8 @@
   const img = $derived(String(run?.img ?? '') || DEFAULT_RUN_IMAGE);
   const status = $derived(String(run?.derivedStatus ?? 'inProgress'));
   const runStatus = $derived(runStatusPresentation(status));
-  // What the run needs from the PLAYER, which its status cannot say: an unstarted stage reads
-  // `inProgress` whether it is ready to begin or waiting on a choice nobody has made (M10).
+  // What the run needs from the player, which its status cannot say: an unstarted stage reads
+  // `inProgress` whether it is ready to begin or waiting on a choice nobody has made.
   const attention = $derived(runAttentionPresentation(run, now));
   // A resting member's authored `data.label` is interpolated as authored, never lowercased.
   const attentionText = $derived.by(() => {
@@ -54,11 +54,11 @@
   // On the final step the run finishes rather than continuing, so the matured
   // countdown mirrors the detail button's "finish" wording.
   const isFinalStep = $derived(run?.isFinalStep === true);
-  // GM-only: this row names the task an in-flight BLIND gathering run will yield,
-  // which the acting player cannot see (issue 901). The projection only ever sets
+  // GM-only: this row names the task an in-flight blind gathering run will yield,
+  // which the acting player cannot see. The projection only ever sets
   // it for a GM viewer, so no player-facing branch depends on it.
   const blindSecretPreview = $derived(run?.blindSecretPreview === true);
-  // The projection answers this from the world-time scan's own eligibility (issue 1644).
+  // The projection answers this from the world-time scan's own eligibility.
   const completesAsTimePasses = $derived(run?.completesAsTimePasses === true);
   const boltLabel = localize('FABRICATE.App.Journal.WorldClock.FinishesStageAsTimePasses');
 
@@ -76,32 +76,30 @@
   // the gate carries a positive required-seconds budget. It is derived from the SAME
   // `remainingSeconds` the countdown beside it prints, so the two cannot disagree: a resume
   // re-anchors `availableAt` past the paused span, while `initiatedAt` never moves, so reading
-  // elapsed wall time pegged the bar full on a run still counting down (issue 1648).
+  // elapsed wall time would peg the bar full on a run still counting down.
   const progress = $derived.by(() => {
     if (!hasGate || !(requiredSeconds > 0)) return null;
     return Math.max(0, Math.min(1, (requiredSeconds - remainingSeconds) / requiredSeconds));
   });
   const progressPercent = $derived(progress === null ? 0 : Math.round(progress * 100));
-  // THE RAIL SURVIVES A STAGE THAT HAS NOT BEGUN (issue 1648, M18). A multi-step run between
-  // its stages has no `timeGate`, and suppressing the whole timing block on that predicate took
-  // the bar away with the countdown — so the one thing on the card that says how far through
-  // the run is disappeared exactly when the badge stopped distinguishing it from a run counting
-  // down (D-029). The rail reads COMPLETED STAGES OVER TOTAL, which is the reading it already
-  // gives: `RunProgress` fills every track before `current`, and the current stage's own track
-  // is the fraction of its clock, which for an unbegun stage is honestly zero.
+  // The rail survives a stage that has not begun. A multi-step run between its stages has no
+  // `timeGate`, so the timing block cannot hang on that predicate alone: the bar, the one
+  // thing on the card that says how far through the run is, would go with the countdown. The
+  // rail reads completed stages over total: `RunProgress` fills every track before `current`,
+  // and the current stage's own track is the fraction of its clock, which for an unbegun stage
+  // is zero.
   //
-  // Scoped to runs that have a stage SEQUENCE. Gathering and salvage project `steps: []`, and a
-  // single-stage craft is the same lone empty track asserting 0% where progress has no meaning —
-  // M18 asked for the multi-step rail only (issue 1648, UX2-6).
+  // Scoped to runs that have a stage sequence. Gathering and salvage project `steps: []`, and a
+  // single-stage craft is a lone empty track asserting 0% where progress has no meaning.
   //
   // An iterative workpiece's rail is its own per-step progress, the focus step's track filled
-  // toward its goal, whatever its clock is doing (issue 3011).
+  // toward its goal, whatever its clock is doing.
   const workpiece = $derived(run?.iterative?.progress ?? null);
   const stages = $derived(workpiece?.stages ?? (Array.isArray(run?.steps) ? run.steps : []));
   const showsStageRail = $derived((workpiece !== null || !hasGate) && stages.length > 1);
   const closed = $derived(isTerminalRunStatus(run?.derivedStatus ?? run?.status));
   // What the tracks draw, in one number for the `data-run-progress` hook: the stage rail reports
-  // completed stages over total and a gated run keeps its clock fraction (issue 1648, UX2-5).
+  // completed stages over total and a gated run keeps its clock fraction.
   const currentStageIndex = $derived(
     !workpiece && closed
       ? runStageAnchor(run)
@@ -138,7 +136,7 @@
   // the Active surface). What it is waiting for is the attention chip's job.
   const showsTiming = $derived(hasGate || showsStageRail);
 
-  // The control's name is the visible name, then every state the row only draws (issue 1778).
+  // The control's name is the visible name, then every state the row only draws.
   const accessibleName = $derived(
     [
       title,
@@ -279,10 +277,9 @@
     margin-right: var(--fab-space-2);
   }
 
-  /* THE ROW'S STATUS CHIP holds its width (issue 1506). The retired journal status pill declared
-     `flex: 0 0 auto` on itself; the shared chip declares no flex at all, because POSITION is the
-     caller's and geometry is the primitive's — the rule its own `density` note states. So the one
-     property that was doing work here is restated here, where the row that squeezes it lives. */
+  /* The row's status chip holds its width. The shared chip declares no flex at all, because
+     position is the caller's and geometry is the primitive's — the rule its own `density` note
+     states. So the `flex: 0 0 auto` lives here, where the row that squeezes it lives. */
   .journal-run-card-heading :global(.journal-run-status),
   .journal-run-card-heading :global(.journal-run-attention) {
     flex: 0 0 auto;

@@ -1,5 +1,5 @@
 /**
- * The GM's in-app doors out of a retained execution claim (issue 1648) and, by Native
+ * The GM's in-app doors out of a retained execution claim and, by Native
  * Reconciliation, out of an uncertain legacy run, which archives it and changes nothing else.
  *
  * `reconcileJournalRunAuthority` releases authority ONLY: it replays nothing, compensates

@@ -11,7 +11,7 @@
   | `onChange(next, event)` | function | `undefined` | Called after `value` is updated. |
   | `placeholder` | localized string | `undefined` | The hint inside the empty field. |
   | `label` / `ariaLabel` / `ariaLabelledBy` | localized string / string / id list | `''` | EXACTLY ONE names the input; see the invariants. |
-  | `density` | `'default'` \| `'compact'` \| `'toolbar'` \| `'inline'` | `'default'` | `compact` emits `is-compact`; `toolbar` and `inline` draw the default shell at `Select`'s 34 and 30 rungs (issue 2849), and the seam withholds `compact`. |
+  | `density` | `'default'` \| `'compact'` \| `'toolbar'` \| `'inline'` | `'default'` | `compact` emits `is-compact`; `toolbar` and `inline` draw the default shell at `Select`'s 34 and 30 rungs, and the seam withholds `compact`. |
   | `countLabel` | snippet | `undefined` | Trailing text after the input, as "12 found", in a polite `role="status"` region, cut with an ellipsis past half the shell. |
   | `icon` | Font Awesome class | `'fas fa-search'` | The glyph before the input. |
   | `class` | class string | `''` | Appended to the root's own class. |
@@ -27,7 +27,7 @@
     `onkeydown` are written after `inputProps`; a caller's `oninput` runs AFTER `onChange`, and
     its `onkeydown` after the Enter guard, rather than replacing them.
   - It never submits its form: Enter in the input, outside IME composition, cancels the implicit
-    submission of the form the input is in (issue 2453).
+    submission of the form the input is in.
   - It writes no scoped `<style>`: `styles/fabricate.css` owns the `fabricate-search` family.
   - The count's region is always drawn, empty and gapless without `countLabel`, so a count that
     first appears is written into a live region; its text changes in place. With `label` and a

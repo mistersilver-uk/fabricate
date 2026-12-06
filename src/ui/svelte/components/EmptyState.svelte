@@ -8,19 +8,18 @@
    - title: the short statement of what is absent (omit for a one-sentence panel).
    - hint: the optional explanatory sentence beneath it.
    - compact: smaller tile and tighter padding for sidebars, popovers and inline panels.
-   - inline: the ONE-LINE form (issue 1286) — the stack becomes a ROW and the 38px icon
-     tile is released into a bare inline glyph, so the panel reads as a single sentence
-     with a leading mark rather than as a centred hero block. It is NOT a smaller
-     `compact`: `compact` keeps the tile (at 32px) and keeps the column, and a "nothing
-     goes wrong with this component yet" line sitting directly above an Add button cannot
-     afford either. The Component Studio's complications section is its first consumer.
-   - note: the POPOVER form (issue 1373) — the panel itself is released. No dashed edge, no
-     corner, no fill and no tile: one quiet line at the popover's own type scale, reading from
-     the left. It is NOT a smaller `inline`; `inline` puts the sentence on one line and KEEPS
-     the box, and a bordered card inside a 240px picker panel is the shape the design does not
-     draw (`proto:2262` is `padding:7px; font:500 10px var(--sans); color:var(--subtle)` and
-     nothing else). `SearchablePopover` is its consumer, which is every picker in the manager
-     and the player window's actor bar.
+   - inline: the one-line form — the stack becomes a row and the 38px icon tile becomes a
+     bare inline glyph, so the panel reads as a single sentence with a leading mark rather
+     than as a centred hero block. It is not a smaller `compact`: `compact` keeps the tile (at
+     32px) and keeps the column, and a "nothing goes wrong with this component yet" line sitting directly above an Add
+     button cannot afford either. The Component Studio's complications section is its first consumer.
+   - note: the popover form — the panel itself is released. No dashed edge, no corner, no
+     fill and no tile: one quiet line at the popover's own type scale, reading from the left.
+     It is not a smaller `inline`; `inline` puts the sentence on one line and keeps the box,
+     and a bordered card inside a 240px picker panel is the shape the design does not draw
+     (the prototype draws the popover note as `padding:7px; font:500 10px var(--sans);
+     color:var(--subtle)` and nothing else). `SearchablePopover` is its consumer, which is every
+     picker in the manager and the player window's actor bar.
    - filtered: the filtered-to-nothing treatment — the specimen's plain panel in the muted ink
      for "your filters match nothing", which is not an absence of content and deliberately
      skips the icon/title apparatus while keeping ONE dashed panel vocabulary.
@@ -138,7 +137,7 @@
   }
 
   /* Small text on every variant, so the muted tone: the subtle one is under 4.5:1 in six of seven
-     palettes (issue 2178). */
+     palettes. */
   .manager-empty p {
     max-width: 34ch;
     margin: 0;
@@ -168,8 +167,8 @@
     font-size: 12px;
   }
 
-  /* The ONE-LINE variant (issue 1286): the stack flips to a ROW and the tile is RELEASED into a
-     bare glyph, where `is-compact` only shrinks it to a third tile size. Written AFTER
+  /* The one-line variant: the stack flips to a row and the tile is released into a bare
+     glyph, where `is-compact` only shrinks it to a third tile size. Written after
      `.is-compact` so a caller that wrongly set both still gets the row. */
   .manager-empty.is-inline {
     display: flex;
@@ -212,14 +211,14 @@
     min-height: 0;
   }
 
-  /* ── THE POPOVER NOTE (issue 1373) ────────────────────────────────────────────────────
-     The one variant that releases the PANEL. Every other member of this family — base,
+  /* ── The popover note ─────────────────────────────────────────────────────────────────
+     The one variant that releases the panel. Every other member of this family — base,
      `is-compact`, `is-inline`, `is-filtered` — keeps the dashed box, because each of them
      answers for a region of a screen and a box is what marks the region out. A picker's
      popover is not a region: it is already a bordered, shadowed panel 228-340px wide, and a
      second bordered box drawn inside it reads as a card the GM might be able to act on.
-     `proto:2262` states it as one line and nothing else, and `proto:2281` states the sibling
-     popover's the same way.
+     The prototype draws it as one line and nothing else, and draws the sibling popover's the
+     same way.
 
      Written AFTER `.is-inline` so a caller that set both still gets the released panel, and
      the tile is released the way `is-inline` releases it rather than resized — a third tile
@@ -247,9 +246,9 @@
     font-size: 10px;
   }
 
-  /* The line at the popover's scale, with the hero title's serif face deliberately dropped. THE
-     INK IS THE MUTED TONE, NOT THE SUBTLE ONE THE REFERENCE STATES (issue 1514): at this size the
-     mark is SMALL TEXT, and in six of seven palettes the subtle tone composites under the 4.5:1
+  /* The line at the popover's scale, with the hero title's serif face deliberately dropped. The
+     ink is the muted tone, not the subtle one the reference states: at this size the mark is
+     small text, and in six of seven palettes the subtle tone composites under the 4.5:1
      floor `openspec/specs/design-system/spec.md` states. */
   .manager-empty.is-note h3 {
     color: var(--fab-text-muted);
@@ -267,7 +266,7 @@
     line-height: 1.4;
   }
 
-  /* The specimen's plain panel on the hero's edge and padding, in the muted ink (issue 2550). */
+  /* The specimen's plain panel on the hero's edge and padding, in the muted ink. */
   .manager-empty.is-filtered {
     align-content: center;
     color: var(--fab-text-muted);
