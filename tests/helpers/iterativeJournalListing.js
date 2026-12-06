@@ -158,7 +158,7 @@ export function workpieceModel(state, { mutate = () => {}, ...options } = {}) {
  * The model of a state's selected run after one press of `actionId` answered with `check`, resolved
  * as the lab's controller resolves it: `mutate(run)` before the press and `afterPress(run)` after
  * it; `archive` then closes the run as failed and archives it before `afterArchive(run)`, and
- * `edit(system)` changes Ironworks.
+ * `edit(system)` changes Ironworks, and `localize` is the builder's localizer.
  */
 export function pressedModel(state, options) {
   const { actionId, check = null, iterative = 'workpiece', archive = false } = options;
@@ -184,8 +184,8 @@ export function pressedModel(state, options) {
     afterArchive(run);
     runs.history.unshift(run);
   }
-  const { edit = () => {} } = options;
+  const { edit = () => {}, localize } = options;
   const active = Object.values(runs.active);
-  const listing = workpieceListing({ active, history: runs.history, iterative, edit });
+  const listing = workpieceListing({ active, history: runs.history, iterative, edit, localize });
   return [...listing.activeRuns, ...listing.history].find((entry) => entry.id === runId);
 }
