@@ -151,8 +151,8 @@ export function resolveDialogChrome(config = {}) {
       window: { frame: FOUNDRY_DIALOG_SPEC.defaultOptions.window.frame },
     }),
     window: {
-      // DialogV2 overrides neither, so a dialog with no `window.title`
-      // renders an empty title bar and a hidden icon.
+      // `ApplicationV2` leaves `window.title` and `window.icon` empty and DialogV2 overrides
+      // neither, so a dialog with no `window.title` renders an empty title bar and a hidden icon.
       title: declared.title ?? '',
       icon: declared.icon ?? '',
       controls: declared.controls ?? [],

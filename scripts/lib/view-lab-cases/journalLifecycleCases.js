@@ -390,7 +390,7 @@ export function journalLifecycleCases() {
       '.journal-view-container' +
       has('[data-run-status="ready"]', `${detail} ${enabledPrimary}`) +
       lacks('[data-stage-nav]'),
-    // The run the shipped release armed.
+    // A legacy run armed at release, with no start-time consumption record.
     'legacy-armed':
       '.journal-view-container' +
       has('[data-run-status="ready"]', `${detail} ${enabledPrimary}`) +

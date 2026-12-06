@@ -76,7 +76,8 @@ export function checkPerfPreconditions({
       id: 'fixtures-missing',
       what: `The scale fixtures (${fixtureModule}) are not in this checkout.`,
       fix:
-        'Land or rebase onto the scale fixtures. The perf profile seeds those fixtures on purpose, so the ' +
+        'Land or rebase onto the scale fixtures. The perf profile seeds those fixtures on purpose, ' +
+        'so the ' +
         'Foundry and headless layers measure the same corpus; a second generator here would make ' +
         'the two sets of numbers incomparable.',
     });

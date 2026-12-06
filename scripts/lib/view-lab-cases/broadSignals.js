@@ -26,8 +26,9 @@ export const BROAD_SIGNAL_PATTERN = new RegExp(
  * selects surface coverage.
  */
 export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
-  // The tint palette's selected tile, its cursor and its grid form: the New-biome popover at rest and under the cursor, the biome edit palette, and the
-  // inline strip in the world essence entry and the catalogue's bulk panel.
+  // The tint palette's selected tile, its cursor and its grid form: the New-biome popover at rest
+  // and under the cursor, the biome edit palette, and the inline strip in the world essence entry
+  // and the catalogue's bulk panel.
   'src/ui/svelte/components/TintPicker.svelte': Object.freeze([
     'manager-gathering-biome-colour-popover',
     'world-essence-entry-dirty',
@@ -301,10 +302,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-icon-picker-open',
     'published-standalone-in-window',
   ]),
-  // The most-used control in the app;
-  // the outcome tiers' Failure row is its formatted null endpoint. Then the two
-  // specimens that mount it through the published seam and the forms specimen, the companion forms specimen's dense rung, and the three that mount it with
-  // and without a Fabricate root above its target.
+  // The most-used control in the app. The outcome tiers' Failure row is its formatted null endpoint.
+  // Then the two specimens that mount it through the published seam and the forms specimen, the
+  // companion forms specimen's dense rung, and the three that mount it with and without a Fabricate
+  // root above its target.
   'src/ui/svelte/components/Stepper.svelte': Object.freeze([
     'manager-gathering-economy-actors',
     'manager-checks-parity-outcomes-multiply',
@@ -825,8 +826,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-modal-scrim-specimen',
     // Three open dialogs, one per width rung, each with its icon and subtitle.
     'manager-published-modal-sizes-specimen',
-    // The one that opens it with no Fabricate root above its target, on the standalone layer
-    //.
+    // The one that opens it with no Fabricate root above its target, on the standalone layer.
     'published-standalone-modal-open',
   ]),
   // The anchored popover: two nudges mounted through the published seam, one flipped.
@@ -931,8 +931,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/SegmentedControl.svelte': Object.freeze([
     'manager-recipe-edit-results-rolled',
     'player-journal-stacked',
-    // The control mounted through the published seam, keyboard-chosen, its forms
-    //, and the three that mount it with and without a Fabricate root.
+    // The control mounted through the published seam, keyboard-chosen, its forms, and the three that mount it
+    // with and without a Fabricate root.
     'manager-published-segmented-specimen',
     'manager-published-segmented-forms-specimen',
     'published-standalone',

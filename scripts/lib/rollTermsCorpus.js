@@ -142,9 +142,9 @@ export const ROLL_TERMS_PROBES = Object.freeze(
 );
 
 /**
- * Check-modifier fragments whose `Roll.validate` verdict and maximized evaluation are recorded
- *; `RECORDED_FRAGMENT_VALIDITY` in `tests/helpers/recordedModifierRollShapes.js`
- * must agree with the recording.
+ * Check-modifier fragments whose `Roll.validate` verdict and maximized evaluation are recorded;
+ * `RECORDED_FRAGMENT_VALIDITY` in `tests/helpers/recordedModifierRollShapes.js` must agree with the
+ * recording.
  */
 export const FRAGMENT_VALIDITY_CORPUS = Object.freeze([
   '(1d4)',

@@ -943,7 +943,7 @@ export const CASES = Object.freeze([
       { selector: '[data-crafting-modifier-row="hb-mod-luck"]', scroll: true },
     ],
     expectView: 'checks-crafting',
-    // The title is the state: the selector requires the full name in the title attribute.
+    // The title is the state: the selector requires the title attribute to carry the long name.
     expectSelector:
       '.fabricate-manager [data-crafting-modifier-row="hb-mod-luck"]' +
       ':has([data-crafting-modifier-readonly="label"][title^="Lucky find with a deliberately long"])' +
@@ -1314,7 +1314,7 @@ export const CASES = Object.freeze([
       { selector: '[data-crafting-modifier-policy]', scroll: true },
     ],
     expectView: 'checks-crafting',
-    // Re-pointed at the rule card
+    // Re-pointed at the rule card.
     expectSelector:
       '.fabricate-manager [data-crafting-modifier-policy-card] [data-crafting-modifier-policy]',
     position: { width: 1000, height: 720 },

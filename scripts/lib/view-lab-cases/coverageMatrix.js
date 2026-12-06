@@ -137,7 +137,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: every simple check in the fixture world authors no recipe tier, so the list is unphotographed.
     reaches: 'beyond',
     smokeLabels: [],
-    // The row treatment of the recipe-tier list was the last consumer of the boxed outcome table.
+    // The recipe-tier list's row treatment: two authored tiers rendered as sortable list rows.
     query: {},
     steps: [
       'Checks',
@@ -161,7 +161,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-crafting-recipe-tiers-narrow',
     label: 'Manager — Checks crafting recipe tiers at the declared floor',
-    // The tier row after the change: it gains the numbered badge and the chevron rocker, and the
+    // The tier row at the declared floor: it carries the numbered badge and the chevron rocker, and the
     // rocker has to stay on the row's one line at 1024x640.
     reaches: 'beyond',
     smokeLabels: [],
@@ -374,7 +374,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: every routed check in the fixture world authors three tiers, so the starting state was unframed.
     reaches: 'beyond',
     smokeLabels: [],
-    // The dead end that was fixed.
+    // The empty outcomes list: its add control has to stay reachable.
     query: { system: 'lab-alchemy' },
     steps: [
       'Checks',

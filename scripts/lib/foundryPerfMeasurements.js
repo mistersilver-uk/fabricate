@@ -173,8 +173,9 @@ export const PERF_MEASUREMENTS = Object.freeze([
       'selected one is implemented',
     detail:
       'Measured only where prototyped. Nothing is prototyped in this checkout, and the ' +
-      'repository abstraction the alternatives would plug into has not landed. The settings arm is measured by `definition-edit` above, which is the control any ' +
-      'later prototype is compared against.',
+      'repository abstraction the alternatives would plug into has not landed. ' +
+      'The settings arm is measured by `definition-edit` above, which is the control any later ' +
+      'prototype is compared against.',
   },
 ]);
 

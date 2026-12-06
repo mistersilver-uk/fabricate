@@ -1,6 +1,5 @@
 /**
- * The Foundry perf profile's scenarios: the walk that produces one number per declared measurement
- *.
+ * The Foundry perf profile's scenarios: the walk that produces one number per declared measurement.
  */
 
 import { PERF_BRIDGE_KEY } from './foundryPerfCapture.js';
