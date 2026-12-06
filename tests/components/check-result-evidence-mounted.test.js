@@ -43,8 +43,6 @@ const FACT_ROW = 'src/ui/svelte/apps/journal/JournalFactRow.svelte';
 const EVIDENCE = 'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte';
 const TILES = 'src/ui/svelte/components/DiceTiles.svelte';
 const MEDALLION = 'src/ui/svelte/components/Medallion.svelte';
-const WELL = 'src/ui/svelte/components/Well.svelte';
-const KICKER = 'src/ui/svelte/components/Kicker.svelte';
 const INSPECTOR_CARD = 'src/ui/svelte/components/InspectorCard.svelte';
 const RESULT_BOX = 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte';
 const AWARD_PILL = 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte';
@@ -119,7 +117,7 @@ describe('RollResultBox evidence rows', () => {
   const harness = createMountedComponentHarness({
     ...SHARED,
     tmpPrefix: 'fabricate-roll-result-evidence-',
-    compiledModules: [MEDALLION, INSPECTOR_CARD, FACT_ROW, TILES, EVIDENCE, KICKER, WELL, AWARD_PILL, RESULT_BOX],
+    compiledModules: [MEDALLION, INSPECTOR_CARD, FACT_ROW, TILES, EVIDENCE, AWARD_PILL, RESULT_BOX],
     componentPath: RESULT_BOX,
   });
   before(async () => {

@@ -9,7 +9,6 @@
 -->
 <script>
   import Medallion from '../../../components/Medallion.svelte';
-  import Well from '../../../components/Well.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
 
   // Each class is spelled whole, so a selector naming one finds it in the source.
@@ -33,32 +32,20 @@
   const artwork = $derived(resolveCraftingArt(item?.img, item?.glyph));
 </script>
 
-{#snippet parts()}
-  {#if variant === 'roll'}<Medallion art={artwork.art} icon={artwork.icon} alt="" size={22} />
-  {:else}<Medallion art={artwork.art} icon={artwork.icon} alt="" size={30} />{/if}
-  <span class={shape.name}>{item?.name}</span>
-  <span class={shape.qty}>{item?.amountText ?? `×${item?.qty ?? 1}`}</span>
-{/snippet}
-
 <li
   class={shape.base}
   data-award-kind={kind}
   data-io-output={variant === 'output' ? kind : undefined}
 >
-  {#if variant === 'roll'}
-    {@render parts()}
-  {:else}
-    <Well><div class="crafting-io-output-row">{@render parts()}</div></Well>
-  {/if}
+  {#if variant === 'roll'}<Medallion art={artwork.art} icon={artwork.icon} alt="" size={22} />
+  {:else}<Medallion art={artwork.art} icon={artwork.icon} alt="" size={30} />{/if}
+  <span class={shape.name}>{item?.name}</span>
+  <span class={shape.qty}>{item?.amountText ?? `×${item?.qty ?? 1}`}</span>
 </li>
 
 <style>
-  /* The output pill is a well around its square art; the roll pill is a single line. */
+  /* The output pill draws no box: its group's Well is the only container, and the roll pill is a single line. */
   .crafting-io-output {
-    display: inline-flex;
-  }
-
-  .crafting-io-output-row {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
