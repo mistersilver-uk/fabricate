@@ -1,4 +1,4 @@
-/** First-class Tools. */
+/** First-class Tools: registration, identity flags, migration, breakage and repair. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

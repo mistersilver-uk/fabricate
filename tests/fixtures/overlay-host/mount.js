@@ -76,8 +76,8 @@ function buildHost() {
 
   if (hostKind === 'app') {
     // `SvelteFabricateApp.svelte.js`: `classes: ['fabricate', 'fabricate-app',
-    // 'fabricate-app-window']`, plus the `application` class ApplicationV2 puts on every framed
-    // window.
+    // 'fabricate-app-window']`, plus the `application` class ApplicationV2 puts on every
+    // framed window.
     const frame = element('div', 'application fabricate fabricate-app', frameStyles);
     const content = element('section', 'window-content');
     const shell = element('div', 'fabricate-app-shell');

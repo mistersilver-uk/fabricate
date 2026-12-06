@@ -40,7 +40,7 @@ test('a fully drawn canvas showing the requested scene is ready', () => {
   });
 });
 
-test('the mid-draw window is NOT ready — the exact state that threw', () => {
+test('the mid-draw window is NOT ready — the state in which creating a placeable throws', () => {
   // Canvas##draw assigns `#scene = nextScene` (board.mjs) long before `#activateTicker()`
   // creates `pendingRenderFlags` and before `#ready = true`.
   withCanvas({ ready: false, scene: { id: SCENE_ID } }, () => {
