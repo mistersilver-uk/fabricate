@@ -936,7 +936,7 @@
 
 /* The row's two chips are not styled here, and that is an ownership fact, not merely a cascade one. */
 
-/* The eligibility control, and the pill is it. It was a `SelectionCheckbox` with an inert `StatusPill` beside it, on a second line of the row. */
+/* The eligibility control, and the pill is it: no separate checkbox, and no second line in the row. */
 .fabricate-manager .manager-checks-card .manager-modifier-eligibility {
   appearance: none;
   -webkit-appearance: none;
