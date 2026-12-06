@@ -32,10 +32,10 @@ A state with no case is closed in the plan by registering one; a divergence from
 - Require the UX reference comparison and reuse inventory before approving a non-trivial UI plan; authority is per control and state, not per whole artifact.
 - Keep screen-specific UI behavior in canonical specs (or, while still being planned, the issue's `openspec-delta` block).
 Skills and agents should point to those documents instead of carrying detailed product contracts.
-- For UI-changing PRs, plan screenshot evidence before PR creation or update.
+- For UI-changing PRs, plan screenshot evidence that is due before the PR is marked ready for review.
 **The default producer is the View Lab, and for a registry-covered view you usually plan NO capture work at all**: the `capture` CI job maps the PR's changed files to cases and publishes the affected frames into the PR body on every push.
 A design-library change needs no manual screenshot step; do not capture library frames locally to a side branch.
-Plan a local run only when you need frames before pushing or want to inspect a state directly: `node scripts/view-lab-screenshots.mjs apps <comma-separated-case-ids>` writes into `ui-screenshot-artifact/apps/`, browsable by screen in `ui-screenshot-artifact/apps/index.html`.
+Plan a local run only where harvested chrome exists and you need frames before pushing or want to inspect a state directly: `node scripts/view-lab-screenshots.mjs apps <comma-separated-case-ids>` writes into `ui-screenshot-artifact/apps/`, browsable by screen in `ui-screenshot-artifact/apps/index.html`.
 Targeting is per changed file.
 A change to the lab's own fixture world, mount page, capture driver or registry selects **surface coverage** by design — one frame of every route and tab the lab renders — not every publishable case.
 Do NOT plan the smoke as the routine producer.

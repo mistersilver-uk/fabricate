@@ -189,7 +189,7 @@ CI MUST run full required gates on `opened`, `synchronize`, and `reopened` regar
 #### Scenario: preparing the final remote head
 
 - **WHEN** implementation, review, and documentation loops have accepted the integrated change
-- **THEN** the driver finalizes PR title, body, issue linkage, screenshots, and other metadata before the final run
+- **THEN** the driver finalizes PR title, body, issue linkage, and other metadata before the final run, and screenshot evidence is due before the PR is marked ready for review
 - **AND** it fetches `origin/main`, captures the expected remote PR-head SHA, and requires a clean coordinator checkout with no active mutable lane
 - **AND** it rebases the integration branch onto current `origin/main`
 - **AND** it reruns every required authoritative local gate plus `npx commitlint --from origin/main --to HEAD`
@@ -620,7 +620,7 @@ It MUST draw the same Foundry build that the live smoke boots, because the smoke
 
 ### Requirement: UI PR screenshot evidence
 
-Pull requests that change UI files MUST include screenshot evidence for the relevant changed views before the PR is opened or updated.
+Pull requests that change UI files MUST carry screenshot evidence for the relevant changed views before they are marked ready for review.
 Evidence MUST depict the changed view as a full application window.
 Every collected automated view MUST prove successful, non-degraded, exact-run provenance.
 Automatically published evidence MUST be identifiable as belonging to the pull request's current head.
@@ -644,9 +644,9 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** an agent does not run the smoke to produce evidence for a view the registry already covers: the smoke's `screenshots` profile costs roughly thirty seconds per frame against the renderer's five, needs Docker and a licensed Foundry container, and cannot run on a GitHub Actions runner at all, so it produces nothing per-PR and blocks on the maintainer's machine
 - **AND** the reduced `rc`/`ci` smoke stays the CI/release gate and the `full` profile remains the occasional outer-loop visual-regression suite; the `full` profile is not run on a GitHub Actions runner
 - **AND** the live-Foundry smoke remains the fidelity authority: where a Foundry-free frame and a smoke frame of the same view disagree, the smoke frame is correct and the renderer is defective
-- **AND** the agent stores PR-scoped screenshots only under `tmp/pr-screenshots/<number>/` while preparing evidence
+- **AND** where the CI producer cannot serve a view, the driver stores PR-scoped screenshots only under `tmp/pr-screenshots/<number>/` while preparing evidence
 - **AND** `npm run screenshots:ui:publish -- --pr <number>` uploads the collected screenshots to S3 (`pr-screenshots/<number>/`) and embeds the returned `![pr-<number> ...]` markdown into a managed block in the PR body
-- **AND** the agent cleans `tmp/pr-screenshots/<number>/` immediately after the evidence is added to the PR
+- **AND** the driver cleans `tmp/pr-screenshots/<number>/` immediately after the evidence is added to the PR
 - **AND** generic unrelated image links are not sufficient evidence
 - **AND** uploaded artifact names or `test-results/` paths are treated as automation fallback evidence, not the normal visible PR screenshot handoff
 

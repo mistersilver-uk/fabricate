@@ -53,8 +53,8 @@ jobs:
       FOUNDRY_URL: http://localhost:30100
       # `rc` profile: real Foundry boot, fixture creation, one gathering
       # success, craft a Healing Potion, console-error health, minimal
-      # screenshot budget. Full screenshot regeneration runs in `full`
-      # (local + the scheduled visual-regression workflow).
+      # screenshot budget. Full screenshot regeneration runs in the `full`
+      # profile locally.
       FOUNDRY_SMOKE_PROFILE: rc
       # No FOUNDRY_RUN_TIMEOUT_MS pin: `defaultRunTimeoutMs('rc')` in
       # scripts/lib/foundryRunBudget.js derives 28 min from a MEASURED walk. This job
