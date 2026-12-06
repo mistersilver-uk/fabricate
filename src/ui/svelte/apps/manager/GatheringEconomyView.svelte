@@ -12,6 +12,9 @@
 -->
 <script>
   import Field from '../../components/Field.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
+  import SearchField from '../../components/SearchField.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import Pagination from '../../components/Pagination.svelte';
   import Button from '../../components/Button.svelte';
@@ -204,8 +207,8 @@
     refreshStaminaActors();
   }
 
-  function onActorSearchInput(event) {
-    actorSearch = event.currentTarget.value;
+  function onActorSearchInput(next) {
+    actorSearch = next;
     actorPageIndex = 0;
   }
 
@@ -236,20 +239,18 @@
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
-  <section class="manager-economy-card" data-economy-mode-card>
-    <header class="manager-economy-card-head">
-      <h3 class="manager-economy-card-title">
-        <i class="fas fa-scale-balanced" aria-hidden="true"></i><span
-          >{text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}</span
-        >
-      </h3>
-      <p class="manager-economy-card-hint">
-        {text(
-          'FABRICATE.Admin.Manager.Economy.ModeHint',
-          'How this system limits how often tasks can be attempted.'
-        )}
-      </p>
-    </header>
+  <InspectorCard class="manager-economy-card" data-economy-mode-card="">
+    {#snippet title()}
+      <i class="fas fa-scale-balanced manager-economy-title-icon" aria-hidden="true"></i><span
+        >{text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}</span
+      >
+    {/snippet}
+    {#snippet note()}
+      {text(
+        'FABRICATE.Admin.Manager.Economy.ModeHint',
+        'How this system limits how often tasks can be attempted.'
+      )}
+    {/snippet}
 
     <div
       class="manager-economy-mode-options"
@@ -394,13 +395,12 @@
           {text('FABRICATE.Admin.Manager.Economy.ActorsHint', 'Set each gatherer’s stamina pool.')}
         </p>
 
-        <input
-          type="search"
-          class="manager-economy-actor-search"
-          placeholder={text('FABRICATE.Admin.Manager.Economy.SearchActors', 'Search characters…')}
+        <SearchField
           value={actorSearch}
-          oninput={onActorSearchInput}
-          data-economy-actor-search
+          onChange={onActorSearchInput}
+          placeholder={text('FABRICATE.Admin.Manager.Economy.SearchActors', 'Search characters…')}
+          ariaLabel={text('FABRICATE.Admin.Manager.Economy.SearchActors', 'Search characters…')}
+          inputProps={{ 'data-economy-actor-search': '' }}
         />
 
         {#if filteredActors.length === 0}
@@ -409,7 +409,7 @@
           </p>
         {:else}
           <ul class="manager-economy-actor-list" data-economy-actor-list>
-            <li class="manager-economy-actor-row is-head">
+            <li class="manager-economy-actor-head">
               <span class="manager-economy-actor-identity"></span>
               <span class="manager-economy-actor-col-label"
                 >{text('FABRICATE.Admin.Manager.Economy.Current', 'Current')}</span
@@ -426,8 +426,9 @@
               >
             </li>
             {#each pagedActors as actor (actor.actorId)}
-              <li
+              <Well
                 class="manager-economy-actor-row"
+                role="listitem"
                 data-economy-actor-id={actor.actorId}
                 data-economy-actor-rolled={actor.rolled ? 'true' : 'false'}
               >
@@ -499,7 +500,7 @@
                     icon="fas fa-dice-d20"
                   />
                 {/if}
-              </li>
+              </Well>
             {/each}
           </ul>
           <Pagination
@@ -533,7 +534,7 @@
         </p>
       </div>
     {/if}
-  </section>
+  </InspectorCard>
 </div>
 
 <style>
@@ -560,35 +561,15 @@
     gap: var(--fab-space-4);
   }
 
-  /* Card chrome mirrors the sibling .manager-condition-panel. */
-  .manager-economy-card {
+  /* The card draws its own box and head; this places its body as one column. The class sits on a
+     component, so the selector is anchored on this component's own root. */
+  .manager-gathering-economy > :global(.manager-economy-card) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-4);
-    padding: var(--fab-space-4);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-overlay-light-035);
   }
 
-  .manager-economy-card-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2xs);
-  }
-
-  .manager-economy-card-title {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    margin: 0;
-    color: var(--fab-text);
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .manager-economy-card-title i,
+  .manager-economy-title-icon,
   .manager-economy-subtitle i {
     color: var(--fab-accent);
   }
@@ -665,18 +646,6 @@
     grid-template-columns: 1fr;
   }
 
-  /* Search box themed to match the manager's other text inputs. */
-  .manager-economy-actor-search {
-    width: 100%;
-    box-sizing: border-box;
-    height: 34px;
-    padding: 0 var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    color: var(--fab-text);
-    background: var(--fab-bg-1);
-  }
-
   /* Scrollable character list (paginated above 6). Right padding insets the rows and the sticky
      header from the right edge so the overlay scrollbar never sits over the row content; both
      share the inset, so columns stay aligned. */
@@ -687,14 +656,15 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-    /* 380px, not 320px: a 30px bare cell became a 36px filled stepper, so six rows plus the sticky
-       header no longer fit the old height and the list would scroll before pagination kicked in. */
-    max-height: 380px;
+    /* 440px: a well around a 36px filled stepper makes a row about 62px, so six rows plus the
+       sticky header fit before the list scrolls and pagination takes over. */
+    max-height: 440px;
     overflow-y: auto;
   }
 
   /* One grid per row, shared by the header, so Current / Max (override) labels
-     and the trailing action (save / roll) line up in the same columns.
+     and the trailing action (save / roll) line up in the same columns. Each row is a `Well`, so
+     the list has room for six of them above the scroll.
 
      106px, not 102px. 102px is the stepper's natural width at the DEFAULT density —
      54px of chrome around a 48px input — but the density rule requires `comfortable` on both of
@@ -708,25 +678,22 @@
      would have absorbed the widened cells by crushing the actor name to the point
      where the table stopped identifying anybody while still technically not
      scrolling. */
-  .manager-economy-actor-row {
+  .manager-economy-actor-head,
+  .manager-economy-actor-list > :global(.manager-economy-actor-row) {
     display: grid;
     grid-template-columns: minmax(140px, 1fr) 106px 106px 64px;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-chip) var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-overlay-light-035);
   }
 
-  /* Sticky, opaque header so scrolled rows never show through it. */
-  .manager-economy-actor-row.is-head {
+  /* Sticky, opaque header so scrolled rows never show through it. Its inset is the well's padding
+     and edge, so its columns sit over the rows' columns. */
+  .manager-economy-actor-head {
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: var(--fab-space-1) var(--fab-space-2);
-    border: 0;
-    border-radius: 0;
+    padding: var(--fab-space-1) var(--fab-space-3);
+    border: 1px solid transparent;
     background: var(--fab-bg-3);
     color: var(--fab-text-muted);
     font-size: 0.7rem;

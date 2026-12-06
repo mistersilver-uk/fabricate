@@ -135,6 +135,9 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/components/Chip.svelte');
     writeCompiledSvelte('src/ui/svelte/components/RadioCardGroup.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Medallion.svelte');
+    for (const module of ['InspectorCard', 'Kicker', 'SearchField', 'Well']) {
+      writeCompiledSvelte(`src/ui/svelte/components/${module}.svelte`);
+    }
     // The manager's ONE labelled push-button.
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
@@ -420,7 +423,31 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     target.remove();
   });
 
-  it('filters the character list by the search box', async () => {
+  it('draws the economy as one card holding a well per character', async () => {
+    const { services } = makeServices(
+      { stamina: { enabled: true, regen: { policy: 'none' } }, nodes: { enabled: false } },
+      [actor(), actor({ actorId: 'a2', name: 'Borin' })]
+    );
+    await mountView({ services, systemId: 'sys-1' });
+    const card = target.querySelector('[data-economy-mode-card]');
+    assert.ok(card.classList.contains('fabricate-card'), 'the economy is a card');
+    assert.ok(!card.parentElement.closest('.fabricate-card'), 'a card never holds a card');
+    const rows = card.querySelectorAll('[data-economy-actor-id]');
+    assert.equal(rows.length, 2);
+    for (const row of rows) {
+      assert.ok(row.classList.contains('fab-well'), 'each character is a well');
+      assert.ok(!row.parentElement.closest('.fab-well'), 'a well never holds a well');
+    }
+    assert.ok(
+      Boolean(card.querySelector('[data-economy-actor-search]')?.closest('.fabricate-search')),
+      'the character search is the shared search field'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+  });
+
+    it('filters the character list by the search box', async () => {
     const actors = [
       actor({ current: 1, max: 5, rolledMax: 5 }),
       actor({ actorId: 'a2', name: 'Borin', current: 2, max: 8, rolledMax: 8 }),

@@ -27,6 +27,7 @@
   import SearchField from '../../components/SearchField.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
   import Select from '../../components/Select.svelte';
+  import Well from '../../components/Well.svelte';
 
   let {
     recipes = [],
@@ -225,44 +226,50 @@
         {#each paginatedRecipes as recipe (recipe.id)}
           {@const granted = grantCount(recipe) > 0}
           <li class="manager-access-row-item">
-            <button
-              type="button"
-              class={`manager-access-row ${isSelectedRecipe(recipe) ? 'is-selected' : ''}`}
-              aria-current={isSelectedRecipe(recipe) ? 'true' : undefined}
-              data-access-row={recipe.id}
-              onclick={() => onSelectRecipe(recipe.id)}
+            <Well
+              flush
+              tone={isSelectedRecipe(recipe) ? 'accent' : ''}
+              class="manager-access-row-well"
             >
-              <!-- The shared tile, at the art ladder's 38. Its `art` is the ONE shared recipe-image
-                   chokepoint, so a row still shows the recipe's own artwork and never a
-                   containing book's. -->
-              <Medallion art={resolveRecipeImage(recipe)} alt="" icon="fas fa-scroll" size={38} />
-              <span class="manager-access-copy">
-                <span class="manager-access-heading">
-                  <span class="manager-access-name" title={recipe.name}>{recipe.name}</span>
-                  <Chip class="manager-access-category">{categoryLabel(recipe)}</Chip>
+              <button
+                type="button"
+                class={`manager-access-row ${isSelectedRecipe(recipe) ? 'is-selected' : ''}`}
+                aria-current={isSelectedRecipe(recipe) ? 'true' : undefined}
+                data-access-row={recipe.id}
+                onclick={() => onSelectRecipe(recipe.id)}
+              >
+                <!-- The shared tile, at the art ladder's 38. Its `art` is the ONE shared recipe-image
+                     chokepoint, so a row still shows the recipe's own artwork and never a
+                     containing book's. -->
+                <Medallion art={resolveRecipeImage(recipe)} alt="" icon="fas fa-scroll" size={38} />
+                <span class="manager-access-copy">
+                  <span class="manager-access-heading">
+                    <span class="manager-access-name" title={recipe.name}>{recipe.name}</span>
+                    <Chip class="manager-access-category">{categoryLabel(recipe)}</Chip>
+                  </span>
+                  {#if granted}
+                    <Chip
+                      tone="active"
+                      icon="fas fa-users"
+                      class="manager-access-grant-chip"
+                      data-access-grant={recipe.id}
+                    >
+                      <span>{grantChipLabel(recipe)}</span>
+                    </Chip>
+                  {:else}
+                    <Chip
+                      tone="danger"
+                      icon="fas fa-lock"
+                      class="manager-access-grant-chip"
+                      data-access-grant={recipe.id}
+                    >
+                      <span>{text('FABRICATE.Admin.Manager.Access.NoAccess', 'No access')}</span>
+                    </Chip>
+                  {/if}
                 </span>
-                {#if granted}
-                  <Chip
-                    tone="active"
-                    icon="fas fa-users"
-                    class="manager-access-grant-chip"
-                    data-access-grant={recipe.id}
-                  >
-                    <span>{grantChipLabel(recipe)}</span>
-                  </Chip>
-                {:else}
-                  <Chip
-                    tone="danger"
-                    icon="fas fa-lock"
-                    class="manager-access-grant-chip"
-                    data-access-grant={recipe.id}
-                  >
-                    <span>{text('FABRICATE.Admin.Manager.Access.NoAccess', 'No access')}</span>
-                  </Chip>
-                {/if}
-              </span>
-              <i class="fas fa-chevron-right manager-access-chevron" aria-hidden="true"></i>
-            </button>
+                <i class="fas fa-chevron-right manager-access-chevron" aria-hidden="true"></i>
+              </button>
+            </Well>
           </li>
         {/each}
       </ul>
@@ -302,22 +309,23 @@
     display: flex;
   }
 
+  .manager-access-row-item > :global(.manager-access-row-well) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The `Well` draws the box and its accent tone marks the selected row; the button inside it is
+     the full-width control and draws none of its own. */
   .manager-access-row {
     display: flex;
     align-items: center;
     gap: var(--fab-space-3);
     width: 100%;
     padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
+    border: 0;
+    background: none;
     text-align: left;
     cursor: pointer;
-  }
-
-  .manager-access-row.is-selected {
-    border-color: var(--fab-accent);
-    background: var(--fab-surface-active);
   }
 
   .manager-access-copy {
