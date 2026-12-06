@@ -16,6 +16,8 @@ import {
 } from './lib/agentModelTiers.js';
 
 const SKILLS_ROOT = '.agents/skills';
+// The SKILL.md core limit `.agents/skills/README.md` states.
+const SKILL_LINE_LIMIT = 150;
 
 // A backtick token is treated as a checkable repo path only when it is conservative: a known root
 // file, or slash-joined under a known top-level segment, with no glob/template/expression
@@ -429,6 +431,12 @@ function validateSkills(ctx) {
     const skill = io.read(skillPath);
     req(skill, `${skillPath} is missing from repository skill directory ${dir}`);
     if (!skill) continue;
+    // One trailing newline is not a line, and CRLF counts the same as LF.
+    const lineCount = skill.replace(/\r?\n$/, '').split(/\r?\n/).length;
+    req(
+      lineCount <= SKILL_LINE_LIMIT,
+      `${skillPath} has ${lineCount} lines, over the ${SKILL_LINE_LIMIT}-line limit ${SKILLS_ROOT}/README.md states`
+    );
 
     validateSkillFrontmatter(ctx, dir, skill, skillPath);
 

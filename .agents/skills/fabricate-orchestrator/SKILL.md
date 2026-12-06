@@ -36,22 +36,7 @@ The 3-revision cap is the stop condition: at the cap, halt and surface findings 
 Reviewers in every loop return their verdicts to the driver, which acts on them and summarizes outcomes to the user; they never post verdicts or other workflow notes as GitHub issue or PR comments.
 Every spawned role uses the isolated lane lifecycle in `.agents/skills/fabricate-orchestrator/references/worktree-lifecycle.md` by default, and the driver alone holds its [Driver authority](references/worktree-lifecycle.md#driver-authority).
 The numbered state-machine procedure belongs to the driver; a spawned helper performs only its read-only planning analysis and handoff portions from the context in its brief.
-
-### Proportionality and momentum
-
-The driver chooses the shortest workflow that satisfies mandatory repository gates and the actual risk.
-It prioritizes the earliest honestly reviewable PR while preserving mandatory safety, review, and exact-head delivery gates.
-
-- Front-load cheap checks before expensive or delegated work: branch and base freshness, affected paths and resolved roster, PR title and commitlint compliance, existing CI and external-check state, and screenshot scope.
-- Treat one mechanically valid evidence run as satisfying every gate it directly covers, and record that evidence instead of repeating equivalent checks.
-- Reuse approvals and review evidence: a reviewer's *owned concern* is the paths and contracts its routing row assigns it; a rebase is *patch-equivalent* when it leaves the diff within that owned concern unchanged.
-Issue or PR metadata edits and patch-equivalent rebases preserve an approval.
-Repeat a reviewer only when its owned concern materially changed or one of its findings is unresolved, and then only as a disposition-only round at model tier `medium`, scoped to its own prior findings, in a fresh review snapshot pinned to the exact target with an immutable base-relative artifact — never a second full reading.
-Rerun exact-head mechanical gates when the head changes, and rerun any gate whose evidence is stale or ambiguous or that repository policy explicitly requires.
-- Apply mechanical findings yourself: a finding that names exact replacement text, an anchor, a count or a roster entry goes straight into the next delta revision or the fix brief, with no reviewer spawn to confirm it.
-- Prune a path-signal role at the post-implementation and docs stages when its row fired on prose alone (comments, docblocks, cites, counts; no executable line, selector, assertion or requirement sentence; at or below the stage's `SMALL_MAX`), per step 5 of `AGENTS.md`'s **Auto-spawn routing**; record the pruned role in the handoff.
-- Run changes as parallel lanes only when neither touches a stylesheet region the other edits, and otherwise sequence them one after the other (one rail); the quality ratchets compute their baseline from the base commit, so sharing a ratcheted file never couples two issues.
-- Monitor each delegated lane for observable progress (tool output, a status report, a diff, or a commit); after ~60 seconds without it, request status once; after another ~60 seconds, interrupt and reassign the lane or continue locally when that work is within driver authority.
+The driver keeps every loop proportionate per [Proportionality and momentum](references/agentic-workflow.md#proportionality-and-momentum).
 
 1. Read the repo guidance and the current task context first.
 2. The driver verifies mutable work will happen on a non-`main` task branch.
@@ -80,22 +65,7 @@ Keep the delta concrete, using the block's sections (`### Proposal`, `### Design
    - verification plan
    - acceptance criteria
    - the canonical spec that owns any durable product behavior
-   - for UI work:
-     - a `Reference surfaces / reuse inventory` naming every supplied prototype, screenshot, defect matrix, named shipped sibling or CSS record, the per-control/state authority and expected deviations, analogous shipped surfaces, selected primitives/contracts, and justified non-reuse
-     - screenshot acceptance criteria
-     - representative coverage
-     - pointer hit-test needs
-     - a UX review gate
-     - the View Lab case ids the change's files map to (`mapChangedFilesToCases` in `scripts/lib/viewLabCases.js`), which the `capture` CI job renders and publishes automatically
-     - the design-library units the change selects (a catalogue row, fixture, component path, or `library.html` entry or unit; `selectLibraryTargets` in `scripts/lib/primitiveLabSelection.js`), which CI publishes under the Library heading of the managed screenshot block; they are supplementary, not a gate
-     - whether any affected view is OUTSIDE the registry and therefore needs the smoke producer, which runs:
-       1. `npm run screenshots:ui:plan -- --base origin/main`
-       2. the scoped `npm run test:foundry:screenshots`
-       3. `npm run screenshots:ui -- --base origin/main --pr <number>`
-       4. `npm run screenshots:ui:publish -- --pr <number>`
-     - expected S3-hosted screenshot image embeds in the PR description
-     - whether smoke data needs Foundry/dnd5e non-SVG raster imagery
-   - when an issue-specific maintainer instruction replaces automated screenshot production: the affected views, the manual-test candidate handoff, the pending maintainer visual gate, and the unchanged requirement for qualifying embedded evidence or a maintainer-applied `screenshots-exempt` label
+   - for UI work, every item under **Delta items for UI work** in `.agents/skills/fabricate-orchestrator/references/ui-planning.md`
    - the resolved agent roster from step 4, including which roles will review the plan and which will review the implementation and docs
 7. **Plan review loop.** The driver may create planning and plan-review review snapshots per [Before planning and plan review](references/worktree-lifecycle.md#before-planning-and-plan-review), using the preliminary roster from the current affected-file proposal; approval is not a prerequisite for them.
 The driver runs the plan-review agents in parallel against the issue delta.
@@ -149,34 +119,9 @@ The plan is instead: confirm the diagnosis from that module's own source, add an
 This holds even when the symptom a user reports appears in Fabricate.
 - Use GitHub issue numbers such as `#42`, not legacy task IDs, when the issue exists.
 - For quick-start docs work, route changes only to `docs/help/quickstart.md`.
-- For tasks centered on `src/ui/`, `styles/`, or UX behavior, make the plan prefer the local Vite dev server first, then the View Lab for reproducible full-window frames, and reserve `npm run test:foundry` for runtime-sensitive validation or a view the case registry does not cover.
-- For UI work, do not let “screenshot captured” stand as acceptance.
-Define what screenshots must prove: first visible state, image/content fidelity, clipping, spacing, alignment, scroll containment, visible controls, and relevant window sizes.
-- For a screen with a design prototype, the delta carries the reachable-state matrix of `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` — every reachable state paired with the View Lab case that reaches it, the mounted test that acts on it, and its parity-spec screen — and names the harness run and the before, after and control captures as post-implementation steps the driver performs from the integrated coordinator checkout before the review round.
-A state with no case is closed in the plan by registering one; a divergence from the prototype that the design-system library does not require is escalated before implementation, never recorded after it.
-- Require the UX reference comparison and reuse inventory before approving a non-trivial UI plan; authority is per control and state, not per whole artifact.
-- Keep screen-specific UI behavior in canonical specs (or, while still being planned, the issue's `openspec-delta` block).
-Skills and agents should point to those documents instead of carrying detailed product contracts.
-- For UI-changing PRs, plan screenshot evidence before PR creation or update.
-**The default producer is the View Lab, and for a registry-covered view you usually plan NO capture work at all**: the `capture` CI job maps the PR's changed files to cases and publishes the affected frames into the PR body on every push.
-A design-library change needs no manual screenshot step; do not capture library frames locally to a side branch.
-Plan a local run only when you need frames before pushing or want to inspect a state directly: `node scripts/view-lab-screenshots.mjs apps <comma-separated-case-ids>` writes into `ui-screenshot-artifact/apps/`, browsable by screen in `ui-screenshot-artifact/apps/index.html`.
-Targeting is per changed file.
-A change to the lab's own fixture world, mount page, capture driver or registry selects **surface coverage** by design — one frame of every route and tab the lab renders — not every publishable case.
-Do NOT plan the smoke as the routine producer.
-It needs Docker and a licensed container and cannot run in CI.
-Reserve it for a view the registry does not cover, or for a question about real Foundry runtime behaviour: `npm run test:foundry:screenshots` captures the changed-file-affected views (from `mapChangedFilesToViews`, via `npm run screenshots:ui:targets`) as full real-Foundry app windows; `full` stays the occasional outer-loop suite.
-Those smoke screenshots are collected under `tmp/pr-screenshots/<number>/`, uploaded and embedded by `npm run screenshots:ui:publish -- --pr <number>` (which uploads to S3 and produces `![pr-<number> ...]` markdown in a managed PR-body block), then cleaned with `npm run screenshots:ui:clean -- --pr <number>`.
-The live smoke remains the FIDELITY AUTHORITY: where a lab frame and a smoke frame of the same view disagree, the smoke is right and the lab is defective.
-The `check-screenshots` gate has no `SCREENSHOTS_NEEDED:` bypass; when capture is genuinely impossible, only a maintainer may apply the `screenshots-exempt` label.
-An explicit issue-specific maintainer instruction may replace the automated producer, but it leaves agent visual approval pending and does not satisfy or waive the evidence gate.
-- For smoke screenshot data, require Foundry VTT core or dnd5e non-SVG raster image paths when previews need imagery; do not invent SVG preview art.
+- For UI work, apply the **Coordination rules for UI work** in `.agents/skills/fabricate-orchestrator/references/ui-planning.md`.
 - For latest beta manifest/version questions across Fabricate and the premium sibling modules, route the work to `node scripts/latest-module-versions.mjs --profile fabricate-beta` instead of planning a custom S3 listing flow; substitute another `--profile <name>` when the local AWS profile differs.
 The script uses exact manifest keys and does not require `s3:ListBucket`.
-- For Manager V2 feature routes, plan placeholder promotion explicitly: remove disabled placeholder data, add feature-gated nav, route normalization, breadcrumbs/copy, focused route component, inspector state, localization/CSS, and mounted/source-contract tests.
-- For an unclickable Manager V2 feature nav item, check placeholder/deferred-view rendering and feature gates before planning event-handler or pointer-overlay work.
-- For card grids, overlays, disabled states, menus, and icon-button workflows, plan real browser pointer hit-tests whenever the change adds or repositions such a control; the plan may skip them only when the rendered DOM and CSS stacking of the control are unchanged, and must say so.
-- For image-driven UI, plan at least one representative fixture that exercises the linked image path, not only fallback artwork.
 - For JavaScript structure or testability tasks, use `javascript-structural-design` to make the handoff explicit about collaborator seams, boring constructors, and responsibility splits.
 - When a brief carries `file:line` references captured from an audit or an earlier pass, instruct the implementer to re-verify every cited ref against the current tree before editing, skip findings that no longer hold, and record each skip with its reason in the handoff.
 - If issue context is unavailable or incomplete, return the delta block (and any blocker note) from the supplied facts instead of guessing issue state; there is no versioned change folder to fall back to.
@@ -184,10 +129,6 @@ The script uses exact manifest keys and does not require `s3:ListBucket`.
 A converged cap-hit can be closed with a single maintainer-authorized finisher round; a dispute needs a maintainer decision first.
 - When a maintainer decision supersedes an issue's delta, quote that decision VERBATIM as binding in every assignment brief and append it to the issue body, so implementers and reviewers never relitigate it.
 - In Default collaboration mode, do not stop for extra user input unless the task is genuinely blocked.
-- Cap what the workflow writes about itself.
-An `openspec-delta` block states the decisions and the acceptance they are judged against, not the history that produced them, and each entry under `### Deviations` is one line.
-An assignment brief carries the assignment, owned paths, allowed checks and the facts the model tier was resolved from; a handover reports what shipped, what was skipped and why, and nothing else.
-Anything past that is the shape `AGENTS.md` names under "Observed failure mode: bloat".
 
 ## PR description template
 
