@@ -118,7 +118,7 @@
             <Chip tag="li" truncate title={entry.name}>
               <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: missing art
                  gets the house fallback rather than a broken-image glyph. -->
-              <!-- ratchet-exempt(design-system): a 14px inline mark inside a 20px text pill, not a record tile; the art ladder's 22 would grow every pill -->
+              <!-- ratchet-exempt(design-system): a 14px inline mark inside an award chip, not a record tile; the art ladder's 22 would outgrow the chip -->
               <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={14} />
               {entry.name}
             </Chip>
