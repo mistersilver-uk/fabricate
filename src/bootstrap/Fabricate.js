@@ -66,7 +66,7 @@ class Fabricate {
   _inventoryListingBuilder = null;
   _runJournalBuilder = null;
   // Lazy and not on `game.fabricate`: `salvageComponents` and `destroyComponents` are the only
-  // entry points, because they carry the per-target ownership gate (issue 859).
+  // entry points, because they carry the per-target ownership gate.
   _bulkSalvageService = null;
   _bulkDestroyService = null;
   // Replay-safe readiness signal: unlike the one-shot `fabricate.ready` Hook, awaiting this settled
@@ -103,7 +103,7 @@ class Fabricate {
   }
 
   /**
-   * `COMPANION`'s `handle` tier (issue 1289), whose one carve-out is `findComponentItems`;
+   * `COMPANION`'s `handle` tier, whose one carve-out is `findComponentItems`;
    * ungated, per `companion-api/spec.md` § The Ungated Handle Accessors.
    */
   getCraftingEngine() {
@@ -111,11 +111,12 @@ class Fabricate {
   }
 
   /**
-   * Re-run the `1.30.0` world-scope identity-flag repair (issue 1363). A GM-FACING RECOVERY ACTION,
-   * not a test hook, reachable exactly when the boot-time one-shot WITHHELD itself: a TORN MIGRATION
-   * or a PARTIAL REMAP, both of which leave the map PENDING; a LOCKED-PACK skip is not one of them.
-   * ACTIVE-GM ONLY, a SINGLE-WRITER rule rather than a permission check, the pass walking the
-   * UNFILTERED actor collection. IDEMPOTENT: it remaps only, clearing and advancing nothing.
+   * Re-run the `1.30.0` world-scope identity-flag repair. A GM-facing recovery action,
+   * not a test hook, reachable exactly when the boot-time one-shot withheld itself: a torn
+   * migration or a partial remap, both of which leave the map pending; a locked-pack skip is not
+   * one of them. Active-GM only, a single-writer rule rather than a permission check, the pass
+   * walking the unfiltered actor collection. Idempotent: it remaps only, clearing and advancing
+   * nothing.
    */
   async remapWorldScopeIdentityFlags() {
     if (game.users?.activeGM?.id !== game.user?.id) {
@@ -130,7 +131,7 @@ class Fabricate {
   }
 
   /**
-   * Re-run the `1.34.0` equivalent-essence merge's durable-flag repair (issue 1654), for the two
+   * Re-run the `1.34.0` equivalent-essence merge's durable-flag repair, for the two
    * states its `1.30.0` sibling serves. Active-GM only; it warns on refusal, since a silent `null`
    * reads as success. Idempotent.
    */
@@ -171,12 +172,12 @@ class Fabricate {
   // The six world-scope accessors below are ungated and answer `null` before ready, per
   // `companion-api/spec.md` § The Ungated Handle Accessors.
 
-  /** World scope (issue 1278): a world runs one game system, so one way actors store coins. */
+  /** World scope: a world runs one game system, so one way actors store coins. */
   getCurrencyConfigStore() {
     return this.currencyConfigStore ?? null;
   }
 
-  /** World scope (issue 1308); both libraries resolve against the acting character. */
+  /** World scope; both libraries resolve against the acting character. */
   getCharacterLibrariesStore() {
     return this.characterLibrariesStore ?? null;
   }
@@ -190,7 +191,7 @@ class Fabricate {
     return this.essenceScopeStore ?? null;
   }
 
-  /** Carries the world tool-breakage authority (issue 1359). */
+  /** Carries the world tool-breakage authority. */
   getToolScopeStore() {
     return this.toolScopeStore ?? null;
   }
@@ -239,12 +240,12 @@ class Fabricate {
     return this.resolutionModeService;
   }
 
-  /** `COMPANION`'s `handle` tier (issue 1289), ungated like the world-scope accessors. */
+  /** `COMPANION`'s `handle` tier, ungated like the world-scope accessors. */
   getActorInventoryCoinSpender() {
     return this.actorInventoryCoinSpender;
   }
 
-  /** `COMPANION`'s `handle` tier (issue 1289), ungated like the world-scope accessors. */
+  /** `COMPANION`'s `handle` tier, ungated like the world-scope accessors. */
   getActorPropertyCoinSpender() {
     return this.actorPropertyCoinSpender;
   }
@@ -340,7 +341,7 @@ class Fabricate {
     return stored && typeof stored === 'object' ? stored : {};
   }
 
-  /** The `getPlayerResultOrder` seam (issue 651); `applyPlayerResultOrder` reconciles. */
+  /** The `getPlayerResultOrder` seam; `applyPlayerResultOrder` reconciles. */
   _readPlayerResultOrder(entry) {
     const key = progressiveOrderKey(entry);
     if (!key) return null;

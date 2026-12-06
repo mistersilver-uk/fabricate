@@ -1,5 +1,5 @@
 /**
- * The GM-only complication card (issue 1286): the HTML the elected GM whispers after a committed
+ * The GM-only complication card: the HTML the elected GM whispers after a committed
  * award when a complication fired or failed to deliver its macro. It is a presenter, so the
  * runtime in `../../systems/complicationRuntime.js` stays HTML-free; the row model it renders is
  * projected there by `gmComplicationCardEntries`. Shares the crafting card's BEM block and `esc`,
@@ -191,7 +191,7 @@ function renderGmComplication(entry, loc) {
 }
 
 /**
- * The GM-only complication card's HTML (issue 1286). It is not `renderComplications`, whose
+ * The GM-only complication card's HTML. It is not `renderComplications`, whose
  * contract is pre-redacted player-safe rows, but it shares that renderer's BEM block and `esc`.
  * Every authored string is escaped and every attribute double-quoted, because an imported system
  * can carry markup. Returns `''` for no entries, so the caller creates no message.

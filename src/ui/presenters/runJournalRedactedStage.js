@@ -1,5 +1,5 @@
 /**
- * A crafting run's stage models, and the readiness its lifecycle is judged on (issue 3033).
+ * A crafting run's stage models, and the readiness its lifecycle is judged on.
  *
  * A visible run projects every stage and is judged on its current one. A redacted run projects
  * none, yet its current stage is judged by the same model the visible path builds, of which only

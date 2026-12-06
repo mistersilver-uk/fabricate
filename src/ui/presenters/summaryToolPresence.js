@@ -1,5 +1,5 @@
 /**
- * The summary phase's Tool read (issue 2306): the cheap-availability rule consults no Tool, so a
+ * The summary phase's Tool read: the cheap-availability rule consults no Tool, so a
  * browse row asks `RecipeManager`, which owns Tool matching, once per (system, Tool) per pass.
  * Import-free, because the mounted-component harness copies what `CraftingListingBuilder` imports.
  */

@@ -1,5 +1,5 @@
 /**
- * An action's Action Materials as a card draws them (issue 3070): each option named for the
+ * An action's Action Materials as a card draws them: each option named for the
  * viewer, the option each material uses, decided in authored order as the authority decides it
  * under a judge (`iterativeMaterialStock.js`), and the chip or choice a card draws. A card's
  * reading is an upper bound, as the Cheap Availability Projection is; the authority decides.

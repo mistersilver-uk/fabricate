@@ -1,8 +1,8 @@
 /**
  * @module craftingBrowseStatus
  *
- * The browse-status vocabulary a crafting row is labelled with, and the ONE precedence
- * rule that derives it (issue 1091, under the performance programme issue 1070).
+ * The browse-status vocabulary a crafting row is labelled with, and the one precedence
+ * rule that derives it.
  *
  * ## Why this is a leaf module of its own
  *
@@ -10,7 +10,7 @@
  * transitive imports), so every consumer that wanted the token set but not the builder
  * kept a private copy instead — `craftingStore.svelte.js` says so in as many words:
  * "a local copy keeps the store free of the builder import". A vocabulary with copies is
- * a vocabulary that drifts, and issue 1091 exists precisely to stop the player and GM surfaces
+ * a vocabulary that drifts, and one shared vocabulary stops the player and GM surfaces
  * evolving separate answers to the same question.
  *
  * So the vocabulary and its precedence rule live here, in an import-free leaf any surface
@@ -52,9 +52,9 @@ export const BROWSE_BLOCKING_REASON_KEYS = Object.freeze({
  *
  *   teaser → discovery, locked → locked, knowledge → unknown,
  *   recipe-item exhausted → exhausted, a check that refuses this character → checkUnrollable
- *   (issue 2139, which gathering cannot clear), materials missing → missingMaterials, an
- *   iterative recipe Character Prerequisite the character fails → requirementsUnmet (issue 3088,
- *   after materials, as the start refuses them), otherwise available.
+ *   (which gathering cannot clear), materials missing → missingMaterials, an
+ *   iterative recipe Character Prerequisite the character fails → requirementsUnmet (after
+ *   materials, as the start refuses them), otherwise available.
  *
  * `materialsAvailable` is deliberately a TRISTATE read: `false` means a material check ran
  * and came back short, while `null`/`undefined` means no check ran at all. Only the first

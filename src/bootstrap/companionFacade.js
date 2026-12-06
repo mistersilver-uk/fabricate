@@ -69,7 +69,7 @@ function readRequestEvaluation(request) {
   }
 }
 
-// Each member refuses in its own words, so award and credit keep separate pairs (issue 1301).
+// Each member refuses in its own words, so award and credit keep separate pairs.
 const AWARD_COMPONENTS_GATE_KEYS = Object.freeze({
   gmOnlyKey: COMPONENT_AWARD_MESSAGE_KEYS[COMPANION_OUTCOMES.gmOnly],
   noActorKey: COMPONENT_AWARD_MESSAGE_KEYS[COMPANION_OUTCOMES.noActor],
@@ -80,14 +80,14 @@ const CREDIT_CURRENCY_GATE_KEYS = Object.freeze({
   noActorKey: CURRENCY_CREDIT_MESSAGE_KEYS[COMPANION_OUTCOMES.noActor],
 });
 
-// The two pooled members have no pair (issue 1342): they branch on `gate.outcome` and build their
+// The two pooled members have no pair: they branch on `gate.outcome` and build their
 // own result, never reading the set-valued preamble's `message`.
 
 // Member order is deliberate: adjacent near-identical delegators here, or in the harness mirror,
 // form one duplicated run over the Sonar bar.
 export const companionFacade = {
   /**
-   * The one authorization rule for every GM-gated, actor-targeted member (issue 1289), in
+   * The one authorization rule for every GM-gated, actor-targeted member, in
    * `companion-api/spec.md` § Behavioural Member Rules' GM, actor, readiness order. The GM
    * Knowledge surface's shell holds a second copy across the facade/UI boundary.
    */
@@ -102,7 +102,7 @@ export const companionFacade = {
     return { actor, outcome: null, message: null };
   },
 
-  /** The set-valued `_requireGmActor` for the pooled members (issue 1342), addressed by UUID. */
+  /** The set-valued `_requireGmActor` for the pooled members, addressed by UUID. */
   _requireGmActors(actorUuids) {
     if (game.user?.isGM !== true) {
       return { actors: null, outcome: COMPANION_OUTCOMES.gmOnly, messageData: null };
@@ -118,7 +118,7 @@ export const companionFacade = {
 
   /**
    * Clear one actor's learned recipes and scoped discovery for one system, or all when `systemId`
-   * is null (issue 773). GM-gated, since it writes player-owned actor state and, for `total`-scope
+   * is null. GM-gated, since it writes player-owned actor state and, for `total`-scope
    * books, a world setting. Never throws.
    */
   async resetActorKnowledge({ actorId = null, systemId = null, freeLearnBudget = true } = {}) {
@@ -140,7 +140,7 @@ export const companionFacade = {
   },
 
   /**
-   * Teach one recipe with no owned book (issue 1289). Unbounded, so it is a free function rather
+   * Teach one recipe with no owned book. Unbounded, so it is a free function rather
    * than on `RecipeVisibilityService`, which is handed out ungated to any player's console.
    * Preconditions 1-3 only.
    */
@@ -169,7 +169,7 @@ export const companionFacade = {
   },
 
   /**
-   * Against the world coin ladder (issue 1289), so no `requirements.currency` toggle; writes
+   * Against the world coin ladder, so no `requirements.currency` toggle; writes
    * nothing. GM-gated also because a `macro`-strategy world runs GM macro code on caller arguments.
    */
   async checkAffordability({ actorId = null, unitId = null, amount = null } = {}) {
@@ -187,7 +187,7 @@ export const companionFacade = {
     );
   },
 
-  /** No `isElectedExecutor`: the check writes nothing; the writers add it (issue 1301). */
+  /** No `isElectedExecutor`: the check writes nothing; the writers add it. */
   _worldCurrencySeams() {
     return {
       getCurrencyConfig: () => this.currencyConfigStore?.get?.() ?? null,
@@ -197,7 +197,7 @@ export const companionFacade = {
   },
 
   /**
-   * Against the world coin ladder (issue 1301), through the spender's `refund`, where
+   * Against the world coin ladder, through the spender's `refund`, where
    * `caller: 'award'` tells a credit from a cancel. Not idempotent.
    */
   async creditCurrency({ actorId = null, unitId = null, amount = null, callSite = null } = {}) {
@@ -217,7 +217,7 @@ export const companionFacade = {
 
   /**
    * `findComponentItems` is the published matcher, so what the read counts and the consume takes
-   * cannot disagree (issue 1342). Three leaf seams stay defaulted, like `createOrStack` for award.
+   * cannot disagree. Three leaf seams stay defaulted, like `createOrStack` for award.
    */
   _pooledHoldingsSeams() {
     return {
@@ -229,7 +229,7 @@ export const companionFacade = {
     };
   },
 
-  /** Issue 1342; `companion-api/spec.md` § The Read Is Not A Reservation. */
+  /** `companion-api/spec.md` § The Read Is Not A Reservation. */
   async readPooledHoldings({ actorUuids = null, costs = null } = {}) {
     const gate = this._requireGmActors(actorUuids);
     if (gate.outcome || this.ready !== true) {
@@ -303,7 +303,7 @@ export const companionFacade = {
   },
 
   /**
-   * One roll decision for the caller's N rolls (issue 1293); rolls nothing. GM-gated inline, since
+   * One roll decision for the caller's N rolls; rolls nothing. GM-gated inline, since
    * `_requireGmActor` is for actor-targeted members.
    */
   async resolveBulkCheckDecision({ callSite = null, formulas = null } = {}) {
@@ -318,7 +318,7 @@ export const companionFacade = {
   },
 
   /**
-   * `createOrStack` is left to the leaf's shared default (issue 1301), so the create primitive has
+   * `createOrStack` is left to the leaf's shared default, so the create primitive has
    * one spelling and no facade change can route the award past it.
    */
   _componentAwardSeams() {
@@ -334,7 +334,7 @@ export const companionFacade = {
   },
 
   /**
-   * `companion-api/spec.md` § The Award Members (issue 1301). Preconditions 1-3; the leaf owns the
+   * `companion-api/spec.md` § The Award Members. Preconditions 1-3; the leaf owns the
    * call-site gate, the election and `awards` validation. Not idempotent.
    */
   async awardComponents({ actorId = null, systemId = null, awards = null, callSite = null } = {}) {
@@ -362,7 +362,7 @@ export const companionFacade = {
     };
   },
 
-  /** Take costs from a set of characters (issue 1342); § The Pooled Holdings Members. */
+  /** Take costs from a set of characters; § The Pooled Holdings Members. */
   async consumePooledHoldings({ actorUuids = null, callSite = null, costs = null } = {}) {
     const gate = this._requireGmActors(actorUuids);
     if (gate.outcome || this.ready !== true) {

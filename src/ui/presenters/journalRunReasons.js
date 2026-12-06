@@ -130,7 +130,7 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
 });
 
 /**
- * The codes worded differently for a viewer the recipe is hidden from (issue 3033): each shared
+ * The codes worded differently for a viewer the recipe is hidden from: each shared
  * sentence names a route, material or tool to fix, which that viewer cannot see.
  *
  * @type {Readonly<Record<string, string>>}

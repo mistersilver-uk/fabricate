@@ -1,5 +1,5 @@
 /**
- * A recipe's expected outputs as display rows, one per routed result of every kind (issue 1773):
+ * A recipe's expected outputs as display rows, one per routed result of every kind:
  * a component by its library entry, a currency reward by its label else its unit, and a knowledge
  * reward by the recipe it teaches when the viewer may see that recipe. Shared by the crafting
  * detail's output list and its outcome tiers.
@@ -19,7 +19,7 @@ const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
 
 const kindOf = (result) => result?.kind ?? 'component';
 
-/** The authored amount: the expression when rolled, the number otherwise (issue 1645). */
+/** The authored amount: the expression when rolled, the number otherwise. */
 const authoredAmount = (result) => result?.quantityFormula || Number(result?.quantity || 1);
 
 const sortedJoin = (pairs) => pairs.sort((a, b) => a.localeCompare(b)).join(',');
@@ -151,7 +151,7 @@ const GROUP_CAPTIONS = Object.freeze({
 });
 
 /**
- * A choice group's preview row (issue 1773): the caption naming who chooses and how many, its
+ * A choice group's preview row: the caption naming who chooses and how many, its
  * alternatives as `members`, and their names as its amount, for a host that draws one pill.
  */
 function groupRow(result, context) {

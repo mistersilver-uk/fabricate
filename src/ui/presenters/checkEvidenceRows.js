@@ -1,5 +1,5 @@
 /**
- * The rows a result box and a result chat card state for an executed summed check (issue 2005),
+ * The rows a result box and a result chat card state for an executed summed check,
  * read from its display projection only: Target, Pre-rolled and Margin, or for a fixed roll-high
  * target Needed and Margin. `localize` is key-only, as every card module's is.
  */
@@ -46,7 +46,7 @@ const PATH_DOT = /@[\w.]+/g;
 
 /**
  * `text` split after each inner dot of every `@path`, so a path too wide for its column breaks at
- * `@skills.smith.` / `level` rather than mid-word (maintainer ruling); joined, the pieces are `text`.
+ * `@skills.smith.` / `level` rather than mid-word; joined, the pieces are `text`.
  */
 export function pathBreakSegments(text) {
   const value = String(text ?? '');
@@ -181,7 +181,7 @@ function preRolledText(evidence, loc) {
     .join('; ');
 }
 
-/** `Needed: DC 12, meet or beat` for a fixed roll-high target (frame 37). */
+/** `Needed: DC 12, meet or beat` for a fixed roll-high target. */
 function neededRow(evidence, loc) {
   return {
     id: 'needed',
