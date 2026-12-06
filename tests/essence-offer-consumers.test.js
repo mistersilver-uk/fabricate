@@ -1,4 +1,4 @@
-/** Issue 1036, criterion 18 — the add-new essence offer, as a CLOSED set of consumers. */
+/** The add-new essence offer, as a CLOSED set of consumers. */
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { selectableEssenceOptions, visibleEssenceOptions } from '../src/ui/model
 const repoRoot = resolve(import.meta.dirname, '..');
 const uiRoot = join(repoRoot, 'src/ui');
 const PICKER_ROW = 'src/ui/svelte/components/PickerRow.svelte';
-/** The row's own name field, which draws the essence search for the row's caller (issue 1773). */
+/** The row's own name field, which draws the essence search for the row's caller. */
 const PICKER_ROW_NAME_FIELD = 'src/ui/svelte/components/PickerRowNameField.svelte';
 
 /** The enumerated consumers, each with the projection it applies. */
@@ -22,9 +22,9 @@ const CONSUMERS = Object.freeze([
     'visibleEssenceOptions',
   ],
   ['src/ui/svelte/components/ChoiceGroup.svelte', 'visibleEssenceOptions'],
-  // The world Component entry's `Essence contribution` card (issue 1371 r18-entry, maintainer
-  // ruling M31): the same quantity grid over the WORLD essence catalogue, whose `enabled` is the
-  // world master switch — an offer and the editing surface for the world map at once.
+  // The world Component entry's `Essence contribution` card: the same quantity grid over the
+  // world essence catalogue, whose `enabled` is the world master switch — an offer and the
+  // editing surface for the world map at once.
   ['src/ui/svelte/apps/manager/scoped/WorldComponentEntryPage.svelte', 'visibleEssenceOptions'],
 ]);
 
@@ -35,9 +35,6 @@ const ROW_CALLERS_WITHOUT_ESSENCES = Object.freeze({
   'src/ui/svelte/apps/manager/ProgressiveStageList.svelte':
     'A progressive stage names a component and nothing else, so its catalogue has no essence kind.',
 });
-
-// TWO ENTRIES LEFT WITH THE CHOICE THEY MADE (issue 1373, maintainer round 5), and the removal is
-// recorded rather than performed silently.
 
 function read(relativePath) {
   return readFileSync(join(repoRoot, relativePath), 'utf8');
@@ -50,7 +47,7 @@ function uiSourceFiles() {
     .map((absolute) => absolute.slice(repoRoot.length + 1).replaceAll('\\', '/'));
 }
 
-test('1036/18: every enumerated consumer imports AND applies its projection', () => {
+test('every enumerated consumer imports AND applies its projection', () => {
   for (const [path, projection] of CONSUMERS) {
     const source = read(path);
     assert.match(
@@ -62,7 +59,7 @@ test('1036/18: every enumerated consumer imports AND applies its projection', ()
   }
 });
 
-test('1036/18: no consumer filters the essence PROP itself', () => {
+test('no consumer filters the essence PROP itself', () => {
   // The destructive shape, and the reason the projection exists at all.
   const destructive =
     /(essenceOptions|essenceDefinitions)\s*(\|\|\s*\[\])?\s*\)?\s*\.filter\s*\(/;
@@ -74,7 +71,7 @@ test('1036/18: no consumer filters the essence PROP itself', () => {
   }
 });
 
-test('1036/18: the consumer list is CLOSED — no unlisted file renders an essence add', () => {
+test('the consumer list is CLOSED — no unlisted file renders an essence add', () => {
   // The mirror guard. Every add-affordance in the manager carries a `data-recipe-add` essence token
   // or drives an essence quantity card, so a new one is findable from source even before it has a
   // test.
@@ -125,7 +122,7 @@ const OPTIONS = Object.freeze([
   Object.freeze({ id: 'water', name: 'Water' }),
 ]);
 
-test('1036/2: visibleEssenceOptions keeps the offer plus anything already in play', () => {
+test('visibleEssenceOptions keeps the offer plus anything already in play', () => {
   assert.deepEqual(
     visibleEssenceOptions(OPTIONS, (option) => option.quantity > 0).map((option) => option.id),
     ['earth', 'fire', 'water'],
@@ -133,7 +130,7 @@ test('1036/2: visibleEssenceOptions keeps the offer plus anything already in pla
   );
 });
 
-test('1036/2 negative control: with no retained predicate it IS the plain offer', () => {
+test('negative control: with no retained predicate it IS the plain offer', () => {
   assert.deepEqual(
     visibleEssenceOptions(OPTIONS).map((option) => option.id),
     selectableEssenceOptions(OPTIONS).map((option) => option.id),
@@ -141,7 +138,7 @@ test('1036/2 negative control: with no retained predicate it IS the plain offer'
   );
 });
 
-test('1036/2: input ORDER is preserved, because it is the system vocabulary order', () => {
+test('input ORDER is preserved, because it is the system vocabulary order', () => {
   const reversed = [...OPTIONS].reverse();
   assert.deepEqual(
     visibleEssenceOptions(reversed, () => false).map((option) => option.id),
@@ -150,14 +147,14 @@ test('1036/2: input ORDER is preserved, because it is the system vocabulary orde
   );
 });
 
-test('1036: visibleEssenceOptions is total over junk and never mutates its input', () => {
+test('visibleEssenceOptions is total over junk and never mutates its input', () => {
   assert.deepEqual(visibleEssenceOptions(null), []);
   assert.deepEqual(visibleEssenceOptions('fire'), []);
   assert.notEqual(visibleEssenceOptions(OPTIONS), OPTIONS);
   assert.equal(OPTIONS.length, 4, 'the unfiltered list is untouched');
 });
 
-test('1036: a retained predicate that throws nothing but returns junk is treated as NOT retained', () => {
+test('a retained predicate that throws nothing but returns junk is treated as NOT retained', () => {
   // `=== true`, not truthiness: a predicate returning a truthy object would otherwise
   // retain every row and the offer would silently stop filtering.
   assert.deepEqual(

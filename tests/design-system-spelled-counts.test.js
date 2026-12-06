@@ -1,10 +1,8 @@
 /**
- * The caller and importer counts the register and the library SPELL, re-derived from the tree
- * (issues 1481, 1579).
+ * The caller and importer counts the register and the library spell, re-derived from the tree.
  *
  * A prose count is a claim about the import graph that nothing re-measured, so one was false the
- * day after it was true. The KIND of a count is decided by the words after it, which is the
- * decision issue 1481 left open:
+ * day after it was true. The kind of a count is decided by the words after it:
  *
  *   - `N importers`, `N importing files` count the files that import the component;
  *   - `N render sites` counts the `<Component>` nodes across `src/`;
