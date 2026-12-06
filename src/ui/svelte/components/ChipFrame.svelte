@@ -336,7 +336,7 @@
   }
 
   .manager-chip.is-solid:is(.is-disabled, .is-warning) {
-    color: var(--fab-bg-0);
+    color: var(--fab-on-warning);
     background: var(--fab-warning);
   }
 

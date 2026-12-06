@@ -269,6 +269,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/components/ThresholdBandStrip.svelte': {
     '.fab-band-strip.has-marker-lane padding-top: 13px': 1,
+    '.fab-band-strip-band + .fab-band-strip-band border-left: 1px solid var(--fab-bg-0)': 1,
   },
   'src/ui/svelte/components/Typeahead.svelte': {
     '<SearchField': 1,
@@ -300,6 +301,8 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-select-popover-ticked [data-popover-group] > p padding-inline-start: calc(var(--fab-space-2) * 2 + var(--fab-space-3))': 1,
     '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron border-color: var(--fab-text-muted)': 1,
     '.fabricate-dice-tiles__tile--bought:not( .fabricate-dice-tiles__tile--success, .fabricate-dice-tiles__tile--danger ) border-color: var(--fab-text-muted)': 1,
+    '.fabricate-slider .manager-drop-rate-control input[type="range"]::-webkit-slider-thumb border: 2px solid var(--fab-bg-1)': 1,
+    '.fabricate-slider .manager-drop-rate-control input[type="range"]::-moz-range-thumb border: 2px solid var(--fab-bg-1)': 1,
   },
 });
 
