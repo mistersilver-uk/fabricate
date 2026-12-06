@@ -1,8 +1,7 @@
 /**
- * Bounds the source-text pin sites per test file against the base commit: a file may
- * not pin more than it did there. Text followed across imports makes the whole
- * `tests/**` corpus one measurement. Every non-test module that reads files is listed with a
- * reviewed kind, and no helper may become `legacy-scan`.
+ * Bounds the source-text pin sites per test file against the base commit, following text across
+ * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with
+ * a reviewed kind, and no helper may become `legacy-scan`.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
