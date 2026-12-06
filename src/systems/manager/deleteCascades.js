@@ -763,7 +763,7 @@ async function stripEssencesFromRecipes(io, systemId, removedIds) {
 /**
  * Strip an essence from ingredient sets: remove the legacy per-set map key and any essence option
  * from each group, drop groups left with no options, then sets left with nothing. `ingredients` is
- * resolved, never spread through: a stale persisted flat mirror would keep a set alive
+ * resolved, never spread through: a stale persisted flat `ingredients` mirror would keep a set alive
  * on the deleted essence alone, failing persistence mid-cascade and letting `IngredientSet`
  * resurrect the option. A group-authored set drops the mirror; a legacy flat-shape set
  * keeps it, filtered. `essences: {}` retires on the same reasoning.
