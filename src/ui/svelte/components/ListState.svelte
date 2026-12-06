@@ -125,7 +125,8 @@
     width: 38px;
     height: 38px;
     border-radius: 9px;
-    background: var(--fab-bg-3);
+    /* ratchet-exempt(design-system): the library draws skeleton marks and bars on the strong border ink, which reads in every theme */
+    background: var(--fab-border-strong);
   }
 
   .fabricate-list-state-row.is-dense .fabricate-list-state-mark {
@@ -147,7 +148,8 @@
     display: block;
     height: 1lh;
     border-radius: 6px;
-    background: var(--fab-bg-3);
+    /* ratchet-exempt(design-system): the library draws skeleton marks and bars on the strong border ink, which reads in every theme */
+    background: var(--fab-border-strong);
   }
 
   .fabricate-list-state-bar.is-name {
