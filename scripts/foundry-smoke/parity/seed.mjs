@@ -1,7 +1,7 @@
 /**
  * The parity capture's world seed, run in the GM page through `page.evaluate`. `buildForgecraft` is
- * the Forgecraft demo builder from issue 3187's first comment, turned into a function that returns
- * its ids and gives the kit to a named actor; the other seeds add what the prototypes draw beyond it.
+ * the Forgecraft demo builder as a function that returns its ids and gives the kit to a named actor;
+ * the other seeds add what the prototypes draw beyond it.
  */
 
 import { parityId } from './determinism.mjs';

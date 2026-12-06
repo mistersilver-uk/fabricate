@@ -99,12 +99,12 @@ export default {
           `Phase C complete: System "${craftingSetup.systemId}" with ${craftingSetup.recipeIds.length} recipes.\n`
         );
 
-        // Issue #489: seed the craft-execution coverage fixtures (dedicated per-mode systems,
+        // Seed the craft-execution coverage fixtures (dedicated per-mode systems,
         // tool-breakage recipes, a salvageable component, crafter inventory, and a guaranteed-success
         // gather env/task).
         let executionFixtures = null;
         try {
-          process.stdout.write('  Seeding craft-execution coverage fixtures (#489)...\n');
+          process.stdout.write('  Seeding craft-execution coverage fixtures...\n');
           executionFixtures = await seedSmokeCraftExecutionFixtures(
             page,
             craftingSetup,
@@ -127,12 +127,12 @@ export default {
           process.stderr.write(`Seeding craft-execution fixtures failed: ${error.message}\n`);
         }
 
-        // Issue #543: the player Alchemy workbench fixtures, so the shared app surfaces the
+        // The player Alchemy workbench fixtures, so the shared app surfaces the
         // Alchemy tab and its discipline chooser in phase E. Screenshot profiles only.
         let alchemyFixtures = null;
         if (RUN_SCREENSHOT_PHASES) {
           try {
-            process.stdout.write('  Seeding player alchemy workbench fixtures (#543)...\n');
+            process.stdout.write('  Seeding player alchemy workbench fixtures...\n');
             alchemyFixtures = await seedSmokeAlchemyFixtures(
               page,
               craftingSetup,

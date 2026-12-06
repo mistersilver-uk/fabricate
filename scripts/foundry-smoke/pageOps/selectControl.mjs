@@ -1,6 +1,6 @@
 /** Drives the shared `<Select>` trigger and its popover rows; shared by page-ops modules that must not import each other. */
 
-/** Issue 1504 — choose an option from a shared `<Select>`, the way a GM does. */
+/** Choose an option from a shared `<Select>`, the way a GM does. */
 export async function chooseSelectOption(page, trigger, option) {
   // Naming neither row is A caller's defect, and it is refused here rather than carried into
   // Playwright.

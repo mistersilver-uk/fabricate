@@ -84,7 +84,7 @@ export function forgeLibraryWithFeed(coalComponentId, feed = ITERATIVE_SMOKE_FEE
 }
 
 /**
- * Phase E's difficulty check (issue 3087), which D0 never sees: a relative 1d20 at base DC 1,
+ * Phase E's difficulty check, which D0 never sees: a relative 1d20 at base DC 1,
  * which every roll meets, with an `impossible` tier at DC 100, which every roll misses. `great` is
  * authored before `hit`, so the least demanding success tier is not the first authored one.
  */
@@ -108,7 +108,7 @@ export const ITERATIVE_SMOKE_DIFFICULTY_ACTIONS = Object.freeze([
 ]);
 
 /**
- * Phase E's workpiece status patch (issue 3089), merged into the forge library by
+ * Phase E's workpiece status patch, merged into the forge library by
  * `mergeStatusPatch` for one step and never seen by D0: `glowing` (one stack), `cool` (Heat down
  * one after every session) and `tend`, an unchecked session action costing nothing. `stokeEffect`
  * is appended to the existing `stoke` action and applies `glowing` for two sessions.
@@ -173,7 +173,7 @@ const circumstance = (id, label, range, checkBonus) => ({
 });
 
 /**
- * The circumstance probe's library (issue 3090), which D0 never sees: Steady 1–50 at +3, where
+ * The circumstance probe's library, which D0 never sees: Steady 1–50 at +3, where
  * every run starts, and Hot 51–100, under a constant roll of `75`, so each Crafting Session picks
  * Hot; the checked `strike` spends a session and the free `pause` does not.
  */
@@ -211,7 +211,7 @@ export const ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE = Object.freeze({
 });
 
 /**
- * Phase E's result-macro recipe block (issue 3020): Heat starts at 9, so the one `stoke` meets the
+ * Phase E's result-macro recipe block: Heat starts at 9, so the one `stoke` meets the
  * goal and ends the step at 10. `iterative.check` is `null` there, because `stoke` rolls nothing.
  */
 export const ITERATIVE_MACRO_SMOKE_RECIPE = Object.freeze({
@@ -223,7 +223,7 @@ export const ITERATIVE_MACRO_SMOKE_RECIPE = Object.freeze({
 });
 
 /**
- * The prerequisite probe's world Character Prerequisite (issue 3088): a Strength score of 99, which
+ * The prerequisite probe's world Character Prerequisite: a Strength score of 99, which
  * no dnd5e character reaches.
  */
 export const ITERATIVE_SMOKE_E6_PREREQUISITE = Object.freeze({
@@ -235,7 +235,7 @@ export const ITERATIVE_SMOKE_E6_PREREQUISITE = Object.freeze({
 });
 
 /**
- * The prerequisite probe's library (issue 3088), which only phase E sees: `stoke` costs 2 fuel,
+ * The prerequisite probe's library, which only phase E sees: `stoke` costs 2 fuel,
  * which Bellows halves, and `temper` requires `ITERATIVE_SMOKE_E6_PREREQUISITE`. The ingot's +2
  * heat rule joins it once the ingot exists, as `componentRules`.
  */

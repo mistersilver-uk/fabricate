@@ -137,7 +137,7 @@ export async function seedRoster({ roster }) {
 
 /**
  * A relative routed check rolled as `formula` at DC 10, as the prototype's `sumOverTiered`: three
- * tiers offset from the DC, so the Action editor draws a difficulty (issue 3210).
+ * tiers offset from the DC, so the Action editor draws a difficulty.
  */
 function relativeCheck(formula, names) {
   return {

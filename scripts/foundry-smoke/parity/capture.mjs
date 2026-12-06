@@ -1,5 +1,5 @@
 /**
- * The Foundry parity capture (issue 3187): boots the running Foundry, seeds the Forgecraft world,
+ * The Foundry parity capture: boots the running Foundry, seeds the Forgecraft world,
  * walks every matrix row in `rows.mjs` and records each under `test-results/parity/`. It needs no
  * prototype; the comparison runs where the prototypes live. Run between `foundry-test-up.mjs` and
  * `foundry-test-down.mjs`. Exits non-zero unless `manifestProblems` finds nothing.

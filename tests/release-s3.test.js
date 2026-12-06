@@ -482,7 +482,7 @@ test('provenanceMetadata keys the stamp on version, source sha and build profile
   );
 });
 
-test('assertUniformBuildProfile returns the shared profile, or fails naming issue 345', () => {
+test('assertUniformBuildProfile returns the shared profile, or fails on mixed profiles', () => {
   assert.equal(
     assertUniformBuildProfile([{ buildProfile: 'community' }, { buildProfile: 'community' }]),
     'community'
@@ -493,8 +493,7 @@ test('assertUniformBuildProfile returns the shared profile, or fails naming issu
   } catch (caught) {
     error = caught;
   }
-  assert.ok(error, 'a mixed-profile publish must throw');
-  assert.match(error.message, /345/);
+  assert.ok(error instanceof Error, 'a mixed-profile publish must throw');
   assert.match(error.message, /build profile/);
   assert.doesNotMatch(error.message, /edition/);
 });
@@ -761,7 +760,7 @@ test('main() fails when ONLY the tester manifest reads back stale — every targ
   );
 });
 
-test('main() refuses a mixed-build-profile publish and writes NOTHING, naming issue 345', async () => {
+test('main() refuses a mixed-build-profile publish and writes NOTHING', async () => {
   const harness = await makeMain({
     config: {
       ...MAIN_CONFIG,
@@ -769,14 +768,14 @@ test('main() refuses a mixed-build-profile publish and writes NOTHING, naming is
         beta: {
           testerGroups: ['closed-beta-2026'],
           testerSecretEnv: 'S3_TESTER_PATH_SECRET',
-          // A patron tester group under the community channel build — issue 345's failure mode.
+          // A patron tester group under the community channel build: the mixed-profile case.
           testerBuildProfile: 'patron',
         },
       },
     },
   });
 
-  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), /345/);
+  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), Error);
   assert.deepEqual(harness.puts, [], 'the tripwire must fire before anything is written');
 });
 

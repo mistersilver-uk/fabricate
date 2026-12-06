@@ -55,7 +55,7 @@ function formatTimingsTable(timings) {
 }
 
 /**
- * Render the slowest captured views as an aligned stdout table (R3, #750). Only the top `limit` are
+ * Render the slowest captured views as an aligned stdout table. Only the top `limit` are
  * shown — enough to spot where the D0 walk spends its time — with each view's phase for context.
  */
 function formatSlowestViewsTable(timings, limit = 12) {
@@ -115,12 +115,12 @@ export async function runSmokeCleanup(ctx) {
   endPhase();
 
   results.consoleErrors = consoleErrors;
-  // Split the smoke signal (issue #628): a gate can then ask "did a step fail, or did we merely
+  // Split the smoke signal: a gate can then ask "did a step fail, or did we merely
   // capture noise?".
   const { stepFailures, consoleErrorCount, degraded } = computeSmokeSignal(results);
   results.stepFailures = stepFailures;
   results.consoleErrorCount = consoleErrorCount;
-  // Issue #807: a tolerated transient D0/Journal teardown marks the run degraded (still exit 0,
+  // A tolerated transient D0/Journal teardown marks the run degraded (still exit 0,
   // but distinguishable in summary.json); rendererCrashed carries the causation-bearing page
   // 'crash' signal (coerced to a boolean here even when the listener never fired).
   results.degraded = degraded;
@@ -146,7 +146,7 @@ export async function runSmokeCleanup(ctx) {
   if (timingsTable) {
     process.stdout.write(`\n${timingsTable}\n\n`);
   }
-  // R3 (#750): surface the slowest individual views under the phase table so a
+  // Surface the slowest individual views under the phase table so a
   // future measured cut can target them directly.
   const slowestViewsTable = formatSlowestViewsTable(viewTimings);
   if (slowestViewsTable) {

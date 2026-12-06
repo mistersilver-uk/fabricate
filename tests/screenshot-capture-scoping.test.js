@@ -427,9 +427,9 @@ test('every capture-map label appears as a literal in the harness (no phantom ro
 });
 
 test('World Parties and World Travel capture-map order mirrors the live Foundry walk', () => {
-  const start = HARNESS.indexOf('// World Parties plus World Travel (#1179');
+  const start = HARNESS.indexOf('// World Parties plus World Travel:');
   const end = HARNESS.indexOf('// Doc journey (quickstart Step 7', start);
-  assert.ok(start >= 0 && end > start, 'the #1179 Foundry capture block must remain bounded');
+  assert.ok(start >= 0 && end > start, 'the World Travel capture block must remain bounded');
   const harnessLabels = [
     ...HARNESS.slice(start, end).matchAll(
       /label: '(manager-world-(?:parties|travel)[^']+)'/g
@@ -445,12 +445,12 @@ test('World Parties and World Travel capture-map order mirrors the live Foundry 
 });
 
 test('the Foundry Map capture uses a deterministic click while View Lab retains keyboard evidence', () => {
-  const blockStart = HARNESS.indexOf('// World Parties plus World Travel (#1179');
+  const blockStart = HARNESS.indexOf('// World Parties plus World Travel:');
   const mapDestinationStart = HARNESS.indexOf('const mapDestination = page.locator', blockStart);
   const mapPanelWait = HARNESS.indexOf('[data-travel-panel="map"]', mapDestinationStart);
   assert.ok(
     blockStart >= 0 && blockStart < mapDestinationStart && mapDestinationStart < mapPanelWait,
-    'the #1179 Map interaction must remain bounded before its panel wait'
+    'the World Travel Map interaction must remain bounded before its panel wait'
   );
 
   const mapInteraction = HARNESS.slice(mapDestinationStart, mapPanelWait);
@@ -486,7 +486,7 @@ test('Phase C seeds world modifiers and character prerequisites canonically befo
     '// Reference the deliberately-unlabelled tool',
     systemPatchStart
   );
-  const listStart = d0Spine.indexOf('// --- Settings-list ergonomics (issue 768) ---');
+  const listStart = d0Spine.indexOf('// --- Settings-list ergonomics ---');
   const firstAction = d0Spine.indexOf("locator('[data-toggle-modifier]')", listStart);
   assert.ok(
     gatheringStart >= 0 &&

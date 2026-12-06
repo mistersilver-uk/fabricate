@@ -1,4 +1,4 @@
-/** Change-provenance verifier for the forward-port's content gate (issue #1418). */
+/** Change-provenance verifier for the forward-port's content gate. */
 
 /** The base refs a merged pull request may target for its commits to count as reviewed here. */
 const DEFAULT_ACCEPTED_BASES = ['release'];

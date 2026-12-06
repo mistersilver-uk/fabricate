@@ -7,7 +7,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
     async ({ gathererUserId, crafterId, travelMemberId }) => {
       const csm = game.fabricate.getCraftingSystemManager();
 
-      // The world currency ladder (issue 1278).
+      // The world currency ladder.
       await game.settings.set('fabricate', 'currencyConfig', {
         spendStrategy: 'actorProperty',
         providerId: '',
@@ -63,7 +63,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
           recipeCategories: true,
         },
         // Salvage is always on; pick routed mode + named outcome tiers so the
-        // component editor's salvage section shows populated outcome routing (#436).
+        // component editor's salvage section shows populated outcome routing.
         salvageResolutionMode: 'routed',
         salvageCraftingCheck: {
           enabled: true,
@@ -95,7 +95,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         // be assigned outcome tiers (`checkOutcomeIds`).
         craftingCheck: {
           enabled: true,
-          // Per-recipe check-modifier catalogue + default policy (issue 770).
+          // Per-recipe check-modifier catalogue + default policy.
           checkModifiers: [
             {
               id: 'med',
@@ -116,7 +116,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
               expression: '@abilities.dex.mod',
             },
           ],
-          // `playerPicks` on the system (issue 1055), and it must stay there or this seed stops
+          // `playerPicks` on the system, and it must stay there or this seed stops
           // working.
           defaultModifierPolicy: 'playerPicks',
           defaultModifierIds: ['med', 'herb'],
@@ -146,7 +146,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         },
         // System-level gathering check with named routed outcome tiers, so the
         // Checks tab's gathering editor renders populated when the gathering
-        // economy is set to routed for the screenshot (#437).
+        // economy is set to routed for the screenshot.
         gatheringCraftingCheck: {
           enabled: true,
           routed: {
@@ -170,16 +170,16 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         itemTags: ['rare', 'reagent', 'metallic'],
         // Two authored recipe categories, so the library's group-by-category treatment is
         // exercised with more than one group. A single "General" bucket proves nothing about
-        // grouping (issue 643).
+        // grouping.
         categories: ['Alchemy', 'Smithing'],
-        // Participation only. The unit LADDER is world scope since issue 1278 and is seeded
+        // Participation only. The unit ladder is world scope and is seeded
         // as the `currencyConfig` world setting below, which is what gives the currency-cost
         // requirement row a unit to target.
         requirements: {
           currency: { enabled: true },
         },
-        // Character prerequisites moved to the WORLD `characterLibraries` setting
-        // alongside modifiers (issue 1308/1311) — seeded below, next to the modifier
+        // Character prerequisites live in the world `characterLibraries` setting
+        // alongside modifiers — seeded below, next to the modifier
         // library, rather than on this system-scoped payload. See the comment there.
         essenceDefinitions: [
           {
@@ -222,7 +222,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
       });
 
       // Give Iron Ore a routed salvage configuration so the component editor's
-      // salvage section renders populated result groups + outcome routing (#436).
+      // salvage section renders populated result groups + outcome routing.
       await csm.updateItem(systemId, componentMap['Iron Ore'], {
         salvage: {
           enabled: true,
@@ -245,7 +245,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         },
       });
 
-      // Iron Sword gets authored salvage results with `enabled` absent (issue 676).
+      // Iron Sword gets authored salvage results with `enabled` absent.
       await csm.updateItem(systemId, componentMap['Iron Sword'], {
         salvage: {
           ingredientQuantity: 1,
@@ -305,7 +305,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         description: 'Combine mystic herbs and an empty vial to create a healing draught.',
         craftingSystemId: systemId,
         img: 'icons/consumables/potions/bottle-round-corked-red.webp',
-        // No per-recipe `craftingModifier` (issues 856, 1055).
+        // No per-recipe `craftingModifier`.
         ingredientSets: [
           {
             ingredientGroups: [
@@ -343,7 +343,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         ],
       });
 
-      // Books & Scrolls fixture (issue 796): five resolvable recipe items all linked to "Brew
+      // Books & Scrolls fixture: five resolvable recipe items all linked to "Brew
       // Healing Potion", so its editor tab renders the populated auto-fill grid — the tiling and
       // specificity-cascade evidence the empty panel cannot show.
       const bookItemType = worldItemByName['Mystic Herb']?.type || 'loot';
@@ -469,7 +469,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
                     },
                   ],
                 },
-                // An essence requirement (issue 684): a first-class essence match (issue 649) with
+                // An essence requirement: a first-class essence match with
                 // its own end-of-row Stepper.
                 {
                   name: 'Verdant essence',
@@ -576,7 +576,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
       );
 
       // Check-routed recipe deliberately authored with multiple result groups and two
-      // routed-readiness gaps so the Validation tab shows both new warnings (issue 431 PR-2).
+      // routed-readiness gaps so the Validation tab shows both warnings.
       const routedReadinessRecipe = await rm.createRecipe(
         {
           name: 'Routed Check Readiness',
@@ -693,7 +693,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
       );
 
       const environmentStore = game.fabricate.getGatheringEnvironmentStore();
-      // Manual composition (issue 1315): the `enabledTaskIds`/`enabledEventIds` below are the
+      // Manual composition: the `enabledTaskIds`/`enabledEventIds` below are the
       // picked lists manual mode actually reads.
       const gatheringEnvironment = await environmentStore.create({
         craftingSystemId: systemId,
@@ -837,8 +837,8 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         },
       });
 
-      // Tools remain SYSTEM-OWNED; modifiers and character prerequisites are WORLD scope (issues
-      // 1308/1311). This is the FIRST write to `characterLibraries`, so an object literal is safe;
+      // Tools remain SYSTEM-OWNED; modifiers and character prerequisites are world scope. This is
+      // the first write to `characterLibraries`, so an object literal is safe;
       // a LATER one must read-modify-write, since `settings.set` REPLACES rather than merges.
       await csm.updateSystem(systemId, {
         tools: game.settings.get('fabricate', 'gatheringConfig')?.systems?.[systemId]?.tools || [],
@@ -911,7 +911,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
           (behavior) => behavior?.type === 'fabricate.interactable'
         ) ?? null;
 
-      // Seed an unconfigured `fabricate.interactable` (issue 342): a behaviour created with an
+      // Seed an unconfigured `fabricate.interactable`: a behaviour created with an
       // empty `system`, exactly like the native Region → Behaviors "+ Add Behavior → Fabricate
       // Interactable" path.
       const [unconfiguredRegion] = await azureGroveScene.createEmbeddedDocuments('Region', [
@@ -927,7 +927,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         ) ?? null;
 
       // A dedicated system seeded into a deliberately broken state so the GM system-overview view
-      // renders populated rows and the system-blocker banner shows (issue 429 PR-2). It carries
+      // renders populated rows and the system-blocker banner shows. It carries
       // both.
       const blockedSystem = await csm.createSystem({
         name: 'Broken Workshop',
@@ -994,7 +994,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         enabledTaskIds: ['broken-stale-task'],
       });
 
-      // A `visibilityMode: 'restricted'` system (issue 643 §4b).
+      // A `visibilityMode: 'restricted'` system.
       const restrictedSystem = await csm.createSystem({
         name: 'Warded Athenaeum',
         description:
@@ -1039,7 +1039,7 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
           },
         ],
       });
-      // Access-grid evidence (issue 796): the recipe editor's Access tab tiles the granted
+      // Access-grid evidence: the recipe editor's Access tab tiles the granted
       // characters into the same fixed three-column grid as Books & Scrolls.
       const accessGrantType = game.actors.get(crafterId)?.type || 'character';
       const accessGrantActors = await Actor.createDocuments(
