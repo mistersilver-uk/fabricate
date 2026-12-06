@@ -323,6 +323,7 @@
     width: 100%;
     padding: var(--fab-space-2) var(--fab-space-3);
     border: 0;
+    border-radius: inherit;
     background: none;
     text-align: left;
     cursor: pointer;

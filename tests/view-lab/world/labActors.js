@@ -291,6 +291,23 @@ const ACTOR_DEFINITIONS = [
     type: 'vehicle',
     img: `${PORTRAIT_BASE}/environment/settlement/wagon.webp`,
   },
+  // Three more characters, appended after the wagon so the character order the parties index by is
+  // unchanged: a name too long for its row, one with no portrait, and one already in another party.
+  {
+    id: 'lab-actor-tessaly',
+    name: 'Tessaly Quillfeather-Ashgrove of the Seven Lanterns',
+    img: `${PORTRAIT_BASE}/skills/trades/smithing-anvil-silver-red.webp`,
+  },
+  {
+    id: 'lab-actor-wren',
+    name: 'Wren',
+    img: null,
+  },
+  {
+    id: 'lab-actor-corvin',
+    name: 'Corvin Hale',
+    img: `${PORTRAIT_BASE}/commodities/leather/fur-brown-gold.webp`,
+  },
 ];
 
 /**

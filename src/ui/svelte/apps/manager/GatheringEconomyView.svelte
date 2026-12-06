@@ -626,6 +626,12 @@
     max-width: 480px;
   }
 
+  /* The search field's shell carries a 260px flex basis for the horizontal filter bar; in this
+     column that basis would become its height, so it keeps its own natural height. */
+  .manager-economy-subsection > :global(.fabricate-search) {
+    flex: none;
+  }
+
   .manager-economy-subtitle {
     display: inline-flex;
     align-items: center;
@@ -657,9 +663,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-    /* 440px: a well around a 36px filled stepper makes a row about 62px, so six rows plus the
-       sticky header fit before the list scrolls and pagination takes over. */
-    max-height: 440px;
+    /* 496px, measured: a 44px sticky head, six 63px well rows and six 11px gaps come to 488px, and
+       the last 8px keep the sixth row clear of the edge, so a full page fits before the list
+       scrolls and pagination takes over. */
+    max-height: 496px;
     overflow-y: auto;
   }
 

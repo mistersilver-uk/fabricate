@@ -12,6 +12,7 @@ scripts/lib/view-lab-cases/managerGathering.js
 scripts/lib/view-lab-cases/managerIterative.js
 scripts/lib/view-lab-cases/managerIterativeSessionsAndChecks.js
 scripts/lib/view-lab-cases/managerWorldPartiesAndDowntime.js
+scripts/lib/view-lab-cases/managerWorldPartiesAddMember.js
 scripts/lib/view-lab-cases/managerWorldTravel.js
 scripts/lib/view-lab-cases/managerSystemTools.js
 scripts/lib/view-lab-cases/managerKnowledge.js
