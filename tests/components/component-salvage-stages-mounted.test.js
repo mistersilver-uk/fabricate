@@ -1,4 +1,4 @@
-/** The progressive salvage stage list forwards every edit to the view that owns it (issue 1522). */
+/** The progressive salvage stage list forwards every edit to the view that owns it. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -60,7 +60,7 @@ describe('ComponentSalvageStages', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
-  it('draws every stage when two of them share an id (issue 2713)', async () => {
+  it('draws every stage when two of them share an id', async () => {
     const twins = [
       { id: 'dup', componentId: 'cmp-scrap', quantity: 1 },
       { id: 'dup', componentId: 'cmp-dust', quantity: 1 },
@@ -111,7 +111,7 @@ describe('ComponentSalvageStages', () => {
     harness.remount();
   });
 
-  it('names the row Edit link literally for a component whose name carries $ patterns (issue 1292)', async () => {
+  it('names the row Edit link literally for a component whose name carries $ patterns', async () => {
     const name = "Dust $& $` $' end";
     const { target } = await mountWith({ componentName: (id) => (id === 'cmp-dust' ? name : '') });
     assert.equal(
@@ -140,7 +140,7 @@ describe('ComponentSalvageStages', () => {
     harness.remount();
   });
 
-  it('names a salvage trigger by its own label when a crafting trigger shares its id (issue 2713)', async () => {
+  it('names a salvage trigger by its own label when a crafting trigger shares its id', async () => {
     const [scrap, dust] = COMPONENTS;
     const snapped = { ...dust.complications[0], when: { checkTrigger: 'trig-snap' } };
     const { target } = await mountWith({

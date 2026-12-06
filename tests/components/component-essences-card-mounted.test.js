@@ -1,4 +1,4 @@
-/** The rules editor's Essence contribution card reports quantities and the switch (issue 1522). */
+/** The rules editor's Essence contribution card reports quantities and the switch. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -14,7 +14,7 @@ const harness = componentCardHarness('ComponentEssencesCard');
 const DRAFT = Object.freeze([
   { id: 'fire', name: 'Fire', icon: '', enabled: true, quantity: 2 },
   { id: 'water', name: 'Water', icon: '', enabled: true, quantity: 0 },
-  // Disabled but carried at a positive quantity, so it is still offered (issue 1036).
+  // Disabled but carried at a positive quantity, so it is still offered.
   { id: 'void', name: 'Void', icon: '', enabled: false, quantity: 1 },
   // Disabled and not carried, so it is withheld.
   { id: 'aether', name: 'Aether', icon: '', enabled: false, quantity: 0 },

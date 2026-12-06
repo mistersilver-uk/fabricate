@@ -1,9 +1,9 @@
 /*
  * THE SYSTEM COMPONENT RULES EDITOR'S FRAME.
  * ── WHY THIS FILE EXISTS ─────────────────────────────────────────────────────────────────
- * The maintainer's third live test found the editor's middle column carrying an inset on every
- * side — the tab strip and the cards starting 24px inside the pane where the world entry's strip
- * runs edge to edge — and the rail's left hairline ending about 80% of the way down the screen.
+ * The editor's middle column must carry no inset on any side — the tab strip and the cards
+ * start flush with the pane, as the world entry's strip does, edge to edge — and the rail's left
+ * hairline runs the full height of the screen.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -78,7 +78,7 @@ function page(productMarkup, scopedCss, control = '', chrome = '') {
   });
 }
 
-describe('the rules editor’s rendered frame (issue 1371 r18-list M26, r18-frame M32)', () => {
+describe('the rules editor’s rendered frame', () => {
   const rendered = { markup: '', scoped: null };
   const frames = {
     hostHeight: HOST_HEIGHT_PX,

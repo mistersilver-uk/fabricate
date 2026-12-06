@@ -1,4 +1,4 @@
-/** Every mount of a Component Rules card supplies each prop the card declares (issue 1522). */
+/** Every mount of a Component Rules card supplies each prop the card declares. */
 import { describe } from 'node:test';
 
 import { defineStructureContract } from '../helpers/structureContract.js';

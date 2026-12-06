@@ -1,4 +1,4 @@
-/** The two SYSTEM-scope component screens' world-scope halves, mounted (issue 1371, epic 1357). */
+/** The two system-scope component screens' world-scope halves, mounted. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { dirname, resolve } from 'node:path';
@@ -16,7 +16,7 @@ import {
   recordingComponentActions,
 } from '../helpers/componentScopeMountModules.js';
 import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
-// The category card's one control is the shared `<Select>` since issue 1510, so choosing a value is
+// The category card's one control is the shared `<Select>`, so choosing a value is
 // an open-then-click on a panel portaled onto the mount target rather than a `change` event.
 import {
   assertSelectHasResolvedName,
@@ -71,7 +71,7 @@ async function openEditor(
 ) {
   const { calls, actions } = recordingComponentActions();
   const opened = [];
-  // THE DIRTY REPORTS, in order (issue 1371 r18-entry).
+  // The dirty reports, in order.
   const dirty = [];
   // THE SAVE IS RECORDED THROUGH THE SAME `calls` LIST as the world-scope writes.
   const onSave = async (id, updates, options) => {
@@ -133,7 +133,7 @@ function save(target) {
   );
 }
 
-describe('the system Component Rules editor over the world layer (issue 1371)', () => {
+describe('the system Component Rules editor over the world layer', () => {
   before(async () => {
     await editor.setup();
   });
@@ -143,9 +143,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
   });
 
   describe('the identity callout is clamped and routes to the world entry', () => {
-    // AC-13 and AC-16's mounted half. The banner is the ONE callout since issue 1371's parity
-    // round 4 (gap-list row 129): the `SharedDefinitionCallout` under the identity strip and the
-    // strip itself were two stacked cards making one statement, and the reference draws one.
+    // The banner is the one callout: a `SharedDefinitionCallout` under the identity strip and the
+    // strip itself would be two stacked cards making one statement, and the reference draws one.
     it('states no sharing for a component no system has a record for', async () => {
       const { target } = await openEditor(componentRecord('resin', 'Wildwood Resin', 'general'));
       const note = target.querySelector('[data-component-identity-note]');
@@ -158,7 +157,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and for a component this system alone holds, the default after an import', async () => {
-      // Issue 2218: `coal` is held by Forge and by no other system.
+      // `coal` is held by Forge and by no other system.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'));
       const note = target.querySelector('[data-component-identity-note]').textContent;
       assert.match(note, /authored in the world catalogue\. Everything below belongs to/);
@@ -199,20 +198,20 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       assert.deepEqual(
         opened,
         [['world-component-entry', 'ingot']],
-        'the issue body named `world-component-edit`, which resolves to nothing — and no shipped ' +
+        '`world-component-edit` resolves to nothing — and no shipped ' +
           'test would have said so'
       );
     });
   });
 
-  // ── THE ESSENCE CARD'S INHERIT-OR-OVERRIDE CHOICE (issue 1371 r18-entry, maintainer ruling M31) ──
+  // ── The essence card's inherit-or-override choice ──
   // The world record carries an `essences` SECTION beside `category` now, so the rules editor's
   // `Essence contribution` card carries the same choice the category select does: while the system
   // INHERITS, the steppers show the WORLD map read-only under the inherited note with one control
   // to override; overriding reveals the editable steppers seeded from the world map. Both halves
   // stage until Save, and Save writes the FLAG first through `setSectionInherited`, then the values
-  // through the existing in-system write — exactly the category flow (D-46).
-  describe('the essence card carries the category’s inherit-or-override choice (M31)', () => {
+  // through the existing in-system write — exactly the category flow.
+  describe('the essence card carries the category’s inherit-or-override choice', () => {
     // THE WORLD MAP AND THE TWO SWITCHES: `ingot` carries `flame: 2` on its world section.
     const ESSENCE_CORPUS = Object.freeze({
       defaults: [
@@ -306,14 +305,14 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       assert.deepEqual(
         calls.map((call) => call.verb),
         ['setSectionInherited', 'onSave'],
-        'the membership flag is cleared BEFORE the value is written (D-46)'
+        'the membership flag is cleared BEFORE the value is written'
       );
       assert.deepEqual(calls[0].args, ['ingot', 'sys-forge', 'essences', false]);
       assert.deepEqual(calls[1].args[1].essences, { flame: 2, earth: 1 }, 'the world map plus the GM’s step');
     });
 
     it('carries an essence THIS SYSTEM DOES NOT DEFINE through the save rather than dropping it', async () => {
-      // Issue 1371 r20-store3, reviewer round 6 finding 2. `essenceOptions` is built by mapping
+      // `essenceOptions` is built by mapping
       // over the SYSTEM's roster, and `data-models`, `### Component scope` states that a world map
       // is NOT narrowed to the ids a given system holds — so a resolved map carrying `moss` had no
       // row here and was silently dropped from `updates.essences` on the next save. It is carried
@@ -344,7 +343,6 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('states the BASELINE it drew, so an untouched save is not read as an authored override', async () => {
-      // The Foundry integrator's round-8 finding 1.
       const { target, calls } = await openEssences('ingot', 'sys-forge', options(2), {
         component: {
           ...componentRecord('ingot', 'Iron Ingot', 'Refined'),
@@ -464,7 +462,6 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
   });
 
   describe('the category control is ONE select whose first option is the inherit option', () => {
-    // AC-14, rebuilt to the reference for issue 1371's parity round 4 (gap-list rows 133, 143).
     it('offers the inherit option FIRST and selects it while the section inherits', async () => {
       const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
       const trigger = target.querySelector(CATEGORY_TRIGGER);
@@ -500,7 +497,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('choosing a concrete category WRITES NOTHING until Save', async () => {
-      // Reviewer 9.2. The choice is TWO facts in two world settings keys.
+      // The choice is two facts in two world settings keys.
       const { target, calls } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
       const concrete = concreteCategory(target);
       chooseCategory(target, concrete);
@@ -611,12 +608,11 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and the two states PAINT differently, which is what the tone field was for', async () => {
-      // THE RENDERED CLASS, NOT THE MODEL FIELD. `componentCategoryNote` has answered
-      // `tone: 'info'` / `'warning'` since round 1 and the unit test asserted the string, but the
-      // note dropped the value on the floor: both states painted one muted ink, so the whole
-      // mapping of the reference's raw hex onto Fabricate's families was a constant with no pixel
-      // behind it. That is the anti-guard shape — an assertion satisfied by a value nothing
-      // consumes — and only a class read off the DOM closes it.
+      // The rendered class, not the model field. `componentCategoryNote` answers
+      // `tone: 'info'` / `'warning'`, and a unit test can assert that string while the note drops
+      // it on the floor and paints both states one muted ink. An assertion satisfied by a value
+      // nothing consumes is no guard; only a class read off the DOM proves the mapping onto
+      // Fabricate's families has a pixel behind it.
       const { target: inheriting } = await openEditor(
         componentRecord('ingot', 'Iron Ingot', 'Refined')
       );
@@ -650,7 +646,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
   });
 
   describe('the world tag card is READ-ONLY and distinct from the writable one', () => {
-    // AC-12's editor half. The scope is load-bearing in BOTH directions.
+    // The scope is load-bearing in both directions.
     it('renders BOTH cards at once, each under its own hook', async () => {
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
@@ -701,11 +697,10 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
     });
 
-    it('and the card head carries NO action at all, per M11', async () => {
-      // `proto:1329-1339` draws this head as glyph + `h3` + subtitle and nothing else. Revision 5
-      // added an `Edit world tags` exit beside the title, on the reasoning that the reference's
-      // own caption (`click to mute here`) named an interaction the card does not offer and the
-      // exit was the route to where it IS offered. The maintainer ruled the other way on both:
+    it('and the card head carries NO action at all', async () => {
+      // The reference draws this head as glyph + `h3` + subtitle and nothing else. An
+      // `Edit world tags` exit beside the title is not wanted, and neither is a caption naming an
+      // interaction the card does not offer. The head carries no action and no caption.
       const { target, opened } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -720,14 +715,14 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
       assert.ok(
         !target.querySelector('[data-component-edit-world-tags-exit]'),
-        'and the revision-5 exit is gone from the screen, not merely out of the head'
+        'and the `Edit world tags` exit is gone from the screen, not merely out of the head'
       );
       await drain();
       assert.deepEqual(opened, [], 'and nothing routes anywhere on render');
     });
 
     it('the run is captioned `From the world`, with no instruction it cannot honour', async () => {
-      // M11. The caption is the reference's minus its second clause.
+      // The caption is the reference's minus its second clause.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -759,10 +754,9 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and BOTH runs are drawn at the reference TAG-RUN scale, lit, unlit and struck', async () => {
-      // `proto:5692` and `proto:5711` draw every tag chip on this screen at `padding: 5px 11-12px`,
-      // a stadium corner and `600 11px` — the scale of a chip a GM CLICKS rather than reads. Two
-      // parity lanes measured that one mismatch as ~34 of this screen's 117 drift lines, the
-      // largest single cause on it. The scale is `Chip`'s `density="tag-run"`, and it composes
+      // The reference draws every tag chip on this screen at `padding: 5px 11-12px`,
+      // a stadium corner and `600 11px` — the scale of a chip a GM clicks rather than reads. The
+      // scale is `Chip`'s `density="tag-run"`, and it composes
       // with the three paints rather than replacing any of them, which is the claim here: one
       // size across a run that draws a lit chip, an unlit one and a switched-off one.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
@@ -796,7 +790,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and the OWN run draws the label alone, where the world run leads with a glyph', async () => {
-      // UX F-F (r9). `proto:1337` is `<span … >{{ t.name }}</span>`.
+      // The reference draws it as `<span … >{{ t.name }}</span>`.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -830,7 +824,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and the WORLD run is inked blue where the system run is purple, per the reference', async () => {
-      // `proto:5692` inks a world tag blue and `proto:5711` inks the system's own purple.
+      // The reference inks a world tag blue and the system's own purple.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -846,8 +840,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
     });
 
-    it('the RAIL preview draws its tags as the world entry’s rail draws them, because it IS that rail (M27)', async () => {
-      // Maintainer ruling M27: the rules editor's `How players see it` must use the SAME layout as
+    it('the RAIL preview draws its tags as the world entry’s rail draws them, because it IS that rail', async () => {
+      // The rules editor's `How players see it` must use the same layout as
       // the world component editor's. The rail is now `WorldComponentEntryPreviewRail` at the
       // system scope, so its tag run is whatever that rail draws — the entry's `tone="tag"` chip at
       // the default density — and no longer a micro pill of this editor's own choosing.
@@ -866,7 +860,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('the rail draws its live-preview strip LAST, after both fact groups', async () => {
-      // UX F7. `proto:1516` places `{{ d.pr.pv.live }}` as the rail's FINAL child.
+      // The reference places `{{ d.pr.pv.live }}` as the rail's final child.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -914,8 +908,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
   });
 
-  describe('the `How players see it` rail IS the world entry’s rail, at the system scope (M27)', () => {
-    // Maintainer ruling M27, tested live at `1f5617d5`.
+  describe('the `How players see it` rail IS the world entry’s rail, at the system scope', () => {
     it('renders the shared rail with the system sentence, the tile, the category and the tags', async () => {
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
@@ -926,8 +919,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
         !target.querySelector('[data-component-rules-rail]'),
         'and no rail of its own beside it — the duplicate is gone, not hidden'
       );
-      // THE SCOPE is the one thing that reads differently: the system sentence.
-      // system (`proto:1487`), where the entry reads `Across every system that has rules for it.`
+      // The scope is the one thing that reads differently: the system sentence, where the
+      // entry reads `Across every system that has rules for it.`
       assert.equal(rail.getAttribute('aria-label'), 'Player preview');
       assert.equal(
         rail.querySelector('[data-scoped-entry-preview-scope-note]').textContent.trim(),
@@ -1010,8 +1003,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
   });
 
 
-  // ── THE ESSENCE CARD COUNTS WHAT IT DRAWS (issue 1371 r20-entry3, UX review round 6 finding 1) ──
-  describe('the essence card’s subtitle counts the tiles it actually draws (UX round 6 F1)', () => {
+  // ── The essence card counts what it draws ──
+  describe('the essence card’s subtitle counts the tiles it actually draws', () => {
     const essenceSection = (target) => target.querySelector('[data-component-edit-section="essences"]');
     const subtitle = (target) =>
       essenceSection(target).querySelector('.manager-component-rules-card-sub').textContent.trim();
@@ -1051,8 +1044,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('reaches the empty state when EVERY essence is disabled and none is carried', async () => {
-      // Unreachable before r20: the guard tested `essenceDraft.length` and the loop walked
-      // `offeredEssences`, so this arrangement rendered an EMPTY grid with no sentence in it.
+      // The guard tests `offeredEssences`, not `essenceDraft.length`, so this arrangement draws
+      // the empty-state sentence rather than an empty grid with none.
       const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), {
         showEssences: true,
         essenceOptions: [
@@ -1070,7 +1063,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
         /No essences are enabled for this system yet, and this component carries none\./,
         'the card said nothing at all about a roster it can offer nothing from'
       );
-      // AND IT SAYS WHICH EMPTY IT IS (issue 1371 r21-store4, the domain expert's loop-6 pass).
+      // And it says which empty it is.
       assert.doesNotMatch(
         essenceSection(target).textContent,
         /No essences are defined for this system yet\./,

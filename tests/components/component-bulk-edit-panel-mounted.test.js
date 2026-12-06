@@ -1,6 +1,6 @@
 /**
- * The system Component Rules list's BULK EDIT panel (issue 772; rebuilt to the reference and the
- * world panel's anatomy for issue 1371 r16-list under maintainer rulings M23 and M24).
+ * The system Component Rules list's bulk edit panel, built to the reference and the
+ * world panel's anatomy.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -20,35 +20,35 @@ const panel = createMountedComponentHarness({
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
-    // The remove leg's focus/announce ordering rule (issue 1157), ported from `BulkDeleteCard`.
+    // The remove leg's focus/announce ordering rule, ported from `BulkDeleteCard`.
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     // The pure selection + staging model, and the inset pager and `n/N` counts beside it.
     'src/ui/model/componentBulkEditModel.js',
-    // Its shared leaf (issue 1010): a STATIC import of that module.
+    // Its shared leaf: a static import of that module.
     'src/utils/bulkSelectionModel.js',
-    // The add-new essence offer projection (issue 1036).
+    // The add-new essence offer projection.
     'src/ui/model/essenceValidation.js',
     'src/utils/scalars.js',
-    // The impact note's copy builder (issue 3070).
+    // The impact note's copy builder.
     'src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/Stepper.svelte',
-    // The shared inset's `stepper` rows lead with a `Medallion` tile (issue 1371 r16-cat, M25).
+    // The shared inset's `stepper` rows lead with a `Medallion` tile.
     'src/ui/svelte/components/Medallion.svelte',
-    // The `check` rows' decorative box (issue 2836).
+    // The `check` rows' decorative box.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
     'src/ui/svelte/apps/manager/InspectorPanel.svelte',
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/BulkEditSection.svelte',
-    // The three insets (issue 1371 r16-list) and the dock's danger control. Both are STATIC
+    // The three insets and the dock's danger control. Both are static
     // imports of the component under test; omitting either HANGS this suite as `# cancelled`.
     'src/ui/svelte/apps/manager/BulkStagingInset.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -154,24 +154,24 @@ afterEach(() => {
   panel.remount();
 });
 
-describe('ComponentBulkEditPanel anatomy (issue 1371 r16-list, M23)', () => {
+describe('ComponentBulkEditPanel anatomy', () => {
   it('draws the reference’s head, hero and three inline insets, and none of the shipped departures', async () => {
     const { root } = await mountPanel();
 
     assert.equal(
       root.querySelector('[data-component-bulk-clear]').textContent.trim(),
       'Clear',
-      'the head action is the reference’s `Clear` (`proto:1107`), not `Clear selection`'
+      'the head action is the reference’s `Clear`, not `Clear selection`'
     );
     assert.match(root.querySelector('[data-component-bulk-count]').textContent, /3 components selected/);
     assert.match(
       root.querySelector('.fab-bulk-edit-hero-hint').textContent,
       /Staged changes are written to Mythwright Forge only\./,
-      'the hero names the system the write lands in (`proto:5559`)'
+      'the hero names the system the write lands in'
     );
     assert.ok(
       Boolean(root.querySelector('[data-component-bulk-per-component-note]')),
-      'the standing note says what cannot be bulk-edited (`proto:1110`)'
+      'the standing note says what cannot be bulk-edited'
     );
     for (const id of ['category', 'tags', 'essences']) {
       const card = inset(root, id);
@@ -184,7 +184,7 @@ describe('ComponentBulkEditPanel anatomy (issue 1371 r16-list, M23)', () => {
     assert.ok(!root.querySelector('.manager-component-bulk-essence-grid'), 'and so is the essence card grid');
   });
 
-  it('puts the remove leg INSIDE the shell’s dock, under the primary (`proto:1269`-`1272`)', async () => {
+  it('puts the remove leg INSIDE the shell’s dock, under the primary', async () => {
     const { root } = await mountPanel();
     const dock = root.querySelector(':scope [data-component-bulk-panel] .fab-bulk-edit-dock');
     assert.ok(Boolean(dock), 'the shell renders its dock');
@@ -213,7 +213,7 @@ describe('ComponentBulkEditPanel anatomy (issue 1371 r16-list, M23)', () => {
     assert.equal(
       applyButton(root).textContent.trim(),
       'Edit 3 components',
-      'three axes no longer fit a rail, so the reference says `Edit N components` (`proto:5551`)'
+      'three axes no longer fit a rail, so the reference says `Edit N components`'
     );
 
     click(applyButton(root));
@@ -235,7 +235,7 @@ describe('ComponentBulkEditPanel anatomy (issue 1371 r16-list, M23)', () => {
   });
 });
 
-describe('ComponentBulkEditPanel category inset (issue 1371 r16-list)', () => {
+describe('ComponentBulkEditPanel category inset', () => {
   it('stages a category on click as a RADIO, un-stages it on a second click, and clears from the head', async () => {
     const { root, state } = await mountPanel();
     const hint = () => root.querySelector(':scope .fab-bulk-edit-label-row .fab-bulk-edit-hint').textContent.trim();
@@ -246,7 +246,7 @@ describe('ComponentBulkEditPanel category inset (issue 1371 r16-list)', () => {
     assert.equal(state.draft.category, 'Metal');
     assert.equal(categoryRow(root, 'Metal').getAttribute('data-component-bulk-option-state'), 'on');
     assert.equal(categoryRow(root, 'Metal').getAttribute('aria-pressed'), 'true');
-    assert.equal(hint(), 'Metal', 'the head states the staged value (`proto:5562`)');
+    assert.equal(hint(), 'Metal', 'the head states the staged value');
     assert.match(
       root.querySelector('[data-component-bulk-category-note]').textContent,
       /Written as a Mythwright Forge value on all 3\. Their world classification is untouched\./
@@ -257,7 +257,7 @@ describe('ComponentBulkEditPanel category inset (issue 1371 r16-list)', () => {
     assert.equal(categoryRow(root, 'Metal').getAttribute('data-component-bulk-option-state'), 'off');
 
     click(categoryRow(root, 'general'));
-    assert.equal(state.draft.category, '', 'clicking the chosen row leaves the category unchanged (`proto:5575`)');
+    assert.equal(state.draft.category, '', 'clicking the chosen row leaves the category unchanged');
     assert.match(root.querySelector('[data-component-bulk-category-note]').textContent, /Pick one to set it here/);
 
     click(categoryRow(root, 'Metal'));
@@ -281,7 +281,7 @@ describe('ComponentBulkEditPanel category inset (issue 1371 r16-list)', () => {
         row.getAttribute('data-component-bulk-category-option')
       ),
       ['general', 'Metal'],
-      'General sorts before Metal (`proto:5510`)'
+      'General sorts before Metal'
     );
   });
 
@@ -291,7 +291,7 @@ describe('ComponentBulkEditPanel category inset (issue 1371 r16-list)', () => {
   });
 });
 
-describe('ComponentBulkEditPanel tag inset (issue 1371 r16-list)', () => {
+describe('ComponentBulkEditPanel tag inset', () => {
   it('cycles a row leave -> add -> remove -> leave and is never both', async () => {
     const { root, state } = await mountPanel();
     assert.equal(tagState(root, 'metal'), 'none', 'a fresh draft stages nothing');
@@ -321,13 +321,13 @@ describe('ComponentBulkEditPanel tag inset (issue 1371 r16-list)', () => {
     click(tagRow(root, 'rune'));
     click(tagRow(root, 'rune'));
     const run = root.querySelector('[data-component-bulk-tags]');
-    assert.ok(Boolean(run), 'the run appears (`proto:1146`)');
+    assert.ok(Boolean(run), 'the run appears');
     assert.equal(run.getAttribute('role'), 'group');
     assert.equal(run.querySelector('[data-component-bulk-tag-chip="metal"]').getAttribute('data-component-bulk-tag-chip-state'), 'add');
     assert.equal(run.querySelector('[data-component-bulk-tag-chip="rune"]').getAttribute('data-component-bulk-tag-chip-state'), 'remove');
     assert.ok(
       [...root.querySelectorAll('.fab-bulk-edit-hint')].some((node) => node.textContent.trim() === '+1 −1'),
-      'the head counts both directions (`proto:5579`)'
+      'the head counts both directions'
     );
 
     click(run.querySelector('[data-component-bulk-tag-chip="metal"]'));
@@ -384,10 +384,10 @@ describe('ComponentBulkEditPanel tag inset (issue 1371 r16-list)', () => {
   });
 });
 
-describe('ComponentBulkEditPanel search and pager (issue 1371 r16-list; every inset since r17-b)', () => {
+describe('ComponentBulkEditPanel search and pager', () => {
   const SEVEN = ['ash', 'bone', 'coal', 'dust', 'ember', 'flux', 'grit'];
 
-  /** The three insets, each as what differs between them (quality N1). */
+  /** The three insets, each as what differs between them. */
   const AXES = [
     {
       id: 'category',
@@ -419,7 +419,7 @@ describe('ComponentBulkEditPanel search and pager (issue 1371 r16-list; every in
   const pageLabel = (root, id) => inset(root, id).querySelector(':scope .fab-bulk-inset-page-label').textContent;
 
   for (const axis of AXES) {
-    it(`${axis.id}: windows five rows, pages forward and back through its own binding, and states the range (\`proto:1155\`)`, async () => {
+    it(`${axis.id}: windows five rows, pages forward and back through its own binding, and states the range`, async () => {
       const { root } = await mountPanel(axis.props);
       assert.deepEqual(rowsOf(root, axis), ['ash', 'bone', 'coal', 'dust', 'ember']);
       assert.equal(rangeOf(root, axis.id), 'Showing 1-5 of 7');
@@ -459,7 +459,7 @@ describe('ComponentBulkEditPanel search and pager (issue 1371 r16-list; every in
   }
 });
 
-describe('ComponentBulkEditPanel essence inset (issue 1371 r16-list, M24)', () => {
+describe('ComponentBulkEditPanel essence inset', () => {
   it('draws one row per essence with the glyph, the `n/N` count and a stepper, sorted by name', async () => {
     const { root } = await mountPanel({
       selectedCards: [{ id: 'a', essences: [{ id: 'fire', quantity: 2 }] }, { id: 'b', essences: [] }, { id: 'c', essences: [] }],
@@ -469,11 +469,11 @@ describe('ComponentBulkEditPanel essence inset (issue 1371 r16-list, M24)', () =
         r.getAttribute('data-component-edit-essence')
       ),
       ['earth', 'fire'],
-      'sorted as the reference sorts (`proto:5520`)'
+      'sorted as the reference sorts'
     );
     const fire = essenceRow(root, 'fire');
     // The tile is the shared inset's `Medallion variant="glyph-chip"` since the essence rows moved
-    // onto `BulkStagingInset`'s `stepper` kind (issue 1371 r16-cat, M25).
+    // onto `BulkStagingInset`'s `stepper` kind.
     assert.ok(Boolean(fire.querySelector(':scope [data-medallion="glyph"] i.fa-fire')), 'the glyph medallion');
     assert.equal(fire.querySelector('.fab-bulk-inset-meta').textContent.trim(), '1/3');
     assert.ok(Boolean(fire.querySelector('[data-stepper-decrement]')) && Boolean(fire.querySelector('[data-stepper-increment]')), 'the `− +` pair');
@@ -528,7 +528,7 @@ describe('ComponentBulkEditPanel essence inset (issue 1371 r16-list, M24)', () =
     assert.equal(root.querySelector('[data-component-bulk-essences-staged]').getAttribute('data-component-bulk-essences-staged'), 'true');
   });
 
-  it('1036/18: withholds a DISABLED essence from the offer unless it carries a staged quantity', async () => {
+  it('withholds a DISABLED essence from the offer unless it carries a staged quantity', async () => {
     const definitions = [
       { id: 'fire', name: 'Fire', icon: 'fas fa-fire', enabled: false },
       { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', enabled: true },
@@ -569,7 +569,7 @@ describe('ComponentBulkEditPanel essence inset (issue 1371 r16-list, M24)', () =
   });
 });
 
-describe('ComponentBulkEditPanel progressive DC (issue 772)', () => {
+describe('ComponentBulkEditPanel progressive DC', () => {
   it('seeds a zero DC when the axis is armed, so it is never a silent clear', async () => {
     const { root, state } = await mountPanel({ showProgressiveDifficulty: true });
     click(root.querySelector('[data-component-bulk-difficulty-staged]'));
@@ -589,8 +589,8 @@ describe('ComponentBulkEditPanel progressive DC (issue 772)', () => {
   }
 });
 
-// ── The remove leg (issue 1129's set delete, moved into the dock for issue 1371 r16-list) ────
-describe('ComponentBulkEditPanel remove leg (issue 1371 r16-list)', () => {
+// ── The remove leg (the set delete, in the dock) ────
+describe('ComponentBulkEditPanel remove leg', () => {
   it('states the consequence BEFORE it is armed, counted, and gates each recipe sentence on its count', async () => {
     const { root } = await mountPanel({ deleteImpact: impactOf({ recipesRewritten: 2, recipesDisabled: 1 }) });
     assert.equal(removeButton(root).querySelector('span').textContent.trim(), 'Remove 3 components from Mythwright Forge…');
@@ -601,7 +601,7 @@ describe('ComponentBulkEditPanel remove leg (issue 1371 r16-list)', () => {
         '2 recipes will be rewritten. 1 of those recipes is enabled today and will be disabled.'
     );
     assert.equal(removeNote(root).getAttribute('data-component-bulk-remove-note'), 'proceed');
-    assert.ok(Boolean(removeButton(root).querySelector('i.fa-arrow-right-from-bracket')), 'the reference’s glyph (`proto:1271`)');
+    assert.ok(Boolean(removeButton(root).querySelector('i.fa-arrow-right-from-bracket')), 'the reference’s glyph');
   });
 
   it('omits a ZERO recipe sentence rather than stating "0 recipes"', async () => {
@@ -613,7 +613,7 @@ describe('ComponentBulkEditPanel remove leg (issue 1371 r16-list)', () => {
     assert.doesNotMatch(removeNote(root).textContent, /\b0 /);
   });
 
-  it('counts the Crafting Actions whose materials keep naming the components, after the recipes (issue 3070)', async () => {
+  it('counts the Crafting Actions whose materials keep naming the components, after the recipes', async () => {
     const actions = [
       { id: 'stoke', label: 'Stoke' },
       { id: 'bank', label: 'Bank' },
@@ -720,7 +720,7 @@ describe('ComponentBulkEditPanel remove leg (issue 1371 r16-list)', () => {
     assert.equal(announce(root).textContent.trim(), '', 'and silent again once the write ends');
   });
 
-  it('goes inert on its axes while the armed remove is being confirmed (issue 1844)', async () => {
+  it('goes inert on its axes while the armed remove is being confirmed', async () => {
     const { root } = await mountPanel({
       draft: setBulkCategory(createComponentBulkDraft(), 'Metal'),
       deleteArmed: true,

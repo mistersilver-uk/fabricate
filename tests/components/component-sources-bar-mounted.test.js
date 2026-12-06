@@ -109,7 +109,7 @@ describe('ComponentSourcesBar mounted behavior', () => {
     assert.deepEqual(calls.remove, ['b'], 'right-click did NOT remove the required source');
   });
 
-  /** The panel is `SetPicker`'s, in its `choose` form, and it is portaled (issues 1513, 1782). */
+  /** The panel is `SetPicker`'s, in its `choose` form, and it is portaled. */
   it('opens the add/edit picker listing every owned actor to toggle, and commits on choose', async () => {
     const { store, calls } = craftingSources();
     const target = await harness.mount({ services: { craftingSources: store } });
@@ -185,7 +185,7 @@ describe('ComponentSourcesBar mounted behavior', () => {
     );
   });
 
-  /** THE SECOND STAY-OPEN HAZARD: A RE-PROJECTION UNDER AN OPEN PANEL (issue 1513, review r1). */
+  /** The second stay-open hazard: a re-projection under an open panel. */
   it('survives a re-projection while open, keeping the query and re-marking the rows', async () => {
     const { store } = craftingSources();
     const target = await harness.mount({ services: { craftingSources: store } });
@@ -240,7 +240,7 @@ describe('ComponentSourcesBar mounted behavior', () => {
     );
   });
 
-  /** THE PANEL AND ITS LIST BOTH ANNOUNCE A NAME (issue 1513, review r1). */
+  /** The panel and its list both announce a name. */
   it('names the portaled panel and the listbox inside it', async () => {
     const { store } = craftingSources();
     const target = await harness.mount({ services: { craftingSources: store } });
@@ -306,7 +306,7 @@ describe('ComponentSourcesBar mounted behavior', () => {
     );
   });
 
-  /** BOTH ACTOR PORTRAITS ARE THE SHARED `Avatar` (issue 1514). */
+  /** Both actor portraits are the shared `Avatar`. */
   it('draws both actor portraits as the shared square Avatar, initials fallback included', async () => {
     const { store } = craftingSources();
     const target = await harness.mount({ services: { craftingSources: store } });

@@ -1,5 +1,5 @@
 /**
- * Issue 2553 - the Component Studio's complications card keeps its column width when a row's
+ * The Component Studio's complications card keeps its column width when a row's
  * summary names a long unbroken compendium uuid. Mounted through the real section and measured in
  * Chromium under the manager sheet: the summary is one nowrap line, so without a bounded track it
  * would set the card's width instead of ellipsising.
@@ -70,7 +70,7 @@ function measureCard() {
   };
 }
 
-describe('2553 the complications card keeps its column with a long macro uuid', () => {
+describe('the complications card keeps its column with a long macro uuid', () => {
   const state = { markup: '', measured: null };
 
   before(async () => {
