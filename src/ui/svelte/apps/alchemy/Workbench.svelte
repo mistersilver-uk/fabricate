@@ -446,8 +446,8 @@
   }
 
   /* The trailing wrapper is laid over the whole card, so the removes inside it pin to the card's
-     corners; it keeps its own stacking above the button's overlay and passes other clicks through.
-     The class is doubled so the rule outranks the list sheet's trailing rule whatever the order. */
+     top-right corner; it keeps its own stacking above the button's overlay and passes other
+     clicks through. The class is doubled so the rule outranks the list sheet's trailing rule whatever the order. */
   :global(.alchemy-chip.alchemy-chip > .fabricate-list-row-trailing) {
     position: absolute;
     inset: 0;
@@ -478,9 +478,10 @@
 
   /* The remove-one `−` is the keyboard/touch analogue of the right-click gesture:
      subtle by default, revealed when the chip is hovered or anything inside it is
-     focused (so keyboard users can reach it). */
+     focused (so keyboard users can reach it). It sits beside the `×`, clear of the art:
+     the `×`'s 6px inset, its 20px box and an 8px gap two 24px targets need between them. */
   .alchemy-chip-remove-one {
-    left: 6px;
+    right: 34px;
     color: var(--fab-text-muted);
     opacity: 0;
     transition: opacity var(--fab-motion-control);
