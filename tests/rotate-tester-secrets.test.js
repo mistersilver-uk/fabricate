@@ -1,4 +1,4 @@
-/** The tester-secret rotation utility (issue #1761). */
+/** The tester-secret rotation utility. */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { chmod, mkdtemp, writeFile } from 'node:fs/promises';

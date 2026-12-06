@@ -1,7 +1,6 @@
 /**
- * The ten `manager-*` root classes issues 1507 and 2543 retired and the `fab-manager-button`
- * token issues 2540 and 2569 retired stay retired, and each primitive still writes the root that
- * replaced its class.
+ * The ten retired `manager-*` root classes and the retired `fab-manager-button` token stay
+ * retired, and each primitive still writes the root that replaced its class.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -102,7 +101,7 @@ test('the absence scan reds on a retired class in src, tests and scripts alone',
     'tests/components/planted.test.js': "root.querySelector('.manager-pagination')",
     'scripts/foundry-smoke/planted.mjs': String.raw`page.locator('\bmanager-icon-button\b')`,
     'src/ui/svelte/components/PlantedModal.svelte': ':global(.manager-modal) .fab-well {',
-    // The token issue 2540 retired, planted where it used to live: a rung chained beside the root.
+    // The retired `fab-manager-button` token, planted as a rung chained beside the root.
     'styles/planted.css': '.fabricate-button.fabricate-button.fab-manager-button { height: 34px }',
     'tests/components/survivors.test.js':
       'manager-pagination-nav manager-status-toggle-track manager-travel-picker fab-manager-buttons',
@@ -123,7 +122,7 @@ test('the absence scan reds on a retired class in src, tests and scripts alone',
   );
 });
 
-// Issue 2569 removed the header-action compat token: every tone renders the root and thed. */
+// The class tokens a Svelte template writes, as text or as string literals in an array it binds.
 function writtenClassTokens(source, file) {
   const ast = parse(source, { modern: true });
   const literalsOf = (name) => {
@@ -168,7 +167,7 @@ test('each retired class’s root is written by its primitive’s template', () 
     const written = writtenClassTokens(readFileSync(join(repoRoot, primitive), 'utf8'), primitive);
     assert.ok(
       written.includes(root),
-      `${primitive} no longer writes \`${root}\`, which replaced \`${token}\``
+      `${primitive} does not write \`${root}\`, which replaced \`${token}\``
     );
   }
 });

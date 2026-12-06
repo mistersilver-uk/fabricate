@@ -269,8 +269,7 @@ test('evaluateCheckBreakage: an engine routed breakTools tier DOES force breakag
   assert.equal(evaluateCheckBreakage({ checkResult: r }).forceBreak, true);
 });
 
-// Recipe minimum-success-tier gate: routedByCheck-only (issue 725) ────────── The gate is scoped to
-// `routedByCheck`.
+// Recipe minimum-success-tier gate: routedByCheck-only. The gate is scoped to `routedByCheck`.
 
 const MIN_GATE_FIXED = [
   { id: 'f-lo', name: 'Low', success: true, breakTools: false, start: 1, end: 10 },
@@ -322,10 +321,9 @@ test('no Roll engine does not block the craft and fabricates no route', async ()
 });
 
 
-// Tier-step evidence reaches the result chat card (issue 975) ────────────── the
-// `craftCardFields` `tierStepForCard` mapping had NO coverage: the chat-card suites feed the presentation model
-// directly and the suites above stop at the check result, so every `_postCraftChatMessage` call
-// site could silently drop the routed evidence and still ship green.
+// Tier-step evidence reaches the result chat card. The chat-card suites feed the presentation model
+// directly and the suites above stop at the check result, so this section covers the
+// `craftCardFields` `tierStepForCard` mapping from the routed evidence to the posted card.
 
 /** The text of the rendered tier-step notice on a posted card, or null when absent. */
 function tierStepNoteOf(content) {
@@ -406,7 +404,7 @@ test('an unstepped routed craft posts a card with no tier-step note', async () =
   );
 });
 
-// ── checkDriven outcomeTier (issue 419) ──────────────────────────────────────
+// ── checkDriven outcomeTier ──────────────────────────────────────
 
 test('checkDriven routed: an outcomeTier trigger on a SUCCESSFUL tier forces breakage', async () => {
   const successTier = { id: 't-win', name: 'Win', success: true, breakTools: false, dc: 0 };

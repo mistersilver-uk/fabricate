@@ -1,4 +1,4 @@
-/** `routedCheckStripModel` (issue 3210): each fact of the routed check's strip and its one line. */
+/** `routedCheckStripModel`: each fact of the routed check's strip and its one line. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

@@ -183,8 +183,8 @@ function judgeBatch(rows, { offer = batchOffer(), deltas = THREE, chosen = 0, bo
 const blockedActions = (view) =>
   ['disadvantage', 'normal', 'advantage'].filter((action) => view.blocked[action]);
 
-describe('bulk additional dice (issue 2008)', () => {
-  it('states the whole batch spend and an unaffordable batch (frame 36, AD47)', () => {
+describe('bulk additional dice', () => {
+  it('states the whole batch spend and an unaffordable batch', () => {
     const four = [countRow(1), countRow(1), countRow(1), countRow(1)];
     const unaffordable = judgeBatch(four, { offer: batchOffer({ available: 2 }) });
     assert.equal(unaffordable.resourceLine, 'Momentum 2 available');
@@ -201,14 +201,14 @@ describe('bulk additional dice (issue 2008)', () => {
     assert.equal(judgeBatch([countRow(1)], { offer, chosen: 1 }).spendLine, 'Spends 1 Momentum');
   });
 
-  it('disables only the actions every covered roll fails under, and marks no row Advantage reaches (D3)', () => {
+  it('disables only the actions every covered roll fails under, and marks no row Advantage reaches', () => {
     const view = judgeBatch([countRow(3), countRow(3), countRow(3)]);
     assert.deepEqual(blockedActions(view), ['disadvantage', 'normal']);
     assert.equal(view.blockNote, 'Only Advantage can reach the successes needed.');
     assert.deepEqual(view.unreachableRows, [false, false, false]);
   });
 
-  it('disables every action and marks every row when no roll can reach (D3, AD47)', () => {
+  it('disables every action and marks every row when no roll can reach', () => {
     const view = judgeBatch([countRow(4), countRow(4)]);
     assert.deepEqual(blockedActions(view), ['disadvantage', 'normal', 'advantage']);
     assert.equal(view.blockNote, 'Rolling is disabled: none of these rolls can reach the successes they need.');
@@ -225,7 +225,7 @@ describe('bulk additional dice (issue 2008)', () => {
     assert.deepEqual(view.unreachableRows, [false, true, false]);
   });
 
-  it('lets a rescued row, an unjudged row or a row with no offer keep every action (AD47)', () => {
+  it('lets a rescued row, an unjudged row or a row with no offer keep every action', () => {
     const unjudged = { ...countRow(4), additionalDice: { countDice: null, reach: null } };
     const summed = { name: 'Ore', need: { kind: 'dc', dc: 18 }, offerSituationalBonus: true };
     for (const [label, keeper] of [
@@ -245,7 +245,7 @@ describe('bulk additional dice (issue 2008)', () => {
     );
   });
 
-  it('never lets a rescue lift a zero pool, nor marks a row whose needed count it may not state (R4)', () => {
+  it('never lets a rescue lift a zero pool, nor marks a row whose needed count it may not state', () => {
     const view = judgeBatch([
       countRow(1, { base: -1, rescued: true }),
       unstatedRow({ base: -1, rescued: true }),
