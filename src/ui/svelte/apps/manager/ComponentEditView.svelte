@@ -251,8 +251,8 @@
         .sort()
         .join(','),
       showSalvage ? salvageSignature() : '',
-      // Its own term, like `category`. Omit it and the failure returns verbatim: the GM
-      // authors a complication, nothing is dirty, and the edit is discarded on exit.
+      // Its own term, like `category`: omit it and a complication edit after the first leaves the
+      // draft summary stale.
       complicationsSignature(),
       dirty ? 'dirty' : 'clean',
     ].join('')

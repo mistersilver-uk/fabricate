@@ -19,8 +19,8 @@
 
   // Fixed roster page size (design: 6 per roster). The search field is unconditional with respect
   // to it: gating on it would withhold the field from exactly the rosters a GM reads most,
-  // so the markup gates only on the UNFILTERED roster being non-empty. THE PAGER KEEPS ITS
-  // THRESHOLD, because a bar that can only say "Page 1 of 1" states nothing the list does not.
+  // so the markup gates only on the unfiltered roster being non-empty. The pager keeps its
+  // threshold, because a bar that can only say "Page 1 of 1" states nothing the list does not.
   const ROSTER_PAGE_SIZE = 6;
 
   let {
