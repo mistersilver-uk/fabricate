@@ -425,7 +425,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <p class="lede" style="margin-top:12px">Every entry declares a STATUS beside its heading, and a heading naming several parts declares one per name.
     <span class="st st-target">target</span> means the entry is specified and the shipped component does not yet match it, or nothing ships &mdash; the specimen is what to build towards, not a description of the tree.
     <span class="st st-shipped">shipped</span> means the shipped component matches this specimen's API and geometry.
-    <span class="st st-divergent">divergent</span> means a recorded decision keeps the shipped component different, and the entry names the issue that decided it.
+    <span class="st st-divergent">divergent</span> means a recorded decision keeps the shipped component different, and the entry states that decision.
     <span class="st st-prose">prose</span> is a section that specifies no part.
     The status is FIDELITY to the specimen; how far a surface has adopted a primitive is a different question, tracked by the source-contract exemptions rather than here.
     Section 16 carries the divergences that are recorded inline rather than as a whole-entry verdict.</p>
@@ -1436,7 +1436,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
     </div>
     <div class="delta warn"><b>The minimum is 24&times;24, and the hit area may exceed the paint.</b>
-      Two shipped components cite WCAG 2.2 §2.5.8 by name as the reason they carry a density prop at all, so a control that cannot meet it in a dense row offers a comfortable density its caller selects.<span class="cite"><b>stepperLabels.js</b> (1050) · <b>listReorderAnnouncement.js</b> (1311) · <b>announceAfterFocus.js</b> (1157) · <b>ui-visual-style/spec.md</b> &sect;Shared product UI primitives</span></div>
+      Two shipped components cite WCAG 2.2 §2.5.8 by name as the reason they carry a density prop at all, so a control that cannot meet it in a dense row offers a comfortable density its caller selects.<span class="cite"><b>stepperLabels.js</b> · <b>listReorderAnnouncement.js</b> · <b>announceAfterFocus.js</b> · <b>ui-visual-style/spec.md</b> &sect;Shared product UI primitives</span></div>
   </div>
 </section>
 
@@ -1793,7 +1793,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <code>accent</code> is the outlined forward verb and <code>urgent</code> the solid accent tile of the one verb that is due now, which draws the pressed face&rsquo;s colours at rest and under the pointer, so a view never shows it and a pressed toggle together, and always carries a glyph; under forced colours it is repainted as a plain button and its ring, as a pressed toggle&rsquo;s, is CanvasText; <code>accent</code> has no in-app caller, and <code>urgent</code>&rsquo;s is the Downtime preview&rsquo;s subscribe verb.
             <code>confirm</code> is the outlined success verb that confirms a step and is never the screen&rsquo;s commit: <code>--fab-success-text</code> on no fill inside a <code>--fab-success-strong</code> edge, <code>--fab-success-soft</code> under the pointer, always with a glyph, and repainted as a plain button under forced colours</li>
           <li><b>onclick</b> = a no-op · <b>onfocus · onblur · onkeydown</b> &mdash; a caller&rsquo;s handlers, each run before the tooltip&rsquo;s own · <b>type</b> the native button type, button | submit | reset = button, written only on a <code>&lt;button&gt;</code></li>
-          <li><b>tag</b> button | a · <b>href · target · rel</b> — external destinations only (&sect;16)</li>
+          <li><b>tag</b> button | a · <b>href · target · rel</b> — external destinations only</li>
           <li><b>fullWidth · disabled</b> · <b>class</b> an EXTRA class, appended, never a replacement · a rest spread carrying every <code>data-*</code> hook</li>
           <li><b>title</b> · <b>data-tooltip</b> · <b>data-tooltip-html</b> · <b>data-tooltip-text</b> · <b>data-locked</b> &mdash; a caller&rsquo;s own, written back beside the spread; any of them suppresses <b>tooltip</b></li>
           <li><b>children</b> snippet · <b>element</b> bindable &mdash; the rendered DOM node, since <code>bind:this</code> on a component yields the instance</li>
@@ -2665,7 +2665,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       Every non-compact search &mdash; the player searches and the journal&rsquo;s among them &mdash; is the 38 / radius 9 / <code>--fab-surface-soft</code> shell with its glyph in flow, and the <code>density="compact"</code> sites keep their shipped box as a ruled exception.
       The <code>size</code> prop and the <code>is-size-38</code> field rule fold into the default, and every site rule that re-sized or re-boxed the field is deleted; <code>tests/components/search-field-geometry-gate.test.js</code> fails a new one.
       Every <code>Select</code> sharing a row with a non-compact search takes the <code>form</code> rung, so the row is one 38px shell.
-      The two compact typeahead comboboxes that hand-wrote this field render it through <code>&lt;Typeahead&gt;</code> since the same issue, and the tag filter keeps its own glyph through <code>icon</code>.<span class="cite"><b>SearchField.svelte</b> &middot; <b>fabricate.css</b> &middot; <b>search-field-geometry-gate.test.js</b></span></div>
+      The two compact typeahead comboboxes that hand-wrote this field render it through <code>&lt;Typeahead&gt;</code>, and the tag filter keeps its own glyph through <code>icon</code>.<span class="cite"><b>SearchField.svelte</b> &middot; <b>fabricate.css</b> &middot; <b>search-field-geometry-gate.test.js</b></span></div>
     <div class="delta ok"><b>A labelled <code>Select</code>&rsquo;s note inks muted.</b>
       <code>.fabricate-select-note</code> draws <code>--fab-text-muted</code> at 10.5px, weight 400, line height 1.5, a recorded correction of this entry&rsquo;s subtle <code>k-hint</code>, as the Kicker and Empty notes were.
       It clears 4.5:1 on <code>--fab-bg-0</code>, <code>--fab-bg-1</code>, <code>--fab-bg-2</code> and <code>--fab-surface</code> in all seven palettes.<span class="cite"><b>fabricate-select.css</b> &middot; <b>field-caption-rendered.test.js</b></span></div>
@@ -2816,7 +2816,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         Fabricate&rsquo;s own typeaheads never pass it.</span>
     </div>
     <div class="delta ok"><code>Typeahead</code> is published through <code>game.fabricate.api.ui</code> in its data form: <code>options</code>, the <code>query</code> value and <code>onQueryChange</code>, <code>value</code>, <code>onChange</code>, <code>ariaLabel</code>, <code>placeholder</code>, <code>emptyLabel</code>, <code>allowFree</code> and <code>onFreeText</code>, <code>density</code> (the seam withholds <code>compact</code>), <code>error</code> and <code>openOnEmpty</code>, at the <code>any</code> root under the standalone style root, its list the entry&rsquo;s overlay.
-      The issue named it <code>Combobox</code>; the set already owns the meaning, so the published name is the component&rsquo;s own.
+      The set already owns the meaning of <code>Combobox</code>, so the published name is the component&rsquo;s own.
       The function props stay Fabricate&rsquo;s, and every rule the data form adds hangs on a class only it writes, so the call sites above draw as before.</div>
     <div class="delta ok"><b>One shared control for the three typeahead comboboxes.</b>
       The recipe-item limits tab&rsquo;s Required Knowledge and Learning prerequisites, the gathering task component browser&rsquo;s tag filter and the gathering modifier editor&rsquo;s character-modifier search render through it, over the holder contract and the shared floating list.
@@ -3988,7 +3988,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta warn"><b>Two rules that keep the marks apart.</b>
       A list row gets a status button and the record’s own editor gets a toggle.
       And <b>unsaved is a Chip, not a Notice</b> — the smoke harness pins the chip, and a notice would claim the one blocking position for a state that blocks nothing.
-      A record count is a <b>bare mono numeral</b>, never a filled pill.<span class="cite"><b>DOMAIN.md</b> (Rail Marker Family) · <b>styles/fabricate-manager-rail-gathering.css</b> <code>.fabricate-nav .manager-nav-count</code> (643) · <b>ToggleCard.svelte</b></span></div>
+      A record count is a <b>bare mono numeral</b>, never a filled pill.<span class="cite"><b>DOMAIN.md</b> (Rail Marker Family) · <b>styles/fabricate-manager-rail-gathering.css</b> <code>.fabricate-nav .manager-nav-count</code> · <b>ToggleCard.svelte</b></span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-Chip="shipped">
@@ -4368,7 +4368,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       ONE palette is what hid it, and naming it is what makes the reading checkable: <code>mythwright</code> alone states those two tones as opaque hues, and it is the only palette of the seven whose subtle tone clears the floor at all, reading 5.28:1 from the same declaration.
       Six fail and one passes, so the specimen was set from the single outlier.
       Corrected here and on the component, so it also moves the two sites the conversion never touched &mdash; the manager&rsquo;s recipe-item Overview tab and the label <b>StatBox</b> composes.
-      <code>Empty</code>&rsquo;s <code>note</code> and <code>filtered</code> variants carry the same correction on the same measurement, against <code>proto:2262</code> and <code>proto:2545</code>.<span class="cite">Measured in the View Lab per site</span></div>
+      <code>Empty</code>&rsquo;s <code>note</code> and <code>filtered</code> variants carry the same correction on the same measurement, against the reference.<span class="cite">Measured in the View Lab per site</span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-EssenceChip="shipped">
@@ -4395,7 +4395,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <span class="k-count" style="color:inherit">3</span>
           </span>
         </div>
-        <span class="k-hint">Glyph and numeral in the essence&rsquo;s colour over the soft surface behind the plain hairline (<code>proto:5502</code>).
+        <span class="k-hint">Glyph and numeral in the essence&rsquo;s colour over the soft surface behind the plain hairline, as the reference draws it.
           The third has no authored colour and is the untinted chip, not an error.</span>
         </div>
       <div class="unit">
@@ -5252,8 +5252,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       What it published is the census the membership question needed &mdash; <b>four qualifying call sites</b> against the one that was measured when the strip was first deferred: <code>crafting/detail/CraftingCheckCard</code> matches this specimen outright (icon plus DC, skill and formula, which is the worked example above), <code>gathering/GatheringDetail</code> matches in part (a stamina figure is a current value, but its node legend carries no numeral), <code>apps/ActorSelectTopBar</code> does NOT match (a chip in a live region with no numeral) and <code>journal/JournalFactRow</code> does not match AS A STRIP (borderless and fill-less, it is the <code>.k-fact</code> atom, and nine of them in two files are a list of rows rather than a well).
       <b>Its importers</b>: the check card&rsquo;s DC, successes needed, target, target source, skill and formula are facts under a Required or Optional badge, and the gathering detail&rsquo;s stamina pool is one fact under a Stamina kicker, its node legend following as a muted line.
       It records <code>checks/CheckModeCallout</code> as not matching either: its facts are words with no numeral, under no kicker.
-      <b>One figure of the reference&rsquo;s is corrected rather than taken</b>, on the same contrast reading the eyebrow&rsquo;s ink records: <code>proto:2262</code> inks the <code>note</code> line <code>var(--subtle)</code> and <code>proto:2545</code> inks the <code>filtered</code> sentence <code>var(--disabled)</code>, which on the default <code>fabricate</code> theme composite to <b>3.69:1</b> and <b>2.66:1</b> on <code>--fab-surface</code> at 10px and 11.5px &mdash; small text, under the 4.5:1 floor.
-      Both variants take <code>--fab-text-muted</code> (5.42:1 on that surface) instead, as does every variant&rsquo;s hint; every other figure of <code>proto:2262</code> stands; <code>filtered</code> draws this entry&rsquo;s plain panel in place of <code>proto:2545</code>&rsquo;s geometry, and keeps the muted-ink correction; the picker popover&rsquo;s own no-results panel and the six manager filtered-empties draw it too.<span class="cite">Measured by <b>scripts/lib/componentImporters.js</b> over the seven player roots</span></div>
+      <b>One figure of the reference&rsquo;s is corrected rather than taken</b>, on the same contrast reading the eyebrow&rsquo;s ink records: the reference inks the <code>note</code> line <code>var(--subtle)</code> and the <code>filtered</code> sentence <code>var(--disabled)</code>, which on the default <code>fabricate</code> theme composite to <b>3.69:1</b> and <b>2.66:1</b> on <code>--fab-surface</code> at 10px and 11.5px &mdash; small text, under the 4.5:1 floor.
+      Both variants take <code>--fab-text-muted</code> (5.42:1 on that surface) instead, as does every variant&rsquo;s hint; every other figure of the reference stands; <code>filtered</code> draws this entry&rsquo;s plain panel in place of the reference&rsquo;s geometry, and keeps the muted-ink correction; the picker popover&rsquo;s own no-results panel and the six manager filtered-empties draw it too.<span class="cite">Measured by <b>scripts/lib/componentImporters.js</b> over the seven player roots</span></div>
     <div class="delta ok"><b>&lt;Callout&gt; is in the primitive directory.</b> <code>Callout.svelte</code> lives in <code>components/</code>.</div>
     <div class="delta ok"><b>&lt;Empty&gt; is in the primitive directory.</b> <code>EmptyState.svelte</code> lives in <code>components/</code>.</div>
   </div>
@@ -5665,7 +5665,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
     <div class="delta warn"><b>A parent is both a destination and a group.</b>
       The row navigates and carries <code>aria-current</code>; a separate chevron expands, and that chevron disables with a stated reason when collapsing would hide the current screen.
-      Items carry an <b>id, not an href</b> — in a router-less client an in-app href navigates the game away and disconnects.<span class="cite"><b>ManagerSystemNav.svelte</b> (1185)</span></div>
+      Items carry an <b>id, not an href</b> — in a router-less client an in-app href navigates the game away and disconnects.<span class="cite"><b>ManagerSystemNav.svelte</b></span></div>
     <div class="delta ok"><b>Both rails render through this entry, and the player rail is its <code>icon</code> variant.</b>
       <code>NavSidebar.svelte</code> ships, and <code>&lt;AppRail&gt;</code> is its <code>icon</code> variant.
       The <code>icon</code> variant draws the player rail&rsquo;s geometry: a 72px column, items padded 8 / 0 / 6 at radius 9, a 44&times;44 well at radius 9 holding a 20px glyph, a 10px / 600 label beneath it, and a well that yields a classic scrollbar&rsquo;s gutter through <code>width: min(44px, 100%)</code>.
@@ -5771,7 +5771,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
     </div>
     <div class="delta ok"><b>Every manager page header draws this specimen.</b>
-      Padding 16; the trail as its own first row at 12px/500 in the muted ink with its leaf in the secondary ink, its crumbs 8 apart and its chevron 7px; the title 22px, identity snippets included; the subtitle 12px at line height 1.6, 6 above, at most 74ch and wrapped with <code>text-wrap: pretty</code>; 38px actions aligned to the top of the title block, 16 from it; and a 1px bottom rule in the full-bleed window rather than this stage&rsquo;s whole frame (D1).
+      Padding 16; the trail as its own first row at 12px/500 in the muted ink with its leaf in the secondary ink, its crumbs 8 apart and its chevron 7px; the title 22px, identity snippets included; the subtitle 12px at line height 1.6, 6 above, at most 74ch and wrapped with <code>text-wrap: pretty</code>; 38px actions aligned to the top of the title block, 16 from it; and a 1px bottom rule in the full-bleed window rather than this stage&rsquo;s whole frame.
       What ships equals this specimen, the trail included: 12px in the muted ink, 8 above the heading.
       A caller rule only places the header in its grid or keeps its route&rsquo;s fill.
       The one recorded divergence is the buttons&rsquo; type: they keep <code>Button</code>&rsquo;s own label type and inline padding, and the follow-up is that the page button&rsquo;s 12.5px/500 type converges with the <code>Button</code> entry.<span class="cite"><b>PageHeader.svelte</b> &middot; <b>ToolEditView.svelte</b> &middot; <b>ManagerPageHeader.svelte</b></span></div>
@@ -5785,7 +5785,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       The strip&rsquo;s own type is (0,2,0) and out-ranks the floor.<span class="cite"><b>EditorTabs.svelte</b> &middot; <b>fabricate.css</b> <code>.fabricate-tabs button</code>, <code>.fabricate-tabs button:focus</code>, <code>.fabricate-tabs button:focus-visible</code></span></div>
     <div class="delta warn"><b>The tab bar draws the Rail Marker Family, and it is a capability rather than a per-strip choice.</b>
       The specimen above shows two vehicles &mdash; bare counts on Tiers and Businesses, a filled warning badge on Validation &mdash; and <code>EditorTabs.svelte</code> draws both, so <code>KnowledgeTabs.svelte</code> and <code>ChecksEditorTabs.svelte</code> render it.
-      Both strips are callers.<span class="cite"><b>EditorTabs.svelte</b>, <b>ChecksEditorTabs.svelte</b>, <b>KnowledgeTabs.svelte</b> (1429)</span></div>
+      Both strips are callers.<span class="cite"><b>EditorTabs.svelte</b>, <b>ChecksEditorTabs.svelte</b>, <b>KnowledgeTabs.svelte</b></span></div>
     <div class="delta ok"><b>The player application&rsquo;s two hand-rolled strips render the tab bar.</b>
       <code>gathering/GatheringDetailTabs.svelte</code> and the Info | Salvage strip in <code>inventory/InventoryComponentDetail.svelte</code> render <code>EditorTabs.svelte</code>, a real tablist with arrow-key selection, and the adoption walk covers the five player directories with no player host on its allow-list.</div>
     <div class="delta ok"><b>One family rule draws the tab, and the chip draws its issue badge.</b>
@@ -7194,7 +7194,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       The journal&rsquo;s Active and Finished lists are its callers; the inventory detail pager and the book detail pager stay plain compact bars.</div>
     <div class="delta warn"><b>Both bars own their state through callbacks, not a URL.</b>
       There is no URL and no router, so page, size, filter and sort state live in an app-level store.
-      The count and pager are <b>localized whole sentences</b> rather than a plural noun injected into a template — canon requires “1 recipe” and “1 of 282 recipes”, never “1 recipes”.<span class="cite"><b>ui-system-studio/spec.md</b> &sect;Recipes Tab · <b>Pagination.svelte</b> (675)</span></div>
+      The count and pager are <b>localized whole sentences</b> rather than a plural noun injected into a template — canon requires “1 recipe” and “1 of 282 recipes”, never “1 recipes”.<span class="cite"><b>ui-system-studio/spec.md</b> &sect;Recipes Tab · <b>Pagination.svelte</b></span></div>
     <div class="delta warn"><b>The filter bar now ships — as TWO components, not one, and it owns its chrome rather than its controls.</b>
       <code>FilterBar.svelte</code> is rendered by sections that are each a <code>&lt;section&gt;</code>.
       <b>Where the corpus refuses this sketch.</b>
@@ -7208,7 +7208,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>The page size is a segmented control, and the pager draws this specimen.</b>
       The default bar is padded <code>--fab-space-3</code> on <code>--fab-bg-1</code> on every route and caller, <code>box-sizing: border-box</code>, 10.5px muted type with an 11.5px/600 page label, and square corners, because the design-system spec requires a square footer.
       The compact bar stays a transparent rail row and keeps its 9.5px type.
-      <b>Deviations, each recorded:</b> (M6) the count line and caption use <code>--fab-text-muted</code>, where the specimen&rsquo;s <code>k-hint</code> is <code>--fab-text-subtle</code>, 3.54&ndash;3.99:1 on bg-1 in six palettes, which fails 4.5:1 at 10.5px; and the 96px page-label floor is kept.
+      <b>Deviations, each recorded:</b> the count line and caption use <code>--fab-text-muted</code>, where the specimen&rsquo;s <code>k-hint</code> is <code>--fab-text-subtle</code>, 3.54&ndash;3.99:1 on bg-1 in six palettes, which fails 4.5:1 at 10.5px; and the 96px page-label floor is kept.
       Default-rung track measures 32px in the core-less layout fixture against the drawn 34px of <code>.k-seg.pager</code>; the drawing is unchanged.
       <code>Pagination</code> is published through <code>game.fabricate.api.ui</code>.<span class="cite"><b>Pagination.svelte</b> &middot; <b>fabricate-list-primitives.css</b></span></div>
     <div class="delta ok"><b>The filter bar is the library&rsquo;s bordered box, and FilterBar draws this specimen.</b>
@@ -10761,7 +10761,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>Both draw the specimen.</b>
       YieldScale&rsquo;s rows outside <code>perRow</code> set the reading under the name beside a borderless 26px mark, on one flex line through ListRow&rsquo;s opt-in <code>bodyBasis="fill"</code>, with a borderless chance pill and the shared <code>Kicker</code>; the gathering find list states the engine&rsquo;s own threshold again, as <em>Effective roll N or higher</em>.
       The row text, the pill, the roll marker and the preview&rsquo;s sentences are redrawn here to what ships: a one-line row measures the shared row, about 44px, and a wrapped sentence adds whole lines.
-      OutcomeLadder draws a 10px head glyph, the band as bare mono text and the yields as 24px wrapping chips; its band and chip inks are the secondary ink, redrawn from the specimen&rsquo;s subtle, which measures under 4.5:1 on the success head (D13).
+      OutcomeLadder draws a 10px head glyph, the band as bare mono text and the yields as 24px wrapping chips; its band and chip inks are the secondary ink, redrawn from the specimen&rsquo;s subtle, which measures under 4.5:1 on the success head.
       <span class="cite"><b>YieldScale.svelte</b> &middot; <b>OutcomeLadder.svelte</b> &middot; <code>tests/components/outcome-yield-contrast.test.js</code> &middot; <code>tests/components/yield-scale-rendered.test.js</code></span></div>
   </div>
 </section>
@@ -11996,7 +11996,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
     </div>
     <div class="delta"><b>A member of the set.</b>
-      It is drawn by the recipe Overview&rsquo;s routing card, once per step scope, and the component Salvage card&rsquo;s outcome routing &mdash; and every word in a row is the caller&rsquo;s.<span class="cite">The rows snap from the 9/10/10 the &sect;12 mode specimens draw to the 8/12/8 tokens; &ldquo;default&rdquo; stacks in the marker column rather than inside the badge; the gap action is a 34px button centred against the 30px selects</span></div>
+      It is drawn by the recipe Overview&rsquo;s routing card, once per step scope, and the component Salvage card&rsquo;s outcome routing &mdash; and every word in a row is the caller&rsquo;s.<span class="cite">The rows snap from the 9/10/10 the mode specimens draw to the 8/12/8 tokens; &ldquo;default&rdquo; stacks in the marker column rather than inside the badge; the gap action is a 34px button centred against the 30px selects</span></div>
   </div>
 
   <div class="spec" data-status="prose">

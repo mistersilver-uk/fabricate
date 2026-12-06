@@ -54,7 +54,7 @@ Succeeded, failed and cancelled remain distinct; absent or unrecognized terminal
 Active and Finished lists scroll independently, with their sort controls and pagers outside the scrolling bodies; the detail scrolls independently.
 At content widths at or below 960px, stack Active, Finished and detail while preserving access to every control.
 The stacked layout MUST remain usable at the real 1024px minimum application-window width; the container breakpoint describes inner content rather than the outer window.
-- One shared search covers all four kinds, and the kind filter is the design system's multi-select picker directly beneath it at the search field's width, not a row of toggles (maintainer ruling 2026-10-05).
+- One shared search covers all four kinds, and the kind filter is the design system's multi-select picker directly beneath it at the search field's width, not a row of toggles.
 Its trigger leads with a layers glyph, summarises the shown kinds in label order — "All run types" when every kind is shown and "No run types" when none is — and is named by the filter's label plus that summary.
 Its panel lists Crafting, Gathering, Salvage and Alchemy in that order, each option drawing a check box, the kind's glyph, its name and the count of that kind's runs across both lists before any filter, and it renders no query field, because four options need no search.
 Each choice applies as it is made, the panel stays open across choices, and its footer action "Show all run types" switches every hidden kind back on and closes the panel, returning focus to the trigger.
@@ -455,12 +455,12 @@ Runs of recipes the viewer cannot see are redacted, mirroring the gathering blin
 - A crafting or alchemy run whose recipe is undiscovered or knowledge-gated for the viewer, or whose recipe no longer resolves, is shown with a generic localized title (`FABRICATE.App.Journal.Redacted.Title`), a default image, and no recipe id, steps, results, or failure detail.
 - GM viewers and globally-visible recipes are never redacted.
 - The redaction is enforced in the projection (`data-models/spec.md` _Run Journal Projection_), so no hidden crafting/alchemy recipe identity reaches a non-GM viewer through the Journal.
-- **Redaction hides IDENTITY ONLY and is never an authorization gate** (issue 966).
+- **Redaction hides IDENTITY ONLY and is never an authorization gate**.
 A redacted crafting run retains its manual-advance compatibility signal and the owner actions its lifecycle permits, subject to the same authority, pause, execution/recovery and unsupported-version refusals as a visible run.
 Legacy crafting requires manual advancement: its world-time processing only flips a matured `waitingTime` step to `inProgress`.
 Versioned checks and automatic blockers also require owner actions, so redaction must not suppress those affordances.
 Alchemy makes that the DEFAULT case: brewing is never gated by visibility, and discovery lands at FINISH, so an undiscovered timed brew could never reach the FINISH that would have revealed it.
-- A redacted versioned crafting run at an unstarted stage's start boundary shows its begin control, because beginning a stage is an owner action its lifecycle permits (issue 3033).
+- A redacted versioned crafting run at an unstarted stage's start boundary shows its begin control, because beginning a stage is an owner action its lifecycle permits.
 The control is enabled exactly when the engine would commit the stage, judged on the shared readiness predicate a visible run uses.
 The viewer receives only the resulting `actions.disabledReason` code, never the route, requirement, choice, tool or essence detail it was judged from.
 Making a pick reads the stage's routes and options, which are identity, so a redacted viewer is offered no pick.
