@@ -147,7 +147,7 @@ const ALLOWLIST = Object.freeze([
   ],
   [
     'InlineRenameField is a new manager-only member at target, because it replaces ' +
-      'PartyNameField and RealmNameField and so has two callers (issue 1521)',
+      'PartyNameField and RealmNameField and so has two callers',
     { 'src/ui/svelte/apps/manager/InlineRenameField.svelte': 1 },
   ],
   [
