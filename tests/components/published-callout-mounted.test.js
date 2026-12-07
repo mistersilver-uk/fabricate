@@ -193,7 +193,7 @@ describe('the published Callout draws its note', () => {
     const points = [...list.querySelectorAll(':scope > [role="listitem"]')];
     assert.equal(points.length, 2);
     assert.ok(Boolean(points[0].querySelector('i.fa-leaf[aria-hidden="true"]')), 'its glyph');
-    assert.equal(points[0].querySelector('.manager-callout-item-lead').textContent, 'Moonpetal');
+    assert.equal(points[0].querySelector('.manager-callout-item-lead').textContent, items[0].lead);
     assert.ok(!points[1].querySelector('i'), 'no glyph where the item gives none');
     assert.ok(!points[1].querySelector('.manager-callout-item-lead'), 'no lead where none');
     handle.destroy();
@@ -205,7 +205,7 @@ describe('the published Callout draws its note', () => {
     await settle();
     const points = [...root().querySelectorAll(':scope [role="list"] > [role="listitem"]')];
     assert.equal(points.length, 1, 'only the object draws a point');
-    assert.equal(points[0].textContent.trim(), 'Moonpetal: returns one');
+    assert.equal(points[0].textContent.trim(), `${kept.lead} ${kept.text}`);
     handle.destroy();
     await settle();
     assert.deepEqual(reports, [], 'no render failure');

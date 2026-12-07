@@ -1,8 +1,8 @@
 /**
- * The published `Kicker`'s `size` on Fabricate's real Svelte runtime, through a fresh
- * seam registered with the adapter's own table, into a companion target under no Fabricate
+ * The published `Kicker`'s `size` and host element on Fabricate's real Svelte runtime, through a
+ * fresh seam registered with the adapter's own table, into a companion target under no Fabricate
  * ancestor: the class each rung writes beside the root, the type each rung draws, what a value
- * outside the closed set draws, and an `update` that removes the rung.
+ * outside the closed set draws, an `update` that removes the rung, and the root `as` draws.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -18,11 +18,14 @@ import {
   recordEscapes,
   settle,
   shippedSeam,
+  underSheet,
 } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const LABEL = 'Required for this stage';
 const ROOT = 'fab-kicker';
+const REFUSAL = 'Fabricate | published components: ';
+const FOCUSABLE = 'button, a, input, [tabindex]';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -80,6 +83,12 @@ function mountKicker(props = {}) {
   const target = companionTarget(targets);
   const handle = ui().mount('Kicker', { target, props: { children: LABEL, ...props } });
   return { handle, kicker: () => target.querySelector(`.${ROOT}`) };
+}
+
+/** A kicker mounted with exactly `props` into a companion target: its target and handle. */
+function mountBare(props) {
+  const target = companionTarget(targets);
+  return { target, handle: ui().mount('Kicker', { target, props }) };
 }
 
 /** A node's authored classes, without Svelte's scope hash. */
@@ -161,5 +170,66 @@ describe('the published Kicker, size', () => {
     assert.ok(kicker() === before, 'the same root, restyled in place');
     assert.equal(getComputedStyle(kicker()).color, ink, 'the ink is the same at both rungs');
     handle.destroy();
+  });
+});
+
+describe("Kicker's host element", () => {
+  it('replaces its root when as changes, on the same mount, handle and claim', async () => {
+    const seam = ui();
+    const target = companionTarget(targets);
+    const handle = seam.mount('Kicker', { target, props: { children: 'Standing' } });
+    const paragraph = target.querySelector('p.fab-kicker');
+    assert.ok(Boolean(paragraph), 'a <p> by default');
+    assert.equal(handle.update({ as: 'h3', children: 'Renown' }), true);
+    await settle();
+    assert.ok(!target.contains(paragraph), 'the <p> is gone');
+    assert.equal(target.children.length, 1, 'one root');
+    const [heading] = target.children;
+    assert.equal(heading.localName, 'h3');
+    assert.equal(heading.children.length, 1, 'holding one label element');
+    assert.equal(heading.children[0].localName, 'span');
+    assert.equal(heading.textContent, 'Renown', 'reading the current text');
+    assert.throws(() => seam.mount('Kicker', { target, props: { children: 'Second' } }), {
+      name: 'TypeError',
+      message: `${REFUSAL}target already holds a published component`,
+    });
+    assert.equal(handle.update({ as: 'h3', children: 'Still live' }), true);
+    await settle();
+    assert.equal(heading.textContent, 'Still live');
+    handle.destroy();
+    assert.equal(target.childNodes.length, 0);
+    assert.deepEqual(reports, []);
+  });
+
+  // The clause `DYNAMIC_ELEMENTS` names for the kicker's pinned tags.
+  it('draws a <p> for an as outside its three hosts, every control tag included, so as draws no control', async () => {
+    for (const as of ['button', 'a', 'input', 'select', 'textarea', 'h1']) {
+      const { target, handle } = mountBare({ as, children: 'Standing' });
+      await settle();
+      assert.equal(target.children.length, 1, 'one root');
+      assert.equal(target.children[0].localName, 'p', `as: '${as}'`);
+      assert.ok(!target.querySelector(FOCUSABLE), 'nothing focusable');
+      handle.destroy();
+    }
+    assert.deepEqual(reports, []);
+  });
+
+  it('draws 8.5px upper case in a literal face, with no Foundry variable defined', async () => {
+    const { target, handle } = mountBare({ children: 'Standing' });
+    await settle();
+    const style = getComputedStyle(target.querySelector('.fab-kicker'));
+    assert.equal(style.fontFamily, 'sans-serif');
+    assert.equal(style.fontSize, '8.5px');
+    assert.equal(style.textTransform, 'uppercase');
+    handle.destroy();
+  });
+
+  it('resolves its accent ink from :root[data-fabricate-theme]', async () => {
+    await underSheet(':root[data-fabricate-theme] { --fab-accent: rgb(1, 2, 3); }', async () => {
+      const { target, handle } = mountBare({ children: 'Standing', tone: 'accent' });
+      await settle();
+      assert.equal(getComputedStyle(target.querySelector('.fab-kicker')).color, 'rgb(1, 2, 3)');
+      handle.destroy();
+    });
   });
 });

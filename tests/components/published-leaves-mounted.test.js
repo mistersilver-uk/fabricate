@@ -528,6 +528,7 @@ const LEAVES = Object.freeze([
 ]);
 
 const propsOf = (name) => LEAVES.find((leaf) => leaf.name === name).props;
+const nextOf = (name) => LEAVES.find((leaf) => leaf.name === name).next;
 
 /** A node's authored classes, without Svelte's scope hash. */
 const authoredClasses = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
@@ -589,12 +590,13 @@ describe("InfoStrip's per-item props", () => {
         .filter((name) => name !== 'class')
         .filter((name) => drawn().hasAttribute(name));
     assert.deepEqual(named(), []);
-    assert.equal(drawn().textContent.trim(), 'Clear');
+    assert.equal(drawn().textContent.trim(), facts[0].value);
     const strip = target.querySelector('.fabricate-info-strip');
     assert.ok(strip.hasAttribute('aria-labelledby'), 'the strip keeps its accessible name');
-    handle.update({ label: 'Conditions', facts: [{ value: 'Storm', props: { ...attributes } }] });
+    const next = { value: 'Storm', props: { ...attributes } };
+    handle.update({ label: 'Conditions', facts: [next] });
     await settle();
-    assert.equal(drawn().textContent.trim(), 'Storm');
+    assert.equal(drawn().textContent.trim(), next.value);
     assert.deepEqual(named(), []);
     assert.deepEqual(facts[0].props, attributes);
     assert.deepEqual(reports, []);
@@ -942,12 +944,12 @@ describe('a slot key through the shipped seam', () => {
 
 describe('Rail under a bare ancestor', () => {
   it('names itself a group by its label, drawn as a paragraph', () => {
-    const { target, handle } = mountLeaf('Rail', { label: 'Standing' });
+    const { target, handle } = mountLeaf('Rail', propsOf('Rail'));
     const rail = target.querySelector('.fab-rail');
     assert.equal(rail.localName, 'section');
     assert.equal(rail.getAttribute('role'), 'group');
     const label = rail.querySelector('p.fab-rail-label');
-    assert.equal(label.textContent, 'Standing');
+    assert.equal(label.textContent, propsOf('Rail').label);
     assert.ok(label.id.length > 0, 'the label carries an id');
     assert.equal(rail.getAttribute('aria-labelledby'), label.id);
     handle.destroy();
@@ -987,7 +989,7 @@ describe('Rail, which is lazy', () => {
     const pending = deferredLoader();
     const seam = shippedSeam({ ...seamParts, loaders: { [RAIL]: pending.load } });
     const target = companionTarget(targets);
-    const mountRail = () => seam.mount('Rail', { target, props: { label: 'Standing' } });
+    const mountRail = () => seam.mount('Rail', { target, props: propsOf('Rail') });
     const unloaded = { name: 'TypeError', message: `${REFUSAL}"Rail" is not loaded` };
     assert.throws(mountRail, unloaded);
     const loads = [seam.load(['Rail']), seam.load(['Kicker', 'Rail'])];
@@ -997,7 +999,7 @@ describe('Rail, which is lazy', () => {
     await Promise.all(loads);
     assert.equal(pending.calls, 1, 'one import for two concurrent loads');
     const handle = mountRail();
-    assert.equal(target.querySelector('.fab-rail-label').textContent, 'Standing');
+    assert.equal(target.querySelector('.fab-rail-label').textContent, propsOf('Rail').label);
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
   });
@@ -1020,7 +1022,7 @@ describe('Rail, which is lazy', () => {
     const handles = seam.mountMany('Rail', items);
     assert.deepEqual(
       items.map(({ target }) => target.querySelector('.fab-rail-label').textContent),
-      ['Standing', 'Renown', 'Favour']
+      items.map(({ props }) => props.label)
     );
     for (const handle of handles) handle.destroy();
   });
@@ -1043,13 +1045,14 @@ describe('EmptyState under a bare ancestor', () => {
   });
 
   it('draws a glyph tile, a level-3 title and a hint, and writes filtered as its one state class', () => {
-    const { target, handle } = mountLeaf('EmptyState', {
+    const empty = {
       icon: 'fas fa-feather',
       title: 'No factions yet',
       hint: 'Add a faction to begin.',
       filtered: true,
       children: true,
-    });
+    };
+    const { target, handle } = mountLeaf('EmptyState', empty);
     assert.deepEqual(authoredClasses(target.querySelector('.manager-empty')), [
       'manager-empty',
       'is-filtered',
@@ -1060,7 +1063,7 @@ describe('EmptyState under a bare ancestor', () => {
       ['i', 'h3', 'p', 'div']
     );
     assert.equal(glyph.getAttribute('aria-hidden'), 'true');
-    assert.equal(title.textContent, 'No factions yet');
+    assert.deepEqual([title.textContent, hint.textContent.trim()], [empty.title, empty.hint]);
     assert.ok(!target.querySelector(FOCUSABLE), 'nothing focusable, whatever its published keys');
     handle.destroy();
   });
@@ -1134,11 +1137,11 @@ describe('Notice under a bare ancestor', () => {
     const notice = target.querySelector('.fab-notice');
     const announces = () => [notice.getAttribute('role'), notice.getAttribute('aria-live')];
     assert.deepEqual(announces(), ['status', 'polite']);
-    assert.equal(handle.update({ title: 'Back under the limit' }), true);
+    assert.equal(handle.update(nextOf('Notice')), true);
     await settle();
     assert.ok(target.querySelector('.fab-notice') === notice, 'the same root');
     assert.deepEqual(announces(), ['status', 'polite']);
-    assert.equal(notice.querySelector('.fab-notice-title').textContent, 'Back under the limit');
+    assert.equal(notice.querySelector('.fab-notice-title').textContent, nextOf('Notice').title);
     handle.destroy();
     await settle();
     assert.deepEqual(reports, []);
@@ -1255,7 +1258,7 @@ describe('Notice with an action under a bare ancestor', () => {
     assert.equal(handle.update(next), true);
     await settle();
     assert.ok(actionOf(target) === button, 'the same button node');
-    assert.equal(button.textContent, 'Working…');
+    assert.equal(button.textContent, next.action.label);
     assert.ok(document.activeElement === button, 'focus stays on it');
     handle.destroy();
   });
@@ -1383,7 +1386,7 @@ describe('Notice with an action under a bare ancestor', () => {
     const id = actionOf(target).getAttribute('aria-describedby');
     assert.ok(id, 'the button is described');
     const description = target.querySelector(`#${id}`);
-    assert.equal(description.textContent, 'Clears the hold on this stage.');
+    assert.equal(description.textContent, action.description);
     assertClipped(description, 'the action description');
     assert.equal(target.querySelectorAll(FOCUSABLE).length, 1, 'still one focusable element');
     handle.destroy();
@@ -1449,67 +1452,6 @@ describe('InspectorCard and its root', () => {
   });
 });
 
-describe("Kicker's host element", () => {
-  it('replaces its root when as changes, on the same mount, handle and claim', async () => {
-    const seam = ui();
-    const target = companionTarget(targets);
-    const handle = seam.mount('Kicker', { target, props: { children: 'Standing' } });
-    const paragraph = target.querySelector('p.fab-kicker');
-    assert.ok(Boolean(paragraph), 'a <p> by default');
-    assert.equal(handle.update({ as: 'h3', children: 'Renown' }), true);
-    await settle();
-    assert.ok(!target.contains(paragraph), 'the <p> is gone');
-    assert.equal(target.children.length, 1, 'one root');
-    const [heading] = target.children;
-    assert.equal(heading.localName, 'h3');
-    assert.equal(heading.children.length, 1, 'holding one label element');
-    assert.equal(heading.children[0].localName, 'span');
-    assert.equal(heading.textContent, 'Renown', 'reading the current text');
-    assert.throws(() => seam.mount('Kicker', { target, props: { children: 'Second' } }), {
-      name: 'TypeError',
-      message: `${REFUSAL}target already holds a published component`,
-    });
-    assert.equal(handle.update({ as: 'h3', children: 'Still live' }), true);
-    await settle();
-    assert.equal(heading.textContent, 'Still live');
-    handle.destroy();
-    assert.equal(target.childNodes.length, 0);
-    assert.deepEqual(reports, []);
-  });
-
-  // The clause `DYNAMIC_ELEMENTS` names for the kicker's pinned tags.
-  it('draws a <p> for an as outside its three hosts, every control tag included, so as draws no control', async () => {
-    for (const as of ['button', 'a', 'input', 'select', 'textarea', 'h1']) {
-      const { target, handle } = mountLeaf('Kicker', { as, children: 'Standing' });
-      await settle();
-      assert.equal(target.children.length, 1, 'one root');
-      assert.equal(target.children[0].localName, 'p', `as: '${as}'`);
-      assert.ok(!target.querySelector(FOCUSABLE), 'nothing focusable');
-      handle.destroy();
-    }
-    assert.deepEqual(reports, []);
-  });
-
-  it('draws 8.5px upper case in a literal face, with no Foundry variable defined', async () => {
-    const { target, handle } = mountLeaf('Kicker', { children: 'Standing' });
-    await settle();
-    const style = getComputedStyle(target.querySelector('.fab-kicker'));
-    assert.equal(style.fontFamily, 'sans-serif');
-    assert.equal(style.fontSize, '8.5px');
-    assert.equal(style.textTransform, 'uppercase');
-    handle.destroy();
-  });
-
-  it('resolves its accent ink from :root[data-fabricate-theme]', async () => {
-    await underSheet(':root[data-fabricate-theme] { --fab-accent: rgb(1, 2, 3); }', async () => {
-      const { target, handle } = mountLeaf('Kicker', { children: 'Standing', tone: 'accent' });
-      await settle();
-      assert.equal(getComputedStyle(target.querySelector('.fab-kicker')).color, 'rgb(1, 2, 3)');
-      handle.destroy();
-    });
-  });
-});
-
 describe('Chip under a bare ancestor', () => {
   it('resolves its warning ink from :root[data-fabricate-theme]', async () => {
     const theme = ':root[data-fabricate-theme] { --fab-warning-text: rgb(4, 5, 6); }';
@@ -1536,7 +1478,7 @@ describe('Meter under a bare ancestor', () => {
     await settle();
     const meter = target.querySelector('.fab-meter');
     const hidden = meter.querySelector('.fab-meter-hidden');
-    assert.equal(hidden.textContent, 'Labourers');
+    assert.equal(hidden.textContent, READING.label);
     assert.ok(hidden.id.length > 0, 'the label carries an id');
     assert.equal(meter.getAttribute('aria-labelledby'), hidden.id);
     assert.equal(meter.getAttribute('aria-valuetext'), '7 / 11');
@@ -1720,7 +1662,7 @@ describe('BandedBar with no drawable rows', () => {
     await settle();
     const meter = target.querySelector('.fab-banded-bar.is-single');
     assert.equal(meter.getAttribute('role'), 'meter');
-    assert.equal(meter.getAttribute('aria-label'), 'Event chance');
+    assert.equal(meter.getAttribute('aria-label'), propsOf('BandedBar').rows[0].name);
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
     assert.deepEqual(reports, []);

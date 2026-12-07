@@ -42,6 +42,7 @@ const REWARDS = Object.freeze([
   { value: 'copper-wire', label: 'Copper wire', icon: 'fas fa-bolt' },
 ]);
 const NAMED = Object.freeze({ ariaLabel: 'Find a reward' });
+const shown = ({ label, detail }) => (detail ? `${label} ${detail}` : label);
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -296,7 +297,7 @@ describe('the published Typeahead names', () => {
     assert.equal(field.getAttribute('aria-controls'), list.id);
     assert.deepEqual(
       rowsIn().map((row) => rowText(row)),
-      ['Iron ingot Metal · 3 in stock', 'Iron ore', 'Ironwood plank Timber']
+      REWARDS.slice(0, 3).map(shown)
     );
     for (const row of rowsIn()) {
       assert.equal(row.getAttribute('tabindex'), '-1', 'a row never takes focus');
@@ -475,17 +476,15 @@ describe('the published Typeahead openOnEmpty', () => {
   });
 
   it('says emptyLabel on an empty query with no options, and Enter there reports no free text', () => {
+    const emptyLabel = 'No scopes yet.';
     const { input, target, free } = mountTypeahead(
-      { openOnEmpty: true, emptyLabel: 'No scopes yet.', allowFree: true },
+      { openOnEmpty: true, emptyLabel, allowFree: true },
       { filter: () => [] }
     );
     focusOn(input());
     assert.ok(!listboxIn(), 'no listbox without a row');
-    assert.equal(
-      document.querySelector('.fabricate-typeahead-note')?.textContent,
-      'No scopes yet.'
-    );
-    assert.equal(target.querySelectorAll('[role="status"]')[1].textContent, 'No scopes yet.');
+    assert.equal(document.querySelector('.fabricate-typeahead-note')?.textContent, emptyLabel);
+    assert.equal(target.querySelectorAll('[role="status"]')[1].textContent, emptyLabel);
     const enter = press(input(), 'Enter');
     assert.ok(enter.defaultPrevented, 'allowFree still takes the key');
     assert.deepEqual(free, [], 'and reports nothing for the empty query');
@@ -532,13 +531,14 @@ describe('the published Typeahead openOnEmpty', () => {
     });
   }
 
+  const SCOPE_ERROR = 'Choose a scope from the list.';
   for (const density of ['default', 'toolbar', 'inline']) {
     it(`opens over an error, beside a count, at the '${density}' density, the shell unchanged`, () => {
       const { input, target } = mountTypeahead(
         {
           openOnEmpty: true,
           density,
-          error: 'Choose a scope from the list.',
+          error: SCOPE_ERROR,
           countLabel: '3 scopes',
         },
         { filter: wholeSet }
@@ -546,10 +546,7 @@ describe('the published Typeahead openOnEmpty', () => {
       focusOn(input());
       assert.equal(rowsIn().length, REWARDS.length, `${density}: the whole set lists`);
       assert.equal(input().getAttribute('aria-invalid'), 'true');
-      assert.equal(
-        target.querySelector('.fabricate-typeahead-error').textContent,
-        'Choose a scope from the list.'
-      );
+      assert.equal(target.querySelector('.fabricate-typeahead-error').textContent, SCOPE_ERROR);
       assert.equal(target.querySelector('.fabricate-search-count').textContent, '3 scopes');
       const shell = target.querySelector('.fabricate-search');
       assert.equal(shell.classList.contains('is-density-toolbar'), density === 'toolbar');
@@ -620,16 +617,16 @@ describe('a choice in the published Typeahead', () => {
     const field = input();
     assert.ok(!field.hasAttribute('aria-activedescendant'), 'a new query starts with none');
     press(field, 'ArrowDown');
-    assert.equal(rowText(active(field)), 'Iron ingot Metal · 3 in stock');
+    assert.equal(rowText(active(field)), shown(REWARDS[0]));
     assert.equal(active(field).getAttribute('aria-selected'), 'true');
     assert.deepEqual(
       rowsIn().map((row) => row.getAttribute('aria-selected')),
       ['true', 'false', 'false']
     );
     press(field, 'ArrowUp');
-    assert.equal(rowText(active(field)), 'Ironwood plank Timber', 'wraps to the last');
+    assert.equal(rowText(active(field)), shown(REWARDS[2]), 'wraps to the last');
     press(field, 'ArrowDown');
-    assert.equal(rowText(active(field)), 'Iron ingot Metal · 3 in stock', 'and back to the first');
+    assert.equal(rowText(active(field)), shown(REWARDS[0]), 'and back to the first');
     assert.ok(document.activeElement === field, 'focus stays in the field');
     const enter = press(field, 'Enter');
     assert.ok(enter.defaultPrevented);
@@ -724,7 +721,8 @@ describe('the published Typeahead no-match line', () => {
     target.querySelector(':scope .fabricate-typeahead-control > [role="status"]');
 
   it('draws its status region empty from mount, beside the field, and says emptyLabel into it', () => {
-    const { target, type } = mountTypeahead({ emptyLabel: 'Nothing matches. Press Enter.' });
+    const emptyLabel = 'Nothing matches. Press Enter.';
+    const { target, type } = mountTypeahead({ emptyLabel });
     const status = region(target);
     assert.ok(status?.classList.contains('visually-hidden'), 'a clipped region inside target');
     assert.equal(status.textContent, '');
@@ -732,9 +730,9 @@ describe('the published Typeahead no-match line', () => {
     assert.equal(status.textContent, '', 'silent while rows are listed');
     type('mithril');
     assert.ok(region(target) === status, 'the same region');
-    assert.equal(status.textContent, 'Nothing matches. Press Enter.');
+    assert.equal(status.textContent, emptyLabel);
     const note = document.querySelector('.fabricate-typeahead-note');
-    assert.equal(note.textContent, 'Nothing matches. Press Enter.', 'and the panel shows it');
+    assert.equal(note.textContent, emptyLabel, 'and the panel shows it');
     assert.ok(!note.parentElement.hasAttribute('role'), 'the panel is no second region');
     assert.ok(!listboxIn(), 'and no listbox');
     type('cop');
@@ -751,13 +749,14 @@ describe('the published Typeahead no-match line', () => {
 
 describe('the published Typeahead error', () => {
   it('draws the invalid face, aria-invalid and the message naming the description, and an update clears them in place', () => {
-    const { target, input, update } = mountTypeahead({ error: 'Choose a reward from the list.' });
+    const error = 'Choose a reward from the list.';
+    const { target, input, update } = mountTypeahead({ error });
     const field = input();
     const shell = target.querySelector('.fabricate-search');
     const message = target.querySelector('.fabricate-typeahead-error');
     assert.ok(shell.classList.contains('is-invalid'));
     assert.equal(field.getAttribute('aria-invalid'), 'true');
-    assert.equal(message.textContent, 'Choose a reward from the list.');
+    assert.equal(message.textContent, error);
     assert.equal(field.getAttribute('aria-describedby'), message.id);
     assert.ok(shell.nextElementSibling === message, 'beneath the field');
     field.focus();
@@ -1049,12 +1048,13 @@ describe('the published Typeahead attributes', () => {
 
 describe('the published Typeahead countLabel', () => {
   it('draws the count in the field’s own polite region, the first status in target, and changes it in place', () => {
-    const { target, update } = mountTypeahead({ countLabel: '4 more, keep typing' });
+    const countLabel = '4 more, keep typing';
+    const { target, update } = mountTypeahead({ countLabel });
     const regions = () => [...target.querySelectorAll('[role="status"]')];
     assert.equal(regions().length, 2, 'the field’s count region, then the typeahead’s own');
     const [count, own] = regions();
     assert.ok(count.classList.contains('fabricate-search-count'));
-    assert.equal(count.textContent, '4 more, keep typing');
+    assert.equal(count.textContent, countLabel);
     assert.ok(own.classList.contains('visually-hidden'));
     update({ countLabel: '2 more' });
     flushSync();
