@@ -172,7 +172,7 @@ The helper-duplicate gates are fixed rules with no exception, and the last two s
 ## FoundryVTT Notes and Architecture Pointers
 
 See [`.agents/docs/foundry-and-architecture.md`](.agents/docs/foundry-and-architecture.md).
-Read it before writing code that calls a Foundry API, hooks into its lifecycle, or touches the manager shell, the gathering data model or the design system.
+Read it before writing code that calls a Foundry API, hooks into its lifecycle, or touches the manager shell, the gathering data model, or the design system's own internals (its tokens, the module sheet, a primitive component's source or a design-system gate); UI work that only consumes primitives starts at the [primitive index](.agents/skills/fabricate-ux-designer/references/primitive-index.md).
 
 - A new named member of the design-system library adds a catalogue row under `tests/view-lab/primitives/catalogue/`, or an `AWAITING_SPECIMEN` line with its reason in `tests/design-system-lab-coverage.test.js`.
 The coverage gate enforces this, and `AWAITING_SPECIMEN` only shrinks.
