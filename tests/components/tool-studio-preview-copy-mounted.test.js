@@ -16,7 +16,7 @@ import {
   rendered,
 } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { TOOL_STUDIO_MODULES, props, tool } from '../helpers/toolStudioFixtures.js';
+import { TOOL_STUDIO_MODULES, prerequisites, props, tool } from '../helpers/toolStudioFixtures.js';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -33,11 +33,14 @@ before(async () => {
   await harness.setup();
   restoreI18n = installKeyedI18n({ fillSlots: true });
   const { mountWithLocalizer } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
-  const { localize } = await harness.loadRawModule('src/ui/svelte/util/foundryBridge.js');
+  const { localize, foundryTooltips } = await harness.loadRawModule(
+    'src/ui/svelte/util/foundryBridge.js'
+  );
   // A root's own mount, handed the harness's: the editor's props stand in for the component.
   mountAsRoot = mountWithLocalizer(
     (overrides, options) => harness.mount(overrides, options),
-    localize
+    localize,
+    foundryTooltips
   );
 });
 after(() => {
@@ -55,6 +58,8 @@ const ruleRows = (root) =>
     row.querySelector('strong').textContent,
     row.querySelector('small').textContent,
   ]);
+/** The first `count` ids of the world prerequisite library. */
+const prerequisiteIds = (count) => prerequisites.slice(0, count).map(({ id }) => id);
 const ruleTitle = (root, id) => root.querySelector(`[data-tool-preview-${id}]`).textContent;
 /** On-break states its action lowercased inside the sentence, whatever the locale wrote. */
 const onBreakSentence = (actionKey) =>
@@ -161,7 +166,7 @@ describe('Tool Studio preview: the effective rules', () => {
       harness.remount();
     }
 
-    const ids = ['expert', 'smith'];
+    const ids = prerequisiteIds(2);
     const several = await mountEditor({
       tool: tool({ prerequisites: { enabled: true, ids, gateMode: 'usability' } }),
     });
@@ -183,13 +188,13 @@ describe('Tool Studio preview: the gate and the required-for region', () => {
   it('counts the prerequisites to meet: none, one, then several', async () => {
     assert.equal(gate(await gated([])), localized(`${EDITOR}.PreviewNoGate`));
     harness.remount();
-    const one = ['expert'];
+    const one = prerequisiteIds(1);
     assert.equal(
       gate(await gated(one)),
       rendered(`${EDITOR}.PreviewGateCountOne`, { count: one.length })
     );
     harness.remount();
-    const several = ['expert', 'smith'];
+    const several = prerequisiteIds(2);
     assert.equal(
       gate(await gated(several)),
       rendered(`${EDITOR}.PreviewGateCount`, { count: several.length })
@@ -245,7 +250,9 @@ describe('Tool Studio validation: failures read as safe copy', () => {
         { key: `${EDITOR}.ValidationErrorGeneric`, data: undefined },
       ]
     );
-    for (const raw of rawErrors) assert.ok(!blockers.includes(raw), `never the raw: ${raw}`);
+    for (const raw of [...rawErrors, 'componentId', 'repairRequirements', 'unexpected internal']) {
+      assert.ok(!blockers.includes(raw), `never the raw detail: ${raw}`);
+    }
 
     // The failed save is the editor's blocking notice at its notice position.
     const saveFailed = root.querySelector(
@@ -259,7 +266,9 @@ describe('Tool Studio validation: failures read as safe copy', () => {
       ],
       [localized(`${EDITOR}.SaveFailedTitle`), localized(`${EDITOR}.SaveFailedDetail`)]
     );
-    assert.ok(!saveFailed.textContent.includes(saveError), 'never the adapter’s detail');
+    for (const raw of [saveError, 'database adapter']) {
+      assert.ok(!saveFailed.textContent.includes(raw), `never the adapter’s detail: ${raw}`);
+    }
     assert.equal(
       root.querySelector('[data-tool-editor-save]').getAttribute('title'),
       localized(`${EDITOR}.ResolveValidation`)
@@ -284,7 +293,7 @@ describe('Tool Studio validation: failures read as safe copy', () => {
         valid: false,
         errors: ['a tool requires either a componentId or its own source references'],
       },
-      scope: { entries: [{ id: 'hammer' }] },
+      scope: { entries: [{ id: tool().id }] },
       onEditWorldTool: (id) => {
         routed.push(id);
       },
