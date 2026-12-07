@@ -1,6 +1,6 @@
 /**
  * Published `IconPicker`s mounted through the real seam in a Fabricate window, for
- * `icon-picker-icon-only-rendered.test.js` (issues 2899, 2905): each case in a target of its own,
+ * `icon-picker-icon-only-rendered.test.js`: each case in a target of its own,
  * `[data-case]` at the width it names, on the window's `--fab-bg-1` ground. A choice passes the
  * chosen glyph back as `value`, as a companion's `update` does.
  */

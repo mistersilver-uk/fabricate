@@ -1,5 +1,5 @@
 /**
- * Source contract for the ordered row (issue 1512): `SortableList` accepts exactly the prop set
+ * Source contract for the ordered row: `SortableList` accepts exactly the prop set
  * `library.html` publishes for `<SortableList>`, in that order and in both directions; its row is
  * not a button and exactly one control in it opens the row; the collapsed-body ruling is one
  * constant with no prop; focus lands before the live region is written and the moved record's name
@@ -20,9 +20,9 @@ const LIBRARY = 'openspec/specs/design-system/library.html';
 const read = (file) => readFileSync(path.join(REPO_ROOT, file), 'utf8');
 
 /**
- * The amended published set, in the order the component destructures it. `handles` is retired
- * because `reorderable` subsumes it; `announcement` and `onReorderSettled` are issue 2381's, and
- * `itemKey` issue 2169's. The library's API block is amended in the same commit as each change.
+ * The amended published set, in the order the component destructures it. `handles` is absent
+ * because `reorderable` subsumes it; `announcement`, `onReorderSettled` and `itemKey`
+ * are part of the set. The library's API block is amended in the same commit as each change.
  */
 const DECLARED_PROPS = Object.freeze([
   'items',

@@ -126,7 +126,7 @@ describe('GatheringWorldTimeProcessor', () => {
     });
   });
 
-  // issue 403: on a backward world-time tick the accrual anchor freezes and
+  // On a backward world-time tick the accrual anchor freezes and
   // `respawnInteractableNode` reports `changed: false`.
   it('skips the behaviour write and the nodeRespawned hook when the scoped pool reports no change', async () => {
     const { scene } = scopedBehavior();

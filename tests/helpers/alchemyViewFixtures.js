@@ -1,4 +1,4 @@
-/** The player Alchemy tab's mounted tree and a store standing in for its own (issues 1514, 1778). */
+/** The player Alchemy tab's mounted tree and a store standing in for its own. */
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 import { PLAYER_APP_COMPILED_MODULES } from './svelte-component-harness.js';
 

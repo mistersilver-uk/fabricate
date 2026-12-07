@@ -1,5 +1,5 @@
 /**
- * The hero-demo world (issue 2571) is internally consistent and loads through the real managers.
+ * The hero-demo world is internally consistent and loads through the real managers.
  * Its icons are pinned beside the lab's, in `view-lab-fixture-assets.test.js`.
  */
 import assert from 'node:assert/strict';

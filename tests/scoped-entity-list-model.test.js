@@ -1,5 +1,5 @@
 /**
- * The pure half of the scoped-entity list shells (issue 1380, epic 1357). the TWO IDENTITY SHAPE
+ * The pure half of the scoped-entity list shells. The TWO IDENTITY SHAPE
  * FACTS are DERIVED from the lifted identity field lists, with the key-space bridge pinned
  * NON-VACUOUS before any per-type answer is read.
  */
@@ -209,7 +209,7 @@ describe('scopedEntityListModel filters', () => {
 
   it('sorts by the shipped vocabulary and by a lane descriptor', () => {
     const model = createScopedEntityListModel();
-    // EVERY KEY CARRIES BOTH DIRECTIONS (issue 1372).
+    // EVERY KEY CARRIES BOTH DIRECTIONS.
     assert.deepEqual(SCOPED_LIST_SORTS, ['name-asc', 'name-desc', 'systems-asc', 'systems-desc']);
     assert.deepEqual(
       model.project({ entries, sort: 'name-asc' }).rows.map((row) => row.id),

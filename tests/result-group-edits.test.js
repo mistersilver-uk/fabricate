@@ -1,5 +1,5 @@
 /**
- * The result-side choice group's authoring edits (issue 1773): each writes only what its cell reads,
+ * The result-side choice group's authoring edits: each writes only what its cell reads,
  * every chooser × strategy cell the header can author saves through `Result` and reads back
  * unchanged, and the ladder problems the range cells and the Validation tab report.
  */

@@ -1,5 +1,5 @@
 /**
- * Issue 1778 — the player's selectable list items render through `<ListRow>`. A template scan:
+ * The player's selectable list items render through `<ListRow>`. A template scan:
  * which files adopt the row, what their `openProps` may carry, and the census of player controls
  * still drawn as a `role="button"` or carrying their own `aria-pressed`, each pinned so a
  * conversion moves it on purpose and a regression reds it.
@@ -14,13 +14,10 @@ import { attributeNamed, parsedTemplates, walkElements } from './helpers/svelteT
 
 const LIST_ROW = 'src/ui/svelte/components/ListRow.svelte';
 
-/** Player templates with an element carrying `role="button"`, after this change (not prose). */
-const ROLE_BUTTON_SITES = Object.freeze([
-  'src/ui/svelte/apps/alchemy/Workbench.svelte',
-  'src/ui/svelte/components/LogList.svelte',
-]);
+/** Player templates with an element carrying `role="button"` (not prose). */
+const ROLE_BUTTON_SITES = Object.freeze(['src/ui/svelte/components/LogList.svelte']);
 
-/** Player app templates writing an `aria-pressed`, or handing one to a primitive, after this change. */
+/** Player app templates writing an `aria-pressed`, or handing one to a primitive. */
 const OWN_PRESSED_SITES = Object.freeze([
   'src/ui/svelte/apps/InteractableConfigRoot.svelte',
   'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
@@ -107,7 +104,7 @@ function openPropsSites(corpus) {
   return sites;
 }
 
-describe('ListRow adoption (issue 1778)', () => {
+describe('ListRow adoption', () => {
   it('is imported and rendered as the selectable form by every converted site', () => {
     const imported = synthetic(
       'src/ui/svelte/Probe.svelte',

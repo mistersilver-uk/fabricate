@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2855). It mounts three `Callout`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts three `Callout`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each holding a published
   `Button` in its actions slot: a call to action at `actionsPlacement` `'below'` with a full-width
   button, the same in a 180px column, and the default inline note beside them; then two danger

@@ -1,6 +1,6 @@
 /**
  * A scoped `<style>` block may not carry a rule naming a class its own component never emits
- * (issue 1573). The compiler's `css_unused_selector` warning goes blind once a template carries a
+ * The compiler's `css_unused_selector` warning goes blind once a template carries a
  * dynamic `class` expression, so this runs the sheet's own dead-rule engine per component instead.
  */
 import assert from 'node:assert/strict';

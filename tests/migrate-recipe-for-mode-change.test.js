@@ -263,7 +263,7 @@ test('every from→to mode pair returns a valid outcome', () => {
   }
 });
 
-// --- The reserved failure group (issue 2514) ----------------------------------
+// --- The reserved failure group ----------------------------------
 
 const SUCCESS = { id: 'g-ok', name: 'Default', results: [] };
 const FAILURE = { id: 'g-fail', name: '', role: 'failure', results: [] };

@@ -1,5 +1,5 @@
 /**
- * The manager rail's item model (issue 1777): what each section's rows say, which of them a gate
+ * The manager rail's item model: what each section's rows say, which of them a gate
  * or a lock removes, the counts and marks they carry, and where each press goes. The localizer
  * answers with the fallback, so a row's label is its shipped English; the rendered DOM of the same
  * rows is pinned by the rail and Downtime censuses in `tests/components/`.
@@ -557,7 +557,7 @@ describe('the Downtime group', () => {
   });
 
   it('sells Core’s preview: the gold PREMIUM chip, a padlock on every tab, and the note', () => {
-    // A stored runtime badge never reaches Core’s own preview rows (issue 1302, AC-15).
+    // A stored runtime badge never reaches Core’s own preview rows.
     const stored = { tracking: { count: 4, accessibleName: '4 waiting' } };
     const group = managerDowntimeNavGroup(downtimeProps({ downtimeNavTabBadges: stored }), text);
     assert.deepEqual(group.parent.markers, [

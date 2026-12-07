@@ -1,5 +1,5 @@
 /**
- * The Recipe Studio's two store-side additions (issue 643):. `toggleRecipeLocked(recipeId, locked)`
+ * The Recipe Studio's two store-side additions: `toggleRecipeLocked(recipeId, locked)`
  * — persists BOTH directions and is NEVER gated, in explicit contrast to `toggleRecipeEnabled`.
  */
 import { describe, it } from 'node:test';
@@ -162,7 +162,7 @@ describe('adminStore toggleRecipeEnabled blocked-enable suppression', () => {
 
     assert.deepEqual(flashed, ['recipe is incomplete'], 'the flash receives the localized reason');
     assert.deepEqual(notified, [], 'the same error must not also fire as a Foundry notification');
-    // A PLAIN ERROR HAS NO PARTS TO SPLIT (issue 1515).
+    // A PLAIN ERROR HAS NO PARTS TO SPLIT.
     assert.deepEqual(parted, [null], 'a non-activation refusal supplies no title/detail split');
   });
 
@@ -349,7 +349,7 @@ describe('adminStore recipe check-pill projection', () => {
 describe('adminStore recipe I/O projection', () => {
   it('projects the result ITEM count alongside the result GROUP count', async () => {
     // "N out" is only meaningful in simple/progressive; tier- and set-keyed modes
-    // render the group count, so the row needs BOTH numbers (issue 643 §9).
+    // render the group count, so the row needs BOTH numbers.
     const recipe = makeRecipe({
       id: 'r1',
       ingredientSets: [{ id: 's1', ingredients: [{ id: 'i1' }, { id: 'i2' }], groups: [] }],
@@ -371,7 +371,7 @@ describe('adminStore recipe I/O projection', () => {
 });
 
 // The recipe-list projection is a hand-built ALLOWLIST: a field it omits is invisible to the
-// editor, which then seeds its draft from `undefined` (issue 651).
+// editor, which then seeds its draft from `undefined`.
 describe('adminStore recipe projection — allowPlayerResultReorder', () => {
   it('projects an authored FALSE (the mutation: drop it from the projection)', async () => {
     const store = createAdminStore(

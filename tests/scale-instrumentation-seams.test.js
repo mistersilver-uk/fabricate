@@ -1,6 +1,5 @@
 /**
- * The instrumentation seams every optimisation in the performance programme proves itself against
- * (issue 1072).
+ * The instrumentation seams every optimisation in the performance programme proves itself against.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,7 +50,7 @@ const matchHeldComponent = (option, item) =>
 
 /**
  * A CONTENDED set: every group requires the SAME component, so they compete for the same held
- * stacks and none of them can be resolved on its own (issue 1083).
+ * stacks and none of them can be resolved on its own.
  */
 function contendedSet(groupCount) {
   return new IngredientSet({
@@ -66,9 +65,9 @@ function contendedSet(groupCount) {
 const sharedStacks = (count) =>
   Array.from({ length: count }, (_unused, index) => heldItem(`i${index}`, 'c-shared'));
 
-describe('issue 1072 — the ingredient solver reports its own search cost', () => {
+describe('the ingredient solver reports its own search cost', () => {
   // `nodes` is the only deterministic measure of assignment work. A wall-clock reading is a product
-  // of tree size and per-node cost that it cannot separate, and #1083 moved both terms.
+  // of tree size and per-node cost that it cannot separate.
   it('surfaces searchStats on a satisfied selection', () => {
     const result = contendedSet(2).resolveIngredientSelection(
       sharedStacks(2),
@@ -135,7 +134,7 @@ describe('issue 1072 — the ingredient solver reports its own search cost', () 
 
 // Seam 2 — the accessors SignatureValidator duck-typed
 
-describe('issue 1072 — CraftingSystemManager implements the SignatureValidator contract', () => {
+describe('CraftingSystemManager implements the SignatureValidator contract', () => {
   async function managerWithSystem() {
     const { settings } = installFoundryEnv();
     const system = makeCraftingSystem({ componentCount: 3, resolutionMode: 'alchemy' });
@@ -173,7 +172,7 @@ describe('issue 1072 — CraftingSystemManager implements the SignatureValidator
 
 // Seam 1 — RecipeManager's injected system-manager collaborator
 
-describe('issue 1072 — RecipeManager reaches its system manager through the constructor', () => {
+describe('RecipeManager reaches its system manager through the constructor', () => {
   /** Install a `game.fabricate` whose accessor EXPLODES. */
   function hostileGlobalEnv() {
     installFoundryEnv();
@@ -249,7 +248,7 @@ describe('issue 1072 — RecipeManager reaches its system manager through the co
 
 // The probes themselves
 
-describe('issue 1072 — the probes cannot report a vacuous zero', () => {
+describe('the probes cannot report a vacuous zero', () => {
   it('counts calls through a facade without mutating the wrapped object', () => {
     const counters = createOperationCounters();
     const system = makeCraftingSystem({ componentCount: 2 });

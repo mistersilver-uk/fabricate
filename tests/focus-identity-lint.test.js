@@ -1,6 +1,6 @@
 /**
- * The `no-restricted-syntax` entry that keeps a focused DOM node out of an equality assertion
- * (issue 2439): `node:assert` walks a mounted element's circular tree when the comparison fails.
+ * The `no-restricted-syntax` entry that keeps a focused DOM node out of an equality assertion:
+ * `node:assert` walks a mounted element's circular tree when the comparison fails.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

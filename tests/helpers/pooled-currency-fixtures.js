@@ -1,5 +1,5 @@
 /**
- * Shared fixtures for the POOLED currency balance and debit (issue 1342). `tests/helpers/` is
+ * Shared fixtures for the pooled currency balance and debit. `tests/helpers/` is
  * outside the `npm test` glob, so it may hold a fixture module but never a `.test.js`.
  */
 
@@ -61,7 +61,7 @@ export class PooledActorFake {
       this.system.currency[String(path).split('.').pop()] = value;
     }
     // Resolves THE DOCUMENT, as a real `Document#update` does when it applied a change:
-    // `ActorPropertyCoinSpender.refund` judges its write by this return (issue 1301).
+    // `ActorPropertyCoinSpender.refund` judges its write by this return.
     return this;
   }
 }

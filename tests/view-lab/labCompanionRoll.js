@@ -1,11 +1,11 @@
 /**
- * A stand-in companion's interactive count roll (issue 2006): a lab-only button outside every
+ * A stand-in companion's interactive count roll: a lab-only button outside every
  * Fabricate window that calls the public `rollActorCheck` as a GM action, so the prompt opens on
  * the standalone overlay a companion reaches. The button keeps focus and turns invisible once
  * pressed, so the frame shows the prompt and not the trigger.
  */
 
-/** Frame 35's pool on a companion's own request: four d10s, each 8 or better, two needed. */
+/** The pool on a companion's own request: four d10s, each 8 or better, two needed. */
 const COUNT_REQUEST = Object.freeze({
   actorId: 'lab-actor-brenna',
   callSite: 'gmAction',
@@ -26,7 +26,7 @@ const COUNT_REQUEST = Object.freeze({
   },
 });
 
-/** The same request paying for additional dice from the actor's Momentum (issue 2008). */
+/** The same request paying for additional dice from the actor's Momentum. */
 const ADDITIONAL_DICE = Object.freeze({
   enabled: true,
   source: 'path',

@@ -118,10 +118,16 @@ export const oneStep = (edit = () => {}, options = {}) => {
   return json;
 };
 
-/** A dry run of `draft` and the model of each state it is moved to. */
+/** A dry run of `draft` and the model of each state it is moved to, localized by `localize`. */
 export function preview(
   draft,
-  { sys = system(), actor = IDRIN, prerequisites = [], unusable = [] } = {}
+  {
+    sys = system(),
+    actor = IDRIN,
+    prerequisites = [],
+    unusable = [],
+    localize: localizeWith = localize,
+  } = {}
 ) {
   const terms = dryRunTerms(draft, sys);
   const plan = previewCheckPlan({ terms, system: sys, actor });
@@ -139,7 +145,7 @@ export function preview(
     system: sys,
     currencyUnits: () => [{ id: 'gp', name: 'Gold' }],
     taughtName: (id) => (id === 'r-lore' ? 'Forge Lore' : null),
-    localize,
+    localize: localizeWith,
   };
   const actorName = actor?.name ?? '';
   const model = (dryRun) =>
@@ -170,7 +176,7 @@ export function preview(
       labels,
       reader,
       names,
-      localize,
+      localize: localizeWith,
     });
   };
   const startModel = (dryRun) => {
@@ -186,7 +192,7 @@ export function preview(
       plan,
       planFor,
       actorName,
-      localize,
+      localize: localizeWith,
     });
   };
   const resultsModel = (dryRun) => {
@@ -205,7 +211,7 @@ export function preview(
       counterLabels,
       reader,
       names,
-      localize,
+      localize: localizeWith,
     });
   };
   return {

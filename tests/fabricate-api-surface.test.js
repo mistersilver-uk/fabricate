@@ -1,5 +1,5 @@
 /**
- * The published `game.fabricate` surface (issues 1922, 1933). Names are matched against the
+ * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
  * boot; behaviour is driven through the real facade class and the published-surface builders.
  */
@@ -1181,7 +1181,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           [],
           `${where} is where a companion learns the names it reserves`
         );
-        // A group may name `data-locked` beside a key's own tooltip (issue 2852); it states the
+        // A group may name `data-locked` beside a key's own tooltip; it states the
         // refusal exactly where the entry reserves the name.
         const refused = prose.includes('`data-locked` is refused');
         assert.equal(refused, tooltip === true, `${where}: data-locked`);
@@ -1299,7 +1299,7 @@ describe('the real facade routes each public member to its collaborator', () => 
     assert.equal(details[0].viewer, globalThis.game.user);
   });
 
-  // Issue 2265: a station is per call, so it gets its own builder over a presence view and the
+  // A station is per call, so it gets its own builder over a presence view and the
   // cached builder never sees it; a recording manager answers the station its Tool consult saw.
   it('builds station detail and Journal listings over a per-call presence view', () => {
     const actor = { id: 'actor-1' };

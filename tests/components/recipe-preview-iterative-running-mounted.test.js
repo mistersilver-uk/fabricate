@@ -4,8 +4,12 @@ import { describe, it } from 'node:test';
 
 import { unmount } from 'svelte';
 
+import { mentions, rendered } from '../helpers/localizedCopy.js';
+import { swapI18n } from '../helpers/manager/managerLocalization.js';
+
 import {
   $,
+  BRENNA,
   assertLabelsHeld,
   cardOf,
   CASE,
@@ -30,6 +34,15 @@ import {
 
 installPreviewSuite();
 
+/** An action's label as the Ironworks library names it. */
+const labelOf = (id) => ironworks().system.iterative.actions.find((entry) => entry.id === id).label;
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const JOURNAL = 'FABRICATE.App.Journal.Iterative';
+const AGAINST_16 = rendered(`${PREVIEW}.AgainstDc`, {
+  comparison: rendered('FABRICATE.Check.Evidence.MeetOrBeat'),
+  target: 16,
+});
+
 describe('the running face', () => {
   it('draws each card with its sub-line, effects and state, and the check controls', async () => {
     await running('iw-r-longsword');
@@ -42,16 +55,38 @@ describe('the running face', () => {
       'disabled',
       'ready',
     ]);
-    assert.match(cardOf('planish').textContent, /Needs 50 Heat; the piece has \d+/);
-    assert.match(cardOf('normalise').textContent, /Needs Shape ≥ 40/);
-    assert.match(cardOf('stoke').textContent, /Heat \d+ is at or above 30: also Integrity −1/);
-    assert.equal(
-      cardOf('hammer').querySelector('.workpiece-action-note').textContent,
-      'Costs Integrity 2, Heat 10 · Rolls DC 12'
+    const heat = $('[data-iterative-preview-counter="heat"]').children[1].textContent.trim();
+    assert.ok(
+      cardOf('planish').textContent.includes(
+        rendered(`${JOURNAL}.Card.Short`, { amount: 50, counter: 'Heat', value: heat })
+      )
     );
+    assert.ok(
+      cardOf('normalise').textContent.includes(
+        rendered(`${JOURNAL}.Card.Needs`, {
+          needs: rendered(`${JOURNAL}.Rule.Counter`, { counter: 'Shape', op: '≥', value: 40 }),
+        })
+      )
+    );
+    assert.ok(
+      cardOf('stoke').textContent.includes(
+        rendered(`${JOURNAL}.Card.HazardAtLeast`, {
+          counter: 'Heat',
+          value: heat,
+          threshold: 30,
+          effects: rendered(`${JOURNAL}.Chip.Subtract`, { amount: 1, counter: 'Integrity' }),
+        })
+      )
+    );
+    const subline = cardOf('hammer').querySelector('.workpiece-action-note').textContent;
+    assert.ok(mentions(subline, `${PREVIEW}.CardCosts`));
+    assert.ok(subline.includes(rendered(`${PREVIEW}.CardRollsDc`, { dc: 12 })));
     assert.ok(!cardOf('hammer').querySelector('.manager-chip'), 'the sub-line replaces the chips');
     const hammer = openButton('hammer');
-    assert.equal(hammer.getAttribute('aria-label'), 'Take Hammer');
+    assert.equal(
+      hammer.getAttribute('aria-label'),
+      rendered(`${PREVIEW}.Take`, { action: labelOf('hammer') })
+    );
     const detail = hammer.getAttribute('data-tooltip-text');
     assert.equal(detail.split('\n').length, 3, 'one line per tier');
     assert.equal(hammer.getAttribute('data-tooltip-class'), 'workpiece-action-tooltip');
@@ -68,14 +103,17 @@ describe('the running face', () => {
     assert.ok(
       described.some((idRef) => document.querySelector(`[id="${idRef}"]`)?.contains(hidden))
     );
-    assert.match($('[data-iterative-preview-actions]').textContent, /Amounts that depend on/);
-    const modes = $('[role="radiogroup"][aria-label="How the check is decided"]');
+    assert.ok(mentions($('[data-iterative-preview-actions]').textContent, `${PREVIEW}.FxKey`));
+    const modes = $(`[role="radiogroup"][aria-label="${rendered(`${PREVIEW}.ModeLabel`)}"]`);
     assert.deepEqual(
       [...modes.querySelectorAll('.manager-segment-label')].map((node) => node.textContent),
-      ['Roll for Brenna', 'Choose the outcome']
+      [rendered(`${PREVIEW}.ModeRoll`, { name: BRENNA.name }), rendered(`${PREVIEW}.ModeChoose`)]
     );
     assert.equal(hook('mode'), 'roll');
-    assert.ok(!$('[role="radiogroup"][aria-label="Outcome"]'), 'no step-wide Outcome control');
+    assert.ok(
+      !$(`[role="radiogroup"][aria-label="${rendered(`${PREVIEW}.OutcomeLabel`)}"]`),
+      'no step-wide Outcome control'
+    );
     assertLabelsHeld();
   });
 
@@ -84,13 +122,13 @@ describe('the running face', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('running'))));
     const idle = $('[data-iterative-preview-last="idle"]');
     assert.equal(idle.getAttribute('role'), null, 'the idle line is not a live region');
-    assert.match(idle.textContent, /Take an action to see its result here\./);
+    assert.ok(mentions(idle.textContent, `${PREVIEW}.LastIdle`));
     unmount(dom.mounted);
     dom.target.remove();
     await running('iw-r-rivet', { world: ironworks('workpiece', 'previewNoCheck') });
     assert.ok(Boolean(dom.target.querySelector(CASE('no-check'))));
     assert.ok(!$('[data-iterative-preview-mode-option]'), 'no mode control');
-    assert.doesNotMatch($('[data-iterative-preview-actions]').textContent, /Amounts/);
+    assert.ok(!mentions($('[data-iterative-preview-actions]').textContent, `${PREVIEW}.FxKey`));
   });
 
   it('reads "Roll the check" under No actor', async () => {
@@ -100,7 +138,7 @@ describe('the running face', () => {
     await click($('[data-iterative-preview-start]'), 'Start');
     assert.equal(
       $('[data-iterative-preview-mode-option="roll"]').textContent.trim(),
-      'Roll the check'
+      rendered(`${PREVIEW}.ModeRollNoActor`)
     );
   });
 
@@ -123,10 +161,7 @@ describe('the check off', () => {
     await running('iw-r-blade', { world: off() });
     assert.ok(Boolean(dom.target.querySelector(CASE('check-off'))));
     const sentence = $('[data-iterative-preview-check-sentence]');
-    assert.equal(
-      sentence.textContent.trim(),
-      'The crafting check is off, so every session succeeds.'
-    );
+    assert.equal(sentence.textContent.trim(), rendered(`${PREVIEW}.CheckOff`));
     assert.equal(sentence.getAttribute('data-iterative-preview-check'), 'off');
     assert.ok(!$('[data-iterative-preview-mode-option]'), 'no Roll or Choose segments');
     assert.equal(hook('mode'), 'roll');
@@ -138,8 +173,8 @@ describe('the check off', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('check-off-last'))));
     const notice = $('[data-iterative-preview-last][data-check-landed]');
     assert.equal(notice.getAttribute('data-iterative-preview-check'), 'landed');
-    assert.match(notice.textContent, /Check off/);
-    assert.match(notice.textContent, /The crafting check is off, so every session succeeds\./);
+    assert.ok(mentions(notice.textContent, `${PREVIEW}.CheckOffLabel`));
+    assert.ok(mentions(notice.textContent, `${PREVIEW}.CheckOff`));
     assert.ok(!notice.querySelector('[data-check-evidence-rows]'), 'no roll is shown');
     assert.deepEqual(
       [controller.dryRun.last.entry.check.landed, controller.dryRun.last.entry.check.value],
@@ -155,9 +190,16 @@ describe('a press', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('result'))));
     const notice = $('[data-iterative-preview-last="result"]');
     assert.equal(notice.getAttribute('role'), 'status');
-    assert.match(notice.textContent, /Session 1 · Stoke the forge/);
-    assert.match(notice.textContent, /Stoke the forge rolls no check, so its effects apply/);
-    assert.match(notice.querySelector('[data-iterative-ledger]').textContent, /Heat \+25/);
+    const stoke = labelOf('stoke');
+    assert.ok(
+      notice.textContent.includes(rendered(`${PREVIEW}.ResultTitle`, { action: stoke, session: 1 }))
+    );
+    assert.ok(notice.textContent.includes(rendered(`${PREVIEW}.ResultNoCheck`, { action: stoke })));
+    assert.ok(
+      notice
+        .querySelector('[data-iterative-ledger]')
+        .textContent.includes(rendered(`${JOURNAL}.Chip.Add`, { amount: 25, counter: 'Heat' }))
+    );
     assert.ok(
       !notice.querySelector('[data-iterative-preview-last-outcome]'),
       'no check, no outcome'
@@ -169,7 +211,9 @@ describe('a press', () => {
       $('[data-iterative-preview-last="result"]') === notice,
       'one notice serves every press'
     );
-    assert.match(notice.textContent, /Session 2 · Stoke the forge/);
+    assert.ok(
+      notice.textContent.includes(rendered(`${PREVIEW}.ResultTitle`, { action: stoke, session: 2 }))
+    );
   });
 
   it('takes a chosen outcome in Choose mode', async () => {
@@ -177,10 +221,17 @@ describe('a press', () => {
     await press(...HAMMER_HIT);
     assert.ok(Boolean(dom.target.querySelector(CASE('choose'))));
     const notice = $('[data-iterative-preview-last="result"]');
-    assert.match(notice.textContent, /Success, counts as success\./);
-    assert.match(notice.textContent, /Outcome chosen: Success/);
+    assert.ok(
+      notice.textContent.includes(rendered(`${PREVIEW}.ResultSuccess`, { outcome: 'Success' }))
+    );
+    assert.ok(
+      notice.textContent.includes(rendered(`${PREVIEW}.OutcomeChosen`, { outcome: 'Success' }))
+    );
     const outcome = notice.querySelector('[data-iterative-preview-last-outcome]');
-    assert.equal(outcome.textContent.replaceAll(/\s+/g, ' ').trim(), 'Outcome Success');
+    assert.equal(
+      outcome.textContent.replaceAll(/\s+/g, ' ').trim(),
+      `${rendered(`${PREVIEW}.OutcomeLabel`)} Success`
+    );
     assert.ok(outcome.querySelector('.manager-chip.is-positive'), 'a success is toned positive');
     const ledger = notice.querySelector('[data-iterative-ledger]');
     assert.ok(
@@ -194,17 +245,25 @@ describe('a press', () => {
   });
 
   it('rolls the check through the runner, stating its evidence', async () => {
-    await pressRolled('iw-r-longsword', 'hammer');
+    const controller = await pressRolled('iw-r-longsword', 'hammer');
     assert.ok(Boolean(dom.target.querySelector(CASE('rolled'))));
+    const { target } = controller.dryRun.last.checkResult.raw.data;
     const rows = $('[data-iterative-preview-check="rolled"] [data-check-evidence-rows]');
-    assert.match(rows.textContent, /DC \d+/);
+    assert.ok(
+      rows.textContent.includes(
+        rendered('FABRICATE.Check.Evidence.NeededDc', {
+          comparison: rendered('FABRICATE.Check.Evidence.MeetOrBeat'),
+          target,
+        })
+      )
+    );
   });
 
   it('states the difficulty a roll was measured against, resolved as the run resolves it', async () => {
     await pressRolled('iw-r-hinge', 'stoke', { world: ironworks('checkTiered', null) });
     assert.ok(Boolean(dom.target.querySelector(CASE('against'))));
     const against = $('[data-iterative-preview-against]');
-    assert.match(against.textContent, /Against DC 16, meet or beat/, 'stoke picks Delicate');
+    assert.ok(against.textContent.includes(AGAINST_16), 'stoke picks Delicate');
   });
 
   it('measures a press against its own action’s difficulty, not the recipe Check tier’s', async () => {
@@ -213,21 +272,38 @@ describe('a press', () => {
     hinge.checkTierId = 'rough';
     await pressRolled('iw-r-hinge', 'stoke', { world });
     const against = $('[data-iterative-preview-against]');
-    assert.match(
-      against.textContent,
-      /Against DC 16, meet or beat/,
-      'stoke picks Delicate, not Rough'
-    );
-    assert.doesNotMatch(against.textContent, /DC 8/);
+    assert.ok(against.textContent.includes(AGAINST_16), 'stoke picks Delicate, not Rough');
+    assert.ok(!against.textContent.includes('"target":"8"'));
   });
 
   it('states a refusal, changing nothing', async () => {
     const controller = await running('iw-r-dagger');
-    await press('warp');
+    // The reason carries the "ask your GM" sentence, which the Preview voices as the GM's own fix.
+    const reason = 'FABRICATE.App.Journal.Reason.IterativeExpressionInvalid';
+    const ask = rendered(`${JOURNAL}.Refusal.AskGm`);
+    const { localize } = globalThis.game.i18n;
+    const restore = swapI18n({
+      localize: (key) => (key === reason ? `${localize(key)} ${ask}` : localize(key)),
+    });
+    try {
+      await press('warp');
+    } finally {
+      restore();
+    }
     assert.ok(Boolean(dom.target.querySelector(CASE('refusal'))));
     const notice = $('[data-iterative-preview-last="refusal"]');
-    assert.match(notice.textContent, /Couldn’t take that action/);
-    assert.match(notice.textContent, /Fix it in the recipe or the system\./);
+    assert.ok(mentions(notice.textContent, `${PREVIEW}.RefusalTitle`));
+    assert.ok(mentions(notice.textContent, reason));
+    assert.ok(mentions(notice.textContent, `${JOURNAL}.Refusal.GmFix`));
+    assert.ok(
+      notice.textContent.indexOf(`⟦${reason}⟧`) <
+        notice.textContent.indexOf(`⟦${JOURNAL}.Refusal.GmFix⟧`),
+      'the reason leads and the fix follows it'
+    );
+    assert.ok(
+      !mentions(notice.textContent, `${JOURNAL}.Refusal.AskGm`),
+      'the ask is voiced as the fix'
+    );
     assert.equal(controller.dryRun.requestCount, 0);
     assert.equal(hook('phase'), 'running');
   });
@@ -265,8 +341,11 @@ describe('a pending roll', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('busy'))));
     assert.equal(button.getAttribute('aria-busy'), 'true');
     assert.equal(button.disabled, false, 'busy, never disabled');
-    assert.equal(button.getAttribute('aria-label'), 'Take Hammer, working…');
-    assert.match(cardOf('hammer').textContent, /Rolling the check…/);
+    assert.equal(
+      button.getAttribute('aria-label'),
+      rendered(`${PREVIEW}.TakeBusy`, { action: labelOf('hammer') })
+    );
+    assert.ok(mentions(cardOf('hammer').textContent, `${PREVIEW}.CardRolling`));
     assert.ok(document.activeElement === button, 'the pressed card keeps focus');
     assert.equal(openButton('stoke').disabled, true);
     assert.equal($('[data-iterative-preview-restart]').disabled, true);

@@ -12,10 +12,7 @@ import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterF
 import { createServices } from '../helpers/adminStoreServices.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
-import {
-  identityLocalize,
-  useShippedLocalization,
-} from '../helpers/manager/managerLocalization.js';
+import { installKeyedI18n } from '../helpers/localizedCopy.js';
 import { recordedRollDouble } from '../helpers/recordedRollParse.js';
 import { createLabRoll } from '../view-lab/foundry/labRoll.js';
 
@@ -190,7 +187,9 @@ export const openButton = (actionId) => cardOf(actionId)?.querySelector('.fabric
 
 /**
  * Label-in-name over every button but the action cards, whose name is "Take {action}" over a
- * whole card; each card's name instead holds the action's own name.
+ * whole card; each card's name instead holds the action's own name. Under the keyed stand-in this
+ * proves each name carries its visible slot data (an action name, a count), not that the shipped
+ * wording of the name contains the visible wording.
  */
 export function assertLabelsHeld() {
   assertButtonsHoldTheirLabels(assert, preview(), 'button:not(.fabricate-list-row-open)');
@@ -216,8 +215,14 @@ export async function chooseCharacter(optionId) {
   );
 }
 
-/** Registers the suite's hooks once per file: load the tree, reset the world, assert no writes. */
-export function installPreviewSuite() {
+/**
+ * Registers the suite's hooks once per file: load the tree, reset the world, assert no writes.
+ * `useLocalization` installs the suite's localizer and returns its restore thunk.
+ */
+export function installPreviewSuite({
+  useLocalization = () => installKeyedI18n({ fillSlots: true }),
+} = {}) {
+  let restoreLocalization = null;
   before(async () => {
     EditView = await managerComponent(EDIT_VIEW);
     ({ createPreviewController } = await managerModule(CONTROLLER));
@@ -225,7 +230,7 @@ export function installPreviewSuite() {
   });
   beforeEach(() => {
     WRITES.length = 0;
-    useShippedLocalization();
+    restoreLocalization = useLocalization();
     Object.assign(globalThis, { ChatMessage: { create: writing('ChatMessage.create') } });
     globalThis.game.actors = {
       contents: [BRENNA],
@@ -240,7 +245,8 @@ export function installPreviewSuite() {
     if (dom.mounted) unmount(dom.mounted);
     dom.mounted = null;
     dom.target?.remove();
-    globalThis.game.i18n.localize = identityLocalize;
+    restoreLocalization?.();
+    restoreLocalization = null;
     delete globalThis.game.actors;
     assert.deepEqual(written, [], 'the Preview wrote something');
   });
@@ -289,12 +295,13 @@ export const HAMMER_HIT = ['hammer', 'success'];
  */
 export async function pressRolled(id, actionId, { world, before = async () => {} } = {}) {
   const previous = { Roll: globalThis.Roll };
+  let controller;
   const { replaceFormulaData, validate } = recordedRollDouble();
   Object.assign(globalThis, {
     Roll: createLabRoll({ random: () => 0.1, replaceFormulaData, validate }),
   });
   try {
-    const controller = await running(id, { rollCheck: undefined, ...(world && { world }) });
+    controller = await running(id, { rollCheck: undefined, ...(world && { world }) });
     await before(controller);
     let last;
     const pressOriginal = controller.press.bind(controller);
@@ -305,4 +312,5 @@ export async function pressRolled(id, actionId, { world, before = async () => {}
   } finally {
     Object.assign(globalThis, previous);
   }
+  return controller;
 }

@@ -1,4 +1,4 @@
-/** Issue 771 — the per-folder collector for folder-aware bulk import. */
+/** The per-folder collector for folder-aware bulk import. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,7 +1,7 @@
 /**
  * fabricateFacadeHarness — stands the REAL `Fabricate` class from `src/bootstrap/Fabricate.js` up
  * over a mock `game`/`user`/`actors`, so tests drive production's viewer -> actor resolution and
- * owner-gated members and assert OWNER vs NON-OWNER vs GM behaviour directly (issues 569, 1933).
+ * owner-gated members and assert OWNER vs NON-OWNER vs GM behaviour directly.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -91,7 +91,7 @@ export function makeFacadeActor(
 
 /**
  * A {@link makeFacadeActor} that can also DELETE its own embedded Items — what `destroyComponents`
- * ultimately drives (issue 859).
+ * ultimately drives.
  *
  * @returns {object} The actor, with `deletedIds` recording every submitted batch.
  */

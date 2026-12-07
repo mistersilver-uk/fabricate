@@ -1,4 +1,4 @@
-/** The containers between the Journal's detail pane and the run kickers, which paint no ground (issue 2257 D22). */
+/** The containers between the Journal's detail pane and the run kickers, which paint no ground. */
 export const RUN_KICKER_CONTAINERS = Object.freeze([
   '.journal-detail',
   '.journal-detail-state',

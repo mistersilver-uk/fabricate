@@ -1,5 +1,5 @@
 <!--
-  VIEW LAB SPECIMEN, NOT A FABRICATE SURFACE (issue 2424). It mounts the published `TierTrack`
+  A View Lab specimen, not a Fabricate surface. It mounts the published `TierTrack`
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does: into an element
   it owns, once that element is attached, and destroyed in the same effect's teardown. Every word
   is a companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it for

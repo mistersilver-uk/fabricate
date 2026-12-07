@@ -1,5 +1,5 @@
 /**
- * The published component seam's `value` kind on the fake runtime (issue 2453): the synthesised
+ * The published component seam's `value` kind on the fake runtime: the synthesised
  * `on<Key>Change` and how `describe` lists it, the registration refusals, M20 and M17 on a change
  * key, what the host receives at mount and update, the delivery `callbacks(key)` answers for a
  * value key, and `handle.value`. The real runtime's resync is `components/published-values-mounted.test.js`'s.

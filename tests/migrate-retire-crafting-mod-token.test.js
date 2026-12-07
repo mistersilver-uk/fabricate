@@ -1,5 +1,5 @@
 /**
- * Issue 1094 — 1.21.0: retire the check-modifier roll-formula placeholder. Three claims are pinned
+ * 1.21.0: retire the check-modifier roll-formula placeholder. Three claims are pinned
  * here that nothing else can pin:
  */
 import test from 'node:test';
@@ -420,17 +420,16 @@ test('the runner applies 1.21.0 to craftingSystems and bumps the migration versi
   const result = await runnerOver(store).run();
 
   // Migrations run from 1.20.0, not one: `1.22.0` follows this one in the ladder and lifts the
-  // catalogue to the system level (issue 1095), `1.23.0` merges it with the gathering
-  // character-modifier library (issue 1117), `1.24.0` marks the routed DC-source downgrade boundary
-  // (issue 1096) as a deliberate no-op, `1.25.0` seeds the failure-result policy to `never` on
-  // every existing check (issue 1098), `1.26.0` lifts the currency configuration to world scope
-  // (issue 1278), `1.27.0` lifts travel — realms and their map links — to world scope too (issue
-  // 1282), `1.28.0` lifts both character libraries (issue 1308), `1.29.0` folds manual force lists
-  // into their picked lists (issue 1315), `1.30.0` lifts components, essences and tools to
-  // world scope (issue 1363), `1.31.0` backfills each system's own tool prerequisites and check
-  // bonus as its own override (issue 1373), through `1.34.0`'s essence merge, `1.35.0`'s
-  // alchemy break-tools-on-fail default (issue 2100) and `1.36.0`'s identity reconciliation
-  // (issue 2554).
+  // catalogue to the system level, `1.23.0` merges it with the gathering
+  // character-modifier library, `1.24.0` marks the routed DC-source downgrade boundary
+  // as a deliberate no-op, `1.25.0` seeds the failure-result policy to `never` on
+  // every existing check, `1.26.0` lifts the currency configuration to world scope, `1.27.0`
+  // lifts travel — realms and their map links — to world scope too, `1.28.0` lifts
+  // both character libraries, `1.29.0` folds manual force lists into their picked lists,
+  // `1.30.0` lifts components, essences and tools to world scope, `1.31.0` backfills each
+  // system's own tool prerequisites and check bonus as its own override, through `1.34.0`'s
+  // essence merge, `1.35.0`'s alchemy break-tools-on-fail default and `1.36.0`'s identity
+  // reconciliation.
   assert.equal(result.ran, 16);
   assert.equal(store.get('craftingSystems')[0].craftingCheck.simple.rollFormula, '1d20');
   assert.equal(store.get('migrationVersion'), '1.36.0');
@@ -621,7 +620,7 @@ test('the notice LEADS with the sentence that names every affected system', () =
   );
 });
 
-// Issue 1737: the toast is the lead plus the one clause that leaves a world broken; every other
+// The toast is the lead plus the one clause that leaves a world broken; every other
 // clause, and the remedy, is console detail the toast points at.
 test('the TOAST carries only the lead and the untouched warning, and points at the console', () => {
   const { message } = buildRetiredCraftingModNotice([

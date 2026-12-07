@@ -1,4 +1,4 @@
-/** A template scanner over every `.svelte` file the product ships (issue 1497). */
+/** A template scanner over every `.svelte` file the product ships. */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 

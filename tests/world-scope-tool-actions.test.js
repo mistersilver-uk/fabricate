@@ -1,4 +1,4 @@
-/** The two TOOL-FAMILY world-scope write actions, over a REAL store (issue 1373, epic 1357). */
+/** The two TOOL-FAMILY world-scope write actions, over a REAL store. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

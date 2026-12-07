@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2890, 2898). It mounts `Button`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts `Button`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a caption of the
   companion's own: an action bar's `neutral` baseline, its `primary` commit and the `confirm` role
   at rest, for the pointer and the keyboard, disabled and busy; and five tinted cards, one per soft

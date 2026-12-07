@@ -1,15 +1,18 @@
 /**
- * Tests for T-090: Recipe Display Labels and Icon Fallbacks. Covers: TC1: resolveComponentName —
- * valid managed component returns component.name TC2: resolveComponentName — missing component
- * returns localized fallback TC3: resolveComponentName — component with registeredItemUuid resolves
- * via fromUuid TC4: resolveComponentImg — valid component with img returns component.img TC5:
- * resolveComponentImg — missing component returns fallback icon TC6: Ingredient states return
- * resolved component names (not "managed item") TC7: Tool states return resolved names (not
- * undefined) TC8: Result description resolution via resolveComponentName TC9: Recipe icon fallback
- * — custom img passes through unchanged TC10: Recipe icon fallback — default bag icon falls back to
- * linked item img TC11: Recipe icon fallback — no linked item falls back to document icon TC12:
- * Graceful degradation for broken registeredItemUuid references TC13: resolveComponentName —
- * component with no registeredItemUuid falls back to name match
+ * Tests for Recipe Display Labels and Icon Fallbacks. Covers:
+ * - resolveComponentName — valid managed component returns component.name
+ * - resolveComponentName — missing component returns localized fallback
+ * - resolveComponentName — component with registeredItemUuid resolves via fromUuid
+ * - resolveComponentImg — valid component with img returns component.img
+ * - resolveComponentImg — missing component returns fallback icon
+ * - Ingredient states return resolved component names (not "managed item")
+ * - Tool states return resolved names (not undefined)
+ * - Result description resolution via resolveComponentName
+ * - Recipe icon fallback — custom img passes through unchanged
+ * - Recipe icon fallback — default bag icon falls back to linked item img
+ * - Recipe icon fallback — no linked item falls back to document icon
+ * - Graceful degradation for broken registeredItemUuid references
+ * - resolveComponentName — component with no registeredItemUuid falls back to name match
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -90,9 +93,7 @@ function teardownGame() {
   globalThis.game = { user: { isGM: true, name: 'Test' }, fabricate: null };
 }
 
-// TC1: resolveComponentName — known component returns its name
-
-test('TC1: resolveComponentName returns component name for known component', () => {
+test('resolveComponentName returns component name for known component', () => {
   const component = makeComponent('comp-1', 'Iron Ore');
   const system = makeSystem([component]);
   setupGame(system);
@@ -106,9 +107,7 @@ test('TC1: resolveComponentName returns component name for known component', () 
   teardownGame();
 });
 
-// TC2: resolveComponentName — missing component returns localized fallback
-
-test('TC2: resolveComponentName returns fallback for unknown component', () => {
+test('resolveComponentName returns fallback for unknown component', () => {
   const system = makeSystem([]);
   setupGame(system);
 
@@ -122,9 +121,7 @@ test('TC2: resolveComponentName returns fallback for unknown component', () => {
   teardownGame();
 });
 
-// TC3: resolveComponentName — component with registeredItemUuid resolves via fromUuid
-
-test('TC3: resolveComponentName uses fromUuid when component has registeredItemUuid', async () => {
+test('resolveComponentName uses fromUuid when component has registeredItemUuid', async () => {
   const component = makeComponent('comp-uuid-1', 'Fallback Name', null, 'World.Item.abc123');
   const system = makeSystem([component]);
   setupGame(system);
@@ -145,9 +142,7 @@ test('TC3: resolveComponentName uses fromUuid when component has registeredItemU
   teardownGame();
 });
 
-// TC4: resolveComponentImg — valid component with img returns component.img
-
-test('TC4: resolveComponentImg returns component.img when available', () => {
+test('resolveComponentImg returns component.img when available', () => {
   const component = makeComponent('comp-2', 'Iron Ore', 'icons/ore.png');
   const system = makeSystem([component]);
   setupGame(system);
@@ -161,9 +156,7 @@ test('TC4: resolveComponentImg returns component.img when available', () => {
   teardownGame();
 });
 
-// TC5: resolveComponentImg — missing component returns fallback icon
-
-test('TC5: resolveComponentImg returns fallback for unknown component', () => {
+test('resolveComponentImg returns fallback for unknown component', () => {
   const system = makeSystem([]);
   setupGame(system);
 
@@ -177,9 +170,7 @@ test('TC5: resolveComponentImg returns fallback for unknown component', () => {
   teardownGame();
 });
 
-// TC6: Ingredient states return resolved component names (not "managed item")
-
-test('TC6: _buildIngredientStates resolves component names instead of "managed item"', () => {
+test('_buildIngredientStates resolves component names instead of "managed item"', () => {
   const component = makeComponent('comp-3', 'Dragon Scale');
   const system = makeSystem([component]);
   setupGame(system);
@@ -206,9 +197,7 @@ test('TC6: _buildIngredientStates resolves component names instead of "managed i
   teardownGame();
 });
 
-// TC7: Tool states return resolved names (not undefined)
-
-test('TC7: evaluateCraftability resolves tool names (not undefined)', () => {
+test('evaluateCraftability resolves tool names (not undefined)', () => {
   const component = makeComponent('cat-comp-1', 'Mortar and Pestle');
   const system = makeSystem([component], [{ id: 'tool-mortar', componentId: 'cat-comp-1', enabled: true }]);
   setupGame(system);
@@ -233,9 +222,7 @@ test('TC7: evaluateCraftability resolves tool names (not undefined)', () => {
   teardownGame();
 });
 
-// TC8: Result description resolution uses component name
-
-test('TC8: resolveResultDescription returns component name instead of "Nx item"', () => {
+test('resolveResultDescription returns component name instead of "Nx item"', () => {
   const component = makeComponent('res-comp-1', 'Health Potion');
   const system = makeSystem([component]);
   setupGame(system);
@@ -250,7 +237,7 @@ test('TC8: resolveResultDescription returns component name instead of "Nx item"'
     `Expected "Health Potion" in description, got: "${description}"`);
   assert.ok(description.startsWith('2x'), `Expected "2x" prefix, got: "${description}"`);
 
-  // Issue 1645: a rolled amount has no previewed character, so the description states the
+  // A rolled amount has no previewed character, so the description states the
   // expression instead of the authored fallback number.
   const rolled = manager.resolveResultDescription(recipe, 'res-comp-1', 1, '1d4+1');
   assert.ok(rolled.startsWith('1d4+1x'), `Expected the formula, got: "${rolled}"`);
@@ -259,9 +246,7 @@ test('TC8: resolveResultDescription returns component name instead of "Nx item"'
   teardownGame();
 });
 
-// TC9: Recipe icon fallback — custom img passes through unchanged
-
-test('TC9: _resolveRecipeIcon returns custom recipe img unchanged', () => {
+test('_resolveRecipeIcon returns custom recipe img unchanged', () => {
   const manager = new RecipeManager();
   const recipe = makeRecipeWithSystem('sys-1', { img: 'icons/custom/potion.png' });
 
@@ -269,9 +254,7 @@ test('TC9: _resolveRecipeIcon returns custom recipe img unchanged', () => {
   assert.equal(icon, 'icons/custom/potion.png');
 });
 
-// TC10: Recipe icon fallback — default bag icon falls back to linked item img
-
-test('TC10: _resolveRecipeIcon falls back to linked item when img is default bag', async () => {
+test('_resolveRecipeIcon falls back to linked item when img is default bag', async () => {
   // Recipe uses the default (blueprint) icon but has a linked item
   const manager = new RecipeManager();
   const recipe = makeRecipeWithSystem('sys-1', {
@@ -290,9 +273,7 @@ test('TC10: _resolveRecipeIcon falls back to linked item when img is default bag
   delete globalThis.fromUuid;
 });
 
-// TC11: Recipe icon fallback — no linked item falls back to document icon
-
-test('TC11: _resolveRecipeIconAsync falls back to document icon when no linked item', async () => {
+test('_resolveRecipeIconAsync falls back to document icon when no linked item', async () => {
   const manager = new RecipeManager();
   const recipe = makeRecipeWithSystem('sys-1', {
     img: DEFAULT_RECIPE_IMAGE,
@@ -304,9 +285,7 @@ test('TC11: _resolveRecipeIconAsync falls back to document icon when no linked i
   assert.ok(icon !== DEFAULT_RECIPE_IMAGE, 'Should not return the default recipe image as final result');
 });
 
-// TC12: Graceful degradation for broken registeredItemUuid references
-
-test('TC12: resolveComponentNameAsync handles broken fromUuid gracefully', async () => {
+test('resolveComponentNameAsync handles broken fromUuid gracefully', async () => {
   const component = makeComponent('broken-comp', 'Fallback Name', null, 'World.Item.broken');
   const system = makeSystem([component]);
   setupGame(system);
@@ -326,9 +305,7 @@ test('TC12: resolveComponentNameAsync handles broken fromUuid gracefully', async
   teardownGame();
 });
 
-// TC13: resolveComponentName — component with no registeredItemUuid returns component.name
-
-test('TC13: resolveComponentName returns component.name when no registeredItemUuid', () => {
+test('resolveComponentName returns component.name when no registeredItemUuid', () => {
   const component = makeComponent('comp-nosrc', 'Silver Ingot', null, null);
   const system = makeSystem([component]);
   setupGame(system);

@@ -1,5 +1,5 @@
 /**
- * How a live specimen stands against its drawing (issue 1487), by its name's per-name status
+ * How a live specimen stands against its drawing, by its name's per-name status
  * (`spec.md`, "Every entry carries a status"): a `shipped` name replaces the drawing, and a `target`
  * or `divergent` one stands beside it, because the drawing is the authority. A name no row stands
  * up keeps its drawing alone.

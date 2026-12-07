@@ -1,4 +1,4 @@
-/** The forward-port's change-provenance verifier (issue #1418). */
+/** The forward-port's change-provenance verifier. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,9 +20,9 @@ const FIXTURES = `${REPO_ROOT}/tests/fixtures/forward-port-provenance`;
 
 const REPOSITORY = 'mistersilver-uk/fabricate';
 
-/** #1421's own commit — one parent, accounted for by a merged pull request based on `release`. */
+/** The captured pull request's own commit — one parent, in a `release` pull request. */
 const PR_COMMIT = 'd904316a4a1f7689826da0eecf6f95f05016b330';
-/** #1421's merge commit — two parents, re-merging to exactly its own tree. */
+/** The captured pull request's merge commit — two parents, re-merging to exactly its own tree. */
 const MERGE_COMMIT = '74e0988f16f63a7c6e9be4add94eb94c5d762b10';
 
 /** A tree object id shape; the verifier reports the collector's detail token but never reads it. */
@@ -260,8 +260,7 @@ test('a commit with no associated pull request is refused BY SHA, with its subje
 });
 
 test('a merged pull request based on the WRONG line is refused', () => {
-  // This is the finding that settled the canonical requirement: #1414 was a merged, reviewed pull
-  // request — based on `main`.
+  // A merged, reviewed pull request based on `main` is not an accounting for a `release` commit.
   const { code, err } = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
     pulls: {
@@ -633,7 +632,7 @@ test('a merge listed by a PR that is NOT its merge commit credits nothing it bro
   const { code, err } = verifyInMemory({
     commits: reviewedMergeRange(),
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n', [REVIEWED_MERGE.fix]: 'parent-count 1\n' },
-    // The captured payload's merge_commit_sha is #1421's own merge, not this one.
+    // The captured payload's merge_commit_sha is its own pull request's merge, not this one.
     pulls: { [REVIEWED_MERGE.merge]: capturedPulls(), [REVIEWED_MERGE.fix]: hotfixLinePulls() },
   });
 

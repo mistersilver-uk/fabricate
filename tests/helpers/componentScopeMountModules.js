@@ -1,4 +1,4 @@
-/** The dependency manifest the mounted WORLD COMPONENT suites compile against (issue 1371). */
+/** The dependency manifest the mounted world component suites compile against. */
 
 import {
   PAGINATION_COMPILED_MODULES,
@@ -8,21 +8,21 @@ import {
 import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 
-/** THE COMPONENT SCOPE LEAVES, which three separate manifests used to spell out longhand. */
+/** The component scope leaves, shared by every manifest that mounts a component-scope tree. */
 export const COMPONENT_SCOPE_LEAF_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/scoped/componentScoped.js',
   'src/ui/svelte/apps/manager/scoped/componentCategoryFilter.js',
   'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
   'src/ui/svelte/stores/worldScopeProjection.js',
-  // Issue 1392 (epic 1357, PR 7a): `worldScopeProjection.js` counts the World Vocabulary's
-  // per-entry references now, so its own static closure reaches the vocabulary core and the shipped
+  // `worldScopeProjection.js` counts the World Vocabulary's
+  // per-entry references, so its own static closure reaches the vocabulary core and the shipped
   // counter.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
   // `worldVocabulary.js`'s own two leaves: it asks each category vocabulary whether a name is
   // the general bucket, so both travel with it.
   'src/utils/componentCategories.js',
-  // #1663: the ONE implementation behind both category shims; imports nothing.
+  // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
   'src/utils/recipeCategories.js',
   'src/systems/scopedDefinitions.js',
@@ -45,7 +45,7 @@ export const WORLD_COMPONENT_SCOPE_RAW_MODULES = Object.freeze([
   ...COMPONENT_SCOPE_LEAF_MODULES,
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
-  // The one tone map the converted status chips read (issue 1506).
+  // The one tone map the converted status chips read.
   'src/ui/svelte/util/statusChipTone.js',
   'src/ui/model/componentScopeValidation.js',
   'src/utils/componentCategories.js',
@@ -61,7 +61,7 @@ export const SCOPED_LIST_RAW_MODULES = Object.freeze([
   'src/ui/model/managerBrowserViewState.js',
 ]);
 
-/** The overlay closure `SearchablePopover` binds (issue 1500). */
+/** The overlay closure `SearchablePopover` binds. */
 export const SEARCHABLE_POPOVER_RAW_MODULES = Object.freeze([
   'src/ui/svelte/actions/anchoredPopover.js',
   'src/ui/svelte/actions/dismissOnOutsideClick.js',
@@ -76,12 +76,12 @@ export const SEARCHABLE_POPOVER_RAW_MODULES = Object.freeze([
 
 /** The design-system primitives every component-scope tree renders. */
 export const SCOPED_SHARED_COMPILED_MODULES = Object.freeze([
-  // Select's own compiled closure (issue 1504), spread rather than copied: the inspector frame
+  // Select's own compiled closure, spread rather than copied: the inspector frame
   // imports `Select`, so every scoped tree also renders `Field`, `SearchablePopover`, the `Button`
   // it renders its trigger through, and the `Chip`/`EmptyState` pair the popover's list renders.
   ...SELECT_COMPILED_MODULES,
-  // issue 1371 r18-colour: the tinted essence chip (M29) is rendered by the system inspector,
-  // the rules list row and the world catalogue's rows; an omission here HANGS every suite that
+  // The tinted essence chip is rendered by the system inspector,
+  // the rules list row and the world catalogue's rows; an omission here hangs every suite that
   // mounts one of those trees (`# cancelled`) rather than failing it.
   'src/ui/svelte/apps/manager/components/EssenceChip.svelte',
   'src/ui/svelte/components/IconButton.svelte',
@@ -117,7 +117,7 @@ export function createComponentScopeHarness({
     rawModules: [
       ...WORLD_COMPONENT_SCOPE_RAW_MODULES,
       ...SCOPED_LIST_RAW_MODULES,
-      // Issue 1504: the shared compiled tier renders `Pagination`, which composes `Select` over
+      // The shared compiled tier renders `Pagination`, which composes `Select` over
       // `SearchablePopover`, so this closure is in every component-scope tree whether or not a
       // test opens a panel.
       ...SEARCHABLE_POPOVER_RAW_MODULES,
@@ -147,7 +147,7 @@ export function createWorldComponentCatalogueHarness({ repoRoot, tmpPrefix }) {
     'src/ui/svelte/apps/manager/InspectorPanel.svelte',
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/BulkEditSection.svelte',
-    // The bulk panel's shared staging inset (issue 1371 r16-cat, maintainer rulings M24/M25) and
+    // The bulk panel's shared staging inset and
     // the `Stepper` its essence rows render.
     'src/ui/svelte/apps/manager/BulkStagingInset.svelte',
     'src/ui/svelte/components/Stepper.svelte',
@@ -277,8 +277,8 @@ export function recordingComponentActions() {
     'updateEntity',
     'deleteEntity',
     'createEntity',
-    // The per-system RULES write the world bulk panel's essence group uses (issue 1371 r16-cat,
-    // maintainer ruling M25): `bulkEditRules(systemId, componentIds, edit)`.
+    // The per-system rules write the world bulk panel's essence group uses:
+    // `bulkEditRules(systemId, componentIds, edit)`.
     'bulkEditRules',
   ];
   const actions = {};
@@ -295,23 +295,20 @@ export function recordingComponentActions() {
 }
 
 /**
- * THE SYSTEM COMPONENT RULES LIST'S OWN TREE, declared once for the two suites that mount it (issue
- * 1371 r16-list).
+ * The system component rules list's own tree, declared once for the two suites that mount it.
  */
 export function createComponentsBrowserViewHarness({ repoRoot, tmpPrefix }) {
   const componentPath = 'src/ui/svelte/apps/manager/ComponentsBrowserView.svelte';
   const compiledModules = [
     ...SCOPED_SHARED_COMPILED_MODULES,
-    // The catalogue ATTRIBUTION BANNER and the shared inherit row (issue 1371), both composed by
+    // The catalogue attribution banner and the shared inherit row, both composed by
     // the two system-scope component screens.
     'src/ui/svelte/apps/manager/scoped/SharedDefinitionCallout.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
-    // The cohort filter is the shared segmented track since issue 1371's parity round 4; the
-    // `<select>` it replaced needed no entry, and an omission here HANGS this suite.
+    // The cohort filter is the shared segmented track; an omission here hangs this suite.
     'src/ui/svelte/components/SegmentedControl.svelte',
-    // The manager's ONE multi-select row (issue 772; extracted to a shared primitive under
-    // `apps/manager/` for issue 1010, so this path moved out of the browser's own directory).
+    // The manager's one multi-select row, a shared primitive under `apps/manager/`.
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
     'src/ui/svelte/apps/manager/components/ComponentRow.svelte',
     componentPath,
@@ -320,10 +317,10 @@ export function createComponentsBrowserViewHarness({ repoRoot, tmpPrefix }) {
     harness: createMountedComponentHarness({
       repoRoot,
       tmpPrefix,
-      // COMPOSED FROM THE SHARED TIERS (issue 1371, round 3), not spelled out again.
+      // Composed from the shared tiers, not spelled out again.
       rawModules: [
         ...COMPONENT_SCOPE_LEAF_MODULES,
-        // Issue 1504: the pager's own list is a `Select` over `SearchablePopover` now, so this
+        // The pager's own list is a `Select` over `SearchablePopover`, so this
         // closure rides with `SCOPED_SHARED_COMPILED_MODULES`.
         ...SEARCHABLE_POPOVER_RAW_MODULES,
         ...FOUNDRY_BRIDGE_RAW_MODULES,
@@ -335,23 +332,23 @@ export function createComponentsBrowserViewHarness({ repoRoot, tmpPrefix }) {
         // The lifted browse state's default page size, read by the browse-list composable.
         'src/ui/model/managerBrowserViewState.js',
         'src/ui/model/componentBrowserModel.js',
-        // ... which since issue 1688 runs on the shared adapter-driven pipeline.
+        // ... which runs on the shared adapter-driven pipeline.
         'src/ui/model/entityBrowserModel.js',
         // entityBrowserModel imports the shared category totals; omitting it hangs the suite
         // (`# cancelled`) rather than failing it.
         'src/ui/model/browserGroupCounts.js',
-        // ... and, since issue 1036, the shared page-window model too. Same consequence.
+        // ... and the shared page-window model too. Same consequence.
         'src/ui/model/browserPagination.js',
-        // The pure bulk selection + staging model (issue 772). Since issue 1706 the view no
-        // longer imports it for the selection helpers — those moved to the composable below.
+        // The pure bulk selection + staging model; the view takes its selection helpers from
+        // the composable below.
         'src/ui/model/componentBulkEditModel.js',
-        // Its shared leaf (issue 1010): those selection helpers now live here and
-        // `componentBulkEditModel.js` re-exports them, so it is a STATIC import of that module.
+        // Its shared leaf: the selection helpers live here and
+        // `componentBulkEditModel.js` re-exports them, so it is a static import of that module.
         'src/utils/bulkSelectionModel.js',
       ],
-      // The selection wiring is a runes composable (issue 1706), so it is COMPILED rather than
+      // The selection wiring is a runes composable, so it is compiled rather than
       // copied; copied verbatim it throws `ReferenceError: $state is not defined`. The browse-list
-      // wiring (issue 1716) is the second one the view reaches.
+      // wiring is the second one the view reaches.
       runeModules: [
         'src/ui/svelte/apps/manager/bulkSelection.svelte.js',
         'src/ui/svelte/apps/manager/browserListState.svelte.js',

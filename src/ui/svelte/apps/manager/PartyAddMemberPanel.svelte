@@ -25,12 +25,18 @@
   unprojected actor in its actor list for exactly that purpose. Every
   `isPlayerCharacter: false` fixture is excluded by both and guards nothing.
 
+  The panel is a `Well` on the accent tone, because it sits inside a party card and a card never
+  holds a card; each candidate is a dense selectable `ListRow`, the portrait or a person glyph
+  in its mark, the party note under the name and a plus at the trailing edge.
+
   Choosing a candidate who already belongs to another party is the MOVE path — the
   store confirms and moves rather than adding a second membership, because an actor
   may be associated with at most one enabled party.
 -->
 <script>
   import EmptyState from '../../components/EmptyState.svelte';
+  import ListRow from '../../components/ListRow.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let {
@@ -123,8 +129,8 @@
   }
 </script>
 
-<div
-  class="manager-party-add-panel"
+<Well
+  tone="accent"
   data-manager-party-add
   role="group"
   aria-label={text(
@@ -155,26 +161,20 @@
 
   <div class="manager-party-add-list">
     {#each candidates as actor (actor.uuid)}
-      <button
-        type="button"
-        class="manager-party-add-candidate"
-        data-manager-party-candidate={actor.uuid}
+      {#snippet meta()}{candidateMeta(actor)}{/snippet}
+      {#snippet trailing()}<i class="fas fa-plus manager-party-add-plus" aria-hidden="true"
+        ></i>{/snippet}
+      <ListRow
+        name={actor.name}
+        art={actor.img || ''}
+        icon="fas fa-user"
+        truncateName
         disabled={saving}
-        onclick={() => onAdd(actor.uuid)}
-      >
-        <!-- ONE fixed tile holding EITHER the portrait or the fallback glyph, which is
-             `PartyMemberRow.svelte`'s shape. Rendered as two sibling leading
-             elements of different widths (a 20px span, a 14px `<i>`) the candidate names
-             in a mixed portrait set start at two different indents down one list. -->
-        <span class="manager-party-add-portrait" aria-hidden="true">
-          {#if actor.img}<img src={actor.img} alt="" />{:else}<i class="fas fa-user"></i>{/if}
-        </span>
-        <span class="manager-party-add-copy">
-          <span class="manager-party-add-name">{actor.name}</span>
-          <span class="manager-party-add-meta">{candidateMeta(actor)}</span>
-        </span>
-        <i class="fas fa-plus manager-party-add-plus" aria-hidden="true"></i>
-      </button>
+        onOpen={() => onAdd(actor.uuid)}
+        openProps={{ 'data-manager-party-candidate': actor.uuid }}
+        {meta}
+        {trailing}
+      />
     {/each}
     {#if emptyReason}
       <EmptyState
@@ -185,18 +185,9 @@
       />
     {/if}
   </div>
-</div>
+</Well>
 
 <style>
-  /* Theme-ROOT tokens only. Prototype geometry: accent-bordered radius-10 panel on
-     `--fab-bg-1`, a 30px search row, and a 190px scrolling candidate list. */
-  .manager-party-add-panel {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-accent-border);
-    border-radius: 11px;
-    background: var(--fab-bg-1);
-  }
-
   .manager-party-add-search {
     display: flex;
     align-items: center;
@@ -252,80 +243,8 @@
     overflow: auto;
   }
 
-  .manager-party-add-candidate {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    width: 100%;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-2);
-    text-align: left;
-  }
-
-  .manager-party-add-candidate:hover {
-    border-color: var(--fab-border-strong);
-    background: var(--fab-surface-raised);
-  }
-
-  /* The tile is the row's ONLY leading element, portrait or not, so every candidate name
-     starts at the same indent. It carries no fill: the fallback glyph is framed by the
-     row, which already has one. */
-  .manager-party-add-portrait {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
-    color: var(--fab-text-muted);
-    font-size: 10px;
-    overflow: hidden;
-  }
-
-  .manager-party-add-portrait img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .manager-party-add-copy {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .manager-party-add-name {
-    overflow: hidden;
-    color: var(--fab-text);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 11.5px;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .manager-party-add-meta {
-    overflow: hidden;
-    color: var(--fab-text-subtle);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 9.5px;
-    font-weight: 400;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The row's one direct `<i>` child, now that the leading glyph lives inside the portrait
-     tile — so this needs no specificity workaround to outrank a leading-glyph rule. */
   .manager-party-add-plus {
-    flex: 0 0 auto;
     color: var(--fab-text-subtle);
     font-size: 9px;
   }
-
-  /* `EmptyState` renders its own chrome for the empty branch; this file no longer draws
-     one by hand. */
 </style>

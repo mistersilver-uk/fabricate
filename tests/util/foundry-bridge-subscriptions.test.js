@@ -132,7 +132,7 @@ describe('subscribeInventoryChange', () => {
   });
 });
 
-describe('subscribePlayerRosterChange (issue 3081)', () => {
+describe('subscribePlayerRosterChange', () => {
   let env;
   let hooks;
   beforeEach(() => {
@@ -188,9 +188,8 @@ describe('subscribeCraftingDataChange', () => {
   const change = (...domains) => ({ source: 'recipes', scopes: [{ systemId: 'sys-a', domains }] });
 
   it('binds ONLY the unpublished scoped hook, not the two published ones', () => {
-    // The zero-argument bindings on `fabricate.craftingSystemsChanged` / `fabricate.recipesChanged`
-    // discarded the payload, so no narrowing was possible however good a delta was emitted (issue
-    // 1078).
+    // Zero-argument bindings on `fabricate.craftingSystemsChanged` / `fabricate.recipesChanged`
+    // discard the payload, so no narrowing is possible however good a delta is emitted.
     const unsubscribe = subscribeCraftingDataChange(() => {});
     assert.equal(hooks.count(CRAFTING_DATA_CHANGED_HOOK), 1);
     assert.equal(hooks.count('fabricate.craftingSystemsChanged'), 0);
@@ -254,7 +253,7 @@ describe('subscribeCraftingDataChange', () => {
     hooks.fire(CRAFTING_DATA_CHANGED_HOOK, change('narrative'));
     hooks.fire(CRAFTING_DATA_CHANGED_HOOK, change('held-inventory'));
 
-    assert.equal(calls, 2, 'an unscoped subscriber is the pre-#1078 behaviour and stays default');
+    assert.equal(calls, 2, 'an unscoped subscriber keeps the default behaviour');
     assert.equal(readCraftingDataFallbackCount(), 0, 'and it is not the broad FALLBACK');
   });
 
@@ -369,10 +368,10 @@ describe('subscribeActorRunFlagChange', () => {
     assert.doesNotThrow(() => subscribeActorRunFlagChange(() => {})());
   });
 
-  // Update-operator spellings, and the mirror that must not drift (issue 1654). A V13 update
+  // Update-operator spellings, and the mirror that must not drift. A V13 update
   // operator is part of the last path segment, so the 1.34.0 remap's forced replacement reaches
   // this diff as `flags.fabricate.fabricate.==craftingRuns`; V14 carries an operator value at the
-  // plain path instead (issue 2052).
+  // plain path instead.
 
   /** The expanded diff Foundry hands `updateActor` for one flattened update key. */
   const diffFor = (updateKey, value) => {

@@ -1,5 +1,5 @@
 /**
- * The Journal's Iterative Attempt store (issue 3011, D-3), compiled with the journal store it hangs
+ * The Journal's Iterative Attempt store, compiled with the journal store it hangs
  * from so the shared busy key, the reloads and the transient entry are the real ones. Runs are
  * hand-built projections, so a case states exactly the state it needs; three cases at the end press
  * through the real command service of `iterativeCommandWorld`.

@@ -1,8 +1,8 @@
 /**
- * Pins the placeholder contract of the component bulk-remove strings the mounted `ComponentBulkEditPanel` suite cannot reach
- * without mounting the much heavier `CraftingSystemManagerRoot` (issue 1129; the set delete became
- * the reference's `Remove N components from {system}…` leg in the panel's dock for issue 1371
- * r16-list, maintainer ruling M23).
+ * Pins the placeholder contract of the component bulk-remove strings the mounted
+ * `ComponentBulkEditPanel` suite cannot reach without mounting the much heavier
+ * `CraftingSystemManagerRoot`. The set delete is the `Remove N components from {system}…` leg in
+ * the panel's dock.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ function assertTokens(template, tokens, label) {
   }
 }
 
-describe('1129/copy component bulk-remove strings carry the placeholders the call sites fill', () => {
+describe('component bulk-remove strings carry the placeholders the call sites fill', () => {
   it('the two-count strings carry their counts', () => {
     assertTokens(
       bulkEdit.RemoveArmedAnnouncement,
@@ -62,7 +62,7 @@ describe('1129/copy component bulk-remove strings carry the placeholders the cal
   });
 });
 
-describe('1129/copy the singular delete dialog carries the same arithmetic', () => {
+describe('the singular delete dialog carries the same arithmetic', () => {
   // The bulk panel and the single-component dialog are fed by the SAME describer.
   it('carries the name, the rewrite count and the disable count', () => {
     assertTokens(deleteConfirm.Content, ['name', 'recipes', 'disabled'], 'Content');

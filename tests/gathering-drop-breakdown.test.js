@@ -132,7 +132,7 @@ test('previewDropBreakdown returns no drops for a non-d100 task', async () => {
   assert.deepEqual(result.drops, []);
 });
 
-test('issue 299: previewDropBreakdown final chance matches resolveD100Attempt for a multiplicative row', async () => {
+test('previewDropBreakdown final chance matches resolveD100Attempt for a multiplicative row', async () => {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, {}]]);
   const service = new GatheringRichStateService({
     getSetting: key => settings.get(key),
@@ -176,7 +176,7 @@ test('issue 299: previewDropBreakdown final chance matches resolveD100Attempt fo
   );
 });
 
-/** Issue 2257 D20: each preview drop states the effective roll it needs, as the roll reads it. */
+/** Each preview drop states the effective roll it needs, as the roll reads it. */
 function thresholdService({ roll = 50, evaluateExpression = async () => 10 } = {}) {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, {}]]);
   return new GatheringRichStateService({
@@ -207,7 +207,7 @@ const thresholdRow = (id, dropRate, extra = {}) => ({
   id, name: id, componentId: id, quantity: 1, dropRate, ...extra
 });
 
-test('issue 2257: a preview drop states the effective roll its final chance needs, as an integer', async () => {
+test('a preview drop states the effective roll its final chance needs, as an integer', async () => {
   const service = thresholdService();
   const rates = [0, 1, 29, 57, 99, 100];
   const task = {
@@ -251,7 +251,7 @@ test('issue 2257: a preview drop states the effective roll its final chance need
   );
 });
 
-test('issue 2257: the preview threshold cannot drift from the one the roll evaluates against', async () => {
+test('the preview threshold cannot drift from the one the roll evaluates against', async () => {
   const service = thresholdService({ roll: 40 });
   const task = {
     id: 't',
@@ -285,7 +285,7 @@ test('issue 2257: the preview threshold cannot drift from the one the roll evalu
   assert.notDeepEqual(byMode.additive, byMode.multiplicative, 'the two modes mix the modifiers differently');
 });
 
-test('issue 2331: the Journal states the threshold the roll evaluates against, with a modifier', async () => {
+test('the Journal states the threshold the roll evaluates against, with a modifier', async () => {
   const service = thresholdService({ roll: 40 });
   const task = {
     id: 't',
@@ -322,7 +322,7 @@ test('issue 2331: the Journal states the threshold the roll evaluates against, w
 });
 
 /**
- * The RECORDED breakdown (issue 1648, TP14-B). Everything above is the live preview — odds computed
+ * The recorded breakdown. Everything above is the live preview — odds computed
  * from current configuration.
  */
 

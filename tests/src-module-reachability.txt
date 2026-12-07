@@ -1,4 +1,4 @@
-# src/ modules unreachable from src/main.js (issue 1732). Exact and removal-only: delete a row when
+# src/ modules unreachable from src/main.js. Exact and removal-only: delete a row when
 # the file is deleted or wired in; never add one. Sorted by code point.
 src/systems/companionEffectKinds.js
 src/systems/companionOperationEffects.js

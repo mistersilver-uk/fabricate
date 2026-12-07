@@ -1,5 +1,5 @@
 /**
- * The `Popover` anchor watch (issue 2861) in a happy-dom window: one read per animation frame
+ * The `Popover` anchor watch in a happy-dom window: one read per animation frame
  * however many mutations land in it, none for a mutation inside the panel, `onMoved` for an anchor
  * that stayed, `onChange` for one that went or came, no layout read while the mount is detached,
  * and no observer once it is disabled or destroyed.

@@ -1,5 +1,5 @@
 /**
- * Issue 2869 — the in-app label-in-name ratchet's own comparison: a button whose `aria-label`
+ * The in-app label-in-name ratchet's own comparison: a button whose `aria-label`
  * omits its visible text is named, one that holds it is not, an `aria-hidden` glyph is no label,
  * and each name the five sites carried before the fix is refused. The mounted suites that draw those
  * sites call `assertButtonsHoldTheirLabels` on their markup.

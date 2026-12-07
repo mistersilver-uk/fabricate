@@ -1,7 +1,7 @@
 /**
  * Carrying the WORLD travel configuration — the realm library, its two scalars, and the Foundry
  * Scene Region links nested inside each realm as `sceneMappings[]` — through an export/import round
- * trip (issue 1282), plus the pre-v4 upcast that reads a legacy per-system export.
+ * trip, plus the pre-v4 upcast that reads a legacy per-system export.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ function importerOver(seedTravelConfig) {
   return importerOverSettings({ travelConfig: seedTravelConfig });
 }
 
-/** A system that PARTICIPATES in travel and carries nothing else about it (issue 1282). */
+/** A system that PARTICIPATES in travel and carries nothing else about it. */
 function sourceSystem() {
   return {
     id: SOURCE_SYSTEM_ID,
@@ -204,7 +204,7 @@ describe('the library survives the WHOLE import composition, not just the merge 
   });
 
   it('lands the realm library BEFORE the environments that cite it', async () => {
-    // T18 (issue 1848). The destination world has no realms at all, and the environment store
+    // The destination world has no realms at all, and the environment store
     // validates every realm id it is handed against the world library on each write — so an
     // import that persisted the environments first rejected the whole import of a realm-gated
     // system. Ordering, not validation, is what makes this land.
@@ -223,7 +223,7 @@ describe('the library survives the WHOLE import composition, not just the merge 
   });
 
   it('lands the library and the realm-gated environment in a world with NO travelConfig hook', async () => {
-    // Ordering alone is not enough (issue 1858). T18 above passes on a SIMULATED `updateSetting`
+    // Ordering alone is not enough. The case above passes on a SIMULATED `updateSetting`
     // reload; a world where no such hook fires — a no-op replicated write, a headless world —
     // leaves the realm store's cache holding the pre-import library, and the environment store
     // resolves the library through that cache. So the merge writes THROUGH the store.
@@ -243,10 +243,10 @@ describe('the library survives the WHOLE import composition, not just the merge 
   });
 
   it('lands BOTH libraries before an enabled automatic environment that needs them', async () => {
-    // Issues 1315 and 1848 each moved a library ahead of the environments; the release backport
-    // of 1848 briefly persisted the environments twice, once BEFORE the task library. An enabled
-    // automatic environment is the shape that notices: its enable gate asks the live task library
-    // whether anything composes, so an import into a world with neither library used to reject it.
+    // Each library must land ahead of the environments, and the environments must be persisted
+    // once, never before the task library. An enabled automatic environment is the shape that
+    // notices: its enable gate asks the live task library whether anything composes, so an
+    // import into a world with neither library must not reject it.
     const world = destinationWorld();
     const task = {
       id: 'task-vale-forage',
@@ -550,7 +550,7 @@ describe('upcasting a pre-v4 export payload', () => {
   });
 
   it('carries a legacy per-system library all the way into a fresh world', async () => {
-    // The whole pipeline over a pre-1282 export: the realms are hoisted by the upcast, survive
+    // The whole pipeline over a legacy export: the realms are hoisted by the upcast, survive
     // `prepareForImport`, and land in the destination's world setting.
     const world = destinationWorld();
     const { persisted } = await runWholeComposition(world, {

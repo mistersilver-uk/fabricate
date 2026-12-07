@@ -13,7 +13,7 @@ const srcManifest = JSON.parse(readFileSync(join(ROOT, 'module.json'), 'utf8'));
 // running it here proves the BUILT manifest — no full Vite build required.
 const builtManifest = rewriteModuleJson(srcManifest);
 
-/** `compatibility.maximum` is a Foundry KILL-SWITCH, not a hint (issue 627). */
+/** `compatibility.maximum` is a Foundry kill-switch, not a hint. */
 for (const [label, manifest] of [
   ['source module.json', srcManifest],
   ['built dist/module.json', builtManifest],

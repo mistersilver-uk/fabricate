@@ -1,5 +1,5 @@
 /**
- * The owner gate on `Fabricate#salvageComponents` / `#destroyComponents` (issue 859), driven
+ * The owner gate on `Fabricate#salvageComponents` / `#destroyComponents`, driven
  * through the real facade class.
  */
 
@@ -21,7 +21,7 @@ import {
   makeFacadeActor,
 } from './helpers/fabricateFacadeHarness.js';
 
-// Behaviour, through the REAL facade (issue 1933).
+// Behaviour, through the REAL facade.
 
 const ORE = bulkComponent({ id: 'comp-ore', name: 'Iron Ore', img: 'icons/ore.webp' });
 const SYSTEM = bulkSystem({ id: 'sys-a', components: [ORE] });
@@ -456,7 +456,7 @@ describe('_postBulkSalvageChatMessage: speaker -> visibility -> create, observed
   });
 });
 
-// The indexed component lookup (issue 1202)
+// The indexed component lookup
 
 /** Methods whose component lookup runs once per row, with what multiplies it. */
 const INDEXED_LOOKUPS = [
@@ -473,7 +473,7 @@ const INDEXED_LOOKUPS = [
   ],
 ];
 
-describe('issue 1202 — the multiplied component lookups stay index-backed', () => {
+describe('the multiplied component lookups stay index-backed', () => {
   const WIDE_SYSTEM = bulkSystem({
     id: 'sys-a',
     components: [

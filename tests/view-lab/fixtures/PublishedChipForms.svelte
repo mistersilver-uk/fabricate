@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2858). It mounts `Chip`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts `Chip`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a caption of
   the companion's own: the icon-only chip, a glyph named by `ariaLabel` with no label, under each
   published tone and none at the default density and once at `list`; a labelled chip named by an

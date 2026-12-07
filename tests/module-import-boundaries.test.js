@@ -1,5 +1,5 @@
 /**
- * Which modules may import which (issues 1789, 1832, 1861): the Foundry-free `src/ui/model/`
+ * Which modules may import which: the Foundry-free `src/ui/model/`
  * layer, the two single-importer pipeline continuations, and the normalize modules private to
  * `CraftingSystemManager`. The graph is measured by `scripts/lib/componentImporters.js`, so no
  * `src/` text is pinned here.

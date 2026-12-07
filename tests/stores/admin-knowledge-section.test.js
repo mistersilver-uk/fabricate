@@ -1,5 +1,5 @@
 /**
- * The admin store's GM Knowledge behaviour corpus (issue 1708): what the surface asks the snapshot
+ * The admin store's GM Knowledge behaviour corpus: what the surface asks the snapshot
  * seam for, when it asks nothing at all, which notification each mutation raises, and the whole
  * published object after every op.
  */
@@ -106,7 +106,7 @@ async function settleMicrotasks() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-describe('adminStore knowledge section loading and error states (issue 1969)', () => {
+describe('adminStore knowledge section loading and error states', () => {
   it('entry publishes loading before the seam call, then the rows', async () => {
     const harness = await createSectionHarness(knowledgeWorld());
     try {

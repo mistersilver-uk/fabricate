@@ -1,5 +1,5 @@
 /**
- * The View Lab's canvas station (issue 2277): the stations a `canvasStation` query can name, that
+ * The View Lab's canvas station: the stations a `canvasStation` query can name, that
  * each supplies a Tool the lab actor lacks and its frames' recipe and task name, and that every
  * case that sets one names a station that exists.
  */

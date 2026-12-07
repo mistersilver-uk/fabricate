@@ -1,5 +1,5 @@
 /**
- * One specimen's whole mount-and-act step (issue 2339): mount the row through `LiveSpecimen`, and,
+ * One specimen's whole mount-and-act step: mount the row through `LiveSpecimen`, and,
  * for a fixture that exports `act`, run it in the parent's act turn under a time limit and refuse
  * to report a state its `reached` denies. Every failure throws, naming the fixture, into the
  * specimen's existing error path.

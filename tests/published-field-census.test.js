@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Field` (issue 2601): the
+ * The module sheet and every component style against the published `Field`: the
  * selectors that name its root class, which of them a published field can match, where those sit
  * and what they draw, and the classes its file spells on the root. Two family rules name the field
  * itself, its column and a child `<span>` caption, the second unreachable in a published mount; the
@@ -32,9 +32,9 @@ import {
 } from './helpers/publishedComponentGate.js';
 
 /**
- * The published field's root: the classes its `size`, `face`, `type` and `invalid` write on it
- * (issue 2848), its `align` (issue 2900) and its `readOnly` (issue 2938), and the classes under which a rule redraws a field of Fabricate's own or the
- * control inside it.
+ * The published field's root: the classes its `size`, `face`, `type`, `invalid`, `align` and
+ * `readOnly` write on it, and the classes under which a rule redraws a field of Fabricate's own or
+ * the control inside it.
  */
 const FORM_CLASSES = Object.freeze({
   size: ['is-size-26', 'is-size-28', 'is-size-30', 'is-size-34'],
@@ -89,7 +89,7 @@ const FIELD_SLOT_CHROME = Object.freeze([
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}`,
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}`,
   `${LIBRARY}: .fabricate-field.fabricate-field textarea`,
-  // The disabled face, which the two box rules above would otherwise out-rank (issue 3015).
+  // The disabled face, which the two box rules above would otherwise out-rank.
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}:disabled`,
   `${LIBRARY}: .fabricate-field.fabricate-field textarea:disabled`,
   `${LIBRARY}: .fabricate-field :is(input, textarea):focus`,
@@ -100,7 +100,7 @@ const FIELD_SLOT_CHROME = Object.freeze([
   'styles/fabricate-manager-recipe-editor.css: .fabricate-field.fabricate-field small',
 ]);
 
-/** The nineteen rules the six form keys' classes draw on a control in the slot (issues 2848, 2900 and 2938). */
+/** The nineteen rules the six form keys' classes draw on a control in the slot. */
 const NUMBER = ".fabricate-field.fabricate-field.is-type-number input[type='number']";
 const FIELD_FORM_CHROME = Object.freeze([
   ...FORM_CLASSES.size.map(

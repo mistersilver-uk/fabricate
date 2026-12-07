@@ -51,7 +51,7 @@ function makeBuilder({ systems, recipes = [] } = {}) {
   const systemList = systems ?? [makeSystem()];
   const getRecipesCalls = [];
   // A tool matches an owned item when the item's name equals the tool's linked component name — the
-  // salvage tool-state projection (issue 777) resolves availability through this fake matcher,
+  // salvage tool-state projection resolves availability through this fake matcher,
   // mirroring the name-fallback ownership matching these fakes already use for components.
   const componentsById = new Map();
   for (const system of systemList) {
@@ -67,7 +67,7 @@ function makeBuilder({ systems, recipes = [] } = {}) {
           filters?.craftingSystemId === undefined || r.craftingSystemId === filters.craftingSystemId
       );
     },
-    // Mirrors the real `RecipeManager.toolMatchesItem` snapshot-name fallback ordering (issue 561):
+    // Mirrors the real `RecipeManager.toolMatchesItem` snapshot-name fallback ordering:
     // the tool's OWN snapshot name first, then the linked component's name.
     toolMatchesItem: (_recipe, tool, candidate) => {
       const fallbackName = tool?.name || componentsById.get(tool?.componentId)?.name || '';
@@ -152,8 +152,8 @@ describe('InventoryListingBuilder — ownership aggregation', () => {
     assert.equal(listing.counts.total, 3);
   });
 
-  it('forwards the STORED component description unchanged, resolving nothing (issue 800)', () => {
-    // Inverted from the rejected read-side flatten.
+  it('forwards the STORED component description unchanged, resolving nothing', () => {
+    // The stored text is forwarded as-is; the builder does no read-side flatten.
     const system = makeSystem({
       components: [
         { id: 'c1', name: 'Iron', img: 'icons/iron.webp', description: REPORTER_RESOLVED_EXPECTED },
@@ -333,8 +333,8 @@ describe('InventoryListingBuilder — used-by index', () => {
   });
 
   it('carries the essence definition colorToken on the essence row (null when unset)', () => {
-    // Issue 1036: the player essence tile tints its glyph to the essence's chosen colour, so
-    // the synthetic per-essence row now carries the definition's `colorToken` (a bare
+    // The player essence tile tints its glyph to the essence's chosen colour, so
+    // the synthetic per-essence row carries the definition's `colorToken` (a bare
     // `--fab-tag-*` key), normalized to null when the essence has no chosen colour.
     const { builder } = makeBuilder({
       systems: [
@@ -541,8 +541,7 @@ describe('InventoryListingBuilder — used-by index', () => {
   });
 
   it('resolves the used-by recipe image to the recipe own image, never the linked recipe item', () => {
-    // Inverted with issue 887. This asserted the borrow: a bag-valued recipe rendered its linked
-    // recipe item's artwork.
+    // A bag-valued recipe keeps its own artwork rather than borrowing its linked recipe item's.
     const linkedRecipe = {
       id: 'r2',
       name: 'Smelt Iron Ingot',
@@ -704,7 +703,7 @@ describe('InventoryListingBuilder — multi-system + essences', () => {
     assert.equal(fire.icon, 'fas fa-fire');
   });
 
-  it('carries the essence definition colorToken on a component’s essence pip too (issue 1036)', () => {
+  it('carries the essence definition colorToken on a component’s essence pip too', () => {
     // The same colour the synthetic essence row carries (see the sibling test above it),
     // folded onto the CARRYING COMPONENT's own `essences[]` pip, so the player inventory
     // card can tint that pip to the essence's colour instead of the fixed neutral glyph.
@@ -801,7 +800,7 @@ describe('InventoryListingBuilder — tools + produced-by', () => {
     assert.equal(rowByComponent(listing, 'c1').producedBy[0].recipeId, 'r1');
   });
 
-  it('lists a recipe offering the component only as a choice group alternative (issue 1773)', () => {
+  it('lists a recipe offering the component only as a choice group alternative', () => {
     const choice = {
       id: 'cg',
       alternatives: [
@@ -986,7 +985,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
           img: 'icons/book.webp',
           description: 'A tome of spells.',
           originItemUuid: 'Item.book1',
-          // Per-item caps (issue 511) — the canonical source the builder reads for the
+          // Per-item caps — the canonical source the builder reads for the
           // book's use/learn limits + access badge.
           caps: caps ?? { item: {}, learn: {} },
         },
@@ -1047,7 +1046,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
     return listing.rows.find((row) => row.isRecipeItem === true) ?? null;
   }
 
-  it('forwards the STORED recipe-item description and the recipe flavor unchanged (issue 800)', () => {
+  it('forwards the STORED recipe-item description and the recipe flavor unchanged', () => {
     const system = bookSystem();
     system.recipeItemDefinitions[0].description = REPORTER_RESOLVED_EXPECTED;
     // Recipe flavor is Fabricate-authored free text and is explicitly out of scope —
@@ -1071,7 +1070,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
     assert.equal(row.recipes[0].description, 'Deals @Damage[8d6]{8d6 fire} damage.');
   });
 
-  it('flags a book’s recipes learnBlocked when the reader fails its character prerequisites (issue 544)', () => {
+  it('flags a book’s recipes learnBlocked when the reader fails its character prerequisites', () => {
     const EXPERT = {
       id: 'p-expert',
       name: 'Expert Crafter',
@@ -1111,7 +1110,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
     );
   });
 
-  it('surfaces per-book requirements (Required Knowledge + Learning prerequisites) with met/unmet (issue 544)', () => {
+  it('surfaces per-book requirements (Required Knowledge + Learning prerequisites) with met/unmet', () => {
     const EXPERT = {
       id: 'p-expert',
       name: 'Expert Crafter',
@@ -1188,7 +1187,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
     assert.equal(row.recipes[0].learnBlockedReason, 'Ritual, Master Only');
   });
 
-  it('has no requirements and is not learnBlocked when Limited learning is off (issue 544)', () => {
+  it('has no requirements and is not learnBlocked when Limited learning is off', () => {
     const EXPERT = {
       id: 'p-expert',
       name: 'Expert Crafter',
@@ -1228,7 +1227,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
     );
   });
 
-  it('does not surface requirements or learnBlocked on a craft-only (item-mode) book (issue 544)', () => {
+  it('does not surface requirements or learnBlocked on a craft-only (item-mode) book', () => {
     const EXPERT = {
       id: 'p-expert',
       name: 'Expert Crafter',
@@ -1271,7 +1270,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
     );
   });
 
-  it('redacts an undiscovered required-knowledge recipe name but still counts + blocks it (issue 544)', () => {
+  it('redacts an undiscovered required-knowledge recipe name but still counts + blocks it', () => {
     const system = {
       ...bookSystem({
         caps: {
@@ -1498,7 +1497,7 @@ describe('InventoryListingBuilder — recipe-item books', () => {
   });
 });
 
-// Salvage view-model (issue 675). The whole point of this projection is that the panel stays
+// Salvage view-model. The whole point of this projection is that the panel stays
 // presentational: mode, usability, DC and thresholds are decided HERE, against the same fields the
 // engine dispatches on.
 
@@ -1534,9 +1533,9 @@ function salvageSystem({ mode = 'simple', check = {}, salvage = {}, tools, featu
 
 function salvageOf(system, { items = [item('Iron', 1)] } = {}) {
   const { builder } = makeBuilder({ systems: [system] });
-  // A GM viewer so the projection is exercised for every config, including the ones a
-  // non-GM viewer now has hidden by the System-Validity Gate's entity tier (#703); the
-  // non-GM hiding is covered by its own dedicated tests below.
+  // A GM viewer so the projection is exercised for every config, including the ones the
+  // System-Validity Gate's entity tier hides from a non-GM viewer; the non-GM hiding is
+  // covered by its own dedicated tests below.
   const listing = builder.buildListing({
     craftingActor: actor('a1', 'Akra', items),
     viewer: { isGM: true, id: 'gm' },
@@ -1607,7 +1606,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     );
   });
 
-  it('flags a Simple multi-success-group config as misconfigured for the GM (issue 764)', () => {
+  it('flags a Simple multi-success-group config as misconfigured for the GM', () => {
     // A stored-but-not-yet-re-normalized legacy config: two SUCCESS groups in Simple mode.
     const salvage = salvageOf(
       salvageSystem({
@@ -1625,7 +1624,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     assert.equal(salvage.misconfiguredReason, 'simpleMultiGroup');
   });
 
-  it('a Simple config with ONE success + reserved failure group is not misconfigured (issue 764)', () => {
+  it('a Simple config with ONE success + reserved failure group is not misconfigured', () => {
     const salvage = salvageOf(
       salvageSystem({
         mode: 'simple',
@@ -1646,7 +1645,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     assert.equal(salvage.misconfiguredReason, null);
   });
 
-  it('routed/progressive no-formula misconfig carries its own discriminator (issue 764)', () => {
+  it('routed/progressive no-formula misconfig carries its own discriminator', () => {
     const routed = salvageOf(salvageSystem({ mode: 'routed', check: {} }));
     assert.equal(routed.misconfigured, true);
     assert.equal(routed.misconfiguredReason, 'routedNoFormula');
@@ -1656,8 +1655,8 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     assert.equal(progressive.misconfiguredReason, 'progressiveNoFormula');
   });
 
-  it('a normalized failure-only Simple config (enabled:false) yields no panel (issue 764)', () => {
-    // Option a: a failure-only Simple config normalizes to `enabled: false`, so the builder returns
+  it('a normalized failure-only Simple config (enabled:false) yields no panel', () => {
+    // A failure-only Simple config normalizes to `enabled: false`, so the builder returns
     // null (no panel).
     const salvage = salvageOf(
       salvageSystem({
@@ -1725,7 +1724,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     );
   });
 
-  // AC2. The case the smoke fixture CANNOT catch: its routed salvage is `type: 'relative'`, so a
+  // The case the smoke fixture CANNOT catch: its routed salvage is `type: 'relative'`, so a
   // projection that shifts everything by `dcOverride` passes every gate green while a
   // fixed-authored world is shown a routing table the engine will never honour.
   it('routed + FIXED renders the authored [start, end] ranges verbatim and shows NO DC', () => {
@@ -1752,7 +1751,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
         ['Crit', 20, 30, null],
       ]
     );
-    // Issue 2152: the panel's threshold reads the presenter's `band`, through the same
+    // The panel's threshold reads the presenter's `band`, through the same
     // `netRange` formatter the Journal ladder uses, never a raw `start–end` interpolation.
     assert.deepEqual(
       salvage.routedOutcomes.map((o) => o.band),
@@ -1775,7 +1774,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     );
   });
 
-  // Issue 2152: a negative-ended fixed tier bands with the true minus, spaced apart from the
+  // A negative-ended fixed tier bands with the true minus, spaced apart from the
   // dash, exactly as the Journal's own `netRange` formatter states it.
   it('routed + FIXED bands a negative-ended range with the true minus, spaced from the dash', () => {
     const check = {
@@ -1837,7 +1836,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     );
   });
 
-  it('675: a progressive stage carries NO quantity, whatever the GM authored', () => {
+  it('a progressive stage carries NO quantity, whatever the GM authored', () => {
     // Progressive results are quantity-less: the award loop charges an entry's difficulty once and
     // grants ONE item (`CraftingEngine._resolveSalvageResultGroups` forces `quantity: 1`), so a
     // projected count could only ever be a number the engine ignores - and the row printed it:
@@ -1875,7 +1874,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     );
   });
 
-  it('675: simple-mode results DO carry quantity - the rule is progressive-only', () => {
+  it('simple-mode results DO carry quantity - the rule is progressive-only', () => {
     // The counter-case, so the deletion above cannot creep into the simple/routed
     // projection: those modes award the authored count and always have.
     const salvage = salvageOf(
@@ -1923,7 +1922,7 @@ describe('InventoryListingBuilder - salvage view-model', () => {
     assert.equal(rowByComponent(listing, 'c1').salvage.targetActorId, 'a2');
   });
 
-  // Required-tool disclosure (issue 777). The tool `tool-lw` links component `c3` (Slag),
+  // Required-tool disclosure. The tool `tool-lw` links component `c3` (Slag),
   // so an actor is deemed to hold it when it owns an item named "Slag".
   const toolSystem = (extra = {}) =>
     salvageSystem({
@@ -2027,7 +2026,7 @@ describe('InventoryListingBuilder - derived broken verdict', () => {
     });
     const row = rowByComponent(listing, 'c1');
     assert.equal(row.broken, true);
-    // Decision 6: brokenness does NOT gate salvageability. The engine has no broken
+    // Brokenness does NOT gate salvageability. The engine has no broken
     // check, and recycling a spent tool is the most useful thing left to do with it.
     assert.equal(row.salvage.enabled, true, 'a broken tool is still salvageable');
   });
@@ -2126,11 +2125,11 @@ describe('InventoryListingBuilder - derived broken verdict', () => {
   });
 });
 
-// 703 — System-Validity Gate entity tier: a component whose salvage config is invalid (a `blocks:
-// 'visibility'` critical) is dropped from a non-GM viewer's salvage panel, retained for a GM, and
-// its stored `enabled` flag is never mutated.
+// System-Validity Gate entity tier: a component whose salvage config is invalid (a
+// `blocks: 'visibility'` critical) is dropped from a non-GM viewer's salvage panel, retained for a
+// GM, and its stored `enabled` flag is never mutated.
 
-describe('InventoryListingBuilder - salvage entity-tier visibility gate (#703)', () => {
+describe('InventoryListingBuilder - salvage entity-tier visibility gate', () => {
   // Simple mode requires exactly one salvage result group; two makes the component's
   // salvage config invalid, raising a `blocks: 'visibility'` critical keyed on c1.
   function invalidSalvageSystem() {
@@ -2166,14 +2165,14 @@ describe('InventoryListingBuilder - salvage entity-tier visibility gate (#703)',
     });
     const salvage = rowByComponent(listing, 'c1').salvage;
     assert.notEqual(salvage, null);
-    // Issue 764: the GM cue is the misconfigured body with the Simple discriminator.
+    // The GM cue is the misconfigured body with the Simple discriminator.
     assert.equal(salvage.misconfigured, true);
     assert.equal(salvage.misconfiguredReason, 'simpleMultiGroup');
     assert.equal(system.components[0].salvage.enabled, true);
   });
 });
 
-// Issue 1119 — item-sourced tools in the player inventory.
+// Item-sourced tools in the player inventory.
 
 function rowByTool(listing, toolId) {
   return listing.rows.find((row) => row.toolId === toolId) ?? null;
@@ -2192,7 +2191,7 @@ function itemSourcedTool(overrides = {}) {
   };
 }
 
-describe('InventoryListingBuilder — item-sourced tools (issue 1119)', () => {
+describe('InventoryListingBuilder — item-sourced tools', () => {
   it('lists an owned item-sourced tool that is not a managed component', () => {
     const system = makeSystem({ tools: [{ id: 't1', componentId: 'c3' }, itemSourcedTool()] });
     const { builder } = makeBuilder({ systems: [system] });
@@ -2247,7 +2246,7 @@ describe('InventoryListingBuilder — item-sourced tools (issue 1119)', () => {
   });
 });
 
-describe('InventoryListingBuilder - a roll-under or character-value salvage target (issue 2005, R4)', () => {
+describe('InventoryListingBuilder - a roll-under or character-value salvage target', () => {
   const format = (key, data = {}) => fill(shippedLocalize(key), data);
   const salvageFor = (
     mode,
@@ -2303,7 +2302,7 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     assert.equal(fixed.target, null);
   });
 
-  it('names the modifiers the salvage prompt applies, flat or pending (G2)', () => {
+  it('names the modifiers the salvage prompt applies, flat or pending', () => {
     const original = globalThis.Roll;
     // Display resolution only: `@path` reads roll data and every fragment validates.
     globalThis.Roll = { replaceFormulaData: (formula) => String(formula), validate: () => true };
@@ -2328,7 +2327,7 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     }
   });
 
-  it("adds the salvager's held Tool bonus, and none for a tool it does not hold (G3)", () => {
+  it("adds the salvager's held Tool bonus, and none for a tool it does not hold", () => {
     const tongs = { id: 't-tongs', name: 'Tongs', bonus: { enabled: true, expression: '2' } };
     const states = (available) => (_recipe, tools, actors) =>
       tools.map((tool) => ({
@@ -2356,7 +2355,7 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     assert.equal(salvage.target, null);
   });
 
-  it("states a count check's successes needed at the salvager's threshold (issue 2006)", () => {
+  it("states a count check's successes needed at the salvager's threshold", () => {
     const evaluation = {
       product: 'count',
       direction: 'over',
@@ -2388,7 +2387,7 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     assert.ok(salvage.results.length > 0);
   });
 
-  // Issue 2137: a routed counting salvage states the Journal's net-success bands, never no band.
+  // A routed counting salvage states the Journal's net-success bands, never no band.
   it("bands a routed count salvage's tiers in net successes from its own successes needed", () => {
     const routed = (cancel) => ({
       routed: {

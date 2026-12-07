@@ -1,5 +1,5 @@
 /**
- * The publishable-subset ratchet (issue 2455): every design-system candidate that passes the
+ * The publishable-subset ratchet: every design-system candidate that passes the
  * static rules is published or listed in `scripts/lib/publishedComponentExclusions.json` with a
  * reason, a listed path is not stale, and the list only shrinks against the merge base, except for
  * a path that failed a static rule there. The per-item spreads a published closure draws are held
@@ -663,7 +663,7 @@ describe('the per-item spreads of a published closure', () => {
       assert.deepEqual(idsOf(script, passed, list), ['Fx.items.props']);
     });
 
-    it('a snippet a child renders with an object of its own values, read by the member spread (issue 2647)', () => {
+    it('a snippet a child renders with an object of its own values, read by the member spread', () => {
       const picker = (render) => ({
         'src/Picker.svelte': COMPONENT(
           'let { trigger } = $props(); const own = $derived({ type: "button" });',
@@ -689,7 +689,7 @@ describe('the per-item spreads of a published closure', () => {
       assert.deepEqual(idsOf(script, SNIPPET, picker('<p></p>')), [UNNAMED], 'and so is no render');
     });
 
-    it('a child literal spreading its own prop, judged by what the entry passes it (issue 2647)', () => {
+    it('a child literal spreading its own prop, judged by what the entry passes it', () => {
       const RENDER = '{@render trigger({ attributes: own })}';
       const picker = (own, body = RENDER) => ({
         'src/Picker.svelte': COMPONENT(
@@ -734,7 +734,7 @@ describe('the per-item spreads of a published closure', () => {
     });
   });
 
-  describe('fails closed on a script local derived from published data (issue 2607)', () => {
+  describe('fails closed on a script local derived from published data', () => {
     const UNNAMED = 'src/Fx.svelte: a spread of an item the entry does not publish';
     const WHOLE = 'src/Fx.svelte: a spread of a whole item of Fx.items';
     const cases = {
@@ -811,7 +811,7 @@ describe('the per-item spreads of a published closure', () => {
     }
   });
 
-  describe('fails closed on an alias of a value the tracer cannot name (issue 2607)', () => {
+  describe('fails closed on an alias of a value the tracer cannot name', () => {
     const UNNAMED = 'src/Fx.svelte: a spread of an item the entry does not publish';
     const IN_ROW = 'src/Row.svelte: a spread of an item the entry does not publish';
     const row = {
@@ -896,7 +896,7 @@ describe('the per-item spreads of a published closure', () => {
     });
   });
 
-  describe('records the shapes the item-spread gate does not trace (issue 2607)', () => {
+  describe('records the shapes the item-spread gate does not trace', () => {
     const SNIPPET = '{#snippet row(o)}<i {...o.props}></i>{/snippet}';
 
     it('passes a plain-key value of an object literal, which is not traced', () => {
@@ -936,7 +936,7 @@ describe('the per-item spreads of a published closure', () => {
     });
   });
 
-  describe('counts a read of a file-scope name that an inner declaration shadows (issue 2756)', () => {
+  describe('counts a read of a file-scope name that an inner declaration shadows', () => {
     const UNNAMED = 'src/Fx.svelte: a spread of an item the entry does not publish';
     const shadowing = {
       'a callback parameter read outside the callback': 'items.map((items) => items)[0]',
@@ -991,7 +991,7 @@ describe('the per-item spreads of a published closure', () => {
     });
   });
 
-  describe('records the mutation shapes the item-spread gate does not trace (issue 2756)', () => {
+  describe('records the mutation shapes the item-spread gate does not trace', () => {
     // Stated limits: these assert today's result and flip when mutations are traced.
     it('passes a value built up by Object.assign after its declaration (a stated limit)', () => {
       const code = `${PROPS} const box = {}; Object.assign(box, items[0]);`;
@@ -1004,7 +1004,7 @@ describe('the per-item spreads of a published closure', () => {
     });
   });
 
-  describe('fails closed on a snippet that goes anywhere but a render (issue 2607)', () => {
+  describe('fails closed on a snippet that goes anywhere but a render', () => {
     const SNIPPET = '{#snippet row(o)}<i {...o.props}></i>{/snippet}';
     const UNNAMED = 'src/Fx.svelte: a spread of an item the entry does not publish';
     const script = `import List from './List.svelte'; ${PROPS}`;
@@ -1053,7 +1053,7 @@ describe('the per-item spreads of a published closure', () => {
     });
   });
 
-  describe('fails closed on a child it cannot see the parent props of (issue 2607)', () => {
+  describe('fails closed on a child it cannot see the parent props of', () => {
     const row = {
       'src/Row.svelte': COMPONENT('let { item } = $props();', '<i {...item.props}></i>'),
     };

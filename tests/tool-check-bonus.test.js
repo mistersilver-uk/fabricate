@@ -220,7 +220,7 @@ test('labeled formula terms strip bracket and control characters', () => {
   );
 });
 
-// ── appendCheckModifierTerm (issue 1094) ────────────────────────────────────
+// ── appendCheckModifierTerm ────────────────────────────────────
 
 test('the check-modifier flavour label is the fixed ASCII literal Modifiers', () => {
   // Deliberately NOT localized, and this is a correctness constraint rather than an i18n oversight:
@@ -245,7 +245,7 @@ test('appendCheckModifierTerm appends a fractional value, which the grammar acce
   assert.equal(appendCheckModifierTerm('1d20', { value: -0.25 }), '1d20 - 0.25[Modifiers]');
 });
 
-// A7. `Constant = _ [0-9]+ ("." [0-9]+)?` has NO exponent production, so `+ 1e-7[Modifiers]` parses
+// `Constant = _ [0-9]+ ("." [0-9]+)?` has NO exponent production, so `+ 1e-7[Modifiers]` parses
 // as `StringTerm("1e")` minus `NumericTerm(7[Modifiers])` and THROWS at evaluate (`allowStrings`
 // defaults false).
 test('appendCheckModifierTerm SKIPS a value that stringifies to exponent notation', () => {

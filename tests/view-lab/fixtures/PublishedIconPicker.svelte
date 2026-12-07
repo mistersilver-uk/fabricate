@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2647). It mounts one `IconPicker` through the
+  A View Lab specimen, not a Fabricate surface. It mounts one `IconPicker` through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does: a reagent's icon, the flask,
   whose `onChange` passes the chosen glyph back in its own `update`, before it returns. Every word
   is a companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it for

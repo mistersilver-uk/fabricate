@@ -1,5 +1,5 @@
 /**
- * The Journal listing of the iterative workbench's lab runs (issue 3011): the `workpiece` world's
+ * The Journal listing of the iterative workbench's lab runs: the `workpiece` world's
  * runs, built by the real `RunJournalBuilder` over a fake run source and localized from the real
  * `lang/en.json`, so a test can read a state's run exactly as the Journal does.
  */
@@ -40,6 +40,10 @@ const LANG = createLangBackedI18n(repoRoot);
 /** The builder's `localize`: a key read from `lang/en.json`, interpolated when it carries data. */
 export const workpieceLocalize = (key, data) =>
   data ? LANG.format(key, data) : LANG.localize(key);
+
+/** The builder's `localize` under a keyed `game.i18n`: a token for a key, filled with its data. */
+export const workpieceKeyedLocalize = (key, data) =>
+  data ? game.i18n.format(key, data) : game.i18n.localize(key);
 
 /** The `foundry.utils` and empty `game` a `Recipe` reads while the lab recipes are built. */
 export function installWorkpieceEnv() {
@@ -83,10 +87,11 @@ const MATERIAL_READS = Object.freeze({
 
 /**
  * The listing for `active` and `history` runs. `hidden` names the recipes the viewer may not see,
- * `missing` the ones that no longer resolve, `toolMissing` gives every stage one Tool the actor
+ * `missing` the ones that do not resolve, `toolMissing` gives every stage one Tool the actor
  * lacks, `edit(system)` changes Ironworks before the build, and `iterative` names the lab state
  * Ironworks is seeded in; a material state reads the actor's stock and the `reads` given, and
- * `units` is the currency ladder the recipe manager answers (none by default).
+ * `units` is the currency ladder the recipe manager answers (none by default), and `localize`
+ * is the builder's localizer.
  */
 export function workpieceListing({
   active = [],
@@ -102,6 +107,7 @@ export function workpieceListing({
   iterative = 'workpiece',
   reads = {},
   units = null,
+  localize = workpieceLocalize,
 } = {}) {
   const { content, system } = workpieceContent(iterative);
   edit(system);
@@ -129,7 +135,7 @@ export function workpieceListing({
     getComponent: (systemId, id) =>
       getSystem(systemId)?.components?.find((entry) => entry.id === id) ?? null,
     getJournalActionAvailability: authority ? () => authority : null,
-    localize: workpieceLocalize,
+    localize,
     nowWorldTime: () => now,
     ...(iterative !== 'workpiece' && MATERIAL_READS),
     ...reads,
@@ -152,7 +158,7 @@ export function workpieceModel(state, { mutate = () => {}, ...options } = {}) {
  * The model of a state's selected run after one press of `actionId` answered with `check`, resolved
  * as the lab's controller resolves it: `mutate(run)` before the press and `afterPress(run)` after
  * it; `archive` then closes the run as failed and archives it before `afterArchive(run)`, and
- * `edit(system)` changes Ironworks.
+ * `edit(system)` changes Ironworks, and `localize` is the builder's localizer.
  */
 export function pressedModel(state, options) {
   const { actionId, check = null, iterative = 'workpiece', archive = false } = options;
@@ -178,8 +184,8 @@ export function pressedModel(state, options) {
     afterArchive(run);
     runs.history.unshift(run);
   }
-  const { edit = () => {} } = options;
+  const { edit = () => {}, localize } = options;
   const active = Object.values(runs.active);
-  const listing = workpieceListing({ active, history: runs.history, iterative, edit });
+  const listing = workpieceListing({ active, history: runs.history, iterative, edit, localize });
   return [...listing.activeRuns, ...listing.history].find((entry) => entry.id === runId);
 }

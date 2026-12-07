@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- A test-only `labelled` caller (issue 1777): `content` hands each section to `rows`. -->
+<!-- A test-only `labelled` caller: `content` hands each section to `rows`. -->
 <script>
   import NavSidebar from '../../../src/ui/svelte/components/NavSidebar.svelte';
 

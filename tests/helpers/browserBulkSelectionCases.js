@@ -1,15 +1,13 @@
 /**
- * The manager's multi-select browser contract, as ONE parameterised run of cases (issue
- * 1010).
+ * The manager's multi-select browser contract, as one parameterised run of cases.
  *
- * The Component Studio shipped this behaviour first (issue 772) and the Recipe Studio
- * joins it here. Both browsers render the same `BulkSelectionToolbar` over the same
- * `bulkSelectionModel.js`, so the cases are one contract stated once and instantiated per
- * studio, not two literal runs of near-identical `it()` bodies. That is a duplication
- * decision as much as a design one: SonarCloud's new-code duplication gate counts
- * `tests/**` and `sonar.cpd.exclusions` is inert under Automatic Analysis, so a second
- * hand-copied run of these eight cases — same fixtures, same assertion prose, different
- * selector prefix — is exactly the block the gate refuses.
+ * The Component Studio and the Recipe Studio share this behaviour. Both browsers render the same
+ * `BulkSelectionToolbar` over the same `bulkSelectionModel.js`, so the cases are one contract
+ * stated once and instantiated per studio, not two literal runs of near-identical `it()` bodies.
+ * That is a duplication decision as much as a design one: SonarCloud's new-code duplication gate
+ * counts `tests/**` and `sonar.cpd.exclusions` is inert under Automatic Analysis, so a second
+ * hand-copied run of these eight cases — same fixtures, same assertion prose, different selector
+ * prefix — is exactly the block the gate refuses.
  *
  * Everything a studio differs on is a PARAMETER: the `data-*` hook prefix, the row class
  * and its id dataset key, the lifted-state field, the props shape, the fixtures, and the
@@ -39,6 +37,9 @@
  *   question) omits it, and the collapsed-group case is replaced by its flat equivalent.
  * @property {{collapseHeader: string, hiddenIds: string[], visibleIds: string[]}} [grouped]
  * @property {(rows: object[], extra?: object) => object} props the full mount props.
+ * @property {(count: number) => string} [selectedLabel] the toolbar's count text for `count`
+ *   rows; defaults to the English `{count} selected`, for studios mounted without keyed
+ *   copy; removed when the last studio supplies `selectedLabel`.
  * @property {{scope: string, count: number, why: string}} rowControls the row's own
  *   button cluster: the selection control must not join it, because the Foundry smoke walk
  *   reaches the row's actions through button selectors.
@@ -57,6 +58,7 @@ const compareIds = (a, b) => a.localeCompare(b);
 /** Register the eight multi-select cases against one studio. */
 export function describeBrowserBulkSelection(studio) {
   const { harness, prefix, rowClass, rowIdKey, selectionKey, rowsProp } = studio;
+  const selectedLabel = studio.selectedLabel ?? ((count) => `${count} selected`);
 
   const rowBoxSelector = (id) => `[data-${prefix}-select="${id}"]`;
   const pageBoxSelector = `[data-${prefix}-select-all-page]`;
@@ -79,7 +81,7 @@ export function describeBrowserBulkSelection(studio) {
   const mountFlat = (count, extra) =>
     harness.mount(studio.props(studio.makeFlatRows(count), extra));
 
-  describe(`${studio.label} bulk selection (issues 772 / 1010)`, () => {
+  describe(`${studio.label} bulk selection`, () => {
     it('ticks a row from its own trailing box, and that box is not a button', async () => {
       const root = await mountFlat(3);
       const first = studio.flatId(1);
@@ -100,7 +102,7 @@ export function describeBrowserBulkSelection(studio) {
         'true',
         'and states it as data, which is what a screenshot walk can assert on'
       );
-      assert.match(selectionCountText(root), /1 selected/);
+      assert.ok(selectionCountText(root).includes(selectedLabel(1)));
 
       clickRowBox(root, first);
       assert.deepEqual(bulkSelectedIds(root), [], 'ticking again clears the row');
@@ -153,7 +155,7 @@ export function describeBrowserBulkSelection(studio) {
         [...studio.grouped.visibleIds].sort(compareIds),
         'the page control must not reach rows the GM cannot see'
       );
-      assert.match(selectionCountText(root), /2 selected/, 'and the count cannot exceed them');
+      assert.ok(selectionCountText(root).includes(selectedLabel(2)), 'and the count cannot exceed them');
       assert.equal(pageBox.checked, true, 'every RENDERED row is selected, so the box reads all');
 
       pageBox.click();
@@ -191,7 +193,7 @@ export function describeBrowserBulkSelection(studio) {
 
       link.click();
       flushSync();
-      assert.match(selectionCountText(root), /30 selected/, 'all 30 filtered rows are selected');
+      assert.ok(selectionCountText(root).includes(selectedLabel(30)), 'all 30 filtered rows are selected');
       assert.ok(
         !root.querySelector(resultsSelector),
         'the link disappears once the filtered set is fully selected'
@@ -207,9 +209,8 @@ export function describeBrowserBulkSelection(studio) {
       flushSync();
 
       assert.ok(!root.querySelector(rowBoxSelector(first)), 'page 2 does not render the first row');
-      assert.match(
-        selectionCountText(root),
-        /1 selected/,
+      assert.ok(
+        selectionCountText(root).includes(selectedLabel(1)),
         'the count is the WHOLE selection, not its intersection with the page'
       );
     });
@@ -220,7 +221,7 @@ export function describeBrowserBulkSelection(studio) {
 
       clickRowBox(root, first);
       clickRowBox(root, second);
-      assert.match(selectionCountText(root), /2 selected/);
+      assert.ok(selectionCountText(root).includes(selectedLabel(2)));
 
       // A delete / unlink / refresh republishes the rows without that one.
       await harness.setProps({
@@ -228,9 +229,8 @@ export function describeBrowserBulkSelection(studio) {
       });
 
       assert.deepEqual(bulkSelectedIds(root), [second], 'the surviving row stays selected');
-      assert.match(
-        selectionCountText(root),
-        /1 selected/,
+      assert.ok(
+        selectionCountText(root).includes(selectedLabel(1)),
         'a phantom id must never survive in the count or in an Apply'
       );
     });
@@ -276,7 +276,7 @@ export function describeBrowserBulkSelection(studio) {
       // test passes is a plain one, so the view reads it at first render rather than tracking it.
       shared[selectionKey] = new Set([studio.flatId(1), studio.flatId(2)]);
       const root = await harness.mount(studio.props(rows, extra));
-      assert.match(selectionCountText(root), /2 selected/, 'the control: two rows are selected');
+      assert.ok(selectionCountText(root).includes(selectedLabel(2)), 'the control: two rows are selected');
 
       root.querySelector(clearSelector).click();
       flushSync();

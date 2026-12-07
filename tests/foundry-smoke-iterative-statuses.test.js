@@ -1,5 +1,5 @@
 /**
- * The iterative smoke's workpiece status probe (issue 3089): its fixture patch is walked through the
+ * The iterative smoke's workpiece status probe: its fixture patch is walked through the
  * shipped resolver and must produce the rows the walk expects, the judges fail on each wrong read,
  * and the probe takes in order, compares the second client, and restores the forge library.
  */

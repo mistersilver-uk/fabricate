@@ -149,7 +149,7 @@ test('repair — skips locked packs and processes unlocked packs', async () => {
   assert.equal(packItem.getFlag('fabricate', 'fabricate.roles.sys1.componentId'), 'comp-embercap');
 });
 
-// Issue 2217: a derivative shares its compendium source with the entry's own definition.
+// A derivative shares its compendium source with the entry's own definition.
 const TEMPLATE_UUID = 'Compendium.kit.templates.Item.blank';
 const TEMPLATE_COMPONENT = {
   id: 'comp-template',
@@ -200,7 +200,7 @@ test('repair — requires GM', async () => {
   await assert.rejects(() => mgr.repairItemData(), /GM/);
 });
 
-// Description backfill (issue 800) — DEFINITION-driven, not item-driven. The identity leg above
+// Description backfill — definition-driven, not item-driven. The identity leg above
 // walks ITEMS and skips locked packs, because it writes flags INTO pack items.
 
 const LOCKED_PACK_UUID = 'Compendium.dnd5e.equipment24.Item.supplies';

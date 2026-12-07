@@ -1,5 +1,5 @@
 /**
- * The `check-screenshots` gate's composed decision (issue 1133). Each lettered case pins one
+ * The `check-screenshots` gate's composed decision. Each lettered case pins one
  * direction of the verdict, so a mutation of the gate that inverts it fails that case.
  */
 
@@ -606,7 +606,7 @@ describe('decideScreenshotGate', () => {
   it('(j) tolerates a queue longer than the capture timeout, because the anchor is job start', async () => {
     // Against a gate-start anchor this is a guaranteed fail, and against a `run_started_at` anchor
     // populated DURING the queued phase it is too — which is what makes it discriminate rather than
-    // pass under either reading (issue 1594).
+    // pass under either reading.
     const runStartedAtMs = 60_000;
     const step = 5 * 60_000;
     const mutantDeadline = runStartedAtMs + CAPTURE_TIMEOUT_MS + SLACK_MS;
@@ -673,7 +673,7 @@ describe('decideScreenshotGate', () => {
     assert.notEqual(
       decision.code,
       GATE_CODES.NO_SCREENSHOTS_SECTION,
-      'blaming the author for the producer not having appeared is the red this change removes'
+      'blaming the author for the producer not having appeared is a false red the gate must not raise'
     );
   });
 
@@ -951,8 +951,8 @@ describe('decideScreenshotGate', () => {
 
   it('(z1) codes a body it could not read, instead of dying with a bare message', async () => {
     // The body read runs on EVERY awaited run — twice on a cancelled one — so it is the most
-    // exercised `gh` call in the module, and it used to throw past the adapter: on a rate-limited
-    // `gh pr view` the required check printed `Failed to read body for pull request #1133: HTTP
+    // exercised `gh` call in the module. Unguarded, a rate-limited `gh pr view` throws past the
+    // adapter and the required check prints `Failed to read body for pull request <number>: HTTP
     // 403…` with no `::error::<code>` at all.
     const gh = makeGhFake({ runs: [workflowRun({})], body: '' });
     const runGh = (args) => {
@@ -1364,7 +1364,7 @@ describe('the check command adapter', () => {
   });
 
   it('(p10) reads an EMPTY --head-sha as “cannot judge head”, and reds the same body once one is supplied', async (t) => {
-    // The two r5 fixes INTERACT here: `--head-sha ''` now parses as a value, and
+    // The two fixes interact here: `--head-sha ''` parses as a value, and
     // `framesForThisHead` reads an empty head as "cannot judge", so the staleness rule switches
     // itself off and a body carrying the PREVIOUS head's block passes.
     const paths = cliInputs(t, { body: bodyWithBlock({ headSha: PREVIOUS_HEAD }) });
@@ -1624,7 +1624,7 @@ test('the gate and the producer arm on the same predicate, and an armed gate sel
   );
 });
 
-describe('design-library frames are not application evidence (issue 2413)', () => {
+describe('design-library frames are not application evidence', () => {
   const CDN = 'https://cdn.example.test/pr-screenshots';
   const LIBRARY_FRAME = '3-0-stepper.png';
   // Both published key shapes: revision-addressed, and the legacy one with no head segment.
@@ -1692,7 +1692,7 @@ describe('design-library frames are not application evidence (issue 2413)', () =
   }
 });
 
-test('CONTRIBUTING lists every failing gate code, and only those (issue 1176)', () => {
+test('CONTRIBUTING lists every failing gate code, and only those', () => {
   const lead = 'A failing check names which problem it is';
   const lines = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8')
     .split('\n')
@@ -1708,8 +1708,8 @@ test('CONTRIBUTING lists every failing gate code, and only those (issue 1176)', 
   );
 });
 
-describe('one managed block per body, read the way the publisher writes it (issue 1174)', () => {
-  const HUMAN_URL = 'https://github.test/attachments/1174';
+describe('one managed block per body, read the way the publisher writes it', () => {
+  const HUMAN_URL = 'https://github.test/attachments/human';
   const HUMAN_SECTION = `## Screenshots\n\n![by hand](${HUMAN_URL})\n`;
   const stale = (headSha) =>
     managedScreenshotBlock({ prNumber: PR, caseIds: EXPECTED_CASE_IDS, headSha });
@@ -1848,7 +1848,7 @@ const ENVIRONMENT_EDITOR_FRAMES = Object.freeze({
 
 /**
  * Render modules that are not themselves `.svelte` files, each with the exact View Lab cases and
- * gate views a change to it alone selects (issues 1790, 1891, 1901): a representative frame per
+ * gate views a change to it alone selects: a representative frame per
  * screen it feeds, never the shell's whole set.
  */
 const MODULE_FRAMES = Object.freeze({
@@ -1987,7 +1987,7 @@ const SHELL_FILES = Object.freeze([
   'src/ui/svelte/stores/adminStore.js',
 ]);
 
-describe('a render module selects the frames that draw it (issues 1790, 1891, 1901)', () => {
+describe('a render module selects the frames that draw it', () => {
   const sorted = (ids) => [...ids].sort(byCodePoint);
   const shellSelections = SHELL_FILES.map((file) =>
     mapChangedFilesToCases([file]).map((viewCase) => viewCase.id)
@@ -2011,7 +2011,7 @@ describe('a render module selects the frames that draw it (issues 1790, 1891, 19
   }
 });
 
-describe('a capped screenshot block (issue 3195)', () => {
+describe('a capped screenshot block', () => {
   /** 1,200 published frames for a head: unrelated filler, then this PR's selected cases. */
   function cappedBody(headSha, { primaryCases = EXPECTED_CASE_IDS } = {}) {
     const ids = [

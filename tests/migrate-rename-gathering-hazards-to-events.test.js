@@ -204,7 +204,7 @@ test('runs through MigrationRunner from 0.9.0, rewrites the data, and lands at t
   assert.equal(sys.rules.eventPolicy, 'failureWithEvent');
   assert.deepEqual(store.get('gatheringEnvironments')[0].enabledEventIds, ['h1']);
   // The 1.1.0 rename migration renames the library to `gatheringRealms`, and 1.27.0 then lifts
-  // it to the world `travelConfig` (issue 1282) — carrying the renamed modifier kind with it.
+  // it to the world `travelConfig` — carrying the renamed modifier kind with it.
   assert.equal(store.get('travelConfig').realms[0].modifiers[0].kind, 'eventChance');
 });
 

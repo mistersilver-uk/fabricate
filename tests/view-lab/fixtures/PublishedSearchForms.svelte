@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2849). It mounts three `SearchField`s through
+  A View Lab specimen, not a Fabricate surface. It mounts three `SearchField`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, one at each published
   `density`, each holding a query and a trailing `countLabel`, and named by the visible text the
   companion draws above it. Every word is a companion's final text, so none is localized.

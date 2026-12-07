@@ -1,5 +1,5 @@
 /**
- * The library capture's import graphs (issue 2413): its selection loads with no packages
+ * The library capture's import graphs: its selection loads with no packages
  * installed, and every repository file the capture, the lab's Vite config and the page's own
  * modules reach selects library coverage when it changes.
  */

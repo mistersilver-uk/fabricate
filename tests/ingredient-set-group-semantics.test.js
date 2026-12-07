@@ -1,8 +1,8 @@
 /**
- * Unit tests for ingredient set/group semantics (T-023). Covers: AC1: OR across ingredient sets —
- * recipe is craftable when ANY one set is fully satisfied AC2: AND across groups within a set — all
- * groups must be satisfied AC3: OR within group options — any one option satisfying is enough AC4:
- * Failure when no complete set is satisfiable Bonus: Combined semantics and quantity accounting
+ * Unit tests for ingredient set/group semantics. Covers: OR across ingredient sets (a recipe is
+ * craftable when any one set is fully satisfied); AND across groups within a set (all groups must
+ * be satisfied); OR within group options (any one option satisfying is enough); failure when no
+ * complete set is satisfiable; and combined semantics and quantity accounting.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,10 +101,10 @@ function makeRecipeManager() {
   return new RecipeManager();
 }
 
-// AC 1 — OR across ingredient sets Recipe is craftable when ANY one ingredient set is fully
+// OR across ingredient sets: a recipe is craftable when any one ingredient set is fully
 // satisfied.
 
-test('AC1: recipe is craftable when only the first of two ingredient sets is satisfied', () => {
+test('recipe is craftable when only the first of two ingredient sets is satisfied', () => {
   const itemX = makeItem('item-x');
   const itemY = makeItem('item-y');
 
@@ -121,7 +121,7 @@ test('AC1: recipe is craftable when only the first of two ingredient sets is sat
   assert.ok(result.satisfiableSet !== null, 'satisfiableSet should be set');
 });
 
-test('AC1: recipe is craftable when only the second of two ingredient sets is satisfied', () => {
+test('recipe is craftable when only the second of two ingredient sets is satisfied', () => {
   const itemX = makeItem('item-x');
   const itemY = makeItem('item-y');
 
@@ -137,7 +137,7 @@ test('AC1: recipe is craftable when only the second of two ingredient sets is sa
   assert.equal(result.canCraft, true, 'should be craftable because set B is satisfied by item-y');
 });
 
-test('AC1: recipe is craftable when both ingredient sets are satisfied (uses first)', () => {
+test('recipe is craftable when both ingredient sets are satisfied (uses first)', () => {
   const itemX = makeItem('item-x');
   const itemY = makeItem('item-y');
 
@@ -155,7 +155,7 @@ test('AC1: recipe is craftable when both ingredient sets are satisfied (uses fir
   assert.equal(result.satisfiableSet.id, setA.id, 'first satisfiable set should be selected');
 });
 
-test('AC1: recipe is craftable when third of three ingredient sets is the only satisfiable one', () => {
+test('recipe is craftable when third of three ingredient sets is the only satisfiable one', () => {
   const itemZ = makeItem('item-z');
 
   const setA = makeIngredientSet([makeGroupData([makeIngredientData('item-x')])]);
@@ -171,9 +171,9 @@ test('AC1: recipe is craftable when third of three ingredient sets is the only s
   assert.equal(result.canCraft, true, 'should be craftable when third set is satisfied');
 });
 
-// AC 2 — AND across groups within a set All groups in an IngredientSet must be satisfied.
+// AND across groups within a set: all groups in an IngredientSet must be satisfied.
 
-test('AC2: ingredient set succeeds when both groups are satisfied', () => {
+test('ingredient set succeeds when both groups are satisfied', () => {
   const itemA = makeItem('item-a');
   const itemB = makeItem('item-b');
 
@@ -188,7 +188,7 @@ test('AC2: ingredient set succeeds when both groups are satisfied', () => {
   assert.equal(result.missingGroups.length, 0, 'no groups should be missing');
 });
 
-test('AC2: ingredient set fails when first group satisfied but second group not', () => {
+test('ingredient set fails when first group satisfied but second group not', () => {
   const itemA = makeItem('item-a');
   // item-b is NOT available
 
@@ -203,7 +203,7 @@ test('AC2: ingredient set fails when first group satisfied but second group not'
   assert.equal(result.missingGroups.length, 1, 'exactly one group should be missing');
 });
 
-test('AC2: ingredient set fails when first group unsatisfied even though second is satisfied', () => {
+test('ingredient set fails when first group unsatisfied even though second is satisfied', () => {
   // item-a is NOT available
   const itemB = makeItem('item-b');
 
@@ -218,7 +218,7 @@ test('AC2: ingredient set fails when first group unsatisfied even though second 
   assert.ok(result.missingGroups.length >= 1, 'at least one group should be missing');
 });
 
-test('AC2: ingredient set with three groups fails when middle group is unsatisfied', () => {
+test('ingredient set with three groups fails when middle group is unsatisfied', () => {
   const itemA = makeItem('item-a');
   // item-b NOT available
   const itemC = makeItem('item-c');
@@ -235,7 +235,7 @@ test('AC2: ingredient set with three groups fails when middle group is unsatisfi
   assert.ok(result.missingGroups.length >= 1, 'at least one group should be missing');
 });
 
-test('AC2: ingredient set with three groups succeeds when all three are satisfied', () => {
+test('ingredient set with three groups succeeds when all three are satisfied', () => {
   const itemA = makeItem('item-a');
   const itemB = makeItem('item-b');
   const itemC = makeItem('item-c');
@@ -252,9 +252,9 @@ test('AC2: ingredient set with three groups succeeds when all three are satisfie
   assert.equal(result.missingGroups.length, 0, 'no groups should be missing');
 });
 
-// AC 3 — OR within group options Any one option satisfying a group is enough.
+// OR within group options: any one option satisfying a group is enough.
 
-test('AC3: group is satisfied when first option matches', () => {
+test('group is satisfied when first option matches', () => {
   const itemX = makeItem('item-x');
   const itemY = makeItem('item-y');
 
@@ -272,7 +272,7 @@ test('AC3: group is satisfied when first option matches', () => {
   assert.equal(result.selectedIngredients[0].itemUuid, 'item-x', 'first option should be selected');
 });
 
-test('AC3: group is satisfied when only second option matches (first is unavailable)', () => {
+test('group is satisfied when only second option matches (first is unavailable)', () => {
   // item-x NOT available
   const itemY = makeItem('item-y');
 
@@ -290,7 +290,7 @@ test('AC3: group is satisfied when only second option matches (first is unavaila
   assert.equal(result.selectedIngredients[0].itemUuid, 'item-y', 'second option should be selected');
 });
 
-test('AC3: group fails when neither option matches', () => {
+test('group fails when neither option matches', () => {
   // Neither item-x nor item-y available
 
   const set = makeIngredientSet([
@@ -306,7 +306,7 @@ test('AC3: group fails when neither option matches', () => {
   assert.equal(result.missingGroups.length, 1, 'the group should be reported as missing');
 });
 
-test('AC3: group fails when available item does not match any option', () => {
+test('group fails when available item does not match any option', () => {
   const itemZ = makeItem('item-z'); // irrelevant item
 
   const set = makeIngredientSet([
@@ -321,9 +321,9 @@ test('AC3: group fails when available item does not match any option', () => {
   assert.equal(result.success, false, 'group should fail with unmatched available items');
 });
 
-// AC 4 — Failure when no complete set is satisfiable
+// Failure when no complete set is satisfiable
 
-test('AC4: canCraft returns false when single set has a missing ingredient', () => {
+test('canCraft returns false when single set has a missing ingredient', () => {
   // item-a is NOT available
 
   const set = makeIngredientSet([makeGroupData([makeIngredientData('item-a')])]);
@@ -337,7 +337,7 @@ test('AC4: canCraft returns false when single set has a missing ingredient', () 
   assert.equal(result.satisfiableSet, null, 'satisfiableSet should be null');
 });
 
-test('AC4: canCraft returns false when two sets both have missing ingredients', () => {
+test('canCraft returns false when two sets both have missing ingredients', () => {
   // set A needs item-x, set B needs item-y — neither available
 
   const setA = makeIngredientSet([makeGroupData([makeIngredientData('item-x')])]);
@@ -352,7 +352,7 @@ test('AC4: canCraft returns false when two sets both have missing ingredients', 
   assert.equal(result.satisfiableSet, null);
 });
 
-test('AC4: canCraft returns false with empty ingredient sets array', () => {
+test('canCraft returns false with empty ingredient sets array', () => {
   const recipe = makeRecipe([]);
   const actor = makeActor([makeItem('item-a')]);
 
@@ -362,7 +362,7 @@ test('AC4: canCraft returns false with empty ingredient sets array', () => {
   assert.equal(result.canCraft, false, 'should not be craftable with no ingredient sets defined');
 });
 
-test('AC4: canCraft returns missing details from first set when all sets fail', () => {
+test('canCraft returns missing details from first set when all sets fail', () => {
   // set A needs item-x, set B needs item-y — neither available
   const setA = makeIngredientSet([makeGroupData([makeIngredientData('item-x')])]);
   const setB = makeIngredientSet([makeGroupData([makeIngredientData('item-y')])]);
@@ -379,7 +379,7 @@ test('AC4: canCraft returns missing details from first set when all sets fail', 
     'missing ingredient should be from the first set');
 });
 
-test('AC4: canCraft returns false when actor has no items array', () => {
+test('canCraft returns false when actor has no items array', () => {
   const setA = makeIngredientSet([makeGroupData([makeIngredientData('item-x')])]);
   const recipe = makeRecipe([setA]);
 

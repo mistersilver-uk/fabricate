@@ -149,7 +149,7 @@ describe('RecipeManager.disableSignatureConflicts', () => {
   });
 
   it('leaves a recipe enabled when its only collision partner is already disabled', async () => {
-    // Issue 649: `SignatureValidator.validateSystem` is now enabled-scoped, so the scan is the
+    // `SignatureValidator.validateSystem` is enabled-scoped, so the scan is the
     // exact complement of the runtime matcher's `if (!recipe.enabled) continue;`.
     const manager = makeManager();
     manager.save = async () => {};

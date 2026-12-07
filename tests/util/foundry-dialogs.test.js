@@ -160,7 +160,7 @@ test('choiceDialog marks the defaultAction button as default', async () => {
   env.restore();
 });
 
-// The confirm seam's OPTIONS SHAPE (issue 1154), pinned across BOTH wrappers: the manager app wires
+// The confirm seam's OPTIONS SHAPE, pinned across BOTH wrappers: the manager app wires
 // foundryCompat and the player app wires foundryBridge, so they are one seam over one primitive.
 const SEAMS = [
   ['foundryCompat', compatConfirmDialog],

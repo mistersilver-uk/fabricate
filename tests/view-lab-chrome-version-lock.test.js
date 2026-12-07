@@ -1,5 +1,5 @@
 /**
- * The smoke and the View Lab must name the same Foundry build (issue #957). These assertions run
+ * The smoke and the View Lab must name the same Foundry build. These assertions run
  * everywhere and never skip.
  */
 import assert from 'node:assert/strict';

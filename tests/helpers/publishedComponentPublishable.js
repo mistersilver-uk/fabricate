@@ -1,5 +1,5 @@
 /**
- * The publishable subset of the design system (issue 2455): the candidates, the static rules a
+ * The publishable subset of the design system: the candidates, the static rules a
  * candidate must pass to be publishable, and the report the ratchet prints. Every function takes a
  * context `{ rows, manifest, exclusions, reader }` rather than reading the tree, so the ratchet
  * can evaluate the base commit and the head with one implementation. `reader` is a
@@ -396,8 +396,8 @@ function singleExpression(value) {
  * it, an `{#each}` item counting as the value it iterates, a `{@const}` as its initialiser and a
  * snippet parameter of the entry's own file as the arguments that file, or a child it hands the
  * snippet to, renders it with, an object literal's plain key read by name (a snippet nothing
- * renders, or one read anywhere but a render, a test or the tag that hands it, is unnameable;
- * issues 2647, 2607). `{ key: null }` is a value that may be an item of a collection the entry
+ * renders, or one read anywhere but a render, a test or the tag that hands it, is unnameable).
+ * `{ key: null }` is a value that may be an item of a collection the entry
  * does not publish. A spread of the file's `$props()` rest is no item. A script-level `const` or
  * `$derived` holds no data when every name it reads is an import, a function declared in the file
  * or a `KNOWN_GLOBALS` member, and is otherwise unnameable, as is every other name no rule
@@ -405,7 +405,7 @@ function singleExpression(value) {
  * computed keys traced, a branch or call inside it counting as its values. A child's `$props()` key is what its
  * parents pass it, and unnameable where a parent draws the child other than by a component tag.
  * An object literal writes its own keys: each computed key and each spread inside it is traced as a
- * spread is (issue 2601). Every other spread fails closed.
+ * spread is. Every other spread fails closed.
  */
 function spreadTracer(entry, reader) {
   const files = [...importClosure(entry.path, reader)].filter(isComponent);

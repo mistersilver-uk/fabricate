@@ -1,6 +1,5 @@
 /**
- * Parse plain `.js` / `.mjs` into an ESTree AST for the gates that need structure rather than text
- * (issues 1658, 1659).
+ * Parse plain `.js` / `.mjs` into an ESTree AST for the gates that need structure rather than text.
  */
 import { parseForESLint } from 'svelte-eslint-parser';
 

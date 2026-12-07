@@ -1,5 +1,5 @@
 /**
- * A result group on a non-terminal step of a multi-step recipe may be empty (issue 1907): the step
+ * A result group on a non-terminal step of a multi-step recipe may be empty: the step
  * costs time, materials and a check while awarding nothing. The terminal step, an implicit
  * single-step recipe and an explicit one-step recipe keep the original contents rule.
  */
@@ -61,7 +61,7 @@ const recipe = (steps) =>
 const codesAt = (validation, code) =>
   validation.issues.filter((issue) => issue.code === code).map((issue) => issue.params.location);
 
-describe('empty result groups on a non-terminal step (issue 1907)', () => {
+describe('empty result groups on a non-terminal step', () => {
   it('accepts a two-step recipe whose first step awards nothing', () => {
     const validation = recipe([step(1, { results: false }), step(2)]).validate();
     assert.ok(validation.valid, `expected valid, got: ${validation.errors.join(' | ')}`);

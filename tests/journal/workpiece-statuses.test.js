@@ -1,5 +1,5 @@
 /**
- * What a player reads of Workpiece Statuses and every-session effects (issue 3089, D-7): the
+ * What a player reads of Workpiece Statuses and every-session effects: the
  * statuses row's chips, the THEN chips summed per visible counter, " · then" in the sessions
  * table, and the status sentences a result notice ends with, over the lab's `statuses` runs.
  */

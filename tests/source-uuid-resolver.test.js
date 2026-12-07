@@ -1,5 +1,5 @@
 /**
- * Unit tests for getCompendiumSourceUuid() helper (T-087). Covers: 1. Returns
+ * Unit tests for getCompendiumSourceUuid() helper. Covers: 1. Returns
  * _stats.compendiumSource when present (Foundry v12+) 2. Falls back to flags.core.sourceId when
  * _stats.compendiumSource is absent 3. Returns null when neither field is set 4. Prefers
  * _stats.compendiumSource over flags.core.sourceId when both are set 5. Handles null/undefined item
@@ -226,15 +226,15 @@ test('22 - findStackableMatch: empty source refs never match (no false positives
   assert.equal(findStackableMatch(items, {}), null);
 });
 
-// findStackableMatch durable-identity guard (issue 556). Tests 19-22 above are the
-// documented 2-arg degrade (B7): resolver returns null on both sides ⇒ pure raw-ref.
+// findStackableMatch durable-identity guard. Tests 19-22 above are the documented 2-arg
+// degrade: resolver returns null on both sides ⇒ pure raw-ref.
 
-test('A2 - findStackableMatch does NOT fold an award into a candidate resolving to a DIFFERENT component (both source shapes)', () => {
+test('findStackableMatch does NOT fold an award into a candidate resolving to a DIFFERENT component (both source shapes)', () => {
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
   const compB = component('comp-b', { originItemUuid: 'Item.b-src' });
   const components = [compA, compB];
   // The candidate resolves to compB (roles) but shares the award source's raw ref via a transitive
-  // duplicateSource. On origin/main (raw-ref only) the award folds into it — the bug.
+  // duplicateSource. A raw-ref-only matcher would fold the award into it.
   const candidate = roleItem({
     uuid: 'Item.owned-b',
     duplicateSource: 'Item.award-src',
@@ -255,7 +255,7 @@ test('A2 - findStackableMatch does NOT fold an award into a candidate resolving 
   assert.equal(findStackableMatch([candidate], compA, components, 'sysA'), null);
 });
 
-test('B3 - findStackableMatch still stacks on a shared raw ref when identities agree or are absent (both source shapes)', () => {
+test('findStackableMatch still stacks on a shared raw ref when identities agree or are absent (both source shapes)', () => {
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
   const components = [compA];
   // Identity agreement: candidate resolves to compA and shares a raw ref.
@@ -279,7 +279,7 @@ test('B3 - findStackableMatch still stacks on a shared raw ref when identities a
   assert.equal(findStackableMatch([flagless], itemSource, components, 'sysA'), flagless);
 });
 
-test('B4 - findStackableMatch does NOT stack a correct-identity candidate with zero ref overlap (a new document is created)', () => {
+test('findStackableMatch does NOT stack a correct-identity candidate with zero ref overlap (a new document is created)', () => {
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
   // Candidate resolves to compA (agreement) but shares NO raw ref with the source, so
   // the raw-ref positive signal is absent and nothing stacks.
@@ -350,10 +350,9 @@ test('27 - resolveComponentForItem matches on the legacy scalar flags.fabricate.
   assert.equal(resolveComponentForItem(item, [abc], 'sysA'), abc);
 });
 
-test('A1 - within-system exclusivity: a roles-flagged item whose duplicateSource overlaps a sibling resolves to its flagged component ONLY', () => {
-  // (Migrated from the vacuous committed test 28.) On origin/main the matcher reads
-  // only the scalar and falls through to the raw-ref tier, which matches sibling Y via
-  // the transitive duplicateSource — the bug. The resolver reads roles and returns X.
+test('within-system exclusivity: a roles-flagged item whose duplicateSource overlaps a sibling resolves to its flagged component ONLY', () => {
+  // A scalar-only matcher falls through to the raw-ref tier, which would match sibling Y via
+  // the transitive duplicateSource. The resolver reads roles and returns X.
   const compX = component('comp-x', { originItemUuid: 'Item.x-src' });
   const compY = component('comp-y', { originItemUuid: 'Item.y-src' });
   const item = roleItem({
@@ -365,9 +364,9 @@ test('A1 - within-system exclusivity: a roles-flagged item whose duplicateSource
   assert.equal(itemResolvesToComponent(item, compY, [compX, compY], 'sysA'), false);
 });
 
-test('A0-map - roles map is the sole identity: refs decoupled from the flagged component still resolve to it', () => {
-  // Identity carried SOLELY by roles; the item's raw refs do NOT overlap compA. On
-  // origin/main the matcher cannot read roles and the decoupled refs miss ⇒ null.
+test('roles map is the sole identity: refs decoupled from the flagged component still resolve to it', () => {
+  // Identity carried SOLELY by roles; the item's raw refs do NOT overlap compA. A matcher that
+  // cannot read roles misses the decoupled refs ⇒ null.
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
   const item = roleItem({
     uuid: 'Item.decoupled',
@@ -377,9 +376,9 @@ test('A0-map - roles map is the sole identity: refs decoupled from the flagged c
   assert.equal(resolveComponentForItem(item, [compA], 'sysA'), compA);
 });
 
-test('A4 - read-side cross-system: one source registered in two systems resolves to the right component in EACH (map load-bearing, no scalar)', () => {
+test('read-side cross-system: one source registered in two systems resolves to the right component in EACH (map load-bearing, no scalar)', () => {
   // roles names compA under sysA and compB under sysB; refs decoupled from both; NO
-  // legacy scalar (post-restamp). Both halves fail on main (decoupled refs, no scalar).
+  // legacy scalar (post-restamp). Both halves fail for a matcher that reads only raw refs.
   const sysA = componentSet('sysA', [component('comp-a', { originItemUuid: 'Item.a-src' })]);
   const sysB = componentSet('sysB', [component('comp-b', { originItemUuid: 'Item.b-src' })]);
   const item = roleItem({
@@ -391,7 +390,7 @@ test('A4 - read-side cross-system: one source registered in two systems resolves
   assert.equal(resolveComponentForItem(item, sysB.components, sysB.id).id, 'comp-b');
 });
 
-test('A6 - systemId keying defeats copy-import id-collision: same component id in two systems resolves per system', () => {
+test('systemId keying defeats copy-import id-collision: same component id in two systems resolves per system', () => {
   // Both systems own a DIFFERENT-source component with id comp-5 (copy-import id reuse). The item's
   // roles names comp-5 ONLY under sysA; refs decoupled.
   const sysA = componentSet('sysA', [component('comp-5', { originItemUuid: 'Item.a5-src' })]);
@@ -405,17 +404,16 @@ test('A6 - systemId keying defeats copy-import id-collision: same component id i
   assert.equal(resolveComponentForItem(item, sysB.components, 'sysB'), null);
 });
 
-test('B2 - flag-irrelevant item still matches on raw refs (including via duplicateSource)', () => {
-  // No roles, no scalar — a pre-#555 unstamped world. The raw-ref fall-through is
-  // load-bearing and unchanged. Green both ways.
+test('flag-irrelevant item still matches on raw refs (including via duplicateSource)', () => {
+  // No roles, no scalar — an unstamped world. The raw-ref fall-through is load-bearing.
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
   const item = { uuid: 'Item.owned', _stats: { duplicateSource: 'Item.a-src' }, flags: {} };
   assert.equal(resolveComponentForItem(item, [compA], 'sysA'), compA);
 });
 
-test('B5 - hygiene tier: an empty or nullish roles[sys] never yields identity, even against a nullish-id component', () => {
+test('hygiene tier: an empty or nullish roles[sys] never yields identity, even against a nullish-id component', () => {
   // {} or { componentId: null } (a restamp interrupted midway) must be NO identity,
-  // tested before the membership check. Guards the hygiene tier before #561 adds toolId.
+  // tested before the membership check. Guards the hygiene tier.
   const nullishIdComp = component(undefined, { originItemUuid: 'Item.other-src' });
   const emptyRoles = roleItem({ uuid: 'Item.mid-restamp', roles: { sysA: {} } });
   const nullComponentId = roleItem({
@@ -426,7 +424,7 @@ test('B5 - hygiene tier: an empty or nullish roles[sys] never yields identity, e
   assert.equal(resolveComponentForItem(nullComponentId, [nullishIdComp], 'sysA'), null);
 });
 
-test('B6 - scalar multi-system (anti-pairwise guard): item IS compA, legacy scalar = compB, refs overlap compA ⇒ resolves compA under sysA', () => {
+test('scalar multi-system (anti-pairwise guard): item IS compA, legacy scalar = compB, refs overlap compA ⇒ resolves compA under sysA', () => {
   // Protects against re-introducing the pairwise fail-close (which would flip true→false
   // for a system whose scalar was overwritten by a later registration in another system).
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
@@ -439,7 +437,7 @@ test('B6 - scalar multi-system (anti-pairwise guard): item IS compA, legacy scal
   assert.equal(resolveComponentForItem(item, [compA], 'sysA'), compA);
 });
 
-test('B8 - three-system + stale-entry boundary: a claimed id absent from the set under test falls through; a dead-system roles entry is inert', () => {
+test('three-system + stale-entry boundary: a claimed id absent from the set under test falls through; a dead-system roles entry is inert', () => {
   const compA = component('comp-a', { originItemUuid: 'Item.a-src' });
   // The item's roles names comp-3, which lives only in a THIRD system, absent here; its
   // refs overlap compA ⇒ fall through to raw refs ⇒ compA.
@@ -459,7 +457,7 @@ test('B8 - three-system + stale-entry boundary: a claimed id absent from the set
   assert.equal(resolveComponentForItem(staleOnly, [compA], 'sysA'), null);
 });
 
-test('A11b - an unsafe (dotted) systemId skips the roles tier and still resolves via raw refs (unstamped behaviour), while a safe systemId resolves via the map', () => {
+test('an unsafe (dotted) systemId skips the roles tier and still resolves via raw refs (unstamped behaviour), while a safe systemId resolves via the map', () => {
   const compRoles = component('comp-roles', { originItemUuid: 'Item.roles-src' });
   const compDup = component('comp-dup', { originItemUuid: 'Item.dup-src' });
   const components = [compRoles, compDup];
@@ -543,7 +541,7 @@ test('38 - getItemMatchUuids unions registeredItemUuid, originItemUuid, and fall
   assert.deepEqual(getItemMatchUuids(def), ['Item.book', 'Compendium.mod.book', 'Item.old']);
 });
 
-test('39 - issue 560 (asymmetric): a synthetic { id: null, originItemUuid } def matches an owned item via the NEW field name', () => {
+test('39 - a synthetic { id: null, originItemUuid } def matches an owned item via the NEW field name', () => {
   // Mirrors RecipeVisibilityService._recipeItemMatchDefinitions: an un-migrated recipe carrying
   // only a legacy linkedRecipeItemUuid produces a synthetic def whose ONLY source ref is the
   // renamed `originItemUuid`.

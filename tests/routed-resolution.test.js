@@ -19,7 +19,7 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
-// The routing basis is now a property of the system MODE, not a per-recipe
+// The routing basis is a property of the system mode, not a per-recipe
 // `resultSelection.provider`: `routedByIngredients` routes by the chosen ingredient
 // set's `resultGroupId`, `routedByCheck` routes by the routed crafting-check outcome.
 function buildSystem(mode = 'routedByCheck', overrides = {}) {
@@ -244,10 +244,9 @@ describe('routed recipe resolution', () => {
     assert.equal(result.groups[0].id, 'standard', 'routed to the assigned group, not the same-named one');
   });
 
-  // A `success: false` tier in `checkOutcomeIds` NEVER produces a `disposition: 'success'`
-  // result — the original constraint, preserved verbatim by issue 1098. What the
-  // failure-result policy decides is whether it produces a `'failure'` one instead of
-  // nothing at all, and the two states are pinned separately below.
+  // A `success: false` tier in `checkOutcomeIds` never produces a `disposition: 'success'`
+  // result. What the failure-result policy decides is whether it produces a `'failure'` one
+  // instead of nothing at all, and the two states are pinned separately below.
   function botchSystem(failureResultPolicy) {
     return buildSystem('routedByCheck', {
       craftingCheck: {
@@ -280,8 +279,7 @@ describe('routed recipe resolution', () => {
   it('routedByCheck: failureResultPolicy never leaves a failure-marked tier routing nothing', () => {
     const result = resolveBotch('never');
     assert.deepEqual(result.groups, []);
-    // Byte-for-byte the pre-1098 path: no tier resolves, so it falls through to
-    // name matching, and "Botch" matches no group.
+    // No tier resolves, so it falls through to name matching, and "Botch" matches no group.
     assert.equal(result.meta.disposition, 'misconfiguration');
   });
 
@@ -362,8 +360,7 @@ describe('routed recipe resolution', () => {
     assert.equal(result.groups[0].name, 'Mythic');
   });
 
-  // The legacy `macroOutcome` / `rollTableOutcome` providers were removed in 1.6.0
-  // (issue 424). They no longer normalize onto a recipe.
+  // The legacy `macroOutcome` / `rollTableOutcome` providers do not normalize onto a recipe.
   for (const legacy of ['macroOutcome', 'rollTableOutcome']) {
     it(`removed legacy provider ${legacy} does not normalize onto the recipe`, () => {
       const activeStep = step({ resultSelection: { provider: legacy } });
@@ -418,7 +415,7 @@ describe('routed recipe resolution', () => {
   });
 });
 
-describe('simple mode result resolution (issue 643)', () => {
+describe('simple mode result resolution', () => {
   const successGroup = { id: 'succ', results: [{ id: 'r1', componentId: 'good', quantity: 1 }] };
   const failureGroup = {
     id: 'fail',

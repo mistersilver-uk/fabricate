@@ -1,7 +1,7 @@
 /**
  * Every test Vite factory must use the per-process optimizer cache to prevent cold-cache races.
  * Warm-cache runs cannot prove isolation, so the factory count and cache wiring are pinned.
- * The composition boots share one factory; the fixture server owns the other (issue 1648).
+ * The composition boots share one factory; the fixture server owns the other.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

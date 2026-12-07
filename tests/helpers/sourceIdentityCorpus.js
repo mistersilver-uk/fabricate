@@ -1,5 +1,5 @@
 /**
- * Fixture corpus and observation harness for the source-identity equivalence pins (issue 1699).
+ * Fixture corpus and observation harness for the source-identity equivalence pins.
  * Journalled fake documents plus a real `CraftingSystemManager`, driven through one scenario
  * matrix. What it observes is the WRITES and the SEAM CALLS, not just the returned summaries.
  */

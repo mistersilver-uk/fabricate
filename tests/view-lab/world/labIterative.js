@@ -1,5 +1,5 @@
 /**
- * The iterative library's lab world (issue 3009): Ironworks, the one `iterative` system, added to
+ * The iterative library's lab world: Ironworks, the one `iterative` system, added to
  * the lab only when a frame asks for it through `query.iterative`, so no existing frame changes.
  * Each state names how the seeded library differs from the populated one.
  */
@@ -146,7 +146,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   // A timed supply that hands out nothing, kept as authored: Validation raises its library issue.
   supplyInvalid: (library) => ({ ...library, sessionSupply: { mode: 'time', every: 0 } }),
   // Strike already holds both categories the library's actions use, so its editor reads the
-  // every-category note (issue 3210).
+  // every-category note.
   everyCategory: (library) => ({
     ...library,
     actions: library.actions.map((entry) =>
@@ -205,38 +205,38 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   }),
   // The routed crafting check counts successes and wins under its target (see `ROUTED_CHECKS`).
   countUnder: (library) => library,
-  // Issue 3011: the workbench's library, with its own counters, actions and recipes (see labIterativeRuns.js).
+  // The workbench's library, with its own counters, actions and recipes (see labIterativeRuns.js).
   workpiece: () => structuredClone(WORKPIECE_LIBRARY),
-  // Issue 3070: the workpiece library whose actions use up materials (see labIterativeMaterials.js).
+  // The workpiece library whose actions use up materials (see labIterativeMaterials.js).
   ...Object.fromEntries(
     Object.entries(LAB_MATERIAL_STATES).map(([id, state]) => [
       id,
       () => state.library(WORKPIECE_LIBRARY),
     ])
   ),
-  // Issue 3089: the workpiece library with statuses and every-session effects (see labWorkpieceStatuses.js).
+  // The workpiece library with statuses and every-session effects (see labWorkpieceStatuses.js).
   ...Object.fromEntries(
     Object.entries(LAB_STATUS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
   ),
-  // Issue 3212: the Workpiece header's states over the workpiece library (see labIterativeHeader.js).
+  // The Workpiece header's states over the workpiece library (see labIterativeHeader.js).
   ...Object.fromEntries(
     Object.entries(LAB_HEADER_VARIANTS).map(([id, state]) => [
       id,
       () => state.library(WORKPIECE_LIBRARY),
     ])
   ),
-  // Issue 3081: the player's supply and rest states over the workpiece library (see labIterativeSupply.js).
+  // The player's supply and rest states over the workpiece library (see labIterativeSupply.js).
   ...Object.fromEntries(
     Object.entries(LAB_SUPPLY_STATES).map(([id, state]) => [
       id,
       () => state.library(WORKPIECE_LIBRARY),
     ])
   ),
-  // Issue 3081: the Sessions screen's policies over the workpiece library (see labIterativeSupply.js).
+  // The Sessions screen's policies over the workpiece library (see labIterativeSupply.js).
   ...Object.fromEntries(
     Object.entries(LAB_SESSIONS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
   ),
-  // Issue 3087: the iterative check's switch, tiers and overrides (see labIterativeCheck.js).
+  // The iterative check's switch, tiers and overrides (see labIterativeCheck.js).
   ...Object.fromEntries(Object.entries(LAB_CHECK_STATES).map(([id, state]) => [id, state.library])),
   // Enough actions that the ten-row page breaks, so page two and the page size are reachable.
   paged: (library) => ({
@@ -248,11 +248,11 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
       ),
     ],
   }),
-  // Issue 3090: the Sessions screen's Circumstances card over Ironworks (see labIterativeCircumstances.js).
+  // The Sessions screen's Circumstances card over Ironworks (see labIterativeCircumstances.js).
   ...LAB_CIRCUMSTANCE_STATES,
-  // Issue 3088: the Sessions screen's Modifiers and Recipe values cards (see labIterativeModifiers.js).
+  // The Sessions screen's Modifiers and Recipe values cards (see labIterativeModifiers.js).
   ...LAB_MODIFIER_STATES,
-  // Issue 3088: the action editor's Character prerequisites (see labIterativeRequirements.js).
+  // The action editor's Character prerequisites (see labIterativeRequirements.js).
   ...LAB_REQUIREMENT_STATES,
 });
 
@@ -493,7 +493,7 @@ function authoring(content) {
 }
 
 /**
- * Issue 3020: `authoring` with result macros, Property macros `on` or off. Etched Sword's `g1` bar
+ * `authoring` with result macros, Property macros `on` or off. Etched Sword's `g1` bar
  * links a script macro, `g1-fail`'s an unregistered one, `g2`'s blade none, and a currency-only `g3`
  * joins its first step; Tempered Blade gains a choice group whose first member links the macro.
  */
@@ -585,9 +585,9 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
     const system = authoring(content);
     if (system) system.iterative = { ...system.iterative, counters: [], actions: [] };
   },
-  // Issue 3013: the recipe editor Preview's recipes, over the `workpiece` Ironworks.
+  // The recipe editor Preview's recipes, over the `workpiece` Ironworks.
   ...LAB_PREVIEW_RECIPE_STATES,
-  // Issue 3090: the step card's Circumstances, over the authored Ironworks (see labIterativeCircumstances.js).
+  // The step card's Circumstances, over the authored Ironworks (see labIterativeCircumstances.js).
   ...Object.fromEntries(
     Object.entries(LAB_CIRCUMSTANCE_RECIPE_STATES).map(([id, state]) => [
       id,
@@ -597,7 +597,8 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
       },
     ])
   ),
-  // Issue 3088: the Requirements tab and step values, over the authored Ironworks (see labIterativeRequirements.js).
+  // The Requirements tab and step values, over the authored Ironworks (see
+  // labIterativeRequirements.js).
   ...Object.fromEntries(
     Object.entries(LAB_REQUIREMENT_RECIPE_STATES).map(([id, state]) => [
       id,
@@ -606,7 +607,8 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
       },
     ])
   ),
-  // Issue 3088: an ingredient's own Starting counters, over the authored Ironworks (see labIterativeModifiers.js).
+  // An ingredient's own Starting counters, over the authored Ironworks (see
+  // labIterativeModifiers.js).
   ...Object.fromEntries(
     Object.entries(LAB_START_RULE_RECIPE_STATES).map(([id, state]) => [
       id,

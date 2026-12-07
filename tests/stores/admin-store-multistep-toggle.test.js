@@ -1,5 +1,5 @@
 /**
- * Disabling the multi-step feature (issue 710) is NON-destructive and behaviour- changing, so
+ * Disabling the multi-step feature is NON-destructive and behaviour- changing, so
  * `adminStore.toggleFeature('multiStepRecipes', false)` opens a warning/confirm dialog when the
  * system has multi-step recipes: only on confirm does the toggle persist, the step data is never
  * rewritten, and enabling never prompts.
@@ -77,7 +77,7 @@ function buildStore({ recipes, confirmResult = true, resolutionMode = 'simple', 
   return { store: createAdminStore(services), services, updateCalls, confirmCalls, recipes };
 }
 
-describe('adminStore — disable multi-step confirm (issue 710)', () => {
+describe('adminStore — disable multi-step confirm', () => {
   it('opens the confirm and does NOT persist when the GM declines', async () => {
     const { store, updateCalls, confirmCalls, recipes } = buildStore({
       recipes: [multiStepRecipe('r1')],

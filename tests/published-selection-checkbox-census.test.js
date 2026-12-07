@@ -1,7 +1,7 @@
 /**
- * The module sheet and every component style against the published `SelectionCheckbox` (issue
- * 2836): the selectors that name its root class, each under an ancestor no extension target sits
- * in, the classes its file spells on the root, and the keyboard ring its own scoped rule draws on
+ * The module sheet and every component style against the published `SelectionCheckbox`: the
+ * selectors that name its root class, each under an ancestor no extension target sits in, the
+ * classes its file spells on the root, and the keyboard ring its own scoped rule draws on
  * the box, 2px wide and 2px clear, which clears 3:1 on the four grounds a published box sits on.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, and takes on
  * trust that no extension target sits under one of `CHECKBOX.ancestors`.
@@ -38,7 +38,7 @@ const CHECKBOX = Object.freeze({
 });
 
 /**
- * The published decorative box (issue 2881), the box alone at the root: the classes `density`,
+ * The published decorative box, the box alone at the root: the classes `density`,
  * `checked`, `indeterminate` and `tone` write beside it, and the two Fabricate hosts whose rules
  * name it, each beside its input, which a decorative box never draws.
  */

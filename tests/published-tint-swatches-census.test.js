@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `TintSwatches` (issue 2901):
+ * The module sheet and every component style against the published `TintSwatches`:
  * no selector outside its own scoped block names its root class, so a published strip draws alike
  * under any ancestor, and the marks its own scoped rules draw, the inset keyboard ring and the
  * outset hover ring in the accent, which clear 3:1 on the four grounds a published strip sits on;

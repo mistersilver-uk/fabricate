@@ -1,5 +1,5 @@
 /**
- * Issue 771 — the COMPOSITION seams between the drop handler, the per-folder collector, and the
+ * The composition seams between the drop handler, the per-folder collector, and the
  * set-apply primitive.
  */
 import test from 'node:test';
@@ -143,7 +143,7 @@ const RESOLVED = {
   'Item.a': { documentName: 'Item', name: 'Iron', img: 'iron.png' },
   'Item.b': { documentName: 'Item', name: 'Sage', img: 'sage.png' },
   'Item.c': { documentName: 'Item', name: 'Cog', img: 'cog.png' },
-  // Issue 2217: three scrolls built from one template entry, each renamed into a different Item.
+  // Three scrolls built from one template entry, each renamed into a different Item.
   [TEMPLATE_UUID]: { documentName: 'Item', name: 'Blank Scroll', img: 'scroll.png' },
   ...Object.fromEntries(
     SCROLL_UUIDS.map((uuid) => [
@@ -246,7 +246,7 @@ test('a folder of three derivatives of one compendium entry imports three compon
   assert.equal(manager.getSystem('sys1').components.length, 3);
 });
 
-// (c) write amplification (issue 1086). `save()` replaces the WHOLE `craftingSystems` world setting
+// (c) write amplification. `save()` replaces the WHOLE `craftingSystems` world setting
 // and replicates it to every connected client, so a per-item save makes a folder import quadratic
 // in corpus size.
 
@@ -329,8 +329,8 @@ test('folder import commit — the collaborators still write per call when nothi
   }
   assert.equal(writes.calls, 4, 'each single-item import persists immediately, one write each');
 
-  // And the set-apply primitive still persists on its own, so the new `persist` option did
-  // not silently un-persist the GM browser's one-shot bulk edit.
+  // And the set-apply primitive still persists on its own, so the `persist` option cannot
+  // silently un-persist the GM browser's one-shot bulk edit.
   await manager.applyBulkEditToComponents('sys1', ids, { category: 'Reagent' });
   assert.equal(writes.calls, 5, 'an unbatched bulk edit still issues its own write');
 
@@ -394,10 +394,26 @@ const APP_SOURCE = readFileSync(
 );
 
 test('the app folder drop delegates to applyFolderImportDecisions and does not loop addItemFromUuid', () => {
-  const folderBranch = APP_SOURCE.slice(
-    APP_SOURCE.indexOf("if (data?.type === 'Folder')"),
-    APP_SOURCE.indexOf('// Single item drop')
+  const handlerDecl = 'onDropItem: async (data) =>';
+  const handlerStart = APP_SOURCE.indexOf(handlerDecl);
+  assert.notEqual(handlerStart, -1, 'the onDropItem handler must still be findable');
+  assert.equal(
+    APP_SOURCE.indexOf(handlerDecl, handlerStart + 1),
+    -1,
+    'the onDropItem handler declaration is unique'
   );
+  const folderStartRel = APP_SOURCE.slice(handlerStart).indexOf("if (data?.type === 'Folder')");
+  const folderStart = folderStartRel === -1 ? -1 : handlerStart + folderStartRel;
+  const singleDropCall = 'await importSingleManagedItemFromDrop(data);';
+  const folderEnd = APP_SOURCE.indexOf(singleDropCall);
+  assert.notEqual(folderStart, -1, 'the Folder branch must still be findable');
+  assert.notEqual(folderEnd, -1, 'the single-item drop call must still be findable');
+  assert.equal(
+    APP_SOURCE.indexOf(singleDropCall, folderEnd + 1),
+    -1,
+    'the single-item drop call is unique'
+  );
+  const folderBranch = APP_SOURCE.slice(folderStart, folderEnd);
   assert.ok(folderBranch.length > 0, 'the Folder branch of onDropItem must still be findable');
   assert.ok(
     folderBranch.includes('applyFolderImportDecisions('),
@@ -416,7 +432,7 @@ test('the app folder drop delegates to applyFolderImportDecisions and does not l
   );
 });
 
-// (e) world-component registrations (issue 2218): the run owns one array, handed to every import
+// (e) world-component registrations: the run owns one array, handed to every import
 // and flushed once after the run's write.
 
 const TWO_ITEMS = [{ itemUuids: ['Item.a', 'Item.b'], category: '', addTags: [] }];
@@ -461,7 +477,7 @@ test('folder import commit — one registrations array reaches every import and 
   assert.deepEqual(log, ['save', ['flush', ['Item.a', 'Item.b']]]);
 });
 
-// (f) the registration warning (issue 2218): one per run, at each real import handler of the app.
+// (f) the registration warning: one per run, at each real import handler of the app.
 
 const WARNING_KEY = 'FABRICATE.Admin.Items.WorldCatalogueNotUpdated';
 

@@ -1,6 +1,6 @@
 /**
- * A `game.i18n` backed by the REAL `lang/en.json`. These live in `tests/helpers/`, which is outside
- * the `npm test` glob — it may hold a fixture module but never a `.test.js` (issue 1493).
+ * A `game.i18n` backed by the real `lang/en.json`. These live in `tests/helpers/`, which is outside
+ * the `npm test` glob — it may hold a fixture module but never a `.test.js`.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

@@ -1,4 +1,4 @@
-/** Parameterised fixtures for the deterministic scale guards (issue 1072). */
+/** Parameterised fixtures for the deterministic scale guards. */
 
 /** Deterministic, no RNG: a guard that cannot reproduce its own counts is not a guard. */
 const COMPONENT_TAGS = ['metal', 'herb', 'reagent'];
@@ -100,7 +100,7 @@ export function makeListingRecipe({
 
 /**
  * A recipe whose single ingredient set names one component — the minimal shape `SignatureValidator`
- * expands (issue 1081).
+ * expands.
  *
  * @param {string[]} [options.tagPlaceholders] tag names a second, tag-matching set accepts.
  */
@@ -149,8 +149,8 @@ export function scaleBookUuid(index) {
 }
 
 /**
- * A BOOK-GATED system: `bookCount` authored recipe-item definitions with membership resolved the
- * modern way (issue 511's `recipeIds[]`), in a caller-chosen resolution and visibility mode.
+ * A book-gated system: `bookCount` authored recipe-item definitions with membership resolved
+ * through `recipeIds[]`, in a caller-chosen resolution and visibility mode.
  *
  * @param {number} options.recipeCount How many recipes the books between them contain.
  */

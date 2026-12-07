@@ -1,5 +1,5 @@
 /**
- * Proves the shared claim table itself (issue 1697): every target narrowing throws by name when
+ * Proves the shared claim table itself: every target narrowing throws by name when
  * its binding is gone, a composed `{ member, property }` target is receiver-scoped, `claimsAcross`
  * is a quantifier, and the CSS and order claims reach the predicates they are wired to.
  */
