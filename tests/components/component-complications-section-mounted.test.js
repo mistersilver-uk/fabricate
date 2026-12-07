@@ -21,6 +21,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { operatorMeta } from '../../src/systems/characterPrerequisites.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
@@ -48,6 +49,7 @@ const activity = (id) => localized(`${CX}.Activity.${id}`);
 const missedThen = (effects) =>
   rendered(`${CX}.Summary.SentenceWithEffects`, { clauses: localized(`${CX}.Summary.StageMissed`), effects });
 const runsMacro = (name) => missedThen(rendered(`${CX}.Summary.EffectMacro`, { name }));
+const SHRAPNEL = { uuid: 'Macro.abc', name: 'Shrapnel Burst' };
 let restoreI18n;
 const sectionPath = 'src/ui/svelte/apps/manager/component/ComponentComplicationsSection.svelte';
 const sectionSource = readFileSync(resolve(repoRoot, sectionPath), 'utf8');
@@ -238,7 +240,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
     );
   });
 
-  it('states that a complication fires on a PRODUCED stage, discloses the deferred source-component case, and says nothing about player visibility of world data', async () => {
+  it('renders the one sub-line from the Hint key and nothing else beside it', async () => {
     const { target } = await mountSection();
     const hint = target.querySelector('[data-complications-section] .manager-muted').textContent;
     assert.equal(
@@ -570,6 +572,8 @@ describe('ComponentComplicationsSection (mounted)', () => {
   });
 
   it('renders the generated TRIGGER SENTENCE as the row body, with the full string as its title', async () => {
+    const ROLL = { enabled: true, expr: '1d20', cmp: 'eq', value: '1' };
+    const EFFECT = { enabled: true, expr: '2d6', label: 'Shrapnel' };
     const { target } = await mountSection({
       complications: [
         complication({
@@ -579,8 +583,8 @@ describe('ComponentComplicationsSection (mounted)', () => {
             stageMissed: true,
             checkTrigger: null,
           },
-          rollCondition: { enabled: true, expr: '1d20', cmp: 'eq', value: '1' },
-          effectRoll: { enabled: true, expr: '2d6', label: 'Shrapnel' },
+          rollCondition: ROLL,
+          effectRoll: EFFECT,
         }),
       ],
     });
@@ -590,9 +594,9 @@ describe('ComponentComplicationsSection (mounted)', () => {
       clauses: [
         localized(`${CX}.Summary.StageMissed`),
         localized(`${CX}.Summary.StagePartial`),
-        summary('RollCondition', { expr: '1d20', operator: '=', value: '1' }),
+        summary('RollCondition', { ...ROLL, operator: operatorMeta(ROLL.cmp).symbol }),
       ].join(localized(`${CX}.Summary.JoinAny`)),
-      effects: summary('EffectRoll', { expr: '2d6' }),
+      effects: summary('EffectRoll', { expr: EFFECT.expr }),
     });
     assert.equal(body.textContent, expected, 'clause order, conjunction, glyph and effect tail');
     assert.equal(
@@ -627,6 +631,34 @@ describe('ComponentComplicationsSection (mounted)', () => {
     const pill = visible.querySelector('.fab-complication-row-line .manager-chip.is-neutral');
     assert.ok(Boolean(pill), 'a visible one does');
     assert.equal(pill.textContent, localized(`${CX}.PlayerPill`));
+  });
+
+  it('names the match control, its hint, and the add, remove, browse and unlink controls by key', async () => {
+    const { target } = await mountSection({
+      complications: [complication({ macroUuid: SHRAPNEL.uuid })],
+      macroOptions: [SHRAPNEL],
+    });
+    await openFirstRow(target);
+    const hint = () => target.querySelector('.fab-complication-card-hint').textContent;
+    assert.deepEqual(
+      [...target.querySelectorAll('[data-complication-match-option]')].map((o) => o.textContent.trim()),
+      [localized(`${CX}.Match.any`), localized(`${CX}.Match.all`)]
+    );
+    assert.equal(hint(), localized(`${CX}.MatchHintAny`), 'an any-match row says one is enough');
+    const aria = (selector) => target.querySelector(selector).getAttribute('aria-label');
+    assert.equal(aria('[data-complication-remove]'), localized(`${CX}.Remove`));
+    assert.equal(aria('[data-complication-macro-browse]'), localized(`${CX}.Macro.Browse`));
+    assert.equal(
+      aria('[data-item-drop-zone="complication-macro"] .manager-item-drop-zone-actions button'),
+      localized(`${CX}.Macro.Unlink`)
+    );
+    assert.equal(
+      target.querySelector('[data-complications-add]').textContent.trim(),
+      localized(`${CX}.Add`)
+    );
+    await harness.setProps({ complications: [complication({ match: 'all' })] });
+    await flushRender();
+    assert.equal(hint(), localized(`${CX}.MatchHintAll`), 'and an all-match row says every one');
   });
 
   it('makes the disclosure a real button that is NOT nested inside another button', async () => {
@@ -952,7 +984,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
     const { target } = await mountSection({
       complications: [complication()],
       macroOptions: [
-        { uuid: 'Macro.abc', name: 'Shrapnel Burst' },
+        SHRAPNEL,
         { uuid: 'Macro.def', name: 'Taint the Yield' },
       ],
     });
@@ -970,10 +1002,10 @@ describe('ComponentComplicationsSection (mounted)', () => {
   it('names a linked macro from that same projection rather than showing its uuid', async () => {
     const { target } = await mountSection({
       complications: [complication({ macroUuid: 'Macro.abc' })],
-      macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+      macroOptions: [SHRAPNEL],
     });
     const body = target.querySelector('.fab-complication-row-body');
-    assert.equal(body.textContent, runsMacro('Shrapnel Burst'), 'the effect tail names the macro');
+    assert.equal(body.textContent, runsMacro(SHRAPNEL.name), 'the effect tail names the macro');
   });
 
   it('falls back to the uuid for a linked macro the picker list cannot name', async () => {
@@ -981,13 +1013,14 @@ describe('ComponentComplicationsSection (mounted)', () => {
     // resolver — outside a live world the uuid IS the best available label, and reporting
     // "not found" there would paint every linked macro as broken in every screenshot. This
     // also exercises the synchronous branch of that resolver inside the effect.
+    const UNLISTED = 'Compendium.pack.Macro.xyz';
     const { target } = await mountSection({
-      complications: [complication({ macroUuid: 'Compendium.pack.Macro.xyz' })],
-      macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+      complications: [complication({ macroUuid: UNLISTED })],
+      macroOptions: [SHRAPNEL],
     });
     await flushRender();
     const body = target.querySelector('.fab-complication-row-body');
-    assert.equal(body.textContent, runsMacro('Compendium.pack.Macro.xyz'), 'the uuid stands in');
+    assert.equal(body.textContent, runsMacro(UNLISTED), 'the uuid stands in');
   });
 
   it('says in text that a linked macro no longer resolves, and says nothing for one that does', async () => {
@@ -998,7 +1031,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
     try {
       const { target } = await mountSection({
         complications: [complication({ macroUuid: 'Macro.deleted' })],
-        macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+        macroOptions: [SHRAPNEL],
       });
       await flushRender();
       await openFirstRow(target);
@@ -1016,7 +1049,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
     harness.remount();
     const { target } = await mountSection({
       complications: [complication({ macroUuid: 'Macro.abc' })],
-      macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+      macroOptions: [SHRAPNEL],
     });
     await openFirstRow(target);
     assert.ok(!subline(target), 'a macro that resolves draws no subline');
@@ -1025,7 +1058,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
   describe('Relink on a missing macro', () => {
     const RELINK = '[data-item-drop-zone="complication-macro"] [data-item-drop-zone-relink]';
     const BROWSE = '[data-complication-macro-browse]';
-    const RELINK_KEY = 'FABRICATE.Admin.Manager.Component.Complications.Macro.Relink';
+    const RELINK_KEY = `${CX}.Macro.Relink`;
     let previous;
     before(() => {
       previous = globalThis.fromUuid;
@@ -1038,7 +1071,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
     async function mountMissing(props = {}) {
       const mounted = await mountSection({
         complications: [complication({ macroUuid: 'Macro.deleted' })],
-        macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+        macroOptions: [SHRAPNEL],
         ...props,
       });
       await flushRender();
@@ -1094,7 +1127,7 @@ describe('ComponentComplicationsSection (mounted)', () => {
       Object.assign(globalThis, { fromUuid: previous });
       const { target } = await mountSection({
         complications: [complication({ macroUuid: 'Macro.abc' })],
-        macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+        macroOptions: [SHRAPNEL],
       });
       await openFirstRow(target);
       const zone = target.querySelector('[data-item-drop-zone="complication-macro"]');
@@ -1201,7 +1234,8 @@ describe('ComponentComplicationsSection (mounted)', () => {
 
 describe('ComponentComplicationsSection follows a renamed macro (mounted)', () => {
   const UUID = 'Macro.abc';
-  const LISTED = [{ uuid: UUID, name: 'Old Name' }];
+  const [OLD_NAME, NEW_NAME] = ['Old Name', 'New Name'];
+  const LISTED = [{ uuid: UUID, name: OLD_NAME }];
   let hooks;
   let docs;
   let asked;
@@ -1235,7 +1269,7 @@ describe('ComponentComplicationsSection follows a renamed macro (mounted)', () =
   beforeEach(() => {
     harness.remount();
     hooks = installMacroHooks();
-    docs = new Map([[UUID, { uuid: UUID, name: 'Old Name', type: 'script' }]]);
+    docs = new Map([[UUID, { uuid: UUID, name: OLD_NAME, type: 'script' }]]);
     asked = [];
     previousFromUuid = globalThis.fromUuid;
     Object.assign(globalThis, { fromUuid: async (uuid) => {
@@ -1252,11 +1286,11 @@ describe('ComponentComplicationsSection follows a renamed macro (mounted)', () =
 
   it('shows a renamed world macro in the zone and the sentence though the list is stale', async () => {
     const { target, emitted } = await mountLinked();
-    assert.match(zoneOf(target).textContent, /Old Name/);
-    docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
-    await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
-    assert.match(zoneOf(target).querySelector('strong').textContent, /New Name/);
-    assert.equal(bodyOf(target), runsMacro('New Name'));
+    assert.ok(zoneOf(target).textContent.includes(OLD_NAME));
+    docs.set(UUID, { uuid: UUID, name: NEW_NAME, type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: NEW_NAME });
+    assert.ok(zoneOf(target).querySelector('strong').textContent.includes(NEW_NAME));
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME));
     assert.deepEqual(emitted, [], 'a rename writes nothing');
   });
 
@@ -1275,7 +1309,7 @@ describe('ComponentComplicationsSection follows a renamed macro (mounted)', () =
         'one uuid line'
       );
       assert.equal(bodyOf(target), runsMacro(UUID), phase);
-      for (const stale of ['Old Name', 'Late']) {
+      for (const stale of [OLD_NAME, 'Late']) {
         assert.ok(!zone.textContent.includes(stale), `${stale} absent from the zone`);
         assert.ok(!bodyOf(target).includes(stale), `${stale} absent from the sentence`);
       }
@@ -1304,22 +1338,22 @@ describe('ComponentComplicationsSection follows a renamed macro (mounted)', () =
 
   it('keeps a renamed macro name through an unrelated edit and a second linked complication', async () => {
     const { target } = await mountLinked();
-    docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
-    await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
+    docs.set(UUID, { uuid: UUID, name: NEW_NAME, type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: NEW_NAME });
     const held = [];
     Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => {
       held.push(() => done(docs.get(uuid)));
     }) });
     const second = complication({ id: 'cx-2', macroUuid: 'Macro.def' });
     await harness.setProps({ complications: [complication({ macroUuid: UUID, name: 'Other' })] });
-    assert.equal(bodyOf(target), runsMacro('New Name'), 'unrelated edit, reads pending');
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME), 'unrelated edit, reads pending');
     await harness.setProps({
       complications: [complication({ macroUuid: UUID, name: 'Other' }), second],
     });
-    assert.equal(bodyOf(target), runsMacro('New Name'), 'second link added, reads pending');
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME), 'second link added, reads pending');
     for (const release of held) release();
     await settle();
-    assert.equal(bodyOf(target), runsMacro('New Name'), 'settled');
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME), 'settled');
   });
 
   it('holds two subscriptions per distinct linked uuid and none for an unlinked row', async () => {

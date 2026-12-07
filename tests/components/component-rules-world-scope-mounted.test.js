@@ -57,6 +57,12 @@ function scopeFor(overrides) {
   });
 }
 
+/** This system's own tag vocabulary, as `{tag, checked}` records. */
+const OWN_TAGS = [
+  { tag: 'ore', checked: true },
+  { tag: 'ingot', checked: false },
+];
+
 /** The category the default corpus authors on the world record for `id`. */
 const worldCategoryOf = (id) => componentCorpus().defaults.find((entry) => entry.id === id).category;
 
@@ -95,10 +101,7 @@ async function openEditor(
     systemId,
     showTags,
     // `{tag, checked}` RECORDS, which is what `cloneTagOptions` reads.
-    tagOptions: [
-      { tag: 'ore', checked: true },
-      { tag: 'ingot', checked: false },
-    ],
+    tagOptions: OWN_TAGS,
     categoryOptions: ['Refined', 'Raw'],
     onOpenWorldEntry: (route, entityId) => opened.push([route, entityId]),
     onDirtyChange: (flag) => dirty.push(flag),
@@ -774,6 +777,12 @@ describe('the system Component Rules editor over the world layer', () => {
         ].map((leaf) => `${COMP}.${leaf}`),
         'and the card says nothing else: no sentence beyond these claims a merge'
       );
+      const coalTags = componentCorpus().defaults.find((entry) => entry.id === 'coal').tags;
+      assert.equal(
+        card.textContent.replaceAll(/⟦[^⟧]*⟧|[\s·]/g, ''),
+        [...coalTags, ...OWN_TAGS.map((option) => option.tag)].join(''),
+        'and nothing hard-coded sits between those tokens: only the chips’ own tag names'
+      );
     });
 
     it('and BOTH runs are drawn at the reference TAG-RUN scale, lit, unlit and struck', async () => {
@@ -933,9 +942,8 @@ describe('the system Component Rules editor over the world layer', () => {
 
   describe('the `How players see it` rail IS the world entry’s rail, at the system scope', () => {
     it('renders the shared rail with the system sentence, the tile, the category and the tags', async () => {
-      const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
-        showTags: true,
-      });
+      const coal = componentRecord('coal', 'Coal', 'Raw');
+      const { target } = await openEditor(coal, { showTags: true });
       const rail = target.querySelector('main.manager-component-edit-main [data-scoped-entry-preview]');
       assert.ok(Boolean(rail), 'the editor renders the world entry’s rail');
       assert.ok(
@@ -954,12 +962,12 @@ describe('the system Component Rules editor over the world layer', () => {
       assert.ok(Boolean(tile), 'the inventory tile');
       assert.equal(
         tile.querySelector('img')?.getAttribute('src'),
-        'icons/commodities/metal/ingot-worn-iron.webp',
+        coal.img,
         'drawing the component’s art'
       );
       assert.equal(
         rail.querySelector('.manager-component-entry-preview-name').textContent.trim(),
-        'Coal'
+        coal.name
       );
       // `coal` is linked in the corpus (`originItemUuid`).
       assert.ok(!rail.querySelector('[data-scoped-entry-preview-status]'), 'no `No source item` badge');
@@ -972,7 +980,7 @@ describe('the system Component Rules editor over the world layer', () => {
       // THE SYSTEM'S RESOLVED FACTS: `coal` overrides the world's `Raw` here.
       assert.equal(
         rail.querySelector('[data-scoped-entry-preview-category]').textContent.trim(),
-        'Raw'
+        coal.category
       );
       const tags = [...rail.querySelectorAll('[data-scoped-entry-preview-tags] .manager-chip')].map(
         (chip) => chip.textContent.trim()

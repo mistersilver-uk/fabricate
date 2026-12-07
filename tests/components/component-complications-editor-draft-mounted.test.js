@@ -9,7 +9,7 @@ const editorHarness = componentEditViewHarness('fabricate-complications-editor-'
 const flushRender = () => new Promise((done) => setTimeout(done, 0));
 
 /** One normalized complication, as `authoredComplications` would emit it. */
-const AUTHORED = Object.freeze({
+const AUTHORED = {
   id: 'cx-1',
   name: 'Slag inclusion',
   severity: 'major',
@@ -19,7 +19,7 @@ const AUTHORED = Object.freeze({
   when: { stageAwarded: false, stagePartial: false, stageMissed: true, checkTrigger: null },
   rollCondition: { enabled: false, expr: '1d20', cmp: 'eq', value: '1' },
   effectRoll: { enabled: false, expr: '1d6', label: '' },
-});
+};
 
 /** Mount the editor with a recorder on the two callbacks the manager root wires. */
 async function mountEditor(props = {}) {
