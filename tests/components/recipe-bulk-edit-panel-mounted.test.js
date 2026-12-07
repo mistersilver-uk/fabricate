@@ -5,6 +5,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createRecipeBulkDraft } from '../../src/ui/model/recipeBulkEditModel.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import {
   managerText,
@@ -74,6 +75,8 @@ const panel = withKeyedI18n(createMountedComponentHarness({
     'src/utils/scalars.js'
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
     // The shared bulk-edit chrome: this panel renders its header, hero.
@@ -142,14 +145,7 @@ const UNCHANGED_OPTION_ID = '__unchanged__';
 /** The value the trigger currently shows, which is a LABEL now rather than an option value. */
 const tierLabel = (root) => selectTriggerText(root, TIER_HOOK);
 
-/**
- * Choose a value on a converted `<Select>`.
- *
- * @param {HTMLElement} root The harness mount target.
- * @param {string} hook The control's own `data-*` hook, which rides across the conversion.
- * @param {string} value The option's value; the sentinel's is the empty string.
- * @returns {void}
- */
+/** Chooses `value` (the sentinel's is `''`) on the `<Select>` carrying the `data-*` `hook`. */
 function chooseOption(root, hook, value) {
   chooseSelectOption(root, hook, value === '' ? UNCHANGED_OPTION_ID : value);
 }
@@ -280,6 +276,7 @@ describe('RecipeBulkEditPanel book pick card', () => {
     const card = pickCard(root);
     assert.ok(Boolean(card), 'picking a book opens the composer');
     assert.equal(card.getAttribute('data-recipe-bulk-book-pick'), 'book-alchemy');
+    assertWell(card, 'the picked book', { tone: 'accent' });
     assert.ok(card.textContent.includes(PRIMER));
     assert.ok(card.textContent.includes(bookMeta('BookKindBook', holds(2, 3))));
     assert.ok(!bookTrigger(root), 'the search and the composer are two steps of one gesture');
@@ -462,6 +459,9 @@ describe('RecipeBulkEditPanel staged book list', () => {
     assert.ok(row.hasAttribute('data-bulk-book-missing'), 'the row is marked as a missing book');
     assert.ok(row.classList.contains('is-missing'), 'and claims neither the add nor remove tone');
     assert.ok(!stagedRow(root, 'book-alchemy').hasAttribute('data-bulk-book-missing'));
+    const op = stagedRow(root, 'book-alchemy').querySelector('.fab-bulk-book-staged-op');
+    assert.ok(Boolean(op.querySelector(':scope > i.fa-minus')), 'the removal keeps its glyph');
+    assert.ok(Boolean(op.querySelector(':scope > .fab-kicker.is-size-9')), 'its word is a kicker');
     assert.ok(
       row.textContent.includes(bulk('BookStagedNoChange')),
       'and it says nothing will be written for it'

@@ -2478,15 +2478,9 @@
   flex: 0 0 28px;
 }
 
-/* ── The toolbar count and the membership label ── The prototype writes the count at 11px/500 and the micro-label at 8.5px on 0.09em of tracking. */
+/* ── The toolbar count ── The prototype writes the count at 11px/500. */
 .fabricate-manager[data-manager-view='world-components'] [data-scoped-list-count] {
   font-weight: 500;
-}
-
-.fabricate-manager[data-manager-view='world-components']
-  [data-scoped-list-filter-label='membership'] {
-  font-size: 0.531rem;
-  letter-spacing: 0.09em;
 }
 
 /* ── The toolbar selects' ink ── The prototype inks every toolbar select `--text2`; each `<Select>` rung states its own weight. */

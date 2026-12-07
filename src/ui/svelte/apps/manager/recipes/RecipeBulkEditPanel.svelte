@@ -60,6 +60,8 @@
 <script>
   import BulkDeleteCard from '../BulkDeleteCard.svelte';
   import Callout from '../../../components/Callout.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import Well from '../../../components/Well.svelte';
   import SearchablePopover from '../../../components/SearchablePopover.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import BulkEditPanelShell from '../BulkEditPanelShell.svelte';
@@ -870,9 +872,9 @@
   />
   {#if books.length > 0}
     {#if pickedBook}
-      <!-- The PICK CARD: one book, its membership, and the two instructions about it. It REPLACES
+      <!-- The pick well: one book, its membership, and the two instructions about it. It REPLACES
            the trigger, because showing both would put two book-shaped controls in a 300px rail. -->
-      <div class="fab-bulk-book-pick" data-recipe-bulk-book-pick={pickedBook.id}>
+      <Well tone="accent" class="fab-bulk-book-pick" data-recipe-bulk-book-pick={pickedBook.id}>
         <div class="fab-bulk-book-pick-head">
           <span class="fab-bulk-book-pick-art" aria-hidden="true">
             {#if pickedBook.resolvedImg}
@@ -923,7 +925,7 @@
             <i class="fas fa-minus" aria-hidden="true"></i>{opButtonLabel('remove', pickedHolds)}
           </button>
         </div>
-      </div>
+      </Well>
     {:else}
       <!-- The shipped `SearchablePopover`, not a hand-rolled search field: it owns the input, the
            rows, outside-click and Escape dismissal, DISMISSAL focus restoration, a portal past the
@@ -967,7 +969,9 @@
           data-bulk-book-missing={entry.missing ? '' : undefined}
         >
           <span class="fab-bulk-book-staged-op">
-            <i class={entry.icon} aria-hidden="true"></i>{entry.opLabel}
+            <i class={entry.icon} aria-hidden="true"></i><Kicker as="span" size="9"
+              >{entry.opLabel}</Kicker
+            >
           </span>
           <span class="fab-bulk-book-staged-copy">
             <span class="fab-bulk-book-staged-name">{entry.name}</span>
@@ -1035,16 +1039,7 @@
      one generation and names its purpose"). It sits here rather than in `styles/fabricate.css` so
      `scripts/ui-pr-screenshot-evidence.mjs` routes a change to the views that render it. */
 
-  /* ── The pick card ─────────────────────────────────────────────────────────────── */
-  .fab-bulk-book-pick {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-accent);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
-  }
+  /* ── The pick: an accent well, its head over its actions ─────────────────────── */
 
   .fab-bulk-book-pick-head {
     display: flex;
@@ -1090,10 +1085,11 @@
     white-space: nowrap;
   }
 
+  /* The secondary ink, because the muted one is under 4.5:1 on the accent well's fill. */
   .fab-bulk-book-pick-meta {
     min-width: 0;
     overflow: hidden;
-    color: var(--fab-text-muted);
+    color: var(--fab-text-secondary);
     font-size: 0.62rem;
     line-height: 1.3;
     text-overflow: ellipsis;
@@ -1127,6 +1123,7 @@
 
   .fab-bulk-book-pick-actions {
     display: flex;
+    margin-top: var(--fab-space-2);
     gap: var(--fab-space-1);
     min-width: 0;
   }
@@ -1192,15 +1189,13 @@
     border-radius: 6px;
   }
 
+  /* The operation's glyph carries its tone; the word is the kicker. */
   .fab-bulk-book-staged-op {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
     gap: var(--fab-space-2xs);
     font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .fab-bulk-book-staged-row.is-add {

@@ -26,6 +26,8 @@ export const PANEL_RAW_MODULES = [
 ];
 
 export const PANEL_COMPILED_MODULES = [
+  'src/ui/svelte/components/Kicker.svelte',
+  'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/components/Stepper.svelte',

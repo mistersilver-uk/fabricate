@@ -95,7 +95,7 @@ Tests that build their own fixture markup (a Playwright `setContent` string, a h
 When you change a component's markup, check whether its tests render the component or a copy of it, and retarget the ones asserting on a copy.
 - When code hand-maintains a mirror of another part of the repo (selectors, labels, path/recipe maps, fixture lists), add a guard test that fails when they drift — e.g. assert every mapping entry resolves to a real tracked file or emitted symbol.
 - For PR screenshot evidence, the View Lab is the producer and usually needs no recommendation at all: the `capture` CI job maps your changed files to cases and publishes the affected frames on every push.
-Render locally when you want to see a state before pushing — `node scripts/view-lab-screenshots.mjs apps <case-ids>`, seconds per frame, no Docker.
+Where harvested chrome exists, you may render frames locally to inspect a state before pushing (`node scripts/view-lab-screenshots.mjs apps <case-ids>`, seconds per frame, no Docker), but you never generate, publish or upload evidence from them.
 If your change reaches a state no case covers, say so in the handoff and add the case, because otherwise CI publishes an unrelated frame.
 - For a screen with a design prototype, read its canvas page per `.agents/skills/fabricate-ux-designer/references/design-canvas.md`, then `prototype-parity-measurement.md` beside it, before writing UI code.
 Work the delta's reachable-state matrix: register a View Lab case for any state it names without one, write the mounted test that ACTS on each state's controls, and paste the mutation proof for every acceptance criterion.

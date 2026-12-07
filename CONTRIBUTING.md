@@ -752,9 +752,12 @@ A stale `origin/main` can give a false positive: run `git fetch origin main`.
 When a ratchet names code you did not touch, your local `origin/main` usually predates the commit your branch started from, so the comparison counts other people's changes as yours.
 Locally, with no `origin/main` and no `RATCHET_BASE`, the ratchets skip and name that fix; in CI they fail instead, and `RATCHET_BASE=none` is the explicit opt-out the beta and release jobs use.
 
-## The View Lab (Foundry-free window captures)
+## The View Lab (window captures without a Foundry container)
 
-The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry, no Docker, and no world.
+The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry container, no Docker, and no world.
+It does need Foundry's own window chrome, harvested from the licensed release archive as described below.
+The CI `capture` job has that chrome for same-repo PRs.
+A session without it, which includes any cloud session, cannot render frames and takes them from CI instead.
 It exists because PR screenshot evidence should not cost a container boot and a twenty-minute walk.
 
 Every frame also passes a computed census (`scripts/lib/viewLabComputedCensus.js`) before its screenshot: a painted control or art tile at a ladder height must draw its band's corner, and no mono text may compute above weight 500.

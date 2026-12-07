@@ -499,12 +499,8 @@ describe('ComponentComplicationsSection (mounted)', () => {
   });
 
   it('has no scoped rule left to check for the Add control, and the primitive states none', async () => {
-    // The Add control is a `<Button>`. It has no `.fab-complications-add` scoped rule: the role
-    // and `fullWidth` state everything such a rule would, so there is no rule to read a
-    // `margin` from. `Button.svelte` itself deliberately carries no scoped
-    // `<style>` — a second source of truth for the control is the failure the primitive
-    // exists to end — so this checks the two GLOBAL rules that give the control its geometry
-    // instead: `is-dashed` and `is-full-width` neither one adds a `margin`, which is what
+    // The Add control is a `<Button>` with no scoped rule, so this checks the two global rules
+    // that give it its geometry: neither `is-dashed` nor `is-full-width` adds a `margin`, which
     // lets the panel's grid gap alone set the space above it.
     assert.doesNotMatch(
       sectionSource,
@@ -599,6 +595,12 @@ describe('ComponentComplicationsSection (mounted)', () => {
       macroOptions: [SHRAPNEL],
     });
     await openFirstRow(target);
+    const blocks = [...target.querySelectorAll('[data-complication-block]')];
+    assert.equal(blocks.length, 2, 'the When and Then blocks');
+    for (const block of blocks) {
+      assert.ok(block.closest('.fab-complication-row') && !block.closest('.fab-well, .fabricate-card'));
+      assert.ok(!block.querySelector('.fab-well') && block.querySelector(':scope > div > .fab-kicker'));
+    }
     const hint = () => target.querySelector('.fab-complication-card-hint').textContent;
     assert.deepEqual(
       [...target.querySelectorAll('[data-complication-match-option]')].map((o) => o.textContent.trim()),
@@ -707,12 +709,8 @@ describe('ComponentComplicationsSection (mounted)', () => {
   });
 
   it('keeps the comparator, the expression and the comparand in ONE row element', async () => {
-    // The defect was three fields on three lines. `.fab-complication-effect-reveal` is a
-    // WRAPPING strip — right for the rows with one or two controls, wrong for a three-part
-    // sentence — so the sentence gets its own nowrap row inside it. A mounted test cannot
-    // measure the layout, but it CAN pin that the three fields share one parent and that the
-    // parent is the rule that says `nowrap`; without that they are back to being three
-    // independent flex items in a wrapping strip.
+    // The reveal strip wraps, so the three-part sentence takes its own nowrap row: this pins
+    // that the three fields share one parent and that it is the `nowrap` rule.
     const { target } = await openRollCondition();
     const row = target.querySelector('.fab-complication-condition-row');
     assert.ok(Boolean(row), 'the sentence has a row of its own');

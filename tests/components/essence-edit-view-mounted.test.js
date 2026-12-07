@@ -7,6 +7,7 @@ import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { makeEssenceRow } from '../helpers/makeEssenceRow.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import {
   describeValidationAddressPairing,
   describeValidationHostContract,
@@ -817,15 +818,12 @@ describe('EssenceEditView — the system Essence Rules screen', () => {
 
     const card = root.querySelector('[data-scoped-copy-rules]');
     assert.ok(card, 'the reuse card is on the screen');
-    assert.ok(
-      card.textContent.includes(localized(`${SCOPED}.ReuseBlurb`)),
-      'and says it is not a live link'
-    );
+    assert.ok(card.textContent.includes(localized(`${SCOPED}.ReuseBlurb`)), 'not a live link');
 
     card.querySelector('[data-scoped-copy-rules-open]').click();
     flushSync();
     const picker = root.querySelector('[data-scoped-copy-rules-picker]');
-    assert.ok(picker, 'the chooser opens in the card');
+    assertWell(picker, 'the chooser', { tone: '' });
     assert.ok(
       !picker.querySelector('[data-scoped-copy-rules-target="sys-a"]'),
       'and never offers the SOURCE system as a destination'

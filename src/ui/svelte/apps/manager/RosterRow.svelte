@@ -3,7 +3,7 @@
   A name + generic icon + grant-toggle row for the Access rosters (who may see /
   read a recipe item). Purely presentational: it renders one roster entry and
   reports a toggle intent. No class, colour, or seat concept — just a name, an
-  optional subtitle, and an On/Off grant toggle (reusing `.fabricate-toggle`).
+  optional subtitle, and an On/Off grant toggle (reusing `.fabricate-toggle`), in a well.
 
   Props:
    - name: the entry's display name, in the window's inherited face.
@@ -12,11 +12,12 @@
    - granted: whether access is currently granted (drives the toggle state).
    - onToggle(next): called with the next granted boolean when the toggle fires.
    - ariaLabel: accessible name for the toggle button.
-   - dataAttr?: optional data-* attribute name stamped `true` on the row (host/test hook).
+   - dataAttr?: optional data-* attribute name stamped empty on the row (host/test hook).
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import StatusToggle from '../../components/StatusToggle.svelte';
+  import Well from '../../components/Well.svelte';
 
   let {
     name = '',
@@ -35,7 +36,8 @@
   }
 </script>
 
-<div class="manager-roster-row" {...dataAttr ? { [dataAttr]: true } : {}}>
+<!-- ratchet-exempt(design-system): the spread carries only the caller's one data-* hook, whose name it chooses -->
+<Well class="manager-roster-row" {...dataAttr ? { [dataAttr]: '' } : {}}>
   <span class="manager-roster-icon" aria-hidden="true"
     ><i class={icon} style={iconColor ? `color: ${iconColor}` : undefined}></i></span
   >
@@ -51,17 +53,14 @@
     {ariaLabel}
     onclick={() => onToggle(!granted)}
   />
-</div>
+</Well>
 
 <style>
-  .manager-roster-row {
+  /* A well; `:global()` because `Well` writes the row. */
+  :global(.manager-roster-row) {
     display: flex;
     gap: var(--fab-space-3);
     align-items: center;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .manager-roster-icon {

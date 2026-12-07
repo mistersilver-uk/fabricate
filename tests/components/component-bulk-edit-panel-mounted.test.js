@@ -32,6 +32,7 @@ import {
   tagState,
   type,
 } from '../helpers/componentBulkPanelFixtures.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { installKeyedI18n, localized, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -588,6 +589,7 @@ describe('ComponentBulkEditPanel progressive DC', () => {
       localized(`${BULK}.ProgressiveDcSentence`)
     );
     assert.equal(dc.getAttribute('aria-label'), localized(`${BULK}.ProgressiveDc`));
+    assertWell(dc.closest('.manager-component-bulk-dc-row'), 'the DC row', { tone: '' });
     click(chip);
     assert.equal(chip.textContent.trim(), localized(`${BULK}.ProgressiveDcStagedChip`));
     assert.equal(chip.getAttribute('aria-label'), localized(`${BULK}.ProgressiveDcStagedChipAction`));
