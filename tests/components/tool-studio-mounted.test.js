@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -8,7 +7,6 @@ import { tick } from 'svelte';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 import { settle } from '../helpers/listboxKeyboardDriver.js';
 import {
@@ -18,19 +16,15 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import {
-  CHOICE_GROUP_RAW_MODULES,
-  CHOICE_GROUP_COMPILED_MODULES,
-  createMountedComponentHarness,
-  KIND_MENU_COMPILED_MODULES,
-  KIND_MENU_RAW_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  PAGINATION_COMPILED_MODULES,
-  SELECT_COMPILED_MODULES,
-  STATUS_TONE_RAW_MODULES,
-  TYPEAHEAD_RUNE_MODULES,
-} from '../helpers/svelte-component-harness.js';
-import { WORLD_TOOL_SCOPE_RAW_MODULES } from '../helpers/toolMountModules.js';
+  TOOL_STUDIO_MODULES,
+  managedItems,
+  OVERRIDES_EVERYTHING,
+  props,
+  tool,
+  toolScope,
+} from '../helpers/toolStudioFixtures.js';
 import {
   describeValidationAddressPairing,
   describeValidationHostContract,
@@ -44,296 +38,8 @@ const fabricateCss = readStylesheet();
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-tool-editor-',
-  rawModules: [
-    // The one tone map the converted status pills read at a dynamic site.
-    ...STATUS_TONE_RAW_MODULES,
-    'src/config/flags.js',
-    'src/models/Ingredient.js',
-    // Ingredient filters its payload through the shared omitted-when-default machinery.
-    // Same rule as every other entry here: omit it and the suite hangs.
-    'src/models/reconstructibleDefaults.js',
-    'src/models/IngredientGroup.js',
-    'src/models/componentStartRules.js',
-    'src/systems/normalize/iterativeStartRules.js',
-    'src/systems/normalize/everySessionEffects.js',
-    'src/systems/normalize/workpieceStatuses.js',
-    'src/systems/iterative/counterRule.js',
-    'src/systems/normalize/iterativeRecord.js',
-    'src/systems/normalize/iterativeCounterRule.js',
-    'src/utils/scalars.js',
-    'src/models/Tool.js',
-    'src/models/match/matchTypes.js',
-    'src/systems/characterModifierPrerequisiteCopy.js',
-    'src/systems/characterPrerequisites.js',
-    'src/utils/plainTextDescription.js',
-    // The add-new essence offer projection.
-    'src/ui/model/essenceValidation.js',
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/components/stepperLabels.js',
-    'src/ui/svelte/util/chanceColorScale.js',
-    'src/ui/svelte/util/dropRateTier.js',
-    'src/ui/presenters/recipeCurrency.js',
-    'src/ui/svelte/util/dropUtils.js',
-    'src/ui/svelte/actions/dragDrop.js',
-    // RecipeItemEditor/ToolEditView/EssenceEditView resolve.
-    'src/ui/svelte/apps/manager/validationFocus.js',
-    // …and the announcement half beside it.
-    'src/ui/svelte/apps/manager/validationAnnouncement.js',
-    'src/ui/svelte/util/announceAfterFocus.js',
-    'src/ui/svelte/apps/manager/tools/toolStudio.js',
-    // The repair block's plain-language readback.
-    'src/ui/svelte/apps/manager/tools/toolRepairSummary.js',
-    // The ONE ingredient-kind table.
-    'src/ui/svelte/components/pickerRowKinds.js',
-    // `toolStudio.js` delegates the Tool display precedence to this layering-neutral leaf
-    // so the engines and chat cards can reuse it too.
-    'src/models/toolDisplay.js',
-    // The world scope closure. The rules editor draws
-    // its inherit/override cards through the shared `scoped/InheritRow`, whose row set comes
-    // from the SCOPE DESCRIPTOR — `scopedStudio.js` -> `toolScope.js` + `worldScopeProjection.js`
-    // and everything they reach. Imported from the shared manifest rather than re-typed: a copy
-    // would go on naming a module the real one had moved past.
-    ...WORLD_TOOL_SCOPE_RAW_MODULES,
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    ...KIND_MENU_RAW_MODULES,
-    ...CHOICE_GROUP_RAW_MODULES,
-  ],
-  runeModules: TYPEAHEAD_RUNE_MODULES,
-  compiledModules: [
-    // The shared side-panel icon fact row.
-    'src/ui/svelte/apps/manager/IconFactRow.svelte',
-    'src/ui/svelte/components/ChanceSlider.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-    'src/ui/svelte/components/Stepper.svelte',
-    // The shared selection control. `ModifierLibraryRow` below trails it, so it is in this
-    // tree's static graph; the harness's closure validator throws for a shared-harness suite
-    // that omits it.
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    // The shipped segmented primitive.
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    // The world modifier library's row.
-    'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
-    'src/ui/svelte/components/EditorValidationSurface.svelte',
-    'src/ui/svelte/components/ItemDropZone.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/RadioCardGroup.svelte',
-    'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    'src/ui/svelte/components/ToggleCard.svelte',
-    // The leaves of the rules editor.
-    'src/ui/svelte/components/ArmedDangerButton.svelte',
-    'src/ui/svelte/components/Callout.svelte',
-    'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolInheritCard.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolSystemScopeCards.svelte',
-    'src/ui/svelte/components/ChoiceGroup.svelte',
-    'src/ui/svelte/components/PickerRow.svelte',
-    'src/ui/svelte/components/PickerRowAmount.svelte',
-    'src/ui/svelte/components/PickerRowNameField.svelte',
-    'src/ui/svelte/components/PickerRowRewardBody.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    ...KIND_MENU_COMPILED_MODULES,
-    ...CHOICE_GROUP_COMPILED_MODULES,
-    // Every ingredient set is drawn in the set card.
-    'src/ui/svelte/components/SetCard.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
-    // The shared scoped-entity patterns the Tool Studio is built on.
-    'src/ui/svelte/apps/manager/scoped/ScopedEntityPreview.svelte',
-    'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte',
-    // `ToolBehaviorPreview` renders the shipped pager for its `Required for` region.
-    // This editor passes no `requiredForPageSize`, so it draws no
-    // pager - but the import is STATIC, so it is in this tree's graph either way and the
-    // harness's closure validator throws for a shared-harness suite that omits it.
-    ...PAGINATION_COMPILED_MODULES,
-    // The shared `<Select>`'s whole compiled closure.
-    ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/apps/manager/tools/ToolBreakageTab.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolEditorTabs.svelte',
-    // `ToolEditorTabs` is a thin caller of the shared strip primitive.
-    'src/ui/svelte/components/EditorTabs.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
-    // The shared `REPLACEMENT COMPONENT` card. The system editor calls it, so it is in this tree's
-    // static graph and an omission HANGS this suite rather than failing it.
-    'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
-    // The shared world-modifier ROW. Both the Tool bonus
-    // list and the Checks Studio catalogue render it, so it is static in this tree's graph
-    // and an omission HANGS this suite rather than failing it.
-    'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolValidationTab.svelte',
-    // The failed-save notice at the editor's notice position.
-    'src/ui/svelte/components/Notice.svelte',
-    // The editor's header.
-    'src/ui/svelte/components/PageHeader.svelte',
-    'src/ui/svelte/apps/manager/ToolEditView.svelte',
-  ],
-  componentPath: 'src/ui/svelte/apps/manager/ToolEditView.svelte',
+  ...TOOL_STUDIO_MODULES,
 });
-
-const managedItems = [
-  {
-    id: 'hammer-component',
-    name: "Smith's Hammer",
-    img: 'icons/tools/hand/hammer-cobbler-steel.webp',
-    description: 'A well-balanced forge hammer. Durable, but the haft splinters when hard used.',
-  },
-  { id: 'scrap', name: 'Iron Scrap', img: 'icons/commodities/metal/fragments-steel.webp' },
-];
-const worldItems = [
-  {
-    uuid: 'Item.hammer',
-    name: "Smith's Hammer",
-    img: managedItems[0].img,
-    description: managedItems[0].description,
-  },
-  {
-    uuid: 'Item.replacement',
-    name: 'Bent Hammer',
-    img: managedItems[0].img,
-    description: 'Still useful.',
-  },
-];
-// The world character-prerequisite library.
-const prerequisites = [
-  { id: 'expert', name: 'Expert Crafter', icon: 'fas fa-star', path: 'prof', op: 'gte', value: 4 },
-  {
-    id: 'smith',
-    name: "Proficient with Smith's Tools",
-    icon: 'fas fa-hammer',
-    path: 'tools.smith.value',
-    op: 'gte',
-    value: 1,
-  },
-  {
-    id: 'attuned',
-    name: 'Attuned to the Weave',
-    icon: 'fas fa-wand-sparkles',
-    path: 'attributes.attuned',
-    op: 'isTrue',
-  },
-  {
-    id: 'strong',
-    name: 'Strength 13 or higher',
-    icon: 'fas fa-hand-fist',
-    path: 'abilities.str.value',
-    op: 'gte',
-    value: 13,
-  },
-  {
-    id: 'arena',
-    name: 'Trained in Arcana',
-    icon: 'fas fa-hat-wizard',
-    path: 'skills.arc.value',
-    op: 'gte',
-    value: 1,
-  },
-];
-// The WORLD modifier library (`characterLibraries.modifiers[]`).
-const modifiers = [
-  {
-    id: 'mod-prof',
-    label: 'Proficiency',
-    icon: 'fa-solid fa-medal',
-    expression: '@prof',
-    isRollExpression: false,
-  },
-  {
-    id: 'mod-int',
-    label: 'Intelligence modifier',
-    icon: 'fa-solid fa-brain',
-    expression: '@abilities.int.mod',
-    isRollExpression: false,
-  },
-  {
-    id: 'mod-guidance',
-    label: 'Guidance',
-    icon: 'fa-solid fa-dice-d4',
-    expression: '1d4',
-    isRollExpression: true,
-  },
-];
-const itemTags = ['metal', 'salvage'];
-const essenceOptions = [{ id: 'fire', name: 'Fire', icon: 'fas fa-fire' }];
-const currencyUnits = [{ id: 'gp', label: 'Gold', icon: 'fas fa-coins' }];
-
-function tool(overrides = {}) {
-  return {
-    id: 'hammer',
-    name: "Smith's Hammer",
-    img: managedItems[0].img,
-    description: managedItems[0].description,
-    registeredItemUuid: 'Item.hammer',
-    originItemUuid: 'Item.hammer',
-    enabled: true,
-    label: '',
-    breakage: { mode: 'limitedUses', maxUses: 5 },
-    checkBreakable: true,
-    onBreak: { mode: 'destroy' },
-    repairRequirements: [],
-    prerequisites: { enabled: true, ids: ['smith'], gateMode: 'usability' },
-    bonus: { enabled: true, expression: '@prof' },
-    ...overrides,
-  };
-}
-
-/**
- * The world projection this `(tool, system)` pair is a member of, in the shape
- * `worldScopeProjection` publishes and `ToolEditView` reads: an entry per world entity, a row
- * per crafting system, and the `inherit` map on the row.
- *
- * @param {object} [options]
- * @param {object} [options.inherited] The per-section inherit map. Absent reads as inheriting.
- * @param {object|null} [options.defaults] The world defaults record for the Tool.
- * @param {boolean} [options.member] Whether this system holds a rules record at all.
- * @returns {object}
- */
-function toolScope({ inherited = OVERRIDES_EVERYTHING, defaults = null, member = true } = {}) {
-  return {
-    entries: [
-      {
-        id: 'hammer',
-        defaults,
-        systems: [{ systemId: 'sys-forge', member, inherited, enabled: true }],
-      },
-    ],
-  };
-}
-
-/** What every MIGRATED tool membership record carries: all four sections overridden. */
-const OVERRIDES_EVERYTHING = Object.freeze({
-  breakage: false,
-  onBreak: false,
-  prerequisites: false,
-  bonus: false,
-});
-
-function props(overrides = {}) {
-  return {
-    tool: tool(),
-    validation: { valid: true, errors: [] },
-    dirty: false,
-    // `breakage`, not `overview`: the system rules editor has no Overview tab.
-    activeTab: 'breakage',
-    systemId: 'sys-forge',
-    systemName: 'The Herbalist',
-    scope: toolScope(),
-    worldItems,
-    managedItems,
-    itemTags,
-    essenceOptions,
-    currencyUnits,
-    currencyEnabled: true,
-    prerequisiteOptions: prerequisites,
-    modifierOptions: modifiers,
-    ...overrides,
-  };
-}
 
 before(() => harness.setup());
 after(() => harness.teardown());
@@ -663,14 +369,6 @@ describe('Tool Studio editor (mounted)', () => {
       root.querySelector('[data-tool-preview-gate]').textContent,
       /One prerequisite must be met\./u,
       'and the gate sentence returns to the no-actor copy rather than keeping Wisp’s verdict'
-    );
-  });
-
-  it('states the required-for empty case rather than an empty region', async () => {
-    const root = await harness.mount(props({ requiredFor: [] }));
-    assert.match(
-      root.querySelector('[data-tool-required-for-empty]').textContent,
-      /Nothing in The Herbalist requires it yet\./
     );
   });
 
@@ -2219,58 +1917,6 @@ describe('Tool Studio editor (mounted)', () => {
   // missing - `FABRICATE.Admin.Manager.Tools.Editor.PreviewGateCountOne` has been in `lang/en.json`
   // all along - the call BRANCHED ITS FALLBACK and passed the plural KEY either way, so the
   // singular was selected only in a world with no translation loaded at all.
-  it('says "One prerequisite" for one, reading the real locale', async () => {
-    const locale = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-    const flat = new Map();
-    (function walk(node, prefix) {
-      for (const [key, value] of Object.entries(node)) {
-        const path = prefix ? `${prefix}.${key}` : key;
-        if (value && typeof value === 'object') walk(value, path);
-        else flat.set(path, value);
-      }
-    })(locale, '');
-    const previous = globalThis.game.i18n;
-    globalThis.game.i18n = {
-      localize: (key) => flat.get(key) ?? key,
-      format: (key, data) =>
-        Object.entries(data || {}).reduce(
-          (copy, [name, value]) => copy.replaceAll(`{${name}}`, String(value)),
-          flat.get(key) ?? key
-        ),
-    };
-    try {
-      // The locale double is only honest if it can be SEEN.
-      const one = await harness.mount(
-        props({
-          activeTab: 'requirements',
-          tool: tool({ prerequisites: { enabled: true, ids: ['expert'], gateMode: 'block' } }),
-        })
-      );
-      assert.equal(
-        one.querySelector('[data-tool-preview-gate]').textContent.trim(),
-        'One prerequisite must be met.',
-        'one selected prerequisite reads as one'
-      );
-
-      harness.remount();
-      const several = await harness.mount(
-        props({
-          activeTab: 'requirements',
-          tool: tool({
-            prerequisites: { enabled: true, ids: ['expert', 'smith'], gateMode: 'block' },
-          }),
-        })
-      );
-      assert.equal(
-        several.querySelector('[data-tool-preview-gate]').textContent.trim(),
-        '2 prerequisites must be met.',
-        'and the plural is untouched'
-      );
-    } finally {
-      globalThis.game.i18n = previous;
-    }
-  });
-
   it('renders the recipe-style grouped validation surface and Validation-only live preview note', async () => {
     const invalidTool = tool({
       breakage: { mode: 'breakageChance', breakageChance: 101 },
@@ -2427,124 +2073,6 @@ describe('Tool Studio editor (mounted)', () => {
         .getAttribute('aria-label'),
       'All checks pass'
     );
-  });
-
-  it('uses prototype preview copy on every tab', async () => {
-    const root = await harness.mount(props({ activeTab: 'breakage' }));
-
-    assert.equal(
-      root.querySelector('[data-tool-behavior-preview] > .manager-kicker').textContent,
-      'How it behaves'
-    );
-    assert.equal(root.querySelector('[data-tool-preview-breakage]').textContent, '5 uses');
-    assert.equal(
-      root.querySelector('[data-tool-preview-on-break]').textContent,
-      'On break: destroy the item'
-    );
-    assert.equal(
-      root.querySelector('[data-tool-preview-prerequisites]').textContent,
-      '1 prerequisite'
-    );
-    assert.equal(root.querySelector('[data-tool-preview-bonus]').textContent, 'Adds @prof to any check');
-    // The identity card carries neither of those answers: they would restate the first and
-    // fourth effective-rules rows one line below them.
-    assert.doesNotMatch(
-      root.querySelector('[data-tool-preview-identity]').textContent,
-      /5 uses|@prof/
-    );
-    // Asserted as a boolean rather than by comparing the node to `null`/an element.
-    assert.ok(
-      !root.querySelector('[data-tool-preview-live-update]'),
-      'the live-update strip is gone with the standing explainer'
-    );
-  });
-
-  it('localizes effective behavior states instead of exposing stored mode tokens', async () => {
-    const root = await harness.mount(
-      props({
-        authority: 'checkDriven',
-        tool: tool({
-          checkBreakable: false,
-          onBreak: { mode: 'flagBroken' },
-          prerequisites: { enabled: false, ids: [], gateMode: 'usability' },
-          bonus: { enabled: false, expression: '' },
-        }),
-      })
-    );
-
-    assert.equal(root.querySelector('[data-tool-preview-breakage]').textContent, 'Immune');
-    assert.equal(
-      root.querySelector('[data-tool-preview-on-break]').textContent,
-      'Not applicable while this Tool cannot break'
-    );
-    assert.equal(
-      root.querySelector('[data-tool-preview-prerequisites]').textContent,
-      'No prerequisites to use'
-    );
-    assert.equal(root.querySelector('[data-tool-preview-bonus]').textContent, 'No check bonus');
-    assert.doesNotMatch(root.textContent, /flagBroken|limitedUses|breakageChance/);
-  });
-
-  it('projects domain validation and save failures to localized safe copy', async () => {
-    const rawErrors = [
-      'a tool requires either a componentId or its own source references',
-      'repairRequirements[2]: Tag-based ingredient match requires at least one tag',
-      'unexpected internal validation detail',
-    ];
-    const root = await harness.mount(
-      props({
-        activeTab: 'validation',
-        validation: { valid: false, errors: rawErrors },
-        saveError: 'database adapter exploded',
-      })
-    );
-
-    const blockers = root.querySelector('[data-tool-validation-tab]').textContent;
-    // THE IDENTITY FAILURE IS A ROUTED NOTICE.
-    assert.ok(Boolean(root.querySelector('[data-tool-identity-notice]')));
-    assert.match(blockers, /Its identity is set on the world Tool, not here/);
-    assert.doesNotMatch(blockers, /Link an Item or managed Component/);
-    assert.match(blockers, /Repair group 3 is incomplete/);
-    assert.match(blockers, /Some Tool settings are incomplete/);
-    assert.doesNotMatch(blockers, /componentId|repairRequirements|unexpected internal/);
-    // The failed save is the editor's blocking notice at its notice position.
-    const saveFailed = root.querySelector(
-      ':scope [data-notice-position="page"] > [data-tool-save-error]'
-    );
-    assert.equal(saveFailed?.getAttribute('role'), 'alert');
-    assert.equal(saveFailed.querySelector('.fab-notice-title').textContent, 'Save failed');
-    assert.doesNotMatch(saveFailed.textContent, /database adapter/);
-    assert.equal(
-      root.querySelector('[data-tool-editor-save]').getAttribute('title'),
-      'Resolve validation issues before saving.'
-    );
-  });
-
-  it('routes out of the identity notice to the world Tool, from inside the callout body', async () => {
-    // This control ACTS, rather than only rendering. It is the ONLY route out of "it cannot be
-    // saved until that link is restored", and it sits in a snippet the shared `Callout` renders,
-    // which is where a handler binding is lost silently. The header's
-    // `[data-tool-editor-world-tool]` route above is a DIFFERENT button, so nothing else in the
-    // tree presses this one.
-    const routed = [];
-    const root = await harness.mount(
-      props({
-        activeTab: 'validation',
-        validation: {
-          valid: false,
-          errors: ['a tool requires either a componentId or its own source references'],
-        },
-        scope: { entries: [{ id: 'hammer' }] },
-        onEditWorldTool: (id) => {
-          routed.push(id);
-        },
-      })
-    );
-
-    const route = root.querySelector('[data-tool-identity-route]');
-    assert.ok(route, 'the identity notice offers the route out of the blocked save');
-    route.click();
-    assert.deepEqual(routed, ['hammer'], 'and it forwards the Tool id, from inside the callout body');
   });
 
   it('accepts every complete repair match kind and rejects an incomplete option', async () => {
