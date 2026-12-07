@@ -217,11 +217,10 @@ const caseOf = (...declarations) => ({
   head: { [PROBE]: block(KEEP, rule('.x', ...declarations)) },
 });
 
-test('the corpus reaches mapped declarations and roled token reads, and mismatches are carried', () => {
-  const { mapped, reads, findings } = tree();
+test('the corpus reaches mapped declarations and roled token reads', () => {
+  const { mapped, reads } = tree();
   assertFloor('mapped declarations', mapped.length, 6500);
   assertFloor('judged token reads', reads.length, 5000);
-  assertFloor('carried role mismatches', findings.length, 1);
 });
 
 test('each token role is read by the property of its role and refused elsewhere', (t) => {

@@ -193,7 +193,8 @@ const siteKeyOf = ({ file, id, site }) => `${file}\u{0}${id}\u{0}${site.text}`;
  * from the head, a decided exemption that lowers the count and reports the shrink. A drop applies
  * only up to the base's unmarked count net of the head's unmarked entries of the same key. A
  * marked entry of a key the base holds, past that cap, loses its marker and counts, because an
- * unmarked twin of a carried site cannot be told from it by text.
+ * unmarked twin of a carried site cannot be told from it by text. The base entries an exemption
+ * drops lose their `value`, so the fall they leave cannot fund a different finding by value netting.
  */
 export function dropCarriedMarked(baseEntries, headEntries) {
   const held = new Map();
@@ -208,16 +209,22 @@ export function dropCarriedMarked(baseEntries, headEntries) {
     const key = siteKeyOf(entry);
     owed.set(key, (owed.get(key) ?? 0) - 1);
   }
+  const excused = new Set();
   const head = headEntries.flatMap((entry) => {
     const key = siteKeyOf(entry);
     if (!entry.marker) return [entry];
     if (owed.get(key) > 0) {
       owed.set(key, owed.get(key) - 1);
+      excused.add(key);
       return [];
     }
     return held.get(key) > 0 ? [{ ...entry, marker: null }] : [entry];
   });
-  return { base: baseEntries, head };
+  // The fall an exemption leaves is reported as shrinkage, never netted against a new offender.
+  const base = baseEntries.map((entry) =>
+    excused.has(siteKeyOf(entry)) ? { ...entry, value: undefined } : entry
+  );
+  return { base, head };
 }
 
 /**

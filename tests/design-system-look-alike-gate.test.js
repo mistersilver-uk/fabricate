@@ -37,12 +37,6 @@ const CONTROL_HEIGHTS = new Set(['26px', '28px', '30px', '34px', '38px', '44px']
 const STATUS = 'accent|success|info|warning|danger|purple';
 const EDGE_TOKEN = new RegExp(`^--fab-(${STATUS})-(?:border|strong)$`, 'u');
 const SOFT_TOKEN = new RegExp(`^--fab-(${STATUS})-soft$`, 'u');
-const CASCADE_GROUPS = new Map([
-  ['border', '@edge'],
-  ['border-color', '@edge'],
-  ['background', '@ground'],
-  ['background-color', '@ground'],
-]);
 const RADIUS_PRIMITIVE = new Map([
   ['11px', CARD_TAG],
   ['9px', WELL_TAG],
@@ -58,14 +52,7 @@ const FONT_SIZE = /(?:^|\s)(\d*\.?\d+)(px|rem)(?=\/|\s|$)/u;
 const bare = withoutImportant;
 const plain = (value) => bare(value).toLowerCase();
 const components = (value) => plain(value).replaceAll(CALL, 'fn').split(/\s+/u);
-const lastOf = (declarations, property) => declarations.get(property)?.at(-1);
-
-/** Whether a `border` or `border-style` value draws a visible edge. */
-function drawsBorder(value) {
-  const text = plain(value);
-  if (/\b(?:none|hidden|transparent)\b/u.test(text)) return false;
-  return components(text).every((part) => !ZERO.test(part));
-}
+const isImportant = (value) => value.trim().toLowerCase().endsWith('!important');
 
 /** The radius a `border-radius` value sets on every corner, or `null`. */
 function containerRadius(value) {
@@ -74,8 +61,10 @@ function containerRadius(value) {
   return RADIUS_PRIMITIVE.has(first) && parts.every((part) => part === first) ? first : null;
 }
 
-const hasGround = (value) => !NO_GROUND.has(plain(value));
+const hasGround = (value) => value !== undefined && !NO_GROUND.has(plain(value));
 const spaced = (value) => components(value).some((part) => !ZERO.test(part));
+const EDGE_OFF = /\b(?:none|hidden)\b/u;
+const EDGE_CLEAR = /\btransparent\b/u;
 
 /** The size in pixels one `font-size` or `font` value gives, or `null` when it names none. */
 function sizeOf(value) {
@@ -91,12 +80,59 @@ function smallSize(value, definitions) {
   return candidates.some((text) => (sizeOf(text) ?? Infinity) <= KICKER_CEILING_PX);
 }
 
+/**
+ * What a rule's declarations leave once the cascade has run over them in source order, an
+ * `!important` declaration after every other: `last` holds each property's winning value, and the
+ * edge, ground, padding and size are the state the supported shorthands and longhands leave, so a
+ * later declaration cancels an earlier one of the same box. Other selectors' rules are not read.
+ */
+function resolveRule(ordered) {
+  const cascaded = [
+    ...ordered.filter(({ important }) => !important),
+    ...ordered.filter(({ important }) => important),
+  ];
+  const last = new Map();
+  const edge = { style: false, width: true, color: true };
+  const padding = new Map();
+  let ground;
+  let size;
+  for (const { name, value } of cascaded) {
+    last.set(name, value);
+    const text = plain(value);
+    if (name === 'border' || name === 'border-style') {
+      edge.style = !EDGE_OFF.test(text);
+      edge.styleText = value;
+    }
+    if (name === 'border' || name === 'border-width') {
+      edge.width = components(text).every((part) => !ZERO.test(part));
+    }
+    if (name === 'border' || name === 'border-color') {
+      edge.color = !EDGE_CLEAR.test(text);
+      edge.colorText = value;
+    }
+    if (name === 'background' || name === 'background-color') ground = value;
+    if (name === 'font' || name === 'font-size') size = value;
+    if (name === 'padding') padding.clear();
+    if (name === 'padding' || name.startsWith('padding-')) padding.set(name, value);
+  }
+  return {
+    last,
+    drawn: edge.style && edge.width && edge.color,
+    dashed: /\bdashed\b/u.test(plain(edge.styleText ?? '')),
+    edgeColor: edge.colorText,
+    ground,
+    spaced: [...padding.values()].some(spaced),
+    size,
+  };
+}
+
+const NO_RULE = resolveRule([]);
+const lastOf = (rule, property) => rule.last.get(property);
+
 /** Whether a rule is a control: a pointer cursor, or a height on the control ladder. */
-const isControl = (declarations) =>
-  plain(lastOf(declarations, 'cursor') ?? '') === 'pointer' ||
-  ['height', 'min-height'].some((name) =>
-    CONTROL_HEIGHTS.has(plain(lastOf(declarations, name) ?? ''))
-  );
+const isControl = (rule) =>
+  plain(lastOf(rule, 'cursor') ?? '') === 'pointer' ||
+  ['height', 'min-height'].some((name) => CONTROL_HEIGHTS.has(plain(lastOf(rule, name) ?? '')));
 
 /** The status family a value's first `var()` matching `pattern` names, fallbacks aside, or `null`. */
 const familyOf = (value, pattern) =>
@@ -108,64 +144,54 @@ const familyOf = (value, pattern) =>
  * The near neighbour a boxed rule is when it is not a plain card or well, or `null`: a control,
  * then a dashed box, then a box toned by the last edge colour and ground it declares.
  */
-function nearNeighbour(declarations, edges) {
-  if (isControl(declarations)) return ['control', CONTROL_TAGS];
-  if (edges.some((value) => value !== undefined && /\bdashed\b/u.test(plain(value)))) {
-    return ['container', EMPTY_TAG];
-  }
-  const soft = familyOf(lastOf(declarations, '@ground'), SOFT_TOKEN);
-  return soft !== null && soft === familyOf(lastOf(declarations, '@edge'), EDGE_TOKEN)
+function nearNeighbour(rule) {
+  if (isControl(rule)) return ['control', CONTROL_TAGS];
+  if (rule.dashed) return ['container', EMPTY_TAG];
+  const soft = familyOf(rule.ground, SOFT_TOKEN);
+  return soft !== null && soft === familyOf(rule.edgeColor, EDGE_TOKEN)
     ? ['container', TONED_TAGS]
     : null;
 }
 
-/** The `[kind, primitive]` a rule's declarations re-create as a box, or `null`. */
-function containerOf(declarations) {
-  const radius = containerRadius(lastOf(declarations, 'border-radius') ?? 'none');
-  if (!radius) return null;
-  const edges = ['border', 'border-style'].map((name) => lastOf(declarations, name));
-  const grounds = ['background', 'background-color'].map((name) => lastOf(declarations, name));
-  const padding = [...declarations]
-    .filter(([name]) => name === 'padding' || name.startsWith('padding-'))
-    .flatMap(([, values]) => values);
-  const drawn = edges.some((value) => value !== undefined && drawsBorder(value));
-  const grounded = grounds.some((value) => value !== undefined && hasGround(value));
-  if (!drawn || !grounded || !padding.some(spaced)) return null;
-  return nearNeighbour(declarations, edges) ?? ['container', RADIUS_PRIMITIVE.get(radius)];
+/** The `[kind, primitive]` a rule re-creates as a box, or `null`: a drawn edge, a ground and padding. */
+function containerOf(rule) {
+  const radius = containerRadius(lastOf(rule, 'border-radius') ?? 'none');
+  if (!radius || !rule.drawn || !hasGround(rule.ground) || !rule.spaced) return null;
+  return nearNeighbour(rule) ?? ['container', RADIUS_PRIMITIVE.get(radius)];
 }
 
-/** Whether a rule's declarations draw a kicker: upper case, tracked, and small. */
-function isKicker(declarations, definitions) {
-  const tracking = lastOf(declarations, 'letter-spacing');
-  const sizes = ['font-size', 'font'].map((name) => lastOf(declarations, name));
+/** Whether a rule draws a kicker: upper case, tracked, and, as the cascade leaves it, small. */
+function isKicker(rule, definitions) {
+  const tracking = lastOf(rule, 'letter-spacing');
   return (
-    plain(lastOf(declarations, 'text-transform') ?? '') === 'uppercase' &&
+    plain(lastOf(rule, 'text-transform') ?? '') === 'uppercase' &&
     tracking !== undefined &&
     plain(tracking) !== 'normal' &&
     !ZERO.test(plain(tracking)) &&
-    sizes.some((value) => value !== undefined && smallSize(value, definitions))
+    rule.size !== undefined &&
+    smallSize(rule.size, definitions)
   );
 }
 
 const grouped = new WeakMap();
 
-/**
- * Each rule's declarations by property, values in source order, built once per corpus; an `@` key
- * gathers the properties `CASCADE_GROUPS` names, so its last value is the one the cascade keeps.
- */
+/** Each rule's resolved declarations, built once per corpus from its declarations in source order. */
 function declarationsByRule(corpus) {
   if (!grouped.has(corpus)) {
-    const byRule = new Map();
+    const ordered = new Map();
     for (const { property, value, ...rule } of corpus.declarations) {
       const key = ruleKey(rule);
-      if (!byRule.has(key)) byRule.set(key, new Map());
-      const rules = byRule.get(key);
-      const name = property.toLowerCase();
-      const append = (group) => rules.set(group, [...(rules.get(group) ?? []), bare(value)]);
-      append(name);
-      if (CASCADE_GROUPS.has(name)) append(CASCADE_GROUPS.get(name));
+      if (!ordered.has(key)) ordered.set(key, []);
+      ordered.get(key).push({
+        name: property.toLowerCase(),
+        value: bare(value),
+        important: isImportant(value),
+      });
     }
-    grouped.set(corpus, byRule);
+    grouped.set(
+      corpus,
+      new Map([...ordered].map(([key, declarations]) => [key, resolveRule(declarations)]))
+    );
   }
   return grouped.get(corpus);
 }
@@ -184,17 +210,15 @@ function scanLookAlikes(readFile, files) {
   const rules = corpus.rules.filter((rule) => scoped(rule.file));
   const findings = [];
   for (const rule of rules) {
-    const declarations = byRule.get(ruleKey(rule)) ?? new Map();
+    const resolved = byRule.get(ruleKey(rule)) ?? NO_RULE;
     const kind =
-      containerOf(declarations) ??
-      (isKicker(declarations, corpus.definitions) && ['kicker', KICKER_TAG]);
+      containerOf(resolved) ?? (isKicker(resolved, corpus.definitions) && ['kicker', KICKER_TAG]);
     if (!kind) continue;
     const { file, line, selector } = rule;
     findings.push({
       file,
       line,
       id: `${kind[0]} look-alike ${kind[1]}: ${selector}`,
-      value: selector,
       facts: { kind: kind[0], primitive: kind[1], selector },
     });
   }
@@ -297,6 +321,68 @@ test('a container needs all four legs, and a kicker all three', (t) => {
       ids: WELL_KIND,
     },
     { ...container(KICK), count: 1, ids: KICKER_KIND },
+  ]);
+});
+
+test('a later declaration cancels or restores an earlier one of the same box', (t) => {
+  const box = (...declarations) => ({
+    head: { [PROBE]: fileWith(rule('.x', ...declarations)) },
+  });
+  const before = (declaration) => box(declaration, ...WELL);
+  const after = (declaration) => box(...WELL, declaration);
+  const imp = (name, value) => withDeclaration(name, `${value} !important`);
+  assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
+    { ...after('border-style: none'), ...none },
+    { ...after('border-width: 0'), ...none },
+    { ...after('border-color: transparent'), ...none },
+    { ...after('background-color: transparent'), ...none },
+    { ...after('background: transparent'), ...none },
+    { ...after('padding: 0'), ...none },
+    { ...box(...WELL.slice(0, 3), 'padding-left: 4px', 'padding: 0'), ...none },
+    { ...before('border-style: none'), count: 1, ids: WELL_KIND },
+    { ...before('border-width: 0'), count: 1, ids: WELL_KIND },
+    { ...before('border-color: transparent'), count: 1, ids: WELL_KIND },
+    { ...before('background-color: transparent'), count: 1, ids: WELL_KIND },
+    { ...before('padding: 0'), count: 1, ids: WELL_KIND },
+    { ...box(...WELL, 'border-style: none', 'border-style: solid'), count: 1, ids: WELL_KIND },
+    {
+      ...box(...WELL, 'background: transparent', 'background: var(--fab-bg-1)'),
+      count: 1,
+      ids: WELL_KIND,
+    },
+    { ...box(...WELL, 'border-style: none !important'), ...none },
+    { ...box('border-style: none !important', ...WELL), ...none },
+    {
+      ...box(...imp('border', '1px solid var(--fab-border)'), 'border-style: none'),
+      count: 1,
+      ids: WELL_KIND,
+    },
+    {
+      ...box(...imp('background', 'var(--fab-bg-1)'), 'background-color: transparent'),
+      count: 1,
+      ids: WELL_KIND,
+    },
+  ]);
+});
+
+test('a kicker size is the one the cascade leaves, whichever of font-size and font comes last', (t) => {
+  const withSize = (...sizes) => ({
+    head: {
+      [PROBE]: fileWith(
+        rule('.x', 'text-transform: uppercase', 'letter-spacing: 0.08em', ...sizes)
+      ),
+    },
+  });
+  assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
+    { ...withSize('font-size: 9px', 'font: 600 14px sans-serif'), ...none },
+    { ...withSize('font: 600 14px sans-serif', 'font-size: 9px'), count: 1, ids: KICKER_KIND },
+    { ...withSize('font-size: 9px', 'font: inherit'), ...none },
+    { ...withSize('font: 600 9px sans-serif', 'font-size: 14px'), ...none },
+    {
+      ...withSize('font-size: 9px !important', 'font: 600 14px sans-serif'),
+      count: 1,
+      ids: KICKER_KIND,
+    },
   ]);
 });
 
@@ -437,6 +523,12 @@ test('a carried offender survives an unrelated edit, and renaming its selector i
     { head: { [PROBE]: block(rule('.keep', 'color: blue'), rule('.x', ...WELL)) }, count: 0 },
     { head: { [PROBE]: fileWith(rule('.x', ...withDeclaration('padding', '9px'))) }, count: 0 },
     { head: { [PROBE]: fileWith(rule('.renamed', ...WELL)) }, count: 1 },
+    {
+      head: { [PROBE]: fileWith(rule('.x', ...withDeclaration('border-radius', '11px'))) },
+      count: 1,
+      ids: CARD_KIND,
+    },
+    { head: { [PROBE]: fileWith(rule('.x', ...KICK)) }, count: 1, ids: KICKER_KIND },
     { head: { [PROBE]: fileWith(rule('.x', ...WELL), rule('.y', ...WELL)) }, count: 1 },
     { head: { 'README.md': 'y\n' }, skipped: 'corpus-unchanged' },
   ]);
@@ -470,6 +562,13 @@ test('a reasoned marker excuses a carried look-alike, an empty one and a new one
   );
   const twin = compare(fileWith(MARKER, rule('.x', ...WELL), rule('.x', ...WELL)));
   assert.equal(twin.failures.length, 1);
+  const media = (...declarations) => `@media (min-width: 1px) {\n${rule('.x', ...declarations)}\n}`;
+  const otherKind = compare(fileWith(MARKER, rule('.x', ...WELL), media(...KICK)));
+  assert.equal(otherKind.failures.length, 1, 'a marked fall does not fund a new kicker');
+  const otherPrimitive = compare(
+    fileWith(MARKER, rule('.x', ...WELL), media(...withDeclaration('border-radius', '11px')))
+  );
+  assert.equal(otherPrimitive.failures.length, 1, 'nor a card of the same selector');
 });
 
 test('a renamed file keeps its base, and a file below the rename similarity is new', (t) => {

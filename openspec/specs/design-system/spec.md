@@ -3352,6 +3352,9 @@ A file is inside the design system when it is a member row of `scripts/lib/desig
 `tests/design-system-look-alike-gate.test.js` compares every such rule with the base commit and names the primitive to use: `<Card>` for a container at radius 11, `<Well>` for one at radius 9 whatever its ground, and `<Kicker>` for a kicker.
 A container is named by its near neighbour instead when it has one: `<Button>`, `<Field>` or `<ListRow>` for a control (a pointer cursor, or a `height` or `min-height` of 26, 28, 30, 34, 38 or 44px), `<Empty>` for a dashed border, and a toned `<Well>` or `<Callout>` when its last border colour is a status family's `-border` or `-strong` and its last ground that family's `-soft`.
 A rule matching more than one takes the first of control, dashed and toned, and each still fails.
+A rule's declarations are read in source order, an `!important` one after the others, so a later `border`, `border-style`, `border-width`, `border-color`, `background`, `background-color`, `padding` or `font` declaration cancels or restores an earlier one of the same box within the rule: a border later set to `none`, zero width or a transparent colour draws no edge, a ground later set to `transparent` is no ground, and a `font` shorthand after `font-size` sets the size.
+No other cascade is modelled: a declaration in another rule, selector or at-rule is not read.
+A finding is identified by its file, kind, primitive and selector, so a rule whose classification changes at the same selector, such as a well taking radius 11 or a box gaining a pointer cursor, is a new finding rather than the carried one.
 It sits beside "The card draws one box and its callers only place it" and "A well is the one container level below a card", which define the boxes it protects.
 A finding fails unless it is carried at base or its rule carries a reasoned `ratchet-exempt(design-system)` marker, which also excuses a carried finding and removes it from the count, and a file absent at base meets the gate outright, with no marker accepted.
 
@@ -3360,6 +3363,16 @@ A finding fails unless it is carried at base or its rule carries a reasoned `rat
 - **WHEN** a change adds a rule outside the design system with a border, radius, ground and padding
 - **THEN** the gate fails and names `<Card>` at radius 11 or `<Well>` at radius 9
 - **AND** `border: none` or a transparent ground does not count as re-creating it
+
+#### Scenario: A later declaration cancels an earlier one
+
+- **WHEN** a rule declares a border, radius, ground and padding and then sets `border-style: none`
+- **THEN** the gate does not report it as a container
+
+#### Scenario: A marked carried look-alike does not fund a new one
+
+- **WHEN** a carried look-alike gains a reasoned marker and a rule of the same selector draws a different primitive without one
+- **THEN** the gate fails the new rule
 
 #### Scenario: A new component carries a marked look-alike
 
