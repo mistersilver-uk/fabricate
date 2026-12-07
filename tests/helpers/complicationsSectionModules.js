@@ -29,6 +29,8 @@ export const COMPLICATIONS_SECTION_RAW_MODULES = Object.freeze([
 ]);
 
 export const COMPLICATIONS_SECTION_COMPILED_MODULES = Object.freeze([
+  'src/ui/svelte/components/Kicker.svelte',
+  'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',

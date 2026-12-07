@@ -248,6 +248,8 @@ export const COMPONENT_EDIT_VIEW_COMPILED_MODULES = Object.freeze([
   // Its Player sees block and the Checks Studio's own Preview-as picker it reuses.
   'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
   'src/ui/svelte/components/Kicker.svelte',
+  // The complications section's When and Then wells.
+  'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
   'src/ui/svelte/apps/manager/component/CheckOverrideField.svelte',
   ...RESULT_ROW_COMPILED_MODULES,

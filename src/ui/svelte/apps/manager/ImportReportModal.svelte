@@ -10,15 +10,16 @@
   unit-testable without a Foundry runtime and keeps the rendering testable without an
   importer.
 
-  Each reference KIND is a bordered card carrying its own count, and each reference is
-  a row of "owner" plus the raw reference value in a mono chip — the same card-row
-  vocabulary as the mapping step's per-folder rows.
+  Each reference KIND is a well carrying its own count, and each reference is a row of
+  "owner" plus the raw reference value in a mono chip — the same well vocabulary as the
+  mapping step's per-folder rows.
 -->
 <script>
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Button from '../../components/Button.svelte';
   import Modal from '../../components/Modal.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let {
@@ -63,7 +64,7 @@
     {#if hasReported}
       <div class="manager-import-report-list">
         {#each groups as group (group.kind)}
-          <section class="manager-import-report-group" data-import-report-group={group.kind}>
+          <Well class="manager-import-report-group" data-import-report-group={group.kind}>
             <header class="manager-import-report-group-head">
               <h4 class="manager-import-report-kind">{group.kindLabel}</h4>
               <Chip mono data-import-report-count>{group.count}</Chip>
@@ -78,7 +79,7 @@
                 </li>
               {/each}
             </ul>
-          </section>
+          </Well>
         {/each}
       </div>
     {:else}
@@ -115,14 +116,11 @@
     flex: 1;
   }
 
-  .manager-import-report-group {
+  /* Each kind is a well on the modal body; `:global()` because `Well` writes it. */
+  .manager-import-report-list > :global(.manager-import-report-group) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-surface-soft);
   }
 
   .manager-import-report-group-head {

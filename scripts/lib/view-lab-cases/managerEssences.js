@@ -306,6 +306,24 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
+    id: 'manager-essence-edit-copy-rules-open',
+    label: 'Manager — Essence edit, copy rules picker open',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The destination picker, a well inside the reuse card.
+    query: {},
+    steps: [
+      { selector: '#manager-nav-essence-rules' },
+      { selector: '.manager-essence-row[data-essence-id="aether"] [data-essence-edit]' },
+      { selector: '[data-scoped-copy-rules]', scroll: true },
+      { selector: '[data-scoped-copy-rules-open]' },
+    ],
+    expectView: 'essence-edit',
+    expectSelector: '[data-scoped-copy-rules] > [data-scoped-copy-rules-picker]',
+    kinds: ['manager', 'essences'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/CopyRulesCard\.svelte$/],
+  }),
+  managerCase({
     id: 'manager-essence-edit-unscoped-on-craft',
     label: 'Manager — Essence edit On craft, unscoped',
     reaches: 'beyond',

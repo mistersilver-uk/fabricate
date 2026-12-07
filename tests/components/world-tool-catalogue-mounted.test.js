@@ -61,9 +61,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/scoped/EntityListInspectorFrame.svelte',
     'src/ui/svelte/apps/manager/scoped/EmptiedSelectionAnnouncer.svelte',
     'src/ui/svelte/apps/manager/scoped/MembershipActions.svelte',
-    // THE `SYSTEM RULES n / m` PANEL.
     'src/ui/svelte/apps/manager/scoped/SystemRulesRoster.svelte',
-    // The design-system primitives the frame and the roster render.
+    // The design-system primitives the frame and the `System rules n / m` roster render.
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     // The card shell the world break-mode card is written as.

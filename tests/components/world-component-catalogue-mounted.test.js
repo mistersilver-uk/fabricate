@@ -345,7 +345,7 @@ describe('world Component Catalogue', () => {
       chooseSelectOption(target, '[data-scoped-list-sort]', 'source-type');
       await drain();
       const direction = target.querySelector('[data-scoped-list-direction]');
-      assert.equal(direction.disabled, false, 'the toggle is live');
+      assert.ok(!direction.disabled && direction.matches('.fabricate-button'), 'a live Button');
 
       const names = () =>
         [...target.querySelectorAll('[data-scoped-list-row]')].map((row) =>
@@ -2786,16 +2786,15 @@ describe('world Component Catalogue', () => {
     });
   });
 
-  // ── THE OPT-IN AT THE SHELL, where an owner can hand a selection in ───────────
-  // The page cannot be handed a remembered or deep-linked selection — its `selectedId` is its own
-  // `$state('')` — so the rule that a selection the owner supplies WINS over the first row is
-  // stated on the shell, which the page composes and which binds `selectedId` from its owner.
+  // The page cannot take a remembered selection (its `selectedId` is its own `$state('')`), so the
+  // rule that an owner's selection wins over the first row is stated on the shell it composes.
   describe('the shell`s `autoSelectFirst` yields to a selection the owner supplies', () => {
     const shellHarness = createComponentScopeHarness({
       repoRoot,
       tmpPrefix: 'fabricate-world-component-catalogue-shell-',
       componentPath: 'src/ui/svelte/apps/manager/scoped/EntityCatalogueShell.svelte',
       compiledExtras: [
+        'src/ui/svelte/components/Kicker.svelte',
         'src/ui/svelte/apps/manager/IconFactRow.svelte',
         'src/ui/svelte/apps/manager/scoped/EntityListInspectorFrame.svelte',
         'src/ui/svelte/apps/manager/scoped/EmptiedSelectionAnnouncer.svelte',

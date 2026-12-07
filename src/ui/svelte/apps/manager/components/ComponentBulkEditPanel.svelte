@@ -48,6 +48,7 @@
   import Callout from '../../../components/Callout.svelte';
   import Chip from '../../../components/Chip.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { announceAfterFocusMove } from '../../../util/announceAfterFocus.js';
   import { getComponentCategoryLabel } from '../../../../../utils/componentCategories.js';
@@ -765,7 +766,7 @@
         >
       {/snippet}
     </BulkEditSection>
-    <div class="manager-component-bulk-dc-row">
+    <Well class="manager-component-bulk-dc-row">
       <i class="fas fa-dice-d20" aria-hidden="true"></i>
       <span class="manager-component-bulk-dc-copy"
         >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
@@ -788,7 +789,7 @@
         inputProps={{ 'data-component-bulk-difficulty': '' }}
         onChange={(value) => setDifficulty(value)}
       />
-    </div>
+    </Well>
   {/if}
 </BulkEditPanelShell>
 
@@ -911,18 +912,15 @@
     outline-offset: 2px;
   }
 
-  .manager-component-bulk-dc-row {
+  /* A well; `:global()` because `Well` writes the row. */
+  :global(.manager-component-bulk-dc-row) {
     display: flex;
     gap: var(--fab-space-2);
     align-items: center;
     min-width: 0;
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
-  .manager-component-bulk-dc-row > i {
+  :global(.manager-component-bulk-dc-row) > i {
     flex: 0 0 auto;
     color: var(--fab-info);
     font-size: 0.8rem;

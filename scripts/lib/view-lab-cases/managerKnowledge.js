@@ -1,5 +1,6 @@
 /**
- * System scope: knowledge, progressive components, the import report and the remaining settings routes.
+ * System scope: knowledge, progressive components, the import report, the recipe bulk panel's
+ * picked book and the remaining settings routes.
  */
 
 import {
@@ -341,6 +342,25 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
       /^src\/ui\/model\/matchFolderVocabulary\.js$/,
     ],
+  }),
+  managerCase({
+    id: 'manager-recipes-bulk-edit-book-picked',
+    label: 'Manager — Recipes bulk edit, a book picked',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The picked book's accent well, before either operation is staged.
+    query: {},
+    steps: [
+      'Crafting',
+      { selector: 'label:has(input[data-recipe-select="sm-r-longsword"])' },
+      { selector: 'label:has(input[data-recipe-select="sm-r-greatsword"])' },
+      { selector: '.fab-bulk-book-trigger' },
+      { selector: '[data-popover-option="sm-book"]' },
+    ],
+    expectView: 'recipes',
+    expectSelector: '.fabricate-manager [data-recipe-bulk-book-pick="sm-book"]',
+    kinds: ['manager', 'recipes'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/recipes\/RecipeBulkEditPanel\.svelte$/],
   }),
   managerCase({
     id: 'manager-alchemy-settings',

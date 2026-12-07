@@ -1088,12 +1088,6 @@ const HAIRLINE_EDGES = Object.freeze([
       '.manager-drop-rate-control',
     'card',
   ],
-  [
-    'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte',
-    '.manager-task-stamina-card, .manager-task-nodes-card, .manager-task-dc-card, ' +
-      '.manager-task-resolution-card, .manager-task-results-card',
-    'card',
-  ],
 ]);
 
 test('every rule whose inset hairline was dropped keeps its 1px border', () => {

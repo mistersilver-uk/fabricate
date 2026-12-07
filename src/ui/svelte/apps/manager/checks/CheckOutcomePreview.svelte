@@ -21,6 +21,7 @@
   import Button from '../../../components/Button.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
 
   let {
@@ -208,7 +209,7 @@
           {/if}
 
           {#if card}
-            <div
+            <Well
               class={`manager-checks-simulator-band is-${card.tone}`}
               data-checks-simulator-band={card.tone === 'success' ? 'success' : 'failure'}
             >
@@ -228,7 +229,7 @@
                   <span>{preview.note.text}</span>
                 </p>
               {/if}
-            </div>
+            </Well>
           {/if}
 
           {#if rows.length > 0}
@@ -398,19 +399,8 @@
     font-weight: 500;
   }
 
-  /* The result card, toned by the graded result on its family's own tokens, as `Notice` is. */
-  .manager-checks-simulator-band {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-success-border);
-    border-radius: 9px;
-    background: var(--fab-success-soft);
-  }
-
-  .manager-checks-simulator-band.is-danger {
-    border-color: var(--fab-danger-border);
-    background: var(--fab-danger-soft);
-  }
-
+  /* The result is an untoned well inside the simulator card: the outcome's ink and the
+     medallion's glyph carry success or failure. */
   .manager-checks-simulator-band-head {
     display: flex;
     gap: var(--fab-space-2);
@@ -433,7 +423,7 @@
     line-height: normal;
   }
 
-  .manager-checks-simulator-band.is-danger .manager-checks-simulator-band-text strong {
+  :global(.manager-checks-simulator-band.is-danger) .manager-checks-simulator-band-text strong {
     color: var(--fab-danger-text);
   }
 

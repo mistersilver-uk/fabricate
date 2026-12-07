@@ -825,7 +825,7 @@ describe('EssenceEditView — the system Essence Rules screen', () => {
     card.querySelector('[data-scoped-copy-rules-open]').click();
     flushSync();
     const picker = root.querySelector('[data-scoped-copy-rules-picker]');
-    assert.ok(picker, 'the chooser opens in the card');
+    assert.ok(picker.matches('.fab-well') && !picker.querySelector('.fab-well'), 'one well opens');
     assert.ok(
       !picker.querySelector('[data-scoped-copy-rules-target="sys-a"]'),
       'and never offers the SOURCE system as a destination'

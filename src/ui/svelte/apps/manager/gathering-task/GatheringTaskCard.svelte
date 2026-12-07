@@ -1,14 +1,16 @@
-<!-- ratchet-exempt(design-system): the gathering task editor's own card, the chrome and header snippet its view carried at base, shared by that editor's tabs and cards rather than offered as a vocabulary member -->
 <!--
-  One gathering task editor card: the section chrome the resolution, stamina, check,
-  node and result cards share, opened by an `<h3>` title over an optional muted hint. `class`
-  names the card, which picks its chrome; the rest spread carries the card's hooks.
+  One gathering task editor card: the shared `<Card>` the resolution, stamina, check, node and
+  result cards render through, opened by an `<h3>` title over an optional muted hint. `class`
+  names the card; the rest spread carries the card's hooks.
 -->
 <script>
+  import InspectorCard from '../../../components/InspectorCard.svelte';
+
   let { class: cardClass = '', title, hint = '', children, ...rest } = $props();
 </script>
 
-<section class={cardClass} {...rest}>
+<!-- ratchet-exempt(design-system): the rest carries only each card's own data-* hooks -->
+<InspectorCard class={['manager-task-editor-card', cardClass].filter(Boolean).join(' ')} {...rest}>
   <div class="manager-task-card-header">
     <div class="manager-task-drop-header-copy">
       <h3>{title}</h3>
@@ -18,31 +20,18 @@
     </div>
   </div>
   {@render children?.()}
-</section>
+</InspectorCard>
 
 <style>
-  /* Card chrome matching the other task-editor cards. */
-  .manager-task-stamina-card,
-  .manager-task-nodes-card,
-  .manager-task-dc-card,
-  .manager-task-resolution-card,
-  .manager-task-results-card {
+  /* Layout only; the card draws its own box. `:global()` because `InspectorCard` writes it. */
+  :global(.manager-task-editor-card) {
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
-    padding: var(--fab-space-3) var(--fab-space-4);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-bg-3);
   }
 
-  .manager-task-resolution-card,
-  .manager-task-results-card {
-    border-radius: 9px;
-  }
-
-  .manager-task-results-card :global(.manager-recipe-results-section) {
+  :global(.manager-task-results-card .manager-recipe-results-section) {
     display: grid;
     gap: var(--fab-space-3);
   }

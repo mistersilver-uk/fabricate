@@ -209,31 +209,14 @@ function measureToolbarType() {
       fontWeight: style.fontWeight,
       letterSpacing: style.letterSpacing,
       color: style.color,
+      classes: [...element.classList],
     };
   };
   return {
     membershipLabel: read('[data-scoped-list-filter-label="membership"]'),
-    sortLabel: read('.manager-scoped-list-sort-label'),
+    sortLabel: read('.manager-scoped-list-sort-label > .fab-kicker'),
     direction: read('[data-scoped-list-direction]'),
-    // The ink the reference gives the direction toggle.
-    secondaryInk: readTokenAsColor('--fab-text-secondary'),
   };
-
-  /**
-   * One theme token, in the same computed notation `getComputedStyle().color` answers in.
-   *
-   * @param {string} token
-   * @returns {string}
-   */
-  function readTokenAsColor(token) {
-    const root = document.querySelector('.fabricate-manager');
-    const probe = document.createElement('span');
-    probe.style.color = `var(${token})`;
-    root.append(probe);
-    const value = getComputedStyle(probe).color;
-    probe.remove();
-    return value;
-  }
 }
 
 /**
@@ -551,39 +534,23 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     });
   }
 
-  it('draws `SORT BY` exactly as it draws `MEMBERSHIP`, which is what the reference does', () => {
-    // The two labels share one declaration.
+  it('draws `SORT BY` as the default kicker, at the size and weight of `MEMBERSHIP`', () => {
     assert.ok(toolbarType.membershipLabel.found, 'the membership micro-label renders');
-    assert.ok(toolbarType.sortLabel.found, 'and so does the sort one');
-    assert.deepEqual(
-      {
-        fontSize: toolbarType.sortLabel.fontSize,
-        fontWeight: toolbarType.sortLabel.fontWeight,
-        letterSpacing: toolbarType.sortLabel.letterSpacing,
-      },
-      {
-        fontSize: toolbarType.membershipLabel.fontSize,
-        fontWeight: toolbarType.membershipLabel.fontWeight,
-        letterSpacing: toolbarType.membershipLabel.letterSpacing,
-      },
-      'the two micro-labels on one toolbar row resolve to ONE treatment'
-    );
+    assert.ok(toolbarType.sortLabel.found, 'and so does the sort kicker');
+    const [sort, membership] = [toolbarType.sortLabel, toolbarType.membershipLabel];
+    assert.ok(Math.abs(parseFloat(sort.fontSize) - parseFloat(membership.fontSize)) < 0.05, 'size');
+    assert.equal(sort.fontWeight, membership.fontWeight, 'the two micro-labels share a weight');
+    const { classes } = toolbarType.sortLabel;
+    assert.ok(classes.includes('fab-kicker') && classes.every((name) => !name.startsWith('is-size-')));
     // NON-VACUITY: two labels that both resolved to nothing would satisfy the equality above.
     assert.equal(toolbarType.sortLabel.fontWeight, '700');
     assert.match(toolbarType.sortLabel.fontSize, /^8\.\d+px$/);
   });
 
-  it('inks the direction toggle at the reference’s weight and secondary ink', () => {
-    // The toggle is `font:600 11px var(--sans);color:var(--text2)`.
+  it('draws the direction toggle as the shared button, which states its own type', () => {
     assert.ok(toolbarType.direction.found, 'the direction toggle renders');
-    assert.equal(toolbarType.direction.fontWeight, '600');
-    assert.equal(toolbarType.direction.fontSize, '11px');
-    assert.equal(
-      toolbarType.direction.color,
-      toolbarType.secondaryInk,
-      'and takes the secondary ink the reference gives it — compared against the TOKEN the ' +
-        'theme resolves, so a theme change moves both sides together'
-    );
+    assert.ok(toolbarType.direction.classes.includes('fabricate-button'), 'the shared Button');
+    assert.notEqual(toolbarType.direction.fontSize, '14px', 'not the Foundry base');
   });
 
   it('draws the essence select as the source select’s twin: same rung, corner, type and paint, to its right', () => {
