@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { COMPONENT_SCOPE_LEAF_MODULES } from '../helpers/componentScopeMountModules.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
@@ -35,6 +36,10 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/component/ComponentIdentityStrip.svelte',
 });
 
+const COMP = 'FABRICATE.Admin.Manager.Component';
+const SYSTEM = 'Mythwright Forge';
+let restoreI18n;
+
 const LINKED = {
   id: 'c1',
   name: 'Iron Ore',
@@ -53,7 +58,7 @@ function track(overrides = {}) {
       component: { ...LINKED },
       hasWorldEntry: true,
       memberCount: 3,
-      systemName: 'Mythwright Forge',
+      systemName: SYSTEM,
       onOpenWorldEntry: (id) => opened.push(id),
       ...overrides,
     },
@@ -61,8 +66,14 @@ function track(overrides = {}) {
 }
 
 describe('ComponentIdentityStrip — the reference callout', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('preserves BOTH data-component-edit-section hooks the smoke harness hard-waits on', async () => {
     // `scripts/foundry-test-run.mjs` waits on "identity" and "source". The "source"
@@ -96,15 +107,15 @@ describe('ComponentIdentityStrip — the reference callout', () => {
 
     assert.equal(
       target.querySelector('[data-component-edit-field="name"]').textContent.trim(),
-      'Iron Ore'
+      LINKED.name
     );
     assert.equal(
       target.querySelector('[data-component-world-pill]').textContent.trim(),
-      'World catalogue'
+      localized(`${COMP}.WorldCataloguePill`)
     );
-    assert.match(
-      target.querySelector('[data-component-identity-note]').textContent,
-      /2 other systems[\s\S]*Mythwright Forge alone/,
+    assert.equal(
+      target.querySelector('[data-component-identity-note]').textContent.trim(),
+      rendered(`${COMP}.SharedNoteEditor`, { count: 2, system: SYSTEM }),
       'the attribution sentence clamps to OTHER systems and names the one being edited'
     );
     assert.equal(
@@ -126,9 +137,12 @@ describe('ComponentIdentityStrip — the reference callout', () => {
 
     assert.equal(
       await noteFor(1),
-      'Name, image and description are authored in the world catalogue. Everything below belongs to Mythwright Forge alone.'
+      rendered(`${COMP}.SharedNoteEditorNone`, { system: SYSTEM })
     );
-    assert.match(await noteFor(2), /shared with 1 other system\. Everything below/);
+    assert.equal(
+      await noteFor(2),
+      rendered(`${COMP}.SharedNoteEditorOne`, { count: 1, system: SYSTEM })
+    );
   });
 
   it('and that pill is the reference MICRO scale, taken from the primitive', async () => {
@@ -209,9 +223,9 @@ describe('ComponentIdentityStrip — the reference callout', () => {
     const target = await harness.mount(props);
     assert.ok(!target.querySelector('[data-component-world-pill]'));
     assert.ok(!target.querySelector('[data-component-identity-note]'));
-    assert.match(
-      target.querySelector('[data-component-identity-unlinked-hint]').textContent,
-      /Mythwright Forge’s own/,
+    assert.equal(
+      target.querySelector('[data-component-identity-unlinked-hint]').textContent.trim(),
+      rendered(`${COMP}.Identity.NoCatalogueEntry`, { system: SYSTEM }),
       'a component the world corpus has no record of is not claimed to be shared'
     );
     harness.remount();

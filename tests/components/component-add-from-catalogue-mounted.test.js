@@ -16,10 +16,14 @@ import {
   createComponentScopeHarness,
   drainMicrotasks,
 } from '../helpers/componentScopeMountModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
 import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ADD = 'FABRICATE.Admin.Manager.Component.AddFrom';
+let restoreI18n;
+const selected = (count) => rendered(`${ADD}.SelectedCount`, { count });
 
 const dialog = createComponentScopeHarness({
   repoRoot,
@@ -145,9 +149,11 @@ async function open(props = {}) {
 describe('ComponentAddFromCatalogueDialog (mounted)', () => {
   before(async () => {
     await dialog.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n();
     dialog.teardown();
   });
 
@@ -185,9 +191,15 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
   it('states how much of the world already holds each offered record', async () => {
     await open();
     const coal = document.querySelector('[data-component-add-from-catalogue-row="coal"]');
-    assert.match(coal.textContent, /1 other system\b/, 'singular, for the one system that has it');
+    assert.ok(
+      coal.textContent.includes(rendered(`${ADD}.MemberCountOne`, { count: 1 })),
+      'singular, for the one system that has it'
+    );
     const resin = document.querySelector('[data-component-add-from-catalogue-row="resin"]');
-    assert.match(resin.textContent, /0 other systems/, 'and plural at zero');
+    assert.ok(
+      resin.textContent.includes(rendered(`${ADD}.MemberCount`, { count: 0 })),
+      'and plural at zero'
+    );
   });
 
   it('states each offered record’s SOURCE under its name, as the reference does', async () => {
@@ -195,8 +207,14 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     await open();
     const metaOf = (id) =>
       document.querySelector(`[data-component-add-from-catalogue-row="${id}"]`).textContent;
-    assert.match(metaOf('coal'), /Linked Foundry item/, 'a record naming a world Item');
-    assert.match(metaOf('orphan'), /No source item/, 'and one naming none, which is a real state');
+    assert.ok(
+      mentions(metaOf('coal'), 'FABRICATE.Admin.Manager.Scoped.Component.SourceWorld'),
+      'a record naming a world Item'
+    );
+    assert.ok(
+      mentions(metaOf('orphan'), 'FABRICATE.Admin.Manager.Scoped.Component.SourceNone'),
+      'and one naming none, which is a real state'
+    );
     // The Compendium branch needs a `Compendium.`-prefixed uuid.
   });
 
@@ -252,16 +270,18 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
   it('closes and clears the selection once the run lands', async () => {
     const { closed } = await open();
     tick('coal');
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-count]').textContent,
-      /1 selected/
+    assert.ok(
+      document
+        .querySelector('[data-component-add-from-catalogue-count]')
+        .textContent.includes(selected(1))
     );
     applyButton().click();
     await drainMicrotasks();
     assert.deepEqual(closed, [true], 'the picker dismisses itself rather than sitting there');
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-count]').textContent,
-      /0 selected/,
+    assert.ok(
+      document
+        .querySelector('[data-component-add-from-catalogue-count]')
+        .textContent.includes(selected(0)),
       'and the selection is cleared IN PLACE, so a picker reopened on the same instance does ' +
         'not re-offer a selection that has already been written'
     );
@@ -276,12 +296,12 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     tick('coal');
     tick('resin');
     assert.equal(applyButton().disabled, false);
-    assert.equal(applyButton().textContent.trim(), 'Create rules');
+    assert.equal(applyButton().textContent.trim(), localized(`${ADD}.Apply`));
     assert.ok(
       !applyButton().querySelector('i'),
       'and at rest it draws no leading glyph, as the reference draws none'
     );
-    assert.match(countText(), /2 selected/, 'the count is the foot note’s, not the action’s');
+    assert.ok(countText().includes(selected(2)), 'the count is the foot note’s, not the action’s');
   });
 
   it('search narrows the offer without dropping a row the GM already ticked', async () => {
@@ -293,9 +313,10 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     flushSync();
     assert.deepEqual(rowIds(), ['resin'], 'the offer narrows to the match');
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-count]').textContent,
-      /1 selected/,
+    assert.ok(
+      document
+        .querySelector('[data-component-add-from-catalogue-count]')
+        .textContent.includes(selected(1)),
       'and the hidden tick survives'
     );
     tick('resin');
@@ -317,9 +338,9 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     search.value = 'nothing matches this';
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     flushSync();
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-empty]').textContent,
-      /matches that search/
+    assert.equal(
+      document.querySelector('[data-component-add-from-catalogue-empty]').textContent.trim(),
+      localized(`${ADD}.EmptySearch`)
     );
 
     // The by-search state is this test's subject.
@@ -336,19 +357,10 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     // reach that does is the same defect run backwards, and its harm is the same shape — a GM
     // reads it and overrides the category locally instead of leaving it inheriting.
     await open();
-    const subtitle = panel().querySelector('.manager-modal-subtitle').textContent;
-    assert.match(
-      subtitle,
-      /inherit the world category and essence values/,
-      'it names BOTH sections the adoption seed leaves inheriting'
-    );
-    assert.ok(
-      !/[Nn]othing is inherited/.test(subtitle),
-      'and does not deny an inheritance the seed performs'
-    );
-    assert.ok(
-      !/start empty/.test(subtitle),
-      'nor claim the rules start empty, which two inherited sections make false'
+    assert.equal(
+      panel().querySelector('.manager-modal-subtitle').textContent.trim(),
+      localized(`${ADD}.Subtitle`),
+      'the subtitle is the one that names what the adoption seed leaves inheriting'
     );
   });
 
@@ -374,7 +386,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     tick('coal');
     tick('resin');
     assert.deepEqual(pickedRowIds(), ['coal', 'resin'], 'two rows are ticked in Forge');
-    assert.match(countText(), /2 selected/);
+    assert.ok(countText().includes(selected(2)));
 
     cancelButton().click();
     await drainMicrotasks();
@@ -384,12 +396,12 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     await dialog.setProps({ open: true, systemId: 'sys-alchemy', systemName: 'Alchemy' });
 
     assert.deepEqual(pickedRowIds(), [], 'the reopened picker carries no tick from the last one');
-    assert.match(countText(), /0 selected/);
+    assert.ok(countText().includes(selected(0)));
     assert.equal(applyButton().disabled, true, 'and its Apply is inert rather than armed');
     // The action does not name the system; the title is where that fact is drawn.
-    assert.match(
-      panel().querySelector('h3').textContent,
-      /Add from catalogue to Alchemy/,
+    assert.equal(
+      panel().querySelector('h3').textContent.trim(),
+      rendered(`${ADD}.Title`, { system: 'Alchemy' }),
       'against the system now chosen'
     );
   });
@@ -401,13 +413,13 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     // to disagree about which system is being added to.
     await open();
     tick('resin');
-    assert.match(countText(), /1 selected/);
+    assert.ok(countText().includes(selected(1)));
     await dialog.setProps({ systemId: 'sys-alchemy', systemName: 'Alchemy' });
     assert.ok(
       rowIds().includes('resin'),
       'the record is still on offer under the new system, so the count below is about the SEED'
     );
-    assert.match(countText(), /0 selected/, 'changing the subject re-seeds the selection');
+    assert.ok(countText().includes(selected(0)), 'changing the subject re-seeds the selection');
     assert.deepEqual(pickedRowIds(), []);
   });
 
@@ -420,6 +432,22 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
       Boolean(focused?.hasAttribute?.('data-component-add-from-catalogue-search')),
       `focus lands on the picker's search field; it was on <${focused?.tagName}>`
     );
+  });
+
+  it('counts several refusals in the plural form', async () => {
+    const recorder = refusingAdd(['coal', 'orphan']);
+    await open({ onAdd: recorder.onAdd });
+    tick('coal');
+    tick('orphan');
+    tick('resin');
+    applyButton().click();
+    await drainMicrotasks();
+
+    assert.equal(
+      document.querySelector('[data-component-add-from-catalogue-refused]').textContent.trim(),
+      rendered(`${ADD}.Refused`, { count: 2 })
+    );
+    assert.deepEqual(pickedRowIds(), ['coal', 'orphan'], 'both refused records stay ticked');
   });
 
   it('reports a refusal and carries on, instead of abandoning the run at the first one', async () => {
@@ -442,9 +470,9 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
       'every ticked record is attempted; the refusal in the middle does not end the run'
     );
     assert.deepEqual(closed, [], 'and a partly-refused run leaves the picker open');
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-refused]').textContent,
-      /1 component could not be added/,
+    assert.equal(
+      document.querySelector('[data-component-add-from-catalogue-refused]').textContent.trim(),
+      rendered(`${ADD}.RefusedOne`, { count: 1 }),
       'with the refusals counted rather than left to a toast that has already gone'
     );
     assert.deepEqual(
@@ -452,7 +480,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
       ['orphan'],
       'the refused record stays ticked and the adopted ones do not'
     );
-    assert.match(countText(), /1 selected/);
+    assert.ok(countText().includes(selected(1)));
   });
 
   it('keeps focus on Apply through a refused run, so the trap still holds it', async () => {
@@ -524,9 +552,9 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
   it('says which of the THREE empty states it is in', async () => {
     // `EmptyAll` must not answer for two different worlds.
     await open({ entries: [] });
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-empty]').textContent,
-      /catalogue is empty/,
+    assert.equal(
+      document.querySelector('[data-component-add-from-catalogue-empty]').textContent.trim(),
+      localized(`${ADD}.EmptyCatalogue`),
       'an empty catalogue is a fact about the WORLD'
     );
 
@@ -544,9 +572,9 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
         systems: COMPONENT_SYSTEMS,
       }).entries,
     });
-    assert.match(
-      document.querySelector('[data-component-add-from-catalogue-empty]').textContent,
-      /already has rules for every component/,
+    assert.equal(
+      document.querySelector('[data-component-add-from-catalogue-empty]').textContent.trim(),
+      rendered(`${ADD}.EmptyAll`, { system: 'Forge' }),
       'an exhausted offer is a fact about this system'
     );
   });
@@ -573,7 +601,10 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
       ),
       'and every row: the subject changed, but the run has not finished, so nothing re-arms'
     );
-    assert.match(countText(), /2 selected/, 'the selection is NOT re-seeded while a run is open');
+    assert.ok(
+      countText().includes(selected(2)),
+      'the selection is NOT re-seeded while a run is open'
+    );
 
     applyButton().click();
     await drainMicrotasks();
@@ -598,10 +629,13 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     assert.deepEqual(closed, [true], 'and the run closes the picker exactly once');
 
     // AND ONLY THEN does the deferred re-seed fire, for the system now chosen.
-    assert.match(countText(), /0 selected/, 'the re-seed landed once the run fell');
+    assert.ok(countText().includes(selected(0)), 'the re-seed landed once the run fell');
     assert.deepEqual(pickedRowIds(), []);
     assert.equal(applyButton().disabled, true);
-    assert.match(panel().querySelector('h3').textContent, /Add from catalogue to Alchemy/);
+    assert.equal(
+      panel().querySelector('h3').textContent.trim(),
+      rendered(`${ADD}.Title`, { system: 'Alchemy' })
+    );
   });
 
   it('wears the shared modal chrome rather than a hand-rolled overlay', async () => {
@@ -618,7 +652,10 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     );
     assert.equal(root.getAttribute('role'), 'dialog');
     assert.equal(root.getAttribute('aria-modal'), 'true', 'it traps focus, so it is modal');
-    assert.match(root.querySelector('h3').textContent, /Add from catalogue to Forge/);
+    assert.equal(
+      root.querySelector('h3').textContent.trim(),
+      rendered(`${ADD}.Title`, { system: 'Forge' })
+    );
     assert.ok(
       Boolean(document.querySelector('[data-manager-modal-close]')),
       'and keeps the chrome’s own close control'

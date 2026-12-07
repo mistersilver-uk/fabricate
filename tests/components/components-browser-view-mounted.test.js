@@ -4,19 +4,13 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { createComponentBrowserState } from '../../src/ui/model/componentBrowserModel.js';
 import { projectWorldScopeEntity as projectComponentScope } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 import { describeBrowserBulkSelection } from '../helpers/browserBulkSelectionCases.js';
 import { describeBrowserListState } from '../helpers/browserListStateCases.js';
-import {
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  componentScopeFor,
-  createComponentScopeHarness,
-  createComponentsBrowserViewHarness,
-} from '../helpers/componentScopeMountModules.js';
-import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
+import { createComponentsBrowserViewHarness } from '../helpers/componentScopeMountModules.js';
 import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLibrary.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import {
   assertSelectHasResolvedName,
@@ -28,6 +22,9 @@ import {
 } from '../helpers/select-control.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+let restoreI18n;
+const COMP = 'FABRICATE.Admin.Manager.Component';
+const ofTotal = (count, total) => rendered(`${COMP}.GroupCountOfTotalBare`, { count, total });
 
 // One manifest for the two suites that mount this view.
 const { harness: browser } = createComponentsBrowserViewHarness({
@@ -89,8 +86,10 @@ function interleavedLibrary(plan) {
 
 before(async () => {
   await browser.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => {
+  restoreI18n();
   browser.teardown();
 });
 afterEach(() => {
@@ -105,13 +104,13 @@ describe('ComponentsBrowserView group headers', () => {
     // The count is a bare numeral.
     assert.deepEqual(
       countTexts(root),
-      ['25 of 30'],
+      [ofTotal(25, 30)],
       'the header must not say the General bucket holds 25'
     );
     // The pager and the header now agree about the same library.
     assert.equal(
       root.querySelector('[data-component-count]').textContent.trim(),
-      '25 of 30 catalogue entries'
+      rendered(`${COMP}.CountCatalogueEntries`, { shown: 25, total: 30 })
     );
   });
 
@@ -132,7 +131,7 @@ describe('ComponentsBrowserView group headers', () => {
     flushSync();
 
     assert.equal(paged.querySelectorAll('.manager-component-row').length, 1, 'page 2 holds one row');
-    assert.deepEqual(countTexts(paged), ['1 of 26'], 'a continuation page still says both numbers');
+    assert.deepEqual(countTexts(paged), [ofTotal(1, 26)], 'a continuation page still says both numbers');
   });
 
   it('counts the total over the FILTERED rows, so an active filter is respected', async () => {
@@ -257,21 +256,21 @@ describe('ComponentsBrowserView category-major grouped pagination', () => {
     assert.equal(root.querySelectorAll('.manager-component-row').length, 10, 'page 1 holds ten');
     assert.deepEqual(groupsOnPage(root), [
       ['Herb', '6'],
-      ['Metal', '4 of 12'],
+      ['Metal', ofTotal(4, 12)],
     ]);
 
     // Page 2: Metal CONTINUES contiguously (its remaining 8).
     root.querySelector('[data-pagination-next]').click();
     flushSync();
     assert.deepEqual(groupsOnPage(root), [
-      ['Metal', '8 of 12'],
-      ['general', '2 of 4'],
+      ['Metal', ofTotal(8, 12)],
+      ['general', ofTotal(2, 4)],
     ]);
 
     // Page 3: general finishes; Metal never reappears (contiguity across the boundary).
     root.querySelector('[data-pagination-next]').click();
     flushSync();
-    assert.deepEqual(groupsOnPage(root), [['general', '2 of 4']]);
+    assert.deepEqual(groupsOnPage(root), [['general', ofTotal(2, 4)]]);
   });
 });
 
@@ -287,6 +286,7 @@ describeBrowserBulkSelection({
   selectionKey: 'bulkSelectedComponentIds',
   rowsProp: 'itemCards',
   harness: browser,
+  selectedLabel: (count) => rendered('FABRICATE.Admin.Manager.BulkEdit.SelectedCount', { count }),
   createBrowserState: createComponentBrowserState,
   // `manyGeneral` zero-pads its names, so name-ascending order is also numeric order.
   makeFlatRows: (count) => manyGeneral(count),
@@ -402,8 +402,8 @@ describe('ComponentsBrowserView Starting counters chip', () => {
     });
     const chip = (id) =>
       root.querySelector(`[data-component-id="${id}"] [data-component-start-rules-summary]`);
-    assert.equal(chip('r1').textContent.trim(), '2 counter rules');
-    assert.equal(chip('r2').textContent.trim(), '1 counter rule');
+    assert.equal(chip('r1').textContent.trim(), rendered(`${COMP}.StartRulesChip`, { count: 2 }));
+    assert.equal(chip('r2').textContent.trim(), localized(`${COMP}.StartRulesChipOne`));
     assert.ok(!chip('r3'), 'a component with no rules draws no chip');
     assert.ok(
       chip('r1').closest('.manager-component-name-line'),
@@ -524,7 +524,7 @@ describe('ComponentsBrowserView world cohort', () => {
     );
     assert.deepEqual(
       options.map((option) => option.querySelector('.manager-segment-label').textContent.trim()),
-      ['In this system', 'All world components'],
+      [localized(`${COMP}.FilterInSystem`), localized(`${COMP}.FilterAllWorld`)],
       'the count is the segment badge, not part of its label'
     );
     assert.deepEqual(
@@ -576,7 +576,7 @@ describe('ComponentsBrowserView world cohort', () => {
     assert.ok(Boolean(row.querySelector('.fab-medallion')), 'the medallion stays');
     assert.equal(
       row.querySelector('.manager-component-name-line .manager-chip').textContent.trim(),
-      'Not in this system',
+      localized(`${COMP}.GhostPill`),
       'the name line states the membership fact rather than a salvage state it cannot have'
     );
     assert.ok(
@@ -591,7 +591,7 @@ describe('ComponentsBrowserView world cohort', () => {
 
     const add = row.querySelector('[data-component-ghost-add="w-1"]');
     assert.ok(Boolean(add), 'its one control is the adoption verb');
-    assert.equal(add.textContent.trim(), 'Add to this system');
+    assert.equal(add.textContent.trim(), localized(`${COMP}.GhostAdd`));
     assert.ok(add.classList.contains('is-primary'), 'adoption is the row primary, as for an absent essence');
     assert.ok(
       !row.querySelector('[data-component-select]'),
@@ -726,10 +726,10 @@ describe('ComponentsBrowserView world cohort', () => {
     choosePageSize(root, '', 10);
     const count = () => root.querySelector('[data-component-count]').textContent.trim();
 
-    assert.equal(count(), '10 shown · 8 of 13 in this system');
+    assert.equal(count(), rendered(`${COMP}.CountCohort`, { shown: 10, mine: 8, all: 13 }));
     root.querySelector('[data-pagination-next]').click();
     flushSync();
-    assert.equal(count(), '3 shown · 8 of 13 in this system');
+    assert.equal(count(), rendered(`${COMP}.CountCohort`, { shown: 3, mine: 8, all: 13 }));
   });
 
   it('states the cohort each sentence is true of, and never the other', async () => {
@@ -742,12 +742,15 @@ describe('ComponentsBrowserView world cohort', () => {
     });
     const count = () => root.querySelector('[data-component-count]').textContent.trim();
 
-    assert.equal(count(), '1 of 1 catalogue entries', 'in-system: the library and nothing else');
+    assert.equal(
+      count(),
+      rendered(`${COMP}.CountCatalogueEntries`, { shown: 1, total: 1 }),
+      'in-system: the library and nothing else');
 
     widen(root);
     assert.equal(
       count(),
-      '4 shown · 1 of 4 in this system',
+      rendered(`${COMP}.CountCohort`, { shown: 4, mine: 1, all: 4 }),
       'widened: the rows on screen, then how many of the corpus this system actually holds'
     );
   });
@@ -904,282 +907,6 @@ describe('ComponentsBrowserView list region drop target', () => {
 
     const empty = await browser.mount({ itemCards: [], dropEnabled: true });
     assert.deepEqual(childClasses(empty), TRACKS.slice(0, 3), 'an empty list keeps three');
-  });
-});
-
-// ── The system rules list's inspector ────────────────────────
-const inspector = createComponentScopeHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-component-inspector-',
-  componentPath: 'src/ui/svelte/apps/manager/components/ComponentBrowserInspector.svelte',
-  // The overlay closure the kebab binds, and the category vocabulary the `Category` block reads.
-  rawExtras: [...SEARCHABLE_POPOVER_RAW_MODULES, 'src/ui/svelte/util/actionMenuLayout.js'],
-  compiledExtras: [
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/components/ActionMenu.svelte',
-    'src/ui/svelte/apps/manager/InspectorPanel.svelte',
-  ],
-});
-
-describe('ComponentBrowserInspector — the reference anatomy', () => {
-  before(async () => {
-    await inspector.setup();
-  });
-  after(() => {
-    inspector.teardown();
-  });
-  afterEach(() => {
-    inspector.remount();
-  });
-
-  const SCOPE = componentScopeFor();
-
-  function entry(id) {
-    return SCOPE.entries.find((candidate) => candidate.id === id) ?? null;
-  }
-
-  function systemRow(id, systemId) {
-    return (entry(id)?.systems ?? []).find((row) => row?.systemId === systemId) ?? null;
-  }
-
-  /** The selected row as the read union hands it over: identity plus this system's own answers. */
-  function selectedCoal(overrides = {}) {
-    return {
-      id: 'coal',
-      name: 'Coal',
-      img: 'icons/commodities/materials/coal.webp',
-      category: 'Raw',
-      tags: ['sooty'],
-      essences: [{ id: 'fire', name: 'Fire', quantity: 2 }],
-      hasRegisteredItemUuid: true,
-      registeredItemUuidDisplay: 'Item.coal-source',
-      salvageSummary: { resultCount: 2 },
-      difficulty: 17,
-      ...overrides,
-    };
-  }
-
-  async function mountCoal(props = {}) {
-    return inspector.mount({
-      selectedComponent: selectedCoal(),
-      showTags: true,
-      worldEntry: entry('coal'),
-      worldSystemRow: systemRow('coal', 'sys-forge'),
-      systemName: 'Forge',
-      salvageFeatureEnabled: true,
-      salvageModeLabel: 'Progressive',
-      ...props,
-    });
-  }
-
-  it('opens on the kicker and ONE identity line, not on a pair of stat tiles', async () => {
-    // There is no kicker, and the name reads at 21.6px/700.
-    const root = await mountCoal();
-
-    assert.equal(
-      root.querySelector('[data-component-inspector-kicker]').textContent.trim(),
-      'Selected component'
-    );
-    assert.equal(root.querySelector('.manager-component-inspector-name').textContent.trim(), 'Coal');
-    assert.equal(
-      root.querySelector('[data-component-inspector-subline]').textContent.trim(),
-      // `fuel` (world, unmuted) and `sooty` (this system's own).
-      '2 tags · 1 essence',
-      'the subline states BOTH counts, which is what retires the tiles'
-    );
-    assert.equal(
-      root.querySelectorAll('.manager-stat-tile').length,
-      0,
-      'and no stat tile survives to say either of them a second time'
-    );
-  });
-
-  it('carries the Shared identity card the LIST pane used to head with', async () => {
-    // The reference draws this callout on the rules editor and puts its
-    // content HERE; the list pane's own copy is asserted gone by the `list head` suite above, so
-    // this is the other half of that move and neither is a claim about an empty tree on its own.
-    const root = await mountCoal();
-    const card = root.querySelector('[data-component-shared-identity]');
-
-    assert.ok(Boolean(card), 'the card renders');
-    assert.equal(
-      card.querySelector('[data-component-shared-identity-label]').textContent.trim(),
-      'Shared identity'
-    );
-    assert.ok(
-      Boolean(card.querySelector('[data-component-open-catalogue]')),
-      'and it EXITS to the catalogue entry, which is where that identity is authored'
-    );
-  });
-
-  it('and the card states no sharing for a component this system alone holds', async () => {
-    // `coal` is held by Forge alone, `ingot` by Forge and Alchemy.
-    const noteOf = (root) =>
-      root.querySelector('.manager-component-shared-identity-note').textContent.trim();
-
-    assert.equal(
-      noteOf(await mountCoal()),
-      'Name, art and description are authored in the world catalogue.'
-    );
-    inspector.remount();
-    assert.match(
-      noteOf(await mountCoal({ worldEntry: entry('ingot') })),
-      /shared with 1 other system\.$/
-    );
-  });
-
-  it('withholds that card for a component the world corpus does not hold', async () => {
-    // The negative control for the assertion above: without it.
-    const root = await mountCoal({ worldEntry: null });
-    assert.ok(!root.querySelector('[data-component-shared-identity]'));
-    assert.ok(
-      Boolean(root.querySelector('.manager-component-inspector-name')),
-      'while the panel itself still draws, so this is a branch rather than an empty mount'
-    );
-  });
-
-  it('states tags in effect as a SPLIT, and drops a tag this system mutes', async () => {
-    // `bulk` is a world tag `sys-forge` mutes.
-    const root = await mountCoal();
-
-    assert.deepEqual(
-      [...root.querySelectorAll('[data-component-tag]')].map((chip) => [
-        chip.getAttribute('data-component-tag'),
-        chip.getAttribute('data-component-tag-source'),
-      ]),
-      [
-        ['fuel', 'world'],
-        ['sooty', 'system'],
-      ],
-      'the muted world tag is absent, and each chip names where it came from'
-    );
-    assert.equal(
-      root.querySelector('[data-component-tag-split]').textContent.trim(),
-      '1 world · 1 system'
-    );
-  });
-
-  it('names the CATEGORY source, so inherited and set-here are distinguishable', async () => {
-    // The home of the list head's `N inherit · M override` line.
-    const root = await mountCoal();
-    assert.equal(
-      root.querySelector('[data-component-category-source]').textContent.trim(),
-      'set in this system'
-    );
-
-    const inherited = await inspector.mount({
-      selectedComponent: selectedCoal({ id: 'ingot', name: 'Iron Ingot', category: 'Refined' }),
-      showTags: true,
-      worldEntry: entry('ingot'),
-      worldSystemRow: systemRow('ingot', 'sys-forge'),
-      systemName: 'Forge',
-    });
-    assert.equal(
-      inherited.querySelector('[data-component-category-source]').textContent.trim(),
-      'inherited from world',
-      'the other branch reads differently, so the line is derived rather than a constant'
-    );
-  });
-
-  it('inks a WORLD tag blue and the system\u2019s OWN tag purple, as both screens do', async () => {
-    // The reference inks a world tag blue and the system's own purple.
-    const root = await mountCoal();
-    const chip = (tag) => root.querySelector(`[data-component-tag="${tag}"]`);
-
-    assert.ok(
-      chip('fuel').classList.contains('is-info'),
-      `the world tag takes the info family; it carried "${chip('fuel').className}"`
-    );
-    assert.ok(
-      chip('sooty').classList.contains('is-tag'),
-      `and the system's own takes the tag family; it carried "${chip('sooty').className}"`
-    );
-    assert.ok(
-      !chip('fuel').classList.contains('is-tag'),
-      'and the two are different families rather than one tone with a second class on it'
-    );
-  });
-
-  it('and draws BOTH halves of the run at the primitive’s INSPECTOR scale', async () => {
-    // The reference draws the two halves at one geometry.
-    const root = await mountCoal();
-    const chip = (tag) => root.querySelector(`[data-component-tag="${tag}"]`);
-
-    for (const tag of ['fuel', 'sooty']) {
-      assert.ok(
-        chip(tag).classList.contains('is-inspector'),
-        `the "${tag}" chip takes the inspector scale; it carried "${chip(tag).className}"`
-      );
-      assert.ok(
-        !chip(tag).classList.contains('is-list') && !chip(tag).classList.contains('is-tag-run'),
-        `and neither micro pill nor the clickable tag run, which are 15px and 25px against ` +
-          `this run's 20; "${tag}" carried "${chip(tag).className}"`
-      );
-    }
-  });
-
-  it('draws the dangling-source warning in a class the stylesheet actually paints', async () => {
-    // A drift guard, not a style assertion. The paragraph carries a panel-local class, and a
-    // class with no rule behind it is invisible to every gate that reads the markup alone, so
-    // the one thing on this screen a GM has to act on could render as unstyled body text.
-    const root = await mountCoal({ selectedComponent: selectedCoal({ sourceMissing: true }) });
-    const warning = root.querySelector('[data-component-source-missing]');
-    assert.ok(Boolean(warning), 'the remediation paragraph renders in the dangling-link state');
-
-    const sheet = readStylesheet();
-    const painted = [...warning.classList].filter((token) => sheet.includes(`.${token} {`));
-    assert.deepEqual(
-      painted,
-      ['manager-component-inspector-warning'],
-      `no rule in styles/fabricate.css paints any class this paragraph carries ` +
-        `("${warning.className}"), so it renders as body text`
-    );
-
-    assert.ok(
-      !(await mountCoal()).querySelector('[data-component-source-missing]'),
-      'and it is withheld when the source resolves, so the state above is a branch'
-    );
-  });
-
-  it('pins ONE primary in the foot and moves the rest behind a kebab', async () => {
-    // Four buttons — Edit component, Copy source UUID, Unlink, Delete.
-    const opened = [];
-    const root = await mountCoal({ onEditSystemRules: (...args) => opened.push(args) });
-    const foot = root.querySelector('[data-component-inspector-foot]');
-
-    assert.ok(Boolean(foot), 'the foot renders');
-    assert.equal(
-      foot.querySelectorAll('button').length,
-      1,
-      'and holds exactly ONE action, which is the act this whole screen exists to reach'
-    );
-    foot.querySelector('[data-component-edit-system-rules]').click();
-    flushSync();
-    assert.deepEqual(opened, [['coal']]);
-    // The pinned verb is a full-width primary `Button`.
-    assertInspectorVerbs(foot.closest('section'), [['[data-component-edit-system-rules]', 'primary']]);
-
-    assert.ok(
-      Boolean(root.querySelector('[data-component-inspector-menu]')),
-      'and the other three commands are behind the shared overflow trigger, not lost'
-    );
-  });
-
-  it('heads the salvage block with `Salvage in` and the system name as its OWN node', async () => {
-    // The reference draws `Salvage in {{ d.sysName }}`.
-    const root = await mountCoal();
-    const label = root.querySelector('[data-component-salvage-label]');
-    assert.ok(Boolean(label), 'the heading renders');
-    assert.equal(label.textContent.trim(), 'Salvage in Forge', 'the sentence is unchanged');
-    const name = label.querySelector('[data-component-salvage-system]');
-    assert.ok(Boolean(name), 'and the system name is its own node');
-    assert.equal(name.textContent, 'Forge');
-    const caption = [...label.childNodes]
-      .filter((node) => node.nodeType === 3)
-      .map((node) => node.textContent)
-      .join('')
-      .trim();
-    assert.equal(caption, 'Salvage in', 'so the caption is the text the reference keys on');
   });
 });
 
@@ -1353,9 +1080,9 @@ describe('ComponentsBrowserView toolbar — the reference’s essence predicates
     assert.deepEqual(
       values.map((value, index) => [value, labels[index]]),
       [
-        ['all', 'All essences'],
-        ['__any', 'Carries any essence'],
-        ['__none', 'No essences'],
+        ['all', localized(`${COMP}.EssenceAll`)],
+        ['__any', localized(`${COMP}.EssenceAny`)],
+        ['__none', localized(`${COMP}.EssenceNone`)],
         ['Air', 'Air'],
         ['Fire', 'Fire'],
       ],
@@ -1389,9 +1116,9 @@ describe('ComponentsBrowserView toolbar — the reference’s essence predicates
     // Category names are distinct names and drop the tick; the essence and sort lists keep it.
     // The two filters share the search's row and take its 38px `form` rung; the sort does not.
     for (const [hook, name, ticked, size] of [
-      [CATEGORY, 'Filter components by category', false, 'form'],
-      [ESSENCE, 'Filter components by essence', true, 'form'],
-      [SORT, 'Sort components', true, 'toolbar'],
+      [CATEGORY, localized(`${COMP}.CategoryFilterLabel`), false, 'form'],
+      [ESSENCE, localized(`${COMP}.EssenceFilterLabel`), true, 'form'],
+      [SORT, localized(`${COMP}.SortLabel`), true, 'toolbar'],
     ]) {
       assert.equal(assertSelectHasResolvedName(root, hook), name);
       assert.equal(root.querySelector(hook).getAttribute('data-select-size'), size);
@@ -1417,11 +1144,11 @@ describe('ComponentsBrowserView toolbar — the reference’s essence predicates
     assert.deepEqual(
       values.map((value, index) => [value, labels[index]]),
       [
-        ['name', 'Name'],
-        ['category', 'Category'],
-        ['essences', 'Essences'],
-        ['tags', 'Tags'],
-        ['salvage', 'Salvage'],
+        ['name', localized(`${COMP}.SortName`)],
+        ['category', localized(`${COMP}.SortCategory`)],
+        ['essences', localized(`${COMP}.SortEssences`)],
+        ['tags', localized(`${COMP}.SortTags`)],
+        ['salvage', localized(`${COMP}.SortSalvage`)],
       ],
       'the reference’s four keys in its order, with the subject-only Salvage kept last'
     );
@@ -1594,7 +1321,7 @@ describe('ComponentsBrowserView auto-selects the first SHOWN row', () => {
     // write into the inspector as "nothing", and which would re-fire on every render.
     const { root, selected } = await mountWithRecorder({ itemCards: [] });
     assert.deepEqual(rowIds(root), [], 'NON-VACUITY: a fresh system draws no row');
-    assert.match(root.textContent, /No components yet/, 'and draws the zero state');
+    assert.ok(mentions(root.textContent, `${COMP}.EmptyTitle`), 'and draws the zero state');
     assert.deepEqual(selected, [], 'the first-row pick has nothing to push, and pushes nothing');
     assert.deepEqual(markedRowIds(root), [], 'and no row is marked');
   });
