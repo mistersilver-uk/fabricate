@@ -1496,7 +1496,7 @@ export function registerWorldScopeCases() {
         assert.equal(segments.length, 3, 'the Tool Studio authority radiogroup is rendered');
         return [...segments].map((segment) => ({
           authority: segment.dataset.toolAuthoritySegment,
-          selected: segment.classList.contains('is-selected'),
+          selected: segment.classList.contains('is-active'),
           checked: segment.querySelector('input[type="radio"]').checked,
         }));
       }

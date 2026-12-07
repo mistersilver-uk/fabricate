@@ -101,7 +101,6 @@ const BARE_INPUT_ANCESTORS = new Set([
   'manager-recipe-option-search',
   'manager-tool-label-field',
   'manager-tool-prerequisite-row',
-  'manager-tools-authority-segments',
   'manager-vocabulary-form',
 ]);
 

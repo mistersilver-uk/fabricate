@@ -1418,12 +1418,6 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-tools-authority-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
-  ],
-  [
-    MODULE_SHEET,
     '.fabricate-manager[data-manager-view="tools"] .manager-tool-inspector-foot [data-tool-inspector-add]:not(:disabled):hover',
     'var(--fab-success-soft)',
     'a success verb keeps the family it rests in',
@@ -2225,11 +2219,6 @@ const CORNER_KIND_EXCEPTIONS = Object.freeze([
     'styles/fabricate.css: .fabricate-dice-tiles__tile',
     ['9px'],
     "the library's DiceTiles specimen: 44 high at radius 9",
-  ],
-  [
-    'styles/fabricate.css: .fabricate-manager .manager-tools-authority-segments label',
-    ['6px'],
-    "a segment takes its track's inner rung",
   ],
 ]);
 

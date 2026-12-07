@@ -1,6 +1,7 @@
 /** The system Tool Rules toolbar across a crafting-system switch. */
+import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { after, afterEach, before } from 'node:test';
+import { after, afterEach, before, it } from 'node:test';
 
 import { describeBrowserListState } from '../helpers/browserListStateCases.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
@@ -80,4 +81,26 @@ describeBrowserListState({
   // The sort is a preference, and the page size with it.
   preservedAxes: { sortKey: 'state', sortDirection: 'desc', pageSize: 2 },
   clampsPage: true,
+});
+
+it('draws the breakage source as the shared segmented control and writes inherit as null', async () => {
+  const writes = [];
+  const root = await harness.mount({
+    tools: [],
+    breakageSource: 'system',
+    breakageAuthority: 'toolSpecific',
+    onSetBreakageAuthority: (authority) => {
+      writes.push(authority);
+    },
+  });
+  const track = root.querySelector(':scope [data-manager-tools-authority] .manager-segmented');
+  assert.equal(track?.getAttribute('role'), 'radiogroup', 'the track is the shared radiogroup');
+  const radios = [
+    ...track.querySelectorAll(':scope [data-tool-authority-segment] input[type="radio"]'),
+  ];
+  assert.equal(radios.length, 3, 'inherit, tool-specific and check-driven');
+  assert.ok(radios.every((radio) => radio.name === 'tool-breakage-authority'));
+  track.querySelector(':scope [data-tool-authority-segment="checkDriven"] input').click();
+  track.querySelector(':scope [data-tool-authority-segment="inherit"] input').click();
+  assert.deepEqual(writes, ['checkDriven', null]);
 });
