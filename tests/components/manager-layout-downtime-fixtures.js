@@ -34,18 +34,18 @@ export async function readDowntimePreviewArrangement(paneWidth) {
   const page = await context.newPage();
   try {
     const card = (index) =>
-      `<article class="${hash}">` +
+      `<section class="fabricate-card">` +
       `<span class="downtime-feature-icon is-tint-accent ${hash}"><i class="fas fa-star"></i></span>` +
       `<h4 class="${hash}">Benefit ${index}</h4>` +
-      `<p class="${hash}">A short line of benefit copy for card ${index}.</p></article>`;
+      `<p class="${hash}">A short line of benefit copy for card ${index}.</p></section>`;
     await page.setContent(
       `<style>${css}</style><style>${downtimePreviewScoped.css}</style>` +
         `<div class="fabricate-manager" data-manager-view="world-downtime">` +
         `<div style="width:${paneWidth}px">` +
         `<div class="downtime-preview ${hash}">` +
-        `<section class="downtime-hero ${hash}">` +
+        `<section class="fabricate-card downtime-hero">` +
         `<div class="downtime-hero-copy ${hash}"><h2 class="${hash}">Run downtime.</h2></div>` +
-        `<div class="downtime-board ${hash}"><header class="${hash}">Party board</header></div>` +
+        `<div class="fab-well downtime-board"><header class="${hash}">Party board</header></div>` +
         `</section>` +
         `<section class="downtime-benefits ${hash}">` +
         `<div class="downtime-feature-grid ${hash}">${[1, 2, 3, 4].map(card).join('')}</div>` +
@@ -67,7 +67,7 @@ export async function readDowntimePreviewArrangement(paneWidth) {
         heroTracks: tracks('.downtime-hero'),
         gridTracks: tracks('.downtime-feature-grid'),
         boardWidth: boxWidth('.downtime-board'),
-        cardWidth: boxWidth('.downtime-feature-grid > article'),
+        cardWidth: boxWidth('.downtime-feature-grid > .fabricate-card'),
       };
     });
   } finally {
