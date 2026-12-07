@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { REASON, decide } from '../scripts/lib/prMergeGuard.js';
-import { run } from '../scripts/pr-merge-guard.mjs';
+import { run } from '../scripts/merge-pr-safely.mjs';
 
 const HEAD = 'a'.repeat(40);
 

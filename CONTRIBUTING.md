@@ -547,10 +547,10 @@ Do not hard-wrap at a fixed column, and do not apply the one-sentence-per-line r
 
 Keep each PR at or under 1,200 changed lines (added plus deleted, generated fixtures and lockfiles excluded), and slice larger work vertically into PRs that each ship a working behaviour, recording any merge order in the PR body.
 
-Maintainers merge, never while a review round is open, and only through the merge guard; agents never run it.
+Maintainers merge, never while a review round is open, and only through `scripts/merge-pr-safely.mjs`, which merges only when the merge guard finds no reason to refuse; agents never run it.
 
 ```bash
-node scripts/pr-merge-guard.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
+node scripts/merge-pr-safely.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
 ```
 
 It authenticates as your own `gh` session (`gh auth login` or `GH_TOKEN`), never takes a token as an argument, and calls only `gh api` REST endpoints.

@@ -267,7 +267,7 @@ These are discoverable by Codex as repository skills and loaded on demand by rol
 ## What Agents Must Not Do
 
 - Merge a PR.
-Maintainers merge, never while a review round is open, through `scripts/pr-merge-guard.mjs`.
+Maintainers merge, never while a review round is open, through `scripts/merge-pr-safely.mjs`.
 - Post review verdicts or other workflow notes as GitHub issue or PR comments.
 Plan-review, implementation-review, and docs-loop reviewers return their verdicts to the driver, which acts on them and summarizes outcomes to the user.
 - Delete test files.

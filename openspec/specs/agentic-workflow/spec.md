@@ -173,7 +173,7 @@ The release automation's forward-port merge from `release` into `main` is not ag
 - **THEN** the PR changes at most 1,200 lines, added plus deleted, excluding generated fixtures and lockfiles
 - **AND** larger work is sliced vertically into PRs that each ship a working behaviour, with any merge order recorded in the PR body
 - **AND** no agent merges a PR
-- **AND** a maintainer merges only through the merge guard, which refuses a draft, a moved head, a head behind its base and any check that is not green
+- **AND** a maintainer merges only through the safe-merge script, whose merge guard refuses a draft, a moved head, a head behind its base and any check that is not green
 
 ### Requirement: Manual-test candidate proof
 

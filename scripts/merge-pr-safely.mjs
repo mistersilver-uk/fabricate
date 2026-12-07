@@ -1,6 +1,6 @@
 /**
  * Merge a PR only when the guard finds no reason to refuse.
- * Usage: node scripts/pr-merge-guard.mjs --pr <n> --expect-head <sha>
+ * Usage: node scripts/merge-pr-safely.mjs --pr <n> --expect-head <sha>
  *   [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
  * Authenticates as the caller's own `gh` session or `GH_TOKEN`, and calls only `gh api` REST.
  */
@@ -85,7 +85,7 @@ function usageError(options) {
 
 function report({ log, onRefuse }, number, reasons) {
   onRefuse(reasons);
-  log(`pr-merge-guard: refuse #${number}`);
+  log(`merge-pr-safely: refuse #${number}`);
   for (const reason of reasons) log(`  - ${reason.code}: ${reason.detail ?? ''}`);
 }
 
@@ -99,7 +99,7 @@ export async function run(argv, { gh = ghApi, log = console.log, onRefuse = () =
   try {
     options = parseArgs(argv);
   } catch (error) {
-    log(`pr-merge-guard: ${error.message}`);
+    log(`merge-pr-safely: ${error.message}`);
     return 2;
   }
   const usage = usageError(options);
@@ -116,14 +116,14 @@ export async function run(argv, { gh = ghApi, log = console.log, onRefuse = () =
       return 1;
     }
     if (options.dryRun) {
-      log(`pr-merge-guard: clear to ${method}-merge #${number} at ${expectHead} (dry run)`);
+      log(`merge-pr-safely: clear to ${method}-merge #${number} at ${expectHead} (dry run)`);
       return 0;
     }
     await gh(`repos/${repo}/pulls/${number}/merge`, {
       method: 'PUT',
       fields: { sha: expectHead, merge_method: method },
     });
-    log(`pr-merge-guard: merged #${number} at ${expectHead} (${method})`);
+    log(`merge-pr-safely: merged #${number} at ${expectHead} (${method})`);
     return 0;
   } catch (error) {
     report(out, number, [{ code: REASON.ghError, detail: error.message }]);
