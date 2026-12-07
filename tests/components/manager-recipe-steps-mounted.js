@@ -1,7 +1,7 @@
 /**
  * The recipe editor's step handlers as the root runs them: add, reorder, update, delete, enter
  * multi-step and revert to single-step, each driven from the rendered control and read back from the
- * `updateRecipe` payload Save commits (issue 3010, P4). A non-iterative recipe, `confirmRecipeAction`
+ * `updateRecipe` payload Save commits. A non-iterative recipe, `confirmRecipeAction`
  * stubbed for both outcomes; then an iterative system, whose step config moves with the steps and
  * whose editor offers no multi-set adder.
  */

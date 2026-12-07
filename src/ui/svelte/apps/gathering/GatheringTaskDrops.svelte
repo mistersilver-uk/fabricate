@@ -18,6 +18,7 @@
   `data-gathering-drops-state="error"`.
 -->
 <script>
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Notice from '../../components/Notice.svelte';
   import RowDisclosure from '../../components/RowDisclosure.svelte';
@@ -85,15 +86,23 @@
 </script>
 
 {#if loading}
-  <div class="gathering-task-drops" data-gathering-drops data-gathering-drops-state="loading">
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="loading"
+  >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
     <p class="gathering-task-drops-loading">
       <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
       {localize('FABRICATE.App.Gathering.Detail.DropsLoading')}
     </p>
-  </div>
+  </InspectorCard>
 {:else if error}
-  <div class="gathering-task-drops" data-gathering-drops data-gathering-drops-state="error">
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="error"
+  >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
     <!-- Title and detail, not one string in `title`. `Notice`'s title is 12px/600 in the
          tone's ink with no declared `line-height`, which is a heading slot; a whole
@@ -107,9 +116,13 @@
       detail={localize('FABRICATE.App.Gathering.Detail.DropsErrorDetail')}
       data-gathering-drops-error=""
     />
-  </div>
+  </InspectorCard>
 {:else if hasDrops}
-  <div class="gathering-task-drops" data-gathering-drops data-gathering-drops-state="ready">
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="ready"
+  >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
 
     {#if awardHint !== '' || eventHint !== ''}
@@ -152,20 +165,10 @@
         {/each}
       </div>
     {/if}
-  </div>
+  </InspectorCard>
 {/if}
 
 <style>
-  .gathering-task-drops {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-surface);
-  }
-
   .gathering-task-drops-loading {
     margin: 0;
     display: flex;

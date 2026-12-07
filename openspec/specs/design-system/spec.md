@@ -306,7 +306,7 @@ A member that has not shipped carries no row, because the manifest enumerates wh
 `EditorValidationSurface` is the shipped implementation of the library's `<ValidationSummary>` entry, which includes `<ValidationList>`.
 `NavSidebar` is the shipped implementation of the library's `<NavSidebar>` entry, and `<AppRail>` is its `icon` variant.
 The library's `<Typeahead>` entry is shipped.
-`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the 52 naming headings declare 82 distinct names.
+`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the naming headings declare each name once.
 The `<ListRow>` heading also names `<ListState>`, which is shipped.
 `<Popover>` is shipped, under a heading of its own.
 Adding a prop to the primitive that already owns a meaning takes precedence over introducing a second component that owns half of it.
@@ -548,9 +548,9 @@ A re-rooted family is a CAPABILITY until a caller outside the original applicati
 `SearchablePopover` has such a caller: the player window's `ActorSelectTopBar` renders its actor picker through the primitive, which makes the player window the second application the family paints in and this requirement satisfied by a shipped surface rather than by a fixture.
 The picker is therefore held to the geometry as well as the markup — its panel is portalled onto the player window's application frame and MUST land at its trigger there — because the rendered DOM is identical whether the portal lands or not, so no DOM assertion can tell a placed panel from a misplaced one.
 
-The test for "exercised" is TRANSITIVE, and stating it is what separates the three re-rooted controls from one another.
+The test for "exercised" is TRANSITIVE, and stating it is what counts each of the three re-rooted controls as exercised, `Button` through `SearchablePopover`'s trigger.
 A primitive rendered by another primitive that a second application renders is exercised in that application, because the cascade reaches it there by the same route and knows nothing about which component wrote the markup.
-`Button` is the only pure capability of the three: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it only for a caller that passes `triggerButton` — no caller outside the manager does, so nothing outside the manager renders it today and its re-root is a claim the tree does not yet exercise.
+`Button` is exercised TRANSITIVELY: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it for a caller that passes `triggerButton` — the player window's `ActorSelectTopBar` does, so the actor trigger is a `Button` in the second application, and no importer outside the manager renders it directly.
 `Pagination` is exercised DIRECTLY — nine of its 31 importers are player-app components — and `IconButton` is exercised both directly, by the journal history and the shopping list, and transitively, because `Pagination` renders two of them as its page arrows and those nine player components render that pager.
 A capability that nothing exercises is still worth having, and is not debt: it is the state a primitive is in between being made portable and being carried somewhere, and the requirement is what keeps the two from being confused.
 
@@ -1095,7 +1095,7 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
-Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the one in-app caller of `tone="accent"`; the other tones serve the published seam.
+Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.
 A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own four tone rules, whose ramps take `accent` too.
 A card never contains a card.
 
@@ -1106,11 +1106,11 @@ A card never contains a card.
 
 ### Requirement: A kicker's size is a closed axis whose ink never changes
 
-`Kicker` MUST take a `size` that is `''`, `'8'` or `'9'`, a string naming the rung in px as `Button`'s and `IconButton`'s `size` do, and defaulting to `''`, the 8.5px scale every in-app caller draws.
+`Kicker` MUST take a `size` that is `''`, `'8'` or `'9'`, a string naming the rung in px as `Button`'s and `IconButton`'s `size` do, and defaulting to `''`, the 8.5px scale most in-app callers draw.
 The 8px rung draws `0.11em` tracking and the 9px rung `0.12em`; every rung keeps weight 700, upper case, the UI face and a line height of 1.3.
 The number 8 or 9 is read as its string, and any other value outside the set draws the default rung.
 Every rung inks the muted tone, or `--fab-accent` for `accent`, and a rung MUST NOT state a `color`, so the 4.5:1 floor measured for the default holds at each rung.
-No in-app caller passes `size`: the axis exists for the published `Kicker`, whose companion draws 8px labels and 9px section heads.
+The 9px rung is the app's one sized rung, for the section heads and captions drawn at that scale; every other in-app kicker draws the default, and the 8px rung is the published companion's.
 The 8px and 9px rungs are read from that companion's measured scales; a new rung is a design ruling and widens the closed set, never a free number.
 
 #### Scenario: A caller passes no size
@@ -1587,7 +1587,7 @@ A MENU is the deliberate exception and not a loophole: its pattern requires focu
 Where the list has a search field, that field holds focus.
 Where it does not — a plain select — the trigger is a `combobox` that Foundry will recognise as focused: either an input, or an element carrying the keyboard-focus attribute below.
 This model is SHIPPED, by `SearchablePopover`, `IconPicker` and `EssenceSourceSelector` — the last two rendering through the first — and the element that holds DOM focus is named THE HOLDER.
-The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, at six shipped call sites, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
+The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
 The picker's own bare trigger button, neither `triggerChip` nor `triggerButton`, carries the keyboard-focus attribute whether or not it shows a query field, written after its attribute spread so a caller's `triggerProps` cannot unset it.
 A trigger drawn as a `Chip`, a `Button` or a caller's `trigger` snippet carries it in every shape too, through the attributes the primitive spreads onto it, and `IconPicker`'s snippet trigger also states it itself.
 The inline query's close control carries it too.

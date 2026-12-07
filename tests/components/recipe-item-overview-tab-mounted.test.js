@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -36,6 +37,7 @@ const LINKED_ITEM = {
   type: 'Tome',
   description: 'A heavy tome.',
 };
+withKeyedI18n(harness);
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
@@ -126,11 +128,11 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     assert.ok(!root.querySelector('[data-item-drop-zone-uuid]'), 'nor does the zone draw it');
     assert.equal(
       root.querySelector('[data-recipe-item-name]').textContent.trim(),
-      'Ashfall Compendium'
+      LINKED_ITEM.name
     );
     assert.equal(
       root.querySelector('[data-recipe-item-description]').textContent.trim(),
-      'A heavy tome.'
+      LINKED_ITEM.description
     );
     assert.ok(root.querySelector('[data-recipe-item-copy-uuid]'));
     assert.ok(root.querySelector('[data-recipe-item-unlink]'));
@@ -147,7 +149,7 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     assert.ok(root.querySelector('[data-recipe-item-link]') === null);
     assert.equal(
       root.querySelector('[data-recipe-item-name]').textContent.trim(),
-      'Untitled recipe item'
+      managerText('RecipeItem.Overview.NamePlaceholder')
     );
   });
 

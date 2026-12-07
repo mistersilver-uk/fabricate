@@ -1,6 +1,6 @@
 /**
  * The Crafting Action editor mounted over the real route model and library section, as the
- * editor's suites drive it (issues 3009, 3070): one harness per suite, `open(id, options)` per test.
+ * editor's suites drive it: one harness per suite, `open(id, options)` per test.
  * `library`, `routed` and `recipes` default per harness; `system` merges extra fields into the
  * projected system and `worldCurrency` stands for the shell's view state's.
  */

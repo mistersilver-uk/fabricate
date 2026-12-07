@@ -86,6 +86,9 @@ const SALVAGE = Object.freeze({
   editDataAttr: 'data-salvage-result-edit',
 });
 
+const DC_LABEL = 'DC';
+const DC_UNSET = 'No difficulty';
+
 async function mountList(wiring, extra = {}) {
   const calls = [];
   const record =
@@ -98,8 +101,8 @@ async function mountList(wiring, extra = {}) {
     componentOptions: COMPONENTS,
     catalogue: componentCatalogue(COMPONENTS),
     itemLabel: (stage) => COMPONENTS.find((c) => c.id === stage.componentId)?.name || '',
-    dcLabel: 'DC',
-    dcUnsetLabel: 'No difficulty',
+    dcLabel: DC_LABEL,
+    dcUnsetLabel: DC_UNSET,
     editLabel: 'Edit',
     onOpenComponent: record('open'),
     onRemove: (stage) => record('remove')(stage.id),
@@ -131,7 +134,7 @@ describe('ProgressiveStageList: each caller’s hooks', () => {
     );
     const dc = first.querySelector('.manager-progressive-stage-dc');
     assert.equal(dc.getAttribute('data-recipe-result-difficulty'), '12');
-    assert.equal(dc.textContent.trim(), 'DC 12');
+    assert.equal(dc.textContent.trim(), `${DC_LABEL} 12`);
     const edit = first.querySelector('.manager-progressive-stage-edit');
     assert.equal(edit.getAttribute('data-recipe-result-edit'), 'cmp-herb');
     assert.equal(edit.getAttribute('data-keyboard-focus'), 'true');
@@ -144,7 +147,7 @@ describe('ProgressiveStageList: each caller’s hooks', () => {
     );
     assert.equal(
       second.querySelector('.manager-progressive-stage-dc').textContent.trim(),
-      'No difficulty'
+      DC_UNSET
     );
     assert.ok(!target.querySelector('[data-salvage-result], [data-salvage-result-component]'));
   });

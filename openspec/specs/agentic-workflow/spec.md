@@ -98,9 +98,17 @@ The comparison MUST record each artifact's stable identity and dimensions, autho
 - **AND** a source declaration, token name, or gate fixture copied from the implementation is not accepted as proof that the visual effect exists
 - **AND** a reusable shipped primitive is used for the same behavior unless the approved inventory documents an incompatibility
 
+#### Scenario: a screen with a canvas prototype
+
+- **WHEN** a screen has a prototype on the Claude Design canvas
+- **THEN** the comparison identifies each canvas page by its page link and the canvas version it read
+- **AND** visual approval requires the `extract`, `compare` and `inventory` outputs and the rendered frames the comparison cites
+- **AND** a missing output or frame leaves visual approval pending
+
 #### Scenario: extending a multi-PR prototype's parity oracle
 
-The parity oracle for a prototype spanning several PRs lives under `tmp/` beside the prototype, because a prototype is a design artefact rather than a repository asset.
+The parity oracle for a prototype spanning several PRs lives outside the repository beside the canvas pages it was read from (the session scratchpad in a cloud session, the gitignored root `tmp/` in a local one), because a prototype lives on the maintainer's Claude Design canvas rather than in the repository.
+The owning issue records the canvas version and the oracle spec, so a later session rebuilds the oracle from the canvas pages and that record.
 Its CLOSED SCREEN LIST is not versioned here either.
 It belongs to the WORK — the epic or issue that owns the prototype — because it names that prototype's screens and the PRs that owe them, and it stops being true the moment the work lands.
 What this spec versions is the RULE below, which is reusable by any prototype; the roster the rule is applied to is recorded on the owning issue, where removing a screen is a visible edit to a tracked decision rather than a silent one.

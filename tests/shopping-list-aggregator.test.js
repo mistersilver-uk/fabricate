@@ -1,4 +1,4 @@
-/** Tests for shoppingListAggregator (T-059) Uses node:test + node:assert/strict */
+/** Tests for shoppingListAggregator. Uses node:test + node:assert/strict */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

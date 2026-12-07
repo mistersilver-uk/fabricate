@@ -79,7 +79,7 @@ test('the production init/ready replay preserves a provider registered through g
   });
 });
 
-// AC9. `_registerHooks()` runs from `_onRender`.
+// `_registerHooks()` runs from `_onRender`.
 test('a provider registered before the window is first opened is in the first frame props', async () => {
   await withFabricateLifecycleReplay(async ({ init, loadModule }) => {
     let unregister = null;

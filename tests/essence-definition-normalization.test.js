@@ -1,5 +1,5 @@
 /**
- * Unit tests for EssenceDefinition normalization (T-003)
+ * Unit tests for EssenceDefinition normalization
  * Validates that _normalizeEssenceDefinition and _normalizeSystem correctly
  * populate the `icon` and `sourceItemUuid` fields defined in spec 002.
  */

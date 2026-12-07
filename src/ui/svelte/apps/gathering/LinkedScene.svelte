@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  LinkedScene renders the gathering environment's linked scene inside an expanded
-  task card: a rectangular scene thumbnail next to the scene name, plus either a
+  LinkedScene renders the gathering environment's linked scene inside an inspector
+  card (the gathering detail's scene banner and the event detail): a rectangular scene thumbnail next to the scene name, plus either a
   "View Scene" button (when the player is allowed to navigate there) or a "Wait
   until the GM activates the linked scene" hint.
 
@@ -23,6 +23,8 @@
      GM not having activated the scene.
 -->
 <script>
+  import Button from '../../components/Button.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize, viewScene } from '../../util/foundryBridge.js';
   import { sceneDocumentImage } from '../../util/sceneImages.js';
 
@@ -103,75 +105,75 @@
   }
 </script>
 
-<div class="gathering-linked-scene" data-gathering-scene>
-  <span class="gathering-linked-scene-thumb-wrap">
-    {#if sceneThumb}
-      <img class="gathering-linked-scene-thumb" src={sceneThumb} alt="" />
-    {:else}
-      <span class="gathering-linked-scene-thumb is-fallback" aria-hidden="true">
-        <i class="fas fa-map"></i>
-      </span>
-    {/if}
-  </span>
-
-  <span class="gathering-linked-scene-copy">
-    <span class="gathering-linked-scene-label">
-      <i class="fas fa-location-dot" aria-hidden="true"></i>
-      {localize('FABRICATE.App.Gathering.Detail.LinkedSceneHeading')}
+<Well data-gathering-scene="">
+  <div class="gathering-linked-scene">
+    <span class="gathering-linked-scene-thumb-wrap">
+      {#if sceneThumb}
+        <img class="gathering-linked-scene-thumb" src={sceneThumb} alt="" />
+      {:else}
+        <span class="gathering-linked-scene-thumb is-fallback" aria-hidden="true">
+          <i class="fas fa-map"></i>
+        </span>
+      {/if}
     </span>
-    <span class="gathering-linked-scene-name" title={sceneName}>{sceneName}</span>
-  </span>
 
-  {#if canView}
-    <button
-      type="button"
-      class="gathering-linked-scene-visit"
-      data-gathering-scene-visit
-      onclick={(event) => {
-        event.stopPropagation();
-        handleView();
-      }}
-    >
-      <i class="fas fa-location-arrow" aria-hidden="true"></i>
-      {localize('FABRICATE.App.Gathering.Detail.SceneVisit')}
-    </button>
-  {:else if permissionUnknown}
-    <p class="gathering-linked-scene-wait is-fault" data-gathering-scene-permission-unknown>
-      {localize('FABRICATE.App.Gathering.Detail.ScenePermissionUnknown')}
-    </p>
-  {:else if sceneUnresolved}
-    <!--
-      The broken-link sentence lives in the wait slot, not the name slot.
+    <span class="gathering-linked-scene-copy">
+      <span class="gathering-linked-scene-label">
+        <i class="fas fa-location-dot" aria-hidden="true"></i>
+        {localize('FABRICATE.App.Gathering.Detail.LinkedSceneHeading')}
+      </span>
+      <span class="gathering-linked-scene-name" title={sceneName}>{sceneName}</span>
+    </span>
 
-      `.gathering-linked-scene-name` is `overflow:hidden; text-overflow:ellipsis;
-      white-space:nowrap` in about 165px, so a 70-character sentence there would clip to "This
-      linked scene coul…" with no `title` to carry the actionable half. The wait slot wraps,
-      so the whole sentence renders and no tooltip has to stand in for it.
+    {#if canView}
+      <span class="gathering-linked-scene-action">
+        <Button
+          role="neutral"
+          size="30"
+          icon="fas fa-location-arrow"
+          data-gathering-scene-visit=""
+          onclick={(event) => {
+            event.stopPropagation();
+            handleView();
+          }}
+        >
+          {localize('FABRICATE.App.Gathering.Detail.SceneVisit')}
+        </Button>
+      </span>
+    {:else if permissionUnknown}
+      <p class="gathering-linked-scene-wait is-fault" data-gathering-scene-permission-unknown>
+        {localize('FABRICATE.App.Gathering.Detail.ScenePermissionUnknown')}
+      </p>
+    {:else if sceneUnresolved}
+      <!--
+        The broken-link sentence lives in the wait slot, not the name slot.
 
-      It is also a branch of the same `{#if}` as the wait line. `sceneUnresolved` leaves
-      `canView` and `permissionUnknown` both false, so a fault rendered beside the `{:else}`
-      would show the wait line too and report a broken link as a scene the GM has not activated
-      yet, which sends the player to the wrong action.
-    -->
-    <p class="gathering-linked-scene-wait is-fault" data-gathering-scene-unresolved>
-      {localize('FABRICATE.App.Gathering.Detail.SceneUnresolved')}
-    </p>
-  {:else}
-    <p class="gathering-linked-scene-wait" data-gathering-scene-wait>
-      {localize('FABRICATE.App.Gathering.Detail.SceneWait')}
-    </p>
-  {/if}
-</div>
+        `.gathering-linked-scene-name` is `overflow:hidden; text-overflow:ellipsis;
+        white-space:nowrap` in about 165px, so a 70-character sentence there would clip to "This
+        linked scene coul…" with no `title` to carry the actionable half. The wait slot wraps,
+        so the whole sentence renders and no tooltip has to stand in for it.
+
+        It is also a branch of the same `{#if}` as the wait line. `sceneUnresolved` leaves
+        `canView` and `permissionUnknown` both false, so a fault rendered beside the `{:else}`
+        would show the wait line too and report a broken link as a scene the GM has not activated
+        yet, which sends the player to the wrong action.
+      -->
+      <p class="gathering-linked-scene-wait is-fault" data-gathering-scene-unresolved>
+        {localize('FABRICATE.App.Gathering.Detail.SceneUnresolved')}
+      </p>
+    {:else}
+      <p class="gathering-linked-scene-wait" data-gathering-scene-wait>
+        {localize('FABRICATE.App.Gathering.Detail.SceneWait')}
+      </p>
+    {/if}
+  </div>
+</Well>
 
 <style>
   .gathering-linked-scene {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .gathering-linked-scene-thumb-wrap {
@@ -236,33 +238,9 @@
     color: var(--fab-danger-text);
   }
 
-  .gathering-linked-scene-visit {
+  .gathering-linked-scene-action {
     flex: 0 0 auto;
     margin-left: auto;
-    appearance: none;
-    -webkit-appearance: none;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
-    height: 30px;
-    padding: 0 var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 7px;
-    background: var(--fab-surface-soft);
-    color: var(--fab-text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .gathering-linked-scene-visit:hover {
-    border-color: var(--fab-border-strong);
-    background: var(--fab-surface-raised);
-  }
-
-  .gathering-linked-scene-visit:focus-visible {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
   }
 
   .gathering-linked-scene-wait {

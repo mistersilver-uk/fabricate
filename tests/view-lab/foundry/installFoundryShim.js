@@ -571,7 +571,9 @@ export function installFoundryShim(world) {
       if (mode === 'public') whisper = [];
       else if (mode === 'self') whisper = [globalThis.game?.user?.id].filter(Boolean);
       else if (whisper.length === 0 && (mode === 'gm' || mode === 'blind')) {
-        whisper = (globalThis.game?.users?.filter((user) => user.isGM) ?? []).map((user) => user.id);
+        whisper = (globalThis.game?.users?.filter((user) => user.isGM) ?? []).map(
+          (user) => user.id
+        );
       }
       data.whisper = whisper;
       data.blind = mode === 'blind';
@@ -664,8 +666,16 @@ export function installFoundryShim(world) {
     CONST: globalThis.CONST,
   };
 
-  globalThis.fromUuid = async (uuid) => world.documents.get(uuid) ?? null;
-  globalThis.fromUuidSync = (uuid) => world.documents.get(uuid) ?? null;
+  // An Item a craft created on an actor is not in the index, and Foundry resolves it through its
+  // parent, so the lookup falls back to the owned items.
+  const resolveUuid = (uuid) =>
+    world.documents.get(uuid) ??
+    (world.actorList ?? [])
+      .flatMap((actor) => actor.items ?? [])
+      .find((item) => item.uuid === uuid) ??
+    null;
+  globalThis.fromUuid = async (uuid) => resolveUuid(uuid);
+  globalThis.fromUuidSync = (uuid) => resolveUuid(uuid);
 
   return {
     randomID: random.randomID,

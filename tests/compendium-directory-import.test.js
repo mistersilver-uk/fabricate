@@ -61,7 +61,7 @@ test('option uses the modern ContextMenuEntry shape (label/icon/visible/onClick)
   assert.equal(option.callback, undefined);
 });
 
-test('Q1: visible returns a boolean gated on GM and Item pack', () => {
+test('visible returns a boolean gated on GM and Item pack', () => {
   const gmItem = buildCompendiumImportContextOption(collaborators());
   const visibleGmItem = gmItem.visible(packTarget('world.items'));
   assert.equal(typeof visibleGmItem, 'boolean');
@@ -87,7 +87,7 @@ test('visible passes the target dataset pack id to isItemPack', () => {
   assert.deepEqual(isItemPack.calls, [['dnd5e.items']]);
 });
 
-test('Q2: zero systems notifies and never calls the picker or importPack', async () => {
+test('zero systems notifies and never calls the picker or importPack', async () => {
   const deps = collaborators({ getSystems: () => [] });
   const option = buildCompendiumImportContextOption(deps);
 
@@ -98,7 +98,7 @@ test('Q2: zero systems notifies and never calls the picker or importPack', async
   assert.deepEqual(deps.notify.warn.calls, [['FABRICATE.Admin.Items.CompendiumImportNoSystems']]);
 });
 
-test('Q2: exactly one system opens the picker (preselected) then imports', async () => {
+test('exactly one system opens the picker (preselected) then imports', async () => {
   const deps = collaborators();
   const option = buildCompendiumImportContextOption(deps);
 
@@ -112,7 +112,7 @@ test('Q2: exactly one system opens the picker (preselected) then imports', async
   assert.deepEqual(deps.importPack.calls, [['sys-1', 'world.items']]);
 });
 
-test('Q2: a null picker return (cancel) aborts without calling importPack', async () => {
+test('a null picker return (cancel) aborts without calling importPack', async () => {
   const deps = collaborators({
     getSystems: () => [
       { id: 'sys-1', name: 'System One' },
@@ -137,7 +137,7 @@ test('delegation: importPack receives the picked system id and the target datase
   assert.deepEqual(deps.importPack.calls, [['sys-99', 'module.pack-name']]);
 });
 
-test('Q3: a total of zero emits the no-items notice, not the summary', async () => {
+test('a total of zero emits the no-items notice, not the summary', async () => {
   const deps = collaborators({
     importPack: spy({ added: 0, updated: 0, skipped: 0, total: 0, sourceFallbacks: [] })
   });

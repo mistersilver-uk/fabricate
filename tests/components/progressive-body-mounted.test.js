@@ -11,6 +11,7 @@ import {
   CRAFTING_APP_COMPILED_MODULES,
 } from '../helpers/svelte-component-harness.js';
 import { recipe, craftability } from '../helpers/crafting-fixtures.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -83,10 +84,17 @@ const keydown = (node, key) =>
     new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
   );
 
-/** The shared sentence, as the harness's `format` stub echoes it: the key and its data. */
-const MOVED_MASTER_TO_2 =
-  'FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement:' +
-  '{"name":"Master Blade","position":"2","total":"3"}';
+/** The shared sentence for the Master Blade moved to the second of three places. */
+const MOVED_MASTER_TO_2 = localized(
+  'FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement',
+  {
+    name: STAGES[2].name,
+    position: '2',
+    total: '3',
+  }
+);
+
+const ANNOUNCED = 'Could not save your order.';
 
 /** A callback that records each call's arguments, and the list it records them in. */
 function recorder() {
@@ -108,8 +116,15 @@ const moved = (stages, index, target) => {
 };
 
 describe('ProgressiveBody — the player stage list', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   // ── the shared stage list ────────────────────────────────────────────────
@@ -251,15 +266,15 @@ describe('ProgressiveBody — the player stage list', () => {
     assert.equal(status.getAttribute('aria-live'), 'polite');
     assert.ok(status.classList.contains('visually-hidden'), 'and is visually hidden');
 
-    await harness.setProps({ stageAnnouncement: 'Could not save your order.' });
-    assert.equal(regionAfterList(target).textContent.trim(), 'Could not save your order.');
+    await harness.setProps({ stageAnnouncement: ANNOUNCED });
+    assert.equal(regionAfterList(target).textContent.trim(), ANNOUNCED);
     assert.equal(target.querySelectorAll('[data-sortable-list-status]').length, 1);
   });
 
   it('a recipe switch remounts the list, so a pending sentence is never re-spoken', async () => {
     const target = await mountBody({ stageAnnouncement: '' });
-    await harness.setProps({ stageAnnouncement: 'Could not save your order.' });
-    assert.equal(regionAfterList(target).textContent.trim(), 'Could not save your order.');
+    await harness.setProps({ stageAnnouncement: ANNOUNCED });
+    assert.equal(regionAfterList(target).textContent.trim(), ANNOUNCED);
 
     await harness.setProps({ recipe: progressiveRecipe({ id: 'another-recipe' }) });
     assert.equal(regionAfterList(target).textContent.trim(), '', 'the next recipe starts silent');
@@ -268,8 +283,12 @@ describe('ProgressiveBody — the player stage list', () => {
   it('the rocker names carry the stage', async () => {
     const target = await mountBody();
     const name = (direction) => rocker(target, direction)[1].getAttribute('aria-label');
-    assert.equal(name('up'), 'FABRICATE.Common.SortableList.MoveUp:{"name":"Fine Blade"}');
-    assert.equal(name('down'), 'FABRICATE.Common.SortableList.MoveDown:{"name":"Fine Blade"}');
+    const { name: stage } = STAGES[1];
+    assert.equal(name('up'), localized('FABRICATE.Common.SortableList.MoveUp', { name: stage }));
+    assert.equal(
+      name('down'),
+      localized('FABRICATE.Common.SortableList.MoveDown', { name: stage })
+    );
   });
 
   // ── the fixed state ─────────────────────────────────────────────────
@@ -304,7 +323,10 @@ describe('ProgressiveBody — the player stage list', () => {
     const target = await mountBody({ canReorder: false });
     const note = target.querySelector('[data-progressive-stage-fixed-note]');
     assert.ok(note, 'one muted line says why there is nothing to grab');
-    assert.match(note.textContent, /Order set by your GM\./);
+    assert.ok(
+      note.textContent.includes(rendered('FABRICATE.App.Crafting.Detail.StageOrderFixed')),
+      'the fixed note'
+    );
     assert.equal(target.querySelectorAll('[data-sortable-list-status]').length, 1);
     assert.equal(regionAfterList(target).textContent.trim(), '', 'nothing is announced');
     assert.ok(!target.querySelector('[data-progressive-stage-status]'), 'and no second region');
@@ -404,7 +426,7 @@ describe('ProgressiveBody — the player stage list', () => {
     );
     assert.ok(band, 'the crafting body mounts the band');
     assert.equal(band.getAttribute('data-progressive-stage-complication-tense'), 'forecast');
-    assert.match(band.textContent, /This can go wrong/);
+    assert.ok(band.textContent.includes(rendered('FABRICATE.App.Complications.Forecast')));
     const [plain, banded] = rows(target);
     assert.ok(banded.classList.contains('has-band'));
     assert.ok(!plain.classList.contains('has-band'), 'a stage carrying nothing is the plain row');

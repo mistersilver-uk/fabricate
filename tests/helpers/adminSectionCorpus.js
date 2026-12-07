@@ -1,6 +1,6 @@
 /**
- * The recording `services` double and shared harness the four admin-store section corpora drive
- * (issue 1708). Every seam call is logged with its full argument list, so a row asserts what the
+ * The recording `services` double and shared harness the four admin-store section corpora drive.
+ * Every seam call is logged with its full argument list, so a row asserts what the
  * store asked the world for as well as what it published.
  */
 import assert from 'node:assert/strict';

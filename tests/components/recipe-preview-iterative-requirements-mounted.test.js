@@ -6,7 +6,7 @@ import { mount, unmount } from 'svelte';
 
 import { forgeRecipe } from '../helpers/iterativeCommandWorld.js';
 import { forgeSystem } from '../helpers/iterativePreviewWorld.js';
-import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { rendered } from '../helpers/localizedCopy.js';
 import { buildLabActors } from '../view-lab/world/labActors.js';
 import { buildLabContent } from '../view-lab/world/labContent.js';
 import { seedIterativeRequirements } from '../view-lab/world/labIterativeRequirements.js';
@@ -56,9 +56,10 @@ const GUILD = Object.freeze({
   value: 1,
 });
 const PREREQUISITES = Object.freeze([STEADY_HAND, GUILD]);
-/** The shipped string for `key`, its `{name}` slots filled from `data`. */
-const localizeShipped = (key, data = {}) =>
-  shippedString(key).replaceAll(/\{(\w+)\}/gu, (slot, name) => String(data[name] ?? slot));
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const JOURNAL = 'FABRICATE.App.Journal.Iterative';
+/** The keyed text for `key`, its `{name}` slots filled from `data`. */
+const localizeKeyed = (key, data) => rendered(key, data);
 const GUILD_ACTOR = Object.freeze({
   id: 'pc-guild',
   name: 'Guild',
@@ -252,7 +253,7 @@ describe('the requirements', () => {
     const terms = await requiringTerms(['steady', 'guild']);
     const gate = { system: null, recipe: null, prerequisites: PREREQUISITES };
     const dryRun = createDryRun({ terms, actor, seed: 1, Twister: null, gate });
-    const localize = (key, data) => localizeShipped(key, data);
+    const localize = localizeKeyed;
     return previewPrerequisites({ dryRun, localize });
   }
 
@@ -269,7 +270,7 @@ describe('the requirements', () => {
     const toggle = rowOf('steady').querySelector('[data-iterative-preview-treat]');
     assert.ok(Boolean(toggle), 'Treat as met on the unmet row');
     assert.equal(toggle.getAttribute('aria-pressed'), 'false');
-    assert.equal(toggle.textContent.trim(), 'Treat as met');
+    assert.equal(toggle.textContent.trim(), rendered(`${PREVIEW}.TreatAsMet`));
     await click(toggle, 'Treat as met');
     assert.deepEqual(pressed, [['steady', true]]);
   });
@@ -280,10 +281,10 @@ describe('the requirements', () => {
     const terms = await requiringTerms([]);
     const gate = { system: null, recipe: null, prerequisites: PREREQUISITES };
     const gated = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null, gate });
-    const localize = (key, data) => localizeShipped(key, data);
+    const localize = localizeKeyed;
     await mountSetup(previewPrerequisites({ dryRun: gated, localize }));
     const none = $('[data-iterative-preview-requirements="none"]');
-    assert.equal(none?.textContent.trim(), 'None, so anyone can attempt it.');
+    assert.equal(none?.textContent.trim(), rendered(`${PREVIEW}.RequirementsNone`));
     unmount(dom.mounted);
     dom.target.remove();
     const bare = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null });
@@ -303,7 +304,10 @@ describe('the step start’s contributions', () => {
     await press('stoke');
     assert.ok(Boolean(dom.target.querySelector(CASE('modifier'))));
     const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
-    assert.match(ledger.textContent, /Heat \+26/u, 'Stoke’s 25 heat, and 1 from Bellows');
+    assert.ok(
+      ledger.textContent.includes(rendered(`${JOURNAL}.Chip.Add`, { amount: 26, counter: 'Heat' })),
+      'Stoke’s 25 heat, and 1 from Bellows'
+    );
   });
 
   it('names the Modifier an attempt applied beside the delta it moved, in the last session', async () => {
@@ -313,8 +317,14 @@ describe('the step start’s contributions', () => {
     const adjusted = ledger.querySelector('[data-iterative-ledger-adjusted]');
     assert.ok(Boolean(adjusted), 'the adjusted delta carries its hook');
     assert.equal(adjusted.getAttribute('data-iterative-ledger-adjusted'), 'heat');
-    assert.equal(adjusted.textContent.trim(), 'Heat +26 (Bellows)');
-    const named = ledger.textContent.match(/\(Bellows\)/gu) ?? [];
+    assert.equal(
+      adjusted.textContent.trim(),
+      rendered(`${JOURNAL}.Ledger.Adjusted`, {
+        adjustments: 'Bellows',
+        delta: rendered(`${JOURNAL}.Chip.Add`, { amount: 26, counter: 'Heat' }),
+      })
+    );
+    const named = ledger.textContent.match(/"adjustments":"Bellows"/gu) ?? [];
     assert.equal(named.length, 1, 'only the delta Bellows moved names it');
   });
 
@@ -337,8 +347,16 @@ describe('the step start’s contributions', () => {
     const name = world.system.components.find(
       (entry) => entry.id === option.match.componentId
     ).name;
-    assert.ok(part.textContent.endsWith(`(${name} +${2 * option.quantity})`), part.textContent);
-    assert.match(started.textContent.trim(), /^Started with Heat \d+ \(.+\)\.$/u);
+    const delta = `+${2 * option.quantity}`;
+    assert.ok(
+      part.textContent.includes(rendered(`${JOURNAL}.Meta.StartPart`, { component: name, delta })),
+      part.textContent
+    );
+    assert.ok(part.textContent.includes('"counter":"Heat"'));
+    assert.equal(
+      started.textContent.trim(),
+      rendered(`${JOURNAL}.Meta.StartedWith`, { counters: part.textContent })
+    );
     const idle = $('[data-iterative-preview-last="idle"]');
     assert.ok(
       started.compareDocumentPosition(idle) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -379,7 +397,7 @@ describe('the Requirements row through the tab', () => {
   it('reads None with no requirement', async () => {
     await openPreview('iw-r-longsword', { prerequisites: LIBRARY });
     const none = $('[data-iterative-preview-requirements="none"]');
-    assert.equal(none?.textContent.trim(), 'None, so anyone can attempt it.');
+    assert.equal(none?.textContent.trim(), rendered(`${PREVIEW}.RequirementsNone`));
     assert.ok(Boolean(dom.target.querySelector(CASE('requirements-none'))));
   });
 
@@ -399,14 +417,14 @@ describe('the Requirements row through the tab', () => {
     assert.equal(note.getAttribute('data-iterative-preview-start-note'), 'blocked');
     assert.equal(
       note.textContent.trim(),
-      'Brenna doesn’t meet this recipe’s requirements. Turn on Treat as met in Setup to simulate it anyway.'
+      `${rendered(`${PREVIEW}.StartBlockedRequirements`, { name: BRENNA.name })} ${rendered(`${PREVIEW}.StartBlockedRequirementsHint`)}`
     );
     assert.ok(Boolean(dom.target.querySelector(CASE('requirements-start-blocked'))));
     await click($(START), 'the blocked Start');
     assert.equal(hook('phase'), 'ready', 'a blocked Start starts nothing');
     await click(treatOf('guild'), 'Treat as met');
     assert.equal(treatOf('guild').getAttribute('aria-pressed'), 'true');
-    assert.equal(treatOf('guild').textContent.trim(), 'Treated as met');
+    assert.equal(treatOf('guild').textContent.trim(), rendered(`${PREVIEW}.TreatedAsMet`));
     assert.ok(Boolean(dom.target.querySelector(CASE('requirements-treated'))));
     assert.equal($(START).getAttribute('aria-disabled'), null);
     await click($(START), 'Start');
@@ -445,7 +463,10 @@ describe('the Requirements row through the tab', () => {
     const card = $('[data-iterative-action="stoke"]');
     assert.equal(card.getAttribute('data-iterative-card-note'), 'prerequisite');
     // The journal's own note, not the refusal sentence.
-    assert.match(card.textContent, new RegExp(String.raw`Needs ${GUILD.name}(?!\.)`, 'u'));
+    assert.ok(
+      card.textContent.includes(rendered(`${JOURNAL}.Card.Needs`, { needs: GUILD.name })),
+      'the journal’s own note, not the refusal sentence'
+    );
     assert.equal(card.getAttribute('data-iterative-card-state'), 'disabled');
     assert.ok(!card.querySelector('[data-iterative-preview-treat]'), 'no override on a card');
     assert.ok(Boolean(dom.target.querySelector(CASE('prerequisite-card'))));
@@ -459,7 +480,7 @@ describe('the Requirements row through the tab', () => {
     const locked = treatOf('guild');
     assert.equal(locked.tagName, 'SPAN', 'a reading, not a button');
     assert.equal(locked.getAttribute('data-iterative-preview-treat'), 'indicator');
-    assert.equal(locked.textContent.trim(), 'Treated as met');
+    assert.equal(locked.textContent.trim(), rendered(`${PREVIEW}.TreatedAsMet`));
     controller.treatAsMet('guild', false);
     await settle();
     assert.deepEqual(controller.dryRun.treatedAsMet, ['guild'], 'nothing can be pressed');
@@ -470,15 +491,19 @@ describe('the Requirements row through the tab', () => {
     const group = $('[data-iterative-preview-requirements]');
     assert.equal(group.getAttribute('role'), 'group');
     const label = document.querySelector(`[id="${group.getAttribute('aria-labelledby')}"]`);
-    assert.equal(label?.textContent.trim(), 'Requirements');
+    assert.equal(label?.textContent.trim(), rendered(`${PREVIEW}.Requirements`));
     const verdict = (id) => rowOf(id).querySelector('[data-prerequisite-verdict]');
-    assert.equal(verdict('steady').textContent, 'Met');
-    assert.equal(verdict('guild').textContent, 'Not met');
+    assert.equal(verdict('steady').textContent, rendered(`${PREVIEW}.RequirementMet`));
+    assert.equal(verdict('guild').textContent, rendered(`${PREVIEW}.RequirementUnmet`));
     assert.ok(verdict('guild').classList.contains('visually-hidden'));
     await click(treatOf('guild'), 'Treat as met');
-    assert.equal(verdict('guild').textContent, 'Not met', 'a treated row is still not met');
+    assert.equal(
+      verdict('guild').textContent,
+      rendered(`${PREVIEW}.RequirementUnmet`),
+      'a treated row is still not met'
+    );
     const hint = $('[data-iterative-preview-requirements-hint]');
-    assert.equal(hint?.textContent.trim(), 'Checked only when step 1 starts.');
+    assert.equal(hint?.textContent.trim(), rendered(`${PREVIEW}.RequirementsGateHint`));
   });
 
   it('reads a requirement list that is not a list as a fault, not None', async () => {
@@ -490,7 +515,10 @@ describe('the Requirements row through the tab', () => {
       controller: countedController().controller,
     });
     const fault = $('[data-iterative-preview-requirements="fault"]');
-    assert.equal(fault?.textContent.trim(), 'These requirements can’t be read.');
+    assert.equal(
+      fault?.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsInvalid')
+    );
     assert.ok(!$('[data-iterative-preview-requirements="none"]'));
   });
 
