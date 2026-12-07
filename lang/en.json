@@ -102,6 +102,7 @@
         "Label": "Outcome bands",
         "LabelWithRecord": "{label} — {record}",
         "Boundary": "{from} / {to}",
+        "DescribedLine": "{label}: {value}",
         "ValueText": "{value} — {record}",
         "RelativeValueText": "{value} — DC {offset}",
         "RelativeValueTextAgainst": "{value} — DC {offset} against {record}"
@@ -6845,22 +6846,22 @@
             "Tabs": {
               "Tracking": {
                 "Label": "Tracking",
-                "AccessibleName": "Open the Tracking preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Tracking · Fabricate Premium"
               },
               "Activities": {
                 "Label": "Activities",
-                "AccessibleName": "Open the Activities preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Activities · Fabricate Premium"
               },
               "Factions": {
                 "Label": "Factions",
-                "AccessibleName": "Open the Factions preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Factions & Reputation · Fabricate Premium"
               },
               "Settings": {
                 "Label": "Settings",
-                "AccessibleName": "Open the Settings preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Settings · Fabricate Premium"
               }
             },

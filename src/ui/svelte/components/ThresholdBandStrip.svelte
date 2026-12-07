@@ -68,7 +68,13 @@
     trackMaxOf,
     valueAtClientX,
   } from '../util/rangeBarGeometry.js';
-  import { LABEL_KEY, boundaryName, groupName, handleValueText } from '../util/rangeBarText.js';
+  import {
+    LABEL_KEY,
+    boundaryName,
+    describedLines,
+    groupName,
+    handleValueText,
+  } from '../util/rangeBarText.js';
 
   let {
     binding = 'relative',
@@ -329,11 +335,8 @@
     {/if}
     {#if described}
       <ul class="visually-hidden" id={bandListId} data-band-strip-band-list>
-        {#each resolved as band, index (band.id || index)}
-          <li>{band.range ? `${band.name}: ${band.range}` : band.name}</li>
-        {/each}
-        {#each layout.fixed as { marker, value } (marker.id)}
-          <li>{`${marker.label}: ${marker.valueText ?? formatValue(value)}`}</li>
+        {#each describedLines(resolved, layout.fixed, formatValue) as line, index (index)}
+          <li>{line}</li>
         {/each}
       </ul>
     {/if}

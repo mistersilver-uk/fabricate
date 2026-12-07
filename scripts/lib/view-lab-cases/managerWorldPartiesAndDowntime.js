@@ -454,7 +454,7 @@ export const CASES = Object.freeze([
       {
         selector: '[data-downtime-tab="tracking"]',
         name: 'aria-label',
-        value: 'Open campaign-wide tracking and pending decisions',
+        value: 'Open Campaign-wide tracking and pending decisions',
       },
       {
         selector: '[data-downtime-tab="tracking"]',
@@ -817,7 +817,7 @@ export const CASES = Object.freeze([
       {
         selector: '[data-downtime-tab="settings"]',
         name: 'aria-label',
-        value: 'Open campaign calendar, permissions and resolution settings',
+        value: 'Open Campaign calendar, permissions and resolution settings',
       },
     ],
     query: { system: 'lab-smithing', longDowntimeLabels: '1' },
