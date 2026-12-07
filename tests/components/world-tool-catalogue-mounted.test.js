@@ -141,9 +141,7 @@ describe('world Tools Catalogue', () => {
   });
 
   it('flags the record with NO source Item, and says nothing about the ones that have one', async () => {
-    // The exception, not the rule: linked rows carry no `Linked` badge, since each record is a
-    // game-world Item, and a badge on every row would make the one record that resolves to
-    // nothing in an inventory look like all the others.
+    // The exception, not the rule: only the unlinked row wears a badge, so it stands out.
     const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
 
     assert.ok(
@@ -182,10 +180,8 @@ describe('world Tools Catalogue', () => {
     assert.ok(Boolean(action), 'the row still offers its entry action');
     assert.match(action.textContent, /Edit tool/, 'and it NAMES the verb and the noun');
 
-    // The toolbar draws no `All / In a system / Unused` track: the design's toolbar has no such
-    // control, and its width would push `Asc` and the result count onto a second row,
-    // orphaning the count from the controls it qualifies. `membershipFilter={false}` is the
-    // frame's own opt-out, which the essence catalogue also takes.
+    // No `All / In a system / Unused` track: the design has none, and it would wrap the count.
+    // `membershipFilter={false}` is the frame's own opt-out, which the essence catalogue takes.
     assert.ok(
       !target.querySelector('[data-scoped-list-membership]'),
       'the extra segmented filter is gone rather than merely narrowed'
@@ -258,9 +254,13 @@ describe('world Tools Catalogue', () => {
     });
     const segments = [...target.querySelectorAll('[data-world-tool-break-segment]')];
     assert.equal(segments.length, 2, 'the world authors this value, so there is no third option');
+    assert.ok(
+      segments.every((segment) => segment.closest('.manager-segmented[role="radiogroup"]')),
+      'the options are the shared segmented control'
+    );
     assert.deepEqual(
       segments
-        .filter((segment) => segment.classList.contains('is-selected'))
+        .filter((segment) => segment.querySelector('input[type="radio"]').checked)
         .map((segment) => segment.dataset.worldToolBreakSegment),
       ['checkDriven']
     );
@@ -269,7 +269,7 @@ describe('world Tools Catalogue', () => {
   it('selects the shipped TOOL-SPECIFIC fallback when the world has authored nothing', async () => {
     const target = await harness.mount({ scope: scopeFor(), systems: SYSTEMS, actions: {} });
     assert.deepEqual(
-      [...target.querySelectorAll('[data-world-tool-break-segment].is-selected')].map(
+      [...target.querySelectorAll('[data-world-tool-break-segment]:has(input:checked)')].map(
         (segment) => segment.dataset.worldToolBreakSegment
       ),
       ['toolSpecific'],

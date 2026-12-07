@@ -14,6 +14,8 @@
   import Chip from '../../../components/Chip.svelte';
   import EssenceChip from '../components/EssenceChip.svelte';
   import Button from '../../../components/Button.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import Well from '../../../components/Well.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
   import { componentCategoryFilter } from './componentCategoryFilter.js';
@@ -411,9 +413,9 @@
 
 {#snippet componentInspectorBody(entry)}
   <div class="manager-world-component-inspector">
-    <!-- TWO INSET CARDS AND NOTHING ELSE: `Used by` belongs on the ENTRY's rail, the zero-member
+    <!-- TWO WELLS AND NOTHING ELSE: `Used by` belongs on the ENTRY's rail, the zero-member
          sentence is the roster's own empty state, and the disclosure was clipped by the foot. -->
-    <section class="manager-scoped-inspector-inset" data-world-component-source-card={entry.id}>
+    <Well data-world-component-source-card={entry.id}>
       <p class="manager-micro-label">
         {text('FABRICATE.Admin.Manager.Scoped.Component.SourceIdentity', 'Source identity')}
       </p>
@@ -424,9 +426,9 @@
       <p class="manager-world-component-inspector-note" data-world-component-alias-note>
         {componentAliasNote(entry, phrase)}
       </p>
-    </section>
+    </Well>
 
-    <section class="manager-scoped-inspector-inset" data-world-component-tag-card={entry.id}>
+    <Well data-world-component-tag-card={entry.id}>
       <div class="manager-world-component-inspector-head">
         <p class="manager-micro-label">
           {text('FABRICATE.Admin.Manager.Scoped.Component.GlobalTags', 'Global tags')}
@@ -484,7 +486,7 @@
       <p class="manager-world-component-inspector-note" data-world-component-tag-note={entry.id}>
         {componentGlobalTagNote(entry, phrase)}
       </p>
-    </section>
+    </Well>
   </div>
 {/snippet}
 
@@ -573,7 +575,8 @@
         >
         <span
           class="manager-world-component-row-stat-label"
-          data-world-component-row-stat-label={stat.id}>{stat.label}</span
+          data-world-component-row-stat-label={stat.id}
+          ><Kicker as="span">{stat.label}</Kicker></span
         >
       </span>
     {/each}
@@ -613,11 +616,6 @@
   }
 
   .manager-world-component-row-stat-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.5rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
@@ -644,18 +642,6 @@
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  /* THE INSPECTOR'S TWO INSETS, each a well lifted out of the pane. ITS PADDING SNAPS: the
-     reference's 10/11px is on no published step, and the scale is mandatory for padding. */
-  .manager-scoped-inspector-inset {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-world-component-inspector-head {

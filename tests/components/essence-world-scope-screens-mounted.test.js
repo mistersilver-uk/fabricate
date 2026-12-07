@@ -378,6 +378,12 @@ describe('the per-system indicator has three distinct states', () => {
       count.getAttribute('title'),
       rendered(`${SCOPED}.Essence.MemberCount`, { count: 2, total: ROSTER.length })
     );
+    for (const stat of ['components', 'recipes', 'systems']) {
+      assert.ok(
+        Boolean(root.querySelector(`[data-scoped-essence-stat="${stat}"] .fab-kicker`)),
+        `the ${stat} caption is a kicker`
+      );
+    }
     pageHarness.remount();
   });
 });
@@ -462,6 +468,25 @@ describe('the world essence entry editor buffers its edit until Save', () => {
       ?.getAttribute('data-scoped-world-default-state');
 
   afterEach(() => entryHarness.remount());
+
+  it('heads its sections and fields with kickers and states the delete as a danger callout', async () => {
+    const { root } = await mountEntry();
+    const banners = root.querySelectorAll('[data-tab-heading] h3 > .fab-kicker.is-size-9');
+    assert.equal(banners.length, 1, 'the scope banner keeps its heading around a kicker');
+    assert.equal(
+      root.querySelectorAll('.manager-scoped-entry-kicker h3 > .fab-kicker').length,
+      3,
+      'every section heading keeps its level around a kicker'
+    );
+    assert.ok(
+      root.querySelectorAll('[data-scoped-entry-identity] .fab-kicker').length >= 4,
+      'each identity field is captioned by a kicker'
+    );
+    const danger = root.querySelector('[data-scoped-entry-delete]');
+    assert.ok(danger?.classList.contains('manager-callout'), 'the danger zone is a callout');
+    assert.equal(danger.getAttribute('data-callout-tone'), 'danger');
+    assert.ok(Boolean(danger.querySelector('[data-arm-token]')), 'its armed delete stays inside');
+  });
 
   it('names a bare-uuid default by its uuid line, and a named one by its name over it', async () => {
     const { root } = await mountEntry(

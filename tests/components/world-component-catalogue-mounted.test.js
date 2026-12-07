@@ -182,6 +182,10 @@ describe('world Component Catalogue', () => {
         meta.querySelector('[data-world-component-row-stat-label="systems"]').textContent.trim(),
         'Systems'
       );
+      assert.ok(
+        Boolean(meta.querySelector('[data-world-component-row-stat-label="systems"] .fab-kicker')),
+        'the stat caption is a kicker inside its hooked wrapper'
+      );
       assert.equal(
         meta.querySelector('[data-world-component-row-stat-value="recipes"]').textContent.trim(),
         '0'
@@ -261,12 +265,8 @@ describe('world Component Catalogue', () => {
       );
     });
 
-    // The converted membership filter and sort control both name their trigger by
-    // `aria-labelledby` rather than `aria-label` (a micro-labelled filter has no `ariaLabel`
-    // fallback at all, and the sort control passes only `ariaLabelledBy`). This RESOLVES each
-    // reference to the element it claims to name, rather than asserting the id string, so a
-    // caption id that stops matching its trigger's `aria-labelledby` fails here instead of
-    // leaving both controls with no accessible name at all.
+    // Both controls are named by `aria-labelledby` alone, so this resolves each reference to the
+    // element it names: a caption id that drifts from its trigger fails here.
     it('names the membership filter and the sort control by reference to their visible label', async () => {
       const target = await mountToolbar();
       for (const [triggerHook, labelHook] of [
@@ -665,6 +665,16 @@ describe('world Component Catalogue', () => {
         '1 alias recorded',
         'the alias note is a SENTENCE and it pluralises; `ingot` carries exactly one'
       );
+    });
+
+    it('draws both insets as wells, with no well inside a well', async () => {
+      const target = await inspected('coal');
+      for (const hook of ['source', 'tag']) {
+        const inset = target.querySelector(`[data-world-component-${hook}-card="coal"]`);
+        assert.ok(inset?.classList.contains('fab-well'), `the ${hook} inset is a well`);
+        assert.ok(!inset.querySelector('.fab-well'), `the ${hook} well holds no well`);
+        assert.ok(!inset.parentElement.closest('.fab-well'), `the ${hook} well sits in no well`);
+      }
     });
 
     it('and states the alias-free record as a sentence rather than as a zero', async () => {
@@ -2012,12 +2022,8 @@ describe('world Component Catalogue', () => {
     });
 
     // ── THE TWO INSETS OFFER THE WORLD VOCABULARY AND NOTHING ELSE ──────────────
-    // Both insets read `scope.worldVocabulary`, which `buildWorldScopeState` publishes on the
-    // component leg, rather than the corpus union of every entry's world default and world tags.
-    // On a migrated world each world default is elected FROM a system, so the union would offer
-    // the systems' categories as the world's; and a vocabulary tag no record has applied yet must
-    // be offered, with the empty sentence never saying none was authored — a string denying a
-    // reach that exists.
+    // Both insets read `scope.worldVocabulary` from `buildWorldScopeState`, not the corpus union,
+    // which would offer the systems' categories as the world's and miss a tag no record applied.
     describe('the two insets offer the WORLD VOCABULARY and nothing else', () => {
       /** Mount with two rows ticked over a scope built from `vocabulary`, and read one inset. */
       async function insetOver(vocabulary, overrides = {}) {
@@ -2110,12 +2116,8 @@ describe('world Component Catalogue', () => {
         assert.deepEqual(insetRows(target, 'tags'), ['moss', 'ore']);
       });
 
-      // The offer's whole chain is the REAL one here — the store the
-      // Tags & Categories screen writes through, loaded from the exact `{id, name}` rows the View
-      // Lab world persists; the real assembler; the page on the leg it publishes — so a tag the
-      // world has authored reaches the inset as a bare NAME and the `not authored yet` sentence is
-      // never drawn over an authored vocabulary. The store's rows are objects and the offer wants
-      // strings; the projection is the one place that maps between them, and this is its guard.
+      // The whole chain is real (the vocabulary store over the lab world's `{id, name}` rows, the
+      // assembler, the page), and guards the projection that maps those rows to bare names.
       it('offers the three tags the lab world PERSISTS, through the real vocabulary store and the real projection, and never says none are authored', async () => {
         const persisted = buildLabContent().worldVocabulary;
         assert.deepEqual(
@@ -2263,11 +2265,8 @@ describe('world Component Catalogue', () => {
     });
 
     // ── THE ESSENCE VALUES GROUP WRITES THE WORLD SECTION ──────────────────────────────────────
-    // The world record carries an `essences` SECTION, so what this panel offers is the world
-    // catalogue's essences, the `n/N` counts records whose WORLD map carries the essence, and an
-    // Apply is ONE `updateWorldDefaultSection(id, 'essences', map)` per selected record whose map
-    // changes — inherited by every system that does not override, and written into no system's
-    // own rules.
+    // The panel offers the world's essences, `n/N` counts WORLD maps carrying one, and Apply is one
+    // `updateWorldDefaultSection(id, 'essences', map)` per changed record, written to no system.
     describe('the ESSENCE VALUES group stages per-essence values and writes each record’s WORLD map', () => {
       const WORLD_ESSENCES = Object.freeze([
         { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' },

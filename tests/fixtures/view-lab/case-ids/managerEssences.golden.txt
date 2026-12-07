@@ -12,3 +12,4 @@ manager-essence-edit-on-craft
 manager-essence-edit-unscoped-on-craft
 manager-essence-edit-validation
 manager-essences-membership-all
+world-essence-entry-danger

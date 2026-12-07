@@ -1,5 +1,6 @@
 /**
- * System scope: the essence browser, its bulk sets and the essence editor.
+ * System scope: the essence browser, its bulk sets and the essence editor, and the world essence
+ * entry's danger zone, which `worldCatalogues.js` has no room left to hold.
  */
 
 import {
@@ -388,5 +389,23 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/EssenceBrowserView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\/EssenceRow\.svelte$/,
     ],
+  }),
+  managerCase({
+    id: 'world-essence-entry-danger',
+    label: 'Manager — World Essence entry, danger zone',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The standing delete statement at the foot of the definition tab, with its armed control.
+    steps: [
+      { selector: '#manager-world-nav-essence-catalogue' },
+      { selector: '[data-scoped-list-action="open-entry"]' },
+      { selector: '[data-scoped-entry-delete]', scroll: true },
+    ],
+    expectView: 'world-essence-entry',
+    expectSelector: '[data-scoped-entry-delete][data-callout-tone="danger"]',
+    expectContained: [{ container: '[data-scoped-entry-delete]', target: '[data-arm-token]' }],
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'world', 'scoped'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/],
   }),
 ]);
