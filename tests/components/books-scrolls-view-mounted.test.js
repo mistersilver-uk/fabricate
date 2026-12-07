@@ -187,8 +187,6 @@ describe('BooksScrollsView (mounted)', () => {
       assert.ok(zone.matches('section.fab-drop-target.manager-books-scrolls-drop-zone'), 'the shared drop target');
       assert.equal(zone.dataset.dropTarget, 'idle');
       assert.ok(zone.getAttribute('aria-label'), 'the zone is a named region');
-      const gated = await harness.mount({ recipeItems: [], visibilityMode: 'item', dropEnabled: false });
-      assert.ok(gated.querySelector('[data-books-scrolls-drop-zone]').classList.contains('is-disabled'));
       assert.ok(
         root.querySelector('[data-books-scrolls-create]') === null,
         'the blank-dialog create button is gone'
@@ -197,6 +195,9 @@ describe('BooksScrollsView (mounted)', () => {
         root.querySelector('[data-books-scrolls-drop-error]') === null,
         'no error before any drop'
       );
+      harness.remount();
+      const gated = await harness.mount({ recipeItems: [], visibilityMode: 'item', dropEnabled: false });
+      assert.ok(gated.querySelector('[data-books-scrolls-drop-zone]').classList.contains('is-disabled'));
     });
 
     it('creates a recipe item from a dropped world Item uuid', async () => {
