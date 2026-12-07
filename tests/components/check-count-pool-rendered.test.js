@@ -15,6 +15,7 @@ import {
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
 import { COUNT_POOL_COMPILED_MODULES } from '../helpers/countPoolHarnessModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { staticComponentPage } from '../helpers/staticComponentPage.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -41,7 +42,11 @@ const poolOver = (base) => ({
 /** Each case: the base expression, the reading it draws, and whether a line stands beneath it. */
 const CASES = Object.freeze({
   resolved: ['@abilities.int.value + @skills.repair.value', '= 10', false],
-  unresolved: ['@skills.lore.value', 'Unresolved', true],
+  unresolved: [
+    '@skills.lore.value',
+    localized('FABRICATE.Admin.Manager.Checks.Evaluation.ReadingUnresolved'),
+    true,
+  ],
 });
 
 /** Whether the component states scoped CSS: `scopedComponentCss` throws for one that states none. */
@@ -66,6 +71,7 @@ describe("the counting pool's Base pool row, drawn", () => {
       componentPath: POOL,
     });
     await harness.setup();
+    const restoreI18n = installKeyedI18n({ fillSlots: true });
     const hosts = [];
     try {
       for (const [name, [base]] of Object.entries(CASES)) {
@@ -74,6 +80,7 @@ describe("the counting pool's Base pool row, drawn", () => {
         harness.remount();
       }
     } finally {
+      restoreI18n();
       harness.teardown();
     }
     // The pool's own closure, each component's scoped CSS carried as the product injects it.
