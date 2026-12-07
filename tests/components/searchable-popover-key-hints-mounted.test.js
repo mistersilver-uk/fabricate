@@ -31,15 +31,16 @@ const ICONS = [
 ];
 
 let restoreI18n;
-let rootContext;
+let mountAsRoot;
 const chosen = [];
 
 before(async () => {
   await harness.setup();
   restoreI18n = installKeyedI18n();
-  const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+  const { mountWithLocalizer } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
   const { localize } = await harness.loadRawModule('src/ui/svelte/util/foundryBridge.js');
-  rootContext = () => new Map([[APP_LOCALIZER, localize]]);
+  // A root's own mount, handed the harness's: the picker's props stand in for the component.
+  mountAsRoot = mountWithLocalizer((props, options) => harness.mount(props, options), localize);
 });
 after(() => {
   restoreI18n();
@@ -49,18 +50,15 @@ afterEach(() => harness.remount());
 
 /** Mount the picker the way a Fabricate root does, with the bridge's `localize` in context. */
 const mountPicker = (props) =>
-  harness.mount(
-    {
-      options: ICONS,
-      triggerLabel: 'Icon',
-      panelLabel: 'Choose an icon',
-      onSelect: (id) => {
-        chosen.push(id);
-      },
-      ...props,
+  mountAsRoot({
+    options: ICONS,
+    triggerLabel: 'Icon',
+    panelLabel: 'Choose an icon',
+    onSelect: (id) => {
+      chosen.push(id);
     },
-    { context: rootContext() }
-  );
+    ...props,
+  });
 
 const panel = () => harness.target.querySelector('.fabricate-picker-popover');
 const hintRow = (open) => open.querySelector(':scope [data-popover-key-hints]');

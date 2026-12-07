@@ -96,11 +96,12 @@ export const EMPTY_CATALOGUE = Object.freeze({
 export const labelOf = (kind, id) => CATALOGUE[kind].find((entry) => entry.id === id).label;
 
 /** The suggestion each kind's cell chooses, and the search that finds it. */
+const pick = (kind, id, query) => ({ id, label: labelOf(kind, id), query });
 export const PICK = Object.freeze({
-  component: { id: 'c-coal', label: 'Coal', query: 'coa' },
-  essence: { id: 'e-fire', label: 'Fire', query: 'fir' },
-  currency: { id: 'gp', label: 'Gold', query: 'gol' },
-  knowledge: { id: 'r-sword', label: 'Forge Sword', query: 'swo' },
+  component: pick('component', 'c-coal', 'coa'),
+  essence: pick('essence', 'e-fire', 'fir'),
+  currency: pick('currency', 'gp', 'gol'),
+  knowledge: pick('knowledge', 'r-sword', 'swo'),
 });
 
 /** The kinds whose result amount may be rolled, and the one that draws no amount at all. */
