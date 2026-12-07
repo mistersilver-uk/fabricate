@@ -1075,23 +1075,14 @@ const HAIRLINE_EDGES = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-task-core-card, .fabricate-manager .manager-task-availability-card, ' +
-      '.fabricate-manager .manager-task-component-browser-card, ' +
-      '.fabricate-manager .manager-task-overview-card, .fabricate-manager .manager-task-drops-card, ' +
-      '.fabricate-manager .manager-selected-drop-editor',
+    '.fabricate-manager .manager-task-component-browser-card, ' +
+      '.fabricate-manager .manager-task-drops-card, .fabricate-manager .manager-selected-drop-editor',
     'card',
   ],
-  [MODULE_SHEET, '.fabricate-manager .manager-task-required-tools-card', 'card'],
   [
     MODULE_SHEET,
     '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] ' +
       '.manager-drop-rate-control',
-    'card',
-  ],
-  [
-    'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte',
-    '.manager-task-stamina-card, .manager-task-nodes-card, .manager-task-dc-card, ' +
-      '.manager-task-resolution-card, .manager-task-results-card',
     'card',
   ],
 ]);

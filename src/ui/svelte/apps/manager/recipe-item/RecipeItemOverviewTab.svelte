@@ -23,6 +23,7 @@
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import Kicker from '../../../components/Kicker.svelte';
+  import Well from '../../../components/Well.svelte';
 
   let {
     recipeItem = null,
@@ -125,13 +126,13 @@
         )}</span
       >
     </Kicker>
-    <div
+    <Well
       class={`manager-recipe-item-readonly is-name ${itemName ? '' : 'is-placeholder'}`}
-      data-recipe-item-name
+      data-recipe-item-name=""
     >
       {itemName ||
         text('FABRICATE.Admin.Manager.RecipeItem.Overview.NamePlaceholder', 'Untitled recipe item')}
-    </div>
+    </Well>
   </div>
 
   <div class="manager-recipe-item-field">
@@ -144,16 +145,16 @@
         )}</span
       >
     </Kicker>
-    <div class="manager-recipe-item-readonly is-description" data-recipe-item-description>
+    <Well class="manager-recipe-item-readonly is-description" data-recipe-item-description="">
       {description ||
         text(
           'FABRICATE.Admin.Manager.RecipeItem.Overview.DescriptionEmpty',
           'No description on the linked item.'
         )}
-    </div>
+    </Well>
   </div>
 
-  <div class="manager-recipe-item-enabled-row">
+  <Well class="manager-recipe-item-enabled-row">
     <div class="manager-recipe-item-enabled-copy">
       <span class="manager-recipe-item-enabled-title"
         >{text('FABRICATE.Admin.Manager.RecipeItem.Overview.Enabled', 'Enabled')}</span
@@ -182,7 +183,7 @@
       data-recipe-item-enabled=""
       onclick={toggleEnabled}
     />
-  </div>
+  </Well>
 </section>
 
 <style>
@@ -213,15 +214,12 @@
     text-transform: none;
   }
 
-  .manager-recipe-item-readonly {
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-2);
+  /* The read-only values and the enabled row are wells; `:global()` because `Well` writes them. */
+  .manager-recipe-item-field > :global(.manager-recipe-item-readonly) {
     color: var(--fab-text);
   }
 
-  .manager-recipe-item-readonly.is-name {
+  .manager-recipe-item-field > :global(.manager-recipe-item-readonly.is-name) {
     min-height: 38px;
     display: flex;
     align-items: center;
@@ -229,26 +227,22 @@
     font-size: 0.9rem;
   }
 
-  .manager-recipe-item-readonly.is-description {
+  .manager-recipe-item-field > :global(.manager-recipe-item-readonly.is-description) {
     font-size: 0.78rem;
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
 
-  .manager-recipe-item-readonly.is-placeholder {
+  .manager-recipe-item-field > :global(.manager-recipe-item-readonly.is-placeholder) {
     color: var(--fab-text-subtle);
     font-style: italic;
   }
 
-  .manager-recipe-item-enabled-row {
+  .manager-recipe-item-tab > :global(.manager-recipe-item-enabled-row) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--fab-space-3);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
   .manager-recipe-item-enabled-copy {

@@ -90,6 +90,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
     '.manager-party-actor-portrait height: 32px': 1,
   },
+  'src/ui/svelte/apps/manager/RosterRow.svelte': {
+    '<Well': 1,
+  },
   'src/ui/svelte/apps/manager/SystemOverviewView.svelte': {
     '<script': 1,
   },
@@ -127,7 +130,7 @@ const ALLOWLIST = Object.freeze({
     '<Medallion': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte': {
-    '<script': 1,
+    '<InspectorCard': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte': {
     '<Stepper': 3,

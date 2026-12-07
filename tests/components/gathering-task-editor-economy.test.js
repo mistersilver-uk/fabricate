@@ -26,18 +26,10 @@ const editorSource = readFileSync(editorPath, 'utf8');
 const requirementsSource = taskPart('GatheringTaskRequirementsTab');
 const nodesSource = taskPart('GatheringTaskNodesCard');
 const overrideSource = taskPart('GatheringTaskCheckOverrideCard');
-// The five card classes `GatheringTaskCard` gives the shared chrome.
-const CARD_CHROME = Object.freeze([
-  'manager-task-stamina-card',
-  'manager-task-nodes-card',
-  'manager-task-dc-card',
-  'manager-task-resolution-card',
-  'manager-task-results-card',
-]);
 const rootSource = readFileSync(rootPath, 'utf8');
 const lang = JSON.parse(readFileSync(langPath, 'utf8'));
 
-describe('Gathering task editor — economy sections are flag-gated and carded', () => {
+describe('Gathering task editor — economy sections are flag-gated', () => {
   it('accepts independent staminaEnabled / nodesEnabled props (default false)', () => {
     assert.match(editorSource, /staminaEnabled\s*=\s*false/, 'editor should declare a staminaEnabled prop defaulting to false');
     assert.match(editorSource, /nodesEnabled\s*=\s*false/, 'editor should declare a nodesEnabled prop defaulting to false');
@@ -132,18 +124,6 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
     assert.match(nodesSource, /chance:[^}]*next\s*\/\s*100/, 'chance is stored as a 0..1 fraction (÷100)');
     assert.match(nodesSource, /Math\.min\(1,\s*Math\.max\(0,/, 'chance is clamped to 0..1');
     assert.match(nodesSource, /intervalUnit,\s*intervalAmount:/, 'interval is stored as unit + amount (calendar-aware at runtime)');
-  });
-
-  it('gives both economy sections card chrome', () => {
-    // One card component states the chrome for all five.
-    const cardSource = taskPart('GatheringTaskCard');
-    for (const cardClass of CARD_CHROME) {
-      assert.match(
-        cardSource,
-        new RegExp(String.raw`\.${cardClass}[^{]*\{[^}]*border:[^}]*background:[^}]*\}`),
-        `GatheringTaskCard gives ${cardClass} the card chrome (border + background)`
-      );
-    }
   });
 
   // The system economy's two flags and the default-environment options the parent passes down.
@@ -248,7 +228,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
     assert.ok(typeof keys.TaskDcOverridePlaceholder === 'string' && keys.TaskDcOverridePlaceholder.length > 0, 'the DC override placeholder exists');
   });
 
-  it('adds the node i18n keys', () => {
+  it('retires the legacy node respawn i18n keys', () => {
     const keys = lang.FABRICATE.Admin.Manager.Economy;
     // The nonRegenerating policy reuses the RespawnNone key for its "does not regenerate" label.
     // The legacy labels are absent.

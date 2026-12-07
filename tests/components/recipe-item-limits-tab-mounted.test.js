@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import {
@@ -27,6 +28,8 @@ const harness = createMountedComponentHarness({
     'src/systems/characterPrerequisites.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
     // The manager's one chip. A `.svelte` the tree renders but the harness
     // omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
@@ -577,7 +580,10 @@ describe('RecipeItemLimitsTab (mounted)', () => {
       recipeItem: learnDraft({ limitLearning: true, learnScope: 'total', learnsAllowed: 4 }),
       visibilityMode: 'knowledge',
     });
-    const totalText = total.querySelector('[data-recipe-item-learn-explain]').textContent;
+    const explain = total.querySelector('[data-recipe-item-learn-explain]');
+    assertWell(explain, 'the learning explanation', { tone: 'info' });
+    assert.ok(Boolean(explain.querySelector('i.fa-circle-info')), 'its glyph names it a note');
+    const totalText = explain.textContent;
     assert.ok(
       totalText.includes(
         managerText(`${LIMITS}ExplainTotal`, { recipes: `4 ${managerText(`${LIMITS}Recipes`)}` })

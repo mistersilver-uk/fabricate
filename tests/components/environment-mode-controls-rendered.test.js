@@ -21,6 +21,7 @@ const compiledModules = [
   'src/ui/svelte/components/Button.svelte',
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/Field.svelte',
+  'src/ui/svelte/components/InspectorCard.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',
   'src/ui/svelte/apps/manager/environment/CompositionModeControl.svelte',
