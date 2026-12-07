@@ -153,10 +153,10 @@ const listScreen = (rows = SIX_ROWS) => `
               <span class="manager-chip is-info">World default</span>
             </div>
           </div>
-          <div class="manager-tools-authority-segments" role="radiogroup" data-probe="segment-track">
-            <label data-probe="segment-resting"><input type="radio" name="a"><span class="manager-tools-authority-option" data-probe="segment-label">World default</span></label>
-            <label class="is-selected" data-probe="segment-selected"><input type="radio" name="a" checked><span class="manager-tools-authority-option">Tool-specific</span></label>
-            <label><input type="radio" name="a"><span class="manager-tools-authority-option">Check-driven</span></label>
+          <div class="manager-segmented is-fill is-accent is-panel" role="radiogroup" data-probe="segment-track">
+            <label class="manager-segment" data-probe="segment-resting"><input type="radio" class="manager-segment-input" name="a"><span class="manager-segment-label" data-probe="segment-label">World default</span></label>
+            <label class="manager-segment is-active" data-probe="segment-selected"><input type="radio" class="manager-segment-input" name="a" checked><span class="manager-segment-label">Tool-specific</span></label>
+            <label class="manager-segment"><input type="radio" class="manager-segment-input" name="a"><span class="manager-segment-label">Check-driven</span></label>
           </div>
         </section>
         <section class="manager-tools-library-card" data-manager-tools-search>
@@ -458,7 +458,7 @@ test('the Tools browser renders its search and its filter through the shared bar
   );
 
   // THE SEGMENTED CONTROL IS NOT IN THE BAR.
-  const segmentsAt = markup.indexOf('class="manager-tools-authority-segments"');
+  const segmentsAt = markup.indexOf('optionDataAttr="data-tool-authority-segment"');
   assert.ok(segmentsAt >= 0, 'the authority segments were not found, so this proves nothing');
   assert.ok(
     segmentsAt < bars[0].index || segmentsAt > barEnds,
@@ -687,13 +687,12 @@ test('the Tool Rules toolbar renders the design’s own type and geometry', asyn
     // The card's own heading is 12px, not the 0.72rem it inherited.
     assert.equal(measured['authority-heading'].fontSize, '12px', 'authority heading size');
 
-    // A segment is a 32px control (→ rung 30) with a 1px edge in BOTH states,
-    // so selecting one does not move the strip by two pixels.
-    assert.equal(measured['segment-resting'].height, 30, 'resting segment height');
-    assert.equal(measured['segment-selected'].height, 30, 'a selected segment is the same height');
-    assert.equal(measured['segment-resting'].borderTopWidth, '1px', 'resting segment edge');
-    assert.equal(measured['segment-selected'].borderTopWidth, '1px', 'selected segment edge');
-    assert.equal(measured['segment-label'].fontSize, '10.5px', 'segment label size');
+    // The track is the shared segmented control, whose rung it takes: selecting a segment keeps
+    // its height and its edge, so the strip does not move.
+    for (const property of ['height', 'borderTopWidth']) {
+      const [resting, selected] = ['resting', 'selected'].map((s) => measured[`segment-${s}`]);
+      assert.equal(selected[property], resting[property], `a selected segment keeps its ${property}`);
+    }
 
     // The recipes column RESERVES its width.
     assert.equal(measured['selected-still-recipes'].minWidth, '50px', 'recipes column min-width');

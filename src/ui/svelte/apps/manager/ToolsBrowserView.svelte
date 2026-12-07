@@ -320,27 +320,17 @@
       <!-- Three segments, selected on the AUTHORED layer: `selected` comes from `breakageSource`,
         never from `breakageAuthority === value`. The resolved token cannot tell "this system chose
         it" from "this system inherited it", so a two-state control minted a spurious override. -->
-      <div
-        class="manager-tools-authority-segments"
-        role="radiogroup"
-        aria-label={text('FABRICATE.Admin.Manager.Tools.AuthorityTitle', 'Tool breakage source')}
-      >
-        {#each authoritySegments as segment (segment.value)}
-          <label class:is-selected={segment.selected} data-tool-authority-segment={segment.value}>
-            <input
-              type="radio"
-              name="tool-breakage-authority"
-              value={segment.value}
-              checked={segment.selected}
-              onchange={() =>
-                onSetBreakageAuthority(segment.value === INHERIT_BREAK_MODE ? null : segment.value)}
-            />
-            <!-- No glyph: the WORLD card leads each segment with an icon and the system card does
-                 not. `systemBreakModeOptions` emits no `icon` for the same reason. -->
-            <span class="manager-tools-authority-option">{segment.label}</span>
-          </label>
-        {/each}
-      </div>
+      <SegmentedControl
+        options={authoritySegments}
+        value={authoritySegments.find((segment) => segment.selected)?.value ?? ''}
+        groupName="tool-breakage-authority"
+        ariaLabel={text('FABRICATE.Admin.Manager.Tools.AuthorityTitle', 'Tool breakage source')}
+        optionDataAttr="data-tool-authority-segment"
+        fill
+        tone="accent"
+        surface="panel"
+        onChange={(value) => onSetBreakageAuthority(value === INHERIT_BREAK_MODE ? null : value)}
+      />
     </InspectorCard>
 
     <!--

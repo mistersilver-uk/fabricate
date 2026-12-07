@@ -110,7 +110,7 @@ export function registerToolsCases() {
       [...authority.children].map((element) =>
         element.classList.contains('manager-tools-authority-heading')
           ? 'heading'
-          : element.classList.contains('manager-tools-authority-segments')
+          : element.matches('.manager-segmented[role="radiogroup"]')
             ? 'segments'
             : 'other'
       ),
