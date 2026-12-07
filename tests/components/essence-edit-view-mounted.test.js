@@ -11,10 +11,16 @@ import {
   describeValidationAddressPairing,
   describeValidationHostContract,
 } from '../helpers/validationAddressContracts.js';
+import { ROSTER, SCOPE_PROPS, scopeWith, worldScope } from '../helpers/essenceEditScopeFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ESSENCE = 'FABRICATE.Admin.Manager.Essence';
+const SCOPED = 'FABRICATE.Admin.Manager.Scoped.Essence';
+const TAB_COUNTS = 'FABRICATE.Admin.Manager.TabCounts';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -182,10 +188,12 @@ const openTab = (root, tab) => {
 
 before(async () => {
   await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
 after(() => {
   delete globalThis.fromUuid;
+  restoreI18n();
   harness.teardown();
 });
 
@@ -198,7 +206,17 @@ describe('EssenceEditView names what the On craft count counts', () => {
     const root = await harness.mount(props());
     const tab = root.querySelector('[data-essence-tab="oncraft"]');
     assert.equal(tab.querySelector('.manager-editor-tab-count')?.textContent.trim(), '2');
-    assert.equal(tab.getAttribute('aria-label'), 'On craft, 2 configured behaviours');
+    assert.equal(
+      tab.getAttribute('aria-label'),
+      `${localized(`${ESSENCE}.Tabs.OnCraft`)}, ${rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 })}`
+    );
+    harness.remount();
+    const single = await harness.mount(props({ showPropertyMacroUi: false }));
+    assert.equal(
+      single.querySelector('[data-essence-tab="oncraft"]').getAttribute('aria-label'),
+      `${localized(`${ESSENCE}.Tabs.OnCraft`)}, ${rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 })}`,
+      'a count of one reads in the singular'
+    );
     harness.remount();
     const bare = await harness.mount(props({ essence: makeEssenceRow({ id: 'aether' }) }));
     assert.ok(
@@ -223,9 +241,8 @@ describe('EssenceEditView — the dropped macro must be a SCRIPT macro', () => {
       !root.querySelector('[data-essence-macro-warning]'),
       'a script macro is accepted with no warning'
     );
-    assert.match(
-      root.querySelector('[data-essence-section="macro"]').textContent,
-      /Ember Infusion/,
+    assert.ok(
+      root.querySelector('[data-essence-section="macro"]').textContent.includes('Ember Infusion'),
       'and is named rather than shown as a raw uuid'
     );
     harness.remount();
@@ -243,7 +260,11 @@ describe('EssenceEditView — the dropped macro must be a SCRIPT macro', () => {
 
     const warning = root.querySelector('[data-essence-macro-warning]');
     assert.ok(warning, 'the refusal is reported on the surface, not swallowed');
-    assert.match(warning.textContent, /script macro/i, 'and names the reason and the fix');
+    assert.ok(
+      mentions(warning.textContent, `${ESSENCE}.Macro.NotScript`),
+      'and names the reason and the fix'
+    );
+    assert.ok(!mentions(warning.textContent, `${ESSENCE}.Macro.Unresolved`), 'not the unresolved reason');
     assert.ok(
       !root.querySelector('[data-essence-section="macro"] [data-item-drop-state]'),
       'nothing was linked'
@@ -260,10 +281,9 @@ describe('EssenceEditView — the dropped macro must be a SCRIPT macro', () => {
     for (let i = 0; i < 6; i += 1) await Promise.resolve();
     flushSync();
 
-    assert.match(
-      root.querySelector('[data-essence-macro-warning]').textContent,
-      /could not be found/i
-    );
+    const unresolved = root.querySelector('[data-essence-macro-warning]').textContent;
+    assert.ok(mentions(unresolved, `${ESSENCE}.Macro.Unresolved`));
+    assert.ok(!mentions(unresolved, `${ESSENCE}.Macro.NotScript`), 'not the chat-macro reason');
     harness.remount();
   });
 });
@@ -309,13 +329,23 @@ describe('EssenceEditView — the On-craft tab', () => {
     assert.ok(primer.matches('div.manager-callout[role="note"]'), 'and it is the callout note');
     assert.equal(primer.dataset.calloutTone, 'neutral', 'a standing note takes the neutral tone');
     assert.ok(primer.querySelector(':scope > i').classList.contains('fa-circle-question'));
-    assert.match(primer.querySelector('.manager-callout-title').textContent, /What an essence/);
+    assert.equal(
+      primer.querySelector('.manager-callout-title').textContent.trim(),
+      localized(`${ESSENCE}.OnCraft.ExplainerTitle`)
+    );
     const points = [...primer.querySelectorAll('.manager-callout-item')];
     assert.equal(points.length, 3, 'one point per thing an essence carries');
-    for (const point of points) {
+    const carried = ['CarriesQuantity', 'CarriesEffects', 'CarriesMacro'];
+    for (const [index, point] of points.entries()) {
       assert.ok(Boolean(point.querySelector(':scope > i')), 'each point leads with its glyph');
-      assert.ok(point.querySelector('.manager-callout-item-lead').textContent.trim().length > 0);
-      assert.ok(point.querySelector('.manager-callout-item-text').textContent.trim().length > 0);
+      assert.equal(
+        point.querySelector('.manager-callout-item-lead').textContent.trim(),
+        localized(`${ESSENCE}.OnCraft.${carried[index]}`)
+      );
+      assert.equal(
+        point.querySelector('.manager-callout-item-text').textContent.trim(),
+        localized(`${ESSENCE}.OnCraft.${carried[index]}Hint`)
+      );
     }
     harness.remount();
   });
@@ -342,18 +372,18 @@ describe('EssenceEditView — the On-craft tab', () => {
 
     const card = root.querySelector('[data-item-drop-zone="essence-source"]');
     assert.ok(card, 'the linked source is the SHARED drop-zone card, not a hand-rolled summary');
-    assert.ok(card.textContent.includes('Flawless Ruby'), 'named in bold, as the Tool Studio is');
+    assert.ok(card.textContent.includes(MANAGED_ITEMS[0].name), 'named in bold, as the Tool Studio is');
 
     // 1. the sub-line was the raw uuid where the Tool Studio gives an instruction.
     assert.ok(
-      card.textContent.includes('Drop another Item here to replace the linked source.'),
+      card.textContent.includes(localized(`${ESSENCE}.OnCraft.SourceReplaceHint`)),
       'the sub-line instructs rather than restating the uuid'
     );
     const sourceSublines = [...card.querySelectorAll('.manager-item-drop-zone-copy small')].map(
       (line) => line.textContent.trim()
     );
     assert.equal(
-      sourceSublines.some((line) => line.includes('Item.ruby')),
+      sourceSublines.some((line) => line.includes(MANAGED_ITEMS[0].originItemUuid)),
       false,
       'so the uuid is not the sub-line'
     );
@@ -362,7 +392,7 @@ describe('EssenceEditView — the On-craft tab', () => {
     // the slot that tells the GM what the card is for.
     assert.equal(
       card.querySelector('[data-item-drop-zone-uuid]').textContent.trim(),
-      'Item.ruby',
+      MANAGED_ITEMS[0].originItemUuid,
       'the address has its own mono line'
     );
 
@@ -371,7 +401,7 @@ describe('EssenceEditView — the On-craft tab', () => {
     assert.equal(actions.length, 2, 'copy source uuid and unlink, grouped and right-aligned');
     actions[0].click();
     flushSync();
-    assert.deepEqual(copied, ['Item.ruby'], 'and copy reaches the clipboard seam with the uuid');
+    assert.deepEqual(copied, [MANAGED_ITEMS[0].originItemUuid], 'and copy reaches the clipboard seam with the uuid');
 
     // 3. the duplicated `Drop or pick` zone under the linked card is gone. The card IS the
     //    drop target, which is exactly what `ToolOverviewTab` does with the same primitive.
@@ -415,7 +445,7 @@ describe('EssenceEditView — the On-craft tab', () => {
       (line) => line.textContent.trim()
     );
 
-    assert.equal(title, 'Macro.binding', 'an unresolved macro is named by its uuid line');
+    assert.equal(title, CONFIGURED.propertyMacroUuid, 'an unresolved macro is named by its uuid line');
     assert.equal(
       uuidLine.id,
       card.getAttribute('aria-labelledby'),
@@ -428,11 +458,11 @@ describe('EssenceEditView — the On-craft tab', () => {
       'and no sub-line repeats it back: the card said the same string twice'
     );
     assert.ok(
-      sublines.includes('Drop another Macro here to replace the linked script.'),
+      sublines.includes(localized(`${ESSENCE}.Macro.ReplaceHint`)),
       'the first sub-line instructs, as the Tool Studio does'
     );
     assert.ok(
-      sublines.some((line) => line.includes('no longer resolves')),
+      sublines.includes(localized(`${ESSENCE}.Macro.Missing`)),
       'and the missing-link warning survives beside it'
     );
     harness.remount();
@@ -497,68 +527,24 @@ describe('EssenceEditView — tab badges', () => {
     openTab(root, 'validation');
     const macroRow = root.querySelector('[data-essence-validation-check="macro"]');
     assert.ok(macroRow, 'the macro check has its own row');
-    assert.match(
-      macroRow.textContent,
-      /does not resolve/i,
+    assert.ok(
+      mentions(macroRow.textContent, `${ESSENCE}.Validation.MacroUnresolved`),
       'this tab is the GM ONLY route to the fact — craft time logs and skips it silently'
     );
 
     // Unset colour is a PASS, not a warning.
     const colourRow = root.querySelector('[data-essence-validation-check="colour"]');
-    assert.ok(!/WARNING/i.test(colourRow.textContent), 'the colour row never warns');
+    assert.ok(
+      !mentions(colourRow.textContent, 'FABRICATE.Admin.Manager.Validation.StatusWarn'),
+      'the colour row never warns'
+    );
+    assert.ok(
+      mentions(colourRow.textContent, 'FABRICATE.Admin.Manager.Validation.StatusPass'),
+      'and reads as a pass'
+    );
     harness.remount();
   });
   // ── THE WORLD-SCOPE LOCK ──────────────────────────────────────────────────────────────────────────
-
-  /**
-   * A world essence scope projection with one membership record whose two sections differ.
-   *
-   * @param {{effectSource: boolean, macro: boolean}} inherited per-section inherit switches.
-   * @param {boolean} [member]
-   * @returns {object}
-   */
-  function scopeWith(inherited, member = true) {
-    return {
-      entityType: 'essence',
-      sections: ['effectSource', 'macro'],
-      enableable: true,
-      taggable: false,
-      sourceLinked: false,
-      hasColorToken: true,
-      available: true,
-      seeded: { entities: true, defaults: true, membership: true },
-      entities: [{ id: 'aether', name: 'Aether' }],
-      entries: [
-        {
-          id: 'aether',
-          entity: { id: 'aether', name: 'Aether' },
-          defaults: { id: 'aether', effectSource: 'Item.world-ruby', macro: 'Macro.world-bind' },
-          membershipCount: 2,
-          inheritCounts: { effectSource: 1, macro: 1 },
-          hasSourceLink: false,
-          systems: [
-            { systemId: 'sys-a', systemName: 'Mythwright Forge', member, enabled: true, inherited },
-            {
-              systemId: 'sys-b',
-              systemName: 'Ironblood',
-              member: true,
-              enabled: true,
-              inherited: {},
-            },
-          ],
-        },
-      ],
-    };
-  }
-
-  const SCOPE_PROPS = {
-    actions: {},
-    systems: [
-      { id: 'sys-a', name: 'Mythwright Forge' },
-      { id: 'sys-b', name: 'Ironblood' },
-    ],
-    systemId: 'sys-a',
-  };
 
   it("locks an INHERITED section's value card read-only while the overridden one stays editable", async () => {
     globalThis.fromUuid = async () => null;
@@ -650,66 +636,6 @@ describe('EssenceEditView — tab badges', () => {
 
 describe('EssenceEditView — the system Essence Rules screen', () => {
   /**
-   * The same projection shape the lock tests above use.
-   *
-   * @param {{effectSource?: boolean, macro?: boolean}} [inherited]
-   * @param {boolean} [member]
-   * @returns {object}
-   */
-  function worldScope(inherited = { effectSource: false, macro: false }, member = true) {
-    return {
-      entityType: 'essence',
-      sections: ['effectSource', 'macro'],
-      enableable: true,
-      taggable: false,
-      sourceLinked: false,
-      hasColorToken: true,
-      available: true,
-      seeded: { entities: true, defaults: true, membership: true },
-      entities: [{ id: 'aether', name: 'Aether' }],
-      entries: [
-        {
-          id: 'aether',
-          entity: { id: 'aether', name: 'Aether', icon: 'fas fa-atom', colorToken: 'lavender' },
-          defaults: { id: 'aether', effectSource: 'Item.world-ruby', macro: 'Macro.world-bind' },
-          membershipCount: 3,
-          inheritCounts: { effectSource: 1, macro: 1 },
-          hasSourceLink: false,
-          systems: [
-            {
-              systemId: 'sys-a',
-              systemName: 'Karrun Forgecraft',
-              member,
-              enabled: true,
-              inherited,
-            },
-            {
-              systemId: 'sys-b',
-              systemName: 'Ironblood',
-              member: true,
-              enabled: true,
-              inherited: {},
-            },
-            {
-              systemId: 'sys-c',
-              systemName: 'Saltmarsh',
-              member: true,
-              enabled: true,
-              inherited: {},
-            },
-          ],
-        },
-      ],
-    };
-  }
-
-  const ROSTER = [
-    { id: 'sys-a', name: 'Karrun Forgecraft' },
-    { id: 'sys-b', name: 'Ironblood' },
-    { id: 'sys-c', name: 'Saltmarsh' },
-  ];
-
-  /**
    * Mount the rules screen for a world-known essence.
    *
    * @param {object} [extra] props merged over the defaults.
@@ -772,19 +698,33 @@ describe('EssenceEditView — the system Essence Rules screen', () => {
       'and the create primer is not, because each rules card explains itself'
     );
     assert.ok(
-      callout.textContent.includes('Aether'),
+      callout.textContent.includes(CONFIGURED.name),
       'it names the essence rather than "the shared definition"'
     );
-    assert.ok(callout.textContent.includes('World definition'), 'and marks which layer that is');
-    assert.match(
-      callout.querySelector('[data-scoped-shared-definition-note]').textContent,
-      /shared with 2 other systems/,
+    assert.ok(
+      callout.textContent.includes(localized(`${SCOPED}.WorldDefinitionPill`)),
+      'and marks which layer that is'
+    );
+    assert.equal(
+      callout.querySelector('[data-scoped-shared-definition-note]').textContent.trim(),
+      rendered(`${SCOPED}.IdentityBanner`, { count: ROSTER.length - 1 }),
       'the sentence counts the OTHER systems, so three members reads as two others'
     );
 
     callout.querySelector('[data-scoped-shared-definition-open]').click();
     flushSync();
     assert.deepEqual(opened, ['aether'], 'the exit routes to the world entry on THIS essence');
+    harness.remount();
+  });
+
+  it('words the shared-definition note in the singular when one other system shares it', async () => {
+    const scope = worldScope();
+    scope.entries[0].membershipCount = 2;
+    const root = await mountRules({ scope });
+
+    const note = root.querySelector('[data-scoped-shared-definition-note]').textContent.trim();
+    assert.equal(note, localized(`${SCOPED}.IdentityBannerOne`));
+    assert.ok(!mentions(note, `${SCOPED}.IdentityBanner`), 'not the counted plural form');
     harness.remount();
   });
 
@@ -795,13 +735,11 @@ describe('EssenceEditView — the system Essence Rules screen', () => {
     const card = root.querySelector('[data-recipe-section="enabled"]');
     assert.ok(card, 'the enable switch is a card of its own');
     assert.ok(
-      card.textContent.includes('Enabled in Karrun Forgecraft'),
+      card.textContent.includes(rendered(`${ESSENCE}.EnabledIn`, { system: ROSTER[0].name })),
       'titled with the system it is true of, not a bare `Off`'
     );
     assert.ok(
-      card.textContent.includes(
-        'Components in this system can carry it, and recipes can require it.'
-      ),
+      card.textContent.includes(localized(`${ESSENCE}.EnabledInHint`)),
       'and stating what being enabled means'
     );
 
@@ -838,19 +776,19 @@ describe('EssenceEditView — the system Essence Rules screen', () => {
     assert.ok(!sourceCard.querySelector('[data-scoped-inherit-toggle="macro"]'));
     assert.ok(!macroCard.querySelector('[data-scoped-inherit-toggle="effectSource"]'));
 
-    assert.match(
-      sourceCard.querySelector('[data-scoped-inherit-row="effectSource"]').textContent,
-      /Overridden for Karrun Forgecraft/,
+    assert.ok(
+      sourceCard
+        .querySelector('[data-scoped-inherit-row="effectSource"]')
+        .textContent.includes(rendered(`${SCOPED}.HeadOverriddenIn`, { system: ROSTER[0].name })),
       'the row head states which way it is set and names the system'
     );
-    assert.match(
-      sourceCard.querySelector('[data-scoped-inherit-note="effectSource"]').textContent,
-      /uses its own effect source/,
+    const sourceNote = sourceCard.querySelector('[data-scoped-inherit-note="effectSource"]').textContent;
+    assert.ok(
+      sourceNote.includes(localized(`${SCOPED}.NoteOverriddenSource`)),
       'and the note says what this system resolves the section to today'
     );
-    assert.match(
-      sourceCard.querySelector('[data-scoped-inherit-note="effectSource"]').textContent,
-      /Turn off to fall back to/,
+    assert.ok(
+      mentions(sourceNote, `${SCOPED}.NoteOverriddenTail`),
       'and what the switch beside it would change that to'
     );
 
@@ -877,9 +815,8 @@ describe('EssenceEditView — the system Essence Rules screen', () => {
 
     const card = root.querySelector('[data-scoped-copy-rules]');
     assert.ok(card, 'the reuse card is on the screen');
-    assert.match(
-      card.textContent,
-      /One-time shortcut, not a live link/,
+    assert.ok(
+      card.textContent.includes(localized(`${SCOPED}.ReuseBlurb`)),
       'and says it is not a live link'
     );
 
@@ -1090,7 +1027,7 @@ describe('EssenceEditView — the validation row action reaches the control', ()
     await flushAnnouncement();
     assert.equal(
       announcement(root),
-      'Identity — Description',
+      `${localized(`${ESSENCE}.Tabs.Identity`)} — ${localized(`${ESSENCE}.Description`)}`,
       'the region names the destination it reached, once the focus utterance has had its turn'
     );
     harness.remount();
@@ -1114,7 +1051,7 @@ describe('EssenceEditView — the validation row action reaches the control', ()
     await flushAnnouncement();
     assert.equal(
       announcement(root),
-      'On craft',
+      localized(`${ESSENCE}.Tabs.OnCraft`),
       'a card carries no accessible name of its own, so the region names the route alone'
     );
     harness.remount();
@@ -1279,10 +1216,13 @@ describe('EssenceEditView — the property macro card follows a renamed macro', 
     const facts = projectEssenceBehaviourFacts(
       draft,
       { propertyMacrosEnabled: true, macroName: draft.macroName },
-      (_key, fallback) => fallback,
-      (_key, fallback, vars) => fallback.replace('{name}', vars?.name ?? '')
+      (key) => game.i18n.localize(key),
+      (key, _fallback, vars) => game.i18n.format(key, vars)
     );
-    assert.match(JSON.stringify(facts), /the linked property macro/, 'the live preview wording');
+    assert.ok(
+      mentions(JSON.stringify(facts), `${ESSENCE}.Macro.Unnamed`),
+      'the live preview names the macro by its unnamed form'
+    );
     await event('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
     assert.equal(card(root).dataset.itemDropState, 'missing');
     assert.ok(!card(root).textContent.includes('Late'));
