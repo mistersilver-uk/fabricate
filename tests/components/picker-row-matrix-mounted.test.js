@@ -7,8 +7,6 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { createRawSnippet } from 'svelte';
-
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import {
   INGREDIENT_KINDS,
@@ -17,197 +15,67 @@ import {
   kindMeta,
   toValue,
 } from '../../src/ui/svelte/components/pickerRowKinds.js';
-import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
+import {
+  AMOUNT_HOOK,
+  CATALOGUE,
+  CONVERT,
+  EMPTY_CATALOGUE,
+  FORMULA,
+  KIND_TRIGGER,
+  KIND_WORD,
+  PICKER_ROW_MODULES,
+  PICK,
+  R,
+  ROLLED_KINDS,
+  SURFACES,
+  TOGGLE,
+  click,
+  hasAmount,
+  heldState,
+  labelOf,
+  openTagAdder,
+  optionText,
+  radio,
+  rowMounter,
+  settle,
+  tagMatchRadio,
+  tagOption,
+  tagOptions,
+  type,
+  unnamed,
+} from '../helpers/pickerRowFixtures.js';
 import {
   chooseSelectOption,
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
-import {
-  createMountedComponentHarness,
-  KIND_MENU_COMPILED_MODULES,
-  KIND_MENU_RAW_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  SELECT_COMPILED_MODULES,
-  TYPEAHEAD_RUNE_MODULES,
-} from '../helpers/svelte-component-harness.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-picker-row-',
-  rawModules: [
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    ...KIND_MENU_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/components/pickerRowKinds.js',
-    'src/ui/svelte/util/announceAfterFocus.js',
-    // Surplus: nothing this tree renders imports the copy module.
-    'src/systems/characterModifierPrerequisiteCopy.js',
-    'src/systems/characterPrerequisites.js',
-    'src/utils/scalars.js',
-  ],
-  runeModules: TYPEAHEAD_RUNE_MODULES,
-  compiledModules: [
-    ...SELECT_COMPILED_MODULES,
-    ...KIND_MENU_COMPILED_MODULES,
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    'src/ui/svelte/components/PickerRowAmount.svelte',
-    'src/ui/svelte/components/PickerRowNameField.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    'src/ui/svelte/components/PickerRowRewardBody.svelte',
-    'src/ui/svelte/components/PickerRow.svelte',
-  ],
-  componentPath: 'src/ui/svelte/components/PickerRow.svelte',
+  ...PICKER_ROW_MODULES,
 });
-
-/**
- * What each authoring surface passes the row. Recipe ingredients and tool repair offer every match
- * type and the `or…` kind menu (`allowAny`); a recipe result offers the three result kinds, and a
- * gathering or salvage result `component` alone, each with a rolled amount; a progressive stage
- * draws neither an amount nor a remove, and puts its own controls in `trailing`.
- */
-const SURFACES = Object.freeze({
-  'recipe ingredient': { kinds: [...INGREDIENT_KINDS], allowAny: true },
-  'tool repair': { kinds: [...INGREDIENT_KINDS], allowAny: true },
-  'recipe result': { kinds: ['component', 'currency', 'knowledge'], rollable: true, reward: true },
-  'gathering task result': { kinds: ['component'], rollable: true },
-  'salvage result': { kinds: ['component'], rollable: true },
-  'progressive stage': { kinds: ['component'], amount: false, removable: false, trailing: true },
-});
+const mountRow = rowMounter(harness);
+let restoreI18n;
 
 /** Every surface against every kind, split by whether the surface offers the kind. */
 const CELLS = Object.entries(SURFACES).flatMap(([surface, config]) =>
   KIND_ORDER.map((kind) => ({ surface, kind, config, reachable: config.kinds.includes(kind) }))
 );
+const hashedVocabulary = CATALOGUE.tags.map(({ label }) => `#${label}`);
 const REACHABLE = CELLS.filter((cell) => cell.reachable);
 const UNREACHABLE = CELLS.filter((cell) => !cell.reachable);
 
-const CATALOGUE = Object.freeze({
-  component: [
-    { id: 'c-iron', label: 'Iron ingot', icon: 'fas fa-cube', img: 'icons/iron.webp' },
-    { id: 'c-coal', label: 'Coal', icon: 'fas fa-cube' },
-  ],
-  tags: [
-    { id: 'herb', label: 'herb', icon: 'fas fa-tag' },
-    { id: 'rare', label: 'rare', icon: 'fas fa-tag' },
-  ],
-  essence: [
-    { id: 'e-fire', label: 'Fire', icon: 'fas fa-fire', offered: true },
-    { id: 'e-life', label: 'Life', icon: 'fas fa-flask-vial', offered: false },
-  ],
-  currency: [{ id: 'gp', label: 'Gold', icon: 'fa-solid fa-coins' }],
-  knowledge: [{ id: 'r-sword', label: 'Forge Sword', icon: 'fa-solid fa-book-open' }],
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
-const EMPTY_CATALOGUE = Object.freeze({
-  component: [],
-  tags: [],
-  essence: [],
-  currency: [],
-  knowledge: [],
+after(() => {
+  restoreI18n();
+  harness.teardown();
 });
-
-/** The suggestion each kind's cell chooses, and the search that finds it. */
-const PICK = Object.freeze({
-  component: { id: 'c-coal', label: 'Coal', query: 'coa' },
-  essence: { id: 'e-fire', label: 'Fire', query: 'fir' },
-  currency: { id: 'gp', label: 'Gold', query: 'gol' },
-  knowledge: { id: 'r-sword', label: 'Forge Sword', query: 'swo' },
-});
-
-/** The kinds whose result amount may be rolled, and the one that draws no amount at all. */
-const ROLLED_KINDS = new Set(['component', 'currency']);
-const hasAmount = (config, kind) => config.amount !== false && kind !== 'knowledge';
-const AMOUNT_HOOK = Object.freeze({
-  component: 'data-recipe-option-quantity',
-  tags: 'data-recipe-option-quantity',
-  essence: 'data-recipe-essence-amount',
-  currency: 'data-recipe-currency-amount',
-});
-
-const TOGGLE = '[data-recipe-option-amount-mode]';
-const FORMULA = '[data-recipe-option-formula]';
-const KIND_TRIGGER = '.fabricate-select-trigger[data-recipe-option-kind]';
-
-const unnamed = (kind) => ({ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 });
-const snippet = (html) => createRawSnippet(() => ({ render: () => html }));
-const CONVERT = '.manager-recipe-or-trigger';
-const TRAILING = snippet('<span data-test-trailing>DC 12</span>');
-
-const settle = () => new Promise((done) => setTimeout(done, 0));
-
-/** Mount the row as `surface` would, controlled: every `onChange` is recorded and applied. */
-async function mountRow(config, value, extra = {}) {
-  const changes = [];
-  const removes = [];
-  const target = await harness.mount({
-    value,
-    kinds: config.kinds,
-    catalogue: CATALOGUE,
-    rollable: config.rollable === true,
-    amount: config.amount === false ? false : {},
-    removable: config.removable !== false,
-    allowAny: config.allowAny === true,
-    reward: config.reward === true,
-    trailing: config.trailing ? TRAILING : null,
-    onChange: (...args) => {
-      changes.push(args);
-    },
-    onRemove: (...args) => {
-      removes.push(args);
-    },
-    ...extra,
-  });
-  /** The one value the row forwarded since the last call, applied back as its `value` prop. */
-  async function applied(label) {
-    assert.equal(
-      changes.length,
-      1,
-      `${label}: expected exactly one onChange, saw ${changes.length}`
-    );
-    const [args] = changes;
-    changes.length = 0;
-    assert.equal(args.length, 1, `${label}: onChange takes the next value and nothing else`);
-    await harness.setProps({ value: args[0] });
-    return args[0];
-  }
-  return { target, changes, removes, applied };
-}
-
-async function type(field, text) {
-  field.focus();
-  field.value = text;
-  field.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
-  await settle();
-}
-
-async function click(node) {
-  node.click();
-  await settle();
-}
-
-const radio = (target, mode) =>
-  target.querySelector(`[data-recipe-option-amount-mode="${mode}"] input`);
-const tagMatchRadio = (target, mode) =>
-  target.querySelector(`[data-recipe-tag-match="${mode}"]`).querySelector('input');
-
-/** Open a tag row's `+ Tag` adder and return its portaled panel. */
-async function openTagAdder(target) {
-  await click(target.querySelector('[data-recipe-add-tag]'));
-  return target.ownerDocument.querySelector('.fabricate-picker-popover');
-}
-const tagOptions = (panel) => [...panel.querySelectorAll('[role="option"]')];
-const tagOption = (panel, tag) => tagOptions(panel).find((node) => node.title === `#${tag}`);
-const optionText = (node) => node.textContent.replaceAll(/\s+/gu, ' ').trim();
-/** An option's announced selection, and whether it draws the held check. */
-const heldState = (node) => [
-  node.getAttribute('aria-selected'),
-  Boolean(node.querySelector('.manager-travel-option-marker.fa-check')),
-];
-
-before(() => harness.setup());
-after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 describe('PickerRow: the matrix is the offered-kind table', () => {
@@ -350,14 +218,23 @@ describe('PickerRow: every reachable cell acts', () => {
         const start = { ...unnamed(kind), tags: ['herb'] };
         const { target, applied } = await mountRow(config, start);
         const arm = () => target.querySelector('[data-recipe-option-tags]');
-        assert.doesNotMatch(arm().textContent, /Any of|All of/);
+        const policyWords = () =>
+          ['TagMatchAny', 'TagMatchAll'].map((name) => [
+            mentions(target.textContent, `${R}.${name}`),
+            mentions(arm().textContent, `${R}.${name}`),
+          ]);
+        const segmentsOnly = [
+          [true, false],
+          [true, false],
+        ];
+        assert.deepEqual(policyWords(), segmentsOnly, 'the words are the segments’, not the arm’s');
         await click(tagMatchRadio(target, 'all'));
         assert.deepEqual(await applied('all'), { ...start, tagMatch: 'all' });
-        assert.doesNotMatch(arm().textContent, /Any of|All of/);
+        assert.deepEqual(policyWords(), segmentsOnly);
         assert.ok(tagMatchRadio(target, 'all').checked);
         await click(tagMatchRadio(target, 'any'));
         assert.deepEqual(await applied('any'), start);
-        assert.doesNotMatch(arm().textContent, /Any of|All of/);
+        assert.deepEqual(policyWords(), segmentsOnly);
       });
 
       it(`${surface} × ${kind}: a chip reads its stored tag after a \`#\`, lit at the tag-run scale`, async () => {
@@ -493,49 +370,46 @@ describe('PickerRow: the amount toggle is one named radio group', () => {
       formula: target.querySelector(FORMULA).getAttribute('aria-label'),
       remove: target.querySelector('[data-recipe-remove]').getAttribute('aria-label'),
     });
+    const modeWords = [`${R}.AmountFixed`, `${R}.AmountRolled`].map((key) => localized(key));
+    const forSubject = (name, words = modeWords) => ({
+      kind: rendered(`${R}.KindFor`, { name }),
+      toggle: rendered(`${R}.AmountFor`, { name }),
+      words,
+      formula: rendered(`${R}.RolledAmountFor`, { name }),
+      remove: rendered(`${R}.RemoveNamed`, { name }),
+    });
+    const shownName = (target) =>
+      target.querySelector('.manager-recipe-option-chosen-name').textContent;
     const stored = { ...unnamed('component'), id: 'c-iron', quantityFormula: '1d4' };
     const { target } = await mountRow(config, stored);
-    assert.deepEqual(names(target), {
-      kind: 'Kind of Iron ingot',
-      toggle: 'Amount for Iron ingot',
-      words: ['Fixed', 'Rolled'],
-      formula: 'Rolled amount for Iron ingot',
-      remove: 'Remove Iron ingot',
-    });
+    const subject = shownName(target);
+    assert.equal(subject, labelOf('component', stored.id), 'the pill shows the entry’s label');
+    assert.deepEqual(names(target), forSubject(subject));
     const clear = target.querySelector('[data-recipe-option-clear]');
-    assert.equal(clear.getAttribute('aria-label'), 'Clear Iron ingot');
-    assert.equal(clear.getAttribute('title'), 'Clear and search again');
-    // The hint names no roll-data path, and says what an absent one is worth.
-    const hint = target.querySelector(FORMULA).getAttribute('title');
-    assert.match(hint, /missing character value counts as 0/);
-    assert.doesNotMatch(`${hint} ${target.querySelector(FORMULA).placeholder}`, /@|abilities/);
+    assert.equal(clear.getAttribute('aria-label'), rendered(`${R}.ClearNamed`, { name: subject }));
+    assert.equal(clear.getAttribute('title'), localized(`${R}.ClearChoice`));
+    assert.equal(
+      target.querySelector(FORMULA).getAttribute('title'),
+      localized(`${R}.RolledAmountHint`)
+    );
     harness.remount();
 
     const open = await mountRow(config, { ...unnamed('component'), quantityFormula: '1d4' });
-    assert.deepEqual(names(open.target), {
-      kind: 'Kind of Component',
-      toggle: 'Amount for Component',
-      words: ['Fixed', 'Rolled'],
-      formula: 'Rolled amount for Component',
-      remove: 'Remove Component',
-    });
+    assert.deepEqual(names(open.target), forSubject(localized(KIND_WORD.component)));
     harness.remount();
 
     // Caller copy overrides each name.
-    const overridden = await mountRow(config, stored, {
-      amount: {
-        fixedLabel: 'Set',
-        rolledLabel: 'Dice',
-        modeAriaLabel: 'How many',
-        formulaAriaLabel: 'Dice for Iron',
-      },
-    });
+    const custom = {
+      fixedLabel: 'Set',
+      rolledLabel: 'Dice',
+      modeAriaLabel: 'How many',
+      formulaAriaLabel: 'Dice for Iron',
+    };
+    const overridden = await mountRow(config, stored, { amount: custom });
     assert.deepEqual(names(overridden.target), {
-      kind: 'Kind of Iron ingot',
-      toggle: 'How many',
-      words: ['Set', 'Dice'],
-      formula: 'Dice for Iron',
-      remove: 'Remove Iron ingot',
+      ...forSubject(subject, [custom.fixedLabel, custom.rolledLabel]),
+      toggle: custom.modeAriaLabel,
+      formula: custom.formulaAriaLabel,
     });
     harness.remount();
 
@@ -543,7 +417,7 @@ describe('PickerRow: the amount toggle is one named radio group', () => {
     const fixed = await mountRow(config, { ...unnamed('component'), id: 'c-iron' });
     assert.equal(
       fixed.target.querySelector('[data-stepper-input]').getAttribute('aria-label'),
-      'Quantity for Iron ingot'
+      rendered(`${R}.QuantityFor`, { name: shownName(fixed.target) })
     );
   });
 
@@ -652,19 +526,19 @@ describe('PickerRow: the remaining branches', () => {
     assert.notEqual(names[0], names[1], 'two rows sharing a name would be one radio group');
   });
 
-  it('words the tag-match segments in English when the active language has no translation', async () => {
+  it('words the tag-match segments any of, then all of', async () => {
     const { target } = await mountRow(ingredient, unnamed('tags'));
     const words = ['any', 'all'].map(
       (mode) =>
         target.querySelector(`[data-recipe-tag-match="${mode}"] .manager-segment-label`).textContent
     );
-    assert.deepEqual(words, ['Any of', 'All of']);
+    assert.deepEqual(words, [localized(`${R}.TagMatchAny`), localized(`${R}.TagMatchAll`)]);
   });
 
   it('the tag picker lists every vocabulary tag and marks the held ones selected', async () => {
     const { target } = await mountRow(ingredient, { ...unnamed('tags'), tags: ['herb'] });
     const panel = await openTagAdder(target);
-    assert.deepEqual(tagOptions(panel).map(optionText), ['#herb', '#rare'], 'vocabulary order');
+    assert.deepEqual(tagOptions(panel).map(optionText), hashedVocabulary, 'vocabulary order');
     assert.deepEqual(tagOptions(panel).map(heldState), [
       ['true', true],
       ['false', false],
@@ -689,7 +563,7 @@ describe('PickerRow: the remaining branches', () => {
     const stored = await mountRow(ingredient, { ...unnamed('essence'), id: 'e-life' });
     assert.equal(
       stored.target.querySelector('.manager-recipe-option-chosen-name').textContent,
-      'Life',
+      labelOf('essence', 'e-life'),
       'an authored requirement on a withheld essence still reads back by name'
     );
   });
@@ -708,11 +582,13 @@ describe('PickerRow: the remaining branches', () => {
 
   it('words the name field for its kind, and for an empty catalogue', async () => {
     const copy = {
-      component: ['Search components...', 'No components defined'],
-      essence: ['Search essences...', 'No essences defined'],
-      currency: ['Pick currency', 'No currencies defined'],
+      component: ['ComponentSearchPlaceholder', 'NoComponentsDefined'],
+      essence: ['EssenceSearchPlaceholder', 'NoEssencesDefined'],
+      currency: ['PickCurrency', 'NoCurrencyDefined'],
+      knowledge: ['RecipeSearchPlaceholder', 'NoRecipesToTeach'],
     };
-    for (const [kind, [search, empty]] of Object.entries(copy)) {
+    for (const [kind, names] of Object.entries(copy)) {
+      const [search, empty] = names.map((name) => localized(`${R}.${name}`));
       const field = (await mountRow(ingredient, unnamed(kind))).target.querySelector(
         '[data-recipe-option-search]'
       );
@@ -727,9 +603,17 @@ describe('PickerRow: the remaining branches', () => {
   it('readonlyKinds draws the currency read-only face: a static unit, a tag and a static amount', async () => {
     const stored = { ...unnamed('currency'), id: 'gp', quantity: 25 };
     const { target } = await mountRow(ingredient, stored, { readonlyKinds: ['currency'] });
-    assert.equal(target.querySelector('[data-recipe-currency-readonly]').textContent, 'Gold');
-    assert.ok(Boolean(target.querySelector('[data-recipe-currency-disabled]')));
-    assert.equal(target.querySelector('[data-recipe-currency-readonly-amount]').textContent, '25');
+    assert.equal(
+      target.querySelector('[data-recipe-currency-readonly]').textContent,
+      labelOf('currency', stored.id)
+    );
+    const marker = target.querySelector('[data-recipe-currency-disabled]');
+    assert.equal(marker.textContent, localized(`${R}.CurrencyDisabledTag`));
+    assert.equal(marker.getAttribute('title'), localized(`${R}.CurrencyDisabledHint`));
+    assert.equal(
+      target.querySelector('[data-recipe-currency-readonly-amount]').textContent,
+      String(stored.quantity)
+    );
     assert.ok(!target.querySelector('[data-stepper-input]'), 'no stepper');
     assert.ok(!target.querySelector('[data-recipe-option-search]'), 'and no search field');
     harness.remount();
@@ -795,21 +679,20 @@ describe('PickerRow: the remaining branches', () => {
 
   it('amount carries the caller’s bounds, hook, name and unit', async () => {
     const start = { ...unnamed('component'), quantity: 4 };
-    const { target, changes } = await mountRow(SURFACES['recipe result'], start, {
-      amount: {
-        min: 2,
-        max: 4,
-        unit: 'gp',
-        ariaLabel: 'Quantity for Iron ingot',
-        inputProps: { 'data-salvage-result-quantity': '' },
-      },
-    });
+    const amount = {
+      min: 2,
+      max: 4,
+      unit: 'gp',
+      ariaLabel: 'Quantity for Iron ingot',
+      inputProps: { 'data-salvage-result-quantity': '' },
+    };
+    const { target, changes } = await mountRow(SURFACES['recipe result'], start, { amount });
     const input = target.querySelector('[data-salvage-result-quantity]');
-    assert.equal(input.getAttribute('aria-label'), 'Quantity for Iron ingot');
+    assert.equal(input.getAttribute('aria-label'), amount.ariaLabel);
     assert.ok(input.hasAttribute('data-recipe-option-quantity'), 'the row’s own hook is kept');
     assert.equal(input.min, '2');
     assert.ok(target.querySelector('[data-stepper-increment]').disabled, 'at the caller’s max');
-    assert.equal(target.querySelector('[data-recipe-option-unit]').textContent, 'gp');
+    assert.equal(target.querySelector('[data-recipe-option-unit]').textContent, amount.unit);
     assert.equal(changes.length, 0);
   });
 
@@ -827,15 +710,13 @@ describe('PickerRow: the remaining branches', () => {
   });
 
   it('an unrecognised kind is drawn as a misconfiguration, never as a component', async () => {
-    const { target, removes, changes } = await mountRow(SURFACES['recipe result'], {
-      ...unnamed('activity'),
-      id: 'c-iron',
-    });
+    const stored = { ...unnamed('activity'), id: 'c-iron' };
+    const { target, removes, changes } = await mountRow(SURFACES['recipe result'], stored);
     assert.equal(
       target
         .querySelector('[data-recipe-option-misconfigured]')
         .getAttribute('data-recipe-option-misconfigured'),
-      'activity'
+      stored.kind
     );
     assert.ok(!target.querySelector('[data-recipe-option-chosen]'), 'it names no component');
     assert.ok(!target.querySelector('[data-recipe-option-search]'));
@@ -855,16 +736,20 @@ describe('PickerRow: the remaining branches', () => {
     const tag = target.querySelector(
       ':scope [data-recipe-option-misconfigured] .manager-recipe-req-tag'
     );
-    assert.equal(tag.textContent.trim(), 'Unknown kind');
-    const hint =
-      'Fabricate does not recognise the kind "activity". Remove this row or correct the data.';
+    assert.equal(tag.textContent.trim(), localized(`${R}.UnknownKind`));
+    const hint = rendered(`${R}.UnknownKindHint`, { kind: stored.kind });
     assert.equal(tag.getAttribute('title'), hint);
+    assert.equal(
+      target.querySelector('[data-recipe-remove]').getAttribute('aria-label'),
+      rendered(`${R}.RemoveNamed`, { name: stored.kind }),
+      'the row is called by its raw kind, not a component’s name'
+    );
     const describedBy = target.querySelector(KIND_TRIGGER).getAttribute('aria-describedby');
     assert.equal(target.querySelector(`[id="${describedBy}"]`).textContent, hint);
 
     // The kind select states the raw kind, takes focus and refuses to open.
     const trigger = target.querySelector(KIND_TRIGGER);
-    assert.equal(selectTriggerText(target, KIND_TRIGGER), 'activity');
+    assert.equal(selectTriggerText(target, KIND_TRIGGER), stored.kind);
     assert.equal(trigger.getAttribute('aria-disabled'), 'true');
     assert.ok(!trigger.disabled, 'read-only, so it still takes focus');
     trigger.focus();
@@ -1036,6 +921,7 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
   const FOOTER = '[data-recipe-tag-create]';
   const footer = (target) => target.ownerDocument.querySelector(FOOTER);
   const searchOf = (panel) => panel.querySelector(':scope .manager-travel-popover-search input');
+  const offer = (name) => rendered(`${R}.TagCreate`, { name });
 
   /** Mount a tag row whose `onCreateTag` records and returns `result`, or calls it, then type `query`. */
   async function typedRow(query, { tags = [], extra = {}, result } = {}) {
@@ -1054,10 +940,10 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
 
   it('offers an absent name, against a vocabulary and against none at all', async () => {
     const { target } = await typedRow('brine');
-    assert.equal(optionText(footer(target)), 'New tag “brine”');
+    assert.equal(optionText(footer(target)), offer('brine'));
     harness.remount();
     const zero = await typedRow('brine', { extra: { catalogue: EMPTY_CATALOGUE } });
-    assert.equal(optionText(footer(zero.target)), 'New tag “brine”', "a system's first tag");
+    assert.equal(optionText(footer(zero.target)), offer('brine'), "a system's first tag");
   });
 
   it('offers nothing for an empty query, a listed tag in any case, a held tag, or no handler', async () => {
@@ -1081,8 +967,8 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
   it('a press adds the normalized tag once, keeps the panel and its query, and focuses the search', async () => {
     const { target, calls, panel, changes, applied } = await typedRow('  Brine ');
     const button = footer(target);
-    assert.equal(optionText(button), 'New tag “brine”', 'named as it will be stored');
-    assert.equal(button.getAttribute('title'), 'New tag “brine”');
+    assert.equal(optionText(button), offer('brine'), 'named as it will be stored');
+    assert.equal(button.getAttribute('title'), offer('brine'));
     button.focus();
     await click(button);
     await click(button);
@@ -1105,7 +991,7 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
     assert.ok(!footer(listed.target), 'a listed tag typed as its row reads offers no footer');
     harness.remount();
     const { target, calls, applied } = await typedRow('#brine');
-    assert.equal(optionText(footer(target)), 'New tag “brine”', 'named as it will be stored');
+    assert.equal(optionText(footer(target)), offer('brine'), 'named as it will be stored');
     await click(footer(target));
     assert.deepEqual(calls, ['brine']);
     assert.deepEqual((await applied('create')).tags, ['brine']);
@@ -1146,8 +1032,10 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
       await settle();
       const staged = changes.map(([value]) => value.tags);
       assert.deepEqual(staged, [['brine'], []], 'staged on the press, then taken back off');
-      assert.deepEqual(notices, ['Tag could not be added.']);
-      assert.equal(optionText(footer(target)), 'New tag “brine”', 'the footer offers it again');
+      assert.deepEqual(notices, [
+        localized('FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback'),
+      ]);
+      assert.equal(optionText(footer(target)), offer('brine'), 'the footer offers it again');
     } finally {
       Reflect.set(globalThis, 'ui', ui);
     }
@@ -1194,7 +1082,12 @@ describe('PickerRow: allowAny opens the kind menu', () => {
       const heading = globalThis.document.querySelector(
         `[id="${list.getAttribute('aria-labelledby')}"]`
       );
-      assert.equal(heading?.textContent.trim(), 'Accept instead');
+      assert.equal(heading?.textContent.trim(), localized(`${R}.AcceptInstead`));
+      assert.deepEqual(
+        menuItems().map((item) => item.textContent.trim()),
+        config.kinds.map((kind) => localized(KIND_WORD[kind])),
+        'each kind is offered by its own word'
+      );
 
       await click(menuItems()[1]);
       assert.deepEqual(chosen, [[config.kinds[1]]], 'onSelect receives the kind and nothing else');
@@ -1232,7 +1125,7 @@ describe('PickerRow: the tag adder is the row’s multi-select catalogue', () =>
   it('lists the vocabulary when the row holds only a tag outside it, and adds beside it', async () => {
     const { target, applied } = await mountRow(ingredient, tagRow(['ghost']));
     const panel = await openTagAdder(target);
-    assert.deepEqual(tagOptions(panel).map(optionText), ['#herb', '#rare']);
+    assert.deepEqual(tagOptions(panel).map(optionText), hashedVocabulary);
     assert.deepEqual(tagOptions(panel).map(heldState), [
       ['false', false],
       ['false', false],
@@ -1257,12 +1150,16 @@ describe('PickerRow: the tag adder is the row’s multi-select catalogue', () =>
       catalogue: EMPTY_CATALOGUE,
     });
     const panel = await openTagAdder(target);
-    assert.equal(panel.getAttribute('aria-label'), 'Tags', 'the panel is named for its list');
+    assert.equal(
+      panel.getAttribute('aria-label'),
+      localized(`${R}.TagPanel`),
+      'the panel is named for its list'
+    );
     assert.ok(!panel.querySelector('[role="listbox"]'), 'no listbox');
     assert.ok(!panel.querySelector('[data-popover-header]'), 'no "0 of 0" over an empty list');
     assert.equal(
       optionText(panel.querySelector('.manager-travel-popover-empty')),
-      'No tags defined'
+      localized(`${R}.NoTagsDefined`)
     );
     await click(target.querySelector(':scope [data-recipe-tag="herb"] [data-recipe-remove="tag"]'));
     assert.deepEqual((await applied('remove herb')).tags, []);
@@ -1329,11 +1226,13 @@ describe('PickerRow: the tag adder is the row’s multi-select catalogue', () =>
     };
     const { target } = await mountRow(ingredient, tagRow(['herb']), { catalogue });
     const panel = await openTagAdder(target);
+    const [herb, rare, typo, bare] = catalogue.tags.map(({ label }) => `#${label}`);
+    const many = (count) => rendered(`${R}.TagComponentCount`, { count });
     assert.deepEqual(tagOptions(panel).map(optionText), [
-      '#herb 24 components',
-      '#rare 1 component',
-      '#typo 0 components',
-      '#bare',
+      `${herb} ${many(catalogue.tags[0].count)}`,
+      `${rare} ${localized(`${R}.TagComponentCountOne`)}`,
+      `${typo} ${many(catalogue.tags[2].count)}`,
+      bare,
     ]);
     const chipClasses = (tag) => [
       ...tagOption(panel, tag).querySelector('.manager-chip').classList,
@@ -1345,18 +1244,22 @@ describe('PickerRow: the tag adder is the row’s multi-select catalogue', () =>
     assert.ok(!tagOption(panel, 'bare').querySelector('.manager-chip'), 'no count, no chip');
   });
 
-  it('names the panel “Tags” and heads it with the filtered count', async () => {
+  it('names the panel for its tags and heads it with the filtered count', async () => {
     const { target } = await mountRow(ingredient, tagRow([]));
     const panel = await openTagAdder(target);
-    assert.equal(panel.getAttribute('aria-label'), 'Tags');
-    assert.equal(panel.querySelector('[role="listbox"]').getAttribute('aria-label'), 'Tags');
+    assert.equal(panel.getAttribute('aria-label'), localized(`${R}.TagPanel`));
+    assert.equal(
+      panel.querySelector('[role="listbox"]').getAttribute('aria-label'),
+      localized(`${R}.TagPanel`)
+    );
     const count = () => panel.querySelector('[data-popover-filtered-count]')?.textContent;
-    assert.equal(count(), '2 of 2');
+    const total = CATALOGUE.tags.length;
+    assert.equal(count(), rendered(`${R}.TagPanelCount`, { matched: total, total }));
     await type(panel.querySelector(':scope .manager-travel-popover-search input'), 'ra');
-    assert.equal(count(), '1 of 2');
+    assert.equal(count(), rendered(`${R}.TagPanelCount`, { matched: 1, total }));
     assert.equal(
       target.querySelector('[data-recipe-add-tag]').getAttribute('aria-label'),
-      'Add tag',
+      localized(`${R}.AddTag`),
       'the trigger keeps its own name'
     );
   });
