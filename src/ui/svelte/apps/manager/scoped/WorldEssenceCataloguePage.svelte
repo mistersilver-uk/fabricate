@@ -19,6 +19,7 @@
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
   import EssenceCatalogueBulkPanel from './EssenceCatalogueBulkPanel.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import {
     essenceColourCaption,
     essenceEffectSourceReferent,
@@ -366,16 +367,16 @@
       <span class="manager-scoped-essence-stat-value" data-scoped-essence-component-count={entry.id}
         >{Number(entry.componentCount) || 0}</span
       >
-      <span class="manager-scoped-essence-stat-label"
-        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatComponents', 'Components')}</span
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatComponents', 'Components')}</Kicker
       >
     </span>
     <span class="manager-scoped-essence-stat" data-scoped-essence-stat="recipes">
       <span class="manager-scoped-essence-stat-value" data-scoped-essence-recipe-count={entry.id}
         >{Number(entry.recipeCount) || 0}</span
       >
-      <span class="manager-scoped-essence-stat-label"
-        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatRecipes', 'Recipes')}</span
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatRecipes', 'Recipes')}</Kicker
       >
     </span>
     <span class="manager-scoped-essence-stat" data-scoped-essence-stat="systems">
@@ -388,8 +389,8 @@
           { count: Number(entry.membershipCount) || 0, total: systems.length }
         )}>{Number(entry.membershipCount) || 0}/{systems.length}</span
       >
-      <span class="manager-scoped-essence-stat-label"
-        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatSystems', 'Systems')}</span
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatSystems', 'Systems')}</Kicker
       >
     </span>
   </span>
@@ -447,6 +448,7 @@
     gap: 1px;
     min-width: 2.6rem;
     text-align: right;
+    white-space: nowrap;
   }
 
   .manager-scoped-essence-stat-value {
@@ -455,15 +457,6 @@
     font-size: 0.72rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .manager-scoped-essence-stat-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.46rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 

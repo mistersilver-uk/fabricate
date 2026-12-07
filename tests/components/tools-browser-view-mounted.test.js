@@ -36,6 +36,7 @@ const harness = createMountedComponentHarness({
     ...PAGINATION_COMPILED_MODULES,
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/apps/manager/ToolsBrowserView.svelte',

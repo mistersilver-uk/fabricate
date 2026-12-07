@@ -26,6 +26,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/InspectorCard.svelte',
     // Its two rule groups are rail sections.
     'src/ui/svelte/components/Rail.svelte',
+    // Each inheritance row is a well.
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     // The filling root and pinned foot the record verbs render through.
     'src/ui/svelte/apps/manager/InspectorPanel.svelte',
     'src/ui/svelte/apps/manager/tools/ToolBrowserInspector.svelte',
@@ -110,6 +113,11 @@ describe('the system Tool Rules inspector', () => {
         ['group', localized(`${TOOLS}.InspectorInheritance`)],
       ]
     );
+    const rows = [...target.querySelectorAll('[data-tool-inspector-inherit]')];
+    assert.ok(rows.length > 0, 'the inheritance group draws its rows');
+    for (const row of rows) {
+      assert.ok(row.matches('.fab-well') && !row.querySelector('.fab-well'), 'a row is one well');
+    }
   });
 
   it('describes an UNADOPTED world Tool instead of going empty, and offers the adoption', async () => {

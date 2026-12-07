@@ -40,7 +40,11 @@ const dialog = createComponentScopeHarness({
     'src/ui/svelte/actions/scrim.js',
     'src/ui/svelte/util/overlayHost.js',
   ],
-  compiledExtras: ['src/ui/svelte/components/Modal.svelte'],
+  compiledExtras: [
+    'src/ui/svelte/components/Modal.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+  ],
 });
 
 /** A world corpus in which `sys-forge` holds EXACTLY ONE of the four records. */
@@ -91,7 +95,8 @@ function countText() {
 }
 
 function pickedRowIds() {
-  return [...document.querySelectorAll('[data-component-add-from-catalogue-row].is-picked')].map(
+  const picked = '.fab-well.is-tone-accent > [data-component-add-from-catalogue-row]';
+  return [...document.querySelectorAll(picked)].map(
     (row) => row.getAttribute('data-component-add-from-catalogue-row')
   );
 }
@@ -202,6 +207,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
       resin.textContent.includes(rendered(`${ADD}.MemberCount`, { count: 0 })),
       'and plural at zero'
     );
+    assert.ok(coal.parentElement.matches('.fab-well.is-flush'), 'a row is a flush well');
   });
 
   it('states each offered record’s SOURCE under its name, as the reference does', async () => {

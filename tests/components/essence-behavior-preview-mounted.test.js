@@ -32,6 +32,7 @@ const harness = createMountedComponentHarness({
     // `Chip.svelte` travels with it.
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
     'src/ui/svelte/components/Chip.svelte',
+    'src/ui/svelte/components/Callout.svelte',
     // The REAL player tile the "How players see it" card mounts for both samples. A `.svelte` in
     // the closure but absent HANGS the suite (# cancelled) rather than failing it. It is a ListRow
     // card, and ListRow imports Medallion statically.
@@ -94,7 +95,8 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       root.querySelector('[data-essence-preview-rule]'),
       'the effective-behaviour rules render'
     );
-    assert.ok(root.querySelector('[data-essence-preview-live]'), 'and the live-update note');
+    const live = root.querySelector('[data-essence-preview-live]');
+    assert.equal(live?.getAttribute('data-callout-tone'), 'info', 'the live note, an info callout');
 
     // Both real tiles are mounted `interactive={false}` — a preview.
     const appears = root.querySelector('[data-essence-preview-appears]');

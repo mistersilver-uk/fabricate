@@ -1195,12 +1195,6 @@ const STATE_TINTS = Object.freeze([
     'an accent verb deepens in its own family',
   ],
   [
-    `${MANAGER}/scoped/WorldToolCataloguePage.svelte`,
-    '.manager-world-tool-break-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
-  ],
-  [
     `${COMPONENTS}/ChipFrame.svelte`,
     '.manager-chip.is-active, .manager-chip.is-positive',
     'var(--fab-success-soft)',

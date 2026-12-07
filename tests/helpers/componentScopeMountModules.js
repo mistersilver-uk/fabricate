@@ -156,6 +156,9 @@ export function createWorldComponentCatalogueHarness({ repoRoot, tmpPrefix }) {
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
+    // The row stat captions and the inspector's two wells.
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
   ];
   return {
     harness: createComponentScopeHarness({
