@@ -68,7 +68,7 @@ describe('ScopedEntityPreview fact groups (mounted)', () => {
 
     const kicker = group.querySelector('.manager-kicker');
     assert.ok(Boolean(kicker), 'the KICKER is now reachable from the group hook — the whole point');
-    assert.equal(kicker.textContent.trim(), 'USED BY');
+    assert.equal(kicker.textContent.trim(), GROUPS[0].kicker);
 
     const rows = group.querySelectorAll('li');
     assert.equal(rows.length, 2, 'and the rows are inside the same group');
@@ -83,10 +83,10 @@ describe('ScopedEntityPreview fact groups (mounted)', () => {
     const root = await harness.mount({ factGroups: GROUPS });
     const group = root.querySelector('[data-rail-produced-by]');
     assert.ok(Boolean(group), 'the empty group renders under its own hook too');
-    assert.equal(group.querySelector('.manager-kicker').textContent.trim(), 'PRODUCED BY');
+    assert.equal(group.querySelector('.manager-kicker').textContent.trim(), GROUPS[1].kicker);
     assert.equal(
       group.querySelector('.manager-scoped-preview-fact-empty').textContent.trim(),
-      'Nothing produces it yet.'
+      GROUPS[1].emptyNote
     );
     assert.ok(!group.querySelector('li'), 'and it draws no row');
   });
