@@ -518,10 +518,11 @@ describe('the additional-dice wells follow a renamed macro', () => {
       delete MACROS[uuid];
       await fire('deleteMacro', { ...gone, uuid });
       assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
-      await fire('updateMacro', { uuid, name: 'Late' }, { name: 'Late' });
+      const late = 'Late';
+      await fire('updateMacro', { uuid, name: late }, { name: late });
       assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
       assert.ok(!well(state, slot).textContent.includes(name));
-      assert.ok(!well(state, slot).textContent.includes('Late'));
+      assert.ok(!well(state, slot).textContent.includes(late));
     });
 
     it(`${slot}: drops its subscriptions on unmount`, async () => {

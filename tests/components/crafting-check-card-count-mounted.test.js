@@ -55,7 +55,7 @@ describe('CraftingCheckCard successes needed', () => {
     assert.equal(needed.dataset.checkSuccessesNeeded, '3');
     assert.equal(
       root.querySelector('[data-check-formula] .fabricate-info-strip-value').textContent,
-      '4d10 · each ≥ 8'
+      card({}).resolvedFormula
     );
     assert.ok(!root.querySelector('[data-check-dc]'), 'a count check has no DC chip');
     harness.remount();

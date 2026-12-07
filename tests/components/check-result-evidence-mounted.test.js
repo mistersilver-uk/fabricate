@@ -219,7 +219,10 @@ describe('RollResultBox evidence rows', () => {
     );
     const html = value.innerHTML.replaceAll('<!---->', '');
     assert.equal((html.match(/<wbr>/g) ?? []).length, 2, 'two dots in the path, two breaks');
-    assert.ok(html.includes('@skills.<wbr>smith.<wbr>level'), 'each directly after a path dot');
+    assert.ok(
+      html.includes(UNDER_DATA.targetExpression.replaceAll('.', '.<wbr>')),
+      'each directly after a path dot'
+    );
     const margin = root.querySelector('[data-check-evidence="margin"] .journal-fact-value');
     assert.ok(!margin.innerHTML.includes('<wbr'), 'a value without a path has none');
   });
@@ -510,13 +513,13 @@ describe('SalvageRollSummary evidence rows', () => {
 
   it('states a successful salvage roll-under evidence beneath its message', async () => {
     const root = await harness.mount({
-      result: { state: 'success', message: 'Salvaged.', rollValue: 9, check: executedCheck() },
+      result: { state: 'success', message: SALVAGED, rollValue: 9, check: executedCheck() },
     });
     assert.deepEqual(rowsOf(root), UNDER_ROWS);
   });
 
   it('gives a sum/over fixed salvage only its Needed and Margin rows', async () => {
-    const base = { state: 'success', message: 'Salvaged.', rollValue: 15 };
+    const base = { state: 'success', message: SALVAGED, rollValue: 15 };
     const root = await harness.mount({
       result: { ...base, check: executedCheck(OVER_FIXED_DATA) },
     });
@@ -529,7 +532,7 @@ describe('SalvageRollSummary evidence rows', () => {
 
   it("states a count salvage's tiles and rows, and no roll for a zero pool", async () => {
     const root = await harness.mount({
-      result: { state: 'success', message: 'Salvaged.', rollValue: 2, check: executedCountCheck() },
+      result: { state: 'success', message: SALVAGED, rollValue: 2, check: executedCountCheck() },
     });
     assert.deepEqual(tilesOf(root), modelTiles(COUNT_DISPLAY));
     assert.ok(root.querySelector('[data-dice-tiles-legend]'));
@@ -538,7 +541,7 @@ describe('SalvageRollSummary evidence rows', () => {
     const zero = await harness.mount({
       result: {
         state: 'success',
-        message: 'Salvaged.',
+        message: SALVAGED,
         rollValue: 0,
         check: executedCountCheck(ZERO_COUNT_DISPLAY),
       },
@@ -549,7 +552,7 @@ describe('SalvageRollSummary evidence rows', () => {
 
   it("marks a count salvage's bought die and states its row", async () => {
     const root = await harness.mount({
-      result: { state: 'success', message: 'Salvaged.', rollValue: 2, check: boughtCheck() },
+      result: { state: 'success', message: SALVAGED, rollValue: 2, check: boughtCheck() },
     });
     assert.deepEqual(tilesOf(root).at(-1), [8, 'qualified bought']);
     assert.equal(root.querySelector('[data-dice-tiles-legend]').textContent, BOUGHT_LEGEND);
@@ -587,7 +590,7 @@ describe('SalvageRollSummary evidence rows', () => {
   // failed craft, under a failure box rather than the cleared ribbon.
   it('states a failed roll-under salvage evidence rows, like a failed craft', async () => {
     const root = await harness.mount({
-      result: { state: 'failure', message: 'Salvage check failed.', check: executedCheck() },
+      result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK, check: executedCheck() },
     });
     assert.deepEqual(rowsOf(root), UNDER_ROWS);
     assert.ok(root.querySelector('[data-inventory-salvage-summary="failure"]'));
@@ -595,7 +598,7 @@ describe('SalvageRollSummary evidence rows', () => {
 
   it('draws a failed salvage as a danger outcome row inside the status card, with no callout', async () => {
     const root = await harness.mount({
-      result: { state: 'failure', message: 'Salvage check failed.', check: executedCheck() },
+      result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK, check: executedCheck() },
     });
     const card = root.querySelector('[data-inventory-salvage-summary="failure"]');
     assert.equal(card.getAttribute('role'), 'status', 'the card announces the outcome');
@@ -614,7 +617,7 @@ describe('SalvageRollSummary evidence rows', () => {
     ]) {
       const check = executedCheck(UNDER_DATA, visibility);
       const root = await harness.mount({
-        result: { state: 'failure', message: 'Salvage check failed.', check },
+        result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK, check },
       });
       assert.ok(!root.querySelector('.check-evidence'), JSON.stringify(visibility));
       harness.remount();
