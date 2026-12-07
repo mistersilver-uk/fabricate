@@ -354,7 +354,7 @@ export function registerToolsCases() {
     const cell = target.querySelector('[data-tool-row-recipes="tool-catalyst"]');
     assert.ok(Boolean(cell), 'the row states how much of this system leans on the Tool');
     assert.ok(Boolean(cell.querySelector('.fab-kicker')), 'the unit under the count is a kicker');
-    assert.ok(Boolean(target.querySelector('[data-manager-tools-sort] > .fab-kicker')), 'sort by');
+    assert.ok(Boolean(target.querySelector(':scope [data-manager-tools-sort] > .fab-kicker')), 'sort by');
     assert.equal(
       cell.querySelector('strong').textContent,
       '2',

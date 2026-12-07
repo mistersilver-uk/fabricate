@@ -96,7 +96,7 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       root.querySelector('[data-essence-preview-rule]'),
       'the effective-behaviour rules render'
     );
-    assert.ok(root.querySelector('.fab-well > [data-essence-preview-live]'), 'live note, in a well');
+    assert.ok(root.querySelector(':scope .fab-well > [data-essence-preview-live]'), 'in a well');
 
     // Both real tiles are mounted `interactive={false}` — a preview.
     const appears = root.querySelector('[data-essence-preview-appears]');

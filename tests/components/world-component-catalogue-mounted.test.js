@@ -183,7 +183,7 @@ describe('world Component Catalogue', () => {
         'Systems'
       );
       assert.ok(
-        Boolean(meta.querySelector('[data-world-component-row-stat-label="systems"] .fab-kicker')),
+        Boolean(meta.querySelector(':scope [data-world-component-row-stat-label="systems"] .fab-kicker')),
         'the stat caption is a kicker inside its hooked wrapper'
       );
       assert.equal(

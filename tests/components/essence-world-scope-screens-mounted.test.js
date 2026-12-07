@@ -381,7 +381,7 @@ describe('the per-system indicator has three distinct states', () => {
     );
     for (const stat of ['components', 'recipes', 'systems']) {
       assert.ok(
-        Boolean(root.querySelector(`[data-scoped-essence-stat="${stat}"] .fab-kicker`)),
+        Boolean(root.querySelector(`:scope [data-scoped-essence-stat="${stat}"] .fab-kicker`)),
         `the ${stat} caption is a kicker`
       );
     }
@@ -472,15 +472,15 @@ describe('the world essence entry editor buffers its edit until Save', () => {
 
   it('heads its sections and fields with kickers and states the delete as a danger callout', async () => {
     const { root } = await mountEntry();
-    const banners = root.querySelectorAll('[data-tab-heading] h3 > .fab-kicker.is-size-9');
+    const banners = root.querySelectorAll(':scope [data-tab-heading] h3 > .fab-kicker.is-size-9');
     assert.equal(banners.length, 1, 'the scope banner keeps its heading around a kicker');
     assert.equal(
-      root.querySelectorAll('.manager-scoped-entry-kicker h3 > .fab-kicker').length,
+      root.querySelectorAll(':scope .manager-scoped-entry-kicker h3 > .fab-kicker').length,
       3,
       'every section heading keeps its level around a kicker'
     );
     assert.ok(
-      root.querySelectorAll('[data-scoped-entry-identity] .fab-kicker').length >= 4,
+      root.querySelectorAll(':scope [data-scoped-entry-identity] .fab-kicker').length >= 4,
       'each identity field is captioned by a kicker'
     );
     const danger = root.querySelector('[data-scoped-entry-delete]');
