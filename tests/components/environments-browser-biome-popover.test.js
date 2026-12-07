@@ -14,8 +14,10 @@ import {
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
 import { describeBrowserListState } from '../helpers/browserListStateCases.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const VOCABULARIES = 'FABRICATE.Admin.Manager.Environment.Vocabularies';
 
 // EnvironmentsBrowserView's Settings tab renders the biome vocabulary panel, which
 // mounts IconPicker + (conditionally) TintPicker side by side, plus every
@@ -226,8 +228,10 @@ async function openBiomePopover(trigger) {
 
 // File-level, because this harness serves the shared crafting-system switch run below as
 // well as the popover describe; a `before` inside one describe never reaches another.
+let restoreCopy;
 before(async () => {
   await harness.setup();
+  restoreCopy = installKeyedI18n();
   // The popover binds its listeners to, and reads the viewport of, its own `document.defaultView`,
   // happy-dom's real Window, apart from the flattened `globalThis`.
   // `defineProperty` and not `view.innerWidth = 1280`.
@@ -235,7 +239,10 @@ before(async () => {
   Object.defineProperty(view, 'innerWidth', { value: 1280, configurable: true });
   Object.defineProperty(view, 'innerHeight', { value: 800, configurable: true });
 });
-after(harness.teardown);
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(harness.remount);
 
 describe('EnvironmentsBrowserView biome colour popover dismissal', () => {
@@ -325,7 +332,7 @@ describe('EnvironmentsBrowserView biome colour popover dismissal', () => {
       .querySelector(':scope .manager-condition-pill-list');
     assert.ok(document.activeElement === list, 'focus lands on the pill list');
     assert.equal(list.getAttribute('role'), 'group');
-    assert.equal(list.getAttribute('aria-label'), 'Vocabulary values');
+    assert.equal(list.getAttribute('aria-label'), localized(`${VOCABULARIES}.Values`));
   });
 
   // THE POSITIONING HALF. Every case above is about DISMISSAL.
@@ -391,12 +398,15 @@ describe('EnvironmentsBrowserView biome pickers offer the free hex', () => {
     const input = globalThis.document.querySelector(
       `${COLOR_PANEL} label.manager-color-custom input[data-manager-custom-color]`
     );
-    return input && input.closest('label').textContent.trim() === 'Custom hex' ? input : null;
+    const caption = localized(`${VOCABULARIES}.CustomHex`);
+    return input?.closest('label').textContent.trim() === caption ? input : null;
   }
 
   it('the new-biome colour button opens a palette with the hex field', async () => {
     const target = await mountSettingsTab();
-    const trigger = target.querySelector('[aria-label="New biome colour"]');
+    const trigger = target.querySelector(
+      `[aria-label="${localized(`${VOCABULARIES}.NewBiomeColor`)}"]`
+    );
     assert.ok(trigger, 'the new-biome colour trigger renders');
 
     trigger.click();
@@ -487,7 +497,7 @@ describeBrowserListState({
       gatheringConfig: gatheringRows('environments', 0, 'Glade'),
       browserState,
     }),
-    selector: '[data-gathering-vocabulary-panel="biomes"] form input[aria-label="Add biome"]',
+    selector: `[data-gathering-vocabulary-panel="biomes"] form input[aria-label="${localized(`${VOCABULARIES}.AddBiome`)}"]`,
     typed: 'Mushroom forest',
     why: 'a half-typed biome name belongs to the system it was being added to, so the switch clears it',
   },

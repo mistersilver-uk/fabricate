@@ -8,16 +8,20 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, unmount } from 'svelte';
 
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+
 import {
   disposeManagerSuite,
   labCaseSelector,
   managerComponent,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte';
 const FAILURE = '"fabricate.gatheringEnvironments" is not a registered game setting';
 
 let View;
+let restoreCopy;
 let mounted;
 let target;
 
@@ -40,6 +44,8 @@ const countChip = () =>
 describe('the environment list draws its load states through ListState', () => {
   before(async () => {
     View = await managerComponent(VIEW);
+    // The view localizes first and fills `{shown}`/`{total}` itself.
+    restoreCopy = useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
   });
 
   afterEach(async () => {
@@ -50,12 +56,18 @@ describe('the environment list draws its load states through ListState', () => {
     await new Promise((settled) => setImmediate(settled));
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreCopy();
+    disposeManagerSuite();
+  });
 
   it('a ready empty list draws its empty panel and the count chip', () => {
     mountView();
     assert.ok(Boolean(target.querySelector(':scope .manager-table-scroll > .manager-empty')));
-    assert.equal(countChip()?.textContent.trim(), '0 of 0');
+    assert.equal(
+      countChip()?.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.SearchCount', { shown: '0', total: '0' })
+    );
     assert.ok(!target.querySelector(labCaseSelector('manager-environments-load-error')));
   });
 
@@ -69,11 +81,11 @@ describe('the environment list draws its load states through ListState', () => {
     assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
     assert.equal(
       notice.querySelector('.fab-notice-title')?.textContent,
-      'Could Not Load Environments'
+      rendered('FABRICATE.Admin.Environments.ErrorTitle')
     );
     assert.equal(
       notice.querySelector('.fab-notice-detail')?.textContent,
-      `${FAILURE}\nClose and reopen this window to try again.`,
+      `${FAILURE}\n${rendered('FABRICATE.Admin.Environments.ErrorHint')}`,
       'the raw error, then the next step on its own line'
     );
     assert.equal(target.querySelectorAll('.manager-empty').length, 0, 'no empty-state claim');

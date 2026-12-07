@@ -8,6 +8,7 @@ import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { createClassComponent } from '../../node_modules/svelte/src/legacy/legacy-client.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, localizedIn } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   createSvelteCompiler,
@@ -31,8 +32,21 @@ const ADD_TRIGGER = '.fabricate-select-trigger[data-chip-remove-fallback]';
 const DANGER_TRIGGER = '.fabricate-select-trigger[data-environment-field="dangerLevel"]';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const OVERVIEW = 'FABRICATE.Admin.Manager.EnvironmentEditor.Overview';
+const REALMS = Object.freeze([
+  { id: 'r1', name: 'Verdant' },
+  { id: 'r2', name: 'Dunes' },
+]);
+
+/** The items of the one `formatList` token `text` carries. */
+function listedItems(text) {
+  const tokens = localizedIn(text);
+  assert.deepEqual(tokens.map(({ key }) => key), ['#list'], `one list token in ${text}`);
+  return tokens[0].data.items;
+}
 
 let tempRoot;
+let restoreCopy;
 let EnvironmentOverviewTab;
 let mounted;
 let target;
@@ -82,6 +96,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   before(async () => {
     setupDOM();
     installComponentTestGlobals();
+    restoreCopy = installKeyedI18n();
 
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-env-overview-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
@@ -115,6 +130,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   });
 
   after(() => {
+    restoreCopy();
     if (mounted) mounted.$destroy();
     target?.remove();
     teardownDOM();
@@ -147,17 +163,14 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     remount();
   });
 
-  for (const [kind, property, fieldSelector, options] of [
-    ['realm', 'includedRealmIds', '[data-environment-field="includedRealmIds"]', ['r1', 'r2']],
-    ['biome', 'biomes', '.manager-environment-context-biomes', ['forest', 'desert']]
+  for (const [kind, property, fieldSelector, options, noneKey, addKey] of [
+    ['realm', 'includedRealmIds', '[data-environment-field="includedRealmIds"]', ['r1', 'r2'], 'NoRealms', 'AddRealm'],
+    ['biome', 'biomes', '.manager-environment-context-biomes', ['forest', 'desert'], 'NoBiomes', 'AddBiome']
   ]) it(`reflects ${kind} additions and removals from empty to chips and back`, async () => {
     const updates = [];
     await mountTab(baseProps({
       realmsEnabled: true,
-      realmRecords: [
-        { id: 'r1', name: 'Verdant' },
-        { id: 'r2', name: 'Dunes' }
-      ],
+      realmRecords: REALMS,
       biomeOptions: [{ id: 'forest', label: 'Forest' }, { id: 'desert', label: 'Desert' }],
       onUpdate: (patch) => updates.push(patch)
     }));
@@ -173,10 +186,12 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       return values;
     };
     assert.ok(empty(), 'starts with a field-sized empty state');
-    assert.equal(empty().textContent.trim(), `No ${kind}s selected`);
+    const none = localized(`${OVERVIEW}.${noneKey}`);
+    const add = localized(`${OVERVIEW}.${addKey}`);
+    assert.equal(empty().textContent.trim(), none);
     assert.equal(
       assertSelectHasResolvedName(target, trigger),
-      `Add ${kind}`,
+      add,
       'the add control keeps the name its native select announced'
     );
     assert.deepEqual(available(), options);
@@ -200,7 +215,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
         // reads its own name again - the resting face the native select had.
         assert.equal(
           selectTriggerText(target, trigger),
-          `Add ${kind}`,
+          add,
           'the picker resets to its sentinel'
         );
         assert.deepEqual(available(), options.slice(index + 1));
@@ -229,8 +244,8 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       }
     }
     assert.deepEqual(available(), options);
-    assert.equal(empty().textContent.trim(), `No ${kind}s selected`);
-    assert.equal(field.querySelector(`[data-environment-${kind}-status]`).textContent.trim(), `No ${kind}s selected`);
+    assert.equal(empty().textContent.trim(), none);
+    assert.equal(field.querySelector(`[data-environment-${kind}-status]`).textContent.trim(), none);
     remount();
   });
 
@@ -238,8 +253,9 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     // The one site whose wrapper demotes: a `<Field as="label">` names its trigger
     // by containment, with the caption and the hint sentence after it.
     const updates = [];
+    const dangerOptions = [{ id: 'safe', label: 'Camp safe' }, { id: 'hazardous', label: 'Rough going' }];
     await mountTab(baseProps({
-      dangerOptions: [{ id: 'safe', label: 'Camp safe' }, { id: 'hazardous', label: 'Rough going' }],
+      dangerOptions,
       environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: [], dangerLevel: 'safe' },
       onUpdate: (patch) => updates.push(patch)
     }));
@@ -248,7 +264,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     assert.ok(Boolean(trigger), 'the danger ceiling renders the shared picker');
     assert.equal(
       assertSelectHasResolvedName(target, DANGER_TRIGGER),
-      'Danger level',
+      localized(`${OVERVIEW}.Danger`),
       'the caption names the trigger by id, and the hint paragraph is no longer part of the name'
     );
     assert.ok(
@@ -264,12 +280,15 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       Boolean(hint),
       `the danger trigger points \`aria-describedby\` at "${described}", which names no element`
     );
-    assert.match(
-      hint.textContent.replaceAll(/\s+/gu, ' ').trim(),
-      /up to and including this level/u,
+    assert.equal(
+      hint.textContent.trim(),
+      localized(`${OVERVIEW}.DangerHint`),
       'and the element it names is the ceiling hint, not the caption'
     );
-    assert.equal(trigger.querySelector('.fabricate-select-value').textContent.trim(), 'Camp safe');
+    assert.equal(
+      trigger.querySelector('.fabricate-select-value').textContent.trim(),
+      dangerOptions[0].label
+    );
 
     chooseSelectOption(target, DANGER_TRIGGER, 'hazardous');
     await tick();
@@ -282,25 +301,29 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     // THE LIVE REGION IS THE CALLER'S.
     await mountTab(baseProps({
       realmsEnabled: true,
-      realmRecords: [{ id: 'r1', name: 'Verdant' }, { id: 'r2', name: 'Dunes' }],
-      environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: ['r1', 'r2'] }
+      realmRecords: REALMS,
+      environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: ['r2', 'r1'] }
     }));
     const both = target.querySelector('[data-environment-realm-status]');
     assert.ok(Boolean(both), 'the realm row books a live region');
     assert.equal(both.getAttribute('aria-live'), 'polite');
     assert.ok(both.classList.contains('visually-hidden'), 'the summary is for the screen reader, not the screen');
-    assert.equal(both.textContent.trim(), 'Verdant and Dunes');
+    assert.deepEqual(
+      listedItems(both.textContent),
+      [REALMS[1].name, REALMS[0].name],
+      'every held realm, by name, in the order the environment holds them'
+    );
     remount();
 
     // The same row with one member taken out: the region names what SURVIVES.
     await mountTab(baseProps({
       realmsEnabled: true,
-      realmRecords: [{ id: 'r1', name: 'Verdant' }, { id: 'r2', name: 'Dunes' }],
+      realmRecords: REALMS,
       environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: ['r1'] }
     }));
-    assert.equal(
-      target.querySelector('[data-environment-realm-status]').textContent.trim(),
-      'Verdant'
+    assert.deepEqual(
+      listedItems(target.querySelector('[data-environment-realm-status]').textContent),
+      [REALMS[0].name]
     );
     remount();
   });

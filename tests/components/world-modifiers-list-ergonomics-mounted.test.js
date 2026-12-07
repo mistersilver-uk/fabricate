@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { assertNoElement } from '../helpers/svelte-dom.js';
 import {
@@ -10,6 +11,7 @@ import {
 } from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const modifierCopy = (name) => localized(`FABRICATE.Admin.Manager.Modifiers.${name}`);
 
 /** World > Rules & Resources > Modifiers, mounted on its own. */
 const harness = createMountedComponentHarness({
@@ -93,13 +95,18 @@ const MODIFIERS = Object.freeze([
 
 // happy-dom does not implement scrollIntoView.
 let scrollCalls = [];
+let restoreCopy;
 before(async () => {
   await harness.setup();
+  restoreCopy = installKeyedI18n();
   globalThis.window.Element.prototype.scrollIntoView = function scrollIntoView() {
     scrollCalls.push(this);
   };
 });
-after(() => harness.teardown());
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(() => {
   scrollCalls = [];
   return harness.remount();
@@ -347,22 +354,13 @@ describe('world modifiers list ergonomics (mounted)', () => {
       return row.querySelector(`[data-world-modifier-roll-note="${id}"]`).textContent;
     };
     const plain = await noteOf('mod-roll');
-    assert.ok(plain.includes('ranked by its average'), 'a plain roll is ranked by its average');
+    assert.equal(plain.trim(), modifierCopy('RollNote'), 'a plain roll is ranked by its average');
     const counted = await noteOf('mod-count');
-    assert.ok(counted.includes('no comparable average'), 'a transformed roll has no average');
-    assert.ok(!counted.includes('ranked by its average'), 'and is not said to be ranked by one');
-  });
-
-  it('states where a rolled modifier lands as a benefit, in both directions', async () => {
-    const root = await harness.mount({
-      library: [{ id: 'mod-roll', label: 'Rolled', icon: 'fa-solid fa-b', expression: '1d6' }],
-    });
-    const row = root.querySelector('[data-world-modifier="mod-roll"]');
-    row.querySelector('[data-toggle-modifier]').dispatchEvent(clickEvent());
-    await flushRender();
-    const note = row.querySelector('[data-world-modifier-roll-note="mod-roll"]').textContent;
-    assert.ok(note.includes('a check that adds to its total appends the dice'), note);
-    assert.ok(note.includes('a roll-under check rolls them first and raises its target'), note);
+    assert.equal(
+      counted.trim(),
+      modifierCopy('RollNoteTransformed'),
+      'a transformed roll has no average, and is not said to be ranked by one'
+    );
   });
 
   // An inverted or unrollable pair makes the entry contribute nothing.
@@ -385,7 +383,7 @@ describe('world modifiers list ergonomics (mounted)', () => {
     const inverted = root.querySelector('[data-world-modifier-bounds-invalid="mod-inv"]');
     assert.ok(inverted, 'an inverted pair is called out where the GM authored it');
     assert.equal(inverted.getAttribute('data-world-modifier-bounds-cause'), 'inverted');
-    assert.match(inverted.textContent.trim(), /minimum is above its maximum/i);
+    assert.equal(inverted.textContent.trim(), modifierCopy('BoundsInverted'));
 
     const huge = root.querySelector('[data-world-modifier-bounds-invalid="mod-huge"]');
     assert.ok(huge, 'so is a bound the dice grammar cannot express');
@@ -394,6 +392,7 @@ describe('world modifiers list ergonomics (mounted)', () => {
       'unsafe',
       'a DIFFERENT cause: "too large to appear in a roll" is not "min above max"'
     );
+    assert.equal(huge.textContent.trim(), modifierCopy('BoundsUnsafe'));
     assertNoElement(
       root,
       '[data-world-modifier-bounds-invalid="mod-ok"]',
@@ -540,7 +539,11 @@ describe('modifier editor treatment and layout (mounted)', () => {
 
     const min = row.querySelector('[data-world-modifier-field="min"]');
     assert.equal(min.value, '', 'an unbounded bound stays EMPTY — empty is not zero');
-    assert.equal(min.getAttribute('placeholder'), 'Unbounded', 'the placeholder survives the move');
+    assert.equal(
+      min.getAttribute('placeholder'),
+      modifierCopy('BoundsUnbounded'),
+      'the placeholder survives the move'
+    );
 
     min.value = '3';
     min.dispatchEvent(inputEvent());
@@ -588,7 +591,7 @@ describe('modifier editor treatment and layout (mounted)', () => {
     );
     assert.equal(
       suggestions.getAttribute('aria-label'),
-      'Add a term to this expression',
+      modifierCopy('SuggestionsLabel'),
       'and the tokens are a group the caller names'
     );
   });
@@ -601,7 +604,7 @@ describe('modifier editor treatment and layout (mounted)', () => {
 
     const referenced = (attribute) =>
       globalThis.window.document.querySelector(`#${expression.getAttribute(attribute)}`);
-    assert.equal(referenced('aria-labelledby').textContent.trim(), 'Expression');
+    assert.equal(referenced('aria-labelledby').textContent.trim(), modifierCopy('Expression'));
     const hint = row.querySelector('[data-world-modifier-expression-hint]');
     assert.ok(referenced('aria-describedby') === hint, 'the hint describes the field');
 
@@ -674,8 +677,11 @@ describe('modifier editor treatment and layout (mounted)', () => {
       'and the placeholder models an expression that would actually resolve'
     );
     const hint = row.querySelector('[data-world-modifier-expression-hint]');
-    assert.ok(Boolean(hint), 'the field states the requirement it no longer meets for the GM');
-    assert.match(hint.textContent, /leading @/, 'and says which character that is');
+    assert.equal(
+      hint?.textContent.trim(),
+      modifierCopy('ExpressionHint'),
+      'the field states the requirement it no longer meets for the GM'
+    );
   });
 
   it('leaves focus and the caret at the end of the expression field after a chip', async () => {

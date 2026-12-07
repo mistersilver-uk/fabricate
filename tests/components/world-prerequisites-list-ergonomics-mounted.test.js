@@ -93,18 +93,20 @@ const PREREQUISITES = Object.freeze([
 
 // happy-dom does not implement scrollIntoView.
 let scrollCalls = [];
-let restoreI18n = () => {};
+let restoreCopy;
 before(async () => {
   await harness.setup();
+  restoreCopy = installKeyedI18n();
   globalThis.window.Element.prototype.scrollIntoView = function scrollIntoView() {
     scrollCalls.push(this);
   };
 });
-after(() => harness.teardown());
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(() => {
   scrollCalls = [];
-  restoreI18n();
-  restoreI18n = () => {};
   return harness.remount();
 });
 
@@ -205,10 +207,9 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     const pending = new Promise((resolveStore) => {
       releaseStore = resolveStore;
     });
-    const root = await harness.mount({
-      library: PREREQUISITES,
-      onReorder: () => pending,
-    });
+    // A third row, so the new position and the total are different numbers.
+    const library = [...PREREQUISITES, { ...PREREQUISITES[1], id: 'pre-third', name: 'Third' }];
+    const root = await harness.mount({ library, onReorder: () => pending });
 
     root.querySelector('[data-move-prerequisite-down="pre-trained"]').dispatchEvent(clickEvent());
     await flushRender();
@@ -221,8 +222,13 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
 
     releaseStore();
     await flushRender();
-    assert.ok(
-      announcement.textContent.includes('Trained'),
+    assert.equal(
+      announcement.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement', {
+        name: library[0].name,
+        position: '2',
+        total: String(library.length),
+      }),
       'and the sentence appears once the order is actually persisted'
     );
   });
@@ -291,7 +297,6 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     // `[data-prerequisite-operator]` is pinned by a mounted assertion, so a conversion that
     // reordered the operators, changed the `symbol · label` join or unnamed the control
     // would be caught.
-    restoreI18n = installKeyedI18n();
     const root = await harness.mount({ library: PREREQUISITES, onUpdate: () => {} });
     const row = root.querySelector('[data-world-character-prerequisite="pre-trained"]');
     row.querySelector('[data-toggle-prerequisite]').dispatchEvent(clickEvent());
