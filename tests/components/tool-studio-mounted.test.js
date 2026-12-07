@@ -1946,11 +1946,11 @@ describe('Tool Studio editor (mounted)', () => {
         (node) => node.textContent
       ),
       [
-        'Breakage settings are complete',
-        'Repair requirements are complete',
-        'On-break action is complete',
-        'Character prerequisites are complete',
-        'Check bonus is complete',
+        'FABRICATE.Admin.Manager.Tools.Editor.CheckBreakage',
+        'FABRICATE.Admin.Manager.Tools.Editor.CheckRepair',
+        'FABRICATE.Admin.Manager.Tools.Editor.CheckOnBreak',
+        'FABRICATE.Admin.Manager.Tools.Editor.CheckPrerequisites',
+        'FABRICATE.Admin.Manager.Tools.Editor.CheckBonus',
       ]
     );
     assert.ok(!root.querySelector('[data-tool-identity-notice]'), 'a linked Tool states nothing');
@@ -2027,17 +2027,17 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(
       root.querySelector('[data-tool-validation-check="prerequisites"] .manager-recipe-val-title')
         .textContent,
-      'Character prerequisites are complete'
+      'FABRICATE.Admin.Manager.Tools.Editor.CheckPrerequisites'
     );
     assert.equal(
       root.querySelector('[data-tool-validation-check="bonus"] .manager-recipe-val-title')
         .textContent,
-      'Check bonus is complete'
+      'FABRICATE.Admin.Manager.Tools.Editor.CheckBonus'
     );
     assert.equal(
       root.querySelector('[data-tool-validation-check="repair"] .manager-recipe-val-title')
         .textContent,
-      'Repair requirements are complete'
+      'FABRICATE.Admin.Manager.Tools.Editor.CheckRepair'
     );
     assert.equal(root.querySelector('[data-editor-validation-count="blocking"]').textContent, '1');
     assert.equal(

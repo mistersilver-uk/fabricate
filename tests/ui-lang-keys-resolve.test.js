@@ -75,8 +75,8 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
   );
   assert.equal(
     skipped,
-    1,
-    'expected exactly 1 trailing-${ interpolation base to be skipped (ToolValidationTab.svelte) — ' +
+    0,
+    'expected no trailing-${ interpolation base to be skipped — ' +
       'update this count only if the number of such bases genuinely changes'
   );
 
