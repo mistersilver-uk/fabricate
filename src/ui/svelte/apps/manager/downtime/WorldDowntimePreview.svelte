@@ -98,6 +98,7 @@
             tint={row.markTint}
             markSize={28}
             inset="row"
+            bodyBasis="fill"
             quantity={row.value}
             data-downtime-board-row={row.tint}
           >

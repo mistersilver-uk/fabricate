@@ -61,6 +61,18 @@ describe('the Core Downtime preview draws two container levels', () => {
       rows.every((row) => row.classList.contains('fabricate-list-row')),
       'every board row is a list row'
     );
+    assert.ok(
+      rows.every((row) => {
+        const value = row.querySelector('.fabricate-list-row-quantity');
+        const body = row.querySelector('.fabricate-list-row-body');
+        return (
+          row.classList.contains('is-body-fill') &&
+          value.parentElement === row &&
+          !body.contains(value)
+        );
+      }),
+      'each reading holds the trailing position beside the filled body'
+    );
     assert.deepEqual(
       rows.map((row) => row.getAttribute('data-downtime-board-row')),
       ['tag', 'ember', 'warning'],
