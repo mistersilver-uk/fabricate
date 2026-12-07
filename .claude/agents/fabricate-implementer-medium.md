@@ -1,7 +1,7 @@
 ---
 name: fabricate-implementer-medium
 description: Implement a single planned Fabricate change in the JavaScript, Svelte, and Vite codebase with brief-approved focused checks. Use when the issue's OpenSpec delta defines the task and code, canonical spec, or test files need to change under `src/`, `openspec/specs/`, `tests/`, or related runtime files. Use for a medium, bounded work packet spanning related implementation, tests, localization, and specs across multiple files. The workflow driver selects the model tier; do not self-select.
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, Artifact
 model: claude-sonnet-5-5
 ---
 
