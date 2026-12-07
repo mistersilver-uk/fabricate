@@ -1,4 +1,4 @@
-/** The Checks simulator's rolled readout read off a mounted tree, as a GM sees it (issue 2080). */
+/** The Checks simulator's rolled readout read off a mounted tree, as a GM sees it. */
 
 const textOf = (node) => node?.textContent.trim() ?? null;
 
@@ -36,7 +36,7 @@ export function readReadout(root) {
   };
 }
 
-/** The margin notes a roll-under, character value and count check always carry (R4). */
+/** The margin notes a roll-under, character value and count check always carry. */
 export const MARGIN_NOTES = Object.freeze({
   under: [
     'margin',
@@ -52,7 +52,7 @@ export const MARGIN_NOTES = Object.freeze({
   ],
 });
 
-/** A roll-total trigger that fires on every roll and forces `outcome` (R5). */
+/** A roll-total trigger that fires on every roll and forces `outcome`. */
 export const forceTrigger = (outcome) => ({
   id: `force-${outcome}`,
   condition: { type: 'rollTotal', operator: '>=', value: -1000 },

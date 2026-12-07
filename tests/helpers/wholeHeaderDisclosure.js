@@ -1,5 +1,5 @@
 /**
- * The whole-header disclosure shape issue 1512 repaired at three sites: one real header button, a
+ * The whole-header disclosure shape: one real header button, a
  * decorative chevron, an `aria-controls` emitted only while the body it names is mounted, and an
  * accessible name that is the header's own copy plus a visually hidden phrase.
  */
@@ -21,7 +21,7 @@ export function assertWholeHeaderDisclosure({
   const why = (clause) => `${site}: ${clause}`;
 
   // Foundry's `KeyboardManager#hasFocus` reads one property no `div role="button"` satisfies, so
-  // the header has to be the element itself (issue 1512).
+  // the header has to be the element itself.
   assert.equal(header.tagName, 'BUTTON', why('the whole header is the button'));
   assert.equal(header.getAttribute('type'), 'button', why('it submits no enclosing form'));
   assert.equal(

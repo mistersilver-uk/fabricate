@@ -1,5 +1,5 @@
 /**
- * The Action Materials lab states (issue 3070), each over the workpiece library: `stoke` uses up
+ * The Action Materials lab states, each over the workpiece library: `stoke` uses up
  * the material `fuel` (Coal ×1 or Charcoal ×2) and `normalise` the material `bed` (Charcoal ×1).
  * A state is `{ library, system?, holdings? }`: the library made from the workpiece one it is
  * given, an edit of the seeded Ironworks, and what the crafter carries, by component id.
@@ -81,7 +81,7 @@ export const LAB_MATERIAL_STATES = Object.freeze({
     system: addFuel,
     holdings: { [COAL]: 0, [CHARCOAL]: 4 },
   },
-  // Player only: the begun workpiece's `fuel` names a component the catalogue no longer holds.
+  // Player only: the begun workpiece's `fuel` names a component the catalogue does not hold.
   materialsGone: {
     library: (workpiece) => withMaterials(workpiece, [], [componentOption('gone', 'iw-gone', 1)]),
     system: addFuel,

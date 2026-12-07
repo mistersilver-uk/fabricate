@@ -1,5 +1,5 @@
 /**
- * The published component seam's content slots (issue 2451), driven through its factory with the
+ * The published component seam's content slots, driven through its factory with the
  * fake runtime: the `slot` kind and M15, the slot element's creation, life and removal,
  * `handle.slot`, the teardown of mounts nested in a slot element, a runtime `unmount` that
  * rejects, and the required ancestor root with M16. The real Svelte runtime is
@@ -470,7 +470,7 @@ describe('M16: the required ancestor root', () => {
   const MANAGED = Object.freeze({ ...PANEL, name: 'Managed', root: 'manager' });
   const WINDOW = 'Windowed needs a Fabricate window ancestor';
   const MANAGER = 'Managed needs a Fabricate manager ancestor';
-  // A Fabricate root: a `.fabricate` that is no standalone style root (issue 2456).
+  // A Fabricate root: a `.fabricate` that is no standalone style root.
   const FABRICATE_ROOT = '.fabricate:not(.fabricate-standalone-root)';
 
   /** A seam whose `hasAncestor` answers from `rooted`, logging each question in `asked`. */

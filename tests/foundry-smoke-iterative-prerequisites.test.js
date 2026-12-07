@@ -1,5 +1,5 @@
 /**
- * The iterative smoke's prerequisite and start-rule probe (issue 3088): its fixture walked through
+ * The iterative smoke's prerequisite and start-rule probe: its fixture walked through
  * the shipped resolver gives what the walk expects, each judge fails on a wrong read, the probe
  * seeds the prerequisite only after capturing the raw setting and always writes that setting back,
  * raw, and its page reads never count chat by the message log's size.

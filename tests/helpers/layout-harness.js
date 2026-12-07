@@ -1,5 +1,5 @@
 /**
- * The manager layout suites' ONE Chromium, and the cascade page they measure inside (issue 1670).
+ * The manager layout suites' one Chromium, and the cascade page they measure inside.
  */
 import { after } from 'node:test';
 

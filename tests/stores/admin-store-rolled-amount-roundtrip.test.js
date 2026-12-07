@@ -1,5 +1,5 @@
 /**
- * A result's fixed-or-rolled amount through the real `createAdminStore` (issue 1516): a recipe
+ * A result's fixed-or-rolled amount through the real `createAdminStore`: a recipe
  * result at recipe and at step scope, and a gathering task result. Each edit is the payload the
  * result row forwards, merged by the row's own adapter (`fromValue`), exactly as the editor does.
  * The dice double seeds its answers per formula: the maxima the save path's floor reads and the

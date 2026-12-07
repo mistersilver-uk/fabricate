@@ -1,5 +1,5 @@
 /**
- * `withIterativeStepMoved` (issue 3010, `data-models` Recipe 19), read directly: each step-count
+ * `withIterativeStepMoved`, read directly: each step-count
  * change writes the one patch that moves the step configuration with it.
  */
 import assert from 'node:assert/strict';

@@ -771,7 +771,7 @@ test('GatheringRunManager completes terminal runs newest-first and caps history 
   assert.ok(history.every(run => Number.isFinite(run.completedAtWorldTime)));
 });
 
-// The V13 write list for one create-then-complete (issue 1842 characterisation).
+// The V13 write list for one create-then-complete.
 function acknowledgedWriteGolden(run) {
   const terminal = { ...run, status: 'succeeded', completedAtWorldTime: 1000 };
   return [

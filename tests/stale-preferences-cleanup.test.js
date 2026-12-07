@@ -1,4 +1,4 @@
-/** Tests for T-014: Stale Preferences Cleanup. Pure unit tests — no FoundryVTT globals required. */
+/** Tests for stale preferences cleanup. Pure unit tests — no FoundryVTT globals required. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ function makeGatheringActorResolvers({ actorsById = {}, selectableActorIds = [] 
   const selectable = new Set(selectableActorIds);
 
   return {
-    // REQUIRED (issue 1261). `cleanupStalePreferences` throws without it rather than pruning
+    // REQUIRED. `cleanupStalePreferences` throws without it rather than pruning
     // every `salvage:` key against an empty set, so every fixture must state the component
     // corpus it is pruning against — here, an empty one.
     validSalvageComponentsBySystem: new Map(),
@@ -217,7 +217,7 @@ test('preserves lastGatheringActor when cleanup runs without gathering actor res
 test('gathering actor selectability is based on actor existence and ownership only', () => {
   assert.equal(isGatheringActorSelectableByUser(null, { isGM: true }), false);
   assert.equal(isGatheringActorSelectableByUser({ id: 'npc-1', type: 'npc' }, { isGM: true }), true);
-  // Ownership is asked of the PASSED user and no one else (issue 1288).
+  // Ownership is asked of the PASSED user and no one else.
   assert.equal(
     isGatheringActorSelectableByUser({
       id: 'group-1',
@@ -238,8 +238,8 @@ test('gathering actor selectability is based on actor existence and ownership on
   assert.equal(isGatheringActorSelectableByUser({ id: 'actor-1', type: 'character' }, { id: 'user-1', isGM: false }), false);
 });
 
-// The two shapes that became REACHABLE once the `isOwner` disjunct stopped short-circuiting ahead
-// of `testUserPermission` (issue 1288).
+// The two shapes that are REACHABLE because the `isOwner` disjunct does not short-circuit ahead
+// of `testUserPermission`.
 test('the ownership predicate denies a nullish or id-string user rather than throwing', () => {
   const actor = {
     id: 'actor-1',
@@ -258,7 +258,7 @@ test('the ownership predicate denies a nullish or id-string user rather than thr
 });
 
 // Group 3: Progressive-order preferences cleanup. Keys are NAMESPACED (`recipe:<id>` /
-// `salvage:<componentId>`) — issue 651. The keys are the load-bearing part: a prefix-blind
+// `salvage:<componentId>`). The keys are the load-bearing part: a prefix-blind
 // `validRecipeIds.has(key)` is false for every namespaced key, so the first run would wipe the
 // whole map, and under `user` scope that wipe is a replicated document write destructive across
 // every device the player uses.
@@ -391,7 +391,7 @@ test('scopes the two namespaces separately — a component id does not validate 
   assert.deepEqual(store.get('progressiveResultOrder'), { 'salvage:shared-id': ['r2'] });
 });
 
-test('drops unknown-prefix and legacy BARE-id keys (D14 policy)', async () => {
+test('drops unknown-prefix and legacy BARE-id keys', async () => {
   const { store, getSetting, setSetting } = makeSettings({
     progressiveResultOrder: {
       // A legacy bare id: nothing ever wrote this setting, so there is no data to
@@ -459,10 +459,10 @@ test('does nothing when all preferences are valid — no setSetting calls for ei
   assert.equal(calls.set.length, 0, 'setSetting should not be called at all when all preferences are valid');
 });
 
-// Group 5: the component id set is REQUIRED (issue 1261)
+// Group 5: the component id set is REQUIRED
 
 test('omitting validSalvageComponentsBySystem throws rather than pruning every salvage: key', async () => {
-  // Issue 1196's shape reached through an omitted ARGUMENT rather than an incomplete corpus.
+  // An omitted ARGUMENT, rather than an incomplete corpus, must throw instead of pruning.
   const { store, calls, getSetting, setSetting } = makeSettings({
     progressiveResultOrder: { 'salvage:comp-live': ['r1', 'r2'] }
   });

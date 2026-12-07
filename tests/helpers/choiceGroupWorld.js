@@ -1,5 +1,5 @@
 /**
- * A choice group through the real engine, run manager and serialized actor flags (issue 1773): the
+ * A choice group through the real engine, run manager and serialized actor flags: the
  * world `craftWithGroup` drives, shared by the engine suite and the Journal command suite.
  */
 import { rewardableCrafter } from './companionRewardWorld.js';

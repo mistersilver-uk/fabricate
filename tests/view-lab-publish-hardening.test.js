@@ -1,5 +1,5 @@
 /*
- * Local-publish hardening for the View Lab (issue 823, Design H).
+ * Local-publish hardening for the View Lab.
  * Globbed top-level test so `npm test` runs it and its total rises.
  */
 import test from 'node:test';

@@ -24,7 +24,7 @@ describe('recipe category helpers', () => {
     assert.equal(isGeneralRecipeCategory('GENERAL'), true);
     assert.equal(isGeneralRecipeCategory('Potions'), false);
     // The non-string guard, which `normalizeRecipeCategory` never reaches — it early-returns
-    // first. Since #1663 this is ONE guard answering for both vocabularies.
+    // first. This is one guard answering for both vocabularies.
     assert.equal(isGeneralRecipeCategory(null), false);
     assert.equal(isGeneralRecipeCategory(42), false);
   });
@@ -44,8 +44,8 @@ describe('recipe category helpers', () => {
     );
   });
 
-  it('is total over unusable input, on the recipe path too (issue 1663)', () => {
-    // THE RECIPE HALF, WRITTEN DOWN.
+  it('is total over unusable input, on the recipe path too', () => {
+    // The recipe half.
     assert.equal(normalizeRecipeCategory(null), GENERAL_RECIPE_CATEGORY);
     assert.equal(normalizeRecipeCategory(42), GENERAL_RECIPE_CATEGORY);
     assert.deepEqual(normalizeCustomRecipeCategories(null), []);

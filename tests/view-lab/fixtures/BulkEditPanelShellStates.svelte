@@ -1,5 +1,5 @@
 <!--
-  VIEW LAB SPECIMEN, NOT A FABRICATE SURFACE (issue 1782). It mounts the shipped
+  A View Lab specimen, not a Fabricate surface. It mounts the shipped
   `BulkEditPanelShell` directly, three times, with the `subjectCount`, `blocked` and `report` props
   no shipped caller passes yet, so the real notice and its reason list can be photographed before a
   studio adopts them. Nothing in `src/` imports this file, and it ships in neither the free module
@@ -67,7 +67,7 @@
   <div class="lab-specimen" data-lab-specimen="bulk-edit-panel-shell">
     <p class="lab-specimen-banner">
       SPECIMEN OF UNADOPTED PROPS: BulkEditPanelShell with subjectCount, blocked and report, which
-      no studio passes yet (issue 1782). Mounted by the View Lab; not a screen a GM can reach.
+      no studio passes yet. Mounted by the View Lab; not a screen a GM can reach.
     </p>
     <div class="lab-specimen-row">
       {#each STATES as state (state.id)}

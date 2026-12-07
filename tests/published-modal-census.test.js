@@ -1,11 +1,11 @@
 /**
- * The module sheet and every component style against the published `Modal` (issue 2656): the
+ * The module sheet and every component style against the published `Modal`: the
  * four selectors that name its root, `fabricate-modal`, which are Well's modal-fill rule, the roll
  * prompt's height rule, which no published dialog matches, Modal's own close-control paint and the
  * module sheet's rule keeping the focused dialog free of the module ring;
  * the subtitle, which no `.manager-muted` rule reaches; the close control's module ring; the
  * header band's inks; and the dialog's edge against the window its scrim dims, with the window's
- * text and focus ring it fades and how far it shifts each ground (issue 2859).
+ * text and focus ring it fades and how far it shifts each ground.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits.
  */
 import assert from 'node:assert/strict';

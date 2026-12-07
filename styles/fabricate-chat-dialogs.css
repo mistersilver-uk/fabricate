@@ -459,6 +459,7 @@
     .fabricate-dice-tiles__tile--success,
     .fabricate-dice-tiles__tile--danger
   ) {
+  /* ratchet-exempt(design-system): the design system inks a bought die dash muted to meet WCAG 1.4.11 */
   border-color: var(--fab-text-muted);
 }
 

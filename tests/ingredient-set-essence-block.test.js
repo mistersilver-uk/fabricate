@@ -1,5 +1,5 @@
 /**
- * Issue 917 — the shared essence BLOCK in `IngredientSet.resolveIngredientSelection`. Every
+ * The shared essence block in `IngredientSet.resolveIngredientSelection`. Every
  * `match.type === 'essence'` option in one ingredient set is funded jointly from one backtrackable
  * node placed after every component/tag group has claimed.
  */
@@ -141,7 +141,7 @@ test('a block that cannot fund forces an earlier tag group to re-branch onto its
 });
 
 test('a requirement needing EXACTLY the ledger ceiling is still feasible and search-rescued', () => {
-  // The boundary of issue 1083's essence prune.
+  // The boundary of the essence prune.
   const set = new IngredientSet({
     id: 's',
     ingredientGroups: [tagGroup('g-tag', ['metal']), essenceGroup('g-ess', 'fire', 2)],
@@ -433,7 +433,7 @@ test('a set with no essence requirement has a null pool and an empty allocation'
   assert.deepEqual(selection.essenceCeiling, {}, 'no essence option, so no ceiling');
 });
 
-// Issue 2142: the ceiling is what the held stacks carry before any group claims, so a
+// The ceiling is what the held stacks carry before any group claims, so a
 // display can state an essence alternative's fundability in the resolver's own terms.
 test('essenceCeiling on the search exit counts the untouched ledger, not the leftovers', () => {
   const set = new IngredientSet({

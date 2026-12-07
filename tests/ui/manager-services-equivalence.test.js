@@ -1,5 +1,5 @@
 /**
- * The equivalence oracle for both shells' service bags (issue 1674): key set, per-key `typeof`, and
+ * The equivalence oracle for both shells' service bags: key set, per-key `typeof`, and
  * each key's observable under the corpus disposition table. Byte-frozen once green against the
  * unsplit shells, so every later phase is proved by substitution rather than by re-reading.
  */
@@ -392,7 +392,7 @@ describe('the manager shell services bag', () => {
     expectGolden('manager.download.absent', absentJournal);
   });
 
-  // Issue 1904: `globalThis.FilePicker` and `saveDataToFile` are V13 aliases that warn on every read
+  // `globalThis.FilePicker` and `saveDataToFile` are V13 aliases that warn on every read
   // until V15 removes them, and the canonical spellings exist on V13 and V14 alike.
   it('reads neither V13 back-compat alias, even at the end of the picker ladder', async () => {
     for (const options of [{}, { filePicker: false }, { saveDataToFile: false }]) {

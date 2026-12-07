@@ -1,4 +1,4 @@
-/** Issue 2005 — the salvage check override follows the salvage check's evaluation (Q16). */
+/** The salvage check override follows the salvage check's evaluation. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -130,7 +130,7 @@ async function clearInput(input) {
   await flush();
 }
 
-describe('ComponentEditView — the salvage override follows the evaluation (issue 2005)', () => {
+describe('ComponentEditView — the salvage override follows the evaluation', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());
@@ -329,7 +329,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     assert.ok(!reopened.dirty.includes(true), 'reopening the saved record is clean');
   });
 
-  it('stacks frames 23-24: a kicker, the controls, the hint, then a standing callout', async () => {
+  it('stacks a kicker, the controls, the hint, then a standing callout', async () => {
     const { target } = await mountOverride({ salvage: { dcOverride: 15, adjustmentOverride: -2 } });
     const root = card(target);
     const order = ['.manager-salvage-dc-title', PRESET, '[data-salvage-override-hint]'].map((selector) =>
@@ -346,14 +346,14 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     assert.ok(root.querySelector('[data-override-player-sees] .fab-kicker'), 'Player sees is the Kicker');
   });
 
-  it('a roll-high fixed DC reads as frame 23, names a kept adjustment and shows what the player sees', async () => {
+  it('a roll-high fixed DC names a kept adjustment and shows what the player sees', async () => {
     const { target, drafts } = await mountOverride({
       salvage: { dcOverride: null, adjustmentOverride: -2 },
       config: { evaluation: evaluation({ direction: 'over', source: 'fixed' }) },
     });
     assert.equal(title(target), 'Salvage DC override');
     assert.equal(hint(target), 'Replaces the system DC for this component.');
-    assert.equal(playerSees(target), 'Salvage check · DC 15', 'frame 23: every check shows it');
+    assert.equal(playerSees(target), 'Salvage check · DC 15', 'every check shows it');
     assert.ok(
       !target.querySelector('[data-override-preview-actor]'),
       'a fixed DC reads no character, so it offers no Preview-as picker'
@@ -458,7 +458,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
 
 });
 
-describe('ComponentEditView — the successes needed override of a count check (issue 2006)', () => {
+describe('ComponentEditView — the successes needed override of a count check', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());

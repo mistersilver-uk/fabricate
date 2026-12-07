@@ -1,4 +1,4 @@
-/** Resume pairing of a stage's planned tool items with its Tools (issue 2265). */
+/** Resume pairing of a stage's planned tool items with its Tools. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

@@ -1,5 +1,5 @@
 /**
- * The module-sheet loader (issue 1711): its contract over a single and a split sheet, the
+ * The module-sheet loader: its contract over a single and a split sheet, the
  * cross-file Stylelint rules over the joined text, and byte identity with the base when a change
  * alters the import list.
  */

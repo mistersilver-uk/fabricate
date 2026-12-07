@@ -1,4 +1,4 @@
-/** Unit and property coverage for the `1.34.0` world-essence equivalence core (issue 1654). */
+/** Unit and property coverage for the `1.34.0` world-essence equivalence core. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -116,7 +116,7 @@ test('a SELF-REFERENTIAL section value is declined rather than serialised', () =
   assert.deepEqual(result.mergeMap, {});
 });
 
-// The canonical key (`#### D1`)
+// The canonical key
 
 test('two world essences with the SAME NAME in different case are one essence', () => {
   const result = buildWorldEssenceEquivalence(
@@ -207,7 +207,7 @@ test('`enabled` is NOT in the key: two essences differing only in it still merge
   ]);
 });
 
-// Candidacy and the zero point (`#### D2`)
+// Candidacy and the zero point
 
 test('THE ZERO POINT: a world essence with no live membership record never merges', () => {
   const spec = (member) => ({
@@ -313,7 +313,7 @@ test('a world essence whose members DISAGREE is declined with the section they d
   assert.deepEqual(result.mergeMap, {});
 });
 
-// The false-merge trap (`#### D1`)
+// The false-merge trap
 
 test('equal sourceComponentIds from two REFUSED component pairs never merge', () => {
   // Both systems carry `comp-1` on the world roster but hold no membership record for it, which is
@@ -349,7 +349,7 @@ test('equal sourceComponentIds from two REFUSED component pairs never merge', ()
   assert.deepEqual(refused.mergedGroups, []);
 
   // The mutation control: the same corpus with both systems members of the world component. The
-  // id now means the same thing in both, so the merge is not a guess.
+  // id means the same thing in both, so the merge is not a guess.
   const lifted = buildWorldEssenceEquivalence(
     buildEssenceMergeCorpus({
       systems: [
@@ -399,7 +399,7 @@ test('a DOCUMENT UUID effect source is globally addressable and merges freely', 
   assert.deepEqual(result.mergeMap, { 'sys-b': { essences: { kt9: 'iron' } } });
 });
 
-// Survivor election (`#### D3`)
+// Survivor election
 
 test('SLUG PREFERENCE beats corpus position: a readable id never loses to a generated one', () => {
   const result = buildWorldEssenceEquivalence(
@@ -494,7 +494,7 @@ test('the local slug stem agrees with `mintEssenceId` on an unclaimed roster', (
   assert.equal(essenceSlugStem(undefined), 'essence');
 });
 
-// The map and its three refusal invariants (`#### D4`)
+// The map and its three refusal invariants
 
 test('OUTPUT UNIQUENESS refuses a merge that would make one system emit a duplicate id', () => {
   const spec = (inSystem) => ({
@@ -677,7 +677,7 @@ test('the merge map is DISJOINT and a second application is a no-op, across ever
   assert.ok(mapped > 0, 'the premise: at least one fixture actually produces a non-empty map');
 });
 
-// The report names things (`#### D9`)
+// The report names things
 
 test('every report leg carries the STORED display name, not the canonical fold', () => {
   // The stored name is padded and mixed-case, so the canonical fold (`iron ore`) and the display
@@ -776,7 +776,7 @@ test('an ABSENT name is never minted, and a stored null name is preserved', () =
   assert.ok(!('name' in result.orphaned[0]), 'an absent name must not be minted');
 });
 
-// The tombstone leg (`#### D12`)
+// The tombstone leg
 
 test('every retired id keeps the four identity fields and the systems it lived in', () => {
   const result = buildWorldEssenceEquivalence(
@@ -812,7 +812,7 @@ test('every retired id keeps the four identity fields and the systems it lived i
   assert.ok(!('iron' in result.retired));
 });
 
-// Determinism (`#### D3`)
+// Determinism
 
 test('the answer is BYTE-IDENTICAL on a re-run, across every fixture', () => {
   let merged = 0;

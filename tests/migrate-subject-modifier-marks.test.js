@@ -1,7 +1,7 @@
 /**
- * Issue 1608 — 1.33.0: record the mark that keeps every existing subject pick rolling. Under
- * `bySubject` the activity check's `defaultModifierIds` stopped being a mere default and became the
- * MARK that BOUNDS what a subject may pick.
+ * 1.33.0: record the mark that keeps every existing subject pick rolling. Under
+ * `bySubject` the activity check's `defaultModifierIds` is not a mere default but the
+ * mark that bounds what a subject may pick.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -266,8 +266,8 @@ test('1.33.0 never widens a mark the GM actually authored', () => {
   assert.deepEqual(
     result.systems[0].craftingCheck.defaultModifierIds,
     ['med'],
-    'a pick the check refuses is exactly the state issue 1608 reports; re-marking it here ' +
-      'would re-authorize it'
+    'a pick the check refuses is exactly the state the migration must not repair; ' +
+      're-marking it here would re-authorize it'
   );
   assert.equal(
     Object.hasOwn(result.recipes[1], 'craftingModifier'),
@@ -466,7 +466,7 @@ test('the export upcast reads a LEGACY bundle whose modifier library has not bee
 });
 
 test('the export upcast leaves a CURRENT-schema bundle alone — there an empty mark is an ANSWER', () => {
-  // Since issue 1608 an empty mark under `bySubject` MEANS “nothing is selectable”, so a GM who
+  // An empty mark under `bySubject` means “nothing is selectable”, so a GM who
   // un-marks the last row authors exactly the shape this seed keys on.
   const payload = {
     schemaVersion: 6,
@@ -505,7 +505,7 @@ test('the export upcast leaves a CURRENT-schema bundle alone — there an empty 
   );
 });
 
-// Literal versions, never the exported constant, so a schema bump cannot move the oracle (issue 1618).
+// Literal versions, never the exported constant, so a schema bump cannot move the oracle.
 const SEED_CASES = [
   ['absent', undefined, true],
   ['5', 5, true],

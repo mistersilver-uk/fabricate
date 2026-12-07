@@ -1,4 +1,4 @@
-/** `recordPickerOptions` (issue 1521): the two record pickers' option list and trigger label. */
+/** `recordPickerOptions`: the two record pickers' option list and trigger label. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

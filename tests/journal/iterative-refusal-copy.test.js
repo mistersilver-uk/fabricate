@@ -1,5 +1,5 @@
 /**
- * The words a refused Iterative Attempt reads (issue 3011, D-14): a literal table of every C4
+ * The words a refused Iterative Attempt reads: a literal table of every
  * reason against its detail, the interpolated lines and their fallbacks, and the rules that rank
  * the reply's own message, an additional-dice refusal and a secret reply.
  */
@@ -62,7 +62,7 @@ describe('the interpolated lines', () => {
       `Needs 2 Fuel; the piece has 0. ${UNSPENT}`,
     ],
     ['action-unavailable', { actionId: 'temper' }, `Needs Heat 4 or more. ${UNSPENT}`],
-    // Issue 3088: the prerequisite the pressed card names, never the ids the detail carries.
+    // The prerequisite the pressed card names, never the ids the detail carries.
     [
       'prerequisite-unmet',
       { actionId: 'temper', prerequisiteIds: ['steady'] },
@@ -73,7 +73,7 @@ describe('the interpolated lines', () => {
       { entryId: 'warm' },
       `The dice for one of this action’s effects couldn’t be rolled. Choose the action again. ${UNSPENT}`,
     ],
-    // Issue 3081: a take refused for want of a session, each with the shipped unspent clause.
+    // A take refused for want of a session, each with the shipped unspent clause.
     ['session-supply-empty', {}, `No sessions left to spend. ${UNSPENT}`],
     ['session-supply-unavailable', {}, `Sessions can’t be counted for this system. ${UNSPENT}`],
   ];
@@ -84,7 +84,7 @@ describe('the interpolated lines', () => {
   }
 });
 
-describe('every C4 reason reads a sentence and never a raw code', () => {
+describe('every reason reads a sentence and never a raw code', () => {
   const reasons = [
     ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
     ...Object.values(ITERATIVE_MATERIAL_REFUSALS),

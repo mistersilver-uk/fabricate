@@ -1,5 +1,5 @@
 /**
- * The two scrollers the bulk dock ships in, as the manager markup a probe mounts into (issue 2500):
+ * The two scrollers the bulk dock ships in, as the manager markup a probe mounts into:
  * the system `.manager-inspector` aside, or a world catalogue's flush bulk scroller inside the
  * frame's 340px inspector column. `scope` is `EntityListInspectorFrame`'s Svelte hash class, so the
  * frame's own scoped rules style the world skeleton; `[data-probe-inspector]` is the scroller.

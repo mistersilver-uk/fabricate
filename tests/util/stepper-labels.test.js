@@ -1,5 +1,5 @@
 /**
- * The shared `<Stepper>` adjunct-name derivation (issue 1050). `stepper-call-site-contract.test.js`
+ * The shared `<Stepper>` adjunct-name derivation. `stepper-call-site-contract.test.js`
  * rules that every call site names its input and BOTH of its adjuncts, and it accepts
  * `{...stepperLabels(label)}` as satisfying all three.
  */
@@ -31,7 +31,7 @@ afterEach(() => {
   delete globalThis.game;
 });
 
-describe('stepperLabels (issue 1050)', () => {
+describe('stepperLabels', () => {
   it('names the input and both adjuncts from one field label', () => {
     stubI18n();
     assert.deepEqual(stepperLabels('Custom salvage DC'), {

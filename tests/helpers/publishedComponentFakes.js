@@ -1,5 +1,5 @@
 /**
- * The fake runtime the published component seam's plain suites drive it with (issue 2451): three
+ * The fake runtime the published component seam's plain suites drive it with: three
  * table entries, a DOM-shaped node and its document, a recording runtime, the refusal matcher, and
  * the first argument of each of the seam's two reports.
  */

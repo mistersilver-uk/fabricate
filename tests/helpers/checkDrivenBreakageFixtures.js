@@ -1,4 +1,4 @@
-/** Shared fixtures for check-driven tool-breakage tests (issue 419). */
+/** Shared fixtures for check-driven tool-breakage tests. */
 
 /**
  * Build an engine-evaluated check result with the fields the breakage seam reads: `value`,

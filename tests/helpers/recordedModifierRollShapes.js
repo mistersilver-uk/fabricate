@@ -1,6 +1,6 @@
 /**
- * The RECORDED behaviour of the shipped Foundry 14.365 dice stack for every formula shape a check
- * modifier emits (issue 1118), and the `Roll` double that replays it.
+ * The recorded behaviour of the shipped Foundry 14.365 dice stack for every formula shape a check
+ * modifier emits, and the `Roll` double that replays it.
  */
 
 /**
@@ -48,7 +48,7 @@ export const RECORDED_FRAGMENT_VALIDITY = Object.freeze([
   ['min(max((pow(2, 1d10 * 103)), -1), 6)', true, 'rolls'],
   // The empty-head trap, kept because it is the shape `Roll.validate` is famous for accepting.
   ['max(, 2)', true, 'nonFinite'],
-  // Incomplete comparators (issue 2043): every one rolls, maximized and for real.
+  // Incomplete comparators: every one rolls, maximized and for real.
   ['(1d20cs>)', true, 'rolls'],
   ['(1d20cs<)', true, 'rolls'],
   ['(1d20cs>=)', true, 'rolls'],

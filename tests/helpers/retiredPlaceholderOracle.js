@@ -1,5 +1,5 @@
 /**
- * The ONE recorded oracle for the retired check-modifier placeholder (issue 1094), shared by every
+ * The one recorded oracle for the retired check-modifier placeholder, shared by every
  * suite that reasons about it. 1. {@link recordedFoundryRoll} — a `Roll.validate` double whose
  * ACCEPT/REJECT sets are RECORDED from real Foundry rather than invented.
  */

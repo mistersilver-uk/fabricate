@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR4: an interrupted or overlapping award settle through the REAL journal-run ledger
+ * An interrupted or overlapping award settle through the REAL journal-run ledger
  * (`createJournalRunAuthority`), command service, engine and run manager. An interruption never
  * strands the run: reconcile or boot recovery discards a plan nothing applied, so a fresh request
  * settles it, and marks one that applied anything recovery-required, so it may be dismissed. A
@@ -126,7 +126,7 @@ function projected(world) {
 const atEffect = (effectId) => (transition) =>
   hasJournalStep(transition, 'effectApplying', effectId);
 
-test('1773 PR4: a settle interrupted before it applied anything is reconciled into a fresh settle, from a reloaded page', async () => {
+test('a settle interrupted before it applied anything is reconciled into a fresh settle, from a reloaded page', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -168,7 +168,7 @@ test('1773 PR4: a settle interrupted before it applied anything is reconciled in
   assert.equal(outcome.record.steps[0].pendingAwardChoices[0].outcome, 'awarded');
 });
 
-test('1773 PR4: a settle interrupted after its award applied reconciles to dismissible recovery', async () => {
+test('a settle interrupted after its award applied reconciles to dismissible recovery', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -190,7 +190,7 @@ test('1773 PR4: a settle interrupted after its award applied reconciles to dismi
   assert.equal(outcome.gp, 4, 'the applied award stands, once');
 });
 
-test('1773 PR4: a GM page reloaded after an interrupted settle discards it at boot recovery', async () => {
+test('a GM page reloaded after an interrupted settle discards it at boot recovery', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -216,7 +216,7 @@ test('1773 PR4: a GM page reloaded after an interrupted settle discards it at bo
   assert.equal(outcome.gp, 4);
 });
 
-test('1773 PR4: a reloaded GM page discards a plan nothing applied, and the pick settles fresh', async () => {
+test('a reloaded GM page discards a plan nothing applied, and the pick settles fresh', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -239,7 +239,7 @@ test('1773 PR4: a reloaded GM page discards a plan nothing applied, and the pick
   assert.equal(outcome.gp, 4);
 });
 
-test('1773 PR4: a second settle while one is planned is refused, and the authority never enters recovery', async () => {
+test('a second settle while one is planned is refused, and the authority never enters recovery', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
@@ -270,7 +270,7 @@ test('1773 PR4: a second settle while one is planned is refused, and the authori
   assert.equal(outcome.gp, 1, 'nothing was credited');
 });
 
-test('1773 PR4: a settle the executor refuses before planning answers a refusal, not recovery', async () => {
+test('a settle the executor refuses before planning answers a refusal, not recovery', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       const release = interrupt(world.manager, atEffect('post-chat'));
@@ -288,7 +288,7 @@ test('1773 PR4: a settle the executor refuses before planning answers a refusal,
   assert.ok(!outcome.record.awardChoiceJournal, 'nothing was planned');
 });
 
-test('3072: a settle whose ledger record was pruned is still deduplicated by the run', async () => {
+test('a settle whose ledger record was pruned is still deduplicated by the run', async () => {
   const shared = sharedAuthorityWorld();
   const outcome = await craftWithGroup(pickGroup(), {
     act: async (world) => {

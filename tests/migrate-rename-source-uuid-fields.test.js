@@ -1,4 +1,4 @@
-/** Issue 560 — 1.16.0 rename of the registered-entry source-uuid fields. */
+/** 1.16.0 rename of the registered-entry source-uuid fields. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

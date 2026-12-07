@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2456, 2679, 2680). It mounts the twenty-two
+  A View Lab specimen, not a Fabricate surface. It mounts the twenty-two
   entries that state `standaloneRoot` through the page-session seam `game.fabricate.api.ui` binds,
   as a companion does, with the wiring `publishedStandaloneSpecimen.js` states.
   `tests/view-lab/mount.js` mounts it for `?specimen=published-standalone` only.
@@ -11,10 +11,10 @@
   The ground is three 360px columns on `--fab-bg-1`, the ground the standalone style root paints
   none of; none carries a `fabricate` class or a theme attribute, so the ink and scheme their
   content shows are the root's, and an open panel is drawn on the standalone layer. The first
-  column holds the five issue 2456 widened, the switch and card states, the field and the search
-  field; the second the stepper, segmented control, option cards, tabs, pager, an off card, a
-  ticked checkbox, an open disclosure and an empty typeahead; the third the select, icon picker,
-  action menu, opener, dialog, two more cards, a closed popover, which draws only a hidden
+  column holds the button, icon button, toggle, switch and toggle card, a card, the field and
+  the search field; the second the stepper, segmented control, option cards, tabs, pager, an off
+  card, a ticked checkbox, an open disclosure and an empty typeahead; the third the select, icon
+  picker, action menu, opener, dialog, two more cards, a closed popover, which draws only a hidden
   element, and a swatch strip. A case
   addresses the ground by `data-lab-standalone-ground`, a column by `data-lab-standalone-column`
   and each target by its `data-lab-standalone-target` key; the button, icon button, switch, search

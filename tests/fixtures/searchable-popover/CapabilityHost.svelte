@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A test-only caller for `SearchablePopover`'s two caller-owned snippets (issue 1503). The
+  A test-only caller for `SearchablePopover`'s two caller-owned snippets. The
   `trigger` snippet's contract is a SPREAD applied last, and the hazard is Svelte's own
   `set_attributes`: a spread `undefined` removes the attribute it lands on and a spread `false`
   overrides the caller's `disabled`. Only a real compiled call site puts the caller's static

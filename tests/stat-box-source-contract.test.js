@@ -1,5 +1,5 @@
 /**
- * Source contract: the at-a-glance figure is written in ONE place (issue 1505). THE CLAUSE THAT
+ * Source contract: the at-a-glance figure is written in ONE place. THE CLAUSE THAT
  * EARNS THIS FILE ─────────────────────────────────────────────────────── `design-system/spec.md`
  * routes a figure a GM can change to a stepper and never to a stat box.
  */
@@ -145,7 +145,7 @@ function nodesWhere(node, test, found = []) {
   return found;
 }
 
-/** `layout` and `note` are for the published seam (issue 2819): an in-app caller draws the centred form. */
+/** `layout` and `note` are for the published seam: an in-app caller draws the centred form. */
 test('no in-app caller passes a layout or a note, so every StatBox in the app keeps the centred form', () => {
   const callers = sourceAstEntriesUnder('src').flatMap(([path, ast]) =>
     nodesWhere(

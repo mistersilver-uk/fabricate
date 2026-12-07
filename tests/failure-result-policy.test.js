@@ -1,6 +1,6 @@
 /**
- * The FAILURE-RESULT POLICY (issue 1098), end to end through the seams that persist, project,
- * migrate and RESOLVE it.
+ * The failure-result policy, end to end through the seams that persist, project,
+ * migrate and resolve it.
  */
 
 import test from 'node:test';
@@ -215,8 +215,8 @@ test('1.25.0 is pure and clone-first: the runner payload is never mutated', () =
   assert.equal(migrateSeedFailureResultPolicy({ systems: null }).systems, null);
 });
 
-test("decision 9's hazard: an upgraded world's tolerated failure salvage group awards NOTHING", () => {
-  // The concrete case the migration exists for (issue 1098).
+test("an upgraded world's tolerated failure salvage group awards NOTHING", () => {
+  // The concrete case the migration exists for.
   const world = [
     {
       id: 'upgraded',
@@ -249,7 +249,7 @@ test("decision 9's hazard: an upgraded world's tolerated failure salvage group a
   assert.equal(activityPermitsFailureResults(migrated, 'salvage'), true);
 });
 
-// ── Decision 7's authoring swap ─────────────────────────────────────────────────────
+// ── The authoring swap ──────────────────────────────────────────────────────────────
 
 const ROUTED = {
   type: 'relative',
@@ -302,8 +302,8 @@ test('minSuccessOutcomeId is UNAFFECTED by the policy, under every value', () =>
 });
 
 test("the salvage outcomeRouting select's NAMES are policy-conditional too", () => {
-  // Unfiltered until issue 1098, so it offered failure tier names as DEAD OPTIONS:
-  // `salvage()` returned before `_resolveSalvageResultGroups` on a failed check.
+  // A failure tier name is a dead option under the `never` policy: `salvage()` returns before
+  // `_resolveSalvageResultGroups` on a failed check.
   assert.deepEqual(routedOutcomeTierNamesForPolicy(ROUTED, 'never'), ['Masterwork', 'Standard']);
   assert.deepEqual(routedOutcomeTierNamesForPolicy(ROUTED, 'always'), [
     'Masterwork',

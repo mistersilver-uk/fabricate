@@ -1,6 +1,6 @@
 <!--
   A test-only caller that opens `TintPicker` from an anchor it owns, as the gathering biome's edit
-  palette does (issue 2459): a right-click, the ContextMenu key or Shift+F10 on the anchor toggles
+  palette does: a right-click, the ContextMenu key or Shift+F10 on the anchor toggles
   the bound `open`, a toggle shut hands focus back to the anchor, and the panel offers the custom
   hex and No colour. The anchor sits in a `tabindex="-1"` group, the biome pill list's shape.
 -->

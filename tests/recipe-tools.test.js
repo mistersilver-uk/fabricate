@@ -578,8 +578,8 @@ test('canCraft passes through missing.tools', () => {
   assert.equal(result.missing.tools.length, 1);
 });
 
-// toolMatchesItemByIdentity — durable-identity gate for usage/breakage. Retargeted onto the TOOL's
-// own identity `roles[sys].toolId` (issue 561, superseding the #557 component-scoped gate).
+// toolMatchesItemByIdentity — durable-identity gate for usage/breakage. Keyed on the tool's
+// own identity `roles[sys].toolId`.
 
 const HAMMER_TOOL = {
   id: 'tool-hammer',

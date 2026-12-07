@@ -210,7 +210,7 @@ test('redactSegment masks every segment, longest first, and skips empty values',
   assert.equal(redactSegment('a/seg/b seg', ['seg', 'seg']), 'a/***/b ***');
 });
 
-// Per-group tester segments (issue 1988)
+// Per-group tester segments
 
 const TWO_GROUPS = {
   moduleId: 'fabricate',
@@ -550,7 +550,7 @@ const TE_MANIFEST = 'testers/closed-beta-2026/seg/fabricate/module.json';
 
 /**
  * A `main()` harness with a tiny STATEFUL S3 double: manifest writes are reflected so the
- * post-publish read-back sees the version just published (issue 1565).
+ * post-publish read-back sees the version just published.
  */
 async function makeMain({
   config = MAIN_CONFIG,
@@ -640,13 +640,13 @@ const manifestPut = (puts, key) =>
 const zipPut = (puts, key) =>
   puts.find((p) => p.key === key && p.contentType === 'application/zip');
 
-// Issue 1565's composition proof for THIS publish path.
+// The composition proof for this publish path.
 test('main() refuses to publish a staged archive short a chunk its entry script references', async () => {
   const missingChunk = 'chunks/absent-DEADBEEF.js';
   const harness = await makeMain({
     realArchiveGate: true,
     // The entry script that ships inside every staged archive, referencing a chunk the build never
-    // emitted — which is exactly the packaging regression no gate could previously see.
+    // emitted — which is exactly the packaging regression no gate could see.
     distFiles: { 'main.js': `import "./${missingChunk}";\n` },
     builtManifestExtra: { esmodules: ['main.js'] },
   });
@@ -846,7 +846,7 @@ test('a zip backfilled with an "unknown" sha is treated by the guard as absent (
   assert.equal(verdict.ok, false);
 });
 
-// Issue 1988 — the workflow ref's publisher builds the release tag's tree, never the tag's publisher
+// The workflow ref's publisher builds the release tag's tree, never the tag's publisher.
 
 test('main() hands the build the version and the resolved --source-root', async () => {
   const harness = await makeMain();

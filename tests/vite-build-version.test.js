@@ -1,5 +1,5 @@
 /**
- * `__FABRICATE_BUILD_VERSION__` MUST BE DEFINED IN THE `build` CONFIG AND ONLY THERE (issue 1565).
+ * `__FABRICATE_BUILD_VERSION__` MUST BE DEFINED IN THE `build` CONFIG AND ONLY THERE.
  * WHY `serve` MUST NOT CARRY IT, which is the other half of the invariant and the reason this file
  * asserts an absence as hard as it asserts a presence.
  */

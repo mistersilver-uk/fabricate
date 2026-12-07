@@ -1,5 +1,5 @@
 /**
- * Deterministic scale regression guards (issue 1072). A wall-clock assertion is not a regression
+ * Deterministic scale regression guards. A wall-clock assertion is not a regression
  * guard, it is a flaky test — CI timing varies far more than the effects worth catching.
  */
 import { describe, it } from 'node:test';
@@ -55,7 +55,7 @@ const PLAYER = { id: 'user-1', isGM: false };
 
 /**
  * Build and measure one player Crafting listing. `componentResolutions` counts calls to the
- * injected resolver itself, which is the ONE seam the per-item path must cross (issue 1204).
+ * injected resolver itself, which is the ONE seam the per-item path must cross.
  */
 function measureListing({
   totalRecipes,
@@ -130,7 +130,7 @@ function measureListing({
      * eagerly for the same reason as {@link libraryExaminations}.
      */
     componentResolutions: counters.get('componentResolutions'),
-    // The DETAIL phase for one row (issue 1075).
+    // The DETAIL phase for one row.
     hydrate: (index = 0) =>
       builder.buildRecipeDetail({
         recipe: recipes[index],
@@ -140,9 +140,9 @@ function measureListing({
   };
 }
 
-describe('issue 1072 guard — player listing cost tracks what is VISIBLE, not the corpus', () => {
+describe('guard — player listing cost tracks what is VISIBLE, not the corpus', () => {
   it('never evaluates craftability for a recipe the viewer cannot see', () => {
-    // The headline criterion: opening the player app must not do work proportional to the whole
+    // Opening the player app must not do work proportional to the whole
     // installed corpus.
     const { counters, listing, hydrate } = measureListing({ totalRecipes: 40, visibleRecipes: 5 });
 
@@ -166,8 +166,7 @@ describe('issue 1072 guard — player listing cost tracks what is VISIBLE, not t
   });
 
   it('never examines the component library once per held item', () => {
-    // THE `items x components` GUARD (issue 1204), and the one this file previously only claimed to
-    // have.
+    // THE `items x components` GUARD.
     const CONTROL_ITEMS = 10;
     const SCALED_ITEMS = 40;
     const SMALL_LIBRARY = 64;
@@ -251,7 +250,7 @@ describe('issue 1072 guard — player listing cost tracks what is VISIBLE, not t
       'inventory scanning must not depend on component-library size (the items x components term)'
     );
 
-    // The craftability half is measured on the DETAIL phase, because since #1075 the summary phase
+    // The craftability half is measured on the DETAIL phase, because the summary phase
     // evaluates exact craftability ZERO times BY CONSTRUCTION.
     small.hydrate(0);
     large.hydrate(0);
@@ -329,7 +328,7 @@ function measureAudit({ enabled, disabled = 0, componentCount = 16 }) {
   return counters.get('signatureComparisons');
 }
 
-describe('issue 1072 guard — the alchemy signature audit stays enabled-scoped', () => {
+describe('guard — the alchemy signature audit stays enabled-scoped', () => {
   it('compares at most every enabled pair once', () => {
     const enabled = 8;
     const comparisons = measureAudit({ enabled });
@@ -344,8 +343,8 @@ describe('issue 1072 guard — the alchemy signature audit stays enabled-scoped'
   });
 
   it('charges nothing for disabled recipes', () => {
-    // Issue 649 scoped the scan to enabled recipes — the exact complement of the runtime matcher's
-    // own `if (!recipe.enabled) continue;`.
+    // The scan is scoped to enabled recipes, the exact complement of the runtime matcher's own
+    // `if (!recipe.enabled) continue;`.
     assert.equal(
       measureAudit({ enabled: 6, disabled: 24 }),
       measureAudit({ enabled: 6, disabled: 0 }),
@@ -354,7 +353,7 @@ describe('issue 1072 guard — the alchemy signature audit stays enabled-scoped'
   });
 
   it('does not multiply the pairwise scan by the component library', () => {
-    // Independence again: the audit is quadratic in RECIPES (which #1074 addresses) and must stay
+    // Independence again: the audit is quadratic in RECIPES and must stay
     // independent of library size.
     assert.equal(
       measureAudit({ enabled: 6, componentCount: 64 }),
@@ -364,8 +363,6 @@ describe('issue 1072 guard — the alchemy signature audit stays enabled-scoped'
   });
 
   it('performs at most one full-system audit when a single recipe is enabled', () => {
-    // Originally counted through a PROXY — `getComponentsForSystem` calls, on the premise that
-    // `validateSystem` reads the component library exactly once per audit (issue 1074).
     const counters = createOperationCounters();
     resetSignatureCounters();
     const system = makeCraftingSystem({ componentCount: 8, resolutionMode: 'alchemy' });
@@ -394,11 +391,11 @@ describe('issue 1072 guard — the alchemy signature audit stays enabled-scoped'
     assert.ok(
       audits <= 1,
       `enabling one recipe in a 21-recipe alchemy system ran ${audits} full-system audits; ` +
-        `the budget is one. An audit per recipe is the multiplication #1074 exists to remove.`
+        `the budget is one. An audit per recipe is the multiplication this guard exists to catch.`
     );
     assert.ok(
       counters.get('auditGetComponentsForSystem') > 0,
-      'the manager must still reach the library through the collaborator (issue 1072), not ' +
+      'the manager must still reach the library through the collaborator, not ' +
         'through a global shim'
     );
   });
@@ -473,7 +470,7 @@ function managerWithCorpus(counters, size) {
   return { manager, store };
 }
 
-describe('issue 1072 guard — persistence writes are counted in bytes, not calls', () => {
+describe('guard — persistence writes are counted in bytes, not calls', () => {
   it('writes the recipes setting exactly once per single-record edit', async () => {
     const counters = createOperationCounters();
     const { manager } = managerWithCorpus(counters, 12);
@@ -488,7 +485,6 @@ describe('issue 1072 guard — persistence writes are counted in bytes, not call
   });
 
   it('does not amplify a single-record edit beyond the corpus serialization', async () => {
-    // Today this is an EQUALITY — the whole corpus is rewritten, which is the defect #1080 removes.
     const counters = createOperationCounters();
     const { manager } = managerWithCorpus(counters, 12);
     const corpusBytes = Buffer.byteLength(
@@ -508,8 +504,7 @@ describe('issue 1072 guard — persistence writes are counted in bytes, not call
 
   it('keeps a batch to ONE persistence boundary rather than one write per record', async () => {
     // The strongest guard in this file, because the invariant is already true and load bearing:
-    // `persist: false` (issue 776) is the only existing mitigation for write amplification and the
-    // pattern #1086/#1089 generalise.
+    // `persist: false` is the existing mitigation for write amplification.
     const counters = createOperationCounters();
     const { manager } = managerWithCorpus(counters, 10);
 
@@ -539,7 +534,6 @@ describe('issue 1072 guard — persistence writes are counted in bytes, not call
   });
 
   it('grows a single-record write at most linearly in corpus size', async () => {
-    // Linear is the CURRENT (and bad) behaviour, and #1080 will make it constant.
     const small = createOperationCounters();
     const { manager: smallManager } = managerWithCorpus(small, 10);
     await smallManager.updateRecipe(recipeId(1), { name: editedName(1) });
@@ -559,7 +553,7 @@ describe('issue 1072 guard — persistence writes are counted in bytes, not call
   });
 });
 
-// Guard 6 — the VISIBILITY phase's per-recipe offer count (issue 1228)
+// Guard 6 — the VISIBILITY phase's per-recipe offer count
 
 /**
  * How many held documents the per-recipe recipe-item matcher is OFFERED across one pass. The
@@ -692,7 +686,7 @@ function measureJournalRedaction({ runCount, itemCount, heldBooks = 1 }) {
   return { listing, ...readVisibilityCounters() };
 }
 
-describe('issue 1228 guard — the visibility phase offers the BOOKS, not the inventory', () => {
+describe('guard — the visibility phase offers the BOOKS, not the inventory', () => {
   const CONTROL_ITEMS = 10;
   const SCALED_ITEMS = 40;
   const RECIPES = 8;
@@ -822,17 +816,16 @@ describe('issue 1228 guard — the visibility phase offers the BOOKS, not the in
       base.candidateItemOffers,
       `quadrupling the actor's mundane gear moved the per-run offer count from ` +
         `${base.candidateItemOffers} to ${fat.candidateItemOffers}. Redaction asks the ` +
-        `visibility service once per run, and one whole inventory walk per run is what ` +
-        `issue 1228 removed.`
+        `visibility service once per run, so the offer count must not follow the inventory.`
     );
   });
 });
 
 // Determinism
 
-describe('issue 1072 — the guards are deterministic', () => {
+describe('the guards are deterministic', () => {
   it('produces identical counts across repeated runs', () => {
-    // The acceptance criterion asks for identical counter values across three consecutive CI runs.
+    // Counter values must be identical across three consecutive runs.
     const runs = Array.from({ length: 3 }, () =>
       measureListing({ totalRecipes: 12, visibleRecipes: 6, itemCount: 8 }).counters.snapshot()
     );

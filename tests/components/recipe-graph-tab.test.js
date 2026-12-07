@@ -1,5 +1,5 @@
 /**
- * Component tests for RecipeGraphTab (T-057)
+ * Component tests for RecipeGraphTab
  * DOM-based tests using happy-dom (no Svelte compiler needed)
  * Uses node:test + node:assert/strict
  */

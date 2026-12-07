@@ -1,4 +1,4 @@
-/** Issue 1315 — 1.29.0: force add belongs to AUTOMATIC composition mode. */
+/** 1.29.0: force add belongs to automatic composition mode. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -469,7 +469,7 @@ test('the export upcast applies the SAME fold, on a legacy bundle', () => {
   assert.ok(!('forcedTaskIds' in upcast.gatheringEnvironments[0]));
 });
 
-// Literal versions, never the exported constant, so a schema bump cannot move the oracle (issue 1618).
+// Literal versions, never the exported constant, so a schema bump cannot move the oracle.
 const AUTOMATIC_CLEAR_CASES = [
   ['absent', undefined, true],
   ['0', 0, true],

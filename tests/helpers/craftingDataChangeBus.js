@@ -1,6 +1,5 @@
 /**
- * A `globalThis.Hooks` fake with the five shipped store subscriptions already attached (issue 1078
- * part B1).
+ * A `globalThis.Hooks` fake with the five shipped store subscriptions already attached.
  */
 import { INVALIDATION_STORES, STORE_DOMAINS } from '../../src/systems/invalidationDomains.js';
 import {

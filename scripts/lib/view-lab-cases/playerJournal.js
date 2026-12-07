@@ -87,6 +87,37 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/alchemy\//],
   }),
   playerCase({
+    id: 'player-alchemy-missing',
+    label: 'Player app — Alchemy still-needed ingredients',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // Taking one ingredient back off the loaded recipe leaves the bench assembling toward it, so the
+    // info well lists what it still needs.
+    query: { tab: 'alchemy', journalCaseState: 'alchemy' },
+    steps: [
+      { selector: '[data-alchemy-recipe="al-r-fire"]' },
+      { selector: '[data-alchemy-chip-remove="al-flask"]' },
+    ],
+    expectSelector: '[data-alchemy-missing] .alchemy-missing-chip',
+    kinds: ['player', 'alchemy'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/alchemy\//],
+  }),
+  playerCase({
+    id: 'player-alchemy-chip-focus',
+    label: 'Player app — Alchemy bench chip focused',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // Adding through the chip itself leaves focus inside it, which reveals both removes.
+    query: { tab: 'alchemy' },
+    steps: [
+      { selector: '[data-alchemy-inventory-row="al-sulphur"]' },
+      { selector: '[data-alchemy-chip="al-sulphur"]' },
+    ],
+    expectSelector: '.alchemy-chip:focus-within [data-alchemy-chip-remove-one]',
+    kinds: ['player', 'alchemy'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/alchemy\//],
+  }),
+  playerCase({
     id: 'player-alchemy-stacked',
     label: 'Player app — Alchemy stacked',
     smokeLabels: ['player-alchemy-stacked'],

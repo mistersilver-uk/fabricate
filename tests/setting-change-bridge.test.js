@@ -18,8 +18,7 @@ describe('handleFabricateSettingChange', () => {
     assert.equal(handled, true);
     assert.deepEqual(emitted, [
       ['fabricate.craftingSystemsChanged', [{ id: 's1' }]],
-      // The scoped signal rides beside the published hook on BOTH replication branches (issue 1078
-      // part B1).
+      // The scoped signal rides beside the published hook on BOTH replication branches.
       ['fabricate.craftingDataChanged', { source: 'systems', scopes: [] }],
     ]);
   });
@@ -94,9 +93,9 @@ describe('handleFabricateSettingChange', () => {
     );
   });
 
-  // World currency (issue 1278) ----------------------------------------------------- Currency used
-  // to be per-system state, so editing it wrote `requirements` on a crafting system and the systems
-  // branch above announced `resolution-config` for THAT system.
+  // World currency ------------------------------------------------------------------------------
+  // Currency is world state rather than per-system state, so the systems branch above does not
+  // announce `resolution-config` for it.
   it('reloads the world currency store and scopes the change to PARTICIPATING systems', () => {
     const emitted = [];
     let loadCalls = 0;
@@ -142,7 +141,7 @@ describe('handleFabricateSettingChange', () => {
   });
 
   it('also scopes a currency-off system whose Crafting Action materials name a currency unit', () => {
-    // Its `iterativeUnknownMaterial` issue judges the unit against the ladder (issue 3014).
+    // Its `iterativeUnknownMaterial` issue judges the unit against the ladder.
     const emitted = [];
     const material = (type) => ({
       id: 'fee',
@@ -167,8 +166,8 @@ describe('handleFabricateSettingChange', () => {
     ]);
   });
 
-  // The WORLD travel leg (issue 1282). Realms left the crafting system record, so the systems
-  // branch above can no longer announce a realm edit through `SYSTEM_FIELD_DOMAINS`.
+  // The WORLD travel leg. Realms are not on the crafting system record, so the systems
+  // branch above cannot announce a realm edit through `SYSTEM_FIELD_DOMAINS`.
   it('reloads the world realm library and scopes the change to PARTICIPATING systems', () => {
     const emitted = [];
     const order = [];
@@ -215,7 +214,7 @@ describe('handleFabricateSettingChange', () => {
     assert.deepEqual(emitted, [['fabricate.craftingSystemsChanged', []]]);
   });
 
-  // The WORLD character libraries leg (issue 1308).
+  // The WORLD character libraries leg.
   it('reloads the character-libraries store and announces the UNION of all three domains', () => {
     const emitted = [];
     const order = [];
@@ -247,11 +246,11 @@ describe('handleFabricateSettingChange', () => {
         { systemId: 'alpha', domains: ['labelling', 'resolution-config', 'access-and-knowledge'] },
         { systemId: 'beta', domains: ['labelling', 'resolution-config', 'access-and-knowledge'] },
       ],
-      'every system, carrying the union of the three domains the two libraries used to carry'
+      'every system, carrying the union of the three domains the two libraries carry'
     );
   });
 
-  // E6 (#3018): iterative readiness judges an action's or recipe's Character Prerequisite ids
+  // Iterative readiness judges an action's or recipe's Character Prerequisite ids
   // against the live library, so a world prerequisite edit must reach the resolution config of every
   // system. The bridge reads no system's mode or library, so a non-iterative system is announced alike.
   it('character libraries: announces resolution-config to every system, iterative or not', () => {
@@ -345,10 +344,11 @@ describe('handleFabricateSettingChange', () => {
   });
 });
 
-// World scope stores (issue 1359, epic 1357) --------------------------------------------- A client
-// that booted before the migrating GM wrote keeps `isSeeded() === false` for the whole session.
+// World scope stores ---------------------------------------------------------------------------
+// A client that booted before the migrating GM wrote keeps `isSeeded() === false` for the whole
+// session.
 describe('the world scope legs', () => {
-  // FOUR LEGS SINCE ISSUE 1392, and the fourth is not a scoped-entity store.
+  // FOUR LEGS, and the fourth is not a scoped-entity store.
   const SCOPES = [
     {
       name: 'componentScope',

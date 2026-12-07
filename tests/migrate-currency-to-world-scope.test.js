@@ -1,5 +1,5 @@
 /**
- * Migration 1.26.0 — `migrateCurrencyToWorldScope` (issue 1278). Lifts the currency configuration
+ * Migration 1.26.0 — `migrateCurrencyToWorldScope`. Lifts the currency configuration
  * off every crafting system and into the `currencyConfig` world setting, leaving each system with
  * `requirements.currency = { enabled }`.
  */

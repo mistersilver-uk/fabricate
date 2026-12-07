@@ -1,6 +1,6 @@
 /**
- * Behaviour pin for the readiness split (issue 3162): whole readiness results, the material basis
- * and the start-blocker policy, each against literals captured before the split. Only import
+ * Behaviour pin for the readiness split: whole readiness results, the material basis
+ * and the start-blocker policy, each against captured literals. Only import
  * specifiers and the `basisOf` alias may change; the expected values never do.
  */
 import assert from 'node:assert/strict';
@@ -715,7 +715,7 @@ const MESSAGES = {
   iterativeUnknownStatus: 'A status reference names a status that does not exist.',
 };
 
-/** The Action Adjustment sentences #3161 re-worded, each the same headless and in `en.json`. */
+/** The re-worded Action Adjustment sentences, each the same headless and in `en.json`. */
 const REWORDED = [
   ['iterativeInvalidAdjustment', 'IssueIterativeInvalidAdjustment', ADJUSTMENT_READINESS_MESSAGES],
   [

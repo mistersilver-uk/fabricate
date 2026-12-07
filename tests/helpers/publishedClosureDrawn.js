@@ -1,5 +1,5 @@
 /**
- * What a published entry's closure draws (issue 2454): the props of each closure file that are
+ * What a published entry's closure draws: the props of each closure file that are
  * falsy whatever the companion passes, the template nodes an `{#if}` on such a prop leaves undrawn,
  * and the component files a drawn tag, or a drawn file's other use of a component, reaches.
  * Limit: an entry file's prop is falsy when it is unpublished, never written and its default is a

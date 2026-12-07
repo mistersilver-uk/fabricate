@@ -8,8 +8,8 @@ import {
   isPlayerCharacterActor
 } from '../src/config/playerCharacterTypes.js';
 
-// This file used to RE-IMPLEMENT the player-character predicate locally, on the grounds that there
-// was nothing importable in `main.js` (issue 1024).
+// The bar's selectable-actor predicate composes the shared ownership check with the shared
+// player-character predicate.
 function isSelectableBarActor({ actor, viewer }) {
   return isGatheringActorSelectableByUser(actor, viewer) && isPlayerCharacterActor(actor);
 }
@@ -28,7 +28,7 @@ const player = { id: 'player', isGM: false };
 const gm = { id: 'gm', isGM: true };
 
 /**
- * Foundry's ownership answer for a fixture actor, as the PASSED user's question (issue 1288).
+ * Foundry's ownership answer for a fixture actor, as the passed user's question.
  *
  * @param {string} userId The one user holding OWNER.
  */

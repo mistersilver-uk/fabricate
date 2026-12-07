@@ -1,5 +1,5 @@
 /**
- * The Fabricate palette a View Lab frame renders under (issue 2151). A case names it as `theme`, the
+ * The Fabricate palette a View Lab frame renders under. A case names it as `theme`, the
  * driver carries it as the `theme` query flag, and the page applies it through the production
  * `applyFabricateTheme` rather than a copy of what that function does.
  */

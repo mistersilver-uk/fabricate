@@ -120,7 +120,7 @@ describe('actorBarStore', () => {
     assert.deepEqual(calls.setSelectedActorId, [], 'no re-persist on the guarded second load');
   });
 
-  // refreshSelectableActors (issue 1024). The GM ticks a second player-character actor type
+  // refreshSelectableActors: the GM ticks a second player-character actor type
   // mid-session.
 
   it('refresh seeds and persists the first entry when the selection is empty', () => {

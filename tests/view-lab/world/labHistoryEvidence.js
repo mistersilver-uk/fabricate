@@ -88,8 +88,8 @@ function partReceipt(context, itemId, componentId, name, quantity) {
 }
 
 /**
- * Haul receipts. The older haul carried captured names and a source address rather than a
- * component id; the repaired writer carries an explicit result-row link instead.
+ * Haul receipts. A legacy haul carries captured names and a source address rather than a
+ * component id; the current writer carries an explicit result-row link instead.
  */
 function hauls(context, rows, links = []) {
   return rows.map(([componentId, name, quantity, itemId], index) =>
@@ -340,7 +340,7 @@ function recoveredMaterials(context) {
     step: craftingStep(folded, {
       status: 'succeeded',
       completedAt: closedAt,
-      // Lean rows exactly as the older writer left them: an owned address and a quantity.
+      // Lean rows exactly as the legacy writer left them: an owned address and a quantity.
       consumed: [
         lean('lab-billet-stack', 2),
         lean('lab-coal-stack', 2),
@@ -481,7 +481,7 @@ function salvage(context) {
 }
 
 /** A craft whose stage credited a labelled, rolled bounty and taught one recipe it knew and one it
- *  did not, beside its Item award (issue 1773). */
+ *  did not, beside its Item award. */
 function rewardAwards(context) {
   const smelted = requireEntry(context.recipes, 'sm-r-iron-ingot', 'recipe');
   const taught = requireEntry(context.recipes, 'sm-r-longsword', 'recipe');
@@ -530,7 +530,7 @@ function rewardAwards(context) {
   });
 }
 
-/** A three-stage blade whose final stage credited a bounty and taught a recipe (issue 1773), so the
+/** A three-stage blade whose final stage credited a bounty and taught a recipe, so the
  *  rewards read as that stage card's facts rather than as the run's. */
 function rewardAwardsMulti(context) {
   const blade = requireEntry(context.recipes, 'sm-r-pattern-blade', 'recipe');

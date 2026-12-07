@@ -1,4 +1,4 @@
-/** A settings-backed two-manager world, wired exactly as a REMOTE client's is (issue 1078). */
+/** A settings-backed two-manager world, wired exactly as a remote client's is. */
 import { SETTING_KEYS } from '../../src/config/settings.js';
 
 import { installFoundryEnv } from './foundryEnv.js';

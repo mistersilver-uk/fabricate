@@ -15,7 +15,7 @@ function makeMemoryStore({
     { id: 'system-disabled', features: { gathering: false } }
   ],
   ids = ['env-new', 'task-new', 'env-copy', 'task-copy-1', 'task-copy-2'],
-  // Realms are WORLD scope since issue 1282, so realm-reference validation resolves against
+  // Realms are world scope, so realm-reference validation resolves against
   // one library rather than the owning system's copy. `realms` is handed to the store BY
   // REFERENCE so a test can delete a realm mid-run, exactly as a realm delete does; pass
   // `travelStore: null` for a world whose library cannot be read at all.
@@ -113,7 +113,7 @@ function environment(overrides = {}) {
     enabled: true,
     selectionMode: 'targeted',
     sceneUuid: 'Scene.stale',
-    // Manual composition, because that is what `enabledTaskIds` alone means after issue 1315: the
+    // Manual composition, because that is what `enabledTaskIds` alone means: the
     // environment composes exactly this picked list.
     compositionMode: 'manual',
     enabledTaskIds: ['lib-task'],
@@ -181,7 +181,7 @@ test('validation permits an automatic environment backed by a matching library t
   }));
   assert.deepEqual(automatic.enabledTaskIds, []);
 
-  // Issue 1315: manual composes exactly `enabledTaskIds`, so a force list is not a task source
+  // Manual composes exactly `enabledTaskIds`, so a force list is not a task source
   // there — it is not consulted at all.
   const manualForced = store.validate(
     environment({
@@ -524,7 +524,7 @@ test('load never throws on a stale includedRealmId (validation is save-time only
 });
 
 // ---------------------------------------------------------------------------
-// Pruning a realm id whose realm has left the world library (issue 1848)
+// Pruning a realm id whose realm has left the world library
 //
 // The reported defect: deleting a realm left every environment citing it with an id that
 // names nothing, and because environments persist as ONE world list validated in full on

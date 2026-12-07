@@ -1,7 +1,7 @@
 /**
  * Mounts published `RadioCardGroup`s through the page-session seam, as a companion does, in a frame
  * with no Fabricate root, and exposes `__radioCards` to the suite: each group's `onChange` calls,
- * the submits its form heard, and a `reset` that draws a group's `value` again (issue 2889). Each
+ * the submits its form heard, and a `reset` that draws a group's `value` again. Each
  * group accepts a choice by passing it back in its own `update`, inside `onChange`.
  */
 import { publishedComponentSeam } from '../../../src/ui/publishedComponentSeam.js';

@@ -1,5 +1,5 @@
 /**
- * WHAT `INHERITING` MEANS FOR A WORLD THAT ALREADY EXISTS (issue 1372, epic 1357). 1. **NEVER
+ * WHAT `INHERITING` MEANS FOR A WORLD THAT ALREADY EXISTS. 1. **NEVER
  * WRITTEN.** A world that predates the world-scope corpus has no `fabricate.*Scope` setting at all.
  */
 

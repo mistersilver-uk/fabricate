@@ -1,7 +1,7 @@
 /**
- * Issue 600 (#540 Phase 2): the one-shot, active-GM re-stamp that back-fills the durable per-system
- * component identity `flags.fabricate.roles[systemId].componentId` onto OWNED ACTOR items that
- * currently resolve to a system component ONLY by name.
+ * The one-shot, active-GM re-stamp that back-fills the durable per-system component identity
+ * `flags.fabricate.roles[systemId].componentId` onto owned actor items that currently resolve to a
+ * system component only by name.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,7 +79,7 @@ const writeFlag = (item, flagKey, componentId) => setFabricateFlag(item, flagKey
 const HEALING = { id: 'healing', name: 'Healing Potion', registeredItemUuid: 'Item.healing-src' };
 const SYS_A = { id: 'sysA', components: [HEALING] };
 
-test('600: a name-only owned item gains roles[systemId].componentId and then resolves by IDENTITY', async () => {
+test('a name-only owned item gains roles[systemId].componentId and then resolves by IDENTITY', async () => {
   const item = makeOwnedItem({ name: 'Healing Potion', uuid: 'Item.owned-copy' });
 
   // RED baseline: no durable identity, resolves to the component ONLY via the name fallback.
@@ -112,7 +112,7 @@ test('600: a name-only owned item gains roles[systemId].componentId and then res
   assert.equal(resolved?.id, HEALING.id, 'post-migration: resolves by IDENTITY');
 });
 
-test('600: idempotent — a second run stamps nothing', async () => {
+test('idempotent — a second run stamps nothing', async () => {
   const item = makeOwnedItem({ name: 'Healing Potion', uuid: 'Item.owned-copy' });
   const actors = [makeActor([item])];
 
@@ -129,7 +129,7 @@ test('600: idempotent — a second run stamps nothing', async () => {
   );
 });
 
-test('600: an item durably flagged for another system is NOT stamped into a merely same-named system (issue 538)', async () => {
+test('an item durably flagged for another system is NOT stamped into a merely same-named system', async () => {
   // The item already carries a DIFFERENT system's COMPONENT identity (roles.sysB.componentId) and
   // only shares a display NAME with sysA's component (no raw-ref link to sysA).
   const item = makeOwnedItem({
@@ -154,8 +154,8 @@ test('600: an item durably flagged for another system is NOT stamped into a mere
   assert.equal(roles.sysB.componentId, 'b-comp', 'the sysB component identity is preserved');
 });
 
-test('600: a legitimate stamp preserves a pre-existing unrelated role leaf (per-leaf merge write)', async () => {
-  // The item is UNFLAGGED for component identity (only a sibling system's TOOL leaf, which the #538
+test('a legitimate stamp preserves a pre-existing unrelated role leaf (per-leaf merge write)', async () => {
+  // The item is UNFLAGGED for component identity (only a sibling system's TOOL leaf, which the
   // gate ignores) and name-matches sysA, so it is a legitimate stamp target.
   const item = makeOwnedItem({
     name: 'Healing Potion',
@@ -174,7 +174,7 @@ test('600: a legitimate stamp preserves a pre-existing unrelated role leaf (per-
   assert.equal(roles.sysB.toolId, 'b-tool', 'the unrelated sysB tool leaf is preserved');
 });
 
-test('600: a legacy flat componentId-scalar item is NOT stamped into a merely same-named system', async () => {
+test('a legacy flat componentId-scalar item is NOT stamped into a merely same-named system', async () => {
   // The migration's primary target class: an owned copy carrying the legacy flat
   // `flags.fabricate.componentId` scalar (naming a component in ANOTHER system, absent from sysA).
   const item = makeOwnedItem({
@@ -195,7 +195,7 @@ test('600: a legacy flat componentId-scalar item is NOT stamped into a merely sa
   assert.equal(item.flags.fabricate.fabricate.roles.sysA, undefined, 'no sysA leaf manufactured');
 });
 
-test('600: an unflagged item that name-matches NOTHING in a system gains no phantom leaf', async () => {
+test('an unflagged item that name-matches NOTHING in a system gains no phantom leaf', async () => {
   const item = makeOwnedItem({ name: 'Unrelated Widget', uuid: 'Item.owned-copy' });
 
   const writes = planOwnedItemComponentRestamp(item, [SYS_A]);
@@ -210,7 +210,7 @@ test('600: an unflagged item that name-matches NOTHING in a system gains no phan
   assert.equal(item.flags.fabricate.fabricate.roles.sysA, undefined, 'no phantom sysA leaf');
 });
 
-test('600: an unflagged item stamps only the name-matching system, never an unrelated one', async () => {
+test('an unflagged item stamps only the name-matching system, never an unrelated one', async () => {
   const sword = { id: 'sword', name: 'Iron Sword', registeredItemUuid: 'Item.sword-src' };
   const systemB = { id: 'sysB', components: [sword] };
   const item = makeOwnedItem({ name: 'Healing Potion', uuid: 'Item.owned-copy' });
@@ -226,7 +226,7 @@ test('600: an unflagged item stamps only the name-matching system, never an unre
   assert.equal(roles.sysB, undefined, 'the unrelated sysB is never stamped');
 });
 
-test('600: a dotted/unsafe systemId is skipped safely (no mis-nested flag)', async () => {
+test('a dotted/unsafe systemId is skipped safely (no mis-nested flag)', async () => {
   const dottedSystem = { id: 'sys.with.dots', components: [HEALING] };
   const item = makeOwnedItem({ name: 'Healing Potion', uuid: 'Item.owned-copy' });
 
@@ -247,7 +247,7 @@ test('600: a dotted/unsafe systemId is skipped safely (no mis-nested flag)', asy
   );
 });
 
-test('600: an already-durably-flagged owned item is left untouched', async () => {
+test('an already-durably-flagged owned item is left untouched', async () => {
   // Already carries the sysA leaf → resolves by identity → nothing to do.
   const item = makeOwnedItem({
     name: 'Healing Potion',
@@ -265,7 +265,7 @@ test('600: an already-durably-flagged owned item is left untouched', async () =>
   assert.equal(item.setFlagCalls.length, 0, 'no setFlag fired');
 });
 
-test('600: an item that name-matches components in TWO systems gains one leaf per system', async () => {
+test('an item that name-matches components in TWO systems gains one leaf per system', async () => {
   // Distinct component ids per system (ids are not globally unique); both name-collide.
   const healingA = { id: 'a-healing', name: 'Healing Potion', registeredItemUuid: 'Item.a-src' };
   const healingB = { id: 'b-healing', name: 'Healing Potion', registeredItemUuid: 'Item.b-src' };
@@ -285,7 +285,7 @@ test('600: an item that name-matches components in TWO systems gains one leaf pe
   assert.equal(resolveComponentForItem(item, systemB.components, systemB.id)?.id, healingB.id);
 });
 
-test('600: no-throw-per-item — a failing write is counted and the pass continues', async () => {
+test('no-throw-per-item — a failing write is counted and the pass continues', async () => {
   const good = makeOwnedItem({ name: 'Healing Potion', uuid: 'Item.good' });
   // A plan target whose getFlag reports no identity; its write is made to throw below.
   const bad = makeOwnedItem({ name: 'Healing Potion', uuid: 'Item.bad' });
@@ -307,7 +307,7 @@ test('600: no-throw-per-item — a failing write is counted and the pass continu
   assert.equal(good.flags.fabricate.fabricate.roles[SYS_A.id].componentId, HEALING.id);
 });
 
-test('600: an item whose source refs already match is NOT treated as name-only (no write)', async () => {
+test('an item whose source refs already match is NOT treated as name-only (no write)', async () => {
   // The item shares the component's registered source UUID → resolves by raw refs already.
   const item = makeOwnedItem({ name: 'Healing Potion', uuid: HEALING.registeredItemUuid });
 

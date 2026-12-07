@@ -1,5 +1,5 @@
 /**
- * `countComponentsByTag` (issue 2430): the tag adder's per-tag component count, keyed by the tag
+ * `countComponentsByTag`: the tag adder's per-tag component count, keyed by the tag
  * exactly as stored, because a tag requirement matches by exact comparison.
  */
 import assert from 'node:assert/strict';

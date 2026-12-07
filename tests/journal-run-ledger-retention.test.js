@@ -1,5 +1,5 @@
 /**
- * Issue 3072: which finished records the run-authority ledger drops, and the payload that drops
+ * Which finished records the run-authority ledger drops, and the payload that drops
  * them inside the settled-state write's own value tree.
  */
 import assert from 'node:assert/strict';

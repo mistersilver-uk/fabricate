@@ -10,10 +10,18 @@ import { flushSync, tick } from 'svelte';
 import { createClassComponent } from 'svelte/legacy';
 
 import { fromValue, toValue } from '../../src/ui/svelte/components/pickerRowKinds.js';
+import { createKeyedI18n } from '../helpers/localizedCopy.js';
+import { managerText, recipeMentions, recipeText } from '../helpers/recipeEditCopy.js';
 
-import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  useKeyedLocalization,
+} from './manager-mounted-shared.js';
 
 const TAB = 'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte';
+const RULES = 'StartRules.';
+const COMPONENT_RULES = 'Component.StartRules.';
 
 const COUNTERS = [
   { id: 'heat', label: 'Heat' },
@@ -105,8 +113,10 @@ async function press(selector) {
 }
 
 describe('an iterative recipe’s ingredient Starting counters', () => {
+  let restoreI18n;
   before(async () => {
     Tab = await managerComponent(TAB);
+    restoreI18n = useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
   });
 
   afterEach(async () => {
@@ -117,7 +127,10 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(async () => {
+    restoreI18n();
+    await disposeManagerSuite();
+  });
 
   it('draws the line under component options only, never under a tag option', async () => {
     await open([component('ore'), tagged, component('coal')]);
@@ -147,18 +160,33 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
   it('reads the component’s rules, or says it has none', async () => {
     await open([component('ore'), component('coal')]);
     const [ore, coal] = $$('[data-iterative-start-rules]');
-    assert.ok(ore.textContent.includes('Heat +2 each'));
-    assert.ok(ore.textContent.includes('Quality −1'));
-    assert.ok(ore.textContent.includes('from the component’s rules'));
-    assert.ok(coal.textContent.includes('No change'));
-    assert.ok(coal.textContent.includes('the component has no counter rules'));
+    const [heat, quality] = ORE_RULES;
+    assert.ok(
+      ore.textContent.includes(
+        managerText(`${COMPONENT_RULES}ClauseEach`, {
+          counter: COUNTERS[0].label,
+          amount: `+${heat.amount}`,
+        })
+      )
+    );
+    assert.ok(
+      ore.textContent.includes(
+        managerText(`${COMPONENT_RULES}ClauseOnce`, {
+          counter: COUNTERS[1].label,
+          amount: `−${quality.amount}`,
+        })
+      )
+    );
+    assert.ok(ore.textContent.includes(recipeText(`${RULES}FromComponent`)));
+    assert.ok(coal.textContent.includes(recipeText(`${RULES}NoChange`)));
+    assert.ok(coal.textContent.includes(recipeText(`${RULES}NoRules`)));
   });
 
   it('marks a rule on a counter the recipe does not track', async () => {
     await open([component('ore')], { tracked: ['heat'] });
     const marks = $$('[data-start-rule-untracked]');
     assert.equal(marks.length, 1, 'only the Quality rule is untracked');
-    assert.equal(marks[0].textContent.trim(), '(not tracked here)');
+    assert.equal(marks[0].textContent.trim(), recipeText(`${RULES}Untracked`));
   });
 
   it('overrides from a copy of the component’s rules', async () => {
@@ -172,7 +200,7 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
     await open([component('ore', { startingCounterRules: [ORE_RULES[0]] })]);
     const line = $('[data-iterative-start-rules="recipe"]');
     assert.ok(Boolean(line), 'an override reads as the recipe’s');
-    assert.ok(line.textContent.includes('Set for this recipe'));
+    assert.ok(line.textContent.includes(recipeText(`${RULES}SetHere`)));
     assert.equal(line.querySelectorAll('[data-start-rule]').length, 1);
     await press('[data-start-rule="heatPerOre"] [data-start-rule-remove]');
     assert.deepEqual(lastOptions()[0].startingCounterRules, [], 'removing the last rule keeps []');
@@ -182,7 +210,7 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
     await open([component('ore', { startingCounterRules: [] })]);
     const empty = $('[data-iterative-start-rules="recipe"] [data-iterative-start-rules-empty]');
     assert.ok(Boolean(empty));
-    assert.ok(empty.textContent.trim().startsWith('No change'));
+    assert.ok(empty.textContent.trim().startsWith(recipeText(`${RULES}NoChange`)));
     await press('[data-start-rule-add]');
     assert.equal(lastOptions()[0].startingCounterRules.length, 1, 'Add appends to the override');
   });
@@ -215,15 +243,19 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
   it('names each control for its component, keeping the visible words', async () => {
     await open([component('ore')]);
     const name = (selector) => $(selector).getAttribute('aria-label');
+    const named = { component: COMPONENTS[0].name };
+    assert.equal(name('[data-start-rules-override]'), recipeText(`${RULES}OverrideNamed`, named));
+    assert.equal(name('[data-start-rules-open]'), recipeText(`${RULES}OpenNamed`, named));
     assert.equal(
-      name('[data-start-rules-override]'),
-      'Override Iron ore’s starting counters for this recipe'
+      $('[data-start-rules-override]').textContent.trim(),
+      recipeText(`${RULES}Override`)
     );
-    assert.equal(name('[data-start-rules-open]'), 'Open Iron ore’s rules');
-    assert.equal($('[data-start-rules-override]').textContent.trim(), 'Override for this recipe');
     await press('[data-start-rules-override]');
-    assert.equal(name('[data-start-rules-inherit]'), 'Use Iron ore’s own rules');
-    assert.equal(name('[data-start-rule-add]'), 'Add a counter rule for Iron ore');
+    assert.equal(
+      name('[data-start-rules-inherit]'),
+      recipeText(`${RULES}UseComponentNamed`, named)
+    );
+    assert.equal(name('[data-start-rule-add]'), recipeText(`${RULES}AddNamed`, named));
   });
 
   it('moves focus to the first rule’s amount after Override', async () => {
@@ -270,8 +302,11 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
       component('coal', { startingCounterRules: [] }),
     ]);
     const [ore, coal] = $$('[data-iterative-start-rules="recipe"]');
-    assert.ok(ore.textContent.includes('the component’s rules are not used here'));
-    assert.ok(!coal.textContent.includes('not used here'), 'no rules to set aside, no line');
+    assert.ok(ore.textContent.includes(recipeText(`${RULES}NotUsed`)));
+    assert.ok(
+      !recipeMentions(coal.textContent, `${RULES}NotUsed`),
+      'no rules to set aside, no line'
+    );
   });
 
   it('separates "No change" from the no-rules words for every reader', async () => {
@@ -294,7 +329,7 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
     await open([component('ore', { startingCounterRules: [] })], { counters: [] });
     const empty = $('[data-iterative-start-rules="recipe"] [data-start-rules-no-counters]');
     assert.ok(Boolean(empty), 'the no-counters state is drawn');
-    assert.ok(empty.textContent.includes('This system has no counters yet.'));
+    assert.ok(empty.textContent.includes(managerText(`${COMPONENT_RULES}NoCounters`)));
     await press('[data-start-rules-open-counters]');
     assert.deepEqual(opened, ['counters']);
   });
@@ -318,7 +353,7 @@ describe('an iterative recipe’s ingredient Starting counters', () => {
     });
     await settle();
     assert.ok(
-      target.textContent.includes('Use Add step in Overview to configure this section.'),
+      target.textContent.includes(recipeText('NoStepsHint')),
       'the hint names where steps are added'
     );
     assert.ok(!$('[data-recipe-section]'), 'and no ingredient section is drawn');

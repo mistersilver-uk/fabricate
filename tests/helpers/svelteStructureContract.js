@@ -1,6 +1,6 @@
 /**
- * Structural questions about a Svelte component, answered from its AST rather than its text
- * (issues 1658, 1691), pinned by `tests/svelte-structure-contract.test.js`.
+ * Structural questions about a Svelte component, answered from its AST rather than its text,
+ * pinned by `tests/svelte-structure-contract.test.js`.
  * Do not add a string `includes` on component source to a test. That is the shape
  * `tests/source-pin-ratchet.test.js` bounds; the residue is exact JS expression text, and a
  * receiver that is a loop variable rather than a literal.

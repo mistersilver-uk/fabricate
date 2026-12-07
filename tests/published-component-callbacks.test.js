@@ -1,5 +1,5 @@
 /**
- * The published component seam's `callback` kind (issue 2452), driven through its factory with the
+ * The published component seam's `callback` kind, driven through its factory with the
  * fake runtime: M17 and the narrowed M10, what the host is handed for a callback key, `deliver`'s
  * liveness, the failure report for a throw, a rejection and a thenable, and a function that
  * updates, destroys or mounts before it returns. The forwarder's slice, snapshot and `untrack` are

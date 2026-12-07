@@ -1,5 +1,5 @@
 /**
- * A case's `sourceMatches` selects it from ANY changed file (issue 2153), while every render-file
+ * A case's `sourceMatches` selects it from ANY changed file, while every render-file
  * heuristic — broad signals, surface coverage, the fallback frame — stays render-file-only; and
  * every pattern names a tracked file, alternative by alternative.
  */
@@ -146,7 +146,7 @@ function memoizedBySource(compute) {
 }
 
 /**
- * Deleted files a pattern still names (issue 2381), so the deleting change maps to the frames the
+ * Deleted files a pattern still names, so the deleting change maps to the frames the
  * file drew. An entry leaves once no expansion strands without it, which the last test enforces.
  */
 const RETIRED_FILES = ['src/ui/svelte/apps/crafting/detail/ProgressiveStageList.svelte'];
@@ -193,8 +193,8 @@ test('the stranded-pattern guard can fail, on a pattern and on a path a sibling 
 });
 
 test('every sourceMatches pattern, and each of its alternatives, names a tracked file', () => {
-  // A renamed or deleted file strands its pattern silently: now that a pattern selects from any
-  // changed file, a stranded one is a frame that stops being captured with nothing to say so.
+  // A renamed or deleted file strands its pattern silently: a pattern selects from any
+  // changed file, so a stranded one is a frame that stops being captured with nothing to say so.
   assert.ok(tracked.length > 1000, `git ls-files listed only ${tracked.length} files`);
   const distinct = new Map(
     VIEW_LAB_CASES.flatMap(({ sourceMatches }) => sourceMatches).map((p) => [String(p), p])
@@ -209,7 +209,7 @@ test('every sourceMatches pattern, and each of its alternatives, names a tracked
   );
 });
 
-/** The Primitive Lab's page and directory, which `npm run lab:check` verifies (issue 2377). */
+/** The Primitive Lab's page and directory, which `npm run lab:check` verifies. */
 const PRIMITIVE_LAB_PAGE = 'tests/view-lab/primitives.html';
 const isPrimitiveLabPath = (file) =>
   file === PRIMITIVE_LAB_PAGE || file.startsWith('tests/view-lab/primitives/');

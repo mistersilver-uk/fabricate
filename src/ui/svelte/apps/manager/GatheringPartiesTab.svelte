@@ -16,7 +16,9 @@
   list, as does a field error whose card is no longer on the page.
 -->
 <script>
+  import Button from '../../components/Button.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import Notice from '../../components/Notice.svelte';
   import Pagination from '../../components/Pagination.svelte';
   import SearchField from '../../components/SearchField.svelte';
@@ -246,17 +248,15 @@
         )}
         data-travel-parties-none
       >
-        <button
-          type="button"
-          class="manager-travel-parties-create"
-          data-manager-party-create
+        <Button
+          role="primary"
+          icon="fas fa-plus"
+          data-manager-party-create=""
           disabled={saving}
           onclick={() => onCreateParty()}
         >
-          <i class="fas fa-plus" aria-hidden="true"></i>
-          <span>{text('FABRICATE.Admin.Manager.World.Parties.Empty.Action', 'Create a party')}</span
-          >
-        </button>
+          {text('FABRICATE.Admin.Manager.World.Parties.Empty.Action', 'Create a party')}
+        </Button>
       </EmptyState>
     {:else}
       {#if showSearch}
@@ -319,9 +319,8 @@
           aria-label={text('FABRICATE.Admin.Manager.World.Parties.ListLabel', 'Parties')}
         >
           {#each pagedParties as party (party.id)}
-            <div
+            <InspectorCard
               class="manager-travel-parties-row"
-              class:is-disabled={party.enabled !== true}
               role="listitem"
               data-manager-travel-party-id={party.id}
             >
@@ -375,7 +374,7 @@
                   onClearRealmOverride(id, sys);
                 }}
               />
-            </div>
+            </InspectorCard>
           {/each}
         </div>
       {/if}
@@ -458,35 +457,5 @@
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
-  }
-
-  .manager-travel-parties-row {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-bg-2);
-  }
-
-  .manager-travel-parties-row.is-disabled {
-    border-color: var(--fab-border-strong);
-  }
-
-  .manager-travel-parties-create {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
-    height: 34px;
-    padding: 0 var(--fab-space-4);
-    border: 1px solid var(--fab-accent-border);
-    border-radius: 9px;
-    color: var(--fab-on-accent);
-    background: var(--fab-accent);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 11.5px;
-    font-weight: 700;
-  }
-
-  .manager-travel-parties-create > i {
-    font-size: 10px;
   }
 </style>

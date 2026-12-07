@@ -1,4 +1,4 @@
-/** Direct proof for the template scanner in `tests/helpers/svelteTemplateScan.js` (issue 1497). */
+/** Direct proof for the template scanner in `tests/helpers/svelteTemplateScan.js`. */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -67,7 +67,6 @@ test('the walk descends into every block form, not a hand-listed set of child ke
 });
 
 test('a Component tag is visited, because a rest spread makes it the rendered element', () => {
-  // The issue 1039 defect, as a property.
   const seen = visited('<FilterBar tabindex="-1" data-keyboard-focus="true" />');
 
   assert.deepEqual(

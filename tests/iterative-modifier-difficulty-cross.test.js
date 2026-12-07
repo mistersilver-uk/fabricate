@@ -1,5 +1,5 @@
 /**
- * The modifier model (#3018) and the difficulty model (#3019) both add keys to the iterative
+ * The modifier model and the difficulty model both add keys to the iterative
  * library, and neither may shed the other's: one library holding both survives normalizing,
  * export and import in both modes, a Counter or Action write, and the begun-terms snapshot.
  */

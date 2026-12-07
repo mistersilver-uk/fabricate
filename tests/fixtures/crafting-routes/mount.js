@@ -1,7 +1,7 @@
 /**
  * Mount the real ingredient-route selector (three routes: craftable, blocked by a tool, short of
  * an ingredient) inside a host that moves the chosen route as the crafting view does, and one real
- * recipe row, recording each callback on the document (issue 1778).
+ * recipe row, recording each callback on the document.
  */
 import { mount } from 'svelte';
 

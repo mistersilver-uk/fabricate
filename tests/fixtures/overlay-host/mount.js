@@ -1,4 +1,4 @@
-/** Mount a REAL overlay component inside a chosen host, for the positioning proof (issue 1466). */
+/** Mount a real overlay component inside a chosen host, for the positioning proof. */
 import { createRawSnippet, mount } from 'svelte';
 
 import ActionAdjustmentRowBody from '../../../src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte';
@@ -76,8 +76,8 @@ function buildHost() {
 
   if (hostKind === 'app') {
     // `SvelteFabricateApp.svelte.js`: `classes: ['fabricate', 'fabricate-app',
-    // 'fabricate-app-window']`, plus the `application` class ApplicationV2 puts on every framed
-    // window (issue 1520).
+    // 'fabricate-app-window']`, plus the `application` class ApplicationV2 puts on every
+    // framed window.
     const frame = element('div', 'application fabricate fabricate-app', frameStyles);
     const content = element('section', 'window-content');
     const shell = element('div', 'fabricate-app-shell');
@@ -112,16 +112,16 @@ const target = buildHost();
 target.append(element('div', 'fixture-spacer', { height: '90px' }));
 
 // `?wrap=biome-add` mounts into the New-biome form's grid, so a trigger is measured in the 38px
-// column it ships in (issue 2459).
+// column it ships in.
 const inBiomeForm = params.get('wrap') === 'biome-add';
 const mountPoint = element(
   inBiomeForm ? 'form' : 'div',
   inBiomeForm ? 'manager-condition-add manager-biome-add' : 'fixture-mount'
 );
 
-// THE CLIPPING COLUMN (issue 1477) ──────────────────────────────────────────────────────── For the
-// action menu only, the trigger is put inside a SHORT `overflow: auto` box, near its bottom edge,
-// and the box is the element the test measures the panel against.
+// The clipping column. For the action menu only, the trigger is put inside a short
+// `overflow: auto` box, near its bottom edge, and the box is the element the test measures the
+// panel against.
 if (componentKind === 'menu') {
   const column = element('div', 'clipping-column');
   const spacer = element('div', 'clipping-spacer');
@@ -161,9 +161,8 @@ function actorBarStore() {
 const snippet = (html) => createRawSnippet(() => ({ render: () => html }));
 
 /**
- * The shared dialog (issue 2661), trapping focus under `?trap=1`, dimmed under `?scrim=dim` and
- * deaf to an outside press under `?outside=off` (issue 2859); `<body data-modal-closes>` counts
- * `onClose`.
+ * The shared dialog, trapping focus under `?trap=1`, dimmed under `?scrim=dim` and deaf to an
+ * outside press under `?outside=off`; `<body data-modal-closes>` counts `onClose`.
  *
  * @returns {object} The Modal's props.
  */
@@ -186,7 +185,7 @@ function modalProps() {
   };
 }
 
-/** The overlay subjects this fixture can mount, by `?component=` (issue 1470). */
+/** The overlay subjects this fixture can mount, by `?component=`. */
 const COMPONENTS = {
   icon: [IconPicker, { value: 'fas fa-fire', ariaLabel: 'Choose an icon' }],
   source: [
@@ -201,13 +200,12 @@ const COMPONENTS = {
     },
   ],
   // `allowCustom` keeps the hex field, so the clamp is measured on the panel's tallest shape: the
-  // gathering-biome form, the one caller that opts in (issue 2352).
+  // gathering-biome form, the one caller that opts in.
   color: [
     TintPickerButton,
     { colorToken: 'sage', ariaLabel: 'Choose a colour', allowCustom: true },
   ],
-  // THE SIXTH COPY OF THE POSITIONING PASS (issue 1500), and the only one of the six that had no
-  // row here.
+  // The recipe duration editor, one of the callers that runs the positioning pass.
   duration: [
     RecipeDurationEditor,
     {
@@ -215,7 +213,7 @@ const COMPONENTS = {
       onChange: () => {},
     },
   ],
-  // THE overflow action menu (issue 1477).
+  // The overflow action menu.
   menu: [
     ActionMenu,
     {
@@ -243,17 +241,13 @@ const COMPONENTS = {
       onSelect: () => {},
     },
   ],
-  // THE PRIMITIVE'S FIRST PLAYER-WINDOW ADOPTER (issue 1475), and the reason it is a whole product
-  // surface rather than another bare picker: the entry above proves `SearchablePopover` CAN land in
-  // `.fabricate-app`, and nothing in the product depended on that.
-  // The picker opened from a caller's anchor rather than its own trigger (issue 2459).
+  // The picker opened from a caller's anchor rather than its own trigger.
   'anchored-popover': [AnchoredPopoverHost, { form: params.get('form') ?? 'element' }],
-  // The tint palette opened from a caller's anchor, as the biome edit palette opens it (issue 2459).
+  // The tint palette opened from a caller's anchor, as the biome edit palette opens it.
   'tint-anchored': [TintAnchoredHost, {}],
   modal: [Modal, componentKind === 'modal' ? modalProps() : {}],
   // A dialog holding an IconPicker, a Select and a SetPicker, trapping focus under `?trap=1`, for
-  // the Tab and Escape proof (issues 2676, 2699); `?last=footer` ends it on a search-free footer
-  // picker (issue 2739).
+  // the Tab and Escape proof; `?last=footer` ends it on a search-free footer picker.
   'modal-picker': [
     ModalPickerHost,
     { trapFocus: params.get('trap') === '1', footerPicker: params.get('last') === 'footer' },
@@ -277,7 +271,7 @@ const COMPONENTS = {
   ],
 };
 
-// `?region=plain|contain|transform` hosts the dialog in a companion's region (issue 2818), as wide as
+// `?region=plain|contain|transform` hosts the dialog in a companion's region, as wide as
 // `?regionWidth=<px>` when given.
 if (params.get('region')) {
   const regionWidth = params.get('regionWidth');
@@ -289,7 +283,7 @@ if (componentKind === 'modal') stageScrim(params, target, mountPoint);
 if (params.get('layer')) await loadSheetInLayer(params.get('layer'));
 
 const [Component, props] = COMPONENTS[componentKind] ?? COMPONENTS.popover;
-// `?closes=1` closes the dialog from its own `onClose`, as a companion does (issue 2859).
+// `?closes=1` closes the dialog from its own `onClose`, as a companion does.
 const closing = componentKind === 'modal' && params.get('closes') === '1';
 mount(closing ? ClosingModal : Component, { target: mountPoint, props });
 

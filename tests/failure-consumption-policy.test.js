@@ -1,5 +1,5 @@
 /**
- * Unit tests for T-008: Failure Consumption Policy. Tests that CraftingEngine correctly applies
+ * Unit tests for the Failure Consumption Policy. Tests that CraftingEngine correctly applies
  * consumeIngredientsOnFail and breakToolsOnFail policies on both crafting check failure paths.
  */
 import test from 'node:test';

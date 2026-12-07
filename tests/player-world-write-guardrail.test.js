@@ -1,7 +1,7 @@
 /**
- * The guardrail for the bug class that has now shipped three times: a player-reachable code path
- * writing shared state the acting client may not write (issue 302, Region Behaviours; issue 970,
- * actor documents; the gathering environment node pool).
+ * The guardrail for a bug class that has shipped before: a player-reachable code path
+ * writing shared state the acting client may not write (region behaviours, actor documents,
+ * the gathering environment node pool).
  */
 
 import test from 'node:test';
@@ -51,7 +51,7 @@ test('world-scope keys are derived from the real setting definitions', () => {
   assert.ok(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.GATHERING_ENVIRONMENTS));
   assert.ok(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.CRAFTING_SYSTEMS));
   assert.ok(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.RECIPES));
-  // The world currency ladder (issue 1278). A GM authors it; a player must never write it.
+  // The world currency ladder. A GM authors it; a player must never write it.
   assert.ok(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.CURRENCY_CONFIG));
   // client-scope (localStorage) and user-scope settings are NOT GM-only.
   assert.ok(!WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.FAVOURITE_RECIPES));

@@ -1,5 +1,5 @@
 /**
- * The recipe editor Preview's lab world (issue 3013): C7's `workpiece` Ironworks with `grind` and
+ * The recipe editor Preview's lab world: the `workpiece` Ironworks with `grind` and
  * `warp` actions, four recipes for the Preview's start states, and Longsword's final step awarding
  * a choice and a currency reward. Seeded only for a frame naming a `preview` recipe state beside
  * `iterative: 'workpiece'`.
@@ -176,7 +176,7 @@ const FIVE_TIERS = Object.freeze([
   tier('botch', 'Botch', -8, false),
 ]);
 
-/** Longsword's first step rests a day as "Tempering" once its goal is met (issue 3081). */
+/** Longsword's first step rests a day as "Tempering" once its goal is met. */
 const TEMPERING = Object.freeze({
   time: { days: 1 },
   label: 'Tempering',
@@ -187,7 +187,7 @@ const TEMPERING = Object.freeze({
 const RETIRED_MACRO = 'Macro.lab-retired';
 
 /**
- * Issue 3020: the feature on and Longsword's fine edge linking `uuid` on its component result and
+ * The feature on and Longsword's fine edge linking `uuid` on its component result and
  * its choice member, `blank` in the Preview's end items.
  */
 function linkEdgeMacro(content, uuid, { on = true, member = uuid } = {}) {
@@ -208,13 +208,13 @@ const LONGSWORD_REQUIRES = Object.freeze([
   LAB_PREREQUISITE_IDS.guildCrafter,
 ]);
 
-/** A Starting Counter Rule: each Iron bar consumed adds 2 heat (issue 3088). */
+/** A Starting Counter Rule: each Iron bar consumed adds 2 heat. */
 const BAR_HEAT = Object.freeze({
   componentId: 'iw-iron-bar',
   rules: [{ id: 'barHeat', counterId: 'heat', op: 'add', amount: '2', per: 'unit' }],
 });
 
-/** A Modifier adding 1 to Stoke's heat gain (issue 3088). */
+/** A Modifier adding 1 to Stoke's heat gain. */
 const BELLOWS = Object.freeze({
   id: 'bellows',
   name: 'Bellows',
@@ -226,7 +226,7 @@ const BELLOWS = Object.freeze({
   when: { combine: 'all', rules: [] },
 });
 
-/** The status Longsword's step 2 fails on, and the one step 1's Sear applies (issue 3184). */
+/** The status Longsword's step 2 fails on, and the one step 1's Sear applies. */
 const MOLTEN = Object.freeze({ id: 'molten', label: 'Molten', maxStacks: 1 });
 const MOLTEN_RULE = Object.freeze({ source: 'status', op: 'in', statusIds: ['molten'] });
 const SEAR = action('sear', 'Sear the edge', 'fas fa-fire', {
@@ -244,7 +244,7 @@ const SEAR = action('sear', 'Sear the edge', 'fas fa-fire', {
 });
 
 /**
- * Issue 3184: Sear ends step 1 in success and leaves Molten at 1 session; step 2 fails on Molten,
+ * Sear ends step 1 in success and leaves Molten at 1 session; step 2 fails on Molten,
  * then on heat, and its Grind neither applies nor removes it, so the status runs out in the very
  * session that ends the step and the end still names Molten.
  */
@@ -291,12 +291,12 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     };
     system.craftingCheck = { ...system.craftingCheck, routed };
   },
-  // Issue 3089: the statuses and every-session effects of the player's `statuses` library.
+  // The statuses and every-session effects of the player's `statuses` library.
   previewStatuses: (content) => {
     const system = seedPreviewRecipes(content);
     if (system) system.iterative = describedStatusLibrary(system.iterative);
   },
-  // Issue 3090: Normal, Good (+2) and Poor (−2), starting Normal (see labIterativeCircumstances.js).
+  // Normal, Good (+2) and Poor (−2), starting Normal (see labIterativeCircumstances.js).
   previewCircumstances: (content) => {
     const system = seedPreviewRecipes(content);
     if (system) system.iterative = LAB_CIRCUMSTANCE_STATES.circumstancesOn(system.iterative);
@@ -322,14 +322,14 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
     if (character) character.name = LONG_CHARACTER_NAME;
   },
-  // Issue 3088: Longsword requires both world prerequisites, which Idrin's guild rank fails; the
+  // Longsword requires both world prerequisites, which Idrin's guild rank fails; the
   // `previewRequirements` prefix seeds them (`labIterativeRequirements.js`).
   previewRequirements: (content) => {
     if (!seedPreviewRecipes(content)) return;
     const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
     longsword.iterative = { ...longsword.iterative, prerequisiteIds: [...LONGSWORD_REQUIRES] };
   },
-  // Issue 3088: Stoke requires Guild crafter, which Idrin fails, so his card names it; the
+  // Stoke requires Guild crafter, which Idrin fails, so his card names it; the
   // `previewRequirements` prefix seeds the world library.
   previewRequirementsCard: (content) => {
     const system = seedPreviewRecipes(content);
@@ -341,14 +341,14 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     );
     system.iterative = { ...system.iterative, actions };
   },
-  // Issue 3088: each Iron bar a step start consumes adds 2 heat, so Start names the contribution.
+  // Each Iron bar a step start consumes adds 2 heat, so Start names the contribution.
   previewStartRules: (content) => {
     const system = seedPreviewRecipes(content);
     if (system) system.iterative = { ...system.iterative, componentRules: [BAR_HEAT] };
   },
-  // Issue 3184: step 2 ends in failure naming Molten, which runs out in that same session.
+  // Step 2 ends in failure naming Molten, which runs out in that same session.
   previewMoltenEnd: moltenEnd,
-  // Issue 3088: Bellows adds 1 to Stoke's heat gain, applied when Stoke is taken.
+  // Bellows adds 1 to Stoke's heat gain, applied when Stoke is taken.
   previewModifier: (content) => {
     const system = seedPreviewRecipes(content);
     if (!system) return;

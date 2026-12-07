@@ -43,10 +43,10 @@ export function makeFakeActor(overrides = {}) {
 /**
  * @param {object} [options]
  * @param {object} [options.config] The raw `gatheringConfig` setting.
- * @param {Array<object>|null} [options.modifiers] The crafting system's ONE modifier library
- *   (issue 1117). It is a SYSTEM field, not a gathering-config one, so it is declared here
+ * @param {Array<object>|null} [options.modifiers] The crafting system's one modifier library.
+ *   It is a system field, not a gathering-config one, so it is declared here
  *   and returned as `system` — the second argument `composeEnvironment` takes — rather than
- *   seeded into `config`, which no longer carries a library at all.
+ *   seeded into `config`, which carries no library.
  * @param {string} [options.systemId] The crafting system id the returned `system` carries.
  */
 export function makeRichState({
@@ -201,7 +201,7 @@ export function makeEngine({ richState, env = environment(), calls = {}, runMana
 }
 
 /**
- * Build a system-level routed gathering check (issue 424).
+ * Build a system-level routed gathering check.
  *
  * @param {string} [options.tierName] Name of the lone success tier (matches the result group it
  * should route to). Defaults to `'Iron'`.
@@ -211,7 +211,7 @@ export function makeEngine({ richState, env = environment(), calls = {}, runMana
  * relative roll to the closest tier, so a failure-path test needs a genuine failure tier for a low
  * roll to land on — a bare success-only check would clamp a miss up to success. The name should not
  * match any result group (so it routes to the failure path). Defaults to `null`.
- * @param {Array<object>} [options.triggers] Unified check triggers (issue 419/975) for the
+ * @param {Array<object>} [options.triggers] Unified check triggers for the
  * `checkBreakage` block `_resolveRoutedFormulaOutcome` reads. Authored in normalized shape (`{ id,
  * condition, outcome, breakTools, tierStep }`), since the engine consumes
  * `routed.checkBreakage.triggers` directly rather than through `CraftingSystemManager`. The block

@@ -1,4 +1,4 @@
-/** Scoped `screenshots` capture profile (issue #826) — PURE unit coverage. */
+/** Scoped `screenshots` capture profile — pure unit coverage. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'node:fs';
@@ -138,7 +138,7 @@ function harnessFunctionSpan(start, end) {
     String.raw`function ${start}[^]*?(?=\n(?:export )?(?:async )?function ${end})`,
   ));
   assert.ok(match, `${start} harness function was not found`);
-  // The span can enclose later declarations, which are `export`ed now that the walk is modules;
+  // The span can enclose later declarations, which are `export`ed because the walk is modules;
   // `new Function` compiles a script, where `export` is a syntax error.
   return match[0].replaceAll(/^export (?=(?:async )?function )/gm, '');
 }
@@ -210,8 +210,8 @@ test('styles/fabricate.css scopes to the two rail frames and the global core set
     'manager-rail-expanded',
     'theme-or-global-ui',
   ]);
-  // The regression this guards: the global stylesheet used to be a Tool Studio trigger,
-  // so every CSS edit anywhere demanded all 12 Tool Studio parity and stress frames.
+  // The global stylesheet is not a Tool Studio trigger, which would make every CSS edit anywhere
+  // demand all the Tool Studio parity and stress frames.
   const ids = views.map(v => v.id);
   assert.ok(
     !ids.some(id => /library-1280x720|overview|breakage|requirements|validation|stress-/.test(id)),
@@ -269,7 +269,7 @@ test("theme-or-global-ui's six labels are all reachable and span phase-D0 and ph
   for (const label of themeView.smokeLabels) {
     assert.ok(isCapturableLabel(label), `${label} unreachable`);
   }
-  // A scoped global run now needs BOTH phases, because the set covers the player app as well as the
+  // A scoped global run needs both phases, because the set covers the player app as well as the
   // manager.
   const phases = phasesForTargetLabels(themeView.smokeLabels);
   assert.deepEqual([...phases].sort(), [CAPTURE_PHASE_D0, CAPTURE_PHASE_E].sort());
@@ -353,7 +353,7 @@ test('a scoped run renumbers the counter yet still selects the intended candidat
   }
 });
 
-// ── Requirement-rail capture states (issue 917) ────────────────────────────────
+// ── Requirement-rail capture states ────────────────────────────────
 
 // Walk order, which is also the order they must appear in SCREENSHOT_CAPTURE_ORDER:
 // scoping only FILTERS labels, never reorders them, so the relative order here is what
@@ -426,14 +426,15 @@ test('every capture-map label appears as a literal in the harness (no phantom ro
   }
 });
 
+const WORLD_TRAVEL_BLOCK_ANCHOR = `.locator('.fabricate-manager #manager-world-nav-travel[aria-expanded="false"]')`;
+const WORLD_TRAVEL_BLOCK_END_ANCHOR = `await page.locator('.fabricate-manager #manager-gathering-nav-settings').first().click();`;
 test('World Parties and World Travel capture-map order mirrors the live Foundry walk', () => {
-  const start = HARNESS.indexOf('// World Parties plus World Travel:');
-  const end = HARNESS.indexOf('// Doc journey (quickstart Step 7', start);
-  assert.ok(start >= 0 && end > start, 'the World Travel capture block must remain bounded');
+  const start = HARNESS.indexOf(WORLD_TRAVEL_BLOCK_ANCHOR);
+  const end = HARNESS.indexOf(WORLD_TRAVEL_BLOCK_END_ANCHOR, start);
+  assert.ok(start >= 0 && end > start, 'the Foundry capture block must remain bounded');
+  assert.equal(HARNESS.indexOf(WORLD_TRAVEL_BLOCK_ANCHOR, start + 1), -1, 'the block start is unique');
   const harnessLabels = [
-    ...HARNESS.slice(start, end).matchAll(
-      /label: '(manager-world-(?:parties|travel)[^']+)'/g
-    ),
+    ...HARNESS.slice(start, end).matchAll(/label: '(manager-world-(?:parties|travel)[^']+)'/g),
   ].map((match) => match[1]);
   const mappedLabels = SCREENSHOT_CAPTURE_ORDER.filter(
     (label) => label.startsWith('manager-world-parties') || label.startsWith('manager-world-travel')
@@ -445,12 +446,12 @@ test('World Parties and World Travel capture-map order mirrors the live Foundry 
 });
 
 test('the Foundry Map capture uses a deterministic click while View Lab retains keyboard evidence', () => {
-  const blockStart = HARNESS.indexOf('// World Parties plus World Travel:');
+  const blockStart = HARNESS.indexOf(WORLD_TRAVEL_BLOCK_ANCHOR);
   const mapDestinationStart = HARNESS.indexOf('const mapDestination = page.locator', blockStart);
   const mapPanelWait = HARNESS.indexOf('[data-travel-panel="map"]', mapDestinationStart);
   assert.ok(
     blockStart >= 0 && blockStart < mapDestinationStart && mapDestinationStart < mapPanelWait,
-    'the World Travel Map interaction must remain bounded before its panel wait'
+    'the Map interaction must remain bounded before its panel wait'
   );
 
   const mapInteraction = HARNESS.slice(mapDestinationStart, mapPanelWait);
@@ -458,19 +459,14 @@ test('the Foundry Map capture uses a deterministic click while View Lab retains 
   assert.doesNotMatch(mapInteraction, /\.press\('(?:Enter|Space)'\)/);
 
   const viewLabCases = caseFileHolding("id: 'manager-world-travel-long-label-focus'").source;
-  const keyboardCaseStart = viewLabCases.indexOf(
-    "id: 'manager-world-travel-long-label-focus'"
-  );
+  const keyboardCaseStart = viewLabCases.indexOf("id: 'manager-world-travel-long-label-focus'");
   const keyboardCaseEnd = viewLabCases.indexOf('\n  managerCase({', keyboardCaseStart);
   assert.ok(
     keyboardCaseStart >= 0 && keyboardCaseEnd > keyboardCaseStart,
     'the View Lab Map keyboard evidence case must remain bounded'
   );
   const keyboardCase = viewLabCases.slice(keyboardCaseStart, keyboardCaseEnd);
-  assert.match(
-    keyboardCase,
-    /selector: '#manager-travel-nav-map', press: 'Space'/
-  );
+  assert.match(keyboardCase, /selector: '#manager-travel-nav-map', press: 'Space'/);
   assert.match(keyboardCase, /#manager-travel-nav-map\[aria-current="page"\]:focus-visible/);
 });
 
@@ -481,18 +477,21 @@ test('Phase C seeds world modifiers and character prerequisites canonically befo
   const gatheringStart = worldSeed.indexOf(
     "await game.settings.set('fabricate', 'gatheringConfig'"
   );
-  const systemPatchStart = worldSeed.indexOf('// Tools remain SYSTEM-OWNED', gatheringStart);
+  const systemPatchStart = worldSeed.indexOf('await csm.updateSystem(systemId, {', gatheringStart);
   const systemPatchEnd = worldSeed.indexOf(
-    '// Reference the deliberately-unlabelled tool',
+    "rm.updateRecipe(recipe2.id, { toolIds: ['smoke-unlabelled-tool'] })",
     systemPatchStart
   );
-  const listStart = d0Spine.indexOf('// --- Settings-list ergonomics ---');
+  const [listStart, ...extraListStarts] = [
+    ...d0Spine.matchAll(/await setManagerWindowSize\(page, \{ width: 1280, height: 980 \}\);/g),
+  ].map((match) => match.index);
   const firstAction = d0Spine.indexOf("locator('[data-toggle-modifier]')", listStart);
   assert.ok(
     gatheringStart >= 0 &&
       gatheringStart < systemPatchStart &&
       systemPatchStart < systemPatchEnd &&
       listStart >= 0 &&
+      extraListStarts.length === 0 &&
       listStart < firstAction,
     'the Phase-C gathering patch, canonical system patch, and list action must remain strictly ordered'
   );
@@ -509,19 +508,19 @@ test('Phase C seeds world modifiers and character prerequisites canonically befo
   assert.match(
     `${systemObjectMatch[1]}  characterModifiers: []`,
     topLevelCharacterModifiers,
-    'the retired-key guard must detect a top-level system fixture library'
+    'the removed-key guard must detect a top-level system fixture library'
   );
   assert.doesNotMatch(
     `${systemObjectMatch[1]}    characterModifiers: []`,
     topLevelCharacterModifiers,
-    'the retired-key guard must permit nested task, drop-row, and event references'
+    'the removed-key guard must permit nested task, drop-row, and event references'
   );
   assert.doesNotMatch(gatheringPatch, topLevelCharacterModifiers);
 
-  // Tools stay on the canonical `csm.updateSystem` system-scoped write; modifiers moved to the
-  // WORLD `characterLibraries` setting (issue 1308/1311) and must NOT be a key of that same
-  // `updateSystem` payload any more — a regression back onto `system.modifiers` would silently stop
-  // feeding the World > Rules & Resources > Modifiers screen, which reads the world list only.
+  // Tools stay on the canonical `csm.updateSystem` system-scoped write; modifiers live in the
+  // world `characterLibraries` setting and must not be a key of that same `updateSystem`
+  // payload — a regression onto `system.modifiers` would silently stop feeding the World >
+  // Rules & Resources > Modifiers screen, which reads the world list only.
   const updateSystemCallStart = systemPatch.indexOf('await csm.updateSystem(systemId, {');
   const updateSystemCallEnd = systemPatch.indexOf('});', updateSystemCallStart);
   assert.ok(
@@ -548,7 +547,7 @@ test('Phase C seeds world modifiers and character prerequisites canonically befo
   assert.match(characterLibrariesCall, /modifiers:\s*\[/);
   assert.match(characterLibrariesCall, /smoke-mod-herbalism/);
   assert.match(characterLibrariesCall, /smoke-mod-survival/);
-  // Character prerequisites moved to WORLD scope alongside modifiers (issue 1308/1311): the base
+  // Character prerequisites live in world scope alongside modifiers: the base
   // 2-entry corpus must ride the SAME characterLibraries write, not a `characterPrerequisites` key
   // on the system-creation payload — a regression there would silently stop feeding both the World
   // > Rules & Resources > Character Prerequisites screen and the Tool Studio Requirements tab.
@@ -560,7 +559,7 @@ test('Phase C seeds world modifiers and character prerequisites canonically befo
   assert.doesNotMatch(
     systemCreationPatch,
     /characterPrerequisites:\s*\[/,
-    'the system-creation payload must not carry its own characterPrerequisites list any more'
+    'the system-creation payload must not carry its own characterPrerequisites list'
   );
 
   assert.match(beforeFirstAction, /modifierRows\.nth\(1\)\.waitFor/);
@@ -606,7 +605,7 @@ test('phase assignment matches the manager/player prefix split', () => {
   assert.equal(phaseForCaptureLabel('fabricate-journal'), CAPTURE_PHASE_E);
 });
 
-// ── Phase-D0 intra-phase section collapse (issue #826 increment 2) ──────────────
+// ── Phase-D0 intra-phase section collapse ──────────────
 
 const ALL_D0_LABELS = SCREENSHOT_CAPTURE_ORDER.filter(
   (label) => phaseForCaptureLabel(label) === CAPTURE_PHASE_D0,
@@ -677,7 +676,7 @@ test('a component-only target set runs ONLY components-checks; recipes is skippa
   assert.equal(isD0SectionNeededForTargets('gathering', targets), false);
 });
 
-// The bulk panel has FOUR sections and no single frame can hold them all, so issue 772 ships three:
+// The bulk panel has four sections and no single frame can hold them all, so three frames ship:
 // the staged frame and the pristine/unstaged frame on the essence-bearing Arcane Forge, and the
 // Progressive DC frame on the progressive system.
 const BULK_EDIT_LABELS = [
@@ -685,7 +684,7 @@ const BULK_EDIT_LABELS = [
   'manager-components-bulk-edit-unstaged',
   'manager-components-bulk-edit-progressive',
 ];
-// Issue 1010 twins the surface in the Recipe Studio, whose panel has five axes and the same
+// The Recipe Studio twins the surface, and its panel has five axes and the same
 // impossibility: the pristine draft and a staged one are the same controls in exclusive states, and
 // the blocked-enable Callout exists only over a selection containing a refused recipe.
 const RECIPE_BULK_EDIT_LABELS = [
@@ -693,7 +692,7 @@ const RECIPE_BULK_EDIT_LABELS = [
   'manager-recipes-bulk-edit-unstaged',
   'manager-recipes-bulk-edit-blocked',
 ];
-// The ONE shared scaffold all six route through (issue 1010 generalised it).
+// The one shared scaffold all six route through.
 const BULK_EDIT_SCAFFOLD = HARNESS.match(
   /async function captureBulkEditFrame\([\s\S]*?\n\}\n/,
 )?.[0];
@@ -710,7 +709,7 @@ const bulkEditStudio = (name) =>
 const COMPONENT_BULK_EDIT_STUDIO_SRC = bulkEditStudio('COMPONENT_BULK_EDIT_STUDIO');
 const RECIPE_BULK_EDIT_STUDIO_SRC = bulkEditStudio('RECIPE_BULK_EDIT_STUDIO');
 
-test('the issue-772 bulk-edit frames are scoped to the sections that can render them', () => {
+test('the component bulk-edit frames are scoped to the sections that can render them', () => {
   for (const label of BULK_EDIT_LABELS) {
     assert.equal(isCapturableLabel(label), true, label);
     assert.equal(phaseForCaptureLabel(label), CAPTURE_PHASE_D0, label);
@@ -750,7 +749,7 @@ test('the issue-772 bulk-edit frames are scoped to the sections that can render 
   );
 });
 
-test('the issue-1010 recipe bulk-edit frames are scoped to the recipes section', () => {
+test('the recipe bulk-edit frames are scoped to the recipes section', () => {
   for (const label of RECIPE_BULK_EDIT_LABELS) {
     assert.equal(isCapturableLabel(label), true, label);
     assert.equal(phaseForCaptureLabel(label), CAPTURE_PHASE_D0, label);
@@ -786,7 +785,7 @@ test('the shared bulk-edit capture scaffold writes nothing and hands the rail ba
   assert.ok(BULK_EDIT_SCAFFOLD, 'the bulk-edit capture scaffold was not found in the harness');
 
   // NET-ZERO: the walk stages through the shipped controls and never presses Apply, so no component
-  // and no recipe is written and no later frame in the section sees a mutated fixture (issue 1010).
+  // and no recipe is written and no later frame in the section sees a mutated fixture.
   for (const applyHook of ['data-component-bulk-apply', 'data-recipe-bulk-apply']) {
     assert.equal(
       new RegExp(String.raw`${applyHook}\]'\)(?:\s*\.\w+\([^()]*\))*\s*\.click\(`).test(HARNESS),
@@ -823,7 +822,7 @@ test('the shared bulk-edit capture scaffold writes nothing and hands the rail ba
 
 test('each bulk-edit studio pins its own layout, selection control and teardown hooks', () => {
   // The three literals the shipped scaffold-scoped assertions pinned — the layout, the row box
-  // selector and the `finally` clear — are studio DATA now, so they are re-pinned here against the
+  // selector and the `finally` clear — are studio data, so they are pinned here against the
   // studio that owns each one.
   const studios = [
     {
@@ -892,7 +891,7 @@ test('the recipe bulk-edit frames pin their rows by NAME, not by position', () =
   // degrading to whatever happened to be first — the degradation IS the defect.
   const strategy = HARNESS.match(/function selectRecipeRowsByName\([\s\S]*?\n\}\n/)?.[0];
   assert.ok(strategy, 'the by-name row selection strategy was not found');
-  assert.match(strategy, /throw new Error\(`Recipe browser rendered no row named/);
+  assert.match(strategy, /\(await \w+\.count\(\)\) === 0\) \{\s*throw new Error\(/);
 });
 
 // Every `<SegmentedControl … />` call site's `optionDataAttr`, read out of the components
@@ -966,7 +965,7 @@ test('no capture producer clicks the hidden radio inside a SegmentedControl segm
   ];
 
   // A derived ban whose input set silently empties passes forever while checking nothing, so
-  // the derivation states its own preconditions rather than degrading to a no-op (issue #948).
+  // the derivation states its own preconditions rather than degrading to a no-op.
   // Every `<SegmentedControl` must have parsed into a whole element — an unterminated one would
   // let `[\s\S]*?\/>` run past its call site and read a LATER component's `optionDataAttr`.
   assert.equal(
@@ -999,7 +998,7 @@ test('no capture producer clicks the hidden radio inside a SegmentedControl segm
   // unstaged recipe frame's sentinel, `waitFor({ state: 'attached' })` over
   // `[…-option="unchanged"] input:checked` — resolves through the accessibility tree and never
   // hit-tests, so it needs the input and the label cannot intercept it. No call site depends on
-  // the DERIVED ban's carve-out today, because that sentinel builds its attribute name by
+  // the derived ban's carve-out, because that sentinel builds its attribute name by
   // interpolation and therefore matches no literal-name trap at all; the derived ban carries the
   // lookahead so that it and the generic net — which DOES see that line — agree on what is
   // legal, rather than one banning what the other permits.
@@ -1027,27 +1026,27 @@ test('no capture producer clicks the hidden radio inside a SegmentedControl segm
   );
 });
 
-// The converted one-of-N controls (issue 1504). `locator.selectOption()` is Playwright's
-// `<select>`-ONLY API.
+// The converted one-of-N controls. `locator.selectOption()` is Playwright's
+// `<select>`-only API.
 const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-scoped-list-sort',
   'data-scoped-list-filter',
   'data-recipe-bulk-category',
   'data-recipe-bulk-check-tier',
-  // ISSUE 1511 — the player app's six, less the book page size `Pagination` now draws.
+  // The player app's six, less the book page size `Pagination` draws.
   'data-inventory-system-select',
   'data-journal-sort',
   'data-crafting-category-filter',
   'data-crafting-system-filter',
   'data-inventory-sort',
-  // ISSUE 1510 PHASE 1 — the manager's settings and tabs.
+  // The manager's settings and tabs.
   'data-world-currency-strategy-select',
   'data-world-currency-provider-select',
   'data-import-mapping-category',
   'data-prerequisite-operator',
   'data-economy-regen-policy',
   'data-economy-regen-unit',
-  // ISSUE 1510 PHASE 2, COMMIT 2a — the recipe studio. `data-recipe-field` is spelled WITH its
+  // The recipe studio. `data-recipe-field` is spelled with its
   // value at the three cells that carry it, because the bare attribute is shared with the tab's
   // inputs and textareas and a bare entry would ban driving those natively too.
   'data-recipe-category-select',
@@ -1055,7 +1054,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-recipe-field="minSuccessOutcomeId"',
   'data-recipe-field="craftingModifierSet"',
   'data-recipe-option-kind',
-  // Issue 1510 phase 2, commit 2b — the component studio. Each is spelled bare, checked rather than
+  // The component studio. Each is spelled bare, checked rather than
   // assumed: `data-component-edit-category` and `data-complication-trigger` are each a prefix of
   // two further hooks, but both of those name a state paragraph and a clause wrapper rather than a
   // control, so no bare entry here bans driving a native control that survives. `data-salvage-route`
@@ -1066,7 +1065,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-salvage-dc-preset',
   'data-complication-trigger',
   'data-complication-roll-condition-cmp',
-  // Issue 1510 phase 2, commit 2c — the checks studio. Each is spelled bare, checked rather than
+  // The checks studio. Each is spelled bare, checked rather than
   // assumed: no entry here is a prefix of a further hook on a native control that survives, and
   // `data-trigger-tier-step`, `data-preview-against` and `data-checks-preview-as` are shorter
   // container hooks wrapping none.
@@ -1078,7 +1077,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-trigger-tier-step-target',
   'data-preview-against-select',
   'data-simple-band-record',
-  // Issue 1510 phase 2, commit 2d — the gathering task editor. `data-gathering-task-field` is
+  // The gathering task editor. `data-gathering-task-field` is
   // spelled with its value, the bare attribute being shared with the core card's name input and
   // description textarea. The four node hooks are bare, measured: of the family's seven attributes
   // only `-interval` prefixes another, and what it prefixes is the converted unit trigger itself.
@@ -1087,7 +1086,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-gathering-task-node-respawn',
   'data-gathering-task-node-interval-unit',
   'data-gathering-task-node-gain-mode',
-  // Issue 1510 phase 2, commit 2e — the environment overview and the Tool rails.
+  // The environment overview and the Tool rails.
   // `data-environment-field` is spelled with its value, the bare attribute being shared with the
   // identity card's name input, textarea, status toggle and two chip rows; `data-tool-preview-actor`
   // is bare and prefixes nothing. The overview's two add controls are deliberately absent: each
@@ -1095,7 +1094,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   // attribute is on the rows and on three availability menus too.
   'data-environment-field="dangerLevel"',
   'data-tool-preview-actor',
-  // Issue 1510 phase 3, commit 3a — the systems, access and recipe-item browse toolbars. Each is
+  // The systems, access and recipe-item browse toolbars. Each is
   // spelled bare, checked rather than assumed: no entry here prefixes a hook on a native control
   // that survives, and `data-access-filter` is not a prefix of `data-access-category-filter`. The
   // systems status filter is deliberately absent — it carries no hook of its own, its own toolbar
@@ -1105,7 +1104,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-books-scrolls-status-filter',
   'data-books-scrolls-type-filter',
   'data-books-scrolls-cap-filter',
-  // Issue 1510 phase 3, commit 3c — the gathering task and event toolbars. None carries a hook or
+  // The gathering task and event toolbars. None carries a hook or
   // an `aria-label`, so each is spelled by the caption-id SUFFIX its trigger's `aria-labelledby`
   // ends in, which is what a capture producer addresses it by. `-status-filter` is also the tail
   // of the books-and-scrolls hook above and of two segmented controls' hooks, none a native select.
@@ -1113,7 +1112,7 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   '-biome-filter',
   '-availability-filter',
   '-danger-filter',
-  // Issue 1510 phase 3, commit 3d — the recipe, component and essence toolbars. Each is spelled
+  // The recipe, component and essence toolbars. Each is spelled
   // bare, checked rather than assumed: the three `-sort` hooks prefix their sibling direction
   // buttons' `-sort-direction` hooks, which name buttons rather than native selects, and no entry
   // here prefixes a hook on a native control that survives.
@@ -1123,15 +1122,14 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-component-essence-filter',
   'data-component-sort',
   'data-essence-sort',
-  // Issue 1510 phase 3, commit 3e — the Tool library's sort, the vocabulary panel's sort and the
+  // The Tool library's sort, the vocabulary panel's sort and the
   // recipe inspector's ingredient-set picker. `data-tool-sort-key` is not a bare `data-tool-sort`
   // because that would prefix the sibling button's `data-tool-sort-direction`; the route hook is
   // spelled with its value, the value naming which of the inspector's route controls it is.
   'data-tool-sort-key',
   'data-vocabulary-sort',
   'data-recipe-route="ingredient-set"',
-  // Issue 1777 — the manager rail's crafting-system scope select, the last native select a capture
-  // producer drove.
+  // The manager rail's crafting-system scope select.
   'data-manager-scope-select',
 ]);
 
@@ -1169,7 +1167,7 @@ function assertEveryConvertedHookResolves() {
  * Every `const <name> = …locator('<selector>')` binding in a producer, so a drive written against a
  * binding is judged by the hook the binding carries. The clauses below read a 400-character
  * look-back and this harness binds outside it: the tier-step target's hook is declared roughly 700
- * characters above the drive that uses it (issue 1510). A name keeps EVERY selector bound to it,
+ * characters above the drive that uses it. A name keeps every selector bound to it,
  * because a second walk re-declaring the name would otherwise hide the first drive behind it, and
  * each binding resolves to its initializer's LAST `.locator()` hop — `page.locator('.card')
  * .locator('[data-x]')` names the control, not the card, so a hook written on the last hop is judged.
@@ -1215,8 +1213,8 @@ function convertedSelectDrives(producers) {
 }
 
 test('no capture producer drives a converted select with Playwright’s <select>-only API', () => {
-  // No producer calls `selectOption` any more (issue 1777 converted the last native select it
-  // drove), so the scan's non-vacuity is a synthetic drive it must catch, bound and unbound.
+  // No producer calls `selectOption`, so the scan's non-vacuity is a synthetic drive it must
+  // catch, bound and unbound.
   const bound = {
     path: 'bound.mjs',
     source:
@@ -1239,17 +1237,13 @@ test('no capture producer drives a converted select with Playwright’s <select>
   );
 });
 
-// THE REGISTRY NEVER CALLS `.selectOption(` IN SOURCE. A View Lab step names the verb as DATA —
+// The registry never calls `.selectOption(` in source. A View Lab step names the verb as data —
 // `{ selector, select: '10' }` — and `scripts/view-lab-screenshots.mjs` is what turns it into
-// `await target.selectOption(step.select)` at run time. So the pre-1504 spelling of every
-// converted step is a line no scan for that call can see, and reverting
-// one lands as a 30-second Playwright actionability throw inside the `capture` job that publishes
-// this PR's own screenshot evidence — not as a red unit test. Eleven steps converted at issue
-// 1504, the player app's six joined the hook list at issue 1511, and issue 1510 is converting the
-// manager's. Its first phase took the two `[data-world-currency-strategy-select]` steps; phase 2
-// took the gathering task editor's respawn policy in commit 2d and the environment overview's two
-// membership add controls in commit 2e, and phase 3 took the last, the system Tool Rules list's
-// sort, in commit 3e. No native `select:` step remains; this clause now stops one coming back.
+// `await target.selectOption(step.select)` at run time. So a native `select:` spelling of a
+// converted step is a line no scan for that call can see, and reverting one lands as a 30-second
+// Playwright actionability throw inside the `capture` job that publishes this PR's own screenshot
+// evidence — not as a red unit test. No native `select:` step remains; this clause stops one
+// coming back.
 test('no View Lab step drives a converted select with the registry’s native `select:` verb', () => {
   // The step's own literal shape: a `selector` string immediately followed by the `select:` key,
   // which is how every one of these steps is authored.
@@ -1267,16 +1261,15 @@ test('no View Lab step drives a converted select with the registry’s native `s
     }
   }
   const registry = CASE_FILES.map(({ source }) => source).join('\n');
-  // THE NON-VACUITY FLOOR IS THE CONVERTED SET, NOT THE SURVIVING NATIVE ONE (issue 1510). A floor
-  // over the SURVIVING natives shrinks to zero as this conversion finishes and takes the ban with
-  // it.
+  // The non-vacuity floor is the converted set, not the surviving native one. A floor over the
+  // surviving natives shrinks to zero as the conversion finishes and takes the ban with it.
   const replacements = [...registry.matchAll(/chooseSelectOption\(/gu)];
   assert.ok(
     replacements.length >= 19,
     `only ${replacements.length} \`chooseSelectOption(\` occurrences remain in the registry, ` +
       'against a floor of 19 — 18 call sites plus the definition in `caseFactories.js`, which the ' +
       'glob reads too. Converted steps were reverted to the native `select:` verb, or the helper ' +
-      'was renamed and this clause is now judging an empty set.'
+      'was renamed and this clause is judging an empty set.'
   );
   assertEveryConvertedHookResolves();
   assert.deepEqual(
@@ -1317,7 +1310,7 @@ test('no capture producer reads a converted select back with an <input>-only API
     offenders,
     [],
     'these capture steps read a CONVERTED control back with `.inputValue()`, which throws on the ' +
-      '`<button role="combobox">` it now is. Read the trigger`s rendered text, or assert the ' +
+      '`<button role="combobox">` it is. Read the trigger`s rendered text, or assert the ' +
       'state the choice produced:\n  ' + offenders.join('\n  ')
   );
 });
@@ -1375,12 +1368,12 @@ test('the option list a capture producer clicks is rooted where the portal puts 
   // world, and the names are what a rename would take away.
   assert.ok(
     primitive.includes('fabricate-select-popover'),
-    '`Select.svelte` no longer writes `fabricate-select-popover`, so every capture step that ' +
+    '`Select.svelte` does not write `fabricate-select-popover`, so every capture step that ' +
       'clicks an option row is addressing a panel class the product does not emit'
   );
   assert.ok(
     popover.includes('data-popover-option'),
-    '`SearchablePopoverPanel.svelte` no longer writes `data-popover-option`, so the identity ' +
+    '`SearchablePopoverPanel.svelte` does not write `data-popover-option`, so the identity ' +
       'handle every converted driver clicks by is on no row at all'
   );
 
@@ -1403,8 +1396,7 @@ test('the option list a capture producer clicks is rooted where the portal puts 
   }
 });
 
-// The Checks Studio's navigation hooks (issue 1096). Issue 1096 replaced the four
-// `data-checks-tab-button` ACTIVITY TABS with four rail routes and a five-section strip.
+// The Checks Studio's navigation hooks: its rail routes and its section strip.
 const CHECKS_STUDIO_DIR = 'src/ui/svelte/apps/manager/checks';
 const CHECKS_STUDIO_SRC = [
   // Every source under the studio, its `iterative/` folder included, and never a directory.
@@ -1412,9 +1404,9 @@ const CHECKS_STUDIO_SRC = [
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name)),
   'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
-  // The Checks rail entries and their issue badges are the rail item model's (issue 1777).
+  // The Checks rail entries and their issue badges are the rail item model's.
   'src/ui/svelte/apps/manager/managerNavItems.js',
-  // `data-checks-save` is the page header's crafting action unit (issue 1720).
+  // `data-checks-save` is the page header's crafting action unit.
   'src/ui/svelte/apps/manager/ManagerHeaderCraftingActions.svelte',
 ]
   .map((path) => readFileSync(path, 'utf8'))
@@ -1435,7 +1427,7 @@ test('every Checks hook a capture producer navigates by is still shipped', () =>
       navigated += 1;
       assert.ok(
         shipped.has(hook),
-        `${producer.path}: \`${hook}\` is not authored anywhere in the Checks Studio — it names a control the product no longer has`,
+        `${producer.path}: \`${hook}\` is not authored anywhere in the Checks Studio — it names a control the product does not have`,
       );
     }
   }
@@ -1447,7 +1439,7 @@ test('every Checks hook a capture producer navigates by is still shipped', () =>
   assert.match(CHECKS_STUDIO_SRC, /domId: `manager-checks-nav-\$\{checksItem\.id\}`/);
 });
 
-test('each issue-772 bulk-edit frame stages the axes only IT can evidence', () => {
+test('each component bulk-edit frame stages the axes only it can evidence', () => {
   // Split rather than one lazy regex per label: a `[\s\S]*?label: '<wanted>'` starts at the
   // EARLIEST call site and happily swallows the two before it, which would let a staging control
   // from the staged frame satisfy — or here, break — an assertion about another.
@@ -1526,7 +1518,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   )?.[0];
   assert.ok(managerReadiness, 'manager render-readiness helper source was not found');
   // The three frames that are DELIBERATELY captured scrolled: two stress states that live below
-  // the fold of a populated breakage tab, and — since issue 1373 — the `Stop using this Tool
+  // the fold of a populated breakage tab, and the `Stop using this Tool
   // here` callout, which closes that tab and is the state its frame exists to show.
   const topOfStateLabels = TOOL_STUDIO_LABELS.filter(
     (candidate) =>
@@ -1601,20 +1593,19 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(HARNESS, /browser:[\s\S]*?outer:[\s\S]*?product:/);
   assert.doesNotMatch(managerSizing, /Object\.assign\(app\.style/);
   assert.doesNotMatch(managerSizing, /const viewportWidth = Math\.max\(1366/);
-  assert.match(HARNESS, /shared by local and CI screenshot/);
   assert.ok(HARNESS.includes('resetToolStudioScroll(page)'));
   assert.ok(HARNESS.includes('assertToolStudioLibraryLayout(page)'));
   assert.ok(HARNESS.includes('assertToolStudioEditorLayout(page, { stacked: false })'));
   assert.ok(HARNESS.includes('assertToolStudioEditorLayout(page, { stacked: true })'));
   assert.ok(HARNESS.includes('visibleToolRowCount !== 8'));
-  // Character prerequisites are WORLD scope (issue 1308/1311): the parity fixture must
+  // Character prerequisites are world scope: the parity fixture must
   // write the 5-row corpus through a read-modify-write `characterLibraries` settings.set
-  // AFTER the system-scoped tools/toolBreakage patch, never back onto
-  // `csm.updateSystem(systemId, { characterPrerequisites })` — that field is no longer
+  // after the system-scoped tools/toolBreakage patch, never onto
+  // `csm.updateSystem(systemId, { characterPrerequisites })` — that field is not
   // what the Tool Studio Requirements tab (or any other screen) reads.
   assert.match(
     HARNESS,
-    /The parity frame owns an exact eight-row fixture[\s\S]*?tools: \[\],[\s\S]*?toolBreakage: \{ authority: 'toolSpecific' \}[\s\S]*?\}\);[\s\S]*?settings\.set\('fabricate', 'characterLibraries', \{[\s\S]*?\.\.\.worldCharacterLibraries,[\s\S]*?characterPrerequisites: parityPrerequisites,/,
+    /tools: \[\],\s*toolBreakage: \{ authority: 'toolSpecific' \}[\s\S]*?\}\);[\s\S]*?settings\.set\('fabricate', 'characterLibraries', \{[\s\S]*?\.\.\.worldCharacterLibraries,[\s\S]*?characterPrerequisites: parityPrerequisites,/,
   );
   assert.doesNotMatch(
     HARNESS,
@@ -1622,24 +1613,25 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
     'system.characterPrerequisites must not be reintroduced onto the Tool Studio updateSystem call',
   );
   assert.match(HARNESS, /typeof sourceSystem\?\.description === 'string'[\s\S]*?sourceSystem\.description\.value = parityDescription/);
-  assert.match(
-    HARNESS,
-    /normalized Tool snapshot[\s\S]*?description:\s*'A well-balanced forge hammer\. Durable, but the haft splinters when hard used\.'/,
-  );
-  // NAME-ASCENDING, THE WHOLE LIST, IN ORDER (issue 1373).
+  assert.match(HARNESS, /upsertTool\(systemId, \{\s*\.\.\.\w+,\s*description:\s*'A well-balanced forge hammer\. Durable, but the haft splinters when hard used\.'/);
+  // The whole list, in name-ascending order.
   assert.match(
     HARNESS,
     /const expectedToolNames = \[\s*"Alchemist's Supplies",\s*'Arcane Forge',\s*'Ley-Line Nexus',\s*"Master's Anvil",\s*'Moonwell',\s*"Smith's Hammer",\s*'Volcanic Vent',\s*'Woodcarving Tools',\s*\];/,
     'the parity library order must stay pinned name-ascending, not in fixture-authored order',
   );
-  // FIRST-RENDER EVIDENCE, ORDERED BY SOURCE POSITION rather than by a tool name the sort order now
+  // First-render evidence, ordered by source position rather than by a tool name the sort order
   // decides.
-  const orderCheckIndex = toolStudioWalk.indexOf('Tool Studio parity library order drifted');
-  const autoSelectionIndex = toolStudioWalk.indexOf('did not automatically select its first row');
+  const orderCheckIndex = toolStudioWalk.indexOf(
+    'JSON.stringify(visibleToolNames) !== JSON.stringify(expectedToolNames)'
+  );
+  const autoSelectionRead = /!\(await visibleToolRows\s*\.first\(\)\s*\.evaluate\(\(element\) => element\.classList\.contains\('is-selected'\)\)\)/g;
+  const autoSelectionReads = [...toolStudioWalk.matchAll(autoSelectionRead)].map((match) => match.index);
+  const autoSelectionIndex = autoSelectionReads[0];
   const sortToggleIndex = toolStudioWalk.indexOf('sortDirectionToggle.click()');
   const firstSelectionClickIndex = toolStudioWalk.indexOf('otherSelectTarget.click()');
   assert.ok(orderCheckIndex > 0, 'the walk must pin the rendered library order');
-  assert.ok(autoSelectionIndex > 0, 'the walk must observe automatic first-row selection');
+  assert.ok(autoSelectionReads.length === 1 && autoSelectionIndex > 0, 'the walk must observe automatic first-row selection once');
   assert.ok(sortToggleIndex > 0, 'the walk must exercise the sort-direction toggle');
   assert.ok(firstSelectionClickIndex > 0, 'the walk must click a row to select it');
   assert.ok(
@@ -1659,7 +1651,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   // Tool, so a `:first-child` reading here would demand two rows be selected at once.
   assert.match(
     HARNESS,
-    /const selectedAfterParityClick = await visibleToolRows\.evaluateAll[\s\S]*?JSON\.stringify\(\[fixture\.toolId\]\)[\s\S]*?Tool Studio parity row selection did not select exactly the intended Tool/,
+    /const selectedAfterParityClick = await visibleToolRows\.evaluateAll[\s\S]*?JSON\.stringify\(\[fixture\.toolId\]\)\) \{\s*throw new Error\(/,
     'the post-click selection check must assert the selected Tool ID, never a row position',
   );
   assert.match(HARNESS, /data-tool-inspector-description[\s\S]*?well-balanced forge hammer/);
@@ -1667,7 +1659,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
     HARNESS,
     /route transition asks ApplicationV2[\s\S]*?sourceViewport: \{ width: 1280, height: 720 \}/,
   );
-  // THE SYSTEM WALK MUST NOT AUTHOR IDENTITY (issue 1373).
+  // The system walk must not author identity.
   assert.doesNotMatch(
     toolStudioWalk,
     /data-tool-source-card|data-tool-source-copy-uuid|data-tool-source-unlink|dragTo\(sourceCard\)/,
@@ -1737,12 +1729,12 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
       `Tool pagination call {${paginationCall.join(', ')}} must name the selected Tool`,
     );
   }
-  const issue800Search = HARNESS.indexOf("getByRole('searchbox', { name: 'Search components' })");
-  const issue800Fill = HARNESS.indexOf('componentSearch().fill(componentName)', issue800Search);
-  const issue800Wait = HARNESS.indexOf("identity.waitFor({ state: 'visible'", issue800Fill);
+  const paginatedSearch = HARNESS.indexOf("getByRole('searchbox', { name: 'Search components' })");
+  const paginatedFill = HARNESS.indexOf('componentSearch().fill(componentName)', paginatedSearch);
+  const paginatedWait = HARNESS.indexOf("identity.waitFor({ state: 'visible'", paginatedFill);
   assert.ok(
-    issue800Search > 0 && issue800Fill > issue800Search && issue800Wait > issue800Fill,
-    'issue-800 evidence must reveal a paginated component before selecting it',
+    paginatedSearch > 0 && paginatedFill > paginatedSearch && paginatedWait > paginatedFill,
+    'the walk must reveal a paginated component before selecting it',
   );
   assert.match(
     toolStudioWalk,
@@ -1811,11 +1803,11 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(toolStudioWalk, /data-tool-library-empty[\s\S]*?data-tool-browser-inspector-empty[\s\S]*?manager-tool-zero-state-empty-library-1280x720/);
   assert.match(
     toolStudioWalk,
-    /emptyInspectorBounds[\s\S]*?emptyInspectorContentBounds[\s\S]*?Math\.abs\(inspectorCenterY - contentCenterY\) > 2[\s\S]*?empty inspector is not vertically centered/,
+    /emptyInspectorBounds[\s\S]*?emptyInspectorContentBounds[\s\S]*?Math\.abs\(\w+ - \w+\) > 2\s*\) \{\s*throw new Error\(/,
     'the empty inspector content must be vertically centered in the full right rail',
   );
-  assert.match(HARNESS, /did not transition exactly once/);
-  assert.match(HARNESS, /did not apply its observable toggle effect/);
+  assert.match(HARNESS, /effect\.selectedTransitions !== 1\s*\) \{\s*throw new Error\(/);
+  assert.match(HARNESS, /\(await locator\.isChecked\(\)\) === before\) \{\s*throw new Error\(/);
   assert.doesNotMatch(HARNESS, /assertSinglePointerDispatch/);
   assert.doesNotMatch(HARNESS, /stopImmediatePropagation|stopPropagation/);
   assert.match(
@@ -1878,12 +1870,10 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.doesNotMatch(toolStudioWalk, /page\.locator\('\[data-tool-edit-view\]'\)\.first\(\)/);
   assert.doesNotMatch(toolStudioWalk, /page\.locator\('\[data-tool-on-break-controls\]'\)\.first\(\)/);
   assert.doesNotMatch(toolStudioWalk, /onBreakFieldset\.isDisabled\(\)/);
-  // The closing move is RE-EXPRESSED, not relaxed (issue 1096). It used to be a bare Checks
-  // rail click, because the trigger card the next span drives was one scroll down a single
-  // Checks tab. The tabs are rail routes now and each route renders ONE section at a time, so
-  // reaching that card is a route AND a section — and a walk that lands on the crafting route
-  // without selecting Triggers finds no trigger card at all. Pinning the section is what makes
-  // that mistake fail here rather than 13 minutes into a real run.
+  // The closing move pins the section as well as the route: each rail route renders one section
+  // at a time, so reaching the trigger card the next span drives takes a route and a section. A
+  // walk that lands on the crafting route without selecting Triggers finds no trigger card at
+  // all, and pinning the section makes that mistake fail here rather than late in a real run.
   assert.match(
     toolStudioWalk,
     /const recipeToolRow = page\.locator\([\s\S]*?select, \[data-recipe-tool-bonus-mode\][\s\S]*?must not expose Tool breakage or check-bonus policy controls[\s\S]*?unexpectedly dirtied the Recipe draft[\s\S]*?openChecksActivity\(page, 'crafting', 'triggers'\)/,
@@ -1897,7 +1887,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
     HARNESS,
     /\[data-manager-tools-authority\] label\.is-selected:has\(input\[value="checkDriven"\]\)/,
   );
-  // The setup → exercise → finally-restore scaffold now lives in the shared
+  // The setup → exercise → finally-restore scaffold lives in the shared
   // `runFixturedScreenshotSection` helper (the Knowledge section reuses it), so what
   // the harness must still prove is that the Tool Studio section routes its restore
   // through that helper's `restore` slot — never that it merely mentions the function.
@@ -1913,19 +1903,18 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   );
 });
 
-// ── The Phase-D0 tier-step walk (issue 975) ────────────────────────────────────
+// ── The Phase-D0 tier-step walk ────────────────────────────────────
 
 const CHECK_TRIGGERS_SRC = readFileSync(
   'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
   'utf8',
 );
-// Each trigger is a `RuleRow`, which emits the remove hook the walk clicks (issue 1782).
+// Each trigger is a `RuleRow`, which emits the remove hook the walk clicks.
 const TRIGGER_ROW_SRC = `${CHECK_TRIGGERS_SRC}\n${readFileSync('src/ui/svelte/components/RuleRow.svelte', 'utf8')}`;
 
 test('the Phase D0 tier-step walk drives hooks the trigger component still emits', () => {
   // Lint and Prettier cannot see a selector drift in the smoke walk, so this file is the
-  // walk's only gate. Issue 975 deleted the `[data-check-nat-stepping]` card the walk used to
-  // round-trip and replaced it with a trigger-authoring walk over the tier-step row, so
+  // walk's only gate. The walk authors a trigger over the tier-step row, so
   // these selectors are a hand-maintained mirror of `CheckTriggers.svelte`.
   //
   // BOTH sides are asserted, not just the harness: a harness-only pin stays green
@@ -1950,10 +1939,10 @@ test('the Phase D0 tier-step walk drives hooks the trigger component still emits
     ['[data-trigger-tier-step-mode="up"]', 'optionDataAttr="data-trigger-tier-step-mode"'],
     ['[data-trigger-tier-step-mode="target"]', 'optionDataAttr="data-trigger-tier-step-mode"'],
   ]) {
-    assert.ok(HARNESS.includes(walked), `the Phase D0 walk no longer drives ${walked}`);
+    assert.ok(HARNESS.includes(walked), `the Phase D0 walk does not drive ${walked}`);
     assert.ok(
       TRIGGER_ROW_SRC.includes(emitted),
-      `the trigger rows no longer emit ${emitted}, so the walk points at nothing`,
+      `the trigger rows do not emit ${emitted}, so the walk points at nothing`,
     );
   }
   const tierStepModes = CHECK_TRIGGERS_SRC.match(/const TIER_STEP_MODES = \[[\s\S]*?\n {2}\];/)?.[0];
@@ -1961,12 +1950,12 @@ test('the Phase D0 tier-step walk drives hooks the trigger component still emits
   for (const mode of ['up', 'target']) {
     assert.ok(
       tierStepModes.includes(`value: '${mode}'`),
-      `TIER_STEP_MODES no longer offers a '${mode}' segment for the walk to click`,
+      `TIER_STEP_MODES does not offer a '${mode}' segment for the walk to click`,
     );
   }
 });
 
-// ── The shared fixtured-section lifecycle (issues #784 / 785) ──────────────────
+// ── The shared fixtured-section lifecycle ──────────────────
 
 test('the shared fixtured-section helper always restores, even when setup or the walk throws', async () => {
   const calls = [];
@@ -2022,7 +2011,7 @@ test('the shared fixtured-section helper is a pure, playwright-free scripts/lib 
   assert.match(SECTION_FIXTURE_SRC, /\} finally \{\s*(?:\/\/[^\n]*\n\s*)*await restore\(fixture\);/);
 });
 
-// ── D0 section: the GM Knowledge surface (issue 785) ──────────────────────────
+// ── D0 section: the GM Knowledge surface ──────────────────────────
 
 test('a Knowledge target runs only the dedicated persisted-net-zero knowledge section', () => {
   assert.equal(isD0SectionNeededForTargets('knowledge', KNOWLEDGE_LABELS), true);
@@ -2059,7 +2048,7 @@ test('the Knowledge walk seeds every projected state, proves the inert merge, an
   assert.match(setup, /key: 'inert'[\s\S]*?maxUses: 5[\s\S]*?usage: \{ timesUsed: 1, inert: true \}/);
   assert.match(setup, /key: 'spent'[\s\S]*?maxUses: 2[\s\S]*?usage: \{ timesUsed: 2, inert: true \}/);
   assert.match(setup, /key: 'partyPool'[\s\S]*?learnScope: 'total'/);
-  // A learned entry whose source copy is no longer owned, and an empty-inventory
+  // A learned entry whose source copy is not owned, and an empty-inventory
   // character for the dimmed "Nothing tracked" roster row.
   assert.match(setup, /sourceItemUuid: `Actor\.\$\{learnedOnlyActor\.id\}\.Item\.\$\{foundry\.utils\.randomID\(\)\}`/);
   assert.match(setup, /untrackedActor = grantOnlyActors\[1\]/);
@@ -2109,7 +2098,7 @@ test('the Knowledge walk seeds every projected state, proves the inert merge, an
   // resolve to `undefined === undefined` and pass unconditionally.
   assert.match(merge, /fixture\.ownedByKey\.inert/);
   assert.match(merge, /Number\(usage\?\.timesUsed\) === 2/);
-  assert.match(merge, /usage\?\.inert !== true[\s\S]*?dropped the sibling inert flag/);
+  assert.match(merge, /usage\?\.inert !== true\) \{\s*throw new Error\(/);
 
   // The section wires the shared lifecycle helper and restores in its `finally` slot.
   assert.match(
@@ -2124,9 +2113,9 @@ test('the Knowledge walk seeds every projected state, proves the inert merge, an
   assert.ok(HARNESS.includes("'.manager-knowledge-copy-row'"));
 });
 
-// THREE tabs since issue 1373 retired `Overview` from the SYSTEM-scope editor: a crafting system
-// authors no identity, so the linked-Item card and the description moved to the world Tool entry
-// and the display label became an override card on Breakage.
+// Three tabs: the system-scope editor has no `Overview`, because a crafting system authors no
+// identity. The linked-Item card and the description belong to the world Tool entry, and the
+// display label is an override card on Breakage.
 test('Tool tab geometry contract rejects clipping, actual overflow, and a missing third tab', () => {
   const rect = (left, right) => ({ left, right });
   const valid = {
@@ -2162,9 +2151,9 @@ test('Tool tab geometry contract rejects clipping, actual overflow, and a missin
   assert.throws(
     () => toolTabContracts.assertToolStudioTabContainment({
       ...valid,
-      // The LAST tab, derived rather than written: this case pushed index 3 past the strip's
-      // right edge, and when issue 1373 retired `Overview` there was no index 3 left to push,
-      // so nothing escaped, nothing threw, and the clipping arm silently stopped testing.
+      // The last tab, derived rather than written: a hard-coded index 3 does not exist in a
+      // three-tab strip, so nothing would escape, nothing would throw, and the clipping arm
+      // would silently stop testing.
       tabButtons: valid.tabButtons.map((tab, index) => (
         index === valid.tabButtons.length - 1 ? { ...tab, right: 520 } : tab
       )),
@@ -2268,7 +2257,7 @@ test('an unknown section name is fail-safe (runs) rather than silently skipped',
 });
 
 test('the walk registers a scoped-skip section for every declared section (drift guard)', () => {
-  // The guard is no longer a literal per block: `runScenarios` reads each scenario's `section` and
+  // The guard is not a literal per block: `runScenarios` reads each scenario's `section` and
   // skips it, so what must not drift is the registry's section map.
   const registered = new Set(
     [...flattenScenarios(SMOKE_SCENARIOS)].map((scenario) => scenario.section).filter(Boolean)

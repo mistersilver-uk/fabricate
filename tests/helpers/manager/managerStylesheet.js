@@ -1,5 +1,5 @@
 /**
- * The manager classes `styles/fabricate.css` declares a rule for (issue 1691). A structure
+ * The manager classes `styles/fabricate.css` declares a rule for. A structure
  * contract reads ASTs and never text, so the one claim about the stylesheet reads it here and
  * returns class names, never stylesheet text; every class of the selector counts, so a nested or
  * compound rule is not a false red.

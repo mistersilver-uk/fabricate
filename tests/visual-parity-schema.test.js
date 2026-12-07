@@ -20,7 +20,7 @@ import { subjectProblems } from '../scripts/visual-parity/lib/subject.js';
 import { openViewLab } from '../scripts/visual-parity/lib/view-lab.js';
 
 // The visual-parity harness runs locally and never in CI, so the parts of it that CAN be tested in
-// the Node runner are the pure ones: the rules that keep a spec honest (issue 1096).
+// the Node runner are the pure ones: the rules that keep a spec honest.
 
 const SPEC = () => ({
   screens: ['roll'],
@@ -268,7 +268,7 @@ test('the ONE relaxation of exact equality is a unit conversion, and it is bound
   const TOLERANCES = { fontSize: { px: 0.15, reason: 'x'.repeat(40) } };
 
   await subtests.test('the rem-vs-px cluster this exists for is classified as rounding', () => {
-    // The four real pairs from the round-2 logs: 0.72rem, 0.53rem, 0.63rem and 0.844rem against
+    // The four real pairs from recorded logs: 0.72rem, 0.53rem, 0.63rem and 0.844rem against
     // the reference's absolute px.
     for (const [actual, expected] of [
       ['11.52px', '11.5px'],
@@ -335,7 +335,7 @@ test('a screen the subject cannot show yet is stated, not fatal', async (subtest
 
   await subtests.test('a root with a stated reason passes', () => {
     // WHY THE CHANNEL EXISTS AT ALL: a closed screen set legitimately runs ahead of the product — a
-    // route that exists as a placeholder while the PR that owes it is open — and without this the
+    // route that exists as a placeholder while the work that owes it is open — and without this the
     // first such screen threw a raw Playwright error and killed the whole run.
     assert.deepEqual(inventoryCoverageProblems(spec({ unreachable: 'x'.repeat(40) })), []);
   });

@@ -1,4 +1,4 @@
-/** The POOLED currency balance and debit (issue 1342, Phase 2). */
+/** The pooled currency balance and debit. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

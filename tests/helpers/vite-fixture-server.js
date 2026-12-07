@@ -130,8 +130,7 @@ export function createViteFixtureServer({ styleMountPrefix, extraPlugins = [] })
 }
 
 /**
- * A real pointer press on one element: `mousedown`, `mouseup`, then the click they produce (issue
- * 1511).
+ * A real pointer press on one element: `mousedown`, `mouseup`, then the click they produce.
  */
 export async function pressPointerOn(page, selector) {
   const box = await page.locator(selector).first().boundingBox();

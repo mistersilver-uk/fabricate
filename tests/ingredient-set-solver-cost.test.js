@@ -1,5 +1,5 @@
 /**
- * The ingredient solver's PER-NODE cost, measured rather than assumed (issue 1083).
+ * The ingredient solver's per-node cost, measured rather than assumed.
  * `INGREDIENT_SEARCH_NODE_CAP` bounds how many nodes the backtracking search may visit.
  */
 import test from 'node:test';
@@ -54,7 +54,7 @@ class CountingLedger extends Map {
   }
 
   [Symbol.iterator]() {
-    // `new Map(remaining)` — the per-node snapshot this issue removed — reads the whole ledger
+    // `new Map(remaining)` — the per-node snapshot the solver avoids — reads the whole ledger
     // through this method, so iteration has to cost what it actually costs or the counter would
     // report a copy as free.
     this.bump(this.size);
@@ -309,8 +309,8 @@ test('no matcher invocation happens after the pass index exists', () => {
       0,
       `the search re-matched options against the inventory ${run.matcher.afterIndex} times at ` +
         `${run.stacks} stacks. Every candidate pool is in the pass index; a miss falls back to ` +
-        'an O(|availableItems|) matcher scan per option per node, which is the term issue 1083 ' +
-        'removed and the one no ledger counter can express.'
+        'an O(|availableItems|) matcher scan per option per node, which is the term the pass ' +
+        'index removes and the one no ledger counter can express.'
     );
     // Non-vacuity, derived from the fixture's declared scale rather than a recorded number: the
     // index runs the matcher over every held stack once per matchable option.
@@ -367,7 +367,7 @@ test('an essence-carrying contended set costs the same ledger operations at any 
 
 /**
  * The stated wall-clock budget for the adversarial fixture below, on the reference machine (Windows
- * 11, Node 22.22.2, this checkout) (issue 1083).
+ * 11, Node 22.22.2, this checkout).
  */
 const ADVERSARIAL_BUDGET_MS = 1000;
 
@@ -434,7 +434,8 @@ test('an adversarial cap-hitting search is measured against its stated wall-cloc
 });
 
 test('the adversarial search costs the same ledger operations at 20 and 1,000 stacks', () => {
-  // The machine-invariant half of the criterion above, and the one that is a real regression guard.
+  // The machine-invariant half of the wall-clock budget above, and the one that is a real
+  // regression guard.
   const measure = (fillerStacks) => {
     const counters = createOperationCounters();
     const set = adversarialSet();

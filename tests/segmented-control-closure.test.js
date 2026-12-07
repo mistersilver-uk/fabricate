@@ -1,5 +1,5 @@
 /**
- * `SegmentedControl` takes already-localized option labels (issue 2588), so its import closure holds
+ * `SegmentedControl` takes already-localized option labels, so its import closure holds
  * no module outside its own file and `ViewToggle`'s holds only `ViewToggle` and `SegmentedControl`:
  * no localization helper, and no Foundry global, which the published-component seam refuses (rule 5).
  * The negative controls run the same assertions over synthetic sources.

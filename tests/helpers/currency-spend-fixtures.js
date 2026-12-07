@@ -1,6 +1,6 @@
 /**
- * Shared currency spend/refund fixtures (issue 902). The defect these fixtures exist for is
- * currency CREATION: a timed craft whose currency spend never settled recorded the intended plan on
+ * Shared currency spend/refund fixtures. The defect these fixtures exist for is
+ * currency creation: a timed craft whose currency spend never settled recorded the intended plan on
  * its run, and cancelling refunded it.
  */
 
@@ -49,7 +49,7 @@ export const TWO_TERMINAL_CURRENCY_UNITS = [
   },
 ];
 
-/** Build a crafting-system stub that PARTICIPATES in currency (issue 1278). */
+/** Build a crafting-system stub that participates in currency. */
 export function makeCurrencyCraftingSystem({
   id = 'sys-currency',
   features = {},
@@ -68,7 +68,7 @@ export function makeCurrencyCraftingSystem({
   };
 }
 
-/** Build the WORLD currency configuration (issue 1278) that the runtime reads the ladder from. */
+/** Build the world currency configuration that the runtime reads the ladder from. */
 export function makeWorldCurrencyConfig({
   units = SINGLE_TERMINAL_CURRENCY_UNITS,
   spendStrategy = 'actorProperty',
@@ -164,8 +164,7 @@ export class CurrencyCraftingActorFake {
       const key = String(path).split('.').pop();
       this.system.currency[key] = value;
     }
-    // Resolves THE DOCUMENT, as a real `Document#update` does when it applied a change (issue
-    // 1301).
+    // Resolves the document, as a real `Document#update` does when it applied a change.
     return this;
   }
 

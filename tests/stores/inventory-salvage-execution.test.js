@@ -1,5 +1,5 @@
 /**
- * The salvage-execution sub-store (issue 1695): the busy key, the ribbon, and the row held under it.
+ * The salvage-execution sub-store: the busy key, the ribbon, and the row held under it.
  * Its collaborators arrive as thunks, so this suite injects them directly rather than loading a
  * listing — the browse store's own suite covers the composed behaviour.
  */
@@ -111,10 +111,10 @@ describe('createSalvageExecution', () => {
       log.map(([name]) => name),
       ['flushOrder', 'salvageComponent', 'holdSelection', 'reload']
     );
-    assert.equal(log[1][1].actorId, 'a1', 'decision 8: the acting participation OWNS the documents');
+    assert.equal(log[1][1].actorId, 'a1', 'the acting participation OWNS the documents');
   });
 
-  it('raises one additional-dice notice naming the salvaging actor, then returns quietly (issue 2008)', async () => {
+  it('raises one additional-dice notice naming the salvaging actor, then returns quietly', async () => {
     const refusal = {
       success: false,
       cancelled: true,
@@ -160,7 +160,7 @@ describe('createSalvageExecution', () => {
     assert.equal(execution.salvageResult.rollValue, 7);
   });
 
-  it('carries the executed check projection onto the summary (issue 2005, QE8 R7)', async () => {
+  it('carries the executed check projection onto the summary', async () => {
     const check = Object.freeze({ evidence: { total: 9, target: 14, margin: 5 } });
     const { execution } = setup({
       result: { success: true, message: 'done', results: [], value: 9, check },
@@ -296,7 +296,7 @@ describe('createSalvageExecution', () => {
     assert.ok(!execution.salvageResult);
   });
 
-  it('shows a failure box with the executed check when a rolled salvage fails (issue 2092)', async () => {
+  it('shows a failure box with the executed check when a rolled salvage fails', async () => {
     const check = Object.freeze({ evidence: { total: 9, target: 8, margin: -1 } });
     const { execution, log } = setup({
       result: { success: false, message: 'Salvage check failed', check },
@@ -315,7 +315,7 @@ describe('createSalvageExecution', () => {
     assert.deepEqual(log.at(-1), ['notify', 'Salvage check failed'], 'the toast still fires');
   });
 
-  it('carries a reserved failure award onto the box (QE: perRecord policy, issue 2092)', async () => {
+  it('carries a reserved failure award onto the box (perRecord policy)', async () => {
     const check = Object.freeze({ evidence: { total: 9, target: 8, margin: -1 } });
     const { execution } = setup({
       result: {

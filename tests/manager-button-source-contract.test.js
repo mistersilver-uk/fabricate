@@ -1,7 +1,7 @@
 /**
- * Source contract: the manager's button contract is written in ONE place (issue 1118).
- * A hand-written button class string was a CSS CONVENTION for as long as this app has had a
- * manager, and a convention is exactly as reliable as everyone's memory of it.
+ * Source contract: the manager's button contract is written in one place.
+ * A hand-written button class string is a CSS convention, and a convention is exactly as
+ * reliable as everyone's memory of it.
  * No `.svelte` under `src/` writes the literal: the primitive composes its classes in `<script>`.
  */
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(repoRoot, 'src');
 
-/** The family root, and since issue 1507 the one class a hand-written button would have to spell. */
+/** The family root, and the one class a hand-written button would have to spell. */
 const ROOT_CLASS = 'fabricate-button';
 const KEYBOARD_FOCUS_ATTRIBUTE = 'data-keyboard-focus="true"';
 const PRIMITIVE_FILE = 'src/ui/svelte/components/Button.svelte';
@@ -68,7 +68,7 @@ test('no .svelte under src writes the fabricate-button class literal', () => {
       `files rendering <Button across ${svelte.length} components under src/`
   );
 
-  // TOKEN-AWARE, not a prefix probe (issue 1502).
+  // Token-aware, not a prefix probe.
   const offenders = svelte.filter((path) =>
     classAttributesIn(readFileSync(join(repoRoot, path), 'utf8')).some((attribute) =>
       attribute.split(/\s+/).filter(Boolean).includes(ROOT_CLASS)
@@ -86,7 +86,7 @@ test('no .svelte under src writes the fabricate-button class literal', () => {
 });
 
 test('the primitive emits the family root and the keyboard-focus attribute', () => {
-  // NOTHING ELSE PINS EITHER EMISSION (issue 1502).
+  // Nothing else pins either emission.
   const source = readFileSync(join(repoRoot, PRIMITIVE_FILE), 'utf8');
 
   const composed = /const classes = \$derived\(\s*\[([\s\S]*?)\]/.exec(source);
@@ -105,7 +105,7 @@ test('the primitive emits the family root and the keyboard-focus attribute', () 
       'the whole family is rooted at it in `styles/fabricate.css`, so without it every rule ' +
       `misses and the button renders as a bare Foundry control. Found: ${literals.join(', ')}`
   );
-  // Issue 2540 retired the second family token, so the root is the ONE unconditional literal: a
+  // The family has a single token, so the root is the one unconditional literal: a
   // rule that wants the primitive's rung names the root again rather than a class beside it.
   assert.deepEqual(
     literals,
@@ -134,7 +134,7 @@ test('the primitive emits the family root and the keyboard-focus attribute', () 
 });
 
 test('no tracked file under src contains a raw NUL byte', () => {
-  // The blind spot that hid `checks/ChecksView.svelte` from three rounds of census (issue 1118).
+  // A raw NUL byte hides a file such as `checks/ChecksView.svelte` from the census.
   const offenders = filesUnder(SRC).filter((path) =>
     readFileSync(join(repoRoot, path)).includes(0)
   );

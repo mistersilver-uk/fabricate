@@ -1,5 +1,5 @@
 /**
- * Tests for the `essence` ingredient match type (issue 649): a requirement alternative may be an
+ * Tests for the `essence` ingredient match type: a requirement alternative may be an
  * essence requirement (`match: { type:'essence', essenceId, amount }`) alongside
  * component/tags/currency, making "component OR essence" authorable.
  */

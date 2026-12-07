@@ -1,10 +1,10 @@
-/** ONE projected-essence-row builder, shared by every issue-1036 UI suite. */
+/** One projected-essence-row builder, shared by every essence UI suite. */
 
 /**
- * The store's INVARIANTS are reproduced here, not left to each caller. Deleting an essence is
- * WARNED, never BLOCKED (issue 1036, maintainer round): the cascade strips the essence from every
- * carrying component and rewrites every referencing recipe, so `_buildEssenceCards` no longer emits
- * a `deleteBlocked` flag and this builder carries none.
+ * The store's invariants are reproduced here, not left to each caller. Deleting an essence is
+ * warned, never blocked: the cascade strips the essence from every
+ * carrying component and rewrites every referencing recipe, so `_buildEssenceCards` emits
+ * no `deleteBlocked` flag and this builder carries none.
  *
  * @param {object} [overrides] any subset of the row.
  * @returns {object} a NEW row; nothing is shared between calls, so a test that mutates one cannot

@@ -1,5 +1,5 @@
 /**
- * Issue 1095 — 1.22.0: lift the check-modifier catalogue to the system level and rename `byRecipe`
+ * 1.22.0: lift the check-modifier catalogue to the system level and rename `byRecipe`
  * to `bySubject`.
  */
 import assert from 'node:assert/strict';
@@ -175,9 +175,9 @@ test('1.22.0 is registered with a downgrade target that states the loss', () => 
     /LOAD-BEARING/,
     'the label names the runner-ordering precondition the move depends on'
   );
-  // It is no longer the highest version — `1.23.0` (issue 1117) merges this relocated
+  // It is not the highest version — `1.23.0` merges this relocated
   // catalogue with the gathering character-modifier library — so what is asserted here is
-  // that this entry still SITS in the ladder before it, which is what makes the move a
+  // that this entry sits in the ladder before it, which is what makes the move a
   // precondition of the merge rather than a competing transform.
   assert.ok(
     registry.findIndex((migration) => migration.version === '1.22.0') <

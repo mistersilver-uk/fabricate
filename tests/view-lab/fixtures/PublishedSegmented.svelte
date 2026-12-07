@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2644). It mounts two `SegmentedControl`s
+  A View Lab specimen, not a Fabricate surface. It mounts two `SegmentedControl`s
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does: an ingredient
   filter, All, Owned and Missing, the last two with a glyph, at the default density; and a page
   size of 10, 25, 50 and 100 at the inline density across its target, numeric values with 100

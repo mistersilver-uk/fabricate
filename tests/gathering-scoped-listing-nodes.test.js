@@ -5,11 +5,11 @@ import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
 
-// Issue 2048: a gathering app opened through an INDEPENDENT interactable listed the shared
-// task pool (98/99) instead of the interactable's own (50/50), and gated attemptability on it,
-// because the listing path dropped the interactable ref the attempt path carries.
+// A gathering app opened through an independent interactable lists the interactable's own
+// task pool (50/50) rather than the shared one (98/99), and gates attemptability on it,
+// because the listing path carries the interactable ref the attempt path carries.
 
-const SYS = 'sys-2048';
+const SYS = 'sys-scoped-listing';
 const player = { id: 'user-1', isGM: false };
 const gm = { id: 'gm-1', isGM: true };
 const actor = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Gatherer', items: [] };
@@ -133,7 +133,7 @@ function findTask(listing, environmentId, taskId) {
 
 const blockedCodes = (listed) => listed.blockedReasons.map((reason) => reason.code);
 
-describe('scoped gathering listing reads the independent interactable pool (issue 2048)', () => {
+describe('scoped gathering listing reads the independent interactable pool', () => {
   it('shows the interactable pool on its own row and the shared pool elsewhere', async () => {
     const environments = [
       environment('env-a', { 'task-a': 98, 'task-b': 98 }),

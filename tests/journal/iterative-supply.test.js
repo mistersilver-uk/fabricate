@@ -1,5 +1,5 @@
 /**
- * What a character's Session Supply reads in the Journal (issue 3081, D-6): the pool chip's rows,
+ * What a character's Session Supply reads in the Journal: the pool chip's rows,
  * a card's note when no session is left, the actions caption and the run badges, over the lab's
  * `supply*` states, each read at a world time so a tick recomputes it with no actor write.
  */

@@ -1,5 +1,5 @@
 /**
- * An insecure-origin `crypto` (issue 3032): `getRandomValues` stays, and any read of the
+ * An insecure-origin `crypto`: `getRandomValues` stays, and any read of the
  * secure-context id API throws. Node 22's `globalThis.crypto` is a getter-only accessor, so the
  * swap redefines it and restores the saved descriptor; the stub calls the native method bound.
  */

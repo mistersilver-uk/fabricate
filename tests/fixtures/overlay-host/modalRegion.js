@@ -1,10 +1,10 @@
 /**
  * Puts the mount point of a `Modal` in a companion's region and opens the real overlay chain with
- * that region as its `overlayHost`, as `ui.mount('Modal', { target, overlayHost })` does (issue 2818).
+ * that region as its `overlayHost`, as `ui.mount('Modal', { target, overlayHost })` does.
  * `kind` is the containing block the region makes for fixed content: `plain` makes none,
  * `contain` is `contain: layout`, `container` is `container-type: inline-size`, as the Manager's
  * root sets, `transform` is a `transform`, and `scroll` is `contain: layout` on a region that
- * scrolls a tall column of its own (issue 2859).
+ * scrolls a tall column of its own.
  */
 import { mount, unmount } from 'svelte';
 

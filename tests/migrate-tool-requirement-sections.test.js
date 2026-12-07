@@ -1,4 +1,4 @@
-/** The `1.31.0` tool-requirement backfill (issue 1373, epic 1357). */
+/** The `1.31.0` tool-requirement backfill. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -29,9 +29,9 @@ function inSystemTool(overrides = {}) {
 }
 
 /**
- * The `toolScope` payload a world that ran `1.30.0` BEFORE this change actually holds: a membership
- * record whose `inherit` map names only the two sections that existed then, and no world default at
- * all.
+ * The `toolScope` payload a world that ran `1.30.0` before the backfill actually holds: a
+ * membership record whose `inherit` map names only the two sections that existed then, and no
+ * world default at all.
  */
 function migratedToolScopePayload() {
   return {

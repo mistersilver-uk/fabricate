@@ -1,5 +1,5 @@
 /**
- * The shared bulk-selection composable (issue 1706). Both sources are reactive — a `SvelteMap`
+ * The shared bulk-selection composable. Both sources are reactive — a `SvelteMap`
  * behind a property proxy for the lifted browser state, a `SvelteSet` for the filtered corpus —
  * because the composable's deriveds must be invalidated by the caller's own source, as a view's
  * `$derived` list and `$state` browser object are; a plain object is read once and then cached

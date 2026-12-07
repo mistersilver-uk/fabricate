@@ -383,6 +383,7 @@
   }
 
   .fab-band-strip-band + .fab-band-strip-band {
+    /* ratchet-exempt(design-system): the ground-coloured edge knocks a gap between adjacent bands; it is a cut, not a border */
     border-left: 1px solid var(--fab-bg-0);
   }
 
