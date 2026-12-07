@@ -3383,7 +3383,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
       <div class="unit" style="width:300px">
         <span class="cap">banner · over</span>
-        <div style="display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px solid var(--fab-accent-border);border-radius:9px;background:var(--fab-accent-soft)">
+        <div style="display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px solid var(--fab-accent-border);box-shadow:inset 0 0 0 1px var(--fab-accent-border);border-radius:9px;background:var(--fab-accent-soft)">
           <div class="k-ic s34" style="color:var(--fab-accent-text)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></div>
           <div style="display:grid;gap:2px">
             <div style="font-size:12px;font-weight:600;line-height:1.4;color:var(--fab-text-secondary)">Drop items to add components</div>
@@ -3416,7 +3416,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li><b>idle</b> 1px dashed border-strong on surface-soft · radius 9 · padding 12 · the title at 12px / 600 in text-secondary, the hint in text-muted, each wrapping anywhere</li>
           <li><b>banner</b> a 34px glyph chip beside the copy, 12px apart · <b>stack</b> an 18px text-subtle glyph over the copy over the caller&rsquo;s controls, centred, 8px apart, padding 16 by 12</li>
-          <li><b>over</b> a drag over the surface turns the dashed edge solid in accent-border on accent-soft and inks the glyph accent, so the edge style carries the state without its colour</li>
+          <li><b>over</b> a drag over the surface turns the dashed edge solid in accent-border, doubles it with a 1px inset accent-border ring, on accent-soft, and inks the glyph accent, so the edge style and weight carry the state without its colour</li>
           <li><b>rejected</b> the caller&rsquo;s verdict on its last drop: warning-border on warning-soft, the alert glyph in place of the caller&rsquo;s, and the hint, in warning-text, saying why; a drag over a rejected surface draws <b>over</b></li>
           <li><b>disabled</b> refuses a drop, draws no over face and dims to 0.55</li>
           <li><b>keyboard</b> the surface is not a tab stop and has no key path of its own: a caller whose choice can be made from a list draws that list inside the surface, in tab order</li>
@@ -3429,7 +3429,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>title · hint</b> the prompt and the line under it, already localized, each drawn only where passed · <b>icon</b> the idle glyph, download by default</li>
           <li><b>layout</b> banner | stack · <b>rejected</b> · <b>disabled</b> · <b>ariaLabel</b></li>
           <li><b>onDrop</b> (data) — the raw drag payload; the caller guards and resolves it · <b>onActiveChange</b> (active) — a drag entered or left</li>
-          <li><b>children</b> controls under the copy, across the full width in both layouts · <b>hintProps</b> hooks on the hint · <b>class</b> an extra root class · the rest spread lands on the root</li>
+          <li><b>children</b> controls under the copy, spanning the banner&rsquo;s width and centred at their own width in a stack · <b>hintProps</b> hooks on the hint · <b>class</b> an extra root class · the rest spread lands on the root</li>
         </ul>
       </div>
     </div>

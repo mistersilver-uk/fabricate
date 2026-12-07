@@ -73,7 +73,7 @@ describe('DropTarget', () => {
     surface.dispatchEvent(inner);
     flushSync();
     assert.equal(surface.dataset.dropTarget, 'over', 'a move onto a child keeps the over face');
-    assert.ok(surface.classList.contains('is-drop-active'));
+    assert.ok(surface.classList.contains('is-drop-active'), 'the solid, ringed over edge');
     assert.ok(surface.querySelector('.fab-medallion').classList.contains('is-ink-accent'));
     fire(surface, 'dragleave');
     assert.equal(surface.dataset.dropTarget, 'idle');

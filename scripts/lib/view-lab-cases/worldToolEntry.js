@@ -441,6 +441,8 @@ export const CASES = Object.freeze([
       },
       { selector: '[data-world-tool-entry-tab="breakage"]' },
       { selector: '[data-world-tool-entry-onbreak-mode="replaceWith"]' },
+      // The control sits under the 900px fold at the foot of the on-break card.
+      { selector: '[data-tool-replacement-target]', scroll: true },
     ],
     expectView: 'world-tool-entry',
     // The drop face, by its own idle value.
@@ -475,6 +477,7 @@ export const CASES = Object.freeze([
       },
       { selector: '[data-world-tool-entry-tab="breakage"]' },
       { selector: '[data-world-tool-entry-onbreak-mode="replaceWith"]' },
+      { selector: '[data-tool-replacement-target]', scroll: true },
       { selector: '[data-tool-replacement-drop]', dragover: true },
     ],
     expectView: 'world-tool-entry',

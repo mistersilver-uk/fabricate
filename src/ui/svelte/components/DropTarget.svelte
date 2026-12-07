@@ -16,7 +16,8 @@
   | `class` | string | `''` | An extra class, appended to `fab-drop-target`. |
 
   Snippets:
-  - `children` — controls under the copy, full width, such as a picker offering the same choice.
+  - `children` — controls under the copy, such as a picker offering the same choice: spanning the
+    banner's width, centred at their own width in a stack.
 
   Callbacks:
   - `onDrop(data)` — the raw drag payload; the caller guards and resolves it.
@@ -125,10 +126,11 @@
     text-align: center;
   }
 
-  /* Over turns the dashed edge solid, so the cue survives without its colour. */
+  /* Over turns the dashed edge solid and doubles it with an inset ring, without moving the box. */
   .fab-drop-target.is-drop-active {
     border-style: solid;
     border-color: var(--fab-accent-border);
+    box-shadow: inset 0 0 0 1px var(--fab-accent-border);
     background: var(--fab-accent-soft);
   }
 

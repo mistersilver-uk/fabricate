@@ -3406,7 +3406,7 @@ A mismatch fails unless it is carried at base or its site carries a reasoned `ra
 A surface whose drop the caller resolves into an action or a choice from its own list — create a record, import documents or choose one — MUST be drawn by `<DropTarget>` (`src/ui/svelte/components/DropTarget.svelte`), never by a hand-drawn dashed box at a call site.
 A drop that links a game-world document, which the record keeps, is a `<LinkField>` instead.
 At rest it is a 1px dashed `--fab-border-strong` edge at radius 9 on `--fab-surface-soft`, in a `banner` layout, a glyph chip beside the copy, or a `stack` layout, a glyph over the copy over the caller's controls.
-A drag over it turns the edge solid in the accent family, and a drop the caller refused draws the warning family with the alert glyph and a hint saying why, so neither state rests on colour alone; `data-drop-target` reads `idle`, `over` or `rejected`.
+A drag over it turns the edge solid in the accent family and doubles it with a 1px inset ring, and a drop the caller refused draws the warning family with the alert glyph and a hint saying why, so neither state rests on colour alone; `data-drop-target` reads `idle`, `over` or `rejected`.
 It forwards the raw drag payload, and the caller guards and resolves it.
 It has no key path of its own, so a caller whose choice can be made from a list draws that list inside it.
 The Books & Scrolls creation zone, the component library's import zone and the Tool replacement's empty face draw through it.
@@ -3414,7 +3414,7 @@ The Books & Scrolls creation zone, the component library's import zone and the T
 #### Scenario: A drag over a drop target changes its edge, not only its colour
 
 - **WHEN** a drag enters a drop target
-- **THEN** `data-drop-target` reads `over` and its dashed edge draws solid
+- **THEN** `data-drop-target` reads `over` and its dashed edge draws solid, doubled by an inset ring
 - **AND** leaving or dropping returns it to `idle`, or to `rejected` while the caller holds that verdict
 
 #### Scenario: A refused drop says why
