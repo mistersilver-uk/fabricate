@@ -16,7 +16,7 @@ It is not a verdict and never counts as an approval; never return it from `large
 ## Required context
 
 - `AGENTS.md`
-- the work's GitHub issue and its `openspec-delta` block, via `gh issue view`
+- the work's GitHub issue and its `openspec-delta` block, via `gh api repos/{owner}/{repo}/issues/<n> --jq .body`
 - relevant `openspec/specs/`, `src/`, and `tests/` files
 - `.agents/skills/javascript-structural-design/SKILL.md` when the task changes JavaScript module boundaries, collaborator wiring, constructors, cohesion, API shape, or test seams
 - `.agents/skills/fabricate-ux-designer/references/primitive-index.md` FIRST, then the `openspec/specs/design-system/spec.md` requirement its row names, BEFORE writing any UI code when the task changes `src/ui/**`, `styles/**`, or any `*.svelte` — reuse the primitive that owns the meaning, extend it with a prop when it lacks the behaviour, and add a new primitive only with two or more independent callers, adding its specimen to `openspec/specs/design-system/library.html` and, once it ships, its row to `scripts/lib/designSystemPrimitives.json`, in the same change
@@ -28,7 +28,7 @@ It is not a verdict and never counts as an approval; never return it from `large
 
 1. Verify the assigned worktree path, mutable branch, base SHA, owned paths, dependencies, and clean state before any other action.
 Stop and return `BLOCKED` when the assignment does not match the worktree.
-2. Read the issue's `openspec-delta` block before touching code, using the driver-supplied copy or read-only `gh issue view` access allowed by the brief.
+2. Read the issue's `openspec-delta` block before touching code, using the driver-supplied copy or read-only `gh api repos/{owner}/{repo}/issues/<n> --jq .body` access allowed by the brief.
 3. Confirm the [work packet](../../../AGENTS.md#model-tier-routing)'s single behavioural objective, contract and exclusive owned paths, then implement the complete bounded responsibility even when it spans several source, test, localization and spec files.
 Do not ask the driver to split one cohesive feature merely because it crosses file boundaries; never widen ownership to unrelated work.
 Make the canonical spec changes the delta's `### Spec Deltas` require under `openspec/specs/` as part of the change.
