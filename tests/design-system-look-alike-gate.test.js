@@ -64,6 +64,9 @@ function containerRadius(value) {
 const hasGround = (value) => value !== undefined && !NO_GROUND.has(plain(value));
 const spaced = (value) => components(value).some((part) => !ZERO.test(part));
 const EDGE_OFF = /\b(?:none|hidden)\b/u;
+const LINE_STYLE = /\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset)\b/u;
+const LONE_CALL = /^[\w-]+\((?:[^()]|\([^()]*\))*\)$/u;
+const SIDES = ['top', 'right', 'bottom', 'left'];
 const EDGE_CLEAR = /\btransparent\b/u;
 
 /** The size in pixels one `font-size` or `font` value gives, or `null` when it names none. */
@@ -93,14 +96,18 @@ function resolveRule(ordered) {
   ];
   const last = new Map();
   const edge = { style: false, width: true, color: true };
-  const padding = new Map();
+  const sides = new Map();
+  const logical = new Map();
   let ground;
   let size;
   for (const { name, value } of cascaded) {
     last.set(name, value);
     const text = plain(value);
     if (name === 'border' || name === 'border-style') {
-      edge.style = !EDGE_OFF.test(text);
+      // A `border` shorthand with no style keyword resets the style to none, unless it is one
+      // unresolved `var()` that may carry it.
+      const named = name === 'border-style' || LINE_STYLE.test(text) || LONE_CALL.test(text);
+      edge.style = named && !EDGE_OFF.test(text);
       edge.styleText = value;
     }
     if (name === 'border' || name === 'border-width') {
@@ -112,8 +119,16 @@ function resolveRule(ordered) {
     }
     if (name === 'background' || name === 'background-color') ground = value;
     if (name === 'font' || name === 'font-size') size = value;
-    if (name === 'padding') padding.clear();
-    if (name === 'padding' || name.startsWith('padding-')) padding.set(name, value);
+    if (name === 'padding') {
+      const [top, right = top, bottom = top, left = right] = components(text);
+      logical.clear();
+      for (const [index, side] of [top, right, bottom, left].entries())
+        sides.set(SIDES[index], side);
+    } else if (name.startsWith('padding-')) {
+      const side = name.slice('padding-'.length);
+      if (SIDES.includes(side)) sides.set(side, value);
+      else logical.set(name, value);
+    }
   }
   return {
     last,
@@ -121,7 +136,7 @@ function resolveRule(ordered) {
     dashed: /\bdashed\b/u.test(plain(edge.styleText ?? '')),
     edgeColor: edge.colorText,
     ground,
-    spaced: [...padding.values()].some(spaced),
+    spaced: [...sides.values(), ...logical.values()].some(spaced),
     size,
   };
 }
@@ -271,6 +286,9 @@ const CARD_KIND = kind('container', '<Card>');
 const KICKER_KIND = kind('kicker', KICKER_TAG);
 const none = { count: 0, ids: [] };
 const fileWith = (...rules) => block(KEEP, ...rules);
+const probe = (...declarations) => ({ head: { [PROBE]: fileWith(rule('.x', ...declarations)) } });
+const miss = (found) => ({ ...found, ...none });
+const hit = (found, ids) => ({ ...found, count: 1, ids });
 
 const BASE = {
   [MANIFEST_PATH]: manifestOf(MEMBER),
@@ -290,78 +308,67 @@ test('the corpus reaches the scoped blocks outside the design system', () => {
 });
 
 test('a container needs all four legs, and a kicker all three', (t) => {
-  const container = (declarations) => ({
-    head: { [PROBE]: fileWith(rule('.x', ...declarations)) },
-  });
+  const container = (declarations) => probe(...declarations);
   const legs = WELL.map((_, leg) => WELL.filter((__, index) => index !== leg));
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
-    { ...container(WELL), count: 1, ids: WELL_KIND },
-    ...legs.map((declarations) => ({ ...container(declarations), ...none })),
-    { ...container(withDeclaration('border', 'none')), ...none },
-    { ...container(withDeclaration('border', '0')), ...none },
-    { ...container(withDeclaration('border', '1px solid transparent')), ...none },
-    { ...container(['border-left: 1px solid var(--fab-border)', ...WELL.slice(1)]), ...none },
-    { ...container(['border-style: none', ...WELL.slice(1)]), ...none },
-    { ...container(withDeclaration('border-radius', '6px')), ...none },
-    { ...container(withDeclaration('border-radius', '999px')), ...none },
-    { ...container(withDeclaration('border-radius', '11px')), count: 1, ids: CARD_KIND },
-    { ...container(withDeclaration('background', 'var(--fab-bg-2)')), count: 1, ids: WELL_KIND },
-    { ...container(withDeclaration('background', 'transparent')), ...none },
-    { ...container(withDeclaration('padding', '0')), ...none },
-    { ...container(withDeclaration('padding', '0 0 0 0')), ...none },
-    { ...container([...WELL.slice(0, 3), 'padding-left: 4px']), count: 1, ids: WELL_KIND },
-    {
-      ...container(
+    hit(container(WELL), WELL_KIND),
+    ...legs.map((declarations) => miss(container(declarations))),
+    miss(container(withDeclaration('border', 'none'))),
+    miss(container(withDeclaration('border', '0'))),
+    miss(container(withDeclaration('border', '1px solid transparent'))),
+    miss(container(['border-left: 1px solid var(--fab-border)', ...WELL.slice(1)])),
+    miss(container(['border-style: none', ...WELL.slice(1)])),
+    miss(container(withDeclaration('border-radius', '6px'))),
+    miss(container(withDeclaration('border-radius', '999px'))),
+    hit(container(withDeclaration('border-radius', '11px')), CARD_KIND),
+    hit(container(withDeclaration('background', 'var(--fab-bg-2)')), WELL_KIND),
+    miss(container(withDeclaration('background', 'transparent'))),
+    miss(container(withDeclaration('padding', '0'))),
+    miss(container(withDeclaration('padding', '0 0 0 0'))),
+    hit(container([...WELL.slice(0, 3), 'padding-left: 4px']), WELL_KIND),
+    hit(
+      container(
         withDeclaration('border', '1px solid var(--fab-border)', [
           'border-style: solid',
           ...WELL.slice(1),
         ])
       ),
-      count: 1,
-      ids: WELL_KIND,
-    },
-    { ...container(KICK), count: 1, ids: KICKER_KIND },
+      WELL_KIND
+    ),
+    hit(container(KICK), KICKER_KIND),
   ]);
 });
 
 test('a later declaration cancels or restores an earlier one of the same box', (t) => {
-  const box = (...declarations) => ({
-    head: { [PROBE]: fileWith(rule('.x', ...declarations)) },
-  });
+  const box = probe;
   const before = (declaration) => box(declaration, ...WELL);
   const after = (declaration) => box(...WELL, declaration);
   const imp = (name, value) => withDeclaration(name, `${value} !important`);
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
-    { ...after('border-style: none'), ...none },
-    { ...after('border-width: 0'), ...none },
-    { ...after('border-color: transparent'), ...none },
-    { ...after('background-color: transparent'), ...none },
-    { ...after('background: transparent'), ...none },
-    { ...after('padding: 0'), ...none },
-    { ...box(...WELL.slice(0, 3), 'padding-left: 4px', 'padding: 0'), ...none },
-    { ...before('border-style: none'), count: 1, ids: WELL_KIND },
-    { ...before('border-width: 0'), count: 1, ids: WELL_KIND },
-    { ...before('border-color: transparent'), count: 1, ids: WELL_KIND },
-    { ...before('background-color: transparent'), count: 1, ids: WELL_KIND },
-    { ...before('padding: 0'), count: 1, ids: WELL_KIND },
-    { ...box(...WELL, 'border-style: none', 'border-style: solid'), count: 1, ids: WELL_KIND },
-    {
-      ...box(...WELL, 'background: transparent', 'background: var(--fab-bg-1)'),
-      count: 1,
-      ids: WELL_KIND,
-    },
-    { ...box(...WELL, 'border-style: none !important'), ...none },
-    { ...box('border-style: none !important', ...WELL), ...none },
-    {
-      ...box(...imp('border', '1px solid var(--fab-border)'), 'border-style: none'),
-      count: 1,
-      ids: WELL_KIND,
-    },
-    {
-      ...box(...imp('background', 'var(--fab-bg-1)'), 'background-color: transparent'),
-      count: 1,
-      ids: WELL_KIND,
-    },
+    miss(after('border-style: none')),
+    miss(after('border-width: 0')),
+    miss(after('border-color: transparent')),
+    miss(after('background-color: transparent')),
+    miss(after('background: transparent')),
+    miss(after('padding: 0')),
+    miss(box(...WELL.slice(0, 3), 'padding-left: 4px', 'padding: 0')),
+    hit(before('border-style: none'), WELL_KIND),
+    hit(before('border-width: 0'), WELL_KIND),
+    hit(before('border-color: transparent'), WELL_KIND),
+    hit(before('background-color: transparent'), WELL_KIND),
+    hit(before('padding: 0'), WELL_KIND),
+    miss(box(...withDeclaration('border', '1px var(--fab-border)'))),
+    miss(after('border: 1px var(--fab-border)')),
+    hit(box(...WELL, 'border: 1px var(--fab-border)', 'border-style: solid'), WELL_KIND),
+    hit(box(...withDeclaration('border', 'var(--fab-edge)')), WELL_KIND),
+    { ...box(...WELL, ...SIDES.map((side) => `padding-${side}: 0`)), ...none },
+    hit(box(...WELL, 'padding-top: 0', 'padding-right: 0', 'padding-bottom: 0'), WELL_KIND),
+    hit(box(...WELL, 'border-style: none', 'border-style: solid'), WELL_KIND),
+    hit(box(...WELL, 'background: transparent', 'background: var(--fab-bg-1)'), WELL_KIND),
+    miss(box(...WELL, 'border-style: none !important')),
+    miss(box('border-style: none !important', ...WELL)),
+    hit(box(...imp('border', '1px solid var(--fab-border)'), 'border-style: none'), WELL_KIND),
+    hit(box(...imp('background', 'var(--fab-bg-1)'), 'background-color: transparent'), WELL_KIND),
   ]);
 });
 
@@ -374,36 +381,30 @@ test('a kicker size is the one the cascade leaves, whichever of font-size and fo
     },
   });
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
-    { ...withSize('font-size: 9px', 'font: 600 14px sans-serif'), ...none },
-    { ...withSize('font: 600 14px sans-serif', 'font-size: 9px'), count: 1, ids: KICKER_KIND },
-    { ...withSize('font-size: 9px', 'font: inherit'), ...none },
-    { ...withSize('font: 600 9px sans-serif', 'font-size: 14px'), ...none },
-    {
-      ...withSize('font-size: 9px !important', 'font: 600 14px sans-serif'),
-      count: 1,
-      ids: KICKER_KIND,
-    },
+    miss(withSize('font-size: 9px', 'font: 600 14px sans-serif')),
+    hit(withSize('font: 600 14px sans-serif', 'font-size: 9px'), KICKER_KIND),
+    miss(withSize('font-size: 9px', 'font: inherit')),
+    miss(withSize('font: 600 9px sans-serif', 'font-size: 14px')),
+    hit(withSize('font-size: 9px !important', 'font: 600 14px sans-serif'), KICKER_KIND),
   ]);
 });
 
 test('a kicker is upper case, tracked and at most 10px, however the size is written', (t) => {
-  const kicker = (...declarations) => ({
-    head: { [PROBE]: fileWith(rule('.x', ...declarations)) },
-  });
+  const kicker = probe;
   const without = (name) => KICK.filter((declaration) => !declaration.startsWith(name));
   const sized = (size) => kicker(...without('font-size'), size);
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
-    { ...kicker(...without('text-transform')), ...none },
-    { ...kicker(...without('letter-spacing')), ...none },
-    { ...kicker(...without('font-size')), ...none },
-    { ...kicker(...without('letter-spacing'), 'letter-spacing: normal'), ...none },
-    { ...kicker(...without('letter-spacing'), 'letter-spacing: 0'), ...none },
-    { ...sized('font-size: 11px'), ...none },
-    { ...sized('font-size: 10px'), count: 1, ids: KICKER_KIND },
-    { ...sized('font-size: 0.625rem'), count: 1, ids: KICKER_KIND },
-    { ...sized('font-size: 0.7rem'), ...none },
-    { ...sized('font: 600 9px/1.2 var(--fab-font-sans)'), count: 1, ids: KICKER_KIND },
-    { ...sized('font: 600 11px/1.2 sans-serif'), ...none },
+    miss(kicker(...without('text-transform'))),
+    miss(kicker(...without('letter-spacing'))),
+    miss(kicker(...without('font-size'))),
+    miss(kicker(...without('letter-spacing'), 'letter-spacing: normal')),
+    miss(kicker(...without('letter-spacing'), 'letter-spacing: 0')),
+    miss(sized('font-size: 11px')),
+    hit(sized('font-size: 10px'), KICKER_KIND),
+    hit(sized('font-size: 0.625rem'), KICKER_KIND),
+    miss(sized('font-size: 0.7rem')),
+    hit(sized('font: 600 9px/1.2 var(--fab-font-sans)'), KICKER_KIND),
+    miss(sized('font: 600 11px/1.2 sans-serif')),
     {
       head: {
         [PROBE]: fileWith(
@@ -441,19 +442,17 @@ test('a non-member row naming a library entry, or whose one caller is a member, 
     },
   });
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
-    { ...part('<Probe>', OTHER), ...none },
-    { ...part(null, MEMBER), ...none },
-    { ...part(null, OTHER), count: 1, ids: WELL_KIND },
-    { ...part(null, MEMBER, OTHER), count: 1, ids: WELL_KIND },
-    { ...part(undefined, PROBE), count: 1, ids: WELL_KIND },
-    { ...part(null), count: 1, ids: WELL_KIND },
+    miss(part('<Probe>', OTHER)),
+    miss(part(null, MEMBER)),
+    hit(part(null, OTHER), WELL_KIND),
+    hit(part(null, MEMBER, OTHER), WELL_KIND),
+    hit(part(undefined, PROBE), WELL_KIND),
+    hit(part(null), WELL_KIND),
   ]);
 });
 
 test('a boxed control, a dashed box and a toned box name their near neighbour and still fail', (t) => {
-  const boxed = (...declarations) => ({
-    head: { [PROBE]: fileWith(rule('.x', ...declarations)) },
-  });
+  const boxed = probe;
   const CONTROL_KIND = kind('control', CONTROL_TAGS);
   const EMPTY_KIND = kind('container', EMPTY_TAG);
   const TONED_KIND = kind('container', TONED_TAGS);
@@ -461,59 +460,45 @@ test('a boxed control, a dashed box and a toned box name their near neighbour an
     boxed(...withDeclaration('background', ground, withDeclaration('border', `1px solid ${edge}`)));
   const DASHED = withDeclaration('border', '1px dashed var(--fab-info-border)');
   assertGateFindings(t, LOOK_ALIKE_GATE, BASE, [
-    { ...boxed(...WELL, 'cursor: pointer'), count: 1, ids: CONTROL_KIND },
+    hit(boxed(...WELL, 'cursor: pointer'), CONTROL_KIND),
     ...[26, 28, 30, 34, 38].map((size) => ({
       ...boxed(...WELL, `height: ${size}px`),
       count: 1,
       ids: CONTROL_KIND,
     })),
-    { ...boxed(...WELL, 'min-height: 44px'), count: 1, ids: CONTROL_KIND },
-    {
-      ...boxed(...withDeclaration('border-radius', '11px'), 'height: 44px'),
-      count: 1,
-      ids: CONTROL_KIND,
-    },
-    { ...boxed(...WELL, 'cursor: default', 'height: 32px'), count: 1, ids: WELL_KIND },
-    { ...boxed(...DASHED, 'cursor: pointer'), count: 1, ids: CONTROL_KIND },
-    { ...boxed(...DASHED, 'background: var(--fab-info-soft)'), count: 1, ids: EMPTY_KIND },
-    {
-      ...boxed(...withDeclaration('border', '1px dashed var(--fab-border-strong)')),
-      count: 1,
-      ids: EMPTY_KIND,
-    },
-    { ...boxed(...WELL, 'border-style: dashed'), count: 1, ids: EMPTY_KIND },
-    { ...toned('var(--fab-info-border)', 'var(--fab-info-soft)'), count: 1, ids: TONED_KIND },
-    { ...toned('var(--fab-info-border)', 'var(--fab-warning-soft)'), count: 1, ids: WELL_KIND },
-    { ...toned('var(--fab-info-border)', 'var(--fab-bg-1)'), count: 1, ids: WELL_KIND },
-    { ...toned('var(--fab-border)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
-    { ...toned('var(--fab-info-text)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
-    { ...toned('var(--fab-purple-border)', 'var(--fab-purple-soft)'), count: 1, ids: TONED_KIND },
-    { ...toned('var(--fab-accent-strong)', 'var(--fab-accent-soft)'), count: 1, ids: TONED_KIND },
-    { ...toned('var(--fab-info)', 'var(--fab-info-soft)'), count: 1, ids: WELL_KIND },
-    { ...toned('var(--fab-info-border)', 'var(--fab-info-text)'), count: 1, ids: WELL_KIND },
-    {
-      ...toned('var(--fab-border, var(--fab-info-border))', 'var(--fab-info-soft)'),
-      count: 1,
-      ids: WELL_KIND,
-    },
-    {
-      ...boxed(
+    hit(boxed(...WELL, 'min-height: 44px'), CONTROL_KIND),
+    hit(boxed(...withDeclaration('border-radius', '11px'), 'height: 44px'), CONTROL_KIND),
+    hit(boxed(...WELL, 'cursor: default', 'height: 32px'), WELL_KIND),
+    hit(boxed(...DASHED, 'cursor: pointer'), CONTROL_KIND),
+    hit(boxed(...DASHED, 'background: var(--fab-info-soft)'), EMPTY_KIND),
+    hit(boxed(...withDeclaration('border', '1px dashed var(--fab-border-strong)')), EMPTY_KIND),
+    hit(boxed(...WELL, 'border-style: dashed'), EMPTY_KIND),
+    hit(toned('var(--fab-info-border)', 'var(--fab-info-soft)'), TONED_KIND),
+    hit(toned('var(--fab-info-border)', 'var(--fab-warning-soft)'), WELL_KIND),
+    hit(toned('var(--fab-info-border)', 'var(--fab-bg-1)'), WELL_KIND),
+    hit(toned('var(--fab-border)', 'var(--fab-info-soft)'), WELL_KIND),
+    hit(toned('var(--fab-info-text)', 'var(--fab-info-soft)'), WELL_KIND),
+    hit(toned('var(--fab-purple-border)', 'var(--fab-purple-soft)'), TONED_KIND),
+    hit(toned('var(--fab-accent-strong)', 'var(--fab-accent-soft)'), TONED_KIND),
+    hit(toned('var(--fab-info)', 'var(--fab-info-soft)'), WELL_KIND),
+    hit(toned('var(--fab-info-border)', 'var(--fab-info-text)'), WELL_KIND),
+    hit(toned('var(--fab-border, var(--fab-info-border))', 'var(--fab-info-soft)'), WELL_KIND),
+    hit(
+      boxed(
         ...WELL,
         'border-color: var(--fab-warning-border)',
         'background-color: var(--fab-warning-soft)'
       ),
-      count: 1,
-      ids: TONED_KIND,
-    },
-    {
-      ...boxed(
+      TONED_KIND
+    ),
+    hit(
+      boxed(
         ...withDeclaration('border', '1px solid var(--fab-info-border)'),
         'background-color: var(--fab-info-soft)',
         'background: var(--fab-bg-2)'
       ),
-      count: 1,
-      ids: WELL_KIND,
-    },
+      WELL_KIND
+    ),
   ]);
 });
 
