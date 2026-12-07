@@ -74,12 +74,12 @@ const barNames = (target) =>
 
 describe('the published StageBars under a bare ancestor', () => {
   it('draws a group named by ariaLabel, each bar named by its label, else its name', async () => {
+    const [gather, refine] = [
+      { name: 'Gather', value: 100 },
+      { name: 'Refine', label: 'Refine the ore', value: 40 },
+    ];
     const { target, handle } = mountStages({
-      stages: [
-        { name: 'Gather', value: 100 },
-        { name: 'Refine', label: 'Refine the ore', value: 40 },
-        { value: 0 },
-      ],
+      stages: [gather, refine, { value: 0 }],
       currentIndex: 1,
       ariaLabel: GROUP_NAME,
       'data-acme-stage': 'forge',
@@ -93,7 +93,7 @@ describe('the published StageBars under a bare ancestor', () => {
     assert.equal(group.dataset.acmeStage, 'forge', 'a rest data attribute lands on the group');
     assert.deepEqual(
       barNames(target),
-      ['Gather', 'Refine the ore', null],
+      [gather.name, refine.label, null],
       'a stage of several with neither label nor name has no name'
     );
     assert.deepEqual(
@@ -114,8 +114,8 @@ describe('the published StageBars under a bare ancestor', () => {
         caption.getAttribute('title'),
       ]),
       [
-        ['1 Gather', 'true', 'Gather'],
-        ['2 Refine', 'true', 'Refine'],
+        [`1 ${gather.name}`, 'true', gather.name],
+        [`2 ${refine.name}`, 'true', refine.name],
         ['3 ', 'true', null],
       ],
       'each caption is its position and its name, hidden from assistive technology and titled by its name'
@@ -138,15 +138,16 @@ describe('the published StageBars under a bare ancestor', () => {
     assert.ok(groupOf(target) === group, 'the same group, so nothing remounted');
     assert.equal(group.children.length, 0, 'an empty named group');
     assert.equal(group.getAttribute('aria-label'), GROUP_NAME);
-    handle.update({
-      stages: [
-        { name: 'Gather', value: 10 },
-        { name: 'Refine', value: 0 },
-      ],
-      ariaLabel: GROUP_NAME,
-    });
+    const stages = [
+      { name: 'Gather', value: 10 },
+      { name: 'Refine', value: 0 },
+    ];
+    handle.update({ stages, ariaLabel: GROUP_NAME });
     await settle();
-    assert.deepEqual(barNames(target), ['Gather', 'Refine']);
+    assert.deepEqual(
+      barNames(target),
+      stages.map(({ name }) => name)
+    );
     handle.destroy();
     await settle();
     assert.equal(target.children.length, 0, 'destroy leaves the companion target empty');

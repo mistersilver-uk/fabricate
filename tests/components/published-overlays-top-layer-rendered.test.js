@@ -109,6 +109,7 @@ async function probe(page, entry) {
   await openPanel(page, entry);
   const drawn = await page.evaluate(placement, ENTRIES[entry].panel);
   const named = await namedInTree(page, ENTRIES[entry].role);
+  const given = await page.evaluate((name) => globalThis.__topLayer.names(name), entry);
   await page.keyboard.press('Escape');
   await settled(page);
   const escaped = await panelGone(page, entry);
@@ -120,31 +121,31 @@ async function probe(page, entry) {
   });
   await openPanel(page, entry);
   await pressAway(page);
-  return { ...drawn, named, escaped, dialogOpen, pressedAway: await panelGone(page, entry) };
+  return {
+    ...drawn,
+    named,
+    given,
+    escaped,
+    dialogOpen,
+    pressedAway: await panelGone(page, entry),
+  };
 }
-
-const NAMED = Object.freeze({
-  Select: ['Alpha', 'Beta', 'Gamma'],
-  ActionMenu: ['Rename', 'Delete'],
-  Typeahead: ['Alpha', 'Beta', 'Gamma'],
-  Popover: ['Score'],
-  Modal: ['Close', 'Save'],
-});
 
 describe('a published overlay entry in a dialog opened with showModal()', () => {
   for (const entry of Object.keys(ENTRIES)) {
     it(`draws the ${entry}’s panel inside the dialog, reachable, in the tree, and closed by Escape and a press away`, async () => {
       const result = await within(entry, {}, (page) => probe(page, entry));
-      const { inDialog, drawn, hit, escaped, pressedAway, named } = result;
+      const { inDialog, drawn, hit, escaped, pressedAway, named, given } = result;
       assert.deepEqual(
         { inDialog, drawn, hit, escaped, pressedAway },
         { inDialog: true, drawn: true, hit: true, escaped: true, pressedAway: true },
         JSON.stringify(result)
       );
-      if (NAMED[entry]) {
-        for (const name of NAMED[entry]) assert.ok(named.includes(name), `${name} in ${named}`);
-      } else {
+      if (entry === 'IconPicker') {
         assert.ok(named.length > 0, `the ${entry}’s rows are in the tree`);
+      } else {
+        assert.ok(given?.length > 0, `the names ${entry} was given`);
+        for (const name of given) assert.ok(named.includes(name), `${name} in ${named}`);
       }
     });
   }
@@ -219,11 +220,12 @@ describe('a Popover whose anchor is in a modal dialog and whose target is not', 
     const result = await within('Popover', { targetOutside: true }, (page) =>
       probe(page, 'Popover')
     );
-    const { inDialog, hit, escaped, pressedAway, named } = result;
+    const { inDialog, hit, escaped, pressedAway, named, given } = result;
     assert.deepEqual(
       { inDialog, hit, escaped, pressedAway, named },
-      { inDialog: true, hit: true, escaped: true, pressedAway: true, named: ['Score'] }
+      { inDialog: true, hit: true, escaped: true, pressedAway: true, named: given }
     );
+    assert.equal(given.length, 1, 'the one field the popover body holds');
   });
 });
 
@@ -231,7 +233,8 @@ describe('the controls for a published overlay entry in a dialog', () => {
   it('draws a Select’s list reachable in a dialog opened with show(), as before', async () => {
     const result = await within('Select', { modal: false }, (page) => probe(page, 'Select'));
     assert.equal(result.hit, true);
-    assert.deepEqual(result.named, NAMED.Select);
+    assert.deepEqual(result.named, result.given);
+    assert.equal(result.given.length, 3, 'every option the select was given');
   });
 
   it('leaves a Select’s list inert under a modal dialog when its overlayHost is outside the dialog', async () => {
