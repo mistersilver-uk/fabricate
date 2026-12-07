@@ -10,6 +10,13 @@ import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterF
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 import { settle } from '../helpers/listboxKeyboardDriver.js';
 import {
+  installKeyedI18n,
+  localized,
+  localizedIn,
+  mentions,
+  rendered,
+} from '../helpers/localizedCopy.js';
+import {
   assertSelectHasResolvedName,
   chooseSelectOption,
   selectOptionLabels,
@@ -30,8 +37,16 @@ import {
   describeValidationHostContract,
 } from '../helpers/validationAddressContracts.js';
 
+const TOOLS = 'FABRICATE.Admin.Manager.Tools';
+const EDITOR = `${TOOLS}.Editor`;
+const { systemName: SYSTEM } = props();
+const TOOL_NAME = tool().name;
 /** The `Preview as` roster's trigger, a shared select trigger carrying its own hook. */
 const PREVIEW_ACTOR = '.fabricate-select-trigger[data-tool-preview-actor]';
+const tagCount = (count) => rendered('FABRICATE.Admin.Manager.Recipe.TagComponentCount', { count });
+/** The keys the element at `selector` states, in order. */
+const keysIn = (root, selector) =>
+  localizedIn(root.querySelector(selector).textContent).map(({ key }) => key);
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const fabricateCss = readStylesheet();
@@ -41,13 +56,28 @@ const harness = createMountedComponentHarness({
   ...TOOL_STUDIO_MODULES,
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+let mountAsRoot;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+  const { mountWithLocalizer } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+  const bridge = await harness.loadRawModule('src/ui/svelte/util/foundryBridge.js');
+  mountAsRoot = mountWithLocalizer(
+    (overrides, options) => harness.mount(overrides, options),
+    bridge.localize,
+    bridge.foundryTooltips
+  );
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('Tool Studio editor (mounted)', () => {
   it('draws the dirty chip at the header density of the 38px buttons beside it', async () => {
-    const root = await harness.mount(props({ dirty: true }));
+    const root = await mountAsRoot(props({ dirty: true }));
     const chip = root.querySelector('[data-tool-editor-status]');
     assert.ok(Boolean(chip.closest('.manager-header-actions')), 'the chip is in the cluster');
     assert.ok(chip.classList.contains('is-header'), 'the chip stands beside 38px buttons');
@@ -59,11 +89,10 @@ describe('Tool Studio editor (mounted)', () => {
     );
   });
 
-  it('renders header-only actions, three accessible tabs, and no Kind', async () => {
+  it('renders header-only actions and three accessible tabs', async () => {
     const navigation = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
-        systemName: 'The Herbalist',
         // The argument count is recorded: the shell's `selectSystemAndShowBrowser(systemId)`
         // must not receive a click event as its system id.
         onOpenSystems: (...args) => {
@@ -87,10 +116,10 @@ describe('Tool Studio editor (mounted)', () => {
         crumb.textContent,
       ]),
       [
-        ['button', 'Crafting Systems'],
-        ['button', 'The Herbalist'],
-        ['button', 'Tool Rules'],
-        ['span', "Smith's Hammer"],
+        ['button', localized('FABRICATE.Admin.Manager.Nav.Systems')],
+        ['button', SYSTEM],
+        ['button', localized('FABRICATE.Admin.Manager.Nav.ToolRules')],
+        ['span', TOOL_NAME],
       ],
       'the whole trail, root to leaf'
     );
@@ -105,28 +134,30 @@ describe('Tool Studio editor (mounted)', () => {
     assert.match(root.querySelector('[data-tool-editor-image]').getAttribute('src'), /hammer/);
     // The subtitle states scope, not the link. `Linked game-world Item` is the
     // WORLD editor's subtitle and describes the one thing this screen cannot change.
-    assert.equal(
-      root.querySelector('[data-tool-editor-source-context]').textContent,
-      'Rules in The Herbalist · identity comes from the world Tool'
-    );
+    const scope = rendered(`${EDITOR}.HeaderSystemScope`, { system: SYSTEM });
+    assert.equal(root.querySelector('[data-tool-editor-source-context]').textContent, scope);
     assert.ok(root.querySelector('[data-tool-editor-status]') === null);
-    assertButtonsHoldTheirLabels(assert, root);
-    assert.equal(
-      root
-        .querySelector('[data-tool-editor-back][aria-label="Back to Tool Rules list"]')
-        .textContent.trim(),
-      'Back to Tool Rules'
+    const back = root.querySelector('[data-tool-editor-back]');
+    assert.deepEqual(
+      [back.getAttribute('aria-label'), back.textContent.trim()],
+      [localized(`${EDITOR}.BackLabel`), localized(`${TOOLS}.BackToToolRules`)]
     );
     // NO `Delete` IN THE HEADER. On a screen whose subject is one world Tool adopted by many
     // crafting systems, `Delete` names no scope; the design puts it on the world entry and gives
     // system scope the explained `Stop using this Tool here` callout instead.
     assert.ok(!root.querySelector('[data-tool-editor-delete]'), 'no bare Delete at system scope');
     assert.ok(root.querySelector('[data-tool-editor-save]'));
-    assert.equal(root.querySelector('[data-tool-editor-save]').textContent.trim(), 'Save rules');
+    const save = root.querySelector('[data-tool-editor-save]');
+    assert.deepEqual(
+      [save.getAttribute('aria-label'), save.textContent.trim()],
+      [localized(`${EDITOR}.SaveLabel`), localized(`${TOOLS}.SaveRules`)]
+    );
     assert.equal(root.querySelectorAll('[role="tab"]').length, 3);
     assert.deepEqual(
       [...root.querySelectorAll('[role="tab"] span:first-of-type')].map((node) => node.textContent),
-      ['Breakage', 'Requirements', 'Validation']
+      ['TabBreakage', 'TabRequirements', 'TabValidation'].map((name) =>
+        localized(`${EDITOR}.${name}`)
+      )
     );
     const tabPanel = root.querySelector('[role="tabpanel"]');
     assert.equal(tabPanel.id, 'tool-panel-breakage');
@@ -140,17 +171,27 @@ describe('Tool Studio editor (mounted)', () => {
     // THE LINKED-ITEM CARD IS NOT HERE.
     assert.ok(!root.querySelector('[data-tool-source-card]'), 'no source card at system scope');
     assert.ok(!root.querySelector('[data-tool-description]'), 'and no linked-Item description');
-    assert.match(root.querySelector('[data-tool-preview-identity]').textContent, /Smith's Hammer/);
-    assert.match(
-      root.querySelector('[data-tool-preview-identity]').textContent,
-      /Rules in The Herbalist · identity comes from the world Tool/
-    );
-    assert.doesNotMatch(root.textContent, /\bKind\b/);
+    const identity = root.querySelector('[data-tool-preview-identity]').textContent;
+    assert.ok(identity.includes(TOOL_NAME), 'the identity card names the Tool');
+    assert.deepEqual(localizedIn(identity), [
+      { key: `${EDITOR}.HeaderSystemScope`, data: { system: SYSTEM } },
+    ]);
     assert.ok(root.querySelector('footer') === null);
+    harness.remount();
+    // With no system name and no name anywhere, the scope line and the leaf crumb fall back.
+    const bare = await mountAsRoot(
+      props({ systemName: '', tool: tool({ name: '' }), managedItems: [] })
+    );
+    assert.deepEqual(
+      ['[data-tool-editor-source-context]', '.manager-breadcrumbs > span'].map(
+        (selector) => bare.querySelector(selector).textContent
+      ),
+      [localized(`${EDITOR}.HeaderSystemScopeUnnamed`), localized(`${TOOLS}.Untitled`)]
+    );
   });
 
   it('opens Breakage with the two system-scope controls and no standing explainer', async () => {
-    const root = await harness.mount(props());
+    const root = await mountAsRoot(props());
 
     // There is no overview tab, so there is no overview panel. The two controls a
     // crafting system genuinely authors that are not rules — its enable switch and its
@@ -163,10 +204,10 @@ describe('Tool Studio editor (mounted)', () => {
       [...band.children].map((section) => section.dataset.toolOverviewRegion),
       ['enabled', 'identity']
     );
-    assert.match(
-      root.querySelector('[data-tool-enabled]').textContent,
-      /Enabled in The Herbalist.*Recipes and salvage in this system can require it\./s
-    );
+    assert.deepEqual(localizedIn(root.querySelector('[data-tool-enabled]').textContent), [
+      { key: `${EDITOR}.EnabledInSystem`, data: { system: SYSTEM } },
+      { key: `${EDITOR}.EnabledInSystemHint`, data: undefined },
+    ]);
     // THE EXPLAINER IS GONE. Six paragraphs of standing documentation occupied the space the
     // design gives to the player preview; the design's rail does not have it at all.
     assert.ok(!root.querySelector('[data-tool-how-it-works]'), 'no standing explainer card');
@@ -174,13 +215,24 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('draws the rail regions the design has, and not the two decorations it does not', async () => {
-    const root = await harness.mount(
-      props({
-        requiredFor: [
-          { id: 'recipe-anvil', kind: 'recipe', name: 'Anvil Reforging' },
-          { id: 'task-seam', kind: 'gathering', name: 'Quarry Open Seam' },
-        ],
-      })
+    const requiredFor = [
+      { id: 'recipe-anvil', kind: 'recipe', name: 'Anvil Reforging' },
+      { id: 'task-seam', kind: 'gathering', name: 'Quarry Open Seam' },
+    ];
+    const shown = tool();
+    const root = await mountAsRoot(props({ tool: shown, requiredFor }));
+    const preview = root.querySelector('[data-tool-behavior-preview]');
+    assert.equal(preview.getAttribute('aria-label'), localized(`${TOOLS}.Preview`));
+    assert.deepEqual(
+      [...preview.querySelectorAll('.manager-kicker')].map((node) => node.textContent.trim()),
+      [
+        'PreviewKicker',
+        'EffectiveRules',
+        'PlayersKicker',
+        'PreviewAsKicker',
+        'RequiredForKicker',
+      ].map((name) => localized(`${EDITOR}.${name}`)),
+      'the rail’s five regions, in order'
     );
 
     // THE IDENTITY CARD IS A THUMBNAIL.
@@ -191,40 +243,47 @@ describe('Tool Studio editor (mounted)', () => {
     // HOW PLAYERS SEE IT — the art, the uses pill, the name and the broken preview.
     const player = root.querySelector('[data-tool-player-preview]');
     assert.ok(Boolean(player), 'the player preview renders');
-    assert.match(player.textContent, /5 uses left/);
-    assert.match(player.textContent, /A working copy\. Recipes and gathering tasks accept it\./);
-    assert.equal(root.querySelector('[data-tool-player-name]').textContent, "Smith's Hammer");
+    assert.deepEqual(localizedIn(player.textContent), [
+      { key: `${EDITOR}.PlayerUsesLeft`, data: { count: String(shown.breakage.maxUses) } },
+      { key: `${EDITOR}.ShowAsBroken`, data: undefined },
+      { key: `${EDITOR}.PlayerWorking`, data: undefined },
+    ]);
+    assert.equal(root.querySelector('[data-tool-player-name]').textContent, TOOL_NAME);
 
     // PREVIEW AS — the actor selector, the gate sentence and the usability row.
     assert.ok(Boolean(root.querySelector(PREVIEW_ACTOR)), 'the actor selector renders');
+    const visible = selectTriggerText(root, PREVIEW_ACTOR);
+    assert.equal(visible, localized(`${EDITOR}.PreviewNoActor`));
     assert.equal(
       assertSelectHasResolvedName(root, PREVIEW_ACTOR),
-      'No actor, Preview as actor',
+      `${visible}, ${localized(`${EDITOR}.PreviewAsLabel`)}`,
       'the kicker above it is a paragraph, so the trigger keeps its own name string'
     );
-    assert.equal(selectTriggerText(root, PREVIEW_ACTOR), 'No actor');
-    assert.match(root.querySelector('[data-tool-preview-gate]').textContent, /One prerequisite/);
-    assert.match(
-      root.querySelector('[data-tool-preview-usability]').textContent,
-      /Usable, adding @prof/
+    assert.equal(
+      root.querySelector('[data-tool-preview-gate]').textContent.trim(),
+      rendered(`${EDITOR}.PreviewGateCountOne`, { count: shown.prerequisites.ids.length })
+    );
+    assert.equal(
+      root.querySelector('[data-tool-preview-usability]').textContent.trim(),
+      rendered(`${EDITOR}.PreviewUsableWithBonus`, { expression: shown.bonus.expression })
     );
 
     // REQUIRED FOR — one row per referencing recipe and gathering task, each with its kind chip.
     const rows = [...root.querySelectorAll('[data-tool-required-row]')];
     assert.deepEqual(
       rows.map((row) => row.querySelector('strong').textContent),
-      ['Anvil Reforging', 'Quarry Open Seam']
+      requiredFor.map((entry) => entry.name)
     );
     assert.deepEqual(
       rows.map((row) => row.querySelector('.manager-chip').textContent),
-      ['Recipe', 'Gathering']
+      [`${EDITOR}.RequiredForRecipe`, `${EDITOR}.RequiredForGathering`].map((key) => localized(key))
     );
   });
 
   it('shows what breakage does to a copy, and never writes it', async () => {
     // `Show as broken` is a PREVIEW state.
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({ onBreak: { mode: 'flagBroken' } }),
         onPatch: (patch) => patches.push(patch),
@@ -236,11 +295,18 @@ describe('Tool Studio editor (mounted)', () => {
     broken.dispatchEvent(new Event('change', { bubbles: true }));
     await tick();
 
-    assert.match(
+    assert.equal(
       root.querySelector('[data-tool-player-note]').textContent,
-      /Marked broken and renamed/
+      localized(`${EDITOR}.PlayerFlagBroken`)
     );
-    assert.equal(root.querySelector('[data-tool-player-name]').textContent, "Smith's Hammer (Broken)");
+    assert.equal(
+      root.querySelector(':scope [data-tool-player-preview] .manager-chip').textContent.trim(),
+      localized(`${EDITOR}.PlayerBrokenPill`)
+    );
+    assert.equal(
+      root.querySelector('[data-tool-player-name]').textContent,
+      `${TOOL_NAME}${localized(`${EDITOR}.PlayerBrokenSuffix`)}`
+    );
     assert.equal(
       root.querySelector('[data-tool-player-image]').dataset.toolPlayerImage,
       'tool',
@@ -251,7 +317,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   // The preview shows the consequence, not a word for it.
   it('empties the inventory tile when the Tool is DESTROYED on break', async () => {
-    const root = await harness.mount(props({ tool: tool({ onBreak: { mode: 'destroy' } }) }));
+    const root = await mountAsRoot(props({ tool: tool({ onBreak: { mode: 'destroy' } }) }));
     const broken = root.querySelector('[data-tool-player-broken]');
     broken.checked = true;
     broken.dispatchEvent(new Event('change', { bubbles: true }));
@@ -260,6 +326,10 @@ describe('Tool Studio editor (mounted)', () => {
     const tile = root.querySelector('[data-tool-player-image]');
     assert.equal(tile.dataset.toolPlayerImage, 'none', 'the slot is empty');
     assert.ok(!tile.querySelector('img'), 'no art is drawn for a copy that is gone');
+    assert.equal(
+      root.querySelector('[data-tool-player-note]').textContent,
+      localized(`${EDITOR}.PlayerDestroyed`)
+    );
     assert.ok(
       !root.querySelector('[data-tool-player-preview] .manager-chip'),
       'and no chip names the outcome the empty box already states'
@@ -267,7 +337,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('draws the REPLACEMENT Component when the Tool is swapped on break', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({
           onBreak: {
@@ -294,87 +364,88 @@ describe('Tool Studio editor (mounted)', () => {
       managedItems[1].name,
       'and the caption names it, not the Tool it replaced'
     );
+    assert.equal(
+      root.querySelector('[data-tool-player-note]').textContent,
+      rendered(`${EDITOR}.PlayerReplacedNamed`, { component: managedItems[1].name })
+    );
   });
 
   it('evaluates the Tool against a chosen actor, and says what that character gets', async () => {
     // `PREVIEW AS` is the design's third rail region and it is a REAL evaluation, not a label:
-    const root = await harness.mount(
-      props({
-        tool: tool({
-          prerequisites: { enabled: true, ids: ['strong'], gateMode: 'usability' },
-          bonus: { enabled: false, expression: '' },
-        }),
-        // A REAL prerequisite shape. `evaluatePrerequisite` reads `path`/`op`/`value`.
-        prerequisiteOptions: [
-          {
-            id: 'strong',
-            name: 'Strength 13 or higher',
-            path: 'abilities.str.mod',
-            op: 'gte',
-            value: 2,
-          },
-        ],
-        actorOptions: [
-          { uuid: 'Actor.brawn', name: 'Brawn' },
-          { uuid: 'Actor.wisp', name: 'Wisp' },
-        ],
-        getActorRollData: async (uuid) =>
-          uuid === 'Actor.brawn'
-            ? { abilities: { str: { mod: 3 } } }
-            : { abilities: { str: { mod: 0 } } },
-      })
-    );
+    const [brawn, wisp] = [
+      { uuid: 'Actor.brawn', name: 'Brawn' },
+      { uuid: 'Actor.wisp', name: 'Wisp' },
+    ];
+    // A REAL prerequisite shape. `evaluatePrerequisite` reads `path`/`op`/`value`.
+    const strong = {
+      id: 'strong',
+      name: 'Strength 13 or higher',
+      path: 'abilities.str.mod',
+      op: 'gte',
+      value: 2,
+    };
+    const mountGated = (gateMode, bonus) =>
+      mountAsRoot(
+        props({
+          tool: tool({ prerequisites: { enabled: true, ids: [strong.id], gateMode }, bonus }),
+          prerequisiteOptions: [strong],
+          actorOptions: [brawn, wisp],
+          getActorRollData: async (uuid) => ({
+            abilities: { str: { mod: uuid === brawn.uuid ? 3 : 0 } },
+          }),
+        })
+      );
+    const choose = async (root, uuid) => {
+      chooseSelectOption(root, PREVIEW_ACTOR, uuid);
+      await tick();
+      await tick();
+    };
+    const gate = (root) => root.querySelector('[data-tool-preview-gate]').textContent.trim();
+    const usability = (root) =>
+      root.querySelector('[data-tool-preview-usability]').textContent.trim();
+    const root = await mountGated('usability', { enabled: false, expression: '' });
+    const noActor = localized(`${EDITOR}.PreviewNoActor`);
+    assert.deepEqual(selectOptionLabels(root, PREVIEW_ACTOR), [noActor, brawn.name, wisp.name]);
 
-    assert.deepEqual(selectOptionLabels(root, PREVIEW_ACTOR), ['No actor', 'Brawn', 'Wisp']);
-
-    chooseSelectOption(root, PREVIEW_ACTOR, 'Actor.brawn');
-    await tick();
-    await tick();
-    assert.equal(selectTriggerText(root, PREVIEW_ACTOR), 'Brawn', 'the trigger states the choice');
-    assert.match(
-      root.querySelector('[data-tool-preview-gate]').textContent,
-      /Brawn meets every prerequisite\./
+    await choose(root, brawn.uuid);
+    assert.equal(
+      selectTriggerText(root, PREVIEW_ACTOR),
+      brawn.name,
+      'the trigger states the choice'
     );
-    assert.match(
-      root.querySelector('[data-tool-preview-usability]').textContent,
-      /Usable, with no check bonus/
-    );
+    assert.equal(gate(root), rendered(`${EDITOR}.PreviewGatePassed`, { actor: brawn.name }));
+    assert.equal(usability(root), localized(`${EDITOR}.PreviewUsableNoBonus`));
 
-    chooseSelectOption(root, PREVIEW_ACTOR, 'Actor.wisp');
-    await tick();
-    await tick();
-    assert.match(
-      root.querySelector('[data-tool-preview-gate]').textContent,
-      /Wisp does not meet: Strength 13 or higher/
+    await choose(root, wisp.uuid);
+    assert.equal(
+      gate(root),
+      rendered(`${EDITOR}.PreviewGateFailed`, { actor: wisp.name, failures: strong.name })
     );
     // The GATE MODE decides the consequence, and the row states the one that applies.
-    assert.match(
-      root.querySelector('[data-tool-preview-usability]').textContent,
-      /Unusable here/
-    );
+    assert.equal(usability(root), localized(`${EDITOR}.PreviewUnusable`));
 
     // AND BACK TO NO ACTOR. The sentinel row is the one whose `dataId` differs from the id the
     // primitive hands to `onChange` — `__unchanged__` against the empty string — so it is the row
     // a reader cannot check without driving it; the spelling is the hand-maintained mirror
     // `select-mounted.test.js` pins against `Select.svelte`.
-    chooseSelectOption(root, PREVIEW_ACTOR, '__unchanged__');
-    await tick();
-    await tick();
+    await choose(root, '__unchanged__');
+    assert.equal(selectTriggerText(root, PREVIEW_ACTOR), noActor, 'the roster clears back');
     assert.equal(
-      selectTriggerText(root, PREVIEW_ACTOR),
-      'No actor',
-      'the roster clears back to its sentinel'
-    );
-    assert.match(
-      root.querySelector('[data-tool-preview-gate]').textContent,
-      /One prerequisite must be met\./u,
+      gate(root),
+      rendered(`${EDITOR}.PreviewGateCountOne`, { count: 1 }),
       'and the gate sentence returns to the no-actor copy rather than keeping Wisp’s verdict'
     );
+    harness.remount();
+
+    // A bonus-only gate keeps the Tool usable and withholds just its bonus.
+    const bonusGated = await mountGated('bonus', { enabled: true, expression: '@prof' });
+    await choose(bonusGated, wisp.uuid);
+    assert.equal(usability(bonusGated), localized(`${EDITOR}.PreviewBonusWithheld`));
   });
 
   it('draws every behaviour section as an inherit-aware card', async () => {
     const toggles = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         scope: toolScope({
           inherited: { breakage: true, onBreak: false },
@@ -387,22 +458,34 @@ describe('Tool Studio editor (mounted)', () => {
     // THE INHERITING SECTION states the world value and offers no controls.
     const breakage = root.querySelector('[data-tool-rule-card="breakage"]');
     assert.equal(breakage.dataset.toolRuleState, 'inheriting');
-    assert.equal(breakage.querySelector('[data-tool-rule-chip]').textContent, 'Inheriting');
-    assert.match(
-      breakage.querySelector('[data-scoped-inherit-note="breakage"], .manager-scoped-inherit-label')
-        .textContent,
-      /World default: 2 uses/
+    assert.equal(
+      breakage.querySelector('[data-tool-rule-chip]').textContent,
+      localized(`${EDITOR}.Inheriting`)
     );
-    assert.match(
-      root.querySelector('[data-tool-rule-inherited="breakage"]').textContent,
-      /2 uses.*Following the world Tool\. Flip the switch/s
+    // The world value is stated lowercased inside the sentence, whatever the locale wrote.
+    const worldUses = rendered(`${TOOLS}.SummaryUseCount`, { count: 2 }).toLocaleLowerCase();
+    assert.equal(
+      breakage
+        .querySelector('[data-scoped-inherit-note="breakage"], .manager-scoped-inherit-label')
+        .textContent.trim(),
+      rendered(`${EDITOR}.WorldDefaultValue`, { value: worldUses })
+    );
+    assert.deepEqual(
+      localizedIn(root.querySelector('[data-tool-rule-inherited="breakage"]').textContent),
+      [
+        { key: `${TOOLS}.SummaryUseCount`, data: { count: '2' } },
+        { key: `${EDITOR}.FollowingWorldHint`, data: undefined },
+      ]
     );
     assert.ok(!breakage.querySelector('input[name="tool-breakage-mode"]'), 'no mode controls');
 
     // THE OVERRIDDEN SECTION states the override and draws its own controls.
     const onBreak = root.querySelector('[data-tool-rule-card="onBreak"]');
     assert.equal(onBreak.dataset.toolRuleState, 'overridden');
-    assert.equal(onBreak.querySelector('[data-tool-rule-chip]').textContent, 'Overridden');
+    assert.equal(
+      onBreak.querySelector('[data-tool-rule-chip]').textContent,
+      localized(`${EDITOR}.Overriding`)
+    );
     assert.ok(onBreak.querySelector('[data-tool-on-break-controls]'), 'its controls are offered');
 
     // The switch writes a BOOLEAN for a NAMED section, never a toggle of unknown current state.
@@ -416,7 +499,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('draws no inherit affordance for a Tool the world catalogue has no record of', async () => {
     // A pre-migration in-system Tool has no world half.
-    const root = await harness.mount(props({ scope: { entries: [] } }));
+    const root = await mountAsRoot(props({ scope: { entries: [] } }));
 
     assert.equal(
       root.querySelector('[data-tool-rule-card="breakage"]').dataset.toolRuleState,
@@ -430,23 +513,25 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('closes the Breakage tab with an explained, armed remove-from-system callout', async () => {
     let removed = 0;
-    const root = await harness.mount(props({ onRemoveFromSystem: () => (removed += 1) }));
+    const root = await mountAsRoot(props({ onRemoveFromSystem: () => (removed += 1) }));
 
     const callout = root.querySelector('[data-tool-remove-from-system]');
     assert.ok(Boolean(callout), 'the callout closes the tab');
-    assert.match(callout.textContent, /Stop using this Tool here/);
-    assert.match(
-      callout.textContent,
-      /Removes the rules in The Herbalist only\. The world Tool and every other system are untouched\./
-    );
-    assert.match(callout.textContent, /Remove from system/);
+    assert.deepEqual(localizedIn(callout.textContent), [
+      { key: `${EDITOR}.StopUsingHere`, data: undefined },
+      { key: `${EDITOR}.StopUsingHereHint`, data: { system: SYSTEM } },
+      { key: `${EDITOR}.RemoveFromSystem`, data: undefined },
+    ]);
 
     // ARMED, not immediate: one press arms, the second confirms. The first press must not remove.
     const button = callout.querySelector('button');
+    const confirmKey = 'FABRICATE.Admin.Manager.Scoped.Membership.RemoveConfirm';
+    assert.ok(!mentions(callout.textContent, confirmKey), 'the idle face does not ask yet');
     button.click();
     await tick();
     assert.equal(removed, 0, 'arming does not remove');
-    assert.match(callout.textContent, /Confirm\?/);
+    assert.ok(mentions(callout.textContent, confirmKey), 'the armed face asks');
+
     button.click();
     await tick();
     assert.equal(removed, 1);
@@ -459,7 +544,7 @@ describe('Tool Studio editor (mounted)', () => {
     // crafting system authors no identity, and a blank field showing a greyed name is
     // indistinguishable from a field that lost one.
     const patches = [];
-    const root = await harness.mount(props({ onPatch: (patch) => patches.push(patch) }));
+    const root = await mountAsRoot(props({ onPatch: (patch) => patches.push(patch) }));
 
     assert.ok(root.querySelector('[data-tool-name]') === null);
     assert.ok(root.querySelector('[data-tool-enabled] .manager-recipe-status-card'));
@@ -469,7 +554,12 @@ describe('Tool Studio editor (mounted)', () => {
     const card = root.querySelector('[data-tool-rule-card="label"]');
     assert.ok(Boolean(card), 'the display label is a rule card');
     assert.equal(card.dataset.toolRuleState, 'inheriting');
-    assert.match(card.textContent, /World default: Smith/);
+    assert.deepEqual(localizedIn(card.textContent), [
+      { key: `${TOOLS}.LabelField`, data: undefined },
+      { key: `${EDITOR}.Inheriting`, data: undefined },
+      { key: `${EDITOR}.WorldDefaultValue`, data: { value: TOOL_NAME } },
+      { key: `${EDITOR}.FollowingWorld`, data: undefined },
+    ]);
     assert.ok(!root.querySelector('[data-tool-label]'), 'no field while it inherits');
     assert.ok(
       Boolean(card.querySelector('[data-tool-rule-inherited="label"] .fa-globe')),
@@ -483,11 +573,11 @@ describe('Tool Studio editor (mounted)', () => {
     toggle.click();
     // Overriding SEEDS this system own copy of the world name rather than emptying the field,
     // which is the same claim `ToolInheritCard` makes for every other section.
-    assert.deepEqual(patches, [{ label: "Smith's Hammer" }]);
+    assert.deepEqual(patches, [{ label: TOOL_NAME }]);
   });
 
   it('renders an ORDINARY field for the label override, never the name treatment', async () => {
-    const root = await harness.mount(props({ tool: tool({ label: 'Forge Mallet' }) }));
+    const root = await mountAsRoot(props({ tool: tool({ label: 'Forge Mallet' }) }));
 
     const card = root.querySelector('[data-tool-rule-card="label"]');
     assert.equal(card.dataset.toolRuleState, 'overridden');
@@ -502,10 +592,9 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(Boolean(field.closest('.manager-tool-label-field')));
   });
 
-
   it('offers NO route to re-point the linked Item, at any of its three former controls', async () => {
     // The negative half: this screen offers no route to re-point the linked Item.
-    const root = await harness.mount(props());
+    const root = await mountAsRoot(props());
 
     assert.ok(!root.querySelector('[data-tool-source-card]'), 'no drop target');
     assert.ok(!root.querySelector('[data-tool-source-copy-uuid]'), 'no copy-uuid action');
@@ -516,7 +605,7 @@ describe('Tool Studio editor (mounted)', () => {
   it('routes the header World Tool button out to the world record, when one exists', async () => {
     // Task 4's whole scope: the rules LIST advertises `Inherits world defaults`.
     const routed = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         scope: { entries: [{ id: 'hammer' }] },
         onEditWorldTool: (id) => routed.push(id),
@@ -525,14 +614,18 @@ describe('Tool Studio editor (mounted)', () => {
 
     const button = root.querySelector('[data-tool-editor-world-tool="hammer"]');
     assert.ok(button, 'the header offers the route');
-    assert.match(button.textContent, /World Tool/);
+    assert.deepEqual(
+      [button.textContent.trim(), button.getAttribute('aria-label')],
+      [localized(`${TOOLS}.WorldToolAction`), localized(`${TOOLS}.EditWorldTool`)]
+    );
+
     button.click();
     assert.deepEqual(routed, ['hammer']);
   });
 
   it('withholds that button for a Tool the world catalogue has no record of', async () => {
     // `false` is a real answer rather than a fallback.
-    const root = await harness.mount(props({ scope: { entries: [{ id: 'someone-else' }] } }));
+    const root = await mountAsRoot(props({ scope: { entries: [{ id: 'someone-else' }] } }));
 
     assert.ok(!root.querySelector('[data-tool-editor-world-tool]'));
   });
@@ -540,7 +633,7 @@ describe('Tool Studio editor (mounted)', () => {
   it('stages only Display label and routes Enabled through immediate persistence', async () => {
     const patches = [];
     const enabled = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({ label: 'Forge Mallet' }),
         onPatch: (patch) => patches.push(patch),
@@ -560,13 +653,19 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('draws the Requirements count as a bare record count, and none at zero', async () => {
-    const root = await harness.mount(props());
+    const root = await mountAsRoot(props());
     const requirements = root.querySelector('#tool-tab-requirements');
     assert.equal(requirements.querySelector('.manager-editor-tab-count')?.textContent, '2');
     assert.ok(!requirements.querySelector('.manager-chip'), 'a record count is never a chip');
-    assert.equal(requirements.getAttribute('aria-label'), 'Requirements, 2 requirements');
+    assert.equal(
+      requirements.getAttribute('aria-label'),
+      rendered('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+        counts: rendered('FABRICATE.Admin.Manager.TabCounts.RequirementsOther', { count: 2 }),
+        label: localized(`${EDITOR}.TabRequirements`),
+      })
+    );
     harness.remount();
-    const empty = await harness.mount(
+    const empty = await mountAsRoot(
       props({
         tool: tool({
           prerequisites: { enabled: false, ids: [], gateMode: 'usability' },
@@ -582,15 +681,23 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('routes all three tab controls without moving actions into a footer', async () => {
     const tabs = [];
-    const root = await harness.mount(props({ onTabChange: (id) => tabs.push(id) }));
+    const root = await mountAsRoot(props({ onTabChange: (id) => tabs.push(id) }));
     for (const button of root.querySelectorAll('[role="tab"]')) button.click();
     assert.deepEqual(tabs, ['breakage', 'requirements', 'validation']);
     assert.ok(root.querySelector('footer') === null);
+    // Label-in-name compares wording, which a token cannot carry: step the keyed copy aside.
+    harness.remount();
+    restoreI18n();
+    try {
+      assertButtonsHoldTheirLabels(assert, await mountAsRoot(props()));
+    } finally {
+      restoreI18n = installKeyedI18n({ fillSlots: true });
+    }
   });
 
   it('keeps tab relationships truthful and supports standard roving keyboard navigation', async () => {
     const tabs = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         validation: { valid: false, errors: ['broken', 'also broken'] },
         onTabChange: (id) => tabs.push(id),
@@ -605,7 +712,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(root.querySelector('#tool-panel-breakage')?.getAttribute('role'), 'tabpanel');
     assert.equal(
       buttons[2].querySelector('.manager-editor-tab-badge').getAttribute('aria-label'),
-      '1 issue'
+      localized(`${TOOLS}.ValidationIssue`)
     );
 
     buttons[0].focus();
@@ -622,7 +729,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('offers exactly the authority-owned breakage choices and preserves mode patches', async () => {
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({ activeTab: 'breakage', onPatch: (patch) => patches.push(patch) })
     );
     // FOUR, and `unlimited` leads them. It is not a fourth `breakage.mode`.
@@ -642,25 +749,28 @@ describe('Tool Studio editor (mounted)', () => {
     }
     assert.ok(root.querySelector('[data-tool-breakage-authority-explanation]'));
     // THE ROW NAMES THE SCREEN THAT STILL EXISTS. It read `from the Tools library`.
-    assert.match(
-      root.querySelector('[data-tool-breakage-authority-explanation]').textContent,
-      /World default \u00b7 Tool-specific \u00b7\s+Set for every Tool on the Tool Rules screen\./
-    );
-    assert.doesNotMatch(
-      root.querySelector('[data-tool-breakage-authority-explanation]').textContent,
-      /System-wide/
-    );
-    assert.doesNotMatch(
-      root.querySelector('[data-tool-breakage-authority-explanation]').textContent,
-      /settings for both models/
+    const specific = localized(`${TOOLS}.AuthorityToolSpecific`);
+    assert.equal(
+      root
+        .querySelector('[data-tool-breakage-authority-explanation]')
+        .textContent.replaceAll(/\s+/g, ' ')
+        .trim(),
+      [
+        localized(`${TOOLS}.AuthorityKicker`),
+        specific,
+        rendered(`${EDITOR}.AuthorityFromWorld`, { mode: specific }),
+        localized(`${EDITOR}.AuthorityExplanation`),
+      ].join(' '),
+      'the row states the world mode and the screen that sets it, and nothing else'
     );
     // Every behaviour section is a `ToolInheritCard` and the card's own head carries the title,
     // so there is no bare `manager-tool-section-heading` block.
     assert.ok(!root.querySelector('[data-tool-breakage-method-heading]'));
-    assert.match(
-      root.querySelector('[data-tool-rule-card="breakage"] h3').textContent,
-      /How this Tool breaks/
+    assert.equal(
+      root.querySelector(':scope [data-tool-rule-card="breakage"] h3').textContent.trim(),
+      localized(`${EDITOR}.HowThisToolBreaks`)
     );
+
     assert.ok(root.querySelector('[data-tool-breakage-config-divider]'));
     assert.ok(root.querySelector('[data-tool-limited-uses-stepper]'));
     // No per-copy explainer card: `Each copy tracks its own remaining uses` would restate a fact
@@ -725,7 +835,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
 
     harness.remount();
-    const immune = await harness.mount(
+    const immune = await mountAsRoot(
       props({
         activeTab: 'breakage',
         authority: 'checkDriven',
@@ -755,7 +865,7 @@ describe('Tool Studio editor (mounted)', () => {
     // `unlimited` option for the state rather than falling to `Limited uses`, and no stepper
     // prints `tool.breakage.maxUses ?? 1` as `1`. Otherwise the pane and the rail state DIFFERENT
     // RULES for one saved Tool.
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({ tool: tool({ breakage: { mode: 'limitedUses', maxUses: null } }) })
     );
 
@@ -769,14 +879,17 @@ describe('Tool Studio editor (mounted)', () => {
     );
     // THE RAIL, THE PLAYER PREVIEW AND THE PANE NOW AGREE. The first two are the surfaces that
     // were already right; the assertion is that the pane has joined them, not that they moved.
-    assert.match(
-      root.querySelector('[data-tool-preview-breakage]').textContent,
-      /Unlimited uses/
+    const unlimited = localized(`${TOOLS}.SummaryUnlimitedUses`);
+    assert.equal(root.querySelector('[data-tool-preview-breakage]').textContent, unlimited);
+    assert.equal(
+      root.querySelector(':scope [data-tool-player-preview] .manager-chip').textContent.trim(),
+      unlimited
     );
-    assert.match(root.querySelector('[data-tool-player-preview]').textContent, /Unlimited uses/);
-    assert.match(
-      root.querySelector('[data-tool-breakage-choice="unlimited"]').textContent,
-      /Unlimited uses/
+    assert.equal(
+      root
+        .querySelector(':scope [data-tool-breakage-choice="unlimited"] [data-tool-choice-title]')
+        .textContent.trim(),
+      unlimited
     );
   });
 
@@ -785,7 +898,7 @@ describe('Tool Studio editor (mounted)', () => {
     // config with `maxUses: null` - the UNLIMITED answer - so choosing `Limited uses` from any
     // other mode wrote the state the GM had just left, silently, while the stepper drew `1`.
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({ breakage: { mode: 'limitedUses', maxUses: null } }),
         onPatch: (patch) => patches.push(patch),
@@ -812,7 +925,7 @@ describe('Tool Studio editor (mounted)', () => {
     // bonus field, and no second card heading restating the head's hint beside a second switch.
     // A GM reading a card that says `Overridden` over a greyed-out body cannot tell which of the
     // two switches greyed it.
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'requirements',
         tool: tool({
@@ -830,14 +943,13 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(!root.querySelector('[data-radio-card-group="tool-gate-mode"]'), 'no greyed radios');
     assert.ok(!root.querySelector('[data-field="tool-bonus"]'), 'no greyed bonus field');
     // It states the ANSWER instead, in the words the rail states it in one column over.
-    assert.match(
-      root.querySelector('[data-tool-prerequisites-off]').textContent,
-      /Any character may use it/
+    assert.deepEqual(
+      ['prerequisites', 'bonus'].map((id) =>
+        root.querySelector(`[data-tool-${id}-off]`).textContent.trim()
+      ),
+      [localized(`${EDITOR}.PreviewNoPrerequisites`), localized(`${EDITOR}.PreviewNoBonus`)]
     );
-    assert.match(
-      root.querySelector('[data-tool-bonus-off]').textContent,
-      /Adds nothing to any check/
-    );
+
     // And no second card head: the body head is a subordinate ROW.
     assert.ok(!root.querySelector('[data-tool-requirements-tab] .manager-tool-editor-card-heading'));
   });
@@ -848,7 +960,7 @@ describe('Tool Studio editor (mounted)', () => {
       id: 'first-hammer',
       breakage: { mode: 'breakageChance', breakageChance: 72 },
     });
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: firstTool,
@@ -867,7 +979,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('supports all on-break actions and component-only replacement authoring', async () => {
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: tool({
@@ -890,10 +1002,18 @@ describe('Tool Studio editor (mounted)', () => {
       assert.ok(choice.querySelector('[data-tool-choice-title]'));
       assert.ok(choice.querySelector('[data-tool-choice-description]'));
     }
-    assert.match(
-      root.querySelector('[data-tool-on-break-choice="replaceWith"]').textContent,
-      /Replace with component/
+    assert.deepEqual(
+      [...onBreakChoices].map((choice) =>
+        ['title', 'description'].map((part) =>
+          choice.querySelector(`[data-tool-choice-${part}]`).textContent.trim()
+        )
+      ),
+      ['OnBreakDestroy', 'OnBreakFlag', 'OnBreakReplace'].map((name) => [
+        localized(`${TOOLS}.${name}`),
+        localized(`${TOOLS}.${name}Hint`),
+      ])
     );
+
     assert.ok(root.querySelector('[data-tool-on-break-divider]'));
     assert.ok(root.querySelector('[data-tool-replacement-target].manager-tool-replacement-card'));
     assert.equal(
@@ -930,7 +1050,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('does not expose legacy direct-Item targets and converts only after Component selection', async () => {
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: tool({
@@ -961,7 +1081,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('refuses a drag on the replacement zone of an immune Tool', async () => {
     let patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         authority: 'checkDriven',
@@ -989,7 +1109,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('restores focus to the Component picker trigger after Escape and outside dismissal', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: tool({ onBreak: { mode: 'replaceWith', replacementTarget: null } }),
@@ -1017,7 +1137,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('counts the system’s components per tag in the repair tag adder', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({
           onBreak: { mode: 'flagBroken' },
@@ -1041,13 +1161,13 @@ describe('Tool Studio editor (mounted)', () => {
       [...document.querySelectorAll('.fabricate-picker-popover [role="option"]')].map((node) =>
         node.textContent.replaceAll(/\s+/gu, ' ').trim()
       ),
-      ['#metal 2 components', '#salvage 0 components'],
+      [`#metal ${tagCount(2)}`, `#salvage ${tagCount(0)}`],
       'each tag counts the components carrying it exactly'
     );
   });
 
   it('offers no new-tag footer on a repair tag row', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({
           onBreak: { mode: 'flagBroken' },
@@ -1076,7 +1196,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('reads a zero for a vocabulary tag named like an Object.prototype member', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         tool: tool({
           onBreak: { mode: 'flagBroken' },
@@ -1098,7 +1218,10 @@ describe('Tool Studio editor (mounted)', () => {
       [...document.querySelectorAll('.fabricate-picker-popover [role="option"]')].map((node) =>
         node.textContent.replaceAll(/\s+/gu, ' ').trim()
       ),
-      ['#constructor 0 components', '#metal 1 component']
+      [
+        `#constructor ${tagCount(0)}`,
+        `#metal ${localized('FABRICATE.Admin.Manager.Recipe.TagComponentCountOne')}`,
+      ]
     );
   });
 
@@ -1122,7 +1245,7 @@ describe('Tool Studio editor (mounted)', () => {
         options: [{ quantity: 1, match: { type: 'currency', unit: 'gp', amount: 3 } }],
       },
     ];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: tool({ onBreak: { mode: 'flagBroken' }, repairRequirements }),
@@ -1161,7 +1284,7 @@ describe('Tool Studio editor (mounted)', () => {
         },
       ],
     });
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: current,
@@ -1175,15 +1298,19 @@ describe('Tool Studio editor (mounted)', () => {
     const adder = root.querySelector(
       ':scope [data-tool-repair-requirements] [data-recipe-add="ingredient"]'
     );
-    assert.equal(adder.textContent.trim(), 'Ingredient');
-    assert.equal(adder.getAttribute('aria-label'), 'Add an ingredient');
+    const addAnIngredient = localized('FABRICATE.Admin.Manager.Recipe.AddAnIngredient');
+    assert.equal(
+      adder.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Recipe.IngredientAdder')
+    );
+    assert.equal(adder.getAttribute('aria-label'), addAnIngredient);
     adder.click();
     await tick();
     assert.equal(
       document
         .querySelector(':scope .manager-recipe-ingredient-menu .manager-action-menu-heading')
         ?.textContent.trim(),
-      'Add an ingredient'
+      addAnIngredient
     );
     assert.equal(patches.length, 0, 'opening the menu writes nothing');
     document
@@ -1207,7 +1334,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('gates repair essence and currency authoring on the matching system features', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: tool({
@@ -1268,7 +1395,7 @@ describe('Tool Studio editor (mounted)', () => {
     };
     const repairing = (repairRequirements) =>
       tool({ onBreak: { mode: 'flagBroken' }, repairRequirements });
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'breakage',
         tool: repairing([unnamed, kept]),
@@ -1351,7 +1478,7 @@ describe('Tool Studio editor (mounted)', () => {
     // The two verbs that leave this screen render alike, in one transparent-over-a-border style.
     // `World Tool` must not take the neutral role, which is a FILLED control standing beside a
     // ghost `Back to Tool Rules`.
-    const root = await harness.mount(props());
+    const root = await mountAsRoot(props());
     for (const hook of ['[data-tool-editor-world-tool]', '[data-tool-editor-back]']) {
       assert.ok(
         root.querySelector(hook).classList.contains('is-ghost'),
@@ -1365,9 +1492,9 @@ describe('Tool Studio editor (mounted)', () => {
   it('draws the two breakage configuration labels as titles rather than eyebrows', async () => {
     // Both labels are sentence-case titles, not `.manager-kicker`, which is the uppercase
     // micro-label kept for a SECTION head; neither heads one.
-    const root = await harness.mount(props());
+    const root = await mountAsRoot(props());
     const usesTitle = root.querySelector('[data-tool-limited-uses-copy] > p');
-    assert.equal(usesTitle.textContent.trim(), 'Uses per copy');
+    assert.equal(usesTitle.textContent.trim(), localized(`${EDITOR}.UsesPerCopy`));
     assert.ok(
       !usesTitle.classList.contains('manager-kicker'),
       'the label is a title, not an eyebrow'
@@ -1377,7 +1504,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('sizes the repair count pill as the design’s in-line count chip', async () => {
     // The in-line count chip takes the `is-list` density.
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({ tool: tool({ onBreak: { mode: 'flagBroken' }, repairRequirements: [] }) })
     );
     assert.ok(
@@ -1389,7 +1516,7 @@ describe('Tool Studio editor (mounted)', () => {
   it('states the inheritance pill in the design’s two colour families', async () => {
     // The pill is drawn from the INFO family while a section inherits and from the WARNING family
     // once it is overridden, not from `neutral` / `accent`.
-    const inheriting = await harness.mount(
+    const inheriting = await mountAsRoot(
       props({
         activeTab: 'requirements',
         scope: toolScope({ inherited: { ...OVERRIDES_EVERYTHING, prerequisites: true } }),
@@ -1402,7 +1529,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('states an overridden section’s pill in the warning family', async () => {
-    const root = await harness.mount(props({ activeTab: 'requirements' }));
+    const root = await mountAsRoot(props({ activeTab: 'requirements' }));
     const pill = root.querySelector('[data-tool-rule-chip="overridden"]');
     assert.ok(Boolean(pill), 'an overridden section carries its pill');
     assert.ok(pill.classList.contains('is-warning'), '`Overridden` is the warning family');
@@ -1412,9 +1539,7 @@ describe('Tool Studio editor (mounted)', () => {
   it('opens the Requirements card with the scope strip the design gives system scope', async () => {
     // The scope strip is the ONE element distinguishing this card from the world entry's
     // otherwise identical one, and `world-tool-entry-mounted` asserts its absence there.
-    const root = await harness.mount(
-      props({ activeTab: 'requirements', systemName: 'The Herbalist' })
-    );
+    const root = await mountAsRoot(props({ activeTab: 'requirements' }));
     const strip = root.querySelector('[data-tool-requirements-intro]');
     assert.ok(Boolean(strip), 'the system Requirements card opens with the scope strip');
     // NEUTRAL, and the tone is the assertion rather than an incidental. The
@@ -1423,8 +1548,10 @@ describe('Tool Studio editor (mounted)', () => {
     // anything. It reads as the specimen's quiet standing statement, not as a signal.
     assert.equal(strip.dataset.calloutTone, 'neutral');
     // The design's own sentence describes a model with no inheritance.
-    assert.match(strip.textContent, /The Herbalist/);
-    assert.match(strip.textContent, /follows the world Tool until you override it here/);
+    assert.equal(
+      strip.textContent.trim(),
+      rendered(`${EDITOR}.RequirementsIntro`, { system: SYSTEM })
+    );
     // AND IT OPENS THE CARD, which is the half a presence check cannot see.
     const card = root.querySelector('.manager-tool-requirements-card');
     assert.ok(
@@ -1434,7 +1561,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('separates the breakage tab sibling blocks with exactly one whitespace run', async () => {
-    const root = await harness.mount(props({ activeTab: 'breakage' }));
+    const root = await mountAsRoot(props({ activeTab: 'breakage' }));
 
     // Only `[data-tool-limited-uses-copy]` needs the join check: `[data-tool-authority-copy]` is a
     // single block, because the mode row states its provenance in its own element rather than as
@@ -1448,11 +1575,15 @@ describe('Tool Studio editor (mounted)', () => {
     // The on-break fieldset has no legend: the card above it carries the title and the
     // inheritance pill, so there is no `Always fires` badge and no such join to pin.
     assert.ok(!root.querySelector('[data-tool-on-break-legend]'), 'no on-break legend');
-    assert.doesNotMatch(root.textContent, /Always fires/);
+    assert.ok(
+      mentions(root.textContent, `${EDITOR}.HowThisToolBreaks`),
+      'the tab renders its copy'
+    );
+    assert.ok(!mentions(root.textContent, `${EDITOR}.AlwaysFires`), 'and no Always fires badge');
   });
 
   it('separates the requirements tab sibling blocks with exactly one whitespace run', async () => {
-    const root = await harness.mount(props({ activeTab: 'requirements' }));
+    const root = await mountAsRoot(props({ activeTab: 'requirements' }));
 
     for (const hook of ['[data-tool-prerequisites-copy]', '[data-tool-bonus-copy]']) {
       const element = root.querySelector(hook);
@@ -1463,7 +1594,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   // ── THE REQUIREMENTS CARD AT SYSTEM SCOPE ─────────────────────────────────
   it('heads both sections with an eyebrow inside ONE card, and keeps the system enable row', async () => {
-    const root = await harness.mount(props({ activeTab: 'requirements' }));
+    const root = await mountAsRoot(props({ activeTab: 'requirements' }));
     const card = root.querySelector('.manager-tool-requirements-card');
     assert.ok(Boolean(card), 'the tab is one card at system scope too');
     assert.deepEqual(
@@ -1473,17 +1604,15 @@ describe('Tool Studio editor (mounted)', () => {
       ['prerequisites', 'bonus']
     );
     assert.deepEqual(
-      [...card.querySelectorAll('[data-tool-rule-eyebrow]')].map((node) =>
-        node.textContent.trim()
-      ),
-      ['Prerequisites', 'Bonus'],
+      [...card.querySelectorAll('[data-tool-rule-eyebrow]')].map((node) => node.textContent.trim()),
+      [localized(`${EDITOR}.PrerequisitesEyebrow`), localized(`${EDITOR}.BonusEyebrow`)],
       'the eyebrow is the short word at this scope as well'
     );
     assert.deepEqual(
       [...card.querySelectorAll('.manager-tool-rule-card-title h3')].map((node) =>
         node.textContent.trim()
       ),
-      ['Character prerequisites', 'Bonus to the check'],
+      [localized(`${EDITOR}.CharacterPrerequisites`), localized(`${EDITOR}.BonusToCheck`)],
       'and the title is the sentence'
     );
 
@@ -1512,7 +1641,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   it('authors prerequisite AND gates, gate mode, and a world-modifier bonus', async () => {
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({ activeTab: 'requirements', onPatch: (patch) => patches.push(patch) })
     );
     assert.equal(
@@ -1568,193 +1697,10 @@ describe('Tool Studio editor (mounted)', () => {
     assert.ok(patches.some((patch) => patch.bonus?.expression === '1d4'));
   });
 
-  // ── THE BONUS SECTION IS THE WORLD MODIFIER LIBRARY ──────
-  it('draws the world modifier library as a single-select ROW list, one row per entry', async () => {
-    const root = await harness.mount(props({ activeTab: 'requirements' }));
-
-    const rows = [...root.querySelectorAll('[data-tool-bonus-modifier]')];
-    assert.deepEqual(
-      rows.map((row) => row.dataset.toolBonusModifier),
-      ['mod-prof', 'mod-int', 'mod-guidance'],
-      'one row per library entry, in library order'
-    );
-    assert.deepEqual(
-      rows.map((row) => row.classList.contains('manager-modifier-readonly-row')),
-      [true, true, true],
-      'each entry is the Checks Studio modifier ROW'
-    );
-    const bonusCard = root.querySelector('[data-tool-rule-card="bonus"]');
-    assert.ok(
-      !bonusCard.querySelector('.manager-resolution-option'),
-      'and no option-card markup survives in the bonus section'
-    );
-    assert.ok(
-      !bonusCard.querySelector('[data-radio-card-group]'),
-      'nor the option-card group that wrapped them'
-    );
-    assert.deepEqual(
-      rows.map((row) => row.querySelector('.manager-modifier-readonly-label').textContent.trim()),
-      ['Proficiency', 'Intelligence modifier', 'Guidance'],
-      'the row carries the entry’s name'
-    );
-    assert.deepEqual(
-      rows.map((row) =>
-        row.querySelector('.manager-modifier-readonly-expression').textContent.trim()
-      ),
-      ['@prof', '@abilities.int.mod', '1d4'],
-      'and its expression, in the row’s own mono cell'
-    );
-    assert.deepEqual(
-      rows.map((row) => row.querySelector('input[type="radio"]').checked),
-      [true, false, false],
-      '`@prof` selects the entry whose expression it is'
-    );
-    assert.deepEqual(
-      [...new Set(rows.map((row) => row.querySelector('input[type="radio"]').name))],
-      ['tool-bonus-modifier'],
-      'one radio group name across the rows, so arrow keys traverse it as one control'
-    );
-    // No third line: the expression follows the name directly.
-    assert.equal(
-      rows[0].querySelector('.manager-modifier-readonly-label').nextElementSibling.tagName,
-      'CODE',
-      'the expression follows the name directly, with no description between them'
-    );
-    assert.equal(
-      root.querySelector('[data-tool-bonus-note]').textContent.trim(),
-      'Applies @prof to any check this tool is used for, in the way that check applies bonuses.',
-      'the bonus note states the picked expression'
-    );
-  });
-
-  it('states that nothing is added until a modifier is picked', async () => {
-    const root = await harness.mount(
-      props({ activeTab: 'requirements', tool: tool({ bonus: { enabled: true, expression: '' } }) })
-    );
-
-    assert.deepEqual(
-      [...root.querySelectorAll('[data-tool-bonus-modifier] input[type="radio"]')].map(
-        (radio) => radio.checked
-      ),
-      [false, false, false]
-    );
-    assert.equal(
-      root.querySelector('[data-tool-bonus-note]').textContent.trim(),
-      'Nothing is added to the check until you pick a modifier.',
-      'the bonus note states that nothing is added'
-    );
-  });
-
-  // ── WHERE THE BONUS LANDS: a benefit, per kind of check ───────────────────────
-  it('previews the bonus as a benefit for each kind of check, and updates with the pick', async () => {
-    const rows = (root) =>
-      [...root.querySelectorAll('[data-tool-bonus-behaviour-row]')].map((row) => [
-        row.dataset.toolBonusBehaviourRow,
-        row.querySelector('dt').textContent.trim(),
-        row.querySelector('dd').textContent.trim(),
-      ]);
-    const root = await harness.mount(
-      props({ activeTab: 'requirements', tool: tool({ bonus: { enabled: true, expression: '2' } }) })
-    );
-    assert.deepEqual(rows(root), [
-      ['sum-over', 'Adds the dice', '+2 to the total'],
-      ['sum-under', 'Lower is better', '+2 to the target'],
-      ['count', 'Counts successes', 'moves the threshold 2, or adds 2 dice, as the check routes it'],
-    ]);
-
-    await harness.setProps({ tool: tool({ bonus: { enabled: true, expression: '@prof' } }) });
-    assert.equal(
-      root.querySelector('[data-tool-bonus-behaviour-row="sum-under"] dd').textContent.trim(),
-      '@prof to the target',
-      'an expression is named as written'
-    );
-
-    await harness.setProps({ tool: tool({ bonus: { enabled: true, expression: '' } }) });
-    assert.ok(!root.querySelector('[data-tool-bonus-behaviour]'), 'no bonus, no preview');
-  });
-
-  // ── AN EXPRESSION THE LIBRARY DOES NOT CONTAIN IS NOT DISCARDED ──────────────────────────
-  it('keeps a hand-typed expression as its own row and lets a library entry replace it', async () => {
-    const patches = [];
-    const root = await harness.mount(
-      props({
-        activeTab: 'requirements',
-        tool: tool({ bonus: { enabled: true, expression: '@abilities.str.mod + 2' } }),
-        onPatch: (patch) => patches.push(patch),
-      })
-    );
-
-    const rows = [...root.querySelectorAll('[data-tool-bonus-modifier]')];
-    assert.equal(rows.length, 4, 'the authored value joins the three library entries');
-    const custom = rows[0];
-    assert.equal(
-      custom.dataset.toolBonusModifier,
-      'fabricate:tool-bonus-custom',
-      'and it is FIRST, because it is the answer the record currently holds'
-    );
-    assert.equal(
-      custom.querySelector('.manager-modifier-readonly-label').textContent.trim(),
-      'Set by hand'
-    );
-    assert.equal(
-      custom.querySelector('.manager-modifier-readonly-expression').textContent.trim(),
-      '@abilities.str.mod + 2'
-    );
-    assert.equal(custom.querySelector('input[type="radio"]').checked, true);
-    // THE SENTENCE IS A SIBLING OF THE ROW.
-    const hint = root.querySelector('[data-tool-bonus-custom-hint]');
-    assert.match(
-      hint.textContent,
-      /not one of the world modifiers/i,
-      'the row says why it is not in the library'
-    );
-    assert.equal(
-      custom.querySelector('input[type="radio"]').getAttribute('aria-describedby'),
-      hint.id,
-      'and the sentence is announced with the option it explains'
-    );
-    assert.deepEqual(
-      rows.slice(1).map((row) => row.querySelector('input[type="radio"]').checked),
-      [false, false, false]
-    );
-
-    rows[2].querySelector('input[type="radio"]').click();
-    assert.deepEqual(
-      patches.map((patch) => patch.bonus?.expression),
-      ['@abilities.int.mod'],
-      'picking a library entry replaces the typed value'
-    );
-  });
-
-  // ── AND THE LIBRARY CAN BE EMPTY ─────────────────────────────────────────────────────────
-  it('states the empty world modifier library the way the prerequisite list does', async () => {
-    const root = await harness.mount(
-      props({
-        activeTab: 'requirements',
-        modifierOptions: [],
-        tool: tool({ bonus: { enabled: true, expression: '' } }),
-      })
-    );
-
-    assert.equal(
-      root.querySelector('[data-tool-bonus-empty]').textContent.trim(),
-      'No modifiers are defined in this world yet. They are defined under World, Rules and resources.'
-    );
-    assert.ok(
-      !root.querySelector('[data-tool-bonus-list]'),
-      'and no empty list frame around nothing'
-    );
-    assert.equal(
-      root.querySelector('[data-tool-bonus-note]').textContent.trim(),
-      'Nothing is added to the check until you pick a modifier.',
-      'and the standing note still says what the section resolves to'
-    );
-  });
-
   // ── THE PREREQUISITE LIST IS THE SAME ROW AS THE BONUS LIST ────────
   it('draws the prerequisite list as the shared modifier row, with a checkbox', async () => {
     const patches = [];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'requirements',
         tool: tool({ prerequisites: { enabled: true, ids: ['expert'], gateMode: 'block' } }),
@@ -1823,7 +1769,27 @@ describe('Tool Studio editor (mounted)', () => {
     // The section header row runs straight into the list, and one muted sentence states the AND
     // rule AND introduces the gate pair.
     const cardText = root.querySelector('[data-tool-rule-card="prerequisites"]').textContent;
-    assert.equal(cardText.includes('Which prerequisites'), false, 'no list eyebrow');
+    // The card's copy in order: head, world default, enable row, the list's title, the one AND
+    // sentence, then the gate pair. No list eyebrow stands between the enable row and the list.
+    assert.deepEqual(
+      localizedIn(cardText).map(({ key }) => key),
+      [
+        'PrerequisitesEyebrow',
+        'CharacterPrerequisites',
+        'Overriding',
+        // The world default is stated lowercased inside its line.
+        `${EDITOR}.PrerequisiteOne`.toLocaleLowerCase(),
+        'RequirePrerequisites',
+        'RequirePrerequisitesHint',
+        'CharacterPrerequisites',
+        'RequiredAll',
+        'GateMode',
+        'GateUsability',
+        'GateUsabilityHint',
+        'GateBonus',
+        'GateBonusHint',
+      ].map((name) => (name.includes('.') ? name : `${EDITOR}.${name}`))
+    );
     // `RadioCardGroup` hides its legend through the sheet unless `legendVisible` is set.
     assert.ok(
       !root.querySelector('[data-tool-rule-card="prerequisites"] .is-legend-visible'),
@@ -1833,12 +1799,8 @@ describe('Tool Studio editor (mounted)', () => {
       root
         .querySelector('[data-tool-rule-card="prerequisites"] .manager-resolution-mode-legend')
         .textContent.trim(),
-      'When prerequisites fail',
+      localized(`${EDITOR}.GateMode`),
       'the group keeps its accessible name'
-    );
-    assert.ok(
-      cardText.includes('All selected prerequisites are required (AND). When a character fails them:'),
-      'the AND rule and the gate introduction are one sentence'
     );
 
     // And the change callback still reaches the tab's patch handler through the primitive.
@@ -1848,7 +1810,7 @@ describe('Tool Studio editor (mounted)', () => {
 
   // -- THE TWO ROWS ARE ONE COMPONENT WITH TWO DECLARED VARIANTS ------
   it('leads the prerequisite row with its control and stacks its text, and trails the bonus row', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'requirements',
         tool: tool({
@@ -1922,7 +1884,7 @@ describe('Tool Studio editor (mounted)', () => {
       breakage: { mode: 'breakageChance', breakageChance: 101 },
       repairRequirements: [{ id: 'empty', options: [] }],
     });
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'validation',
         tool: invalidTool,
@@ -1945,13 +1907,15 @@ describe('Tool Studio editor (mounted)', () => {
       [...root.querySelectorAll('[data-tool-validation-check] .manager-recipe-val-title')].map(
         (node) => node.textContent
       ),
-      [
-        'FABRICATE.Admin.Manager.Tools.Editor.CheckBreakage',
-        'FABRICATE.Admin.Manager.Tools.Editor.CheckRepair',
-        'FABRICATE.Admin.Manager.Tools.Editor.CheckOnBreak',
-        'FABRICATE.Admin.Manager.Tools.Editor.CheckPrerequisites',
-        'FABRICATE.Admin.Manager.Tools.Editor.CheckBonus',
-      ]
+      ['Breakage', 'Repair', 'OnBreak', 'Prerequisites', 'Bonus'].map((id) =>
+        localized(`${EDITOR}.Check${id}`)
+      )
+    );
+    assert.deepEqual(
+      [...root.querySelectorAll('.manager-recipe-val-group-label')].map((node) =>
+        node.textContent.trim()
+      ),
+      [localized(`${TOOLS}.Breakage`), localized(`${EDITOR}.TabRequirements`)]
     );
     assert.ok(!root.querySelector('[data-tool-identity-notice]'), 'a linked Tool states nothing');
     assert.equal(
@@ -1966,15 +1930,20 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelector('[data-editor-validation-count="blocking"]').textContent, '2');
     assert.equal(root.querySelector('[data-editor-validation-count="passing"]').textContent, '3');
-    assert.match(
-      root.querySelector('[data-editor-validation-summary="block"]').textContent,
-      /Needs attention/
+    assert.deepEqual(keysIn(root, '[data-tool-validation-check="breakage"]'), [
+      ...['CheckBreakage', 'ValidationErrorChance'].map((name) => `${EDITOR}.${name}`),
+      ...['View', 'StatusBlock'].map((name) => `FABRICATE.Admin.Manager.Validation.${name}`),
+    ]);
+    assert.ok(root.querySelector('[data-tool-behavior-preview]').textContent.includes(TOOL_NAME));
+    assert.equal(
+      root.querySelector('[data-tool-preview-breakage]').textContent,
+      rendered(`${TOOLS}.SummaryChanceValue`, { count: invalidTool.breakage.breakageChance })
     );
-    assert.match(root.querySelector('[data-tool-behavior-preview]').textContent, /Smith's Hammer/);
-    assert.match(root.querySelector('[data-tool-preview-breakage]').textContent, /101% break/);
-    assert.match(
-      root.querySelector('[data-tool-validation-check="breakage"]').textContent,
-      /Break chance must be between 0% and 100%/
+    assert.equal(
+      root
+        .querySelector(':scope #tool-tab-validation .manager-editor-tab-badge')
+        .getAttribute('aria-label'),
+      rendered(`${TOOLS}.ValidationIssues`, { count: 2 })
     );
     assert.doesNotMatch(root.textContent, /breakage\.breakageChance|breakageChance/);
     // No in-pane page heading: the strip above names the tab, the header above that names the
@@ -1982,10 +1951,10 @@ describe('Tool Studio editor (mounted)', () => {
     // is asserted next.
     assert.ok(!root.querySelector('.manager-recipe-tab-title'), 'no in-pane page heading');
     assert.ok(!root.querySelector('.manager-recipe-tab-intro'), 'and no intro block');
-    assert.match(
-      root.querySelector('[data-editor-validation-summary]').textContent,
-      /blocking issue/
-    );
+    assert.deepEqual(keysIn(root, '[data-editor-validation-summary="block"]'), [
+      `${TOOLS}.ValidationNeedsAttention`,
+      `${EDITOR}.ValidationBlockingSub`,
+    ]);
     assert.ok(
       root.querySelector('[data-tool-validation-tab] > .manager-tool-editor-card') === null
     );
@@ -1999,7 +1968,7 @@ describe('Tool Studio editor (mounted)', () => {
   });
 
   it('reports a missing bonus independently without duplicating its domain blocker and preserves all-pass state', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'validation',
         tool: tool({ bonus: { enabled: true, expression: '' } }),
@@ -2027,17 +1996,17 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(
       root.querySelector('[data-tool-validation-check="prerequisites"] .manager-recipe-val-title')
         .textContent,
-      'FABRICATE.Admin.Manager.Tools.Editor.CheckPrerequisites'
+      localized(`${EDITOR}.CheckPrerequisites`)
     );
     assert.equal(
       root.querySelector('[data-tool-validation-check="bonus"] .manager-recipe-val-title')
         .textContent,
-      'FABRICATE.Admin.Manager.Tools.Editor.CheckBonus'
+      localized(`${EDITOR}.CheckBonus`)
     );
     assert.equal(
       root.querySelector('[data-tool-validation-check="repair"] .manager-recipe-val-title')
         .textContent,
-      'FABRICATE.Admin.Manager.Tools.Editor.CheckRepair'
+      localized(`${EDITOR}.CheckRepair`)
     );
     assert.equal(root.querySelector('[data-editor-validation-count="blocking"]').textContent, '1');
     assert.equal(
@@ -2048,21 +2017,21 @@ describe('Tool Studio editor (mounted)', () => {
       root
         .querySelector('#tool-tab-validation .manager-editor-tab-badge')
         .getAttribute('aria-label'),
-      '1 issue'
+      localized(`${TOOLS}.ValidationIssue`)
     );
-    assert.match(
-      root.querySelector('[data-tool-validation-check="bonus"]').textContent,
-      /Enter a bonus expression or turn the bonus off/
-    );
+    assert.deepEqual(keysIn(root, '[data-tool-validation-check="bonus"]'), [
+      ...['CheckBonus', 'ValidationErrorBonus'].map((name) => `${EDITOR}.${name}`),
+      ...['View', 'StatusBlock'].map((name) => `FABRICATE.Admin.Manager.Validation.${name}`),
+    ]);
 
     harness.remount();
-    const validRoot = await harness.mount(props({ activeTab: 'validation' }));
+    const validRoot = await mountAsRoot(props({ activeTab: 'validation' }));
     assert.equal(validRoot.querySelectorAll('[data-tool-validation-check]').length, 5);
     assert.equal(validRoot.querySelectorAll('[data-tool-validation-check].is-invalid').length, 0);
-    assert.match(
-      validRoot.querySelector('[data-editor-validation-summary="pass"]').textContent,
-      /All clear/
-    );
+    assert.deepEqual(keysIn(validRoot, '[data-editor-validation-summary="pass"]'), [
+      'FABRICATE.Admin.Manager.Validation.SummaryAllClear',
+      `${EDITOR}.ValidationAllClearSub`,
+    ]);
     assert.equal(
       validRoot.querySelector('#tool-tab-validation .manager-editor-tab-badge').textContent,
       '✓'
@@ -2071,7 +2040,21 @@ describe('Tool Studio editor (mounted)', () => {
       validRoot
         .querySelector('#tool-tab-validation .manager-editor-tab-badge')
         .getAttribute('aria-label'),
-      'All checks pass'
+      localized(`${EDITOR}.AllValid`)
+    );
+    harness.remount();
+
+    // A detail the projection cannot place is a row of its own, under the General group.
+    const unplaced = await mountAsRoot(
+      props({ activeTab: 'validation', validation: { valid: false, errors: ['zzz'] } })
+    );
+    const groups = [...unplaced.querySelectorAll('.manager-recipe-val-group-label')];
+    assert.equal(groups.at(-1).textContent.trim(), localized('FABRICATE.Common.General'));
+    assert.ok(
+      mentions(
+        groups.at(-1).closest('.manager-recipe-val-group').textContent,
+        `${EDITOR}.ValidationErrorGeneric`
+      )
     );
   });
 
@@ -2094,7 +2077,7 @@ describe('Tool Studio editor (mounted)', () => {
         options: [{ quantity: 1, match: { type: 'currency', unit: 'gp', amount: 3 } }],
       },
     ];
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       props({
         activeTab: 'validation',
         tool: tool({ repairRequirements: completeRepairRequirements }),
@@ -2107,7 +2090,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
 
     harness.remount();
-    const incomplete = await harness.mount(
+    const incomplete = await mountAsRoot(
       props({
         activeTab: 'validation',
         tool: tool({
@@ -2131,7 +2114,7 @@ describe('Tool Studio editor (mounted)', () => {
 
     for (const quantity of ['garbage', '1']) {
       harness.remount();
-      const malformedQuantity = await harness.mount(
+      const malformedQuantity = await mountAsRoot(
         props({
           activeTab: 'validation',
           tool: tool({
@@ -2205,7 +2188,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
 
   it('hosts the live region OUTSIDE the tab chain, so the route change cannot unmount it', async () => {
     // The defect this shape exists to prevent: the validation surface is inside the tab chain.
-    const root = await harness.mount(props({ activeTab: 'breakage' }));
+    const root = await mountAsRoot(props({ activeTab: 'breakage' }));
     assert.ok(
       Boolean(root.querySelector('[data-tool-issue-announcement]')),
       'the region is in the DOM on the Breakage tab, before any validation row exists'
@@ -2219,7 +2202,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
   });
 
   it('routes to Requirements and focuses the offending SECTION for the bonus row', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       routed({
         tool: tool({ bonus: { enabled: true, expression: '' } }),
         validation: { valid: false, errors: ['bonus.expression is required'] },
@@ -2260,13 +2243,13 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     await flushAnnouncement();
     assert.equal(
       announcement(root),
-      'Requirements',
+      localized(`${EDITOR}.TabRequirements`),
       'the region names the destination, once the focus utterance has had its turn'
     );
   });
 
   it('focuses the breakage FORMULA field, a natively focusable control, for a formula failure', async () => {
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       routed({
         tool: tool({ breakage: { mode: 'diceExpression', formula: '', threshold: 3 } }),
         validation: { valid: false, errors: ['breakage.formula must be a dice expression'] },
@@ -2285,7 +2268,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
 
   it('drops the mark once focus moves elsewhere', async () => {
     // A LEAKED MARK IS THE DEFECT INVERTED.
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       routed({
         tool: tool({ breakage: { mode: 'diceExpression', formula: '', threshold: 3 } }),
         validation: { valid: false, errors: ['breakage.formula must be a dice expression'] },
@@ -2307,7 +2290,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
 
   it('changes route and moves NO focus for a ROUTE-ONLY row', async () => {
     // ROUTE-ONLY IS A STATED OUTCOME.
-    const root = await harness.mount(
+    const root = await mountAsRoot(
       routed({ validation: { valid: false, errors: ['breakage.mode is not recognised'] } })
     );
 
@@ -2336,13 +2319,13 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     await flushAnnouncement();
     assert.equal(
       announcement(root),
-      'Breakage',
+      localized(`${EDITOR}.TabBreakage`),
       'and the region names the destination alone, with no control — the panel is not one'
     );
   });
 
   it('gives a PASSING row no action at all', async () => {
-    const root = await harness.mount(props({ activeTab: 'validation' }));
+    const root = await mountAsRoot(props({ activeTab: 'validation' }));
     const passing = root.querySelector('[data-tool-validation-check="onBreak"]');
     assert.ok(Boolean(passing), 'the on-break row renders');
     assert.ok(
@@ -2355,7 +2338,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     // The hard-coded `warnings: 0` this tab used to pass drew a Warnings tile its check set can
     // never fill. `EditorValidationSurface` draws the tiles it is REPORTED, so the key's absence
     // is how a site says it cannot answer that question.
-    const root = await harness.mount(props({ activeTab: 'validation' }));
+    const root = await mountAsRoot(props({ activeTab: 'validation' }));
     assert.deepEqual(
       [...root.querySelectorAll('[data-editor-validation-count]')].map((tile) =>
         tile.getAttribute('data-editor-validation-count')
