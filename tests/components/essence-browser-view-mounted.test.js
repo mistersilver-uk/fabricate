@@ -90,6 +90,7 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/SegmentedControl.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/ViewToggle.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
     ...PAGINATION_COMPILED_MODULES,
@@ -272,6 +273,7 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
 
     const padlocks = () => root.querySelectorAll('[data-essence-usage-components] .fa-lock');
     assert.equal(padlocks().length, 0, 'a carried essence renders no delete padlock any more');
+    assert.ok(Boolean(root.querySelector('[data-essence-usage-recipes] .fab-kicker')), 'unit');
     assert.deepEqual(
       vocabularyOf(root, 'ember').capabilityStates,
       ['broken'],

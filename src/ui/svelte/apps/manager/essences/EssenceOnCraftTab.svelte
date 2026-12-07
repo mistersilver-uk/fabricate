@@ -29,6 +29,7 @@
   import EssenceSourceSelector from '../../../components/EssenceSourceSelector.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import InheritRow from '../scoped/InheritRow.svelte';
+  import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
 
   let {
@@ -253,7 +254,7 @@
 
       {#if inheritable}
         <!-- THE SWITCH THAT DECIDES WHETHER THE VALUE BELOW IS THIS SYSTEM'S TO CHANGE. -->
-        <div class="manager-essence-inherit-slot">
+        <Well class="manager-essence-inherit-slot">
           <InheritRow
             entityType="essence"
             section="effectSource"
@@ -264,14 +265,14 @@
             disabled={saving}
             onToggle={onToggleInherit}
           />
-        </div>
+        </Well>
       {/if}
 
       {#if sourceLocked}
         <!-- LOCKED: a read-only tile states what resolves and whence, drawing no drop target,
              picker or unlink — that absence IS the lock. NESTED rather than flattened into one
              `{:else if}` chain, whose shape `essence-studio-fidelity.test.js` pins. -->
-        <div class="manager-essence-locked-card" data-scoped-source-locked="effectSource">
+        <Well class="manager-essence-locked-card" data-scoped-source-locked="effectSource">
           <span class="manager-essence-locked-glyph" aria-hidden="true"
             ><i class="fas fa-wand-magic-sparkles"></i></span
           >
@@ -284,7 +285,7 @@
             {/if}
           </span>
           <Chip tone="subtle" icon="fas fa-globe">{worldDefaultLabel}</Chip>
-        </div>
+        </Well>
       {:else}
         {#if sourceLinked}
           <!-- The Tool Studio's linked card, from the same primitive. The sub-line is the
@@ -364,7 +365,7 @@
       </p>
 
       {#if inheritable}
-        <div class="manager-essence-inherit-slot">
+        <Well class="manager-essence-inherit-slot">
           <InheritRow
             entityType="essence"
             section="macro"
@@ -375,7 +376,7 @@
             disabled={saving}
             onToggle={onToggleInherit}
           />
-        </div>
+        </Well>
       {/if}
 
       <!-- `documentType="Macro"` makes the shared drop zone accept a Macro, and `state="missing"`
@@ -385,7 +386,7 @@
       <!-- `hint` is the instruction; the zone draws the uuid on its own mono line. -->
       {#if macroLocked}
         <!-- LOCKED, for the same reason and with the same consequence as the source card. -->
-        <div class="manager-essence-locked-card" data-scoped-macro-locked="macro">
+        <Well class="manager-essence-locked-card" data-scoped-macro-locked="macro">
           <span class="manager-essence-locked-glyph" aria-hidden="true"
             ><i class="fas fa-code"></i></span
           >
@@ -400,7 +401,7 @@
             {/if}
           </span>
           <Chip tone="subtle" icon="fas fa-globe">{worldDefaultLabel}</Chip>
-        </div>
+        </Well>
       {:else}
         <ItemDropZone
           value={macroValue}
@@ -444,46 +445,36 @@
 </div>
 
 <style>
-  /* THE INHERIT SWITCH'S OWN BOX: `InheritRow` renders a bare stacked row, right under a heading
-     and wrong inside a card, so this slot gives it a bordered strip with the switch at the trailing
-     edge. `:global(...)` on every child, because `InheritRow` writes those elements; the SLOT keeps
-     its scoping, so none of it escapes. */
-  .manager-essence-inherit-slot {
-    min-width: 0;
-  }
-
-  .manager-essence-inherit-slot :global(.manager-scoped-inherit-row) {
+  /* THE INHERIT SWITCH IN A WELL: `InheritRow` renders a bare stacked row, right under a heading
+     and wrong inside a card, so the well lays it out with the switch at the trailing edge.
+     `:global(...)` because `Well` and `InheritRow` write these elements; the tab stack keeps its
+     scoping, so none of it escapes. */
+  .manager-essence-tab-stack :global(.manager-essence-inherit-slot .manager-scoped-inherit-row) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: var(--fab-space-3);
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
+    /* The well pads it, so the sheet's own row padding would double the inset. */
+    padding: 0;
   }
 
-  .manager-essence-inherit-slot :global(.manager-scoped-inherit-head),
-  .manager-essence-inherit-slot :global(.manager-scoped-inherit-note) {
+  .manager-essence-tab-stack :global(.manager-essence-inherit-slot .manager-scoped-inherit-head),
+  .manager-essence-tab-stack :global(.manager-essence-inherit-slot .manager-scoped-inherit-note) {
     grid-column: 1;
   }
 
-  .manager-essence-inherit-slot :global(.fabricate-toggle) {
+  .manager-essence-tab-stack :global(.manager-essence-inherit-slot .fabricate-toggle) {
     grid-column: 2;
     grid-row: 1 / -1;
   }
 
-  /* THE LOCKED VALUE TILE, deliberately NOT `ItemDropZone`, which is a drop target in both of its
-     states where an inherited section must present no edit affordance at all. */
-  .manager-essence-locked-card {
+  /* THE LOCKED VALUE TILE, a well and deliberately NOT `ItemDropZone`, which is a drop target in
+     both of its states where an inherited section must present no edit affordance at all. */
+  .manager-essence-tab-stack :global(.manager-essence-locked-card) {
     display: flex;
     align-items: center;
     gap: var(--fab-space-3);
     min-width: 0;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-essence-locked-glyph {

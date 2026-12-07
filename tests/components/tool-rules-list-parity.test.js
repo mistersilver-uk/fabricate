@@ -26,6 +26,8 @@ const SCOPED_COMPONENTS = [
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Rail.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',
+  'src/ui/svelte/components/Kicker.svelte',
+  'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/apps/manager/ToolsBrowserView.svelte',
   'src/ui/svelte/apps/manager/tools/ToolBrowserInspector.svelte',
   'src/ui/svelte/apps/manager/InspectorPanel.svelte',
@@ -138,10 +140,8 @@ const SIX_ROWS = [
 const listScreen = (rows = SIX_ROWS) => `
 <div class="fabricate fabricate-manager" data-fabricate-theme="dark" data-manager-view="tools">
   <div class="manager-body">
-    <!-- THE RAIL IS LOAD-BEARING IN THE FIXTURE, not decoration. The manager body on this route
-         is a three-track grid - 210px, then the pane, then 340px - so a two-child body puts the pane
-         in the 210px rail track and the inspector in the pane's — every width below is then a
-         width no product surface has, and a chip measured there wraps to two lines. -->
+    <!-- The rail is load-bearing: the body is a 210px / pane / 340px grid, and without it every
+         width below would be one no product surface has. -->
     <nav class="manager-rail"></nav>
     <main class="manager-main manager-tools-main" data-tool-library data-probe="pane">
       <div class="manager-tools-main-content" data-probe="toolbar-stack">
@@ -169,7 +169,7 @@ const listScreen = (rows = SIX_ROWS) => `
           </section>
         </section>
         <div class="manager-tools-sort-row" data-manager-tools-sort>
-          <span class="manager-tools-sort-label" data-probe="sort-label">Sort by</span>
+          <span class="fab-kicker" data-probe="sort-label">Sort by</span>
           <div class="fabricate-picker manager-travel-picker fabricate-select manager-tools-sort-select"><button type="button" class="fabricate-select-trigger fabricate-select-trigger-inline" data-probe="sort-select" data-select-size="inline" data-tool-sort-key="" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Sort by"><span class="manager-travel-picker-value fabricate-select-value">Name</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></div>
           <button type="button" class="manager-tools-sort-direction" data-probe="sort-direction"><i class="fas fa-arrow-down-a-z"></i><span>Asc</span></button>
           <span class="manager-tools-result-summary" data-probe="result-count">3 shown</span>
@@ -203,7 +203,7 @@ const listScreen = (rows = SIX_ROWS) => `
         <section class="fab-rail" role="group" aria-labelledby="inheritance-kicker">
           <p class="fab-rail-label" id="inheritance-kicker">Inheritance</p>
           <div class="manager-tool-inspector-inheritance" data-tool-inspector-inheritance>
-            <div class="manager-tool-inspector-inherit-row" data-probe="inherit-row" data-tool-inspector-inherit="breakage">
+            <div class="fab-well manager-tool-inspector-inherit-row" data-probe="inherit-row" data-tool-inspector-inherit="breakage">
               <span data-probe="inherit-label">Breakage</span>
               <span class="manager-chip is-info" data-probe="inherit-pill">Inherited</span>
             </div>
@@ -323,7 +323,7 @@ function inspectorColumn(sections, footState) {
   const rows = Array.from(
     { length: sections },
     (unused, index) =>
-      `<div class="manager-tool-inspector-inherit-row" data-probe="inherit-${index}">` +
+      `<div class="fab-well manager-tool-inspector-inherit-row" data-probe="inherit-${index}">` +
       `<span>Section ${index}</span><span class="manager-chip is-info">Inherited</span></div>`
   ).join('');
   const foot =
@@ -468,12 +468,9 @@ test('the Tools browser renders its search and its filter through the shared bar
 });
 
 test('the row enable switch is the shared control rather than a copy of it', async () => {
-  // WHY THIS IS MEASURED AND NOT READ. Rules in `styles/fabricate.css` painting this switch under
-  // `.manager-tools-enabled-toggle` through `> span:first-child` and `> span:first-child > span`
-  // hit exactly the track and the knob `StatusToggle` renders, at (0,2,1) and (0,2,2) against the
-  // family's (0,2,0). They would win over the primitive's own paint on this one screen, and every
-  // source-level gate in the repository would stay green: the class is written, the rules parse,
-  // and the switch looks like a switch.
+  // Measured, not read: sheet rules under `.manager-tools-enabled-toggle` reach the track and knob
+  // `StatusToggle` renders at (0,2,1) and (0,2,2), beating its (0,2,0) while every source gate
+  // stays green.
   const { page, close } = await renderListScreen();
   try {
     const measured = await page.evaluate(READ_PROBES);
@@ -843,11 +840,13 @@ test('the Tool Rules inspector stands on the shared inspector ground and states 
     const measured = await page.evaluate(READ_PROBES);
     const tokens = await page.evaluate(READ_TOKENS, [
       '--fab-bg-0',
+      '--fab-bg-1',
       '--fab-bg-2',
       '--fab-text-muted',
     ]);
     const resolved = {
       bg0: tokens['--fab-bg-0'],
+      bg1: tokens['--fab-bg-1'],
       bg2: tokens['--fab-bg-2'],
       muted: tokens['--fab-text-muted'],
     };
@@ -889,7 +888,7 @@ test('the Tool Rules inspector stands on the shared inspector ground and states 
       'space-between',
       'the inheritance row packs the pill against the label'
     );
-    assert.equal(measured['inherit-row'].background, resolved.bg0, 'inheritance row fill');
+    assert.equal(measured['inherit-row'].background, resolved.bg1, 'each inheritance row is a well');
     assert.equal(measured['inherit-label'].fontSize, '11.5px', 'inheritance label size');
 
     // The world-Tool route is a bordered secondary at the toolbar rung.

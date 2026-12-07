@@ -22,6 +22,7 @@
 <script>
   import IconFactRow from '../IconFactRow.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import Well from '../../../components/Well.svelte';
   import InventoryItemCard from '../../inventory/InventoryItemCard.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { buildEssencePreviewRow } from '../../../util/essencePreviewRow.js';
@@ -142,15 +143,17 @@
   </ul>
 
   <!-- Both callers are editors whose preview recomputes on every keystroke, so both say so. -->
-  <aside class="manager-essence-preview-live" data-essence-preview-live>
-    <i class="fas fa-circle-check" aria-hidden="true"></i>
-    <span
-      >{text(
-        'FABRICATE.Admin.Manager.Essence.Preview.LiveUpdate',
-        'This preview updates live as you edit.'
-      )}</span
-    >
-  </aside>
+  <Well>
+    <aside class="manager-essence-preview-live" data-essence-preview-live>
+      <i class="fas fa-circle-check" aria-hidden="true"></i>
+      <span
+        >{text(
+          'FABRICATE.Admin.Manager.Essence.Preview.LiveUpdate',
+          'This preview updates live as you edit.'
+        )}</span
+      >
+    </aside>
+  </Well>
 </aside>
 
 <style>
@@ -211,10 +214,6 @@
     display: flex;
     align-items: flex-start;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-overlay-light-03);
     color: var(--fab-text-muted);
     font-size: 0.7rem;
   }

@@ -88,6 +88,7 @@ const harness = createMountedComponentHarness({
     'src/utils/sourceReferenceUnion.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/apps/manager/scoped/MembershipActions.svelte',
     // The rules screen's opening and closing cards. Both are STATIC imports of
@@ -562,9 +563,10 @@ describe('EssenceEditView — tab badges', () => {
       'an inherited section is not this system to change, so its unlink must be absent'
     );
     assert.ok(
-      root.querySelector('[data-scoped-source-locked="effectSource"]'),
-      'and it renders a read-only card in its place rather than nothing at all'
+      root.querySelector('.fab-well[data-scoped-source-locked="effectSource"]'),
+      'and it renders a read-only well in its place rather than nothing at all'
     );
+    assert.ok(root.querySelector('[data-scoped-inherit-row="effectSource"]').closest('.fab-well'));
 
     // THE POSITIVE HALF, IN THE SAME RENDER: the OVERRIDDEN section is fully editable.
     assert.ok(
@@ -946,10 +948,8 @@ describe('EssenceEditView — the validation row action reaches the control', ()
     sourceState: 'stale',
   });
 
-  // Identity, asserted as a BOOLEAN. Handing a live happy-dom element to `node:assert` renders
-  // its subtree, its parents and its owner document when the assertion fails, which takes the
-  // process out with a heap OOM — a real failure wearing a crash's costume, at exactly the
-  // moment someone is reading it.
+  // Identity, asserted as a BOOLEAN: `node:assert` rendering a live happy-dom element on failure
+  // walks its whole tree into a heap OOM.
   const assertIs = (actual, expected, message) => assert.equal(actual === expected, true, message);
 
   const announcement = (root) =>
