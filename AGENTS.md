@@ -55,13 +55,16 @@ Resolve the roster with this procedure — it is mechanical, not a judgment call
 2. Match every path against every row's signal below; a path-signal row matches when any changed path matches any of its globs, and a content-signal row (Foundry identifiers, competitor questions, PR investigation) matches on the diff content or request text instead.
 3. Take the union of every matching row's agents — multi-select, never single-pick; the always row always applies.
 4. Record the union in the issue delta's `### Resolved Roster` section, split by stage (plan-review, post-implementation review, docs loop).
-5. **Prune a path-signal role whose row fired on prose alone** at post-implementation review and the docs loop.
-   The row does not spawn when the `git diff` limited to the paths that row matched:
-   - is at or below the post-implementation `SMALL_MAX`; and
-   - changes, in every hunk, only comments, JSDoc or docblocks, Markdown prose, a `file:line` cite or a count — no executable line, selector, assertion or requirement sentence.
+5. **Prune a role whose spawn adds nothing**, by these sub-rules; the driver records each pruned role and the hunks it measured in the handoff.
+   1. *Prose only*: at post-implementation review and the docs loop, a path-signal row does not spawn when the `git diff` limited to the paths that row matched is at or below the post-implementation `SMALL_MAX` and changes, in every hunk, only comments, JSDoc or docblocks, Markdown prose, a `file:line` cite or a count — no executable line, selector, assertion or requirement sentence.
+   2. *Copy-only `lang/**`*: no `fabricate_domain_expert` spawns when every hunk changes only string values, no key is added, removed or renamed, and no value adds, removes or redefines a term in `DOMAIN.md`'s Ubiquitous Language.
+      A request that renames or redefines domain language still fires the domain row's content signal.
+   3. *Visual polish*: no docs loop runs when the change only adjusts visual properties (CSS values, tokens, spacing) with no markup, behaviour, copy or spec sentence change.
+   4. *Single plan reviewer*: a delta with one task, or whose tasks are all mechanical (a rename, a cite or count update, a copy fix), gets only the always-row reviewer at plan review.
+      This rule does not apply when a task declares `public-api` or `persisted-shape` or the delta changes a requirement sentence.
+   5. *No lint re-check*: no reviewer raises a finding a required CI job lints (formatting, markdownlint, commitlint, ESLint, Stylelint, binding validation).
 
-   The driver records the pruned role and the hunks it measured in the handoff.
-   The always row, the paired docs-loop row (`fabricate_docs_writer` + `fabricate_domain_expert`), every plan-review spawn, and any hunk that adds or changes a requirement sentence under `openspec/specs/**` are never pruned.
+   The always row, any docs loop whose change alters behaviour, a plan-review spawn not removed by the copy-only `lang/**` or single-plan-reviewer rule, and any hunk that adds or changes a requirement sentence under `openspec/specs/**` are never pruned.
 
 | Signal                                                                                                                            | Agent(s)                                                                                         | Stage                                    |
 |-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|------------------------------------------|
@@ -263,7 +266,8 @@ These are discoverable by Codex as repository skills and loaded on demand by rol
 
 ## What Agents Must Not Do
 
-- Merge to `main` without reviewer approval.
+- Merge a PR.
+Maintainers merge, never while a review round is open, through `scripts/merge-pr-safely.mjs`.
 - Post review verdicts or other workflow notes as GitHub issue or PR comments.
 Plan-review, implementation-review, and docs-loop reviewers return their verdicts to the driver, which acts on them and summarizes outcomes to the user.
 - Delete test files.

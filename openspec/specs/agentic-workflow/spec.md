@@ -175,6 +175,14 @@ The release automation's forward-port merge from `release` into `main` is not ag
 - **AND** it MUST NOT squash-merge a prerelease line into `release`, because squashing collapses Conventional Commit types and mis-computes the stable version
 - **AND** it MUST NOT merge `release` or `main` into a hotfix line; a fix leaves a hotfix line by cherry-pick
 
+#### Scenario: sizing and merging a PR
+
+- **WHEN** the driver plans or delivers a PR
+- **THEN** the PR changes at most 1,200 lines, added plus deleted, excluding generated fixtures and lockfiles
+- **AND** larger work is sliced vertically into PRs that each ship a working behaviour, with any merge order recorded in the PR body
+- **AND** no agent merges a PR
+- **AND** a maintainer merges only through the safe-merge script, whose merge guard refuses a draft, a moved head, a head behind its base and any check that is not green
+
 ### Requirement: Manual-test candidate proof
 
 Before asking a maintainer to test, the workflow driver MUST identify and prove the exact candidate root, branch, SHA, launch surface, dirty-state status, and visibility from the maintainer's requested checkout.
@@ -190,7 +198,7 @@ Before asking a maintainer to test, the workflow driver MUST identify and prove 
 
 ### Requirement: Ready-for-review delivery gate
 
-Before maintainer handoff, the workflow driver MUST deliver a ready PR whose unchanged remote head contains current `origin/main`, has passed authoritative post-rebase validation and required implementation review, and has one successful full required GitHub and external check attempt for that exact head.
+Before maintainer handoff, the workflow driver MUST deliver a ready PR whose unchanged remote head contains current `origin/main`, has passed the post-rebase validation the delivery procedure requires and required implementation review, and has one successful full required GitHub and external check attempt for that exact head.
 A successful authoritative check attempt for the exact remote head MUST remain authoritative across draft-to-ready transitions.
 CI MUST run full required gates on `opened`, `synchronize`, and `reopened` regardless of draft status, while metadata-only `edited` runs MUST use independent concurrency and MUST NOT supply missing code gates.
 
@@ -200,14 +208,16 @@ CI MUST run full required gates on `opened`, `synchronize`, and `reopened` regar
 - **THEN** the driver finalizes PR title, body, issue linkage, screenshots, and other metadata before the final run
 - **AND** it fetches `origin/main`, captures the expected remote PR-head SHA, and requires a clean coordinator checkout with no active mutable lane
 - **AND** it rebases the integration branch onto current `origin/main`
-- **AND** it reruns every required authoritative local gate plus `npx commitlint --from origin/main --to HEAD`
+- **AND** on a first delivery, or after a rebase that needed conflict resolution, it reruns every required authoritative local gate plus `npx commitlint --from origin/main --to HEAD`
+- **AND** after a rebase that applied with no conflict resolution, it runs the focused checks, `npx commitlint --from origin/main --to HEAD` and every required gate that has no CI job, and the exact-head CI attempt stands in for the rest of the local suite
+- **AND** the focused checks are the test files the PR adds or modifies plus the tests that import a module the PR changes
 - **AND** it preserves valid implementation approval when the rebase is patch-equivalent for the reviewer's owned concern and no finding remains unresolved
 - **AND** when repeat review is required, it obtains that review from a fresh review snapshot pinned to the exact rebased commit with an immutable diff artifact
 - **AND** it repeats domain and documentation reconciliation if conflict resolution or later fixes change workflow, canonical specification, or documentation content
 
 #### Scenario: publishing rewritten history
 
-- **WHEN** the rebased head has passed its required local gates and has valid required implementation-review evidence
+- **WHEN** the rebased head has passed the local checks its rebase requires and has valid required implementation-review evidence
 - **THEN** the driver updates the remote only with `--force-with-lease=<branch>:<expected-sha>` using the previously captured remote SHA
 - **AND** a rejected lease stops for investigation
 - **AND** the driver MUST NOT retry with `--force` or an unqualified force push
@@ -404,7 +414,8 @@ Each model tier's provider model pins MUST be declared in exactly one place, and
 - **WHEN** the workflow driver spawns a role of a model-tiered family
 - **THEN** it resolves exactly one model tier from the ladder in `AGENTS.md`, keyed on that spawn's family token, stage, and revision, using only facts it mechanically holds at that point
 - **AND** it scores a reviewer spawned by a path-signal routing row only on the paths that row's globs matched, while a content-signal or always-row role scores on the unintersected set
-- **AND** any keyed path matching the high-risk path list resolves to the most capable model tier
+- **AND** any keyed path matching the high-risk path list resolves to the most capable model tier, except that for the always-row reviewer at post-implementation review a match counts only outside the agent-harness paths the workflow reference names
+- **AND** a UX designer reviewing a change to rendered UI resolves to the most capable model tier and reviews with the rendered frames
 - **AND** an unavailable or otherwise unmatched input resolves to the middle model tier, so no spawn reaches the cheapest model tier by omission
 - **AND** it records the resolved model tier and the facts it was resolved from in the lane's assignment brief
 
