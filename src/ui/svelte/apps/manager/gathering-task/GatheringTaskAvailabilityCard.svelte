@@ -4,6 +4,7 @@
   card's own, so leaving the tab closes them. Writes the kind's whole list through `onUpdateTask`.
 -->
 <script>
+  import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Field from '../../../components/Field.svelte';
@@ -159,20 +160,14 @@
   }
 </script>
 
-<section class="manager-task-availability-card">
-  <div class="manager-task-card-heading">
-    <div>
-      <h3>
-        {text('FABRICATE.Admin.Manager.Environment.Tasks.TaskAvailability', 'Task Availability')}
-      </h3>
-      <p class="manager-muted">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.AvailabilityHint',
-          'Availability controls whether this task can be attempted. Individual drops can still have their own time and weather modifiers.'
-        )}
-      </p>
-    </div>
-  </div>
+<GatheringTaskCard
+  class="manager-task-availability-card"
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.TaskAvailability', 'Task Availability')}
+  hint={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.AvailabilityHint',
+    'Availability controls whether this task can be attempted. Individual drops can still have their own time and weather modifiers.'
+  )}
+>
   <div class="manager-task-availability-row" data-gathering-task-availability>
     {#each ['biomes', 'timeOfDay', 'weather'] as kind (kind)}
       <Field as="div" data-gathering-task-field={kind}>
@@ -214,4 +209,4 @@
       </Field>
     {/each}
   </div>
-</section>
+</GatheringTaskCard>

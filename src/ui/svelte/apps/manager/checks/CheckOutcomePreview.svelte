@@ -433,15 +433,12 @@
     line-height: 1.45;
   }
 
-  /* The card's one note, recessed a rung below the card; the prototype's `--bg1` is `--fab-bg-0`. */
+  /* The result's one note, an unfilled line inside the well: its glyph and muted ink. */
   .manager-checks-simulator-note {
     display: flex;
     gap: var(--fab-space-2);
     margin: var(--fab-space-2) 0 0;
-    padding: var(--fab-space-2);
-    border-radius: 9px;
-    background: var(--fab-bg-0);
-    color: var(--fab-text-secondary);
+    color: var(--fab-text-muted);
     font-size: 10px;
     font-weight: 500;
     line-height: 1.45;

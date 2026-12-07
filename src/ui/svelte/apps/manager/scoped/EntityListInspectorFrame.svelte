@@ -1052,12 +1052,9 @@
     background: var(--fab-border);
   }
 
-  /* A lane filter's visible micro-label sits on its control's baseline, not above it: this is a
-     labelled control on one row, and `.manager-micro-label`'s shared block margin would push the
-     whole row's alignment down by its own leading. */
+  /* A lane filter's visible kicker sits on its control's baseline, inline in the one-row toolbar. */
   .manager-scoped-list-filter-label {
     flex: 0 0 auto;
-    margin: 0;
   }
 
   /* ── THE NAME LINE, WHEN A LANE PUTS SOMETHING AFTER THE NAME ─────────────────────────────

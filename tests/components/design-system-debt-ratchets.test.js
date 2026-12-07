@@ -1075,13 +1075,10 @@ const HAIRLINE_EDGES = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-task-core-card, .fabricate-manager .manager-task-availability-card, ' +
-      '.fabricate-manager .manager-task-component-browser-card, ' +
-      '.fabricate-manager .manager-task-overview-card, .fabricate-manager .manager-task-drops-card, ' +
-      '.fabricate-manager .manager-selected-drop-editor',
+    '.fabricate-manager .manager-task-component-browser-card, ' +
+      '.fabricate-manager .manager-task-drops-card, .fabricate-manager .manager-selected-drop-editor',
     'card',
   ],
-  [MODULE_SHEET, '.fabricate-manager .manager-task-required-tools-card', 'card'],
   [
     MODULE_SHEET,
     '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] ' +

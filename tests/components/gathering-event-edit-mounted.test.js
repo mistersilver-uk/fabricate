@@ -1,8 +1,9 @@
-/** The gathering event editor's identity art, MOUNTED. */
+/** The gathering event editor's identity art and cards, MOUNTED. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { assertPageCard } from '../helpers/containerLevels.js';
 import {
   SEARCHABLE_POPOVER_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -29,6 +30,7 @@ const harness = createMountedComponentHarness({
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
     'src/ui/svelte/components/ArtPicker.svelte',
     'src/ui/svelte/components/Field.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/ChanceSlider.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/IconButton.svelte',
@@ -90,5 +92,16 @@ describe('the gathering event art picker', () => {
     tile.click();
     await new Promise((done) => setTimeout(done, 0));
     assert.deepEqual(updates, []);
+  });
+});
+
+describe('the gathering event editor cards', () => {
+  it('draws its identity, matching, danger, drop-rate and scene cards through the shared card', async () => {
+    const { root } = await mountEvent({}, null);
+    const cards = [
+      ...root.querySelectorAll('.manager-task-core-card, .manager-task-availability-card'),
+    ];
+    assert.ok(cards.length >= 2, 'the editor draws its cards');
+    for (const card of cards) assertPageCard(card, card.className);
   });
 });

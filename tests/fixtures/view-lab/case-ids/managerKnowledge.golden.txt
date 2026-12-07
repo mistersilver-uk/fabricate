@@ -13,6 +13,5 @@ manager-component-edit-difficulty
 manager-component-edit-difficulty-card
 manager-import-report
 manager-import-folder-mapping
-manager-recipes-bulk-edit-book-picked
 manager-alchemy-settings
 manager-experimental-off

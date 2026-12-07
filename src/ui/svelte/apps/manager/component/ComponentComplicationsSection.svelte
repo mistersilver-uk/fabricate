@@ -1145,8 +1145,12 @@
     font-weight: 400;
   }
 
-  /* The When and Then blocks are unboxed sections of the row's open body, whose column gap
-     separates them; the row is already the box, so a third container level would collapse. */
+  /* The When and Then blocks are unboxed sections of the row's open body, since the row is already
+     the box; one step past the body's gap binds each kicker to its own block. */
+  [data-complication-block] + [data-complication-block] {
+    margin-top: var(--fab-space-1);
+  }
+
   .fab-complication-card-heading {
     display: flex;
     gap: var(--fab-space-2);

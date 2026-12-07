@@ -317,6 +317,7 @@ export const CASES = Object.freeze([
       { selector: '.manager-essence-row[data-essence-id="aether"] [data-essence-edit]' },
       { selector: '[data-scoped-copy-rules]', scroll: true },
       { selector: '[data-scoped-copy-rules-open]' },
+      { selector: '[data-scoped-copy-rules-picker]', scroll: true },
     ],
     expectView: 'essence-edit',
     expectSelector: '[data-scoped-copy-rules] > [data-scoped-copy-rules-picker]',

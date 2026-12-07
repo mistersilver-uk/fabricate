@@ -12,6 +12,7 @@ import {
   RESULT_ROW_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
+import { assertPageCard } from '../helpers/containerLevels.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
 // The editor's seven converted pickers are opened and clicked through the shared helper.
 import {
@@ -190,9 +191,7 @@ async function mountEditor(resolutionMode = 'routed', activeTab = 'overview') {
     activeTab,
     staminaEnabled: true,
     nodesEnabled: true,
-    // `routed`, because the DC override card renders only under a routed gathering check
-    // (`dcOverrideEnabled`) — under `d100` the field this suite's headline case drives does not
-    // exist at all.
+    // `routed`: the DC override card renders only under a routed check (`dcOverrideEnabled`).
     resolutionMode,
     characterModifierLibrary: [
       { id: 'mod-a', label: 'Herbalism' },
@@ -240,9 +239,8 @@ function lastWrite(updates, read) {
   return undefined;
 }
 
-// The genuine-absence fields, and the write each one has to produce when cleared. Driven as a
-// table for the same reason the source contract is: the assertions are identical and only the
-// field and its expected write differ.
+// The genuine-absence fields and the write each must produce when cleared, as a table, since
+// only the field and its expected write differ.
 const CLEARS_TO_ABSENCE = [
   {
     id: 'dcOverride',
@@ -1077,7 +1075,7 @@ describe('the task editor`s four tabs', () => {
       [...strip.querySelectorAll('[role="tab"]')].map((tab) => tab.dataset.gatheringTaskTab),
       ['overview', 'requirements', 'results', 'validation']
     );
-    for (const tab of Object.keys(TAB_CARDS)) {
+    for (const [tab, tabCards] of Object.entries(TAB_CARDS)) {
       await harness.setProps({ activeTab: tab });
       const panel = root.querySelector('[role="tabpanel"]');
       assert.equal(panel.getAttribute('aria-labelledby'), `gathering-task-tab-${tab}`);
@@ -1090,6 +1088,8 @@ describe('the task editor`s four tabs', () => {
           );
         }
       }
+      const carded = tab === 'validation' ? [] : tabCards;
+      for (const hook of carded) assertPageCard(panel.querySelector(hook).closest('.fabricate-card'), hook);
     }
   });
 

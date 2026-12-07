@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { createClassComponent } from '../../node_modules/svelte/src/legacy/legacy-client.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
+import { assertPageCard } from '../helpers/containerLevels.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -105,6 +106,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     writeCompiledSvelte('src/ui/svelte/components/Button.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Chip.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Field.svelte');
+    writeCompiledSvelte('src/ui/svelte/components/InspectorCard.svelte');
     writeCompiledSvelte('src/ui/svelte/components/EmptyState.svelte');
     for (const modulePath of LOCALIZE_OR_RAW_MODULES) writeRawModule(modulePath);
     writeCompiledSvelte('src/ui/svelte/components/SegmentedControl.svelte');
@@ -139,6 +141,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     await mountTab(baseProps({ realmsEnabled: true, realmRecords: [] }));
     const field = target.querySelector('[data-environment-field="includedRealmIds"]');
     assert.ok(field, 'realm field renders when enabled');
+    assertPageCard(target.querySelector('[data-overview-section="identity"]'), 'the identity card');
     assert.ok(target.querySelector('[data-environment-realm-empty]'), 'empty-state hint renders');
     assert.ok(
       !field.querySelector('.fabricate-select-trigger'),

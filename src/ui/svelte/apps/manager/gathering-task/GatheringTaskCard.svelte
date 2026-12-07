@@ -24,7 +24,6 @@
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
-    margin-top: var(--fab-space-3);
   }
 
   .manager-task-card-body > :global(.manager-recipe-results-section) {

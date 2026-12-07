@@ -13,6 +13,7 @@
   import { dropRateTierClass, dropRateTierColor } from '../../util/dropRateTier.js';
   import { sceneDocumentImage } from '../../util/sceneImages.js';
   import IconButton from '../../components/IconButton.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import SearchablePopover from '../../components/SearchablePopover.svelte';
 
   let {
@@ -150,7 +151,6 @@
 
   /**
    * The still-unselected conditions, shaped for `SearchablePopover`.
-   *
    * Both `data` entries are hooks this VIEW owns rather than the primitive's own
    * `data-popover-option`, and both are load-bearing. `data-gathering-event-availability-option`
    * says which of the three menus a row belongs to — the three are rendered by one `{#each}`
@@ -291,7 +291,7 @@
   data-gathering-event-editor
 >
   {#if event}
-    <section class="manager-task-core-card" data-gathering-event-core-editor>
+    <InspectorCard class="manager-task-core-card" data-gathering-event-core-editor="">
       <div class="manager-task-card-heading">
         <div>
           <h3>
@@ -377,9 +377,9 @@
           </Field>
         </div>
       </div>
-    </section>
+    </InspectorCard>
 
-    <section class="manager-task-availability-card">
+    <InspectorCard class="manager-task-availability-card">
       <div class="manager-task-card-heading">
         <div>
           <h3>
@@ -440,10 +440,10 @@
           </Field>
         {/each}
       </div>
-    </section>
+    </InspectorCard>
 
     <div class="manager-gathering-event-edit-row" data-gathering-event-row="danger-drop-rate">
-      <section class="manager-task-availability-card" data-gathering-event-danger-tags>
+      <InspectorCard class="manager-task-availability-card" data-gathering-event-danger-tags="">
         <div class="manager-task-card-heading">
           <div>
             <h3>{text('FABRICATE.Admin.Manager.Environment.Events.DangerTags', 'Danger tags')}</h3>
@@ -535,9 +535,9 @@
             {/if}
           </Field>
         </div>
-      </section>
+      </InspectorCard>
 
-      <section class="manager-task-availability-card" data-gathering-event-drop-rate>
+      <InspectorCard class="manager-task-availability-card" data-gathering-event-drop-rate="">
         <div class="manager-task-card-heading">
           <div>
             <h3>{text('FABRICATE.Admin.Manager.Environment.Events.DropRate', 'Drop rate')}</h3>
@@ -598,12 +598,12 @@
             {/if}
           </Field>
         </div>
-      </section>
+      </InspectorCard>
     </div>
 
-    <section
+    <InspectorCard
       class="manager-task-availability-card manager-gathering-event-scene"
-      data-gathering-event-scene
+      data-gathering-event-scene=""
     >
       <div class="manager-task-card-heading">
         <div>
@@ -676,7 +676,7 @@
           >
         </div>
       {/if}
-    </section>
+    </InspectorCard>
   {:else}
     <EmptyState
       icon="fas fa-masks-theater"
