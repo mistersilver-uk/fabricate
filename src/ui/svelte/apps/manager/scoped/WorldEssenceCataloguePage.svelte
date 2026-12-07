@@ -62,15 +62,6 @@
   // One bulk run at a time: each write loads and saves the whole world essence setting.
   let bulkApplying = $state(false);
 
-  // A key every lang carries: no English fallback, so an untranslated one reads as the key.
-  function fillKey(key, replacements) {
-    let result = localize(key);
-    for (const [token, value] of Object.entries(replacements)) {
-      result = result.replaceAll(`{${token}}`, String(value));
-    }
-    return result;
-  }
-
   const title = $derived(text(TITLE_KEY, TITLE_FALLBACK));
 
   // The inspected entry, resolved ONCE: three derivations read it, and three corpus walks would
@@ -227,7 +218,7 @@
     const shown = failed.slice(0, 3).map((entityId) => names.get(entityId) ?? entityId);
     const joined = formatList(shown);
     if (failed.length <= 3) return joined;
-    return fillKey('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedMore', {
+    return localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedMore', {
       names: joined,
       more: failed.length - 3,
     });
@@ -240,20 +231,20 @@
     const single = failed.length === 1;
     let message;
     if (every && single) {
-      message = fillKey('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAllOne', {
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAllOne', {
         name: failedNames(failed, names),
       });
     } else if (every) {
-      message = fillKey('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAll', {
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAll', {
         count: total,
         names: failedNames(failed, names),
       });
     } else if (single) {
-      message = fillKey('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedOne', {
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedOne', {
         name: failedNames(failed, names),
       });
     } else {
-      message = fillKey('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailed', {
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailed', {
         count: failed.length,
         names: failedNames(failed, names),
       });

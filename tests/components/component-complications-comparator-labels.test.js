@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
-import { operatorMeta } from '../../src/systems/characterPrerequisites.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
@@ -104,11 +103,22 @@ describe('ComponentComplicationsSection comparator labels (mounted)', () => {
     });
     target.querySelector('[data-complication-disclosure]').click();
     await new Promise((done) => setTimeout(done, 0));
-    const ids = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte'];
-    assert.deepEqual(selectOptionValues(target, COMPARATOR), ids);
+    const operatorKey = 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators';
+    const expected = [
+      ['eq', '=', 'Equals'],
+      ['neq', '≠', 'NotEquals'],
+      ['gt', '>', 'GreaterThan'],
+      ['gte', '≥', 'AtLeast'],
+      ['lt', '<', 'LessThan'],
+      ['lte', '≤', 'AtMost'],
+    ];
+    assert.deepEqual(
+      selectOptionValues(target, COMPARATOR),
+      expected.map(([id]) => id)
+    );
     assert.deepEqual(
       selectOptionLabels(target, COMPARATOR),
-      ids.map((id) => `${operatorMeta(id).symbol} · ${localized(operatorMeta(id).labelKey)}`)
+      expected.map(([, symbol, name]) => `${symbol} · ${localized(`${operatorKey}.${name}`)}`)
     );
     closeSelectPanel(target, COMPARATOR);
   });
