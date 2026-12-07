@@ -273,3 +273,5 @@ export async function zeroAwardRun(status) {
   }
   return run;
 }
+
+export const text = (node) => node.textContent.trim();
