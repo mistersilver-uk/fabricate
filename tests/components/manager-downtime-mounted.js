@@ -131,7 +131,7 @@ export function registerDowntimeCases() {
       ['FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label', 'Localized tracking'],
       [
         'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName',
-        'Open localized tracking preview',
+        'Open {label} preview',
       ],
       [
         'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Tooltip',
@@ -168,7 +168,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
     assert.equal(tabs[0].getAttribute('aria-controls'), 'world-downtime-panel-tracking');
-    assert.equal(tabs[0].getAttribute('aria-label'), 'Open localized tracking preview');
+    assert.equal(tabs[0].getAttribute('aria-label'), 'Open Localized tracking preview');
     assert.equal(
       target.querySelector('[data-downtime-tablist]').getAttribute('aria-label'),
       'Localized downtime sections'

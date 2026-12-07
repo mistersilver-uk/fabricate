@@ -1,5 +1,6 @@
 /** THE CORE-FALLBACK DOWNTIME TAB STRIP'S ARIA CONTRACT. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -157,6 +158,26 @@ describe('the Downtime tab strip keeps its ARIA contract', () => {
         button.querySelectorAll('.manager-editor-tab-lock[aria-hidden="true"]').length,
         1
       );
+    }
+  });
+
+  it('fills each accessible name`s {label} slot with the tab`s visible label', async () => {
+    globalThis.game.i18n.localize = (key) =>
+      key.startsWith('A.') ? '{label} (open)' : key.replace(/^L\./, 'Label ');
+    const root = await harness.mount({ tabs: TABS, activeTabId: 'tracking', onSelect: () => {} });
+    for (const tab of TABS) {
+      const button = root.querySelector(`[data-downtime-tab="${tab.id}"]`);
+      const visible = button.querySelector('span').textContent;
+      assert.equal(button.getAttribute('aria-label'), `${visible} (open)`);
+    }
+  });
+
+  it('keys every Core tab name through a lang string that carries the {label} slot', () => {
+    const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
+    const tabsLang = lang.FABRICATE.Admin.Manager.World.Downtime.Tabs;
+    for (const tab of WORLD_DOWNTIME_PREVIEW_PROVIDER.tabs) {
+      const key = tab.accessibleName.split('.').at(-2);
+      assert.ok(tabsLang[key].AccessibleName.includes('{label}'), `${key} slots the label`);
     }
   });
 

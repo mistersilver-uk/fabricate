@@ -17,11 +17,19 @@
       icon: tab.icon,
       labelKey: tab.label,
       label: tab.label,
-      ariaLabelKey: tab.accessibleName,
-      ariaLabel: tab.accessibleName,
       tooltipKey: tab.tooltip,
       tooltip: tab.tooltip,
       tierGated: true,
+    }))
+  );
+
+  // The accessible name carries the visible label in its `{label}` slot, so the label is always in the name.
+  const localizedTabs = $derived(
+    localizeTabs(stripTabs).map((tab, index) => ({
+      ...tab,
+      ariaLabel: localizeOr(tabs[index].accessibleName, tabs[index].accessibleName, {
+        label: tab.label,
+      }),
     }))
   );
 </script>
@@ -37,7 +45,7 @@
     </div>
   </div>
   <EditorTabs
-    tabs={localizeTabs(stripTabs)}
+    tabs={localizedTabs}
     activeTab={activeTabId}
     {onSelect}
     idStem="world-downtime"
