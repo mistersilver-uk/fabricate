@@ -1095,7 +1095,7 @@ describe('Tool Studio editor (mounted)', () => {
       })
     );
     const zone = root.querySelector('[data-tool-replacement-drop]');
-    assert.ok(Boolean(zone), 'the zone still renders at rest');
+    assert.ok(zone?.matches('.fab-drop-target.is-disabled'), 'the drop target renders, disabled');
     const over = new Event('dragover', { bubbles: true, cancelable: true });
     zone.dispatchEvent(over);
     await tick();

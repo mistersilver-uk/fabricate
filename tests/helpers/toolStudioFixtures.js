@@ -128,9 +128,10 @@ export const TOOL_STUDIO_MODULES = Object.freeze({
     // `ToolEditorTabs` is a thin caller of the shared strip primitive.
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
-    // The shared `REPLACEMENT COMPONENT` card. The system editor calls it, so it is in this tree's
-    // static graph and an omission HANGS this suite rather than failing it.
+    // The shared replacement card and the drop target and well it draws: an omission hangs this suite.
     'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
+    'src/ui/svelte/components/DropTarget.svelte',
+    'src/ui/svelte/components/Well.svelte',
     // The shared world-modifier ROW. Both the Tool bonus
     // list and the Checks Studio catalogue render it, so it is static in this tree's graph
     // and an omission HANGS this suite rather than failing it.

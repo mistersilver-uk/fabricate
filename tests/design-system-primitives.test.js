@@ -121,9 +121,9 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/DataTable.svelte',
   // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
-  // The disclosure card, on its published specimen and the
-  // standalone frames.
+  // The disclosure card, on its published specimen and the standalone frames.
   'src/ui/svelte/components/Disclosure.svelte',
+  'src/ui/svelte/components/DropTarget.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/EmptyState.svelte',

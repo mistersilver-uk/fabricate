@@ -3,7 +3,7 @@
 Navigational only: `openspec/specs/design-system/spec.md` decides, [design-system.md](design-system.md) holds the tokens and theming, and this index routes.
 Find the need, build it with the primitive the row names, and read the row's `### Requirement:` heading in the spec before writing UI code.
 A need with no row is a gap to raise with the driver, never a licence to hand-roll a look-alike.
-Near-neighbour pairs (Well vs Card, InfoStrip vs Callout vs Notice, Chip vs Kicker vs IconChip, Segmented vs OptionCards vs Toggle, ListRow vs DataTable) follow the spec's "Near-neighbour primitives are routed by a stated rule" requirement.
+Near-neighbour pairs (Well vs Card, InfoStrip vs Callout vs Notice, Chip vs Kicker vs IconChip, Segmented vs OptionCards vs Toggle, ListRow vs DataTable, LinkField vs DropTarget) follow the spec's "Near-neighbour primitives are routed by a stated rule" requirement.
 Token roles name `--fab-*` families: ground is the fill, ink the text, edge the border and rung a height from the published ladders.
 A primitive marked target is specified in the library but not yet shipped.
 
@@ -35,6 +35,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | An inline row of tint swatches | `<TintSwatches>` | `src/ui/svelte/components/TintSwatches.svelte` | `tints` as bare `--fab-tag-*` keys, `labels`, `noneLabel`, accent ring on the checked swatch | Every interactive primitive declares its full state set |
 | Identity art picked as a picture | `<ArtPicker>` | `src/ui/svelte/components/ArtPicker.svelte` | `art`, `onPick`/`onClear`, `locked`, bg-2 ground, border-strong edge | Art that is an identity is picked as a picture |
 | A linked Foundry document | `<LinkField>` | `src/ui/svelte/components/ItemDropZone.svelte` | `state` linked/missing/empty, `documentType`, `compact`, `onDrop`/`onUnlink`/`onRelink` | The Foundry contract binds every primitive |
+| A drop that starts an action: create, import or choose | `<DropTarget>` | `src/ui/svelte/components/DropTarget.svelte` | `layout` banner/stack, `rejected`, `disabled`, `onDrop`/`onActiveChange`, dashed border-strong edge, solid accent edge while over | A drop that starts an action lands on a drop target |
 | A roll-data formula | `<ExprInput>` | `src/ui/svelte/components/RollDataExpressionInput.svelte` | `tokens`, `resolve`, `unresolvedLabel`, mono face, no box of its own | Every interactive primitive declares its full state set |
 | Spans or thresholds along a number line | `<RangeBar>` | `src/ui/svelte/components/ThresholdBandStrip.svelte` | `binding` relative/fixed/simple/start, `markers`, `ticks`, `readonly`, band-strip fill and ink | Geometry comes from the published ladders |
 

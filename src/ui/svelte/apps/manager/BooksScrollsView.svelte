@@ -39,7 +39,7 @@
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import { localize } from '../../util/foundryBridge.js';
-  import { dragDrop } from '../../actions/dragDrop.js';
+  import DropTarget from '../../components/DropTarget.svelte';
   import { resolveDropData } from '../../util/dropUtils.js';
   import Button from '../../components/Button.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
@@ -259,45 +259,32 @@
   <!-- No per-view page header: the shell's `.manager-header` already renders the system
        kicker, the "Books & Scrolls" title and a subtitle, so a second one would restate the title
        inside the panel, as on the components and recipes libraries. -->
-  <section
-    class={`manager-books-scrolls-drop-zone ${dropError ? 'is-error' : ''}`}
-    data-books-scrolls-drop-zone
-    use:dragDrop={{
-      onDrop: handleRecipeItemDrop,
-      disabled: !dropEnabled,
-      activeClass: 'is-drop-active',
-    }}
-    aria-label={text(
+  <DropTarget
+    class="manager-books-scrolls-drop-zone"
+    data-books-scrolls-drop-zone=""
+    icon="fas fa-hand-pointer"
+    rejected={dropError}
+    disabled={!dropEnabled}
+    ariaLabel={text(
       'FABRICATE.Admin.Manager.BooksScrolls.DropZoneLabel',
       'Drop a world or compendium item to create a recipe item'
     )}
-  >
-    <i class={dropError ? 'fas fa-triangle-exclamation' : 'fas fa-hand-pointer'} aria-hidden="true"
-    ></i>
-    <span class="manager-books-scrolls-drop-copy">
-      <strong
-        >{text(
-          'FABRICATE.Admin.Manager.BooksScrolls.DropZoneTitle',
-          'Drop an item to create a recipe item'
-        )}</strong
-      >
-      {#if dropError}
-        <small class="manager-books-scrolls-drop-error" data-books-scrolls-drop-error
-          >{text(
-            'FABRICATE.Admin.Manager.BooksScrolls.DropZoneError',
-            'That drop was not a game-world or compendium item. Drag an Item (book, scroll, or any item) here.'
-          )}</small
-        >
-      {:else}
-        <small
-          >{text(
-            'FABRICATE.Admin.Manager.BooksScrolls.DropZoneHint',
-            'Drag a world or compendium item here to make it a book or scroll that teaches recipes.'
-          )}</small
-        >
-      {/if}
-    </span>
-  </section>
+    title={text(
+      'FABRICATE.Admin.Manager.BooksScrolls.DropZoneTitle',
+      'Drop an item to create a recipe item'
+    )}
+    hint={dropError
+      ? text(
+          'FABRICATE.Admin.Manager.BooksScrolls.DropZoneError',
+          'That drop was not a game-world or compendium item. Drag an Item (book, scroll, or any item) here.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.BooksScrolls.DropZoneHint',
+          'Drag a world or compendium item here to make it a book or scroll that teaches recipes.'
+        )}
+    hintProps={dropError ? { 'data-books-scrolls-drop-error': '' } : {}}
+    onDrop={handleRecipeItemDrop}
+  />
 
   <FilterBar
     ariaLabel={text('FABRICATE.Admin.Manager.BooksScrolls.Filters', 'Recipe item filters')}
@@ -552,76 +539,8 @@
     min-height: 0;
   }
 
-  /* Creation drop-zone. A dashed banner deliberately styled to match the
-     component-library drop-zone (`.manager-component-drop-zone`) — same grid, margin
-     whitespace, success-soft fill, radius and icon treatment — but kept as its own
-     scoped class so the amber invalid-drop state can override without touching the
-     shared component vocabulary. Accepts a dragged world/compendium Item. */
-  .manager-books-scrolls-drop-zone {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: var(--fab-space-2);
-    align-items: center;
-    min-width: 0;
-    /* Match the component-library drop-zone exactly: the
-       surrounding `margin` gives it whitespace off the panel edges, and the
-       success-soft fill + 9px radius mirror `.manager-component-drop-zone`. */
+  .manager-books-scrolls-main > :global(.manager-books-scrolls-drop-zone) {
     margin: var(--fab-space-3);
-    padding: var(--fab-space-3);
-    border: 1px dashed var(--fab-border-strong);
-    border-radius: 9px;
-    color: var(--fab-text);
-    background: var(--fab-success-soft);
-  }
-
-  .manager-books-scrolls-drop-zone.is-drop-active {
-    border-color: var(--fab-success-border);
-    background: var(--fab-success-soft);
-  }
-
-  .manager-books-scrolls-drop-zone.is-error {
-    border-color: var(--fab-warning-border);
-    background: var(--fab-warning-soft);
-  }
-
-  .manager-books-scrolls-drop-zone > i {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    color: var(--fab-accent);
-    background: var(--fab-overlay-dark-16);
-  }
-
-  .manager-books-scrolls-drop-zone.is-error > i {
-    color: var(--fab-warning-text);
-  }
-
-  .manager-books-scrolls-drop-copy {
-    display: block;
-    min-width: 0;
-  }
-
-  .manager-books-scrolls-drop-copy strong {
-    display: block;
-    font-size: 0.86rem;
-    line-height: 1.25;
-  }
-
-  .manager-books-scrolls-drop-copy small {
-    display: block;
-    margin-top: var(--fab-space-2xs);
-    font-size: 0.76rem;
-    line-height: 1.35;
-    color: var(--fab-text-muted);
-    overflow-wrap: break-word;
-  }
-
-  .manager-books-scrolls-drop-copy small.manager-books-scrolls-drop-error {
-    color: var(--fab-warning-text);
   }
 
   .manager-books-scrolls-scroll {

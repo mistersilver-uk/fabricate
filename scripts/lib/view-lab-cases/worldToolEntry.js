@@ -463,6 +463,27 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
+    id: 'world-tool-entry-on-break-replace-drag-over',
+    label: 'Manager — World Tool entry, a drag held over the replacement drop surface',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The drop surface's over face, held because no dragleave follows the dispatched dragover.
+    steps: [
+      { selector: '#manager-world-nav-tool-catalogue' },
+      {
+        selector: '[data-scoped-list-row="sm-tool-hammer"] [data-scoped-list-action="open-entry"]',
+      },
+      { selector: '[data-world-tool-entry-tab="breakage"]' },
+      { selector: '[data-world-tool-entry-onbreak-mode="replaceWith"]' },
+      { selector: '[data-tool-replacement-drop]', dragover: true },
+    ],
+    expectView: 'world-tool-entry',
+    expectSelector: '[data-tool-replacement-drop="over"][data-drop-target="over"]',
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'world', 'scoped'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/tools\/ToolReplacementTarget\.svelte$/],
+  }),
+  managerCase({
     id: 'world-tool-entry-on-break-repair',
     label: 'Manager — World Tool entry, repair route',
     reaches: 'beyond',

@@ -18,7 +18,14 @@ export const PRESS_KEYS = [
 ];
 
 /** The verbs a `modifiers` step may not carry. */
-export const MODIFIER_INCOMPATIBLE_VERBS = ['select', 'fill', 'upload', 'scroll', 'press'];
+export const MODIFIER_INCOMPATIBLE_VERBS = [
+  'select',
+  'fill',
+  'upload',
+  'scroll',
+  'press',
+  'dragover',
+];
 
 const RAIL_SELECTOR = '.manager-nav-button';
 
@@ -70,6 +77,9 @@ async function runSelectorStep(page, step, label, scratch) {
       );
     }
     await target.press(step.press);
+  } else if (step.dragover) {
+    // A drag held over a drop surface: no dragleave follows, so the over face stays drawn.
+    await target.dispatchEvent('dragover');
   } else {
     await target.click(modifiers ? { modifiers } : {});
   }

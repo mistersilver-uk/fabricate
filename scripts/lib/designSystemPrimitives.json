@@ -377,6 +377,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/DropTarget.svelte",
+      "library": "<DropTarget>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "manager-only",
+      "why": [
+        "The dashed surface a drag lands on to start an action, with callers: `BooksScrollsView.svelte` creates a recipe item, `ComponentsBrowserView.svelte` imports components and `tools/ToolReplacementTarget.svelte` chooses a replacement Component.",
+        "The `<DropTarget>` entry of `library.html` names it, and all three callers are manager screens, so it is manager-only."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/ItemDropZone.svelte",
       "library": "<LinkField>",
       "status": "shipped",

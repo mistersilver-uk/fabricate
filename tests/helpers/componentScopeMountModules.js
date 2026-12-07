@@ -309,6 +309,7 @@ export function createComponentsBrowserViewHarness({ repoRoot, tmpPrefix }) {
     'src/ui/svelte/apps/manager/scoped/SharedDefinitionCallout.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
+    'src/ui/svelte/components/DropTarget.svelte',
     // The cohort filter is the shared segmented track; an omission here hangs this suite.
     'src/ui/svelte/components/SegmentedControl.svelte',
     // The manager's one multi-select row, a shared primitive under `apps/manager/`.

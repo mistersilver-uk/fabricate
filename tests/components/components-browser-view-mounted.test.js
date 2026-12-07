@@ -814,10 +814,10 @@ describe('ComponentsBrowserView list head', () => {
   });
 
   it('keeps the drop zone, which is the one licensed subject-only card here', async () => {
-    // The system-scope drop zone is kept. Stated so the removals above cannot be
-    // widened into it by a later sweep.
+    // Kept, so a later sweep of the removals above cannot widen into it.
     const root = await browser.mount({ itemCards: CARDS, dropEnabled: true });
-    assert.ok(Boolean(root.querySelector('.manager-component-drop-zone')));
+    const zone = root.querySelector('.manager-component-drop-zone');
+    assert.ok(zone?.matches('section.fab-drop-target[data-drop-target="idle"][aria-label]'));
   });
 });
 
