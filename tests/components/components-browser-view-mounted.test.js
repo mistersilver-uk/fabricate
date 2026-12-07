@@ -683,12 +683,17 @@ describe('ComponentsBrowserView world cohort', () => {
     // a few would draw every remaining world component in one column beneath a pager reading
     // `1–10 of 8`: an unbounded column, and a count describing a different list from the one
     // under it.
-    const root = await browser.mount({
-      itemCards: manyGeneral(8),
-      scope: wideGhostScope(5),
-      systemId: 'sys-1',
-      selectedSystemId: 'sys-1',
-    });
+    // The app root hands its tree a localizer; Pagination reads its range sentence through it.
+    const { APP_LOCALIZER } = await browser.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const root = await browser.mount(
+      {
+        itemCards: manyGeneral(8),
+        scope: wideGhostScope(5),
+        systemId: 'sys-1',
+        selectedSystemId: 'sys-1',
+      },
+      { context: new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]]) }
+    );
     widen(root);
     choosePageSize(root, '', 10);
 
@@ -696,14 +701,16 @@ describe('ComponentsBrowserView world cohort', () => {
     const ghostRows = () => root.querySelectorAll('[data-component-member="false"]').length;
     const summary = () => root.querySelector('[data-pagination-summary]').textContent.trim();
 
-    assert.equal(summary(), 'Showing 1–10 of 13', 'the pager counts BOTH halves of the cohort');
+    const range = (first, last) =>
+      rendered('FABRICATE.Admin.Manager.Pagination.Range', { first, last, total: 13 });
+    assert.equal(summary(), range(1, 10), 'the pager counts BOTH halves of the cohort');
     assert.equal(memberRows(), 8, 'page one holds every member');
     assert.equal(ghostRows(), 2, '…and exactly the two ghosts the window has room for');
 
     root.querySelector('[data-pagination-next]').click();
     flushSync();
 
-    assert.equal(summary(), 'Showing 11–13 of 13');
+    assert.equal(summary(), range(11, 13));
     assert.equal(memberRows(), 0, 'page two is past the members entirely');
     assert.equal(
       ghostRows(),

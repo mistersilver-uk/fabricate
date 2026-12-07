@@ -23,6 +23,8 @@ import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopePr
 const repoRoot = resolve(import.meta.dirname, '../..');
 const ADD = 'FABRICATE.Admin.Manager.Component.AddFrom';
 let restoreI18n;
+const FORGE = { id: 'sys-forge', name: 'Forge' };
+const ALCHEMY = 'Alchemy';
 const selected = (count) => rendered(`${ADD}.SelectedCount`, { count });
 
 const dialog = createComponentScopeHarness({
@@ -137,7 +139,7 @@ async function open(props = {}) {
   await dialog.mount({
     open: true,
     systemId: 'sys-forge',
-    systemName: 'Forge',
+    systemName: FORGE.name,
     entries: offerScope().entries,
     onAdd: recorder.onAdd,
     onClose: () => closed.push(true),
@@ -184,7 +186,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
 
   it('and the membership it reads is THIS system’s, not any system’s', async () => {
     // The positive control for the filter above.
-    await open({ systemId: 'sys-alchemy', systemName: 'Alchemy' });
+    await open({ systemId: 'sys-alchemy', systemName: ALCHEMY });
     assert.deepEqual(rowIds(), ['ingot', 'orphan', 'resin']);
   });
 
@@ -393,7 +395,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     assert.deepEqual(closed, [true], 'and the GM cancels');
 
     await dialog.setProps({ open: false });
-    await dialog.setProps({ open: true, systemId: 'sys-alchemy', systemName: 'Alchemy' });
+    await dialog.setProps({ open: true, systemId: 'sys-alchemy', systemName: ALCHEMY });
 
     assert.deepEqual(pickedRowIds(), [], 'the reopened picker carries no tick from the last one');
     assert.ok(countText().includes(selected(0)));
@@ -401,7 +403,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     // The action does not name the system; the title is where that fact is drawn.
     assert.equal(
       panel().querySelector('h3').textContent.trim(),
-      rendered(`${ADD}.Title`, { system: 'Alchemy' }),
+      rendered(`${ADD}.Title`, { system: ALCHEMY }),
       'against the system now chosen'
     );
   });
@@ -414,7 +416,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     await open();
     tick('resin');
     assert.ok(countText().includes(selected(1)));
-    await dialog.setProps({ systemId: 'sys-alchemy', systemName: 'Alchemy' });
+    await dialog.setProps({ systemId: 'sys-alchemy', systemName: ALCHEMY });
     assert.ok(
       rowIds().includes('resin'),
       'the record is still on offer under the new system, so the count below is about the SEED'
@@ -574,7 +576,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     });
     assert.equal(
       document.querySelector('[data-component-add-from-catalogue-empty]').textContent.trim(),
-      rendered(`${ADD}.EmptyAll`, { system: 'Forge' }),
+      rendered(`${ADD}.EmptyAll`, { system: FORGE.name }),
       'an exhausted offer is a fact about this system'
     );
   });
@@ -590,7 +592,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     await drainMicrotasks();
     assert.deepEqual(recorder.events, ['start:orphan->sys-forge'], 'the first write is open');
 
-    await dialog.setProps({ systemId: 'sys-alchemy', systemName: 'Alchemy' });
+    await dialog.setProps({ systemId: 'sys-alchemy', systemName: ALCHEMY });
     await drainMicrotasks();
 
     assert.equal(cancelButton().disabled, true, 'Cancel stays inert under the run');
@@ -634,7 +636,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     assert.equal(applyButton().disabled, true);
     assert.equal(
       panel().querySelector('h3').textContent.trim(),
-      rendered(`${ADD}.Title`, { system: 'Alchemy' })
+      rendered(`${ADD}.Title`, { system: ALCHEMY })
     );
   });
 
@@ -654,7 +656,7 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     assert.equal(root.getAttribute('aria-modal'), 'true', 'it traps focus, so it is modal');
     assert.equal(
       root.querySelector('h3').textContent.trim(),
-      rendered(`${ADD}.Title`, { system: 'Forge' })
+      rendered(`${ADD}.Title`, { system: FORGE.name })
     );
     assert.ok(
       Boolean(document.querySelector('[data-manager-modal-close]')),

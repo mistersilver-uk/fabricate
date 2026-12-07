@@ -11,6 +11,7 @@ import { TOOL_TREE_COMPILED_MODULES, TOOL_TREE_RAW_MODULES } from '../helpers/to
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const TOOLS = 'FABRICATE.Admin.Manager.Tools';
 let restoreI18n;
+const SYSTEM = 'Mythwright Forge';
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -65,7 +66,7 @@ describe('the system Tool Rules inspector', () => {
     const target = await harness.mount({
       tool: MEMBER_TOOL,
       managedItems: [{ id: 'c1', name: 'Iron Ore' }],
-      systemName: 'Mythwright Forge',
+      systemName: SYSTEM,
       onEdit: (id) => edits.push(id),
       onEditWorldTool: (id) => worldEdits.push(id),
     });
@@ -92,7 +93,7 @@ describe('the system Tool Rules inspector', () => {
     const target = await harness.mount({
       tool: MEMBER_TOOL,
       managedItems: [{ id: 'c1', name: 'Iron Ore' }],
-      systemName: 'Mythwright Forge',
+      systemName: SYSTEM,
     });
     const sections = [...target.querySelectorAll('.fab-rail')];
     assert.deepEqual(
@@ -117,7 +118,7 @@ describe('the system Tool Rules inspector', () => {
     const target = await harness.mount({
       tool: null,
       unadopted: UNADOPTED,
-      systemName: 'Mythwright Forge',
+      systemName: SYSTEM,
       onAddToSystem: (id) => adds.push(id),
       onEditWorldTool: (id) => worldEdits.push(id),
     });
@@ -147,7 +148,7 @@ describe('the system Tool Rules inspector', () => {
     assert.ok(Boolean(add));
     assert.ok(
       add.textContent.includes(
-        rendered(`${TOOLS}.AddToNamedSystem`, { system: 'Mythwright Forge', tool: UNADOPTED.entity.name })
+        rendered(`${TOOLS}.AddToNamedSystem`, { system: SYSTEM, tool: UNADOPTED.entity.name })
       )
     );
     add.click();

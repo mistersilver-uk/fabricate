@@ -11,10 +11,11 @@ import {
   createComponentScopeHarness,
 } from '../helpers/componentScopeMountModules.js';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
-import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const COMP = 'FABRICATE.Admin.Manager.Component';
+const SYSTEM = 'Forge';
 
 const inspector = createComponentScopeHarness({
   repoRoot,
@@ -76,7 +77,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
       showTags: true,
       worldEntry: entry('coal'),
       worldSystemRow: systemRow('coal', 'sys-forge'),
-      systemName: 'Forge',
+      systemName: SYSTEM,
       salvageFeatureEnabled: true,
       salvageModeLabel: 'Progressive',
       ...props,
@@ -177,6 +178,14 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
     );
   });
 
+  it('words a single tag in effect in the singular', async () => {
+    const root = await mountCoal({ selectedComponent: selectedCoal({ tags: [] }) });
+    // The world's unmuted `fuel` is the one tag in effect.
+    const subline = root.querySelector('[data-component-inspector-subline]').textContent.trim();
+    assert.ok(subline.includes(rendered(`${COMP}.InspectorTagsOne`, { count: 1 })));
+    assert.ok(!mentions(subline, `${COMP}.InspectorTags`), 'not the counted plural form');
+  });
+
   it('names the CATEGORY source, so inherited and set-here are distinguishable', async () => {
     // The home of the list head's `N inherit · M override` line.
     const root = await mountCoal();
@@ -190,7 +199,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
       showTags: true,
       worldEntry: entry('ingot'),
       worldSystemRow: systemRow('ingot', 'sys-forge'),
-      systemName: 'Forge',
+      systemName: SYSTEM,
     });
     assert.equal(
       inherited.querySelector('[data-component-category-source]').textContent.trim(),
@@ -296,12 +305,12 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
     assert.ok(Boolean(label), 'the heading renders');
     assert.equal(
       label.textContent.trim(),
-      rendered(`${COMP}.SalvageIn`, { system: 'Forge' }),
+      rendered(`${COMP}.SalvageIn`, { system: SYSTEM }),
       'the sentence is unchanged'
     );
     const name = label.querySelector('[data-component-salvage-system]');
     assert.ok(Boolean(name), 'and the system name is its own node');
-    assert.equal(name.textContent, 'Forge');
+    assert.equal(name.textContent, SYSTEM);
     const caption = [...label.childNodes]
       .filter((node) => node.nodeType === 3)
       .map((node) => node.textContent)

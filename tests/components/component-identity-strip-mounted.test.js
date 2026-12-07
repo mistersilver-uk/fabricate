@@ -38,6 +38,7 @@ const harness = createMountedComponentHarness({
 
 const COMP = 'FABRICATE.Admin.Manager.Component';
 const SYSTEM = 'Mythwright Forge';
+const SWAPPED_NAME = 'Silver Ore';
 let restoreI18n;
 
 const LINKED = {
@@ -237,16 +238,16 @@ describe('ComponentIdentityStrip — the reference callout', () => {
     const first = await harness.mount(props);
     assert.equal(
       first.querySelector('[data-component-edit-field="name"]').textContent.trim(),
-      'Iron Ore',
+      LINKED.name,
       'the control reading, before the swap'
     );
     const swapped = await harness.mount({
       ...props,
-      component: { ...LINKED, name: 'Silver Ore' },
+      component: { ...LINKED, name: SWAPPED_NAME },
     });
     assert.equal(
       swapped.querySelector('[data-component-edit-field="name"]').textContent.trim(),
-      'Silver Ore',
+      SWAPPED_NAME,
       'the callout follows the live prop'
     );
     harness.remount();
