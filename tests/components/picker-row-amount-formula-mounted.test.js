@@ -12,6 +12,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -147,11 +148,23 @@ describe('PickerRowAmount formula mode', () => {
   });
 
   it('draws Fixed | Formula for a kind rollable never offered, one wrapper deep', async () => {
-    const { target } = await mountFormula({ kind: 'tags', quantity: 1 });
-    const labels = [...target.querySelectorAll('[data-recipe-option-amount-mode]')].map((node) =>
-      node.textContent.trim()
-    );
-    assert.deepEqual(labels, ['Fixed', 'Formula']);
+    // The pinned-markup baseline above keeps the shipped fallback wording; this case alone reads
+    // the keyed copy, and puts the plain stub back.
+    const restoreI18n = installKeyedI18n();
+    let labels;
+    let target;
+    try {
+      ({ target } = await mountFormula({ kind: 'tags', quantity: 1 }));
+      labels = [...target.querySelectorAll('[data-recipe-option-amount-mode]')].map((node) =>
+        node.textContent.trim()
+      );
+    } finally {
+      restoreI18n();
+    }
+    assert.deepEqual(labels, [
+      localized('FABRICATE.Admin.Manager.Recipe.AmountFixed'),
+      localized('FABRICATE.Admin.Manager.Recipe.AmountFormula'),
+    ]);
     assert.equal(target.querySelectorAll(ROOT).length, 1, 'the one flex-wrapping root');
     assert.ok(!target.querySelector('[data-recipe-option-formula]'), 'Fixed draws the stepper');
   });

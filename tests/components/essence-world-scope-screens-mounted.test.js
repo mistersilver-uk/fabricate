@@ -17,8 +17,12 @@ import {
 } from '../helpers/essenceWorldScopeModules.js';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const SCOPED = 'FABRICATE.Admin.Manager.Scoped';
+let restoreI18n;
+const REFUSAL = 'a Setting update was refused';
 
 const pageHarness = createMountedComponentHarness({
   repoRoot,
@@ -178,9 +182,11 @@ before(async () => {
   await pageHarness.setup();
   await shellHarness.setup();
   await entryHarness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
 after(() => {
+  restoreI18n();
   pageHarness.teardown();
   shellHarness.teardown();
   entryHarness.teardown();
@@ -235,8 +241,14 @@ describe('the essence catalogue opens with its first shown row inspected', () =>
     assert.ok(Boolean(card?.closest('[data-scoped-list-defaults]')), 'a member draws the card');
     assert.equal(card.getAttribute('data-scoped-list-extra-card'), 'enabled');
     assert.ok(card.matches('.manager-icon-fact-row.is-tiled.is-rule'), 'as a rule-density tile');
-    assert.equal(card.querySelector('strong').textContent.trim(), '1 of 2 systems have it enabled');
-    assert.match(card.querySelector('small').textContent, /run nothing on craft/);
+    assert.equal(
+      card.querySelector('strong').textContent.trim(),
+      rendered(`${SCOPED}.Essence.CardEnabled`, { on: 1, members: 2 })
+    );
+    assert.equal(
+      card.querySelector('small').textContent.trim(),
+      localized(`${SCOPED}.Essence.CardEnabledHint`)
+    );
     pageHarness.remount();
   });
 });
@@ -361,7 +373,11 @@ describe('the per-system indicator has three distinct states', () => {
     const root = await pageHarness.mount(pageProps());
     const count = root.querySelector('[data-scoped-essence-membership-count="ash"]');
     assert.ok(count, 'the row carries its own membership count');
-    assert.match(count.textContent, /2/, 'two systems hold it, and it says so');
+    assert.equal(count.textContent, `2/${ROSTER.length}`, 'two systems hold it, and it says so');
+    assert.equal(
+      count.getAttribute('title'),
+      rendered(`${SCOPED}.Essence.MemberCount`, { count: 2, total: ROSTER.length })
+    );
     pageHarness.remount();
   });
 });
@@ -580,7 +596,7 @@ describe('the world essence entry editor buffers its edit until Save', () => {
         actions: {
           updateEntity: () => true,
           updateWorldDefaultSection: async () => {
-            throw new Error('The requested Setting update was refused');
+            throw new Error(REFUSAL);
           },
         },
         entityId: 'ash',
@@ -608,7 +624,11 @@ describe('the world essence entry editor buffers its edit until Save', () => {
       assert.deepEqual(
         notified,
         [
-          'Saving the active effect source did not complete; the shared identity fields had already been saved. The requested Setting update was refused',
+          rendered(`${SCOPED}.Save.FailedAfter`, {
+            section: localized(`${SCOPED}.Save.StepEffectSource`),
+            landed: localized(`${SCOPED}.Save.StepEssenceIdentity`),
+            error: REFUSAL,
+          }),
         ],
         'ONE sentence, naming the step that stopped and the one that had landed durably before it — and the identity fragment is THIS editor’s field set, which carries its colour token'
       );
@@ -636,8 +656,9 @@ describe('the essence entry row states what an essence removal actually does', (
   afterEach(() => entryHarness.remount());
 
   it('names the overrides and promises NO recipe repair', async () => {
+    const scope = essenceScope();
     const root = await entryHarness.mount({
-      scope: essenceScope(),
+      scope,
       actions: {},
       entityId: 'ash',
       onBackToCatalogue: () => {},
@@ -648,16 +669,40 @@ describe('the essence entry row states what an essence removal actually does', (
       ?.querySelector('[data-arm-token]');
     assert.ok(Boolean(remove), 'the member row rendered its armed Remove');
     const note = remove.getAttribute('aria-label');
-    assert.match(note, /Remove Ash from Mythwright Forge/, 'the sentence names this pair');
-    assert.match(
-      note,
-      /Its overrides go with it; the world record and every other system are untouched\./
+    assert.ok(
+      note.includes(
+        rendered(`${SCOPED}.Membership.RemoveConsequence`, {
+          entity: scope.entries.find((entry) => entry.id === 'ash').entity.name,
+          system: ROSTER[0].name,
+        })
+      ),
+      'the sentence names this pair'
     );
-    assert.equal(
-      /recipe/.test(note),
-      false,
-      'an essence removal repairs no recipe, so no essence control may say it does'
+    assert.ok(
+      !mentions(note, `${SCOPED}.Component.RemoveConsequence`),
+      'an essence removal repairs no recipe, so it never takes the component sentence that says so'
     );
+  });
+
+  it('holds each visible button label inside its accessible name', async () => {
+    // Label-in-name compares wording, which a key token cannot carry: the keyed copy is stepped
+    // aside before the mount so the shipped fallback wording is what renders, then put back.
+    restoreI18n();
+    try {
+      const root = await entryHarness.mount({
+        scope: essenceScope(),
+        actions: {},
+        entityId: 'ash',
+        onBackToCatalogue: () => {},
+        onOpenSystemRules: () => {},
+      });
+      assertButtonsHoldTheirLabels(assert, root);
+      root.querySelector(':scope [data-scoped-entry-system-filter="without"] input').click();
+      await entryHarness.setProps({});
+      assertButtonsHoldTheirLabels(assert, root);
+    } finally {
+      restoreI18n = installKeyedI18n({ fillSlots: true });
+    }
   });
 
   it('shares the component table controls while treating disabled rules as membership', async () => {
@@ -673,9 +718,11 @@ describe('the essence entry row states what an essence removal actually does', (
       onOpenSystemRules: (...args) => calls.push(['rules', ...args]),
     });
 
-    assert.match(
-      root.querySelector('[data-scoped-entry-systems-card]').textContent,
-      /Systems using this essence/
+    assert.ok(
+      mentions(
+        root.querySelector('[data-scoped-entry-systems-card]').textContent,
+        `${SCOPED}.Essence.SystemsHead`
+      )
     );
     root.querySelector('[data-scoped-entry-system-filter="with"] input').click();
     await entryHarness.setProps({});
@@ -686,12 +733,13 @@ describe('the essence entry row states what an essence removal actually does', (
       ['sys-a', 'sys-b'],
       'disabled rules remain in With rules because membership is independent of enabled state'
     );
-    assert.match(
-      root.querySelector('[data-scoped-entry-system="sys-b"]').textContent,
-      /Disabled here/
+    const disabledRow = root.querySelector('[data-scoped-entry-system="sys-b"]').textContent;
+    assert.ok(mentions(disabledRow, `${SCOPED}.Essence.StateDisabled`));
+    assert.ok(
+      !mentions(disabledRow, `${SCOPED}.Essence.StateEnabled`),
+      'and not the enabled state'
     );
 
-    assertButtonsHoldTheirLabels(assert, root);
     root.querySelector('[data-scoped-entry-system-rules="sys-b"]').click();
     assert.deepEqual(calls, [['rules', 'ash', 'sys-b']]);
 
@@ -711,7 +759,6 @@ describe('the essence entry row states what an essence removal actually does', (
     await entryHarness.setProps({});
     const outsider = root.querySelector('[data-scoped-entry-system="sys-c"]');
     assert.ok(Boolean(outsider.querySelector('[data-scoped-membership-add]')));
-    assertButtonsHoldTheirLabels(assert, root);
     outsider.querySelector('[data-scoped-membership-add]').click();
     assert.deepEqual(calls.at(-1), ['add', 'ash', 'sys-c']);
   });

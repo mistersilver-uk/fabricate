@@ -7,6 +7,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -17,6 +18,8 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ON_CRAFT = 'FABRICATE.Admin.Manager.Essence';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -97,25 +100,31 @@ const named = (section) =>
     : null;
 
 describe('EssenceBrowserInspector rail sections', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('names the on-craft section for its system', async () => {
-    const root = await harness.mount({
-      essence: ESSENCE,
-      showSourceUi: true,
-      systemName: 'Alchemy',
-    });
+    const systemName = 'Alchemy';
+    const root = await harness.mount({ essence: ESSENCE, showSourceUi: true, systemName });
     assert.equal(
       named(root.querySelector('[data-essence-section="oncraft"]')),
-      'On craft in Alchemy'
+      rendered(`${ON_CRAFT}.OnCraftIn`, { system: systemName })
     );
   });
 
   it('falls back to a bare "On craft" with no system name', async () => {
     const root = await harness.mount({ essence: ESSENCE, showSourceUi: true });
-    assert.equal(named(root.querySelector('[data-essence-section="oncraft"]')), 'On craft');
+    assert.equal(
+      named(root.querySelector('[data-essence-section="oncraft"]')),
+      localized(`${ON_CRAFT}.Tabs.OnCraft`)
+    );
   });
 
   it('leaves the hero, stats, actions and systems sections unnamed', async () => {
@@ -159,8 +168,14 @@ describe('EssenceBrowserInspector macro card follows a renamed macro', () => {
     await settle();
   };
 
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   beforeEach(() => {
     hooks = installMacroHooks();
     docs = new Map([[UUID, { uuid: UUID, name: 'Binder', type: 'script' }]]);
