@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   createMountedComponentHarness,
@@ -68,8 +69,15 @@ function sectionOf(target, section) {
 }
 
 describe('the environment mode controls are native radio groups', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  let restoreCopy;
+  before(async () => {
+    await harness.setup();
+    restoreCopy = installKeyedI18n();
+  });
+  after(() => {
+    restoreCopy();
+    harness.teardown();
+  });
 
   it('expose only their two radios, one non-empty name per control, and no other tab stop', async () => {
     const target = await mountOverview([]);
@@ -103,14 +111,22 @@ describe('the environment mode controls are native radio groups', () => {
     harness.remount();
   });
 
-  it('render the English fallback for a key the active language lacks', async () => {
+  it('label each segment from its own key, in order', async () => {
     const target = await mountOverview([]);
     const texts = (section) =>
       [...sectionOf(target, section).querySelectorAll('.manager-segment-label')].map((label) =>
         label.textContent.trim()
       );
-    assert.deepEqual(texts('player'), ['Targeted', 'Blind']);
-    assert.deepEqual(texts('composition'), ['Automatic', 'Manual']);
+    const overview = 'FABRICATE.Admin.Manager.EnvironmentEditor.Overview';
+    const composition = 'FABRICATE.Admin.Manager.EnvironmentEditor.Composition';
+    assert.deepEqual(texts('player'), [
+      localized(`${overview}.Targeted`),
+      localized(`${overview}.Blind`),
+    ]);
+    assert.deepEqual(texts('composition'), [
+      localized(`${composition}.Automatic`),
+      localized(`${composition}.Manual`),
+    ]);
     harness.remount();
   });
 

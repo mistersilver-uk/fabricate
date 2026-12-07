@@ -11,7 +11,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
-import { useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 /** Settle the component after a dispatched DOM event, the way the mounted suites do. */
@@ -154,23 +154,38 @@ describe('the Downtime tab strip keeps its ARIA contract', () => {
     }
   });
 
-  it('names each of Core`s tabs with a name that contains its visible label', async () => {
-    useShippedLocalization();
-    const root = await harness.mount({
-      tabs: WORLD_DOWNTIME_PREVIEW_PROVIDER.tabs,
-      activeTabId: 'tracking',
-      onSelect: () => {},
-    });
-    const buttons = [...root.querySelectorAll('[data-downtime-tab]')];
-    assert.equal(buttons.length, 4);
-    for (const button of buttons) {
-      const label = button.querySelector('span').textContent.trim().toLowerCase();
-      const name = button.getAttribute('aria-label').toLowerCase();
-      assert.ok(label && name.includes(label), `"${name}" contains the visible "${label}"`);
-      assert.equal(
-        button.querySelectorAll('.manager-editor-tab-lock[aria-hidden="true"]').length,
-        1
+  it('labels, names and describes each of Core`s tabs from its own keys', async () => {
+    // The tab fills its name's `{label}` slot itself.
+    const restoreCopy = installKeyedI18n({ fillSlots: true });
+    try {
+      const { tabs } = WORLD_DOWNTIME_PREVIEW_PROVIDER;
+      const root = await harness.mount({ tabs, activeTabId: 'tracking', onSelect: () => {} });
+      const buttons = [...root.querySelectorAll('[data-downtime-tab]')];
+      assert.deepEqual(
+        buttons.map((button) => button.getAttribute('data-downtime-tab')),
+        tabs.map((tab) => tab.id)
       );
+      for (const [index, button] of buttons.entries()) {
+        const tab = tabs[index];
+        const visible = button.querySelector('span').textContent.trim();
+        assert.equal(visible, rendered(tab.label));
+        assert.equal(
+          button.getAttribute('aria-label'),
+          rendered(tab.accessibleName, { label: visible })
+        );
+        const tip = root.querySelector(`[data-downtime-tooltip="${tab.id}"]`);
+        assert.equal(tip.textContent.trim(), rendered(tab.tooltip));
+        assert.equal(
+          button.querySelectorAll('.manager-editor-tab-lock[aria-hidden="true"]').length,
+          1
+        );
+      }
+      assert.equal(
+        root.querySelector('[data-downtime-tablist]').getAttribute('aria-label'),
+        rendered('FABRICATE.Admin.Manager.World.Downtime.Tablist')
+      );
+    } finally {
+      restoreCopy();
     }
   });
 
