@@ -59,7 +59,7 @@ export const UNDER_ROWS = Object.freeze([
 ]);
 
 /** `UNDER_ROWS` under the keyed stand-in with slots: every label and sentence by key and data. */
-export const UNDER_KEYED_ROWS = Object.freeze([
+const underKeyedRows = [
   [
     'target',
     rendered(`${EVIDENCE}.Target`),
@@ -90,7 +90,8 @@ export const UNDER_KEYED_ROWS = Object.freeze([
     }),
   ],
   ['margin', rendered(`${EVIDENCE}.Margin`), rendered(`${EVIDENCE}.MarginUnder`, { margin: '+5' })],
-]);
+];
+export const UNDER_KEYED_ROWS = Object.freeze(underKeyedRows);
 
 export const OVER_FIXED_DATA = Object.freeze({
   product: 'sum',
@@ -168,7 +169,7 @@ export const COUNT_ROWS = Object.freeze([
 ]);
 
 /** `COUNT_ROWS` under the keyed stand-in with slots. */
-export const COUNT_KEYED_ROWS = Object.freeze([
+const countKeyedRows = [
   [
     'successOn',
     rendered(`${COUNT_EVIDENCE}.SuccessOn`),
@@ -198,7 +199,8 @@ export const COUNT_KEYED_ROWS = Object.freeze([
       margin: '+0',
     }),
   ],
-]);
+];
+export const COUNT_KEYED_ROWS = Object.freeze(countKeyedRows);
 
 /** A d10 pool of 6 cut to zero by a situational −6: nothing rolled. */
 export const ZERO_COUNT_DISPLAY = Object.freeze({
