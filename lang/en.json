@@ -6598,6 +6598,17 @@
           "Condition": "Condition",
           "Path": "Property path",
           "Operator": "Operator",
+          "Operators": {
+            "Equals": "equals",
+            "NotEquals": "not equals",
+            "GreaterThan": "greater than",
+            "AtLeast": "at least",
+            "LessThan": "less than",
+            "AtMost": "at most",
+            "IsTrue": "is true",
+            "IsFalse": "is false",
+            "Exists": "exists"
+          },
           "Value": "Value",
           "Note": "Resolves against the character's roll data. Boolean comparisons (is true / is false / exists) hide the value field. Unknown paths fall back to 0 / false."
         },
