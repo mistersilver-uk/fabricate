@@ -43,7 +43,10 @@ A reviewer repeats only when its owned concern materially changed or an unresolv
 The driver front-loads cheap checks for branch and base freshness, affected paths and roster, PR title and commitlint, existing CI state, and screenshot scope.
 The driver timeboxes delegated lanes: after about 60 seconds without observable progress it requests status once, and after another about 60 seconds it interrupts and reassigns the work or continues locally within driver authority.
 **Parallel lanes only where the path sets are disjoint.** The driver runs two changes as parallel lanes or teams only when neither touches the other's shared stylesheet regions; changes that share one run on one rail, sequenced, because each concurrent PR costs a restack with conflict resolution at the tip.
-Prune path-signal roles that fired on prose alone per step 5 of [Auto-spawn routing in `AGENTS.md`](../../../../AGENTS.md#auto-spawn-routing).
+Prune roles whose spawn adds nothing per the sub-rules of step 5 of [Auto-spawn routing in `AGENTS.md`](../../../../AGENTS.md#auto-spawn-routing).
+**One short-lived session per issue.** All state lives in GitHub (the issue delta, the PR body, commits), so a session ends once its PR is ready and a fresh one resumes from GitHub.
+A session stopped by a usage limit schedules its resume for the limit's reset time rather than the next periodic check.
+On resume it re-derives state from git, the PR and CI instead of trusting background tasks.
 
 ### Isolated worktree execution
 
@@ -221,6 +224,17 @@ All first-round general reviews still cover the *entire integrated change*, incl
 A mutable lane never takes the override, `ESCALATE_TIER` stays available to the confirmation spawn, and a confirmation round that returns a NEW `HIGH` finding re-enters the loop as a fresh revision at the ladder's own resolution.
 The first round of every loop stays at the ladder's resolution.
 The override is applied by the driver on top of the mechanical ladder; `selectModelTier` in `scripts/lib/agentModelTiers.js` models the ladder and its floors only.
+
+**UX-review override.**
+A `fabricate_ux_designer` post-implementation spawn whose keyed paths include `src/ui/**`, `styles/**` or `**/*.svelte` resolves `large`.
+Its brief carries the rendered frames it judges (the CI `capture` frames or the parity-capture artifact), because a UX review without frames is not a review.
+The UX-review override outranks the confirmation-round override.
+
+**Harness-only reviewer override.**
+For the always-row `fabricate_reviewer` at post-implementation review, rule 1 counts only `HIGH_RISK_PATHS` matches outside the agent-harness paths: `AGENTS.md`, `CLAUDE.md`, `.agents/skills/**`, `.agents/docs/**`, `.claude/agents/**`, `.codex/agents/**`, `scripts/lib/agentBindingRender.js`, `scripts/lib/agentBindingRoles.js`, `scripts/lib/agentBindingRoles.json`, `scripts/lib/agentModelTiers.js` and `scripts/validate-agent-bindings.mjs`.
+A diff touching only those paths resolves by the remaining rules.
+Implementation lanes keep rule 1 for them.
+Both overrides are applied by the driver on top of the mechanical ladder, like the confirmation-round override.
 
 #### `ESCALATE_TIER`
 
