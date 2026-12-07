@@ -316,7 +316,7 @@
     min-width: 0;
   }
 
-  /* Each row is a well. The state pill is `flex: 0 0 auto` IMMEDIATELY AFTER the label rather
+  /* Each row is a well. The state pill is `flex: 0 0 auto` immediately after the label rather
      than thrown to the far edge: `space-between` put a short label and a short pill against
      opposite edges of a 340px column, so four rows read as a table with a missing middle column.
      `:global()` because `Well` writes the row. */

@@ -625,7 +625,7 @@
                   </label>
 
                   <label class="manager-scoped-entry-field">
-                    <span class="manager-scoped-entry-label">
+                    <span>
                       <Kicker as="span" size="9"
                         >{text(
                           'FABRICATE.Admin.Manager.Scoped.Essence.FieldDescription',
@@ -826,7 +826,7 @@
                 {onOpenSystemRules}
               />
 
-              <!-- THE DANGER ZONE, a standing statement: deleting a world essence reaches every
+              <!-- The danger zone, a standing statement: deleting a world essence reaches every
                system that has rules for it, so the reach is stated beside the control rather than
                only in a dialog, and the control is the shipped `ArmedDangerButton`. -->
               <Callout
@@ -837,7 +837,7 @@
                   'Delete this essence'
                 )}
                 text={deleteNote}
-                data-scoped-entry-delete
+                data-scoped-entry-delete=""
               >
                 {#snippet actions()}
                   <ArmedDangerButton

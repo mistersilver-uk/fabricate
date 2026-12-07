@@ -413,7 +413,7 @@
 
 {#snippet componentInspectorBody(entry)}
   <div class="manager-world-component-inspector">
-    <!-- TWO WELLS AND NOTHING ELSE: `Used by` belongs on the ENTRY's rail, the zero-member
+    <!-- Two wells and nothing else: `Used by` belongs on the entry's rail, the zero-member
          sentence is the roster's own empty state, and the disclosure was clipped by the foot. -->
     <Well data-world-component-source-card={entry.id}>
       <p class="manager-micro-label">

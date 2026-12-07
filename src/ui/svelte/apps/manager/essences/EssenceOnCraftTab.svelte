@@ -445,7 +445,7 @@
 </div>
 
 <style>
-  /* THE INHERIT SWITCH IN A WELL: `InheritRow` renders a bare stacked row, right under a heading
+  /* The inherit switch in a well: `InheritRow` renders a bare stacked row, right under a heading
      and wrong inside a card, so the well lays it out with the switch at the trailing edge.
      `:global(...)` because `Well` and `InheritRow` write these elements; the tab stack keeps its
      scoping, so none of it escapes. */
@@ -468,7 +468,7 @@
     grid-row: 1 / -1;
   }
 
-  /* THE LOCKED VALUE TILE, a well and deliberately NOT `ItemDropZone`, which is a drop target in
+  /* The locked value tile, a well and deliberately not `ItemDropZone`, which is a drop target in
      both of its states where an inherited section must present no edit affordance at all. */
   .manager-essence-tab-stack :global(.manager-essence-locked-card) {
     display: flex;

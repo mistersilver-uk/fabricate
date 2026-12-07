@@ -1289,7 +1289,7 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
-  /* THE TAB BODY'S CARDS: one card per decision, where the segmented control alone left two
+  /* The tab body's cards: one card per decision, where the segmented control alone left two
      thirds of the pane empty. `InspectorCard` writes the element, so the rule is `:global()`. */
   .manager-world-tool-entry-panel > :global(.manager-world-tool-entry-card) {
     flex: 0 0 auto;
@@ -1334,7 +1334,7 @@
     min-width: 0;
   }
 
-  /* THE LINKED ITEM'S OWN DESCRIPTION, in a well: a surface rather than a paragraph, because it
+  /* The linked Item's own description, in a well: a surface rather than a paragraph, because it
      states another document's text, and the edge says it is read-only. */
   .manager-world-tool-entry-source-description {
     margin: 0;
@@ -1373,7 +1373,7 @@
     font-size: 0.62rem;
   }
 
-  /* THE BREAKAGE VALUE EDITORS, in a well: one column, because only ONE of the three ever
+  /* The breakage value editors, in a well: one column, because only one of the three ever
      renders. `Well` writes the element, so the rule is `:global()`. */
   .manager-world-tool-entry-panel :global(.manager-world-tool-entry-break-value) {
     display: flex;

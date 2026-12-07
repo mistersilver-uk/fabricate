@@ -248,7 +248,7 @@
         {#each visible as row (row.id)}
           <li>
             <!-- The whole row is the target. A `<label>` gives that hit area to a
-                 pointer AND a real focusable input to the keyboard; the reference's `<div>` neither.
+                 pointer and a real focusable input to the keyboard; the reference's `<div>` neither.
                  The well is flush, so the label's own padding is the hit area, and a picked row
                  takes the accent tone. -->
             <Well flush tone={selectedIds.has(row.id) ? 'accent' : ''}>
