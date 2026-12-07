@@ -9,7 +9,13 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { TOOL_STUDIO_MODULES, managedItems, props, tool } from '../helpers/toolStudioFixtures.js';
+import {
+  TOOL_STUDIO_MODULES,
+  itemTags,
+  managedItems,
+  props,
+  tool,
+} from '../helpers/toolStudioFixtures.js';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -167,7 +173,7 @@ describe('Tool Studio breakage copy: the Breakage tab', () => {
 });
 
 describe('Tool Studio breakage copy: repair and replacement', () => {
-  const component = { quantity: 1, match: { type: 'component', componentId: 'scrap' } };
+  const component = { quantity: 1, match: { type: 'component', componentId: managedItems[1].id } };
   const repairing = (repairRequirements) =>
     mountEditor({ tool: tool({ onBreak: { mode: 'flagBroken' }, repairRequirements }) });
   const count = (root) => textOf(root, '[data-tool-repair-count]');
@@ -198,13 +204,14 @@ describe('Tool Studio breakage copy: repair and replacement', () => {
   });
 
   it('reads the repair back as one sentence, with any of a tag group', async () => {
-    const tagged = { quantity: 2, match: { type: 'tags', tags: ['metal'], tagMatch: 'any' } };
+    const tagged = { quantity: 2, match: { type: 'tags', tags: [itemTags[0]], tagMatch: 'any' } };
     const root = await repairing([{ id: 'a', options: [component, tagged] }]);
     const scrap = managedItems[1].name;
     const list = [
       scrap,
       localized(`${EDITOR}.RepairSummaryOr`),
-      `${tagged.quantity}× `,
+      // The quantity prefix is the visible glyph the summary draws, not lang copy.
+      '2× ',
       localized(`${EDITOR}.RepairSummaryAnyOf`),
       tagged.match.tags[0],
     ].join('');
@@ -218,7 +225,7 @@ describe('Tool Studio breakage copy: repair and replacement', () => {
         tool: tool({
           onBreak: {
             mode: 'replaceWith',
-            replacementTarget: { type: 'component', componentId: 'scrap' },
+            replacementTarget: { type: 'component', componentId: managedItems[1].id },
           },
         }),
       });
