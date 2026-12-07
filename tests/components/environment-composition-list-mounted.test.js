@@ -942,7 +942,7 @@ describe('CompositionList mounted layout', () => {
       const body = openRow('kept');
       const input = body.querySelector(adjustment('drop-a'));
       const clear = body.querySelector(clearButton('drop-a'));
-      const named = { name: 'drop-a' };
+      const named = { name: Object.keys(STORED)[0] };
       assert.equal(input.getAttribute('aria-label'), inspector('DropRateAdjustmentNamed', named));
       assert.equal(clear.getAttribute('aria-label'), inspector('ClearAdjustmentNamed', named));
       clear.focus();

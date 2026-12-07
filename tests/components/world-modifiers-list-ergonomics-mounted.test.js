@@ -92,6 +92,7 @@ const MODIFIERS = Object.freeze([
   },
   { id: 'mod-lore', label: 'Lore', icon: 'fa-solid fa-book', expression: '@skills.lore.value' },
 ]);
+const [HERBALISM] = MODIFIERS;
 
 // happy-dom does not implement scrollIntoView.
 let scrollCalls = [];
@@ -127,13 +128,13 @@ describe('world modifiers list ergonomics (mounted)', () => {
 
     // The label and the inline expression render on the summary.
     assert.ok(
-      row.querySelector('.manager-modifier-label').textContent.includes('Herbalism'),
+      row.querySelector('.manager-modifier-label').textContent.includes(HERBALISM.label),
       'label shows'
     );
     const expression = row.querySelector('[data-modifier-expression]');
     assert.ok(expression, 'the expression renders inline on the summary');
     assert.ok(
-      expression.textContent.includes('@skills.nature.value'),
+      expression.textContent.includes(HERBALISM.expression),
       'the stored expression reads back exactly, sigil included'
     );
   });
@@ -157,7 +158,7 @@ describe('world modifiers list ergonomics (mounted)', () => {
     assert.ok(expressionInput, 'the editor exposes the expression field');
     assert.equal(
       expressionInput.value,
-      '@skills.nature.value',
+      HERBALISM.expression,
       'the input holds the stored expression byte for byte, sigil included'
     );
     assert.ok(
@@ -198,8 +199,8 @@ describe('world modifiers list ergonomics (mounted)', () => {
 
     assert.equal(copied.length, 1, 'the callback fired once');
     assert.equal(copied[0].id, 'mod-herbalism', 'with the entry the GM clicked');
-    assert.equal(copied[0].label, 'Herbalism', 'unmapped and unmodified — the RAW entry');
-    assert.equal(copied[0].expression, '@skills.nature.value');
+    assert.equal(copied[0].label, HERBALISM.label, 'unmapped and unmodified — the RAW entry');
+    assert.equal(copied[0].expression, HERBALISM.expression);
     assertNoElement(
       root,
       '[data-list-copy-announcement]',
@@ -243,8 +244,13 @@ describe('world modifiers list ergonomics (mounted)', () => {
 
   it('reorders a modifier via the Move up/down chevrons (op fires with indices, disabled at the ends)', async () => {
     const calls = [];
+    // A third row, so the new position and the total are different numbers.
+    const library = [
+      ...MODIFIERS,
+      { id: 'mod-third', label: 'Third', icon: 'fa-solid fa-c', expression: '@c' },
+    ];
     const root = await harness.mount({
-      library: MODIFIERS,
+      library,
       onReorder: async (fromIndex, toIndex) => {
         calls.push([fromIndex, toIndex]);
       },
@@ -258,7 +264,7 @@ describe('world modifiers list ergonomics (mounted)', () => {
     assert.equal(firstDown.disabled, false, 'Move down is enabled on the first row');
 
     // Last row: Move down disabled.
-    const lastDown = root.querySelector('[data-move-modifier-down="mod-lore"]');
+    const lastDown = root.querySelector(`[data-move-modifier-down="${library.at(-1).id}"]`);
     assert.equal(lastDown.disabled, true, 'Move down is disabled on the last row');
 
     firstDown.dispatchEvent(clickEvent());
@@ -269,11 +275,14 @@ describe('world modifiers list ergonomics (mounted)', () => {
     // the Settings tab's, shared with two other lists; each route owns one now.
     const announcement = root.querySelector('[data-list-reorder-announcement]');
     assert.ok(announcement, 'the page renders a polite live region');
-    assert.ok(announcement.textContent.includes('Herbalism'), 'a reorder is announced by name');
-    assert.match(
-      announcement.textContent,
-      /2/,
-      'and states the new position, which is the fact the reflow hides from a non-sighted GM'
+    assert.equal(
+      announcement.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement', {
+        name: HERBALISM.label,
+        position: '2',
+        total: String(library.length),
+      }),
+      'a reorder is announced by name, with the new position the reflow hides from a non-sighted GM'
     );
   });
 

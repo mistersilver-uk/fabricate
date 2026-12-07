@@ -135,7 +135,11 @@ async function apply(target) {
   await drain();
 }
 
-const FAILED = 'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.';
+/** The essences' own names, as the scope (with every extra row) projects them. */
+const namesOf = (...ids) => {
+  const { entries } = essenceScope(['dross', 'ember']);
+  return ids.map((id) => entries.find((entry) => entry.id === id).entity.name);
+};
 /** The list formatter's token for `items`, the stand-in's own shape. */
 const listOf = (items) =>
   `⟦#list ${JSON.stringify({ items, style: 'long', type: 'conjunction' })}⟧`;
@@ -267,7 +271,7 @@ describe('the world Essence Catalogue bulk face', () => {
       'the run stopped at a failure'
     );
     assert.deepEqual(notified, [
-      rendered(`${FAILED}WriteFailed`, { count: 2, names: listOf(['Ash', 'Brine']) }),
+      bulkCopy('WriteFailed', { count: 2, names: listOf(namesOf('ash', 'brine')) }),
     ]);
     assert.ok(!panelOf(target), 'the selection survived a failed run');
   });
@@ -278,7 +282,7 @@ describe('the world Essence Catalogue bulk face', () => {
     await tickRows(first.target, IDS);
     await stageColour(first.target, 'rose');
     await apply(first.target);
-    assert.deepEqual(notified, [rendered(`${FAILED}WriteFailedOne`, { name: listOf(['Cinder']) })]);
+    assert.deepEqual(notified, [bulkCopy('WriteFailedOne', { name: listOf(namesOf('cinder')) })]);
 
     notified.length = 0;
     harness.remount();
@@ -297,10 +301,10 @@ describe('the world Essence Catalogue bulk face', () => {
     await stageColour(target, 'rose');
     await apply(target);
     assert.deepEqual(notified, [
-      rendered(`${FAILED}WriteFailedAll`, {
+      bulkCopy('WriteFailedAll', {
         count: 4,
-        names: rendered(`${FAILED}WriteFailedMore`, {
-          names: listOf(['Ash', 'Brine', 'Cinder']),
+        names: bulkCopy('WriteFailedMore', {
+          names: listOf(namesOf('ash', 'brine', 'cinder')),
           more: 1,
         }),
       }),
@@ -313,7 +317,7 @@ describe('the world Essence Catalogue bulk face', () => {
     await tickRows(target, IDS);
     await stageColour(target, 'rose');
     await apply(target);
-    assert.deepEqual(notified, [rendered(`${FAILED}WriteFailedOne`, { name: listOf(['Brine']) })]);
+    assert.deepEqual(notified, [bulkCopy('WriteFailedOne', { name: listOf(namesOf('brine')) })]);
   });
 
   it('caps the names at three when some, not all, of four writes fail', async () => {
@@ -324,10 +328,10 @@ describe('the world Essence Catalogue bulk face', () => {
     await apply(target);
     await drain(); // five sequential writes outlast one drain
     assert.deepEqual(notified, [
-      rendered(`${FAILED}WriteFailed`, {
+      bulkCopy('WriteFailed', {
         count: 4,
-        names: rendered(`${FAILED}WriteFailedMore`, {
-          names: listOf(['Ash', 'Brine', 'Dross']),
+        names: bulkCopy('WriteFailedMore', {
+          names: listOf(namesOf('ash', 'brine', 'dross')),
           more: 1,
         }),
       }),
@@ -354,7 +358,7 @@ describe('the world Essence Catalogue bulk face', () => {
       await drain();
       if (pending.length === 0 && answer === true && notified.length === 0) await drain();
     }
-    assert.deepEqual(notified, [rendered(`${FAILED}WriteFailedOne`, { name: listOf(['Brine']) })]);
+    assert.deepEqual(notified, [bulkCopy('WriteFailedOne', { name: listOf(namesOf('brine')) })]);
   });
 
   it('clears the selection from the panel without writing', async () => {

@@ -71,6 +71,25 @@ describe('the environment list draws its load states through ListState', () => {
     assert.ok(!target.querySelector(labCaseSelector('manager-environments-load-error')));
   });
 
+  it('counts the environments a search leaves against every environment the list holds', () => {
+    const environments = [
+      { id: 'env-glade', name: 'Glade', enabled: true, biomes: [] },
+      { id: 'env-moor', name: 'Moor', enabled: true, biomes: [] },
+    ];
+    mountView({ environments });
+    const search = target.querySelector(':scope .manager-environments-toolbar input');
+    search.value = environments[0].name;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    assert.equal(
+      countChip()?.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.SearchCount', {
+        shown: '1',
+        total: String(environments.length),
+      })
+    );
+  });
+
   it('a failed load draws a polite danger notice and no empty claim under the filter bar', () => {
     mountView({ environmentsError: FAILURE });
 

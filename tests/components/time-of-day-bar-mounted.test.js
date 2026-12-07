@@ -119,9 +119,13 @@ function mountView({ services = null, systems = ['alchemy'] } = {}) {
 const q = (selector) => target.querySelector(selector);
 const qa = (selector) => [...target.querySelectorAll(selector)];
 const bar = () => q('[data-time-of-day-bar]');
-const handle = (name) =>
+/** A default period's label, read from the fixture rather than retyped. */
+const labelOf = (id) => DEFAULTS.find((value) => value.id === id).label;
+/** The divider at the start of the default period `id`, found by its accessible name. */
+const handle = (id) =>
   qa('[data-band-strip-handle]').find(
-    (node) => node.getAttribute('aria-label') === rendered(`${BAR}.Boundary`, { value: name })
+    (node) =>
+      node.getAttribute('aria-label') === rendered(`${BAR}.Boundary`, { value: labelOf(id) })
   );
 const dot = () => q('[data-band-strip-marker="current"]');
 const described = () => qa('[data-band-strip-band-list] li').map((node) => node.textContent.trim());
@@ -236,9 +240,9 @@ describe('the time-of-day bar in Gathering Settings', () => {
       3,
       'the first period`s start has no handle'
     );
-    assert.equal(handle('Day').getAttribute('aria-valuetext'), '08:00');
+    assert.equal(handle('day').getAttribute('aria-valuetext'), '08:00');
     assert.equal(dot().getAttribute('aria-label'), rendered(`${CONDITIONS}.CurrentTimeOfDay`));
-    assert.equal(dot().getAttribute('aria-valuetext'), 'Day');
+    assert.equal(dot().getAttribute('aria-valuetext'), labelOf('day'));
     assert.ok(!q('.fab-band-strip-ticks'), 'no tick row');
   });
 
@@ -317,8 +321,8 @@ describe('the time-of-day bar in Gathering Settings', () => {
 
   it('writes a keyed divider as the start hour of the period beginning there (e)', () => {
     mountPanel();
-    key(handle('Day'), 'ArrowRight');
-    key(handle('Night'), 'End');
+    key(handle('day'), 'ArrowRight');
+    key(handle('night'), 'End');
     assert.deepEqual(calls, [
       ['update', 'timeOfDay', 'day', { startHour: 9 }, 'alchemy'],
       ['update', 'timeOfDay', 'night', { startHour: 3 }, 'alchemy'],
@@ -333,8 +337,8 @@ describe('the time-of-day bar in Gathering Settings', () => {
       qa('[data-band-strip-band]').map((band) => band.dataset.bandStripBand),
       ['dawn', 'dusk', 'night', 'day']
     );
-    key(handle('Night'), 'ArrowLeft');
-    key(handle('Day'), 'ArrowLeft');
+    key(handle('night'), 'ArrowLeft');
+    key(handle('day'), 'ArrowLeft');
     assert.deepEqual(calls, [
       ['update', 'timeOfDay', 'night', { startHour: 20 }, 'alchemy'],
       ['update', 'timeOfDay', 'day', { startHour: 21 }, 'alchemy'],
@@ -344,12 +348,12 @@ describe('the time-of-day bar in Gathering Settings', () => {
   it('persists a multi-step drag once, at the drop, against a deferred store', async () => {
     mountPanel();
     stubTrack();
-    const divider = handle('Day');
+    const divider = handle('day');
     pointer(divider, 'pointerdown', 40);
     pointer(divider, 'pointermove', 60);
     pointer(divider, 'pointermove', 70);
     assert.deepEqual(calls, [], 'a drag writes nothing');
-    assert.equal(handle('Day').getAttribute('aria-valuenow'), '11', 'but draws its draft');
+    assert.equal(handle('day').getAttribute('aria-valuenow'), '11', 'but draws its draft');
     pointer(divider, 'pointerup', 70);
     await tick();
     assert.deepEqual(calls, [['update', 'timeOfDay', 'day', { startHour: 11 }, 'alchemy']]);
@@ -358,7 +362,7 @@ describe('the time-of-day bar in Gathering Settings', () => {
   it('writes nothing for a divider dragged back to where it started', () => {
     mountPanel();
     stubTrack();
-    const divider = handle('Day');
+    const divider = handle('day');
     pointer(divider, 'pointerdown', 40);
     pointer(divider, 'pointermove', 50);
     pointer(divider, 'pointermove', 40);
@@ -368,8 +372,8 @@ describe('the time-of-day bar in Gathering Settings', () => {
 
   it('persists a quick keyed reversal of a divider against a deferred store', () => {
     mountPanel();
-    key(handle('Day'), 'ArrowRight');
-    key(handle('Day'), 'ArrowLeft');
+    key(handle('day'), 'ArrowRight');
+    key(handle('day'), 'ArrowLeft');
     assert.deepEqual(calls, [
       ['update', 'timeOfDay', 'day', { startHour: 9 }, 'alchemy'],
       ['update', 'timeOfDay', 'day', { startHour: 8 }, 'alchemy'],
@@ -385,7 +389,7 @@ describe('the time-of-day bar in Gathering Settings', () => {
     pointer(node, 'pointermove', 150);
     pointer(node, 'pointermove', 205);
     assert.deepEqual(calls, [], 'a drag writes nothing');
-    assert.equal(dot().getAttribute('aria-valuetext'), 'Night', 'but draws its draft');
+    assert.equal(dot().getAttribute('aria-valuetext'), labelOf('night'), 'but draws its draft');
     pointer(node, 'pointerup', 205);
     assert.deepEqual(calls, [['current', { timeOfDay: 'night', systemId: 'alchemy' }]]);
     pointer(node, 'pointerdown', 205);
@@ -405,8 +409,8 @@ describe('the time-of-day bar in Gathering Settings', () => {
 
   it('drops a divider draft once the store replaces the values', () => {
     const panel = mountPanel();
-    key(handle('Day'), 'ArrowRight');
-    assert.equal(handle('Day').getAttribute('aria-valuenow'), '9');
+    key(handle('day'), 'ArrowRight');
+    assert.equal(handle('day').getAttribute('aria-valuenow'), '9');
     panel.$set({
       setting: {
         enabled: true,
@@ -415,16 +419,16 @@ describe('the time-of-day bar in Gathering Settings', () => {
       },
     });
     flushSync();
-    assert.equal(handle('Day').getAttribute('aria-valuenow'), '10');
+    assert.equal(handle('day').getAttribute('aria-valuenow'), '10');
   });
 
   it('drops a current-marker draft once the store replaces the current value', () => {
     const panel = mountPanel();
     key(dot(), 'ArrowRight');
-    assert.equal(dot().getAttribute('aria-valuetext'), 'Dusk');
+    assert.equal(dot().getAttribute('aria-valuetext'), labelOf('dusk'));
     panel.$set({ setting: { enabled: true, current: 'dawn', values: [...DEFAULTS] } });
     flushSync();
-    assert.equal(dot().getAttribute('aria-valuetext'), 'Dawn');
+    assert.equal(dot().getAttribute('aria-valuetext'), labelOf('dawn'));
   });
 
   it('reads clock hours on a day rotated to start at the first-listed period', () => {
@@ -433,8 +437,8 @@ describe('the time-of-day bar in Gathering Settings', () => {
       qa('[data-band-strip-band]').map((band) => band.dataset.bandStripBand),
       ['dusk', 'night', 'dawn', 'day']
     );
-    assert.equal(handle('Dawn').getAttribute('aria-valuetext'), '04:00');
-    assert.equal(handle('Day').getAttribute('aria-valuetext'), '08:00');
+    assert.equal(handle('dawn').getAttribute('aria-valuetext'), '04:00');
+    assert.equal(handle('day').getAttribute('aria-valuetext'), '08:00');
   });
 
   it('moves the current marker two bands on two quick keypresses against a deferred store', () => {
@@ -445,7 +449,7 @@ describe('the time-of-day bar in Gathering Settings', () => {
       ['current', { timeOfDay: 'dusk', systemId: 'alchemy' }],
       ['current', { timeOfDay: 'night', systemId: 'alchemy' }],
     ]);
-    assert.equal(dot().getAttribute('aria-valuetext'), 'Night');
+    assert.equal(dot().getAttribute('aria-valuetext'), labelOf('night'));
   });
 
   it('persists a quick reversal of the current marker against a deferred store', () => {
@@ -456,7 +460,7 @@ describe('the time-of-day bar in Gathering Settings', () => {
       ['current', { timeOfDay: 'dusk', systemId: 'alchemy' }],
       ['current', { timeOfDay: 'day', systemId: 'alchemy' }],
     ]);
-    assert.equal(dot().getAttribute('aria-valuetext'), 'Day');
+    assert.equal(dot().getAttribute('aria-valuetext'), labelOf('day'));
   });
 
   it('draws no current marker for a current id that is not a value (i)', () => {
