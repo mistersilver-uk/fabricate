@@ -1,5 +1,4 @@
-// 1.28.0 — lifting the character prerequisite library and the modifier library to world scope
-// (issue 1308).
+// 1.28.0 — lifting the character prerequisite library and the modifier library to world scope.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

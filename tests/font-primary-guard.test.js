@@ -1,5 +1,5 @@
 /**
- * Foundry declares `--font-primary` only under the ApplicationV1 `.app` root (issue 2312), so no
+ * Foundry declares `--font-primary` only under the ApplicationV1 `.app` root, so no
  * Fabricate window defines it. A `--font-primary` read is admitted only as the literal-ended
  * fallback of a `--font-body` read, `var(--font-body, var(--font-primary, sans-serif))`.
  */

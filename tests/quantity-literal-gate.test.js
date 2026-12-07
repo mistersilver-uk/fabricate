@@ -1,6 +1,6 @@
 /**
- * Regression gate: no module under `src/**` may re-hardcode the dnd5e/pf2e item stack-quantity path
- * (issue 1024, #853 proposal 1).
+ * Regression gate: no module under `src/**` may re-hardcode the dnd5e/pf2e item stack-quantity
+ * path.
  */
 
 import { describe, it } from 'node:test';

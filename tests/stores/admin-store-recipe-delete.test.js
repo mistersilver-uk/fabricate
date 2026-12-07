@@ -1,5 +1,5 @@
 /**
- * The Recipe Studio's set delete, store side (issue 1132). `describeRecipeDelete` is what the bulk
+ * The Recipe Studio's set delete, store side. `describeRecipeDelete` is what the bulk
  * panel renders BEFORE the GM arms the control, and `deleteRecipes` is what the second click
  * performs.
  */
@@ -92,7 +92,7 @@ afterEach(() => {
   globalThis.game = originalGame;
 });
 
-describe('1132 adminStore.describeRecipeDelete', () => {
+describe('adminStore.describeRecipeDelete', () => {
   it('states three independent numbers, each a DISTINCT union', async () => {
     const store = createAdminStore(createServices(modernSystem(), threeRecipes()));
     await store.refresh();
@@ -177,9 +177,9 @@ describe('1132 adminStore.describeRecipeDelete', () => {
   });
 });
 
-describe('1132 adminStore.describeRecipeDelete — the divergence matrix', () => {
-  // ACCEPTANCE 7 is a MATRIX over the axes on which the STATED and the PERFORMED numbers can
-  // legitimately differ, not a single fixture.
+describe('adminStore.describeRecipeDelete — the divergence matrix', () => {
+  // The divergence check is a MATRIX over the axes on which the STATED and the PERFORMED numbers
+  // can legitimately differ, not a single fixture.
 
   it('AXIS 1 — membership basis: the stated recipe-item count is basis-aware', async () => {
     // On a LEGACY-basis system membership lives on the recipe's own `recipeItemId` scalar and every
@@ -268,7 +268,7 @@ describe('1132 adminStore.describeRecipeDelete — the divergence matrix', () =>
   });
 });
 
-describe('1132 adminStore.deleteRecipes', () => {
+describe('adminStore.deleteRecipes', () => {
   it('routes the RESOLVED ids to the manager, suppressing its per-recipe notification', async () => {
     // `notify: false` is load-bearing, not defensive: `RecipeManager.deleteRecipe` raises
     // its own singular info toast by default, so leaving it on gives the GM N toasts AND the
@@ -286,8 +286,7 @@ describe('1132 adminStore.deleteRecipes', () => {
   });
 
   // A DELETE THAT REACHED NOTHING REPORTS, and it is reachable with no failure at all: a concurrent
-  // client deleting the same recipes between the describe and the click empties the resolvable set
-  // (issue 1132).
+  // client deleting the same recipes between the describe and the click empties the resolvable set.
   it('writes nothing, and SAYS so, when no selected id resolves', async () => {
     const calls = [];
     const warnings = [];
@@ -394,7 +393,7 @@ describe('1132 adminStore.deleteRecipes', () => {
   });
 });
 
-describe('1132 adminStore.deleteRecipe — the studio SINGULAR', () => {
+describe('adminStore.deleteRecipe — the studio SINGULAR', () => {
   // A recipe lives in its OWN world setting and carries its own `craftingSystemId`, while the prune
   // runs over `getSystem(systemId).recipeItemDefinitions`.
   function twoSystemServices(calls, dialogs) {
@@ -499,10 +498,10 @@ describe('1132 adminStore.deleteRecipe — the studio SINGULAR', () => {
   });
 });
 
-describe('1132 adminStore learner-index freshness', () => {
+describe('adminStore learner-index freshness', () => {
   // `updateActor` routes a `flags` diff to `scheduleKnowledgeRefresh`, which is a TOTAL no-op
   // unless the Knowledge surface is open — so with the Recipe Studio open, a player learning from a
-  // scroll left the card understating "Will be forgotten by N characters" until an unrelated
+  // scroll would leave the card understating "Will be forgotten by N characters" until an unrelated
   // `refresh()`.
   it('rebuilds the index on the next read after an actor write marks it stale', async () => {
     let actorReads = 0;

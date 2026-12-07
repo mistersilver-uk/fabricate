@@ -147,16 +147,17 @@ describe('RecipeItemValidationTab (mounted)', () => {
   });
 
   it('prefers an explicit validation prop over the local computation', async () => {
+    const label = 'Custom rule';
     const root = await harness.mount({
       recipeItem: draft(),
       linkedItem: null,
       visibilityMode: 'item',
-      validation: { checks: [{ id: 'itemLinked', ok: true, label: 'Custom rule' }] }
+      validation: { checks: [{ id: 'itemLinked', ok: true, label }] }
     });
     const only = root.querySelectorAll('[data-recipe-item-check]');
     assert.equal(only.length, 1);
     assert.equal(only[0].getAttribute('data-ok'), 'true');
-    assert.match(only[0].textContent, /Custom rule/);
+    assert.ok(only[0].textContent.includes(label));
   });
 });
 

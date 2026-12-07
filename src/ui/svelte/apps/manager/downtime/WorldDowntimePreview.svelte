@@ -218,11 +218,6 @@
     text-decoration: none;
   }
 
-  .downtime-cta:focus-visible {
-    outline: 2px solid var(--fab-text);
-    outline-offset: 2px;
-  }
-
   .downtime-cta-note {
     min-width: 0;
     flex: 1 1 180px;

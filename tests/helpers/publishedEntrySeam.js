@@ -1,6 +1,6 @@
 /**
  * A suite's published entries on Fabricate's real Svelte runtime, through a fresh seam registered
- * with the adapter's own table, under a Fabricate window root (issues 2848 to 2851). Calling it
+ * with the adapter's own table, under a Fabricate window root. Calling it
  * registers the suite's hooks, which assert that nothing escaped the seam and nothing was reported.
  */
 import assert from 'node:assert/strict';

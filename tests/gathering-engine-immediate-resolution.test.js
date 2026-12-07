@@ -326,7 +326,7 @@ test('immediate routed success creates result items and writes succeeded termina
       craftingSystemId: 'system-a',
       environmentId: 'env-a',
       taskId: 'task-a',
-      // The run belongs to the VIEWER that requested it (issue 1288), never to whichever
+      // The run belongs to the viewer that requested it, never to whichever
       // client happens to be executing the attempt.
       userId: viewer.id
     });
@@ -949,7 +949,7 @@ test('GM blind terminal response may include task and result details for inspect
   }
 });
 
-// System-level gathering check (Checks editor) formula consumption (issue 437): the engine rolls
+// System-level gathering check (Checks editor) formula consumption: the engine rolls
 // the system `gatheringCraftingCheck` formula via the shared checkRoll resolvers.
 
 test('progressive: system gathering check formula drives the numeric award value', async () => {
@@ -990,7 +990,7 @@ test('progressive: with no system formula the check is misconfigured (no legacy 
   });
 
   // Directly exercise the check evaluation: no system progressive roll formula
-  // means a MISSING_GATHERING_CHECK diagnostic, never the retired task.check path.
+  // means a MISSING_GATHERING_CHECK diagnostic, never the legacy task.check path.
   const checkResult = await engine._evaluateGatheringCheck({
     actor,
     viewer,
@@ -1170,7 +1170,7 @@ test('routed: a winning tier whose name matches no result group is blocked, with
   const calls = {};
   // Roll 18 vs dc 15 wins the success tier "Iron" (delta 0 → threshold 15), but the task has no
   // result group named "Iron" — so nothing routes and the attempt resolves safely (no provider
-  // call, no result items, no throw) (issue 1027).
+  // call, no result items, no throw).
   const task = routedTask({
     failureOutcome: { mode: 'text', text: 'No useful finds.' },
     resultGroups: [{ id: 'group-copper', name: 'Copper', results: [{ id: 'result-a', componentId: 'comp-a', quantity: 1 }] }]
@@ -1236,7 +1236,7 @@ test('d100: a d100 task still resolves via the d100 path regardless of a system 
   assert.deepEqual(calls.evaluateCheck, []);
 });
 
-// `_resolveRoutedFormulaOutcome` direct characterization (issue 424): the routed system check
+// `_resolveRoutedFormulaOutcome` direct characterization: the routed system check
 // formula is the only routed resolution path.
 
 test('_resolveRoutedFormulaOutcome: a passing tier routes to the same-named result group', async () => {
@@ -1313,7 +1313,7 @@ test('_resolveRoutedFormulaOutcome: a matched failure tier resolves to a termina
 });
 
 test('_resolveRoutedFormulaOutcome: a winning tier with no matching result group is MISCONFIGURED', async () => {
-  // Tier 'Iron' wins but the only result group is named 'Copper' (issue 1027).
+  // Tier 'Iron' wins but the only result group is named 'Copper'.
   const task = routedTask({
     resultGroups: [{ id: 'group-copper', name: 'Copper', results: [{ id: 'result-a', componentId: 'comp-a', quantity: 1 }] }]
   });
@@ -1363,7 +1363,7 @@ test('_resolveRoutedFormulaOutcome: duplicate normalized tier-name matches are M
 });
 
 test('_resolveRoutedFormulaOutcome: a tier-step trigger moves the gathering tier and reroutes by the FINAL name', async () => {
-  // Acceptance criterion 5, "gathering routed checks step" (issue 975).
+  // A gathering routed check steps the tier.
   const task = routedTask({
     resultGroups: [
       { id: 'group-dust', name: 'Dust', results: [{ id: 'result-dust', componentId: 'comp-a', quantity: 1 }] },
@@ -1556,12 +1556,11 @@ test('a tier whose group EXISTS but is empty still succeeds — deliberate no-aw
   }
 });
 
-// Progressive component complications: the gathering call site (issue 1286). PROGRESSIVE GATHERING
-// SHIPS DORMANT.
+// Progressive component complications: the gathering call site. Progressive gathering
+// ships dormant.
 
 /**
- * An authored complication; `gmOnly` by default, so every firing produces a GM request (issue
- * 1286).
+ * An authored complication; `gmOnly` by default, so every firing produces a GM request.
  */
 function gatheringComplication({
   id = 'cx',
@@ -1747,12 +1746,12 @@ test('progressive gathering (DORMANT): a THROWING delivery writer never costs th
   assert.equal(calls.createResults.length, 1, 'the gathered results were still created');
 });
 
-// Progressive component complications: redaction and chat rendering (issue 1286). The tests above
-// pin the FIRING side of the seam — the plan and the GM delivery writer.
+// Progressive component complications: redaction and chat rendering. The tests above
+// pin the firing side of the seam — the plan and the GM delivery writer.
 
 /**
  * Stub `globalThis.game` and `globalThis.ChatMessage` for the tests below, which drive
- * `_terminalStart` / `_postGatheringChatMessage` all the way to a posted chat card (issue 1286).
+ * `_terminalStart` / `_postGatheringChatMessage` all the way to a posted chat card.
  */
 function stubGatheringChat({ isGM = true, userId = 'gm-1' } = {}) {
   const messages = [];
@@ -1828,7 +1827,7 @@ async function driveProgressiveGatheringToResponse({
   }
 }
 
-test('progressive gathering complications (issue 1286): the terminal response and chat card carry only the VISIBLE complication, keyed on audience not on game.user.isGM', async () => {
+test('progressive gathering complications: the terminal response and chat card carry only the VISIBLE complication, keyed on audience not on game.user.isGM', async () => {
   const calls = {};
   const task = progressiveTask();
   const system = progressiveGatheringSystem({
@@ -1892,7 +1891,7 @@ test('progressive gathering complications (issue 1286): the terminal response an
   }
 });
 
-test('progressive gathering complications (issue 1286): a resolution that fires nothing produces neither the response key nor the card section', async () => {
+test('progressive gathering complications: a resolution that fires nothing produces neither the response key nor the card section', async () => {
   const calls = {};
   const task = progressiveTask();
   const system = progressiveGatheringSystem(); // no component carries a `complications` key at all
@@ -1921,7 +1920,7 @@ test('progressive gathering complications (issue 1286): a resolution that fires 
   }
 });
 
-test('gathering chat card (issue 1286): an empty complications list is byte-identical to omitting complications entirely', async () => {
+test('gathering chat card: an empty complications list is byte-identical to omitting complications entirely', async () => {
   const baseArgs = {
     actor,
     system: { id: 'system-a', features: { chatOutput: true } },
@@ -1957,7 +1956,7 @@ test('gathering chat card (issue 1286): an empty complications list is byte-iden
   );
 });
 
-test('progressive gathering complications (issue 1286): NEGATIVE CONTROL — an invalidCost abort fires nothing even if _commitTerminalSideEffects were reached directly', async () => {
+test('progressive gathering complications: NEGATIVE CONTROL — an invalidCost abort fires nothing even if _commitTerminalSideEffects were reached directly', async () => {
   // `resolveProgressiveAward`'s own comment says the abort "returns before the award, so
   // `_commitTerminalSideEffects` is never reached" — production never calls it here.
   const calls = {};

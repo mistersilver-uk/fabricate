@@ -1,5 +1,5 @@
 /**
- * Issue 970 — the startup housekeeping passes must not write to actors this client does not own,
+ * The startup housekeeping passes must not write to actors this client does not own,
  * and must never be able to prevent `ready`. Fabricate has no socket-to-GM relay: every actor
  * mutation is performed by the acting client.
  */
@@ -91,6 +91,6 @@ test('runStartupMaintenance never rejects, so it can never block readiness', asy
 });
 
 test('runStartupMaintenance tolerates an absent pass list', async () => {
-  // NOT a health signal, and it is worth being explicit about that (issue 1224).
+  // An empty result is NOT a health signal, and it is worth being explicit about that.
   assert.deepEqual(await runStartupMaintenance(undefined), []);
 });

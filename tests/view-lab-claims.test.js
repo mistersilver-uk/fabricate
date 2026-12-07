@@ -1,4 +1,4 @@
-/** The View Lab's containment (issue 1544) and centre-hit (issue 2304) claims, run on a fake page. */
+/** The View Lab's containment and centre-hit claims, run on a fake page. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

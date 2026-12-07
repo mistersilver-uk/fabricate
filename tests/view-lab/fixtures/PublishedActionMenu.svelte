@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2652). It mounts one `ActionMenu` through the
+  A View Lab specimen, not a Fabricate surface. It mounts one `ActionMenu` through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does: a reagent's three commands,
   the second disabled and the third a danger, whose `onSelect` writes the chosen id on the ground.
   Every word is a companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it

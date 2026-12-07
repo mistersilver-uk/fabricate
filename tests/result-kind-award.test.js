@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR1: a `currency` result credits through the world strategy's writer and a `knowledge`
+ * A `currency` result credits through the world strategy's writer and a `knowledge`
  * result grants through the knowledge-grant entry, neither as an Item, and the pre-flight refuses
  * every reward the world cannot honour before anything is consumed.
  */
@@ -59,7 +59,7 @@ const credit = (extra = {}) => ({
 const grant = (extra = {}) => ({ kind: 'knowledge', resultId: 'k1', recipeId: 'taught', ...extra });
 const learnedOf = (actor) => actor._source.flags.fabricate?.fabricate?.learnedRecipes ?? {};
 
-test('1773 V&A 3: a credit writes through the strategy writer, its marker on the same update', async () => {
+test('a credit writes through the strategy writer, its marker on the same update', async () => {
   const actor = hero();
   const awards = await applyRewardPlan([credit({ label: 'Bounty', reason: 'For the job' })], {
     actor,
@@ -83,7 +83,7 @@ test('1773 V&A 3: a credit writes through the strategy writer, its marker on the
   });
 });
 
-test('1773 V&A 3: an amount of zero makes no writer call and is recorded as an empty award', async () => {
+test('an amount of zero makes no writer call and is recorded as an empty award', async () => {
   const actor = hero();
   const awards = await applyRewardPlan(
     [credit({ amount: 0, rolled: { formula: '1d4-4', total: -1 } })],
@@ -99,7 +99,7 @@ test('1773 V&A 3: an amount of zero makes no writer call and is recorded as an e
   ]);
 });
 
-test('1773 V&A 4: a knowledge award grants, its grantedBy cut to what the public grant accepts', async () => {
+test('a knowledge award grants, its grantedBy cut to what the public grant accepts', async () => {
   const actor = hero();
   const recipe = { ...RECIPE, name: `  ${'\u{1F702}'.repeat(70)}  ` };
   const first = await applyRewardPlan([grant()], { actor, recipe, seams: seamsFor() });
@@ -123,12 +123,12 @@ test('1773 V&A 4: a knowledge award grants, its grantedBy cut to what the public
   assert.equal(second.knowledgeGrants[0].outcome, 'alreadyKnown');
 });
 
-test('1773 V&A 4: a cut that lands after a space keeps no trailing space', () => {
+test('a cut that lands after a space keeps no trailing space', () => {
   assert.equal(grantedByFor({ name: `${'a'.repeat(63)} bcd` }), 'a'.repeat(63));
   assert.equal(grantedByFor({ name: ' '.repeat(3) }), null, 'a blank name grants with no label');
 });
 
-test('1773 V&A 3: a later write that fails retains a receipt naming the credit and the grant before it', async () => {
+test('a later write that fails retains a receipt naming the credit and the grant before it', async () => {
   const actor = hero();
   const plan = [credit(), grant(), credit({ resultId: 'c2', unit: 'mark' })];
   await assert.rejects(
@@ -146,7 +146,7 @@ test('1773 V&A 3: a later write that fails retains a receipt naming the credit a
   assert.equal(actor._source.system.currency.gp, 8, 'the first credit stands and is not undone');
 });
 
-test('1773: a credit refuses at award time when the system takes no part in currency', async () => {
+test('a credit refuses at award time when the system takes no part in currency', async () => {
   await assert.rejects(
     applyRewardPlan([credit()], {
       actor: hero(),
@@ -174,7 +174,7 @@ const currencyResult = (extra = {}) => ({
 });
 const knowledgeResult = { id: 'k1', kind: 'knowledge', recipeId: 'taught', quantity: 1 };
 
-test('1773 V&A 4: the unversioned award credits and grants in place, creating no Item', async () => {
+test('the unversioned award credits and grants in place, creating no Item', async () => {
   const actor = hero();
   const engine = engineWith(seamsFor());
   engine._createSingleResult = async () => assert.fail('a reward never reaches the Item path');
@@ -198,7 +198,7 @@ test('1773 V&A 4: the unversioned award credits and grants in place, creating no
   });
 });
 
-test('1773 V&A 3: the versioned award plans its rewards and writes nothing', async () => {
+test('the versioned award plans its rewards and writes nothing', async () => {
   const actor = hero();
   const { items } = await engineWith(seamsFor())._createResultItems(
     actor,
@@ -218,7 +218,7 @@ test('1773 V&A 3: the versioned award plans its rewards and writes nothing', asy
   ]);
 });
 
-test('1773: a rolled credit resolves once against the crafter and its roll rides the card', async () => {
+test('a rolled credit resolves once against the crafter and its roll rides the card', async () => {
   await withRoll(seededRollClass({ totals: { '1d6+1': 6 } }).Roll, async () => {
     const actor = hero();
     actor.getRollData = () => ({ level: 3 });
@@ -256,7 +256,7 @@ const simple = { getMode: () => 'simple' };
 const refusals = (recipe, seams = seamsFor(), actor = hero(), modes = simple) =>
   validateCraft(recipe, actor, modes, { refuseRewards: rewardRefusals(seams) }).errors;
 
-test('1773 V&A 5: the pre-flight refuses each reward its world cannot honour', () => {
+test('the pre-flight refuses each reward its world cannot honour', () => {
   assert.deepEqual(refusals(recipeWith([currencyResult(), knowledgeResult])), []);
   assert.match(
     refusals(recipeWith([currencyResult({ unit: 'mark' })])).join(','),
@@ -295,7 +295,7 @@ test('1773 V&A 5: the pre-flight refuses each reward its world cannot honour', (
   );
 });
 
-test('1773 V&A 5: a credit formula resolving to text is refused before consumption', async () => {
+test('a credit formula resolving to text is refused before consumption', async () => {
   const { rollDataRollClass } = await import('./helpers/seededRoll.js');
   await withRoll(rollDataRollClass().Roll, () => {
     const actor = hero();
@@ -329,7 +329,7 @@ for (const [name, answer, reason] of [
   ],
   ['answers without writing', (_payload, actor) => actor, /receiptMismatch/],
 ]) {
-  test(`1773 V&A 3: a credit whose write ${name} is never recorded as paid`, async () => {
+  test(`a credit whose write ${name} is never recorded as paid`, async () => {
     const actor = refusingHero(answer);
     await assert.rejects(
       applyRewardPlan([credit()], { actor, recipe: RECIPE, seams: seamsFor() }),
@@ -352,7 +352,7 @@ for (const [name, answer, reason] of [
     /writeThrew/,
   ],
 ]) {
-  test(`1773 V&A 4: a grant whose write ${name} is never recorded as granted`, async () => {
+  test(`a grant whose write ${name} is never recorded as granted`, async () => {
     const actor = refusingHero(answer);
     await assert.rejects(
       applyRewardPlan([grant()], { actor, recipe: RECIPE, seams: seamsFor() }),
@@ -365,7 +365,7 @@ for (const [name, answer, reason] of [
   });
 }
 
-test('1773: a rolled credit floors a fraction and clamps a negative or zero total to an empty award', async () => {
+test('a rolled credit floors a fraction and clamps a negative or zero total to an empty award', async () => {
   const totals = { '1d4/2': 2.5, '1d4-5': -1, '1d2-1': 0 };
   await withRoll(seededRollClass({ totals }).Roll, async () => {
     const actor = hero();
@@ -393,7 +393,7 @@ test('1773: a rolled credit floors a fraction and clamps a negative or zero tota
   });
 });
 
-test('1773: a rolled credit too large to be a whole amount refuses rather than vanishing', async () => {
+test('a rolled credit too large to be a whole amount refuses rather than vanishing', async () => {
   await withRoll(seededRollClass({ totals: { '1d100*1e15': 9e16 } }).Roll, async () => {
     const actor = hero();
     await assert.rejects(

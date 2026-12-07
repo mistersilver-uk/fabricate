@@ -1,5 +1,5 @@
 /**
- * Character Prerequisites on iterative Crafting Actions (#3018 D-2, action half): an action is
+ * Character Prerequisites on iterative Crafting Actions (action half): an action is
  * refused `prerequisite-unmet` with nothing spent, judged against the character's live roll data
  * (a pf2e-shaped `actor.`-rooted path resolves only there) and the definitions in the run's terms,
  * an id they lack failing closed; the cards and the Preview agree, and nothing warns.

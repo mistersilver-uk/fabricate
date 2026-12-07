@@ -1,4 +1,4 @@
-/** THE WORLD-SCOPE IDENTITY SMOKE PLAN (issue 1363, acceptance criterion 6c). */
+/** THE WORLD-SCOPE IDENTITY SMOKE PLAN. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -60,7 +60,7 @@ test('the re-key CHANGES the lexical order, so a textual substitution cannot pas
   );
 });
 
-test('the plan covers every site `#### D8` enumerates, at both flag depths', () => {
+test('the plan covers every enumerated site, at both flag depths', () => {
   const plan = planWorldScopeIdentitySmoke(IDS);
   assert.deepEqual(
     seededFlagPaths(plan),

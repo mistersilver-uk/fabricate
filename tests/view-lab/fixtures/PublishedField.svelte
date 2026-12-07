@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2601). It mounts one `Field` through the
+  A View Lab specimen, not a Fabricate surface. It mounts one `Field` through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, and draws the companion's
   own content in its content slot: a caption `<span id>` laid out as a flex box and holding a
   published `Kicker`, a text input that `aria-labelledby` names by that caption, and a `<small id>`

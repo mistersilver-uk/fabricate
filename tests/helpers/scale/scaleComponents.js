@@ -1,4 +1,4 @@
-/** The synthetic component library every scale profile resolves against (issue 1071). */
+/** The synthetic component library every scale profile resolves against. */
 import { component } from '../componentIdentityFixtures.js';
 
 import { intBetween, pickDistinct } from './scaleRandom.js';

@@ -25,10 +25,10 @@ function* entries(node, prefix = '') {
 }
 
 // The `(s)` idiom is this corpus's accepted shorthand for a count that VARIES — "{count} recipe(s)"
-// is fine because the number is interpolated and could be anything (issue 1156).
+// is fine because the number is interpolated and could be anything.
 const HARDCODED_ONE_WITH_PLURAL_MARKER = /\b1 [A-Za-z][A-Za-z ]*?\(s\)/;
 
-describe('1156/lang a hardcoded singular does not also carry the plural marker', () => {
+describe('lang: a hardcoded singular does not also carry the plural marker', () => {
   it('finds no string that renders "1 <noun>(s)"', () => {
     const offenders = [];
     for (const [key, value] of entries(lang)) {

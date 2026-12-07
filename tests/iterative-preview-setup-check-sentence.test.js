@@ -1,6 +1,6 @@
 /**
- * The Preview Setup card's "Check" sentence reads a check's formula as the GM would write it
- * (issue 3013): no chat-card flavour in it, and no unresolved character value in a pool.
+ * The Preview Setup card's "Check" sentence reads a check's formula as the GM would write it:
+ * no chat-card flavour in it, and no unresolved character value in a pool.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

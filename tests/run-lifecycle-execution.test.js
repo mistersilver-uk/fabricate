@@ -710,7 +710,7 @@ test('CraftingEngine versioned start commits the stage: locked plan, spent input
   const persisted = runManager.getActiveRun(actor, started.runId);
   assert.equal(persisted.lifecycleVersion, 1);
   assert.equal(persisted.completionMode, 'worldTime');
-  // D-026/D-028: the start IS the stage start, so it spends and locks rather than deferring.
+  // The start is the stage start, so it spends and locks rather than deferring.
   assert.equal(persisted.steps[0].preparedConsumption.selectedIngredientSetId, 'set-1');
   assert.equal(persisted.executionJournal.status, 'committed');
   assert.deepEqual(
@@ -723,9 +723,8 @@ test('CraftingEngine versioned start commits the stage: locked plan, spent input
   });
 });
 
-// An untimed first stage COMMITS at run start like every other first stage (issue 1648, M24): the
-// carve-out that returned success without spending is what left the maintainer seven active runs
-// that had taken nothing.
+// An untimed first stage commits at run start like every other first stage: returning success
+// without spending would leave an active run that has taken nothing.
 test('CraftingEngine commits an immediate stage at start and reads readiness from the commit', async () => {
   const { engine, recipe, runManager } = setupEngineFixture();
   makeCurrentStageImmediate(recipe);
@@ -759,8 +758,7 @@ test('CraftingEngine commits an immediate stage at start and reads readiness fro
   assert.notEqual(persisted.status, 'waitingTime');
 });
 
-// M24: an unresolved stage input must not produce an ACTIVE run that has taken nothing (issue
-// 1648).
+// An unresolved stage input must not produce an active run that has taken nothing.
 test('CraftingEngine refuses a second start against stock only one craft can have', async () => {
   const { engine, recipe, recipeManager, runManager } = setupEngineFixture();
   const set = new IngredientSet({ id: 'set-1', ingredientGroups: [
@@ -1241,7 +1239,7 @@ test('CraftingEngine refuses stale route and singleton intent until both materia
   const set = new IngredientSet({ id: 'set-1', ingredientGroups: ['a', 'b'].map((id) => ({
     id, options: [{ quantity: 1, match: { type: 'component', componentId: id } }],
   })) });
-  // A run's FIRST stage commits at start (M24), so an unstarted stage whose selections can still be
+  // A run's first stage commits at start, so an unstarted stage whose selections can still be
   // repaired is a LATER stage of a multi-step recipe.
   const opener = new IngredientSet({ id: 'set-0', ingredientGroups: [] });
   recipe.getExecutionSteps = () => [
@@ -1347,8 +1345,8 @@ for (const scenario of ['delete-veto', 'update-refusal', 'prefix-then-veto', 'do
     }));
     let awards = 0;
     engine._createResultItems = async () => { awards += 1; return { items: [], resolutionMeta: null }; };
-    // The stage is UNTIMED and consumption now happens at its START (D-026/D-028, M24), so the
-    // vetoed write is reached by the start call rather than by a later execute.
+    // The stage is untimed and consumption happens at its start, so the vetoed write is reached
+    // by the start call rather than by a later execute.
     const start = () => startReadyVersionedRun({ engine, recipe, actor, source,
       selectionPlan: { selectedIngredientSetId: set.id } });
     const resolvingAuthority = () => engine.installVersionedRunAuthority({
@@ -1386,8 +1384,8 @@ for (const scenario of ['delete-veto', 'update-refusal', 'prefix-then-veto', 'do
       assert.deepEqual(writes, ids, 'ambiguous batches never replay');
       assert.equal(awards, 0);
     } else {
-      // NOTHING was written — the veto/refusal reached no document and no receipt was retained — so
-      // the run this start created goes with the refusal (issue 1648).
+      // Nothing was written — the veto/refusal reached no document and no receipt was retained —
+      // so the run this start created goes with the refusal.
       const refused = await start();
       assert.equal(refused.success, false, 'a throw during the start commit is a refusal');
       assert.ok(refused.message, 'and it says something');
@@ -1401,8 +1399,8 @@ for (const scenario of ['delete-veto', 'update-refusal', 'prefix-then-veto', 'do
 }
 
 /**
- * A stack-path guard refusal reaches no database at all, so it is the one failure the engine KNOWS
- * wrote nothing (issue 1648).
+ * A stack-path guard refusal reaches no database at all, so it is the one failure the engine knows
+ * wrote nothing.
  */
 test('a definite write refusal abandons its plan instead of demanding recovery', async () => {
   const { engine, recipe, recipeManager, runManager } = setupEngineFixture();
@@ -1481,8 +1479,8 @@ test('abandoning a plan is refused once an effect has applied', () => {
 });
 
 /**
- * D-026 moved the SPEND to stage start; it did not repeal the GM's `consumeIngredientsOnFail`
- * (issue 1648).
+ * The spend happens at stage start, and the GM's `consumeIngredientsOnFail` policy still decides
+ * whether a failed check keeps it.
  */
 for (const consumeIngredientsOnFail of [false, true]) {
   test(`a failed versioned check returns its start-time spend when the policy forbids consumption (policy=${consumeIngredientsOnFail})`, async () => {
@@ -1603,7 +1601,7 @@ test('CraftingEngine executes a matured v1 stage with only its trusted check res
   assert.equal(runManager.getRunHistory(actor)[0].runRevision, committedRevision);
 });
 
-// Issue 1644: the crafting detail marks the tier a roll routed through from the craft result.
+// The crafting detail marks the tier a roll routed through from the craft result.
 test('CraftingEngine records a successful stage outcome id on the craft result, a failed one none', async () => {
   for (const [success, expected] of [[true, 'tier-fine'], [false, undefined]]) {
     const { engine } = setupEngineFixture();
@@ -2233,7 +2231,7 @@ function boundDecision(publicPrompt, bonus) {
   return { bonus, allowsSituationalModifier: publicPrompt.allowsSituationalModifier === true };
 }
 
-test('a prepared offer-false check still applies a decision bonus of 2 (issue 2005)', async () => {
+test('a prepared offer-false check still applies a decision bonus of 2', async () => {
   const rolled = [];
   const originalRoll = globalThis.Roll;
   globalThis.Roll = class OfferRoll {
@@ -2408,7 +2406,7 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
     assert.deepEqual({ dc, target, targetSource }, { dc: null, target: 16, targetSource: 'attribute' });
     assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'the Target is named at roll time');
     assert.deepEqual([publicPrompt.target, publicPrompt.direction], [16, 'over']);
-    assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC (QE4)');
+    assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC');
     const surface = stubPromptSurface(() => null);
     try {
       await promptJournalStageCheck(publicPrompt);

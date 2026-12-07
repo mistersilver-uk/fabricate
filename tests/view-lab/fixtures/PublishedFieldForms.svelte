@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2848, 2900 and 2938). It mounts seven
+  A View Lab specimen, not a Fabricate surface. It mounts seven
   `Field`s through the page-session seam `game.fabricate.api.ui` binds, as a companion does, each
   at a published `size` with a `face`, the number `type`, the centred `align`, the read-only face
   or the error state, and draws in each content slot a caption `<span id>` and one control its

@@ -1,6 +1,6 @@
 /**
  * The seam's accessible-name checks over every manifest entry that declares `waivedBy` or
- * `contains` (issue 2882): M9 reads white space alone as empty on a `text` key a name must contain,
+ * `contains`: M9 reads white space alone as empty on a `text` key a name must contain,
  * and M22 sees a name only as a non-blank string, a name of any other kind being dropped from the
  * validated copy so the component draws the label's own name. Entries are derived from the
  * manifest, so a new one is held without a list here.
@@ -34,7 +34,7 @@ const refusing = (message) => ({ name: 'TypeError', message: PREFIX + message })
 const BLANKS = Object.freeze(['', ' ', '\t \n']);
 const NOT_STRINGS = Object.freeze([true, false, 0, {}, ['Shown'], null]);
 
-describe('the entries whose name the seam holds (issue 2882)', () => {
+describe('the entries whose name the seam holds', () => {
   it('derives Button, Chip, SelectionCheckbox, StatusToggle and Popover from the manifest', () => {
     const names = NAMED_ENTRIES.map((entry) => entry.name);
     for (const expected of ['Button', 'Chip', 'SelectionCheckbox', 'StatusToggle', 'Popover']) {
@@ -131,8 +131,8 @@ const bareNameKeys = (entry) =>
 
 const BARE_ENTRIES = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => bareNameKeys(entry).length > 0);
 
-describe('the required name keys with no contains partner (issue 2924)', () => {
-  it('derives the entries from the manifest, the ones the issue names among them', () => {
+describe('the required name keys with no contains partner', () => {
+  it('derives the entries from the manifest, the expected ones among them', () => {
     const names = BARE_ENTRIES.map((entry) => entry.name);
     for (const expected of [
       'SegmentedControl',

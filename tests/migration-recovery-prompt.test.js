@@ -68,7 +68,7 @@ test('content surfaces downgradeTo and the aborted migration label', () => {
   assert.match(
     config.content,
     /This pass saved nothing: your stored data is exactly as it was before this startup\./i,
-    'the assurance is scoped to the pass that aborted (issue 1242)'
+    'the assurance is scoped to the pass that aborted'
   );
 });
 

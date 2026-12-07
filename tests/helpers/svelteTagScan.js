@@ -1,6 +1,5 @@
 /**
- * Finding a named Svelte tag in component source, and reading the classes it is handed (issue
- * 1422).
+ * Finding a named Svelte tag in component source, and reading the classes it is handed.
  */
 
 /**
@@ -48,7 +47,7 @@ export function openingTagsNamed(source, name) {
 }
 
 /**
- * Every LITERAL class token a component hands to its `<Name …>` call sites (issue 1458).
+ * Every literal class token a component hands to its `<Name …>` call sites.
  *
  * @param {string} source component source text
  * @param {string} name the tag name to find

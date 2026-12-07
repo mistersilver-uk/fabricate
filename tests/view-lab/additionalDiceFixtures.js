@@ -1,6 +1,6 @@
 /**
- * Issue 2008's additional-dice prompt and result states: the horseshoe's simple crafting check
- * counting two d20s at or under 13 (frame 30), paid from Sera Vane's stored Momentum, and the
+ * The additional-dice prompt and result states: the horseshoe's simple crafting check
+ * counting two d20s at or under 13, paid from Sera Vane's stored Momentum, and the
  * bulk salvage batches over Smithing and Runework. The real engine reads every budget from the lab
  * Actor, so each state stamps the value, the active effect or the permission it needs.
  */
@@ -21,7 +21,7 @@ const momentum = (overrides = {}) => ({
   ...overrides,
 });
 
-/** Frame 30's two d20s at or under 13, `required` successes needed. */
+/** Two d20s at or under 13, `required` successes needed. */
 const pool = (required, overrides = {}) => ({
   die: 20,
   base: '2',
@@ -32,7 +32,7 @@ const pool = (required, overrides = {}) => ({
   ...overrides,
 });
 
-/** A trigger forcing success on every roll: an automatic success that rescues (decision 16). */
+/** A trigger forcing success on every roll: an automatic success that rescues. */
 const AUTOMATIC_SUCCESS = Object.freeze({
   id: 'lab-trig-automatic-success',
   condition: { type: 'rollTotal', operator: '>=', value: -1000 },
@@ -41,7 +41,7 @@ const AUTOMATIC_SUCCESS = Object.freeze({
   tierStep: { mode: 'none', steps: 1, tierId: null },
 });
 
-/** A default modifier taking three dice, so even Advantage leaves the pool at zero (R4). */
+/** A default modifier taking three dice, so even Advantage leaves the pool at zero. */
 const CRACKED_TOOLS = Object.freeze({
   id: 'lab-mod-cracked-tools',
   label: 'Cracked tools',
@@ -52,7 +52,7 @@ const CRACKED_TOOLS = Object.freeze({
 const NO_ADVANTAGE = Object.freeze({ countEnabled: false });
 
 /**
- * The single-prompt states (frames 30 to 34): each names its pool, Sera Vane's Momentum (absent
+ * The single-prompt states: each names its pool, Sera Vane's Momentum (absent
  * when `stored` is undefined), and any advantage rule, trigger, modifier or actor stamp it adds.
  */
 export const ADDITIONAL_DICE_PROMPT_STATES = Object.freeze({
@@ -92,7 +92,7 @@ export const ADDITIONAL_DICE_PROMPT_STATES = Object.freeze({
     }),
     stored: 2,
   },
-  // Frame 39: every d20 qualifies at or under 20, so the bought third die meets the third success.
+  // Every d20 qualifies at or under 20, so the bought third die meets the third success.
   'count-result-bought': {
     pool: pool(3, { threshold: '20' }),
     stored: 2,
@@ -102,14 +102,14 @@ export const ADDITIONAL_DICE_PROMPT_STATES = Object.freeze({
   'count-result-bought-miss': { pool: pool(2, { threshold: '5' }), stored: 2, direction: 'over' },
 });
 
-/** The bulk salvage batches (frame 36): Smithing's simple salvage, and Runework's routed one. */
+/** The bulk salvage batches: Smithing's simple salvage, and Runework's routed one. */
 export const ADDITIONAL_DICE_BULK_STATES = Object.freeze({
   'salvage-count-additional': { required: 2, stored: 2, runework: MOMENTUM_PATH },
   'salvage-count-additional-blocked': { required: 3, stored: 0 },
   'salvage-count-additional-blocked-all': { required: 4, stored: 0 },
   'salvage-count-additional-partial': { required: 1, stored: 0, airShardNeeds: 4 },
   'salvage-count-additional-mixed': { required: 2, stored: 2, runework: FOCUS_PATH },
-  // Frame 39 on the salvage summary and both salvage cards: every d20 qualifies, three needed.
+  // The salvage summary and both salvage cards: every d20 qualifies, three needed.
   'salvage-count-result-bought': { required: 3, stored: 2, threshold: '20', chatOutput: true },
 });
 
@@ -163,7 +163,7 @@ export async function seedAdditionalDicePrompt(world, state) {
   await world.fabricate.recipeManager.updateRecipe('sm-r-horseshoe', { name: 'Complex Work' });
 }
 
-/** Clear a component's salvage tools, so its bulk row is judged on its own pool (issue 2008). */
+/** Clear a component's salvage tools, so its bulk row is judged on its own pool. */
 async function untool(manager, systemId, componentId, salvagePatch = {}) {
   const component = manager.getItems(systemId).find((entry) => entry.id === componentId);
   await manager.updateItem(systemId, componentId, {
@@ -220,7 +220,7 @@ export async function seedAdditionalDiceBulk(world, state) {
 /**
  * Runework's routed count check, read by the Journal's prepared prompt (`runeworkCheckMode`
  * `routed-count`), paying from Brenna's Momentum; `-unentitled` hides the recipe from her viewer,
- * so the authority redacts the prompt and the offer carries no reach (R3).
+ * so the authority redacts the prompt and the offer carries no reach.
  */
 export const ADDITIONAL_DICE_JOURNAL_STATES = Object.freeze({
   'journal-count-additional': { restricted: false },

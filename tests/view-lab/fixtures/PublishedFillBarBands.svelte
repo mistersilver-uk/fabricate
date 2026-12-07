@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2863). It mounts eight centred `FillBar`s
+  A View Lab specimen, not a Fabricate surface. It mounts eight centred `FillBar`s
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside the
   signed reading and its band the companion draws as text, because the bar announces nothing and
   its inks never say good or bad. Every word is a companion's final text, so none is localized.

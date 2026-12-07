@@ -1,4 +1,4 @@
-/** `tabCountMark` (issue 2491): a count mark whose name states the unit, plural-aware. */
+/** `tabCountMark`: a count mark whose name states the unit, plural-aware. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';

@@ -1149,7 +1149,7 @@
 
 .fabricate-manager .manager-recipe-req-tag.is-tag {
   color: var(--fab-purple);
-  border-color: var(--fab-purple-soft);
+  border-color: color-mix(in srgb, var(--fab-purple) 34%, transparent);
 }
 
 /* A currency requirement authored before the feature was disabled: the flag marks it inert, and its unit/amount render as static muted text (no picker, no stepper). */

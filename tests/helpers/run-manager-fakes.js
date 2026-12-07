@@ -1,4 +1,4 @@
-// Shared fakes for the actor-scoped run-manager coherence suites (issues 733 + 739).
+// Shared fakes for the actor-scoped run-manager coherence suites.
 
 import { mergeHistoryFlag } from './journal-fixtures.js';
 
@@ -13,8 +13,8 @@ export class FakeActor {
   }
 
   /**
-   * EVERY real Foundry Actor has this, so omitting it sends production down a fallback branch
-   * production never reaches — how issue 1648's blind-history leak shipped reading green.
+   * Every real Foundry Actor has this, so omitting it sends production down a fallback branch
+   * production never reaches.
    */
   testUserPermission(user, level) {
     if (!user) return false;

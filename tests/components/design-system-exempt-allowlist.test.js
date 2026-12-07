@@ -1,5 +1,6 @@
 /**
- * Pins every `ratchet-exempt(design-system)` marker under `src/` and `styles/` by reason and count.
+ * Pins every `ratchet-exempt(design-system)` marker under `src/` and `styles/` by file, site and
+ * count. A marker's wording is never pinned: only that it states a reason.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -14,472 +15,414 @@ import {
 } from '../helpers/designSystemRatchet.js';
 import { parseMarkers } from '../helpers/mergeBaseRatchet.js';
 
-const PORTRAIT = "an actor portrait, the portrait ladder's 32 single mark, not a control";
-const STEPPER_LABELS =
-  'the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from ' +
-  'GatheringTaskEditView';
-const OWN_REST = "the spread is this primitive's own rest, forwarded to the root it composes";
+/**
+ * Each reviewed exemption site: its file, the code the marker sits on (see `siteOf`), and how
+ * many markers that site states.
+ */
+const ALLOWLIST = Object.freeze({
+  'src/canvas/environmentDialog.js': {
+    'const select': 1,
+  },
+  'src/ui/compendiumDirectoryContext.js': {
+    'const select': 1,
+  },
+  'src/ui/foundryCompat.js': {
+    'const selectMarkup': 1,
+  },
+  'src/ui/svelte/apps/PlayerDetailHeader.svelte': {
+    '<script': 1,
+    '<Button': 1,
+  },
+  'src/ui/svelte/apps/alchemy/Workbench.svelte': {
+    '.alchemy-status {': 1,
+  },
+  'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte': {
+    '.crafting-source-avatar height: 32px': 1,
+    '.crafting-source-avatar min-height: 32px': 1,
+    '.crafting-source-remove border-radius: 9px': 1,
+  },
+  'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
+    '<script': 1,
+    '<Medallion': 1,
+  },
+  'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
+    '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
+  },
+  'src/ui/svelte/apps/journal/RecoveryEvidence.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/RunDetail.svelte': {
+    '<Notice': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/ActionCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/CounterCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/CounterSection.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/InlineRenameField.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
+    '.manager-party-actor-portrait height: 32px': 1,
+  },
+  'src/ui/svelte/apps/manager/SystemOverviewView.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/checks/CheckCharacterValueField.svelte': {
+    '<RollDataExpressionInput': 2,
+  },
+  'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte': {
+    '<Button': 1,
+  },
+  'src/ui/svelte/apps/manager/component/IterativeStartingCountersCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/component/StartRuleRows.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': {
+    '<script': 1,
+    '<InspectorCard': 1,
+  },
+  'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte': {
+    '<script': 1,
+    '<InspectorCard': 1,
+  },
+  'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte': {
+    '<InspectorCard': 2,
+    '<Typeahead': 1,
+  },
+  'src/ui/svelte/apps/manager/essences/EssenceIdentityTab.svelte': {
+    '<Medallion': 1,
+  },
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte': {
+    '<Stepper': 3,
+  },
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte': {
+    '<Stepper': 3,
+  },
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStaminaCard.svelte': {
+    '<Stepper': 3,
+  },
+  'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/EffectLine.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/EverySessionBody.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/EverySessionSection.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/FaultLine.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/LibraryListCard.svelte': {
+    '<script': 1,
+    '<InspectorCard': 1,
+    '<EmptyState': 1,
+    '<SortableList': 1,
+    '<Button': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/LibraryNameField.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/LibraryRowSummary.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/RoutedCheckStrip.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/UnsupportedLibraryNotice.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentsSection.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/sessions/RecipeValueRowBody.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/iterative/sessions/RecipeValuesSection.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/library/LibraryShelf.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/recipe/iterative/PrerequisiteGlyph.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/scoped/WorldEssenceEntryPage.svelte': {
+    '<Medallion': 1,
+  },
+  'src/ui/svelte/components/Chip.svelte': {
+    '<ChipFrame': 1,
+  },
+  'src/ui/svelte/components/DataTable.svelte': {
+    ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-info-border)': 1,
+    ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-danger-border)': 1,
+  },
+  'src/ui/svelte/components/EditorTabs.svelte': {
+    '.manager-editor-tab-button.is-active, .manager-environment-tab-button.is-active, .manager-editor-tab-button.is-danger.is-active, .manager-environment-tab-button.is-danger.is-active padding-bottom: calc(var(--fab-space-3) - 2px)': 1,
+  },
+  'src/ui/svelte/components/EmptyState.svelte': {
+    '.manager-empty.is-compact > div > i height: 32px': 1,
+  },
+  'src/ui/svelte/components/KindAdder.svelte': {
+    '<Button': 1,
+  },
+  'src/ui/svelte/components/ListState.svelte': {
+    '<Notice': 1,
+    '.fabricate-list-state-mark background: var(--fab-border-strong)': 1,
+    '.fabricate-list-state-bar background: var(--fab-border-strong)': 1,
+  },
+  'src/ui/svelte/components/LogList.svelte': {
+    '<Chip': 1,
+  },
+  'src/ui/svelte/components/ModifierPillSelect.svelte': {
+    '<Field': 1,
+  },
+  'src/ui/svelte/components/OutcomeLadder.svelte': {
+    '<Chip': 1,
+    '<Medallion': 1,
+  },
+  'src/ui/svelte/components/RouteSources.svelte': {
+    '<button': 1,
+  },
+  'src/ui/svelte/components/SearchField.svelte': {
+    '<Field': 1,
+  },
+  'src/ui/svelte/components/SelectionCheckbox.svelte': {
+    '.fab-selection-checkbox:not(.is-disabled):hover .fab-selection-check:not(.is-checked, .is-indeterminate) border-color: var(--fab-text-muted)': 1,
+  },
+  'src/ui/svelte/components/SlotTile.svelte': {
+    '<Medallion': 1,
+    '.is-partial .fab-slot-pip color: var(--fab-bg-0)': 1,
+    '.fab-slot-pip.is-candidate color: var(--fab-bg-0)': 1,
+  },
+  'src/ui/svelte/components/StatBox.svelte': {
+    '<Kicker': 1,
+  },
+  'src/ui/svelte/components/Stepper.svelte': {
+    '.fab-stepper:not(.is-vertical):not(.is-comfortable) .fab-stepper-adjunct border-radius: 7px': 1,
+  },
+  'src/ui/svelte/components/ThresholdBandStrip.svelte': {
+    '.fab-band-strip.has-marker-lane padding-top: 13px': 1,
+    '.fab-band-strip-band + .fab-band-strip-band border-left: 1px solid var(--fab-bg-0)': 1,
+  },
+  'src/ui/svelte/components/Typeahead.svelte': {
+    '<SearchField': 1,
+  },
+  'src/ui/svelte/components/ViewToggle.svelte': {
+    '<SegmentedControl': 1,
+  },
+  'src/ui/svelte/components/XrefList.svelte': {
+    '<ListRow': 1,
+  },
+  'src/ui/svelte/util/chanceColorScale.js': {
+    'export const TOOL_BREAKAGE_TRACK': 1,
+  },
+  'styles/fabricate.css': {
+    ':root': 1,
+    '.fabricate-search.fabricate-search:where(.is-compact) input border-radius: 6px': 1,
+    '.fabricate-toggle.fabricate-toggle.is-on .manager-status-toggle-knob margin-left: 16px': 1,
+    '.fabricate-source-picker-popover.essence-source-picker-popover .essence-source-picker-option border-radius: 9px': 1,
+    '.fabricate-manager .manager-recipe-option-lead border-radius: 6px': 1,
+    '.fabricate-manager .manager-recipe-option-chosen border-radius: 7px': 1,
+    '.fabricate-manager .manager-recipe-option-plate border-radius: 6px': 1,
+    '.fabricate-manager .manager-recipe-option-search border-radius: 7px': 1,
+    '.fabricate-manager .manager-recipe-option-remove border-radius: 7px': 1,
+    '.fabricate-nav .manager-nav-subitem border-radius: 7px': 1,
+    '.fabricate-search.fabricate-search.is-compact min-height: 32px': 1,
+    '.fabricate-picker .manager-travel-portrait, .fabricate-picker-popover .manager-travel-portrait height: 32px': 1,
+    ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] margin: -3px": 1,
+    ".fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] padding: 3px": 1,
+    '.fabricate-select-popover-ticked [data-popover-group] > p padding-inline-start: calc(var(--fab-space-2) * 2 + var(--fab-space-3))': 1,
+    '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron border-color: var(--fab-text-muted)': 1,
+    '.fabricate-dice-tiles__tile--bought:not( .fabricate-dice-tiles__tile--success, .fabricate-dice-tiles__tile--danger ) border-color: var(--fab-text-muted)': 1,
+    '.fabricate-slider .manager-drop-rate-control input[type="range"]::-webkit-slider-thumb border: 2px solid var(--fab-bg-1)': 1,
+    '.fabricate-slider .manager-drop-rate-control input[type="range"]::-moz-range-thumb border: 2px solid var(--fab-bg-1)': 1,
+  },
+});
 
-/** Each reviewed reason, and how many of its markers each file states. */
-const ALLOWLIST = Object.freeze([
-  [
-    'a composition of the existing InspectorCard member for exactly the gathering task and event ' +
-      'inspectors; it adds no vocabulary of its own, so it is not a primitive candidate.',
-    { 'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte': 1 },
-  ],
-  [
-    "the spread carries exactly one `data-*` hook, the subject's `cardAttr` from the frozen HOOKS " +
-      'table, and nothing else.',
-    { 'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte': 1 },
-  ],
-  [
-    'registers an existing two-importer component in the primitive register at `target`; it is not ' +
-      'a promotion into a primitive directory',
-    { 'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte': 1 },
-  ],
-  [
-    PORTRAIT,
-    {
-      'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte': 2,
-      'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': 1,
-      'styles/fabricate.css': 1,
-    },
-  ],
-  ['a list row in its 11px panel takes the row rung', { 'styles/fabricate.css': 1 }],
-  [
-    "the remove overlay covering a 32 portrait tile, drawn at the tile's 9 so no corner of the " +
-      'portrait shows past it',
-    { 'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte': 1 },
-  ],
-  [
-    "a tile, not a control: the portrait ladder's 32, the slot PartyTravelActorPanel fills with " +
-      'an actor portrait on link',
-    { 'src/ui/svelte/components/EmptyState.svelte': 1 },
-  ],
-  [
-    "a 14px inline mark inside a 20px text pill, not a record tile; the art ladder's 22 would " +
-      'grow every pill',
-    { 'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte': 1 },
-  ],
-  [
-    "a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would " +
-      'grow every chip',
-    { 'src/ui/svelte/components/OutcomeLadder.svelte': 1 },
-  ],
-  [
-    "a 124px preview of the GM's colour and icon choice, not a record tile; the art ladder's 38 " +
-      'would shrink it to a speck',
-    { 'src/ui/svelte/apps/manager/essences/EssenceIdentityTab.svelte': 1 },
-  ],
-  [
-    "a 150px preview of the GM's colour and icon choice, not a record tile; the art ladder's 38 " +
-      'would shrink it to a speck',
-    { 'src/ui/svelte/apps/manager/scoped/WorldEssenceEntryPage.svelte': 1 },
-  ],
-  [
-    "the specimen's own 56px tap target, not a record tile",
-    { 'src/ui/svelte/components/SlotTile.svelte': 1 },
-  ],
-  [
-    'library §12 "Routed by ingredients" draws Assign as a dashed 22px button, a rung Button does ' +
-      'not publish',
-    { 'src/ui/svelte/components/RouteSources.svelte': 1 },
-  ],
-  [
-    "the compact search's 32, the one exception to the retired 32 the geometry requirement names",
-    { 'styles/fabricate.css': 1 },
-  ],
-  [
-    "the compact search's ruled box, 34 at radius 6, the geometry requirement's named exception " +
-      'rather than a rung',
-    { 'styles/fabricate.css': 1 },
-  ],
-  [
-    "a nav row keeps its 30px rung's corner when a long label wraps it taller",
-    { 'styles/fabricate.css': 1 },
-  ],
-  ['knob travel derived from the track and knob sizes, not spacing', { 'styles/fabricate.css': 1 }],
-  [
-    "the library's PickerRow specimen draws the 26px plate at radius 6 (ruled 2026-10-17)",
-    { 'styles/fabricate.css': 2 },
-  ],
-  [
-    "the library's PickerRow specimen draws the 34px subject cell and search at radius 7",
-    { 'styles/fabricate.css': 2 },
-  ],
-  [
-    "the library's PickerRow specimen draws the 24px remove at radius 7 (ruled 2026-10-18)",
-    { 'styles/fabricate.css': 1 },
-  ],
-  [
-    "the 22px button's 6px corner outset by the 1px hit-area padding, so the content-box " +
-      'background still draws 6; retires if the adjunct moves to the ::before form or a hit-area ' +
-      'token lands',
-    { 'src/ui/svelte/components/Stepper.svelte': 1 },
-  ],
-  [
-    "a derived lane, not spacing; the 24px dot hit area centred on the track's top edge reaches " +
-      '13px above it',
-    { 'src/ui/svelte/components/ThresholdBandStrip.svelte': 1 },
-  ],
-  [
-    "an alignment, not a step: the header's 8px inset, its 38px thumb and the thumb's 12px gap",
-    { 'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': 1 },
-  ],
-  [
-    "an alignment, not a step: the option's 8px inset, its 12px tick and the tick's 8px gap",
-    { 'styles/fabricate.css': 1 },
-  ],
-  [
-    'a derived token is declared once on every root a palette is, :root included, so each ' +
-      'resolves against its own palette. --fab-control-outline outlines an unchecked selection ' +
-      'control at 3:1 on its surface in every palette.',
-    { 'styles/fabricate.css': 1 },
-  ],
-  [
-    'the 2px is the border growth it offsets (12 + 2 = 10 + 4), so the box keeps its height; 10 is ' +
-      'not a scale step',
-    { 'src/ui/svelte/components/EditorTabs.svelte': 1 },
-  ],
-  [
-    "the hover ring's reach (2px outline at a 1px offset), not spacing",
-    { 'styles/fabricate.css': 2 },
-  ],
-  [
-    'InlineRenameField is a new manager-only member at target, because it replaces ' +
-      'PartyNameField and RealmNameField and so has two callers',
-    { 'src/ui/svelte/apps/manager/InlineRenameField.svelte': 1 },
-  ],
-  [
-    'CheckOptionGroup is promoted to a manager-only primitive at target, because the Formula ' +
-      "card's roll-prompt group and its additional-dice group both draw this well",
-    { 'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte': 1 },
-  ],
-  [
-    'PlayerDetailHeader is a composition of design-system members (Medallion and Button, with ' +
-      "the caller's own Chip row), so it draws no control of its own and takes no manifest row",
-    { 'src/ui/svelte/apps/PlayerDetailHeader.svelte': 1 },
-  ],
-  [
-    "a composition of the Pagination member with the callers' own entry and empty-state " +
-      'snippets, shared by the essence and Crafting Action browsers rather than offered as a ' +
-      'vocabulary member',
-    { 'src/ui/svelte/apps/manager/library/LibraryShelf.svelte': 1 },
-  ],
-  [
-    "a composition of the app's field-mark text with the iterative library's readiness codes, " +
-      "shared by the action editor's cards and the counter rows rather than offered as a " +
-      'vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/FaultLine.svelte': 1 },
-  ],
-  [
-    'a composition of Field, RollDataExpressionInput and FaultLine with the iterative expression ' +
-      'profiles, shared by the Costs and Effects cards rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte': 1 },
-  ],
-  [
-    "a composition of RuleRow, Select, Stepper and SetPicker over C2's CounterRule, shared by the " +
-      'action editor and recipe authoring rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte': 1 },
-  ],
-  [
-    "a composition of SegmentedControl, Select and ActionExpressionField for one counter change, shared by a Crafting Action's effects and the Sessions screen's every-session effects rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/EffectLine.svelte': 1 },
-  ],
-  [
-    'the connective word (from, by, to, Check) between controls on an iterative editor row, sharing one rung rule across the action editor and the Sessions screen rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte': 1 },
-  ],
-  [
-    'a composition of EffectLine, CounterRuleList, Kicker and Field for one every-session effect rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/EverySessionBody.svelte': 1 },
-  ],
-  [
-    "a composition of LibraryListCard and EverySessionBody for the Sessions screen's Every session card rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/EverySessionSection.svelte': 1 },
-  ],
-  [
-    "a composition of Chip and the row's name and usage text for a library row on the Counters screen rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/LibraryRowSummary.svelte': 1 },
-  ],
-  [
-    "a composition of LibraryListCard and WorkpieceStatusRowBody for the Sessions screen's Statuses card rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
-  ],
-  [
-    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's library cards rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/LibraryListCard.svelte': 1 },
-  ],
-  [
-    "the spread is the caller's `data-*` hooks, from `hooks` or its own rest, forwarded to the primitive it composes",
-    { 'src/ui/svelte/apps/manager/iterative/LibraryListCard.svelte': 4 },
-  ],
-  [
-    'a composition of Field and FaultLine for the name of a library entry, shared by the Counters, Statuses, Circumstances and Recipe values rows rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/LibraryNameField.svelte': 1 },
-  ],
-  [
-    'a composition of LibraryNameField, Field, Stepper, Chip and FaultLine for one Recipe value row on the Sessions screen rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/sessions/RecipeValueRowBody.svelte': 1 },
-  ],
-  [
-    'a composition of Notice for the Character Prerequisites the world library no longer holds, shared by the action editor and the Requirements tab rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte': 1 },
-  ],
-  [
-    "the met or unmet glyph and its hidden verdict for a Character Prerequisite, shared by the recipe editor's Requirements tab and the recipe Preview's Requirements row rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/recipe/iterative/PrerequisiteGlyph.svelte': 1 },
-  ],
-  [
-    "a composition of InspectorCard, Chip, Notice, EmptyState, Button, Kicker and StatBox for the component editor's Starting counters card rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/component/IterativeStartingCountersCard.svelte': 1 },
-  ],
-  [
-    "a composition of Select, SegmentedControl, ActionExpressionField, Stepper, IconButton and FaultLine for a list of Starting Counter Rules, shared by the component card and a recipe ingredient's override rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/component/StartRuleRows.svelte': 1 },
-  ],
-  [
-    "a composition of Kicker, Chip, Button, EmptyState and StartRuleRows for one ingredient row's Starting counters in an iterative recipe rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte': 1 },
-  ],
-  [
-    'a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Action Adjustment on the Sessions screen rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte': 1 },
-  ],
-  [
-    "a composition of LibraryListCard and ActionAdjustmentRowBody for the Sessions screen's Adjustments card rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentsSection.svelte': 1 },
-  ],
-  [
-    "a composition of LibraryListCard and RecipeValueRowBody for the Sessions screen's Recipe values card rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/sessions/RecipeValuesSection.svelte': 1 },
-  ],
-  [
-    "a composition of LibraryListCard, StatusToggle, EmptyState, Notice, Select and ActionExpressionField for the Sessions screen's Circumstances card rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte': 1 },
-  ],
-  [
-    'a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and ' +
-      'CounterRuleList for one recipe step, shared by the single-step Working the recipe card ' +
-      'and the multi-step Steps card rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte': 1 },
-  ],
-  [
-    "a composition of the Notice member with the iterative library's two fixed sentences, " +
-      'shared by the Counters and Actions screens rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/UnsupportedLibraryNotice.svelte': 1 },
-  ],
-  [
-    "a composition of the InfoStrip member over the routed check's four facts, shared by the " +
-      "Crafting Action editor's Check card and Crafting Settings rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/iterative/RoutedCheckStrip.svelte': 1 },
-  ],
-  [
-    "a composition of the InspectorCard member's head over a note and the page's own controls, " +
-      "shared by Crafting Settings' five sections rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': 1 },
-  ],
-  [
-    "the spread carries only the caller's `data-crafting-*-section` hook",
-    { 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': 1 },
-  ],
-  [
-    'a composition of the Medallion member and two text runs, shared by the crafting ' +
-      "detail's two award lists rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': 1 },
-  ],
-  [
-    'a composition of the Button and ListRow members and the app-local JournalFactRow, extracted ' +
-      "from RunDetail and reused by HistoricalRunDetail's GM-closed face rather than offered as a " +
-      'vocabulary member',
-    { 'src/ui/svelte/apps/journal/RecoveryEvidence.svelte': 1 },
-  ],
-  [
-    'a composition of the Well, Meter and Chip members, ruled out as a <CounterGauge> member and ' +
-      'shared by the live workpiece and its closed record',
-    { 'src/ui/svelte/apps/journal/iterative/CounterCard.svelte': 1 },
-  ],
-  [
-    'a composition of the Kicker and CounterCard members, shared by the live workpiece and its ' +
-      'closed record rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/CounterSection.svelte': 1 },
-  ],
-  [
-    'a composition of the DataTable and Chip members, shared by the live workpiece and its closed ' +
-      'record rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte': 1 },
-  ],
-  [
-    'a composition of the existing `EditorValidationSurface` member, shared by the System Overview ' +
-      'Validation tab and Crafting › Validation; it adds no vocabulary of its own',
-    { 'src/ui/svelte/apps/manager/SystemOverviewView.svelte': 1 },
-  ],
-  [
-    "a composition of the Select and Stepper members, shared by the action's difficulty field and " +
-      "the recipe's override rows as the editor's one difficulty picker rather than offered as a " +
-      'vocabulary member',
-    { 'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte': 1 },
-  ],
-  [
-    'a composition of the ListRow and Chip members, shared by the live workpiece and the recipe ' +
-      'Preview rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte': 1 },
-  ],
-  [
-    'a composition of the Chip member with its sub-line, drawn once at the head of the Active list ' +
-      'rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte': 1 },
-  ],
-  [
-    'a composition of the JournalFactRow member, shared by the live workpiece, its closed record ' +
-      'and the recipe Preview rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte': 1 },
-  ],
-  [
-    "a run of text, no member and no control, shared by the workpiece caption, the run notice's " +
-      'evidence and the recipe Preview rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte': 1 },
-  ],
-  [
-    'a composition of the Kicker and Chip members, shared by the live workpiece and the recipe ' +
-      'Preview rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte': 1 },
-  ],
-  [
-    'ProgressiveStageRow is a new shared member at target, because the crafting and salvage ' +
-      "progressive bodies both render it as SortableList's row",
-    { 'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': 1 },
-  ],
-  [
-    'ProgressiveStageBand is a new shared member at target, because the crafting and salvage ' +
-      "progressive bodies both render it as SortableList's body",
-    { 'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte': 1 },
-  ],
-  [
-    "the gathering task editor's own card, the chrome and header snippet its view carried at " +
-      "base, shared by that editor's tabs and cards rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte': 1 },
-  ],
-  [
-    STEPPER_LABELS,
-    {
-      'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte': 3,
-      'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte': 3,
-      'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStaminaCard.svelte': 3,
-    },
-  ],
-  [
-    OWN_REST,
-    {
-      'src/ui/svelte/components/Chip.svelte': 1,
-      'src/ui/svelte/components/ModifierPillSelect.svelte': 1,
-      'src/ui/svelte/components/SearchField.svelte': 1,
-      'src/ui/svelte/components/ViewToggle.svelte': 1,
-    },
-  ],
-  [
-    "the spread is this primitive's own rest, forwarded to the field it composes",
-    { 'src/ui/svelte/components/Typeahead.svelte': 1 },
-  ],
-  [
-    "the spread is `primaryProps`, the caller's extra `class` and the `data-*`, `title` and " +
-      '`aria-*` Button takes through rest',
-    { 'src/ui/svelte/apps/PlayerDetailHeader.svelte': 1 },
-  ],
-  [
-    "the spread is the menu's own trigger contract (ARIA state, handlers, element attachment), " +
-      "never a caller's name",
-    { 'src/ui/svelte/components/KindAdder.svelte': 1 },
-  ],
-  [
-    "the spread is the popover's own trigger contract (type, ARIA state, handlers, element " +
-      "attachment), never a caller's name",
-    { 'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte': 1 },
-  ],
-  [
-    "the spread is `runStateNotice`'s `hooks`, which holds `data-journal-*` names only",
-    { 'src/ui/svelte/apps/journal/RunDetail.svelte': 1 },
-  ],
-  [
-    "the spread is `hook()`'s one `data-*` name from `HOOK_NAMES`",
-    { 'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte': 3 },
-  ],
-  [
-    "the spread is `entry.outcome.props`, the caller's `data-*` hooks only",
-    { 'src/ui/svelte/components/LogList.svelte': 1 },
-  ],
-  [
-    'errorProps is hook-only data-* attributes forwarded to the notice',
-    { 'src/ui/svelte/components/ListState.svelte': 1 },
-  ],
-  [
-    'the spread is `hooks.expression`, the one `data-*` name its caller spells, or nothing',
-    { 'src/ui/svelte/apps/manager/checks/CheckCharacterValueField.svelte': 2 },
-  ],
-  [
-    'the spread is the one `labelDataAttr` hook the caller names, or nothing',
-    { 'src/ui/svelte/components/StatBox.svelte': 1 },
-  ],
-  [
-    "per-item props carry the caller's data-* hook onto the pill",
-    { 'src/ui/svelte/components/OutcomeLadder.svelte': 1 },
-  ],
-  [
-    "per-item `attrs` carry the caller's data-* hooks; Required for and Produced by need two " +
-      'hook names with different values, which one `<part>DataAttr` cannot carry',
-    { 'src/ui/svelte/components/XrefList.svelte': 1 },
-  ],
-  [
-    'drawn only under `.fabricate-manager`; flat-ui-style-contract keeps the gradient in the sheet',
-    { 'src/ui/svelte/util/chanceColorScale.js': 1 },
-  ],
-  [
-    'a one-shot GM pick that gates the drop; DialogV2 re-serialises its body, so the select ' +
-      'stays native',
-    { 'src/canvas/environmentDialog.js': 1 },
-  ],
-  [
-    "a one-shot pick from core's Compendium directory menu; DialogV2 re-serialises its body, so " +
-      'the select stays native',
-    { 'src/ui/compendiumDirectoryContext.js': 1 },
-  ],
-  [
-    'the capped-cookbook learn picker is a one-shot choice; DialogV2 re-serialises its body, so ' +
-      'the select stays native',
-    { 'src/ui/foundryCompat.js': 1 },
-  ],
-]);
+/** Each computed-census ruling, by selector, and the allowlisted site that states its marker. */
+const RULED_SITES = Object.freeze({
+  '.fab-avatar': [
+    'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
+    '.crafting-source-avatar height: 32px',
+  ],
+  '.crafting-source-remove': [
+    'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
+    '.crafting-source-remove border-radius: 9px',
+  ],
+  '.fabricate-search.is-compact input': [
+    'styles/fabricate.css',
+    '.fabricate-search.fabricate-search:where(.is-compact) input border-radius: 6px',
+  ],
+  '.fab-stepper-adjunct': [
+    'src/ui/svelte/components/Stepper.svelte',
+    '.fab-stepper:not(.is-vertical):not(.is-comfortable) .fab-stepper-adjunct border-radius: 7px',
+  ],
+  '.essence-source-picker-option': [
+    'styles/fabricate.css',
+    '.fabricate-source-picker-popover.essence-source-picker-popover .essence-source-picker-option border-radius: 9px',
+  ],
+  '.manager-nav-subitem': [
+    'styles/fabricate.css',
+    '.fabricate-nav .manager-nav-subitem border-radius: 7px',
+  ],
+});
 
-const keyOf = (file, reason) => `${file}\u{0}${reason}`;
+const keyOf = (file, site) => `${file}\u{0}${site}`;
 const pairOf = (key) => key.replace('\u{0}', ': ');
 
-/** The family's markers in `files`, read through `readFile`, as `{ file, line, reason }`. */
+/**
+ * The code a marker sits on: the first line after it that is not blank or a comment. A tag is its
+ * name, a declaration is its rule's selector and the declaration, and any other line is its text
+ * before an assignment.
+ */
+function siteOf(lines, markerLine) {
+  let close = null;
+  let at = markerLine - 1;
+  for (; at < lines.length; at += 1) {
+    const text = lines[at].trim();
+    if (close) {
+      if (text.includes(close)) close = null;
+      continue;
+    }
+    if (text === '' || text.startsWith('//')) continue;
+    const open = ['<!--', '/*'].find((form) => text.startsWith(form));
+    if (!open) break;
+    const closer = open === '<!--' ? '-->' : '*/';
+    if (!text.slice(open.length).includes(closer)) close = closer;
+  }
+  const code = (lines[at] ?? '').trim();
+  if (code.startsWith('<')) return /^<[\w.:-]*/u.exec(code)[0];
+  if (/^[-\w]+:\s/u.test(code)) {
+    const selector = selectorAbove(lines, at);
+    if (selector) return `${selector} ${declarationAt(lines, at)}`;
+  }
+  return code.replaceAll(/\s*=$/gu, '').split(/\s=\s/u, 1)[0].replaceAll(/[;,]$/gu, '');
+}
+
+const collapse = (parts) => parts.join(' ').replaceAll(/\s+/gu, ' ').trim();
+
+/** The selector of the rule holding line `at`, whole across the lines a reflow spreads it over. */
+function selectorAbove(lines, at) {
+  const trimmed = lines.slice(0, at).map((line) => line.trim());
+  const open = trimmed.findLastIndex((line) => line.endsWith('{') && !line.startsWith('/*'));
+  if (open === -1) return null;
+  let start = open;
+  while (start > 0 && trimmed[start - 1] !== '' && !/(?:[{};>]|\*\/)$/u.test(trimmed[start - 1]))
+    start -= 1;
+  const selector = trimmed.slice(start, open + 1);
+  selector[selector.length - 1] = selector.at(-1).slice(0, -1);
+  return collapse(selector);
+}
+
+/** The declaration starting on line `at`, whole to its `;` across the lines a reflow spreads it over. */
+function declarationAt(lines, at) {
+  const parts = [];
+  for (let index = at; index < lines.length; index += 1) {
+    const text = lines[index].trim();
+    if (index > at && text.startsWith('}')) break;
+    parts.push(text);
+    if (text.endsWith(';')) break;
+  }
+  return collapse(parts).replace(/;$/u, '');
+}
+
+/** The family's markers in `files`, read through `readFile`, as `{ file, line, site, reason }`. */
 function markersIn(readFile, files) {
-  return files.flatMap((file) =>
-    parseMarkers(file, readFile(file) ?? '')
+  return files.flatMap((file) => {
+    const text = readFile(file) ?? '';
+    const lines = text.split('\n');
+    return parseMarkers(file, text)
       .filter((marker) => marker.family === DESIGN_SYSTEM_FAMILY)
-      .map(({ line, reason }) => ({ file, line, reason }))
-  );
+      .map(({ line, reason }) => ({ file, line, site: siteOf(lines, line), reason }));
+  });
 }
 
 /**
- * The markers no entry pins, the pinned `file: reason` pairs no marker states, and the pairs
+ * The markers no entry pins, the pinned `file: site` pairs no marker sits on, and the pairs
  * stated a different number of times than pinned.
  */
 function compareToAllowlist(markers, allowlist) {
   const pinned = new Map(
-    allowlist.flatMap(([reason, files]) =>
-      Object.entries(files).map(([file, count]) => [keyOf(file, reason), count])
+    Object.entries(allowlist).flatMap(([file, sites]) =>
+      Object.entries(sites).map(([site, count]) => [keyOf(file, site), count])
     )
   );
   const stated = new Map();
-  for (const { file, reason } of markers) {
-    stated.set(keyOf(file, reason), (stated.get(keyOf(file, reason)) ?? 0) + 1);
+  for (const { file, site } of markers) {
+    stated.set(keyOf(file, site), (stated.get(keyOf(file, site)) ?? 0) + 1);
   }
   return {
     unpinned: markers
-      .filter(({ file, reason }) => !pinned.has(keyOf(file, reason)))
-      .map(({ file, line, reason }) => `${file}:${line} ${reason}`),
+      .filter(({ file, site }) => !pinned.has(keyOf(file, site)))
+      .map(({ file, line, site }) => `${file}:${line} ${site}`),
     stale: [...pinned.keys()]
       .filter((key) => !stated.has(key))
       .map(pairOf)
@@ -497,14 +440,14 @@ function treeMarkers() {
   return markersIn(readFile, listFiles());
 }
 
-test('every design-system marker under src and styles is pinned with its reason', () => {
+test('every design-system marker under src and styles is pinned at its site', () => {
   const { unpinned } = compareToAllowlist(treeMarkers(), ALLOWLIST);
   assert.deepEqual(
     unpinned,
     [],
     'a `ratchet-exempt(design-system)` marker has no allowlist entry. A marker states a non-debt ' +
-      'reason: its library specimen, issue 2257, or why the site is not a control or a record ' +
-      'tile. Add its reason and file to ALLOWLIST, or pay the debt instead:\n  ' +
+      'reason: its library specimen, or why the site is not a control or a record tile. Add its ' +
+      'file and site to ALLOWLIST, or pay the debt instead:\n  ' +
       unpinned.join('\n  ')
   );
 });
@@ -514,13 +457,13 @@ test('every allowlist entry is still stated by a marker', () => {
   assert.deepEqual(
     stale,
     [],
-    'an allowlist entry names a marker the tree no longer carries, or carries reworded. Delete ' +
+    'an allowlist entry names a site the tree no longer marks, or marks on other code. Delete ' +
       'the entry, or move it with the marker:\n  ' +
       stale.join('\n  ')
   );
 });
 
-test('each file states each allowlisted reason as many times as its entry pins', () => {
+test('each file states each allowlisted site as many times as its entry pins', () => {
   const { miscounted } = compareToAllowlist(treeMarkers(), ALLOWLIST);
   assert.deepEqual(
     miscounted,
@@ -531,49 +474,93 @@ test('each file states each allowlisted reason as many times as its entry pins',
   );
 });
 
-test('an allowlist entry pins each file and reason once', () => {
-  const keys = ALLOWLIST.flatMap(([reason, files]) =>
-    Object.keys(files).map((file) => keyOf(file, reason))
+test('every design-system marker states a reason', () => {
+  assert.deepEqual(
+    treeMarkers()
+      .filter(({ reason }) => reason.trim().length === 0)
+      .map(({ file, line }) => `${file}:${line}`),
+    [],
+    'a `ratchet-exempt(design-system)` marker gives no reason. Write why the site is exempt.'
   );
-  assert.equal(new Set(keys).size, keys.length, 'a file and reason are pinned twice');
 });
 
-test('every computed-census ruling states an allowlisted reason', () => {
-  const reasons = new Set(ALLOWLIST.map(([reason]) => reason));
+test('every computed-census ruling sits on an allowlisted site', () => {
   assert.deepEqual(
-    RULED_KINDS.filter(({ reason }) => !reasons.has(reason)).map(({ selector }) => selector),
+    RULED_KINDS.filter(({ selector }) => {
+      const [file, site] = RULED_SITES[selector] ?? [];
+      return !(ALLOWLIST[file]?.[site] > 0);
+    }).map(({ selector }) => selector),
     [],
     'a `RULED_KINDS` entry in scripts/lib/viewLabComputedCensus.js rounds a box off its band ' +
-      'for a reason no site marker states. Mark the site that draws the box and reuse its reason.'
+      'with no marked site. Mark the site that draws the box and name it in RULED_SITES.'
+  );
+  assert.deepEqual(
+    Object.keys(RULED_SITES).sort(byCodePoint),
+    RULED_KINDS.map(({ selector }) => selector).sort(byCodePoint),
+    'RULED_SITES names a selector `RULED_KINDS` no longer rules; drop it.'
   );
 });
 
-test('the comparison fails a marker added, dropped, reworded, copied or deleted, in every form', () => {
+test('a reflow keeps a site key and a changed selector or value changes it', () => {
+  const keyFor = (...lines) => siteOf(['// m', ...lines], 1);
+  // The key is read from the declaration line, so open the rule above the marker.
+  const inRule = (selector, decl) => {
+    const lines = [...selector, '  /* m */', ...decl, '}'];
+    return siteOf(lines, selector.length + 1);
+  };
+  assert.equal(
+    inRule(['.a,', '.b {'], ['  padding: 0 1px', '    2px;']),
+    '.a, .b padding: 0 1px 2px'
+  );
+  assert.equal(inRule(['.a, .b {'], ['  padding: 0 1px 2px;']), '.a, .b padding: 0 1px 2px');
+  assert.notEqual(
+    inRule(['.a, .c {'], ['  padding: 0 1px 2px;']),
+    inRule(['.a, .b {'], ['  padding: 0 1px 2px;'])
+  );
+  assert.notEqual(
+    inRule(['.a {'], ['  padding: 0 1px 3px;']),
+    inRule(['.a {'], ['  padding: 0 1px 2px;'])
+  );
+  assert.equal(
+    keyFor('const select =', '  makeSelect(a);'),
+    keyFor('const select = makeSelect(a);')
+  );
+});
+
+test('the comparison fails a marker added, dropped, moved, copied or deleted, in every form', () => {
   const sources = {
     'probe/a.svelte': [
       '<!-- ratchet-exempt(design-system): kept -->',
       '<style>',
-      '  /* ratchet-exempt(design-system): worded */',
+      '  .row {',
+      '    /* ratchet-exempt(design-system): worded */',
+      '    height: 32px;',
+      '  }',
       '</style>',
     ].join('\n'),
     'probe/b.js': [
       '// ratchet-exempt(design-system): kept',
+      'const kept = 1;',
       '// ratchet-exempt(design-system): kept',
+      'const kept = 2;',
       '// ratchet-exempt(source-pin): other',
       '// ratchet-exempt(design-system): twice',
+      'const twice = 3;',
     ].join('\n'),
-    'probe/c.css': '/* ratchet-exempt(design-system): added */\n',
+    'probe/c.css': '.new {\n  /* ratchet-exempt(design-system): added */\n  margin: 3px;\n}\n',
   };
-  const allowlist = [
-    ['kept', { 'probe/a.svelte': 1, 'probe/b.js': 1 }],
-    ['twice', { 'probe/b.js': 2 }],
-    ['reworded', { 'probe/a.svelte': 1 }],
-    ['dropped', { 'probe/c.css': 1 }],
-  ];
+  const allowlist = {
+    'probe/a.svelte': { '<style': 1, '.row width: 32px': 1 },
+    'probe/b.js': { 'const kept': 1, 'const twice': 2 },
+    'probe/c.css': { '.old margin: 3px': 1 },
+  };
   const markers = markersIn((file) => sources[file], Object.keys(sources));
   assert.deepEqual(compareToAllowlist(markers, allowlist), {
-    unpinned: ['probe/a.svelte:3 worded', 'probe/c.css:1 added'],
-    stale: ['probe/a.svelte: reworded', 'probe/c.css: dropped'],
-    miscounted: ['probe/b.js: kept (pinned 1, stated 2)', 'probe/b.js: twice (pinned 2, stated 1)'],
+    unpinned: ['probe/a.svelte:4 .row height: 32px', 'probe/c.css:2 .new margin: 3px'],
+    stale: ['probe/a.svelte: .row width: 32px', 'probe/c.css: .old margin: 3px'],
+    miscounted: [
+      'probe/b.js: const kept (pinned 1, stated 2)',
+      'probe/b.js: const twice (pinned 2, stated 1)',
+    ],
   });
 });

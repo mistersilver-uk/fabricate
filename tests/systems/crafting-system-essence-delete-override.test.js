@@ -1,4 +1,4 @@
-/** THE ESSENCE DELETE IS AN OVERRIDE (issue 1371 r21-store4, the reviewer's round-7 finding 1). */
+/** THE ESSENCE DELETE IS AN OVERRIDE. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -97,7 +97,7 @@ function makeWorld({ flagRefuses = false, row = {} } = {}) {
   };
 }
 
-test('1371 r21: the pre-fix world is the one this closes — an inheriting pair resolves the world map', () => {
+test('an inheriting pair resolves the world map while the stripped row carries nothing', () => {
   // The premise, asserted rather than assumed: without it every case below would be vacuous.
   const world = makeWorld();
   assert.deepEqual(world.resolvedIngot(), { fire: 3, earth: 2 }, 'the world map is what resolves');
@@ -108,7 +108,7 @@ test('1371 r21: the pre-fix world is the one this closes — an inheriting pair 
   );
 });
 
-test('1371 r21: deleteEssence overrides the pair first, so the system stops resolving the essence', async () => {
+test('deleteEssence overrides the pair first, so the system stops resolving the essence', async () => {
   const world = makeWorld();
 
   assert.equal(await world.manager.deleteEssence('sys', 'fire', world.seam), true);
@@ -130,7 +130,7 @@ test('1371 r21: deleteEssence overrides the pair first, so the system stops reso
   );
 });
 
-test('1371 r21: the flipped row is seeded from what it RESOLVED, so the other essences survive', async () => {
+test('the flipped row is seeded from what it RESOLVED, so the other essences survive', async () => {
   // The second data loss the flip alone would cause.
   const world = makeWorld();
   await world.manager.deleteEssence('sys', 'fire', world.seam);
@@ -141,7 +141,7 @@ test('1371 r21: the flipped row is seeded from what it RESOLVED, so the other es
   );
 });
 
-test('1371 r21: deleteEssences does the same for the whole set, in ONE cohort', async () => {
+test('deleteEssences does the same for the whole set, in ONE cohort', async () => {
   const world = makeWorld();
 
   const result = await world.manager.deleteEssences('sys', ['fire', 'earth'], world.seam);
@@ -152,7 +152,7 @@ test('1371 r21: deleteEssences does the same for the whole set, in ONE cohort', 
   assert.deepEqual(world.flipped(), [{ componentId: 'ingot', seeded: true }], 'flipped ONCE');
 });
 
-test('1371 r21: a component the delete does not affect is not flipped', async () => {
+test('a component the delete does not affect is not flipped', async () => {
   // The cascade's reach is the rows whose RESOLVED map carries a deleted id. Flipping a pair the
   // delete cannot touch would opt it out of every later world edit for nothing.
   const world = makeWorld();
@@ -165,7 +165,7 @@ test('1371 r21: a component the delete does not affect is not flipped', async ()
   assert.deepEqual(world.resolvedIngot(), { fire: 3, earth: 2 }, 'and the map is untouched');
 });
 
-test('1371 r21: a REFUSED flag write leaves the pair inheriting rather than half-stripping it', async () => {
+test('a REFUSED flag write leaves the pair inheriting rather than half-stripping it', async () => {
   // Warned, not blocked: the definition still goes, because refusing the whole delete over one
   // setting refusal would leave a definition the GM asked to remove in place.
   const world = makeWorld({ flagRefuses: true });
@@ -181,7 +181,7 @@ test('1371 r21: a REFUSED flag write leaves the pair inheriting rather than half
   );
 });
 
-test('1371 r21: with NO seam the cascade is exactly what it was, and the row is still stripped', async () => {
+test('with NO seam the cascade writes no world setting, and the row is still stripped', async () => {
   // The honest degradation for a caller with no world-scope write path. The in-system row is what
   // this manager owns, and it is stripped whether or not anything can flip a switch.
   const world = makeWorld({ row: { fire: 3, earth: 2 } });
@@ -191,7 +191,7 @@ test('1371 r21: with NO seam the cascade is exactly what it was, and the row is 
   assert.deepEqual(
     world.manager.getSystem('sys').components[0].essences,
     { earth: 2 },
-    'the persisted row is stripped, as it always was'
+    'the persisted row is stripped'
   );
   assert.equal(world.membership().inherit.essences, undefined, 'and no world setting was written');
 });

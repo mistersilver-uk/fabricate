@@ -1,6 +1,6 @@
 /**
  * The test-only probe's manifest entry, injected through the seam factory's `table`, never shipped.
- * `mirror` is the one value key an effect writes (issue 2453).
+ * `mirror` is the one value key an effect writes.
  */
 export const PROBE_ENTRY = Object.freeze({
   name: 'PublishedProbe',
@@ -28,7 +28,7 @@ export const PROBE_ENTRY = Object.freeze({
   root: 'any',
 });
 
-/** The test-only overlay probe's entry, which opens an overlay through the seam (issue 2454). */
+/** The test-only overlay probe's entry, which opens an overlay through the seam. */
 export const PROBE_OVERLAY_ENTRY = Object.freeze({
   name: 'PublishedOverlayProbe',
   path: 'tests/fixtures/published-components/PublishedOverlayProbe.svelte',

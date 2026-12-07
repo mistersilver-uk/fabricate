@@ -1,4 +1,4 @@
-/** The parity capture's Journal page pin, held against the real Pagination markup (issue #3207). */
+/** The parity capture's Journal page pin, held against the real Pagination markup. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';

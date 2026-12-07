@@ -1,5 +1,5 @@
 /**
- * The scene a dimmed `Modal` (issue 2859) is judged over: `?busy=1` draws controls in the window
+ * The scene a dimmed `Modal` is judged over: `?busy=1` draws controls in the window
  * behind the dialog, `?stack=1` gives the window a `z-index` as ApplicationV2 does and stacks a
  * second Foundry window above it, and `?standalone=1` mounts the dialog outside every Fabricate
  * root through the real overlay chain, so it opens on the standalone layer.

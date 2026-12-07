@@ -1,4 +1,4 @@
-/** Issue 1286 — the PLAYER complication seam, end to end through the two player stores. */
+/** The PLAYER complication seam, end to end through the two player stores. */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';

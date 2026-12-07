@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2899, 2905). It mounts `IconPicker`s through
+  A View Lab specimen, not a Fabricate surface. It mounts `IconPicker`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a caption of
   the companion's own: a faction card's art tile, drawn by the companion, beside an icon-only
   picker in a 64px column; the captioned picker in a 96px column, whose caption an ellipsis cuts;

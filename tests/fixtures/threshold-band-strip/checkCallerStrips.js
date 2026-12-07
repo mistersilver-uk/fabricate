@@ -1,7 +1,7 @@
 /**
- * The check editors' strip, frozen (issue 2431, risk R7): each of the four configurations the two
- * check callers pass, with the props of that day only, and the strip's normalized markup. A change
- * to the strip that alters any of these is a change to the check editors.
+ * The check editors' strip, frozen: each of the four configurations the two check callers pass,
+ * with only the props they pass, and the strip's normalized markup. A change to the strip that
+ * alters any of these is a change to the check editors.
  */
 import { byCodePoint } from '../../helpers/codePointOrder.js';
 

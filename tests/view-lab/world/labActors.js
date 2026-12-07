@@ -30,7 +30,7 @@ function installToObject(document) {
 
 /**
  * Foundry's `Document#delete()`: the document removes itself from its parent's collection.
- * Load-bearing, and the reason no bulk salvage run could complete in the lab before this.
+ * Load-bearing: without it no bulk salvage run could complete in the lab.
  *
  * @param {object} item The item to equip.
  * @param {object} actor The actor whose collection holds it.
@@ -123,15 +123,15 @@ const INVENTORIES = {
     // Routed stock, deliberately ASYMMETRIC.
     'jw-ingot-silver': 2,
     'jw-wire': 2,
-    // The multi-step routed batch (issue 1907). Held so `gl-r-lens` reads CRAFTABLE: an empty
+    // The multi-step routed batch. Held so `gl-r-lens` reads CRAFTABLE: an empty
     // first step whose materials are missing photographs a missing-materials banner, not the
     // terminal-step Produces row the frame exists to show.
     'gl-silica': 4,
     'gl-soda': 1,
     'rw-bar': 2,
     'rw-chalk': 4,
-    // The world's only WORKING routed salvage (`rw-slag` — Jewelry's routed config is the
-    // misconfigured fixture) (issue 859).
+    // The world's only working routed salvage (`rw-slag` — Jewelry's routed config is the
+    // misconfigured fixture).
     'rw-slag': 2,
     // Its required tool. Without this the row is BLOCKED on `toolsUnavailable` rather than
     // queued, which is a different frame entirely — the tools-blocked case already owns that
@@ -235,26 +235,23 @@ const RECIPE_ITEM_COPIES = {
 };
 
 /**
- * Learned recipes per actor, keyed exactly as `flags.fabricate.fabricate.learnedRecipes` is (issue
- * 1289).
+ * Learned recipes per actor, keyed exactly as `flags.fabricate.fabricate.learnedRecipes` is.
  */
 const LEARNED_RECIPES = {
-  // The crafting actor learns EXACTLY the two progressive recipes and nothing else. This reverses
-  // an earlier blanket "never teach Brenna anything" rule, and the reason it was written still
-  // holds — it was just too coarse.
+  // The crafting actor learns exactly the two progressive recipes and nothing else.
   'lab-actor-brenna': {
     'hb-r-stillroom': { sourceItemUuid: null, learnedAt: 1_190_000 },
     'hb-r-kiln': { sourceItemUuid: null, learnedAt: 1_195_000 },
   },
   'lab-actor-idrin': {
-    // Both name a book Idrin no longer carries, which is the `lostCopy` rung — and, because the
+    // Both name a book Idrin does not carry, which is the `lostCopy` rung — and, because the
     // source is not owned, erasing either frees no learn budget, which is the no-refund clause the
     // row states positively rather than leaving the GM to infer.
     'hb-r-healing': { sourceItemUuid: 'Item.hb-book', learnedAt: 1_036_800 },
     'hb-r-salve': { sourceItemUuid: 'Item.hb-book', learnedAt: 1_123_200 },
     // An auto-learn: no source at all, so the ladder falls to its bottom rung.
     'hb-r-grind': { sourceItemUuid: null, learnedAt: 1_209_500 },
-    // The two GM-grant rungs (issue 1289).
+    // The two GM-grant rungs.
     'hb-r-tincture': {
       sourceItemUuid: null,
       learnedAt: 1_214_000,
@@ -294,6 +291,23 @@ const ACTOR_DEFINITIONS = [
     type: 'vehicle',
     img: `${PORTRAIT_BASE}/environment/settlement/wagon.webp`,
   },
+  // Three more characters, appended after the wagon so the character order the parties index by is
+  // unchanged: a name too long for its row, one with no portrait, and one already in another party.
+  {
+    id: 'lab-actor-tessaly',
+    name: 'Tessaly Quillfeather-Ashgrove of the Seven Lanterns',
+    img: `${PORTRAIT_BASE}/skills/trades/smithing-anvil-silver-red.webp`,
+  },
+  {
+    id: 'lab-actor-pell',
+    name: 'Pell',
+    img: null,
+  },
+  {
+    id: 'lab-actor-oswin',
+    name: 'Oswin Garrow',
+    img: `${PORTRAIT_BASE}/commodities/leather/fur-brown-gold.webp`,
+  },
 ];
 
 /**
@@ -307,8 +321,8 @@ export function buildLabActors(content) {
 }
 
 /**
- * Build another world's actors from its own definitions and inventories, as the demo world does
- * (issue 2571). The lab's other tables are keyed by lab actor ids and match none of them.
+ * Build another world's actors from its own definitions and inventories, as the demo world does.
+ * The lab's other tables are keyed by lab actor ids and match none of them.
  *
  * @param {object} content The world content the stacks are instances of.
  * @param {{definitions: object[], inventories: object}} cast The actors and their stacks.
@@ -460,8 +474,8 @@ export function seedLearnableBook(content, actors) {
 }
 
 /**
- * Hands every actor one more stack, for a world that adds a component after the cast is built
- * (issue 3011). Call it before {@link buildDocumentIndex}, which indexes the stacks.
+ * Hands every actor one more stack, for a world that adds a component after the cast is built.
+ * Call it before {@link buildDocumentIndex}, which indexes the stacks.
  *
  * @param {object} content Output of `buildLabContent()`, holding the component.
  * @param {object[]} actors Output of {@link buildLabActors}.

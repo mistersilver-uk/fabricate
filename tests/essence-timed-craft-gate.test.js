@@ -1,4 +1,4 @@
-/** Issue 1036 — criterion 8/21 END TO END, across the START/FINISH boundary. */
+/** Timed essence gating end to end, across the START/FINISH boundary. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -248,7 +248,7 @@ function persistedSnapshot(persisted, runId) {
 
 // ---------------------------------------------------------------------------
 
-test('1036/8 END TO END: an essence disabled at START carries NOTHING at FINISH, even after a re-enable', async () => {
+test('end to end: an essence disabled at START carries NOTHING at FINISH, even after a re-enable', async () => {
   const { created, persisted, runId } = await runTimedCraft({
     enabledAtStart: false,
     enabledAtFinish: true,
@@ -271,7 +271,7 @@ test('1036/8 END TO END: an essence disabled at START carries NOTHING at FINISH,
   );
 });
 
-test('1036/8 END TO END: an essence disabled AFTER START still carries its behaviour at FINISH', async () => {
+test('end to end: an essence disabled AFTER START still carries its behaviour at FINISH', async () => {
   const { created, persisted, runId } = await runTimedCraft({
     enabledAtStart: true,
     enabledAtFinish: false,

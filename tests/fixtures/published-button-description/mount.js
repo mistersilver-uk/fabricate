@@ -1,5 +1,5 @@
 /**
- * Each described control the published seam mounts live (issue 2895), in a `[data-case]` cell,
+ * Each described control the published seam mounts live, in a `[data-case]` cell,
  * with `game.tooltip` standing in for Foundry's `TooltipManager` as
  * `.agents/docs/foundry-and-architecture.md` reads it: `activate` closes another element's tooltip,
  * writes the text into `#tooltip` and sets `aria-describedby="tooltip"`, and `deactivate` empties

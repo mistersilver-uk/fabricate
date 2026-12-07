@@ -1,5 +1,5 @@
 /**
- * Frozen characterization of the two condition-option normalizers (issue 2431): the manager
+ * Frozen characterization of the two condition-option normalizers: the manager
  * store's and the gathering service's, which already diverge and are moved, never merged. Read
  * only through public seams, so the extraction proves itself by leaving this file unchanged.
  */

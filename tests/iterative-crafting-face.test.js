@@ -1,5 +1,5 @@
 /**
- * Issue 3167 — the iterative crafting face takes its definitions and components from the caller,
+ * The iterative crafting face takes its definitions and components from the caller,
  * and the row flags resolve them once per system a pass. Imported as a namespace so a missing
  * export fails an assertion, not the link.
  */

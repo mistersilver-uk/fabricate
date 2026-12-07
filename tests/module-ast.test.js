@@ -1,4 +1,4 @@
-/** Proves `tests/helpers/moduleAst.js`, which lives outside the `npm test` glob (issue 1658). */
+/** Proves `tests/helpers/moduleAst.js`, which lives outside the `npm test` glob. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

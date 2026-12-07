@@ -1,6 +1,6 @@
 /**
  * Unit tests for the pure crafting chat card formatter (`buildCraftingChatContent`). No Foundry
- * globals required (issue 1286).
+ * globals required.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -148,10 +148,10 @@ test('renders the roll total row when a public check has a finite value', () => 
     assert.ok(!html.includes('__roll-value'), `no total for ${JSON.stringify(visibility)}`);
   }
   const unknown = buildCraftingChatContent(successModel({ rollValue: 17 }));
-  assert.ok(!unknown.includes('__roll-value'), 'no total without a check projection (issue 2054)');
+  assert.ok(!unknown.includes('__roll-value'), 'no total without a check projection');
 });
 
-test('1645: a rolled result states its roll beside the produced line', () => {
+test('a rolled result states its roll beside the produced line', () => {
   const content = buildCraftingChatContent(
     successModel({
       results: [
@@ -174,7 +174,7 @@ test('1645: a rolled result states its roll beside the produced line', () => {
   assert.ok(!content.includes('{total}'), 'no unsubstituted placeholder reaches chat');
 });
 
-test('1645: an empty award states the roll that produced nothing', () => {
+test('an empty award states the roll that produced nothing', () => {
   const content = buildCraftingChatContent(
     successModel({
       results: [{ name: 'Iron Ore', img: '', quantity: 0, rolled: { formula: '1d4-8', total: -3 } }],
@@ -185,7 +185,7 @@ test('1645: an empty award states the roll that produced nothing', () => {
   assert.ok(content.includes('Iron Ore'), 'and what it was rolled for');
 });
 
-test('1645: the SHIPPED rolled-amount sentences carry both placeholders the card substitutes', () => {
+test('the SHIPPED rolled-amount sentences carry both placeholders the card substitutes', () => {
   for (const key of ['RolledAmount', 'RolledAmountEmpty']) {
     const value = LANG.FABRICATE.Chat[key];
     assert.equal(typeof value, 'string', `FABRICATE.Chat.${key} must be a string leaf`);
@@ -194,7 +194,7 @@ test('1645: the SHIPPED rolled-amount sentences carry both placeholders the card
   }
 });
 
-test('1645: a fixed or malformed amount renders no rolled run at all', () => {
+test('a fixed or malformed amount renders no rolled run at all', () => {
   for (const rolled of [undefined, null, {}, { formula: '1d4' }, { total: 2 }]) {
     const content = buildCraftingChatContent(
       successModel({ results: [{ name: 'Iron Sword', img: '', quantity: 2, rolled }] }),
@@ -309,13 +309,12 @@ test('renders no note for a mode of none, an unknown mode, or a missing magnitud
   }
 });
 
-test('the retired natural-step model key and CSS hook are gone', () => {
-  // The old `data.natStep` shape must not keep rendering a note through the renamed
-  // renderer — a silent passthrough would leave the migration half-done.
+test('the natural-step model key and CSS hook are not rendered', () => {
+  // A `data.natStep` value must not render a note through the tier-step renderer.
   const content = buildCraftingChatContent(successModel({ natStep: { direction: 'up' } }));
-  assert.ok(!content.includes('fabricate-craft-chat__nat-step'), 'the old hook is retired');
-  assert.ok(!content.includes('fabricate-craft-chat__tier-step'), 'the old key drives nothing');
-  assert.ok(!content.includes('NaturalStep'), 'the retired lang keys are unreferenced');
+  assert.ok(!content.includes('fabricate-craft-chat__nat-step'), 'the nat-step hook is absent');
+  assert.ok(!content.includes('fabricate-craft-chat__tier-step'), 'the natStep key drives nothing');
+  assert.ok(!content.includes('NaturalStep'), 'the natural-step lang keys are unreferenced');
 });
 
 test('escapes HTML in user-authored names', () => {
@@ -341,7 +340,7 @@ test('routes every label through the localize function', () => {
   }
 });
 
-// The shared fired-complications block, across all four builders (issue 1286)
+// The shared fired-complications block, across all four builders
 
 /** The four builders, keyed by the card each one draws. */
 const BUILDERS = Object.freeze({
@@ -470,7 +469,7 @@ test('a complication with no prose and no source renders just its name', () => {
   assert.ok(!html.includes('__complication-source'), 'no empty source span');
 });
 
-// Two firings of ONE complication, told apart by their stage position (issue 1286)
+// Two firings of ONE complication, told apart by their stage position
 
 /**
  * The exact case the per-result-entry ruling created: a component staged TWICE that went wrong
@@ -569,7 +568,7 @@ test('two DIFFERENT complications a GM worded identically are disambiguated on t
 });
 
 test('a repeated row carrying no position degrades to silence, never to "Result null"', () => {
-  // A firing recorded before positions existed. The card is a permanent world document, so
+  // A firing recorded without a position. The card is a permanent world document, so
   // the safe failure is an unmarked row rather than a stated non-number.
   const unpositioned = { ...TWICE_STAGED[0], position: null };
   const html = buildCraftingChatContent(
@@ -649,7 +648,7 @@ for (const card of Object.keys(BUILDERS)) {
   });
 }
 
-// The fired-complications block, RENDERED (issue 1286)
+// The fired-complications block, rendered
 
 /**
  * WHY THIS IS A BROWSER GATE AND NOT A STRING ASSERTION. Every test above establishes that the
@@ -765,7 +764,7 @@ for (const [card, block] of [
       assert.ok(shipped.descriptionHasArea, 'the description occupies a real box');
       assert.ok(
         shipped.labelHeight > unstyled.labelHeight,
-        `the row wraps to more than the one line it used to be: ${shipped.labelHeight}px ` +
+        `the row wraps to more than one line: ${shipped.labelHeight}px ` +
           `against ${unstyled.labelHeight}px`
       );
       assert.ok(
@@ -783,7 +782,7 @@ for (const [card, block] of [
  * The other half of the same claim, and the reason the rules could be added at all: they are
  * reachable ONLY through classes a card without a fired complication never emits.
  */
-/** The GM-only card's row, measured at chat width (issue 1286). */
+/** The GM-only card's row, measured at chat width. */
 const GM_ROW = Object.freeze({
   name: 'The gland ruptures',
   description:
@@ -943,10 +942,10 @@ test('every rule the complications block adds is reached through a complication-
   }
 });
 
-/** The rolled run is the one part of the row that MUST survive chat width (issue 1645): the item
+/** The rolled run is the one part of the row that must survive chat width: the item
  *  label is `nowrap` + ellipsis in a `minmax(140px, 1fr)` track, so the control moves the run back
  *  onto that treatment and must clip where the shipped markup does not. */
-test('1645: the rolled run stays readable at chat width where a label would be ellipsed', async () => {
+test('the rolled run stays readable at chat width where a label would be ellipsed', async () => {
   const html = buildCraftingChatContent(
     successModel({
       results: [
@@ -994,7 +993,7 @@ test('1645: the rolled run stays readable at chat width where a label would be e
   }
 });
 
-// ── executed check evidence rows (issue 2005) ──────────────────────────────────
+// ── executed check evidence rows ──────────────────────────────────
 
 /** `[id, label, text]` for every evidence row a card renders, in order. */
 function evidenceRowsOf(html) {
@@ -1014,7 +1013,7 @@ test('a public sum/under card states the executed Target, Pre-rolled and Margin 
   );
 });
 
-test('a card omits the rows for every secret, whispered, blind, self or unknown check (Q19)', () => {
+test('a card omits the rows for every secret, whispered, blind, self or unknown check', () => {
   const bare = buildCraftingChatContent(successModel(), shippedKeyLocalize);
   for (const visibility of NOT_PUBLIC) {
     const html = buildCraftingChatContent(
@@ -1036,7 +1035,7 @@ const evidenceRow = (id, label, text) =>
   `<dt class="fabricate-craft-chat__evidence-label">${label}</dt>` +
   `<dd class="fabricate-craft-chat__evidence-value">${text}</dd></div>`;
 
-test('a public sum/over fixed card differs from the bare card only by the ruled additions (M1, M3)', () => {
+test('a public sum/over fixed card differs from the bare card in dice line and evidence', () => {
   const data = {
     ...OVER_FIXED_DATA,
     resolvedFormula: '1d20 + 3',
@@ -1066,7 +1065,7 @@ test('a public sum/over fixed card differs from the bare card only by the ruled 
   }
 });
 
-test('every crafting card with a rolled total states the Success or Failure pill (M1)', () => {
+test('every crafting card with a rolled total states the Success or Failure pill', () => {
   const pill = (tone, icon, text) =>
     `<div class="fabricate-craft-chat__result fabricate-craft-chat__result--${tone}">` +
     `<i class="fa-solid ${icon}" aria-hidden="true"></i>${text}</div>`;
@@ -1081,7 +1080,7 @@ test('every crafting card with a rolled total states the Success or Failure pill
   assert.ok(!salvage.includes('__result'), 'the pill is a crafting card addition');
 });
 
-test('a public roll-under card reads frame 38: pill, dice line, then the ruled rows', () => {
+test('a public roll-under card reads pill, dice line, then the evidence rows', () => {
   const html = buildCraftingChatContent(
     successModel({ rollValue: 9, check: executedCheck() }),
     shippedKeyLocalize
@@ -1097,7 +1096,7 @@ test('a public roll-under card reads frame 38: pill, dice line, then the ruled r
   assert.deepEqual(evidenceRowsOf(html), UNDER_ROWS);
 });
 
-test('a private card states its pill alone: no total, dice or rows (M4, issue 2054)', () => {
+test('a private card states its pill alone: no total, dice or rows', () => {
   const data = {
     ...UNDER_DATA,
     resolvedFormula: '3d6',
@@ -1183,7 +1182,7 @@ test('labels carrying [[ or @ reach the card with neither enrichment pattern lef
   );
 });
 
-test('a label naming a placeholder is stated literally, never substituted (QE6)', () => {
+test('a label naming a placeholder is stated literally, never substituted', () => {
   const data = {
     ...UNDER_DATA,
     preRolls: [{ ...UNDER_DATA.preRolls[0], label: 'Lucky {total}' }],
@@ -1195,7 +1194,7 @@ test('a label naming a placeholder is stated literally, never substituted (QE6)'
   assert.equal(evidenceRowsOf(html)[1][2], 'Lucky {total} 1d4 rolled 3, raising the target');
 });
 
-test('an evidence label reaches a public card escaped, never as markup (QE2)', () => {
+test('an evidence label reaches a public card escaped, never as markup', () => {
   const data = {
     ...UNDER_DATA,
     preRolls: [{ ...UNDER_DATA.preRolls[0], label: '<img src=x onerror=alert(1)>&' }],
@@ -1221,7 +1220,7 @@ test('an evidence @path breaks only after its inner dots, and its @ stays inert 
   assert.equal(evidenceRowsOf(html)[0][2], UNDER_ROWS[0][2], 'the text reads unchanged');
 });
 
-test('a dice-line path breaks only after its inner dots, and its @ stays inert (issue 2098 F-b)', () => {
+test('a dice-line path breaks only after its inner dots, and its @ stays inert', () => {
   const data = {
     product: 'sum',
     direction: 'over',
@@ -1245,7 +1244,7 @@ test('a dice-line path breaks only after its inner dots, and its @ stays inert (
   assert.doesNotMatch(dice, /@\w/, 'the @ is still neutralized');
 });
 
-// ── game-system enricher neutralization (issue 2093) ────────────────────────────
+// ── game-system enricher neutralization ────────────────────────────
 
 test('inertText neutralizes a &Name[...] system-enricher shape as well as @Name[...] and [[', () => {
   assert.equal(inertText('&Reference[prone]'), '&amp;\u{2060}Reference[prone]');
@@ -1266,7 +1265,7 @@ test('inertText leaves plain & and @ text reading unchanged', () => {
   assert.equal(inertText('Ends with &'), 'Ends with &amp;', 'a trailing & has nothing to look ahead into');
 });
 
-/** A minimal stand-in for dnd5e 5.3.3's own `TextEditor` reference enricher (issue 2093). */
+/** A minimal stand-in for dnd5e 5.3.3's own `TextEditor` reference enricher. */
 const dnd5eReferencePattern = () => /&(?<type>Reference)\[(?<config>[^\]]+)]/i;
 
 test('a &Reference[...] label reaches the chat card unmatched by a dnd5e-style enricher, in a real browser', async () => {
@@ -1298,7 +1297,7 @@ test('a &Reference[...] label reaches the chat card unmatched by a dnd5e-style e
   }
 });
 
-// ── bought dice (issue 2008) ────────────────────────────────────────────────────
+// ── bought dice ────────────────────────────────────────────────────
 
 /** Two d6s at 5 or better, the second bought with Momentum and exploding into a 2. */
 function boughtCountCheck(visibility) {
@@ -1397,7 +1396,7 @@ for (const version of [13, 14]) {
   });
 }
 
-// A chat card states its own faces, RENDERED inside a layered host chat log (issue 3206)
+// A chat card states its own faces, rendered inside a layered host chat log
 
 /** The host's layer order, declared before any sheet, with the module sheet in `layer(modules)`. */
 const HOST_LAYERS = '@layer reset, variables, elements, blocks, applications, system, modules;';

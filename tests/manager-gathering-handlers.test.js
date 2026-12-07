@@ -1,5 +1,5 @@
 /**
- * The gathering workspace's write side (issue 1721): the draft handlers and the modifier handlers,
+ * The gathering workspace's write side: the draft handlers and the modifier handlers,
  * driven over a real gathering route model. The view state and the selected system sit in a
  * `SvelteMap` behind their thunks, as the shell's `$derived` values do, so a change after
  * construction reaches every handler. Each reconciler is called by hand where the shell's

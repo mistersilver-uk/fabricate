@@ -1,7 +1,7 @@
 /**
- * `RecipeManager.canActivateRecipe` — the ONE predicate for "activation would refuse this" (issue
- * 1010), shared by the recipe browser's `Can't enable` pill, the bulk edit panel's pre-flight count
- * and the bulk write's own per-recipe gate.
+ * `RecipeManager.canActivateRecipe` — the one predicate for "activation would refuse this", shared
+ * by the recipe browser's `Can't enable` pill, the bulk edit panel's pre-flight count and the bulk
+ * write's own per-recipe gate.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -224,10 +224,7 @@ describe('RecipeManager.canActivateRecipe', () => {
 
     assert.equal(result.valid, false);
     assert.equal(result.errors.length, 1);
-    assert.ok(
-      !result.errors[0].includes('no-such-recipe'),
-      'the message stays id-free (issue 595)'
-    );
+    assert.ok(!result.errors[0].includes('no-such-recipe'), 'the message stays id-free');
     assert.equal(result.issues.length, 1, 'the structured issues mirror the errors');
   });
 

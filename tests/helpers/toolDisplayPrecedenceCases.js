@@ -1,6 +1,5 @@
 /**
- * ONE precedence table for Tool display resolution, shared by every surface that renders a Tool
- * (issue 976).
+ * One precedence table for Tool display resolution, shared by every surface that renders a Tool.
  */
 
 /** Foundry's generic "no image" sentinel, and the last resort for a Tool image. */
@@ -70,7 +69,7 @@ function precedenceCase(id, summary, tool, expected = {}) {
 export const TOOL_DISPLAY_PRECEDENCE_CASES = Object.freeze([
   precedenceCase(
     'item-sourced-unlabelled',
-    'the issue-976 defect: a first-class item-sourced tool carries componentId null, so a ' +
+    'a first-class item-sourced tool carries componentId null, so a ' +
       'component-only resolver renders the fallback name and the item-bag sentinel',
     { id: 'tool-smith-hammer', name: "Smith's Hammer", img: HAMMER_IMG, description: HAMMER_DESC }
   ),

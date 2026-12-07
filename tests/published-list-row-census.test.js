@@ -1,12 +1,12 @@
 /**
- * The module sheet and every component style against the published `ListRow` (issue 2784): the 55
+ * The module sheet and every component style against the published `ListRow`: the 55
  * selectors that name its root, which of them a published row can match, where those sit and what
  * they draw, the bare `button` rules its whole-row button also takes, and the focus mark that
  * button draws in place of the module ring: an accent ring 2px wide inset 2px on the overlay that
  * covers the row, which clears 3:1 on each ground the row itself paints.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, reads no
  * rule that styles the row's art without naming its root, and takes the `children` wrapper, which
- * no published key draws, as undrawn; the other five slot wrappers are drawn (issues 2793 and 2843).
+ * no published key draws, as undrawn; the other five slot wrappers are drawn.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -38,9 +38,9 @@ const SHEET = 'styles/fabricate-list-primitives.css';
 
 /**
  * The published row's root: the classes `tone`, `muted`, `onOpen`, the requested slots, `density`,
- * `layout`, `truncateName` and `detailAlign` (issue 2850), and a read-only `selected` and `busy`
- * (issue 2851) write beside it, no ancestor a Fabricate rule redraws a row under, and the slot wrappers its file
- * spells that no published key draws.
+ * `layout`, `truncateName` and `detailAlign`, and a read-only `selected` and `busy` write beside
+ * it, no ancestor a Fabricate rule redraws a row under, and the slot wrappers its file spells that
+ * no published key draws.
  */
 const LIST_ROW = Object.freeze({
   root: 'fabricate-list-row',
@@ -94,7 +94,7 @@ const LIST_ROW_FAMILY = Object.freeze([
   ".fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open[aria-pressed='true'])",
   ".fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'], [aria-disabled='true']))",
   '.fabricate-list-row:has(> .fabricate-list-row-open:disabled)',
-  // The density, layout and truncation rules (issue 2850).
+  // The density, layout and truncation rules.
   '.fabricate-list-row.is-default',
   '.fabricate-list-row.is-default > button.fabricate-list-row-open::after',
   '.fabricate-list-row.is-card',
@@ -107,7 +107,7 @@ const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row.is-truncated .fabricate-list-row-head > .fabricate-list-row-name',
   '.fabricate-list-row.is-truncated .fabricate-list-row-badges',
   '.fabricate-list-row.is-truncated.is-detail-end .fabricate-list-row-detail',
-  // The read-only selected face and the busy button (issue 2851).
+  // The read-only selected face and the busy button.
   '.fabricate-list-row.is-selected-face',
   '.fabricate-list-row.is-danger.is-selected-face',
   '.fabricate-list-row.is-selected-face:not(.is-danger)',

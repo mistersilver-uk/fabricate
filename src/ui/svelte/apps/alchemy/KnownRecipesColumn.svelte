@@ -15,6 +15,7 @@
 <script>
   import Callout from '../../components/Callout.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import Button from '../../components/Button.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import ListRow from '../../components/ListRow.svelte';
@@ -68,138 +69,131 @@
   }
 </script>
 
-<div class="alchemy-known">
-  {#if activeSystemName || canSwitch}
-    <div class="alchemy-known-system">
-      <span class="alchemy-known-system-name">{activeSystemName}</span>
-      {#if canSwitch}
-        <Button data-alchemy-switch="" onclick={() => onSwitch?.()}>
-          <i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i>
-          {localize('FABRICATE.App.Alchemy.SwitchDiscipline')}
-        </Button>
+<div class="alchemy-known-frame">
+  <InspectorCard>
+    <div class="alchemy-known">
+      {#if activeSystemName || canSwitch}
+        <div class="alchemy-known-system">
+          <span class="alchemy-known-system-name">{activeSystemName}</span>
+          {#if canSwitch}
+            <Button data-alchemy-switch="" onclick={() => onSwitch?.()}>
+              <i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i>
+              {localize('FABRICATE.App.Alchemy.SwitchDiscipline')}
+            </Button>
+          {/if}
+        </div>
       {/if}
-    </div>
-  {/if}
 
-  <div class="alchemy-known-head">
-    <div class="alchemy-known-title">{localize('FABRICATE.App.Alchemy.KnownRecipes')}</div>
-    <span class="alchemy-known-count">{knownCount}</span>
-  </div>
+      <div class="alchemy-known-head">
+        <div class="alchemy-known-title">{localize('FABRICATE.App.Alchemy.KnownRecipes')}</div>
+        <span class="alchemy-known-count">{knownCount}</span>
+      </div>
 
-  <SearchField
-    class="alchemy-known-search"
-    value={search}
-    onChange={(value) => onSearch?.(value)}
-    placeholder={localize('FABRICATE.App.Alchemy.SearchKnown')}
-    ariaLabel={localize('FABRICATE.App.Alchemy.SearchKnown')}
-  />
-
-  {#if recipes.length === 0 && knownCount > 0}
-    <!--
-      The wrapper carries the grow, the panel carries everything else — the same split
-      `.alchemy-inventory-empty` and `.gathering-env-empty` take, and for the same reason:
-      `EmptyState` is padding-driven; its `fill` prop stretches the panel itself and `contextClass`
-      puts the rule in the global sheet, and neither centres the panel in a growing slot.
-    -->
-    <div class="alchemy-known-empty">
-      <!--
-        `filtered` with the HINT alone, matching every shipped caller of the variant. The
-        dropped "No matches" title is redundant against the sentence that stays, and its
-        `lang/en.json` key goes with it so the orphan gate stays green.
-      -->
-      <EmptyState
-        filtered
-        hint={localize('FABRICATE.App.Alchemy.NoRecipeMatchesHint')}
-        data-alchemy-known-no-matches
+      <SearchField
+        class="alchemy-known-search"
+        value={search}
+        onChange={(value) => onSearch?.(value)}
+        placeholder={localize('FABRICATE.App.Alchemy.SearchKnown')}
+        ariaLabel={localize('FABRICATE.App.Alchemy.SearchKnown')}
       />
-    </div>
-  {:else if recipes.length === 0}
-    <div class="alchemy-known-empty">
-      <EmptyState
-        icon="fas fa-flask-vial"
-        title={localize('FABRICATE.App.Alchemy.ZeroKnownTitle')}
-        hint={localize('FABRICATE.App.Alchemy.ZeroKnownHint')}
-        data-alchemy-zero-known
-      />
-    </div>
-  {:else}
-    <ul class="alchemy-known-list">
-      {#each recipes as recipe (recipe.id)}
-        {@const selected = recipe.id === selectedRecipeId}
-        {@const matched = recipe.id === matchedRecipeId}
-        {@const sig = sigSummary(recipe)}
-        {#snippet matchBadge()}
-          <span class="alchemy-recipe-badge" aria-hidden="true"
-            ><i class="fas fa-wand-sparkles"></i></span
-          >
-        {/snippet}
-        {#snippet signature()}
-          <span class="alchemy-recipe-sig" title={sig}>{sig}</span>
-        {/snippet}
-        {#snippet result()}
-          <span class="alchemy-recipe-result">
-            <i class="fas fa-arrow-right-long" aria-hidden="true"></i>
-            {resultLabel(recipe)}
-          </span>
-        {/snippet}
-        <li>
-          <ListRow
-            name={recipe.name}
-            art={recipe.img}
-            icon="fas fa-flask"
-            tint="peach"
-            markSize={38}
-            density="default"
-            truncateName
-            nameClass="alchemy-recipe-name"
-            {selected}
-            onOpen={() => onSelect?.(recipe.id)}
-            openProps={{
-              class: ['alchemy-recipe', { 'is-selected': selected, 'is-match': matched }],
-              'data-alchemy-recipe': recipe.id,
-              'aria-label': accessibleName(recipe.name, matched),
-            }}
-            badges={matched ? matchBadge : undefined}
-            meta={sig ? signature : undefined}
-            children={recipe.result ? result : undefined}
+
+      {#if recipes.length === 0 && knownCount > 0}
+        <!-- The wrapper carries the column's grow; the panel carries everything else. -->
+        <div class="alchemy-known-empty">
+          <!--
+            `filtered` with the HINT alone, matching every shipped caller of the variant. The
+            dropped "No matches" title is redundant against the sentence that stays, and its
+            `lang/en.json` key goes with it so the orphan gate stays green.
+          -->
+          <EmptyState
+            filtered
+            hint={localize('FABRICATE.App.Alchemy.NoRecipeMatchesHint')}
+            data-alchemy-known-no-matches
           />
-        </li>
-      {/each}
-    </ul>
-  {/if}
+        </div>
+      {:else if recipes.length === 0}
+        <div class="alchemy-known-empty">
+          <EmptyState
+            icon="fas fa-flask-vial"
+            title={localize('FABRICATE.App.Alchemy.ZeroKnownTitle')}
+            hint={localize('FABRICATE.App.Alchemy.ZeroKnownHint')}
+            data-alchemy-zero-known
+          />
+        </div>
+      {:else}
+        <ul class="alchemy-known-list">
+          {#each recipes as recipe (recipe.id)}
+            {@const selected = recipe.id === selectedRecipeId}
+            {@const matched = recipe.id === matchedRecipeId}
+            {@const sig = sigSummary(recipe)}
+            {#snippet matchBadge()}
+              <span class="alchemy-recipe-badge" aria-hidden="true"
+                ><i class="fas fa-wand-sparkles"></i></span
+              >
+            {/snippet}
+            {#snippet signature()}
+              <span class="alchemy-recipe-sig" title={sig}>{sig}</span>
+            {/snippet}
+            {#snippet result()}
+              <span class="alchemy-recipe-result">
+                <i class="fas fa-arrow-right-long" aria-hidden="true"></i>
+                {resultLabel(recipe)}
+              </span>
+            {/snippet}
+            <li>
+              <ListRow
+                name={recipe.name}
+                art={recipe.img}
+                icon="fas fa-flask"
+                tint="peach"
+                markSize={38}
+                density="default"
+                truncateName
+                nameClass="alchemy-recipe-name"
+                {selected}
+                onOpen={() => onSelect?.(recipe.id)}
+                openProps={{
+                  class: ['alchemy-recipe', { 'is-selected': selected, 'is-match': matched }],
+                  'data-alchemy-recipe': recipe.id,
+                  'aria-label': accessibleName(recipe.name, matched),
+                }}
+                badges={matched ? matchBadge : undefined}
+                meta={sig ? signature : undefined}
+                children={recipe.result ? result : undefined}
+              />
+            </li>
+          {/each}
+        </ul>
+      {/if}
 
-  <!--
-    The well is the primitive's, the placement is the caller's. `Callout` declares `margin: 0`,
-    and a class it forwards would need `:global(...)` from this scoped block, so the wrapper
-    carries two properties that are the column's layout rather than the strip's geometry: `margin-
-    top: 12px` separating it from the list above,
-    and `flex: 0 0 auto` stopping the column's flex from shrinking it.
-
-    The count sentence is the `title` and the guidance the `text`, which is the split
-    `Callout` models (`.manager-callout-title` over `.manager-callout-text`), so the two sit
-    on their own lines.
-  -->
-  <div class="alchemy-known-footer-slot">
-    <Callout
-      tone="neutral"
-      icon="fas fa-flask-vial"
-      title={localize('FABRICATE.App.Alchemy.Undiscovered', { count: undiscoveredCount })}
-      text={localize('FABRICATE.App.Alchemy.UndiscoveredHint')}
-      data-alchemy-undiscovered
-    />
-  </div>
+      <!-- `Callout` declares `margin: 0`, so the column's separation and no-shrink are this wrapper's. -->
+      <div class="alchemy-known-footer-slot">
+        <Callout
+          tone="neutral"
+          icon="fas fa-flask-vial"
+          title={localize('FABRICATE.App.Alchemy.Undiscovered', { count: undiscoveredCount })}
+          text={localize('FABRICATE.App.Alchemy.UndiscoveredHint')}
+          data-alchemy-undiscovered
+        />
+      </div>
+    </div>
+  </InspectorCard>
 </div>
 
 <style>
+  /* The frame's one stretched row sizes the card to the column without a rule on the card. */
+  .alchemy-known-frame {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+  }
+
   .alchemy-known {
     display: flex;
     flex-direction: column;
     min-height: 0;
     height: 100%;
-    padding: var(--fab-space-4);
-    background: var(--fab-surface-soft);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
   }
 
   .alchemy-known-head {

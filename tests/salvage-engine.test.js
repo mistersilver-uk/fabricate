@@ -1,5 +1,5 @@
 /**
- * Unit tests for T-045: CraftingEngine.salvage() method. 18 tests across 6 groups: Group 1: Input
+ * Unit tests for the CraftingEngine.salvage() method, in six groups: Group 1: Input
  * validation (3 tests) Group 2: Component resolution and feature validation (3 tests) Group 3:
  * Salvage validation + ownership + tool checks (3 tests) Group 4: Salvage check failure +
  * consumption policy (3 tests) Group 5: Success path — consume, create, record run (3 tests) Group
@@ -814,9 +814,9 @@ test('salvage() consumes component item on success', async () => {
   );
 });
 
-// Issue 675: the player summary reports "with a roll of N", so the engine must thread the rolled
+// The player summary reports "with a roll of N", so the engine must thread the rolled
 // total onto the TOP-LEVEL result — not only onto `salvageRun`, which is null on the runless path.
-test('salvage() threads the rolled total onto the top-level result (issue 675)', async () => {
+test('salvage() threads the rolled total onto the top-level result', async () => {
   const fakeResolutionService = {
     validateSalvage: () => ({ valid: true, errors: [] }),
     resolveResultGroups: () => ({
@@ -852,7 +852,7 @@ test('salvage() threads the rolled total onto the top-level result (issue 675)',
   );
 });
 
-test('salvage() reports a null roll value for a no-check salvage (issue 675)', async () => {
+test('salvage() reports a null roll value for a no-check salvage', async () => {
   const fakeResolutionService = {
     validateSalvage: () => ({ valid: true, errors: [] }),
     resolveResultGroups: () => ({
@@ -1469,8 +1469,8 @@ test('_resolveSalvageResultGroups progressive exceed mode awards only when value
 });
 
 test('_resolveSalvageResultGroups progressive forces quantity 1 — an ordered list has no counts', () => {
-  // READ THIS BEFORE "RESTORING" THE AUTHORED QUANTITY (issue 676). Progressive is an ORDERED LIST
-  // OF INDIVIDUAL RESULTS.
+  // READ THIS BEFORE "RESTORING" THE AUTHORED QUANTITY. Progressive is an ordered list of
+  // individual results.
   const engine = makeEngine();
   const resultGroup = {
     id: 'rg-1',
@@ -1659,8 +1659,8 @@ test('salvage() progressive mode creates items matching awarded results', async 
 
   assert.equal(result.success, true);
   assert.equal(actor.createdItems.length, 1, 'Only item-a should be created (cost 2 <= value 3)');
-  // ONE item, though the group authors `quantity: 2` — the BEHAVIOUR CHANGE of issue 676, asserted
-  // end-to-end through `_createResultItems`.
+  // ONE item, though the group authors `quantity: 2`, asserted end-to-end through
+  // `_createResultItems`.
   assert.equal(
     actor.createdItems[0].system.quantity,
     1,
@@ -1988,7 +1988,7 @@ test('end-to-end salvage: resolve actor, validate, check, consume, create, recor
   assert.equal(stored.history[0].componentId, 'comp-1', 'Most recent run should be at index 0');
 });
 
-test('salvage run createdResults record the awarding componentId, in award order (issue 659)', async () => {
+test('salvage run createdResults record the awarding componentId, in award order', async () => {
   // A single result group awards two distinct components.
   const scrapIron = { id: 'scrap-iron', name: 'Iron Scrap', registeredItemUuid: null };
   const scrapWood = { id: 'scrap-wood', name: 'Wood Scrap', registeredItemUuid: null };
@@ -2047,7 +2047,7 @@ test('salvage run createdResults record the awarding componentId, in award order
     ['scrap-iron', 'scrap-wood'],
     'createdResults must carry the awarding componentId in award order — not null'
   );
-  // Durable capture (issue 675): each record captures the created item's name/img at
+  // Durable capture: each record captures the created item's name/img at
   // award time (mirroring crafting), so the Journal can label a salvage run's output
   // even if the item is later deleted — no display-time resolution required.
   assert.deepEqual(
@@ -2147,7 +2147,7 @@ test('processPendingSalvageRuns() auto-completes timed salvage runs after world-
   );
 });
 
-test('1516: a resumed timed salvage refused by the actor’s new roll data fails its run, consuming nothing', async () => {
+test('a resumed timed salvage refused by the actor’s new roll data fails its run, consuming nothing', async () => {
   const engine = makeEngine();
   const { salvageRunManager } = engine;
   const compItem = makeItem('comp-item', 'Dormant Core', 1);
@@ -2189,7 +2189,7 @@ test('1516: a resumed timed salvage refused by the actor’s new roll data fails
   assert.match(run.failureReason, /Invalid salvage configuration: .*cannot be rolled for this character/);
 });
 
-// Group 7 (issue 859): the additive `salvage()` return flags, and `suppressChat`, each driven
+// Group 7: the additive `salvage()` return flags, and `suppressChat`, each driven
 // THROUGH `salvage()` rather than through the poster.
 
 /** The markup root only the SALVAGE CARD carries — never a dice post. */
@@ -2487,10 +2487,10 @@ test('salvage(): a genuine no-result success carries NO waiting flag', async () 
   assert.deepEqual(result.results, [], 'it resolved; it just had nothing to award');
 });
 
-// Group 8 (issue 1098): the FAILURE AWARD — a capability salvage never had. EVERY TEST HERE DRIVES
-// `salvage()`, never `_resolveSalvageResultGroups` alone.
+// Group 8: the FAILURE AWARD. Every test here drives `salvage()`, never
+// `_resolveSalvageResultGroups` alone.
 
-/** A component whose CLAMPED groups are [success, failure] — CF1's trap, exactly. */
+/** A component whose clamped groups are [success, failure], the trap this suite guards. */
 function makeFailureAwardComponent() {
   return makeComponent({
     name: 'Test Component',
@@ -2556,7 +2556,7 @@ test('salvage(): a failed check under always awards the reserved failure group, 
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
   assert.equal(result.success, false, 'it is still a FAILED salvage');
-  // CF1's trap, asserted directly.
+  // The clamped-group trap, asserted directly.
   assert.equal(actor.createdItems.length, 1, 'exactly one item was awarded');
   assert.equal(
     actor.createdItems[0].name,
@@ -2599,7 +2599,7 @@ test('salvage(): a failed check under never awards nothing and posts the card it
 
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
-  assert.equal(result.results, null, 'the return value is byte-for-byte the pre-1098 one');
+  assert.equal(result.results, null, 'a failed check under never returns null results');
   assert.equal(actor.createdItems.length, 0, 'nothing was created on the actor');
   assert.equal(result.salvageRun.status, 'failed');
   assert.deepEqual(result.salvageRun.createdResults, []);
@@ -2626,7 +2626,7 @@ test('_resolveSalvageResultGroups: the disposition argument selects by ROLE on f
   const component = makeFailureAwardComponent();
   const system = makeSystem({ salvageResolutionMode: 'simple' });
 
-  // The DEFAULT is byte-for-byte the pre-1098 behaviour, for every existing caller.
+  // The DEFAULT resolves only the success group, for every existing caller.
   assert.deepEqual(
     engine._resolveSalvageResultGroups(component, system, null).map((group) => group.id),
     ['rg-success']
@@ -2675,7 +2675,7 @@ test('_resolveSalvageResultGroups: routed selects the FAILING tier name through 
   );
 });
 
-// Group 12: Progressive component complications (issue 1286). The firing site sits between
+// Group 12: Progressive component complications. The firing site sits between
 // `_awardSalvageResultGroups` and `_postSalvageChatMessage`: after the award is committed, before
 // the card.
 

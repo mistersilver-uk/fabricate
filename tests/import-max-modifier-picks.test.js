@@ -1,5 +1,5 @@
 /**
- * Issue 1055 — the check-modifier pick cap across export -> import. The world-side `1.20.0`
+ * The check-modifier pick cap across export -> import. The world-side `1.20.0`
  * migration cannot help a bundle: an import arrives as JSON and never passes through the settings
  * the runner reads.
  */
@@ -46,7 +46,7 @@ function exportedRecipe(craftingModifier, id = 'r-1') {
   };
 }
 
-/** A pre-1055 bundle: no cap key anywhere. */
+/** A legacy bundle: no cap key anywhere. */
 function legacyBundle({ system = exportedSystem(), recipes = [] } = {}) {
   return { fabricateVersion: '1.5.0', system, recipes };
 }
@@ -108,7 +108,7 @@ test('prepareForImport caps a legacy playerPicks bundle at one pick', () => {
 });
 
 test('prepareForImport leaves a subject-selecting bundle unbounded and its picks intact', () => {
-  // The rule token is rewritten by the `1.22.0` upcast (issue 1095); what THIS case owns
+  // The rule token is rewritten by the `1.22.0` upcast; what this case owns
   // is that `1.20.0` stamps no cap on a subject-selecting rule and destroys no pick.
   const packData = prepareForImport(
     legacyBundle({
@@ -172,7 +172,7 @@ test('importing a subject-selecting bundle creates it unbounded', async () => {
   );
 });
 
-test('an OVERWRITE import replaces the existing check block wholesale (issue 1055, accepted)', async () => {
+test('an OVERWRITE import replaces the existing check block wholesale', async () => {
   // `updateSystem` shallow-merges only the TOP level, so an incoming `craftingCheck` replaces the
   // existing one entirely.
   const updated = [];
@@ -223,7 +223,7 @@ test('export -> import round-trips the authored cap, the bySubject rule and ever
     id: 'sys-round',
     name: 'Round Trip',
     components: [],
-    // The library is SYSTEM-level since issue 1095 and named `modifiers` since issue 1117,
+    // The library is system-level and named `modifiers`,
     // and `buildExportPayload` deep-clones the system, so it round-trips for free once
     // `_normalizeSystem` emits it there.
     modifiers: [
@@ -258,8 +258,8 @@ test('export -> import round-trips the authored cap, the bySubject rule and ever
 
   const created = [];
   const createdRecipes = [];
-  // The library is WORLD scope since issue 1308, so it round-trips through the envelope's
-  // `characterLibraries` slice and lands in a SETTING rather than on the created system.
+  // The library is world scope, so it round-trips through the envelope's
+  // `characterLibraries` slice and lands in a setting rather than on the created system.
   const worldSettings = {};
   const importer = new CompendiumImporter(
     makeSystemManager({ created }),

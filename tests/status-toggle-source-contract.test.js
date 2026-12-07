@@ -1,4 +1,4 @@
-/** Source contract: the manager's on/off switch is written in ONE place (issue 1040). */
+/** Source contract: the manager's on/off switch is written in ONE place. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { defineSoleWriterClauses } from './helpers/primitiveSourceContract.js';
 import { collectSources, repoRoot } from './helpers/sourceScan.js';
 import { withoutComments } from './helpers/stepperSourceContract.js';
 
-/** The four sub-element classes only the primitive may write: the name's since issue 2902. */
+/** The four sub-element classes only the primitive may write: the name's included. */
 const TREE_CLASSES = Object.freeze([
   'manager-status-toggle-track',
   'manager-status-toggle-knob',
@@ -19,8 +19,7 @@ const PRIMITIVE = 'src/ui/svelte/components/StatusToggle.svelte';
 
 /**
  * The `.svelte` files under `src/` that may write the tree, each with its reason and the exact
- * number of times it writes each class. Issue 1777 converted the last hand-rolled switch, the
- * character-modifier override in `environment/GatheringModifierEditor.svelte`.
+ * number of times it writes each class. Only the primitive itself is listed.
  */
 const TREE_EXCEPTIONS = Object.freeze([
   Object.freeze({
@@ -102,7 +101,7 @@ test('every recorded exemption is still earned, at the count it was recorded wit
 });
 
 test('no component hand-writes role="switch": the primitive\'s semantics option is the one place', () => {
-  // `aria-pressed` on a plain control is the manager's pattern (issue 651); a press that writes
+  // `aria-pressed` on a plain control is the manager's pattern; a press that writes
   // the setting at once is announced through `StatusToggle`'s `semantics="switch"`, never by hand.
   const positiveControl = COMPONENTS[PRIMITIVE] ?? '';
   assert.ok(

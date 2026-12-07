@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2601). It mounts one `InspectorCard` through
+  A View Lab specimen, not a Fabricate surface. It mounts one `InspectorCard` through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, then in the card's
   content slot a `Kicker` heading it and a labelled `Well`, and fills the well's content slot with
   one element of the companion's own: a flex column that spaces a line of text and a published

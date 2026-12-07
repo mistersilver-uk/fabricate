@@ -1,5 +1,5 @@
 /**
- * The Workpiece step card's pure reads (issue 3011, D-5), pinned as literal results under a
+ * The Workpiece step card's pure reads, pinned as literal results under a
  * `localize` that echoes each key with its data, so a changed key, datum or branch fails here.
  */
 import assert from 'node:assert/strict';

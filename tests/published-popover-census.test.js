@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Popover` (issue 2861): the
+ * The module sheet and every component style against the published `Popover`: the
  * one selector beyond its own scoped style that names its root, `fabricate-popover`, the module
  * sheet's rule keeping the focused panel free of the module ring; the entry's published shape;
  * and the inks on its surface over the seven palettes.

@@ -1,4 +1,4 @@
-/** MIGRATION TOASTS STAY CONCISE AND THEIR DETAIL GOES TO THE CONSOLE (issue 1737). */
+/** Migration toasts stay concise and their detail goes to the console. */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,5 +1,5 @@
 /**
- * `buildKnowledgeSnapshot` against a hand-built roster (issue 1674). The whole-surface equivalence
+ * `buildKnowledgeSnapshot` against a hand-built roster. The whole-surface equivalence
  * lives in `tests/ui/manager-services-equivalence.test.js`; what is pinned here is the module's own
  * contract as a Foundry-free unit: the injected caps reader, the raw grant pair, and the
  * orphan-versus-other-system split.

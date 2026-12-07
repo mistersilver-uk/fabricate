@@ -63,6 +63,6 @@ test('tag placeholders still reject unknown tag ids', () => {
   const result = manager._validateTagPlaceholders(makeRecipe('ore'));
 
   assert.equal(result.valid, false);
-  // The group is named by 1-based position, never its internal id (issue 595).
+  // The group is named by 1-based position, never its internal id.
   assert.deepEqual(result.errors, ['Ingredient group "1" references unknown tag "ore"']);
 });

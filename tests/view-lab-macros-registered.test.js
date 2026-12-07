@@ -1,4 +1,4 @@
-/** Every lab Macro uuid is a defined key that `registerLabMacros` loads (issue 3020). */
+/** Every lab Macro uuid is a defined key that `registerLabMacros` loads. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';

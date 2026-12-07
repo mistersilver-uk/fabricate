@@ -197,7 +197,7 @@ test('a tag tile shows the consumed item, else any held match, else no image', (
   assert.equal(
     resolveIngredientVisual(RECIPE, deps, option, [first, spent], spent).img,
     'icons/spent.webp',
-    'the item the engine will spend wins over the first match (issue 553)'
+    'the item the engine will spend wins over the first match'
   );
   assert.equal(
     resolveIngredientVisual(RECIPE, deps, option, [], item({ id: 'bagged', img: BAG_IMG })).img,
@@ -548,7 +548,7 @@ test('a currency option choice labels its cost through the positional units arra
   assert.equal(choice.options[1].costLabel, '');
 });
 
-// Issue 2142: an essence alternative counts the essence held stacks carry, not matching items.
+// An essence alternative counts the essence held stacks carry, not matching items.
 function essenceAlternativeCard(essenceId, selectionExtras = {}) {
   const deps = makeDeps({ essences: { fire: { name: 'Fire', icon: 'fas fa-fire' } } });
   const options = [componentOption('c-iron'), essenceOption(essenceId, 4)];

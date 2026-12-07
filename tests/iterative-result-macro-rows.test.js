@@ -1,5 +1,5 @@
 /**
- * The rows of an iterative set's Result macros block and its one write (issue 3020): edge shapes a
+ * The rows of an iterative set's Result macros block and its one write: edge shapes a
  * drafted or imported set can hold, read without mounting.
  */
 import assert from 'node:assert/strict';
@@ -121,7 +121,7 @@ describe('macroRows', () => {
 });
 
 describe('macroRows over a stored set', () => {
-  it('reads a padded uuid stored trimmed, and a blank one as no link (issue 3175)', () => {
+  it('reads a padded uuid stored trimmed, and a blank one as no link', () => {
     const stored = (id, propertyMacroUuid) => new Result(bar(id, { propertyMacroUuid })).toJSON();
     const group = { results: [stored('r1', '  Macro.a  '), stored('r2', ' '.repeat(3))] };
     assert.deepEqual(

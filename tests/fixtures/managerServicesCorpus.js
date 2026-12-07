@@ -1,6 +1,6 @@
 /**
  * The recording fake world both shells' service bags are driven against, plus the per-key
- * disposition table the equivalence oracle reads. Frozen from the pin commit onwards (issue 1674).
+ * disposition table the equivalence oracle reads. Frozen from the pin commit onwards.
  */
 import assert from 'node:assert/strict';
 
@@ -805,7 +805,7 @@ export function installWorld(world) {
     },
     revokeObjectURL: (url) => world.record('URL.revokeObjectURL', url),
   });
-  // Foundry's V13 back-compat aliases (issue 1904): every read logs a compatibility warning, so the
+  // Foundry's V13 back-compat aliases: every read logs a compatibility warning, so the
   // getter journals it. Each resolves even where the canonical class is absent, so a ladder rung
   // that still reads the alias is visible rather than masked by an undefined answer.
   const aliases = new Map();

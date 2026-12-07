@@ -39,6 +39,7 @@ import { CASES as managerRecipesCases } from './view-lab-cases/managerRecipes.js
 import { CASES as managerSpecimensCases } from './view-lab-cases/managerSpecimens.js';
 import { CASES as managerSystemsCases } from './view-lab-cases/managerSystems.js';
 import { CASES as managerSystemToolsCases } from './view-lab-cases/managerSystemTools.js';
+import { CASES as managerWorldPartiesAddMemberCases } from './view-lab-cases/managerWorldPartiesAddMember.js';
 import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/managerWorldPartiesAndDowntime.js';
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
@@ -147,6 +148,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerIterative', managerIterativeCases),
   caseFile('managerIterativeSessionsAndChecks', managerIterativeSessionsAndChecksCases),
   caseFile('managerWorldPartiesAndDowntime', managerWorldPartiesAndDowntimeCases),
+  caseFile('managerWorldPartiesAddMember', managerWorldPartiesAddMemberCases),
   caseFile('managerWorldTravel', managerWorldTravelCases),
   caseFile('managerSystemTools', managerSystemToolsCases),
   caseFile('managerKnowledge', managerKnowledgeCases),

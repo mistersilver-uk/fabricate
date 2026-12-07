@@ -1,5 +1,5 @@
 /**
- * The design-system register measured at the merge base (issue 1495). A count is not pinned to a
+ * The design-system register measured at the merge base. A count is not pinned to a
  * literal a PR hand-edits: it is asserted equal to the count at the base plus the keys the PR's own
  * diff adds and removes, so two sibling PRs never collide on a number. Resolution, the
  * `RATCHET_BASE` override and the CI failure modes are the merge-base ratchet's own.
@@ -18,7 +18,7 @@ export const LIBRARY_FILE = 'openspec/specs/design-system/library.html';
 /**
  * The directory `AGENTS.md` and `spec.md` both name when they prohibit an unrecorded primitive:
  * its every top-level `.svelte` file must carry a manifest row. Its `startsWith` test decides only
- * where a row is compulsory (issue 1481 item 2); a component in a nested `apps/manager` directory
+ * where a row is compulsory; a component in a nested `apps/manager` directory
  * may hold a row and is not compelled to.
  */
 export const PRIMITIVE_DIRECTORY = 'src/ui/svelte/components/';

@@ -1,5 +1,5 @@
 /**
- * The delete cascades in `manager/deleteCascades.js` (issue 1923): each writer's GM gate and error
+ * The delete cascades in `manager/deleteCascades.js`: each writer's GM gate and error
  * text, the exact notification each sends through `globalThis.ui`, and the manager members it
  * reaches through `io`. A later call, or one replaced mid-call, must see replaced members, so every
  * bag entry reads its member at call time and the bag is never cached.

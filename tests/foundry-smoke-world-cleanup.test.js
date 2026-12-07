@@ -1,6 +1,6 @@
 /**
  * The smoke's final world cleanup deletes only items still in the world: Foundry's batch delete
- * resolves every id strictly, so one already-deleted id would throw and strand the rest (issue 3046).
+ * resolves every id strictly, so one already-deleted id would throw and strand the rest.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

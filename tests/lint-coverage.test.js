@@ -1,5 +1,5 @@
 /**
- * WHAT `npm run lint` AND `npm run format:check` REACH (issue 1660). Both cover the repository;
+ * What `npm run lint` and `npm run format:check` reach. Both cover the repository;
  * `scripts/lib/newViolations.js` compares each with the base commit and is proved by
  * `tests/new-violations.test.js`.
  */
@@ -72,7 +72,7 @@ test('no-undef is armed in every part of the tree, and fails at any count', asyn
   assert.deepEqual(unarmed, [], 'file coverage is not rule coverage: `no-undef` is off here');
   assert.ok(
     ABSOLUTE_RULES.includes('no-undef'),
-    'a `no-undef` report is a ReferenceError the moment its function runs (issue 1370), so the ' +
+    'a `no-undef` report is a ReferenceError the moment its function runs, so the ' +
       'lint gate fails it whatever the base count'
   );
 });
@@ -144,7 +144,7 @@ test('ESLint ignores every tree git ignores', async () => {
 
 test('the global ignores are pinned, so a new exclusion is a visible edit', async () => {
   // An open-ended, hand-maintained ignore array is structurally the same thing as the
-  // hand-maintained allowlist this change removed: somewhere to put a file so that nothing looks
+  // hand-maintained allowlist: somewhere to put a file so that nothing looks
   // at it. Pinning the list means parking a real source tree there costs an edit to this test.
   const { default: config } = await import('../eslint.config.js');
   // `block.ignores && Object.keys(block).length === 1` would miss `{ name, ignores }`, which
@@ -207,11 +207,11 @@ test('the lint job runs both gates against a base, and no debt job is left', () 
 
 test('the npm scripts cover the repository, and are short enough to read', () => {
   const { scripts } = JSON.parse(readFileSync(path.join(REPOSITORY_ROOT, 'package.json'), 'utf8'));
-  // Issue #1660's acceptance criterion.
+  // The scripts stay short because they do not enumerate files.
   for (const key of ['lint', 'format', 'format:check', 'lint:svelte', 'test']) {
     assert.ok(
       scripts[key].length < 80,
-      `the \`${key}\` script is ${scripts[key].length} characters; the point of issue #1660 is ` +
+      `the \`${key}\` script is ${scripts[key].length} characters; the point is ` +
         'that it stops enumerating files.'
     );
   }
@@ -246,7 +246,7 @@ test('the npm scripts cover the repository, and are short enough to read', () =>
 });
 
 // `--config` is not in the pinned argv, so the config stylelint finds beside a stylesheet is the one
-// `npm run lint:css` runs (issue 947).
+// `npm run lint:css` runs.
 const LINT_CSS_ARGV = ['stylelint', 'styles/**/*.{css,scss}', '--max-warnings=0'];
 
 function packageScripts() {

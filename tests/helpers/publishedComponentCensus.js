@@ -1,5 +1,5 @@
 /**
- * The census of a published root class over every stylesheet (issues 2451, 2452): which selectors
+ * The census of a published root class over every stylesheet: which selectors
  * name it, which of those a published mount can match, where they sit and what they draw, the bare
  * `button` rules beside them, the classes the published closures spell, and the DOM reads of an ARIA
  * attribute. `tests/published-component-manifest.test.js`, `tests/published-toggle-census.test.js`
@@ -27,8 +27,8 @@ import {
 } from './publishedComponentGate.js';
 
 /**
- * The published `StatusToggle`'s root (issue 2452): the state classes `on` writes beside it and
- * the named form's class `label` writes (issue 2902), the classes under which a sheet rule
+ * The published `StatusToggle`'s root: the state classes `on` writes beside it and
+ * the named form's class `label` writes, the classes under which a sheet rule
  * redraws a switch, no extension target sitting in one, the classes its file spells that no
  * published key draws, and what its `:focus-visible` rule declares beside the module ring.
  * No published key writes `disabled`.
@@ -53,7 +53,7 @@ export const TOGGLE = Object.freeze({
 });
 
 /**
- * The published `ToggleCard`'s root (issue 2775): the class its file writes beside the root and the
+ * The published `ToggleCard`'s root: the class its file writes beside the root and the
  * state classes `on` writes and the tone classes `tone` writes, the classes under which a sheet rule
  * lays a status card out, no extension target sitting in one. No published key writes `variant`.
  */
@@ -85,7 +85,7 @@ export const BARE_BUTTON_ANCESTORS = new Set([
   'dialog-buttons',
   'manager-selected-tag-pill',
   'fabricate-pagination',
-  // ListRow's unpublished `asideControls` (issue 3070): no published seam writes it.
+  // ListRow's unpublished `asideControls`: no published seam writes it.
   'is-aside-controls',
 ]);
 

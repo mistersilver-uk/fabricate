@@ -1,7 +1,7 @@
 /**
- * The recipe editor's structure contract (issue 1697 retired this file's source-text pins). Every
- * claim about a `src/` file is a row of the shared table; the `lang/en.json` catalogue and the
- * shipped global stylesheet are not `src/` text and keep their reads.
+ * The recipe editor's structure contract. Every claim about a `src/` file is a row of the shared
+ * table; the `lang/en.json` catalogue and the shipped global stylesheet are not `src/` text and
+ * keep their reads.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,13 +24,13 @@ import {
 const MANAGER = 'src/ui/svelte/apps/manager';
 const EDIT = `${MANAGER}/RecipeEditView.svelte`;
 const OVERVIEW = `${MANAGER}/recipe/RecipeOverviewTab.svelte`;
-// Issue 676 deleted RecipeContextRail; these two are its content sections, rehomed as real tabs.
+// The Access and Books & Scrolls sections are real tabs of the recipe editor.
 const ACCESS_TAB = `${MANAGER}/recipe/RecipeAccessTab.svelte`;
 const BOOKS_TAB = `${MANAGER}/recipe/RecipeBooksScrollsTab.svelte`;
 const TABS = `${MANAGER}/recipe/RecipeEditorTabs.svelte`;
 const EDIT_TABS = `${MANAGER}/recipe/recipeEditTabs.js`;
 const ROOT = `${MANAGER}/CraftingSystemManagerRoot.svelte`;
-// The header's heading block and its crafting action branches moved out of the root in issue 1720.
+// The header's heading block and its crafting action branches live outside the root.
 const PAGE_HEADER = `${MANAGER}/ManagerPageHeader.svelte`;
 const CRAFTING_ACTIONS = `${MANAGER}/ManagerHeaderCraftingActions.svelte`;
 const BROWSER = `${MANAGER}/RecipesBrowserView.svelte`;
@@ -39,7 +39,7 @@ const BROWSER_INSPECTOR = `${MANAGER}/recipes/RecipeBrowserInspector.svelte`;
 const ACCESS_SURFACE = `${MANAGER}/AccessTabView.svelte`;
 const GRANT_ACCESS_INSPECTOR = `${MANAGER}/GrantAccessInspector.svelte`;
 const STORE = 'src/ui/svelte/stores/adminStore.js';
-// The GM browser row and inspector projection left `adminStore.js` for pure modules in issue 1090,
+// The GM browser row and inspector projection live in pure modules rather than `adminStore.js`,
 // so a claim about a projected field is asked of the projection rather than of the store.
 const ROW_PROJECTION = 'src/ui/svelte/stores/adminRecipeRowProjection.js';
 const SYSTEM_PROJECTION = 'src/ui/svelte/stores/adminSystemInspectorProjection.js';
@@ -60,7 +60,7 @@ const recipeLang = lang.FABRICATE.Admin.Manager.Recipe;
 const BLUEPRINT_DEFAULT = 'icons/sundries/documents/blueprint-recipe-alchemical.webp';
 
 /**
- * The global sheet's leg of the issue-796 cap. A component's own `<style>` is asked through the
+ * The global sheet's leg of the max-width cap. A component's own `<style>` is asked through the
  * `styleDeclares` claim instead; this reads `styles/fabricate.css`, which is not `src/` text.
  */
 function assertGlobalRuleHasNoMaxWidth(selector, { mustContain = [] } = {}) {
@@ -70,7 +70,7 @@ function assertGlobalRuleHasNoMaxWidth(selector, { mustContain = [] } = {}) {
   for (const fragment of mustContain) {
     assert.ok(rule[0].includes(fragment), `"${selector}" declares ${fragment}`);
   }
-  assert.equal(/max-width/.test(rule[0]), false, `"${selector}" no longer carries the cap`);
+  assert.equal(/max-width/.test(rule[0]), false, `"${selector}" carries no max-width cap`);
 }
 
 /** The identifier one rendered component gives a prop, so a wiring claim names the handler. */
@@ -85,7 +85,7 @@ describe('RecipeEditView identity-only single column', () => {
     'renders the identity card in the standard manager-main, with no bespoke workspace',
     EDIT,
     {
-      // The editor is fully controlled now: no <form> wrapper.
+      // The editor is fully controlled: no <form> wrapper.
       spellsNo: [
         'manager-recipe-edit-form',
         'manager-recipe-workspace',
@@ -105,22 +105,20 @@ describe('RecipeEditView identity-only single column', () => {
     'rebuilds the Overview tab to the prototype (micro-labels, select row, status cards, inline duration)',
     OVERVIEW,
     {
-      // The card-stack chrome is gone: micro-labels over unwrapped fields (issue 643).
+      // Micro-labels over unwrapped fields, with no card-stack chrome.
       spellsNo: ['manager-task-core-card'],
       spells: ['manager-recipe-micro-label'],
-      // The recipe art is the shared art picker (issue 1522), its hook handed over as `pickProps`.
+      // The recipe art is the shared art picker, its hook handed over as `pickProps`.
       renders: ['ToggleCard', 'RecipeDurationSteppers', 'Select', 'ArtPicker'],
-      // The category control became a `Select` call site at issue 1847, so the hook this row used
-      // to find as a WRITTEN attribute is handed to the primitive as trigger data instead. The
-      // clause moves with it rather than being dropped: the hook is what every other suite finds
-      // the control by.
+      // The category control is a `Select` call site, so its hook is handed to the primitive as
+      // trigger data rather than written as an attribute. The hook is what every other suite
+      // finds the control by.
       passesProps: [
         ['Select', 'triggerProps'],
         ['ArtPicker', 'pickProps'],
       ],
       spellsExactly: ['data-recipe-category-select'],
-      // The issue-658 retrofit is a byte-faithful DOM no-op, so the section/field markers moved
-      // from inlined attributes onto props.
+      // The section and field markers are handed over as props, not inlined attributes.
       attributes: [
         ['variant', 'is-enabled'],
         ['variant', 'is-locked'],
@@ -168,7 +166,7 @@ describe('RecipeEditView identity-only single column', () => {
   });
 });
 
-describe('RecipeBooksScrollsTab (issue 676: rehomed from the deleted context rail)', () => {
+describe('RecipeBooksScrollsTab', () => {
   defineStructureContract('renders the frozen recipe-item section marker', BOOKS_TAB, {
     attributes: [
       ['data-recipe-section', 'recipe-item'],
@@ -224,8 +222,7 @@ describe('RecipeBooksScrollsTab (issue 676: rehomed from the deleted context rai
     spells: ['FABRICATE.Admin.Manager.Recipe.RecipeItemMissing'],
   });
 
-  // Issue 796: the linked-book list tiles into a fixed three-column grid (widened from the earlier
-  // auto-fill 220px tracks, which truncated long titles), dropping the old `max-width: 520px` cap.
+  // The linked-book list tiles into a fixed three-column grid with no `max-width` cap.
   // The compound chain keeps the claim pinned to the grid rule; the file also carries a bare
   // `.manager-recipe-item-links { margin }` rule a bare-class claim could latch onto.
   defineStructureContract(
@@ -257,7 +254,7 @@ describe('RecipeBooksScrollsTab (issue 676: rehomed from the deleted context rai
   });
 });
 
-describe('RecipeAccessTab (issue 676: rehomed from the deleted context rail)', () => {
+describe('RecipeAccessTab', () => {
   defineStructureContract('renders the frozen access section marker', ACCESS_TAB, {
     attributes: [
       ['data-recipe-section', 'access'],
@@ -271,7 +268,7 @@ describe('RecipeAccessTab (issue 676: rehomed from the deleted context rail)', (
     writes: ['data-recipe-open-access'],
   });
 
-  // The sub-line the Access and Requirements tabs share lives in its own module (issue 3088).
+  // The sub-line the Access and Requirements tabs share lives in its own module.
   defineStructureContract(
     'treats the character->player relation as a set, with the whole-table case distinct',
     `${MANAGER}/recipe/controllerSubline.js`,
@@ -287,8 +284,7 @@ describe('RecipeAccessTab (issue 676: rehomed from the deleted context rail)', (
     namesNo: ['playedBy'],
   });
 
-  // Issue 796: the access list widened from auto-fill 220px tracks to a fixed three-column grid,
-  // in visual parity with the Books & Scrolls grid.
+  // The access list is a fixed three-column grid, in visual parity with the Books & Scrolls grid.
   defineStructureContract(
     'tiles the access list into a three-column grid (Books & Scrolls parity)',
     ACCESS_TAB,
@@ -302,7 +298,7 @@ describe('RecipeAccessTab (issue 676: rehomed from the deleted context rail)', (
   );
 });
 
-describe('RecipeEditorTabs gates Access / Books & Scrolls on craftingEffect (issue 676)', () => {
+describe('RecipeEditorTabs gates Access / Books & Scrolls on craftingEffect', () => {
   defineStructureContract(
     'is mode-conditional off craftingEffect, and offers neither tab under global',
     TABS,
@@ -343,7 +339,7 @@ describe('RecipeEditorTabs gates Access / Books & Scrolls on craftingEffect (iss
   );
 });
 
-describe('Step mode lives on the Overview tab (issue 676: rehomed from the deleted rail)', () => {
+describe('Step mode lives on the Overview tab', () => {
   defineStructureContract(
     'renders Step mode as a real SegmentedControl beside the steps it governs',
     OVERVIEW,
@@ -359,7 +355,7 @@ describe('Step mode lives on the Overview tab (issue 676: rehomed from the delet
     }
   );
 
-  // Recipe complexity is emergent from the ingredient-set count (issue 643).
+  // Recipe complexity is emergent from the ingredient-set count.
   defineStructureContract('carries NO Recipe mode toggle', OVERVIEW, {
     writesNo: ['data-recipe-mode-option'],
     attributesNo: [['data-recipe-section', 'recipe-mode']],
@@ -367,7 +363,7 @@ describe('Step mode lives on the Overview tab (issue 676: rehomed from the delet
   });
 });
 
-describe('RecipeModeCallout (issue 1522)', () => {
+describe('RecipeModeCallout', () => {
   defineStructureContract(
     'reuses the canonical resolution-mode option list rather than re-authoring one',
     MODE_CALLOUT,
@@ -413,7 +409,7 @@ describe('RecipeModeCallout (issue 1522)', () => {
   });
 });
 
-describe('the save-failed statement is a blocking notice (issue 1522)', () => {
+describe('the save-failed statement is a blocking notice', () => {
   for (const file of [EDIT, COMPONENT_EDIT, ESSENCE_EDIT]) {
     defineStructureContract(`${file} renders it through Notice`, file, {
       renders: ['Notice'],
@@ -428,18 +424,18 @@ describe('the save-failed statement is a blocking notice (issue 1522)', () => {
     });
   }
 
-  defineStructureContract('and Overview no longer takes the flag', OVERVIEW, {
+  defineStructureContract('and Overview does not take the flag', OVERVIEW, {
     spellsNo: ['manager-form-warning'],
     namesNo: ['saveFailed'],
   });
 });
 
 describe('the progressive reorder announcement', () => {
-  // Both halves moved into the shared ordered list at issue 1512, and both are asserted where they
-  // live now: `tests/sortable-list-source-contract.test.js` holds the read-the-name-first ordering
+  // Both halves live in the shared ordered list, and both are asserted where they
+  // live: `tests/sortable-list-source-contract.test.js` holds the read-the-name-first ordering
   // against `SortableList.svelte`, and `tests/components/sortable-list-mounted.test.js` reads the
-  // sentence out of the rendered live region. What this card still owns is the array move, which
-  // reaches the shared list through the progressive stage list (issue 2511).
+  // sentence out of the rendered live region. What this card owns is the array move, which
+  // reaches the shared list through the progressive stage list.
   defineStructureContract(
     'hands the stage list the move and keeps no announcement of its own',
     RESULT_GROUP_CARD,
@@ -522,7 +518,7 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
       'recipeDraftBaseline',
       'canSaveRecipeEdit',
     ],
-    // Adding a recipe to a book is authored on Books & Scrolls (issue 643 §2c).
+    // Adding a recipe to a book is authored on Books & Scrolls.
     namesNo: ['handleAddRecipeItem', 'handleSetRecipeItem', 'recipeKnowledgeMode'],
     readsNo: [
       'store.deleteRecipeStep',
@@ -548,11 +544,9 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
     spells: ['FABRICATE.Admin.Manager.Recipe.DiscardDirtyContent'],
   });
 
-  defineStructureContract(
-    'never seeds an alchemy routing provider on Complex (the per-recipe provider is retired)',
-    ROOT,
-    { namesNo: ['chooseSeedProvider', 'hideComplexToggle'] }
-  );
+  defineStructureContract('never seeds an alchemy routing provider on Complex', ROOT, {
+    namesNo: ['chooseSeedProvider', 'hideComplexToggle'],
+  });
 
   defineStructureContract('nor does the Overview tab declare one', OVERVIEW, {
     namesNo: ['hideComplexToggle'],
@@ -569,8 +563,8 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
       recipeLang.RevertToSingleStepContent.includes('<strong>{name}</strong>'),
       'revert content keeps the bold name placeholder'
     );
-    // The Simple/Complex toggle (and its Switch-to-simple confirm) is gone (issue 643).
-    assert.equal(recipeLang.SwitchToSimpleTitle, undefined, 'the retired title key is removed');
+    // The Simple/Complex toggle (and its Switch-to-simple confirm) has no lang keys.
+    assert.equal(recipeLang.SwitchToSimpleTitle, undefined, 'the title key is removed');
     assert.equal(recipeLang.SwitchToSimpleContent, undefined, 'and its content key');
     assert.ok(
       recipeLang.DeleteStepContent.includes('<strong>{name}</strong>'),
@@ -664,7 +658,7 @@ describe('CraftingSystemManagerRoot recipe-edit machinery', () => {
   });
 
   defineStructureContract(
-    'renders NO context rail on recipe-edit — the tabs take the released column (issue 676)',
+    'renders NO context rail on recipe-edit — the tabs take the released column',
     ROOT,
     {
       rendersNo: ['RecipeContextRail'],
@@ -707,9 +701,9 @@ describe('recipe-edit CSS uses the standard shell, not a bespoke workspace', () 
   });
 
   it('puts the context rail on the ONE shared right-hand-panel surface', () => {
-    // Issue 643 put the Recipe Studio rail on the SAME surface as its main editor panel
-    // (--fab-bg-2) while every other screen kept the lighter --fab-bg-3.
-    // The fill is the aside's token, which `InspectorPanel`'s foot paints too (issue 2498).
+    // The Recipe Studio rail sits on the same surface as its main editor panel (--fab-bg-2), and
+    // so does every other screen's inspector.
+    // The fill is the aside's token, which `InspectorPanel`'s foot paints too.
     assert.match(
       css,
       /\.fabricate-manager\s+\.manager-inspector\s*\{[^}]*--fab-manager-inspector-bg:\s*var\(--fab-bg-2\);/,
@@ -768,7 +762,7 @@ describe('recipe-edit CSS uses the standard shell, not a bespoke workspace', () 
     assert.equal(
       block[0].includes('340px'),
       false,
-      'environment workspace no longer uses the wider 340px column'
+      'environment workspace does not use the wider 340px column'
     );
   });
 
@@ -837,7 +831,7 @@ describe('recipe-edit localization', () => {
     }
   });
 
-  it('drops the recipe-item locked-image strings (the image is always editable now)', () => {
+  it('drops the recipe-item locked-image strings (the image is always editable)', () => {
     for (const absent of ['RecipeItemLockedImage', 'RecipeItemLockedImageTooltip']) {
       assert.equal(absent in recipeLang, false, `${absent} must be removed`);
     }
@@ -902,10 +896,10 @@ describe('recipe default image is the blueprint, sourced from one canonical lite
   );
 });
 
-// Issue 884 — a recipe's icon is its own `img` and nothing else. The four GM readers used to
-// prefix a book image the store projected from the first definition containing the recipe;
-// membership being many-to-many, that made the rendered icon a function of definition order. They
-// now share one chokepoint, `resolveRecipeImage`.
+// A recipe's icon is its own `img` and nothing else. The four GM readers share one chokepoint,
+// `resolveRecipeImage`, because a book image projected from the first definition containing the
+// recipe would make the rendered icon a function of definition order, membership being
+// many-to-many.
 describe('recipe image readers resolve the recipe own image through the shared helper', () => {
   const READERS = [
     ['RecipesBrowserView', BROWSER, '../../util/craftingImageDefaults.js', 'recipe'],
@@ -1011,7 +1005,7 @@ describe('RecipeEditView keeps the recipe image always editable', () => {
   });
 });
 
-describe('a result set states its name and what routes into it (issue 2512)', () => {
+describe('a result set states its name and what routes into it', () => {
   defineStructureContract(
     'draws the set in SetCard, its routing line as RouteSources, and Remove behind the kebab',
     RESULT_GROUP_CARD,
@@ -1027,7 +1021,7 @@ describe('a result set states its name and what routes into it (issue 2512)', ()
   );
 });
 
-describe('recipe image picker no longer reuses the scene-locked visuals', () => {
+describe('recipe image picker does not reuse the scene-locked visuals', () => {
   it('drops the is-recipe-item-linked locked-picker rules (the image is always editable)', () => {
     assert.equal(
       css.includes('is-recipe-item-linked'),
@@ -1037,8 +1031,9 @@ describe('recipe image picker no longer reuses the scene-locked visuals', () => 
   });
 });
 
-// Issue 1018. Two DIFFERENT predicates used to share the name `enableBlocked`.
-describe('the editor enable-toggle gate is named apart from the activation gate (issue 1018)', () => {
+// The enable-toggle gate and the activation gate are two different predicates, so neither is
+// named `enableBlocked`.
+describe('the editor enable-toggle gate is named apart from the activation gate', () => {
   defineStructureContract('leaves no `enableBlocked` anywhere in the editor pair', [EDIT, OVERVIEW], {
     // `enableToggleBlocked` is a different identifier, so the name claim cannot false-positive.
     namesNo: ['enableBlocked'],

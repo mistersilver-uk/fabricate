@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2902, 2795). It mounts `StatusToggle`s
+  A View Lab specimen, not a Fabricate surface. It mounts `StatusToggle`s
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a
   caption of the companion's own: a switch labelled off and on, one that announces as a switch,
   one whose `ariaLabel` holds its label's words, the switch the case's first step presses on its

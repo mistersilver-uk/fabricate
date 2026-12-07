@@ -1,5 +1,5 @@
 /**
- * The published `Modal` specimen's wiring (issue 2656), which `PublishedModal.svelte` mounts and
+ * The published `Modal` specimen's wiring, which `PublishedModal.svelte` mounts and
  * `tests/components/published-modal-mounted.test.js` holds: a published `Button` opener and a
  * dialog whose footer `Button` and `onClose` run one close path. The opener's `onclick` opens the
  * dialog only when it was closed as the press began, which the ground records on `pointerdown`.

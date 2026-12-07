@@ -37,7 +37,7 @@ function controlLabels(localize) {
 }
 
 /**
- * `_renderButtons` (dialog.mjs:197-222), built with the same DOM calls in the same order rather
+ * `_renderButtons` (`dialog.mjs`), built with the same DOM calls in the same order rather
  * than as a string template — the attribute order in the captured markup is decided by the order
  * `setAttribute` is called in, so writing the string by hand would be inventing it.
  *
@@ -92,14 +92,14 @@ function renderButtons(buttons, localize) {
 }
 
 /**
- * `_updatePosition` + `#applyPosition` (application.mjs:916-992) for the auto-height case a dialog
+ * `_updatePosition` + `#applyPosition` (`application.mjs`) for the auto-height case a dialog
  * is always in.
  *
  * @param {HTMLElement} element The dialog element, already in the document.
  * @param {{width: number|'auto', height: number|'auto'}} position Requested position.
  */
 function applyDialogPosition(element, position) {
-  // `ApplicationV2.parseCSSDimension(style, parentDimension)` (application.mjs:1657-1663).
+  // `ApplicationV2.parseCSSDimension(style, parentDimension)` (`application.mjs`).
   const parseCssDimension = (value, parentDimension) => {
     if (value.includes('px')) return Number.parseInt(value.replace('px', ''), 10);
     if (value.includes('%'))
@@ -181,8 +181,8 @@ export function createLabDialogV2({ localize }) {
   const open = new Set();
   let answer = DEFAULT_LAB_DIALOG_ANSWER;
   let sequence = 0;
-  // `ApplicationV2._maxZ` seeds from `--z-index-window` (application.mjs:117) and `bringToFront`
-  // pre-increments it, so a dialog always stacks above the window that opened it.
+  // `ApplicationV2._maxZ` seeds from `--z-index-window` (`application.mjs`) and
+  // `bringToFront` pre-increments it, so a dialog always stacks above the window that opened it.
   let maxZ = null;
 
   function nextZIndex() {
@@ -201,7 +201,7 @@ export function createLabDialogV2({ localize }) {
 
     constructor(config = {}) {
       super();
-      // `_initializeApplicationOptions` (dialog.mjs:157-173), minus the `cleanHTML` call on the
+      // `_initializeApplicationOptions` (`dialog.mjs`), minus the `cleanHTML` call on the
       // string branch — the one disclosed gap; see the module header.
       let content = config.content ?? '';
       if (content instanceof HTMLElement) {
@@ -238,7 +238,7 @@ export function createLabDialogV2({ localize }) {
     }
 
     /**
-     * `#render` (application.mjs:460-534), reduced to the first-render path a dialog always takes.
+     * `#render` (`application.mjs`), reduced to the first-render path a dialog always takes.
      */
     async render() {
       if (this.#element) return this;
@@ -312,7 +312,7 @@ export function createLabDialogV2({ localize }) {
     }
 
     /**
-     * `_onSubmit` (dialog.mjs:233-246).
+     * `_onSubmit` (`dialog.mjs`).
      *
      * @param {HTMLButtonElement} target The button that was clicked.
      * @param {Event} event The triggering event.
@@ -337,7 +337,7 @@ export function createLabDialogV2({ localize }) {
     }
 
     /**
-     * `close` (application.mjs:801) reduced to what a dialog needs: drop the element and emit the
+     * `close` (`application.mjs`) reduced to what a dialog needs: drop the element and emit the
      * `close` event `wait` resolves a dismissal on.
      */
     async close() {
@@ -351,7 +351,7 @@ export function createLabDialogV2({ localize }) {
     }
 
     /**
-     * `static wait` (dialog.mjs:374-394), transcribed including the resolve-on-close branch.
+     * `static wait` (`dialog.mjs`), transcribed including the resolve-on-close branch.
      *
      * @param {object} [config] Dialog configuration.
      */
@@ -381,7 +381,7 @@ export function createLabDialogV2({ localize }) {
     }
 
     /**
-     * `static confirm` (dialog.mjs:315-323).
+     * `static confirm` (`dialog.mjs`).
      *
      * @param {object} [config] Dialog configuration, with optional `yes`/`no` overrides.
      * @returns {Promise<any>} `true`, `false`, or `null` on dismissal.

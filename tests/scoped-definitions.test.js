@@ -1,4 +1,4 @@
-// The entity-AGNOSTIC half of Scoped Entity Definitions (issue 1358, part of epic 1357).
+// The entity-AGNOSTIC half of Scoped Entity Definitions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -36,7 +36,7 @@ const SYSTEM_ID = 'blacksmithing';
 const OTHER_SYSTEM_ID = 'alchemy';
 const THIRD_SYSTEM_ID = 'cooking';
 
-// The RAW world fixtures. Criterion 1 requires a re-inherited resolve to be compared against
+// The RAW world fixtures. A re-inherited resolve is compared against
 // these literals rather than against another `resolve()` call — comparing two resolves would pass
 // for a resolver that answered the same wrong value twice.
 const ENTITY_CONTRACTS = [
@@ -79,7 +79,7 @@ const ENTITY_CONTRACTS = [
 ];
 
 /**
- * The adversarial inputs criterion 7 enumerates, built fresh per call so one suite's mutation
+ * The adversarial inputs, built fresh per call so one suite's mutation
  * cannot leak into another's.
  *
  * @returns {Array<[string, unknown, number, number]>} why, input, expected world length, expected
@@ -251,7 +251,7 @@ function runScopedEntityContract(contract) {
     assert.deepStrictEqual(
       membership,
       beforeOverride,
-      'the caller keeps its record unchanged: PR 5 wires this to Svelte $state, where an in-place mutation never re-renders'
+      'the caller keeps its record unchanged: in Svelte $state, an in-place mutation never re-renders'
     );
 
     const beforeReInherit = structuredClone(overridden);
@@ -492,7 +492,7 @@ test('defineScope answers a frozen descriptor over a DEFENSIVE copy of the secti
   }, TypeError, 'the frozen descriptor refuses a structural flip');
 });
 
-// The dependency boundary (criterion 9): the scope modules configure the primitive, never the
+// The dependency boundary: the scope modules configure the primitive, never the
 // reverse. ESLint's `no-restricted-imports` sees no `import()` in any form, so these rows are the
 // dynamic backstop: the claim reads static imports, re-exports and `import()` in every spelling,
 // and lists an unreadable `import()` specifier rather than skipping it (tests/structure-contract).

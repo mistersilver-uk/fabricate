@@ -1,4 +1,4 @@
-/** The Recipes notice slot stacks the refused-enable flash and the iterative setup notice (issue 3046). */
+/** The Recipes notice slot stacks the refused-enable flash and the iterative setup notice. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

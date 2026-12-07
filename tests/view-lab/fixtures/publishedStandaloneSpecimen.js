@@ -1,5 +1,5 @@
 /**
- * The standalone specimen's wiring (issues 2456, 2679, 2680), which `PublishedStandalone.svelte`
+ * The standalone specimen's wiring, which `PublishedStandalone.svelte`
  * lays out and mounts, and `tests/components/published-standalone-root-mounted.test.js` runs the
  * View Lab cases against: the twenty-two entries that state `standaloneRoot`, each mounted into a
  * target by key (the switch and the card in more than one state), the `Well` in the

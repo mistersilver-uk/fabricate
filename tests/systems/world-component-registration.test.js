@@ -1,5 +1,5 @@
 /**
- * Issue 2218: the World Component registration planner and its single-write flush, driven as pure
+ * The World Component registration planner and its single-write flush, driven as pure
  * functions over a persisted `fabricate.componentScope` payload and the in-system rows passed in.
  */
 import assert from 'node:assert/strict';

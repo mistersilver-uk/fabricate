@@ -1,5 +1,5 @@
 /**
- * The smoke seeds read a multi-document create by name (issue 3127): Foundry may answer it in any
+ * The smoke seeds read a multi-document create by name: Foundry may answer it in any
  * order, so each seed must wire the same documents whichever order the reply holds.
  */
 import assert from 'node:assert/strict';

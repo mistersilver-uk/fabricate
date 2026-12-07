@@ -1,7 +1,7 @@
 /**
  * A Chromium page holding each case's published mount as the seam draws it, under the module sheet,
  * in a `[data-case]` cell, and a reader of one element's role, name and description in Chromium's
- * own accessibility tree (issues 2892, 2894, 2895).
+ * own accessibility tree.
  */
 import { resolve } from 'node:path';
 

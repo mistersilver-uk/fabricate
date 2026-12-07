@@ -1,4 +1,4 @@
-/** The Checks Studio's route-exit prompt, and the plural Save it belongs to (issue 1096). */
+/** The Checks Studio's route-exit prompt, and the plural Save it belongs to. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -130,7 +130,7 @@ describe('the Checks header Save is PLURAL', () => {
   });
 });
 
-describe('a false situational-bonus offer survives the Studio round trip (issue 2005)', () => {
+describe('a false situational-bonus offer survives the Studio round trip', () => {
   const SLOTS = [
     ['craftingCheck', 'simple', cloneSimpleCheck, 'saveCraftingCheckSimple'],
     ['craftingCheck', 'routed', cloneRoutedCheck, 'saveCraftingCheckRouted'],

@@ -1,5 +1,5 @@
 /**
- * `mountMany(name, items)` on the published component seam (issue 2455), driven through its
+ * `mountMany(name, items)` on the published component seam, driven through its
  * factory with the fake runtime: M1, M2, M3 and M19 for the name, then M21, then every refusal
  * `mount` makes for each item, all judged before anything is claimed or rendered; the frozen array
  * of handles in item order, and a render fault that stays with its own item.

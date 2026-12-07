@@ -1,4 +1,4 @@
-/** The recorded `new Roll(formula, data).terms` corpus and the doubles built on it (issue 2007). */
+/** The recorded `new Roll(formula, data).terms` corpus and the doubles built on it. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

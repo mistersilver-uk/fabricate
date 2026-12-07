@@ -77,7 +77,7 @@ function langLeaf(key) {
   return typeof leaf === 'string' ? leaf : undefined;
 }
 
-// Replies in the shapes the command layer serializes and `executePublicBrew` merges (issue 2574).
+// Replies in the shapes the command layer serializes and `executePublicBrew` merges.
 function brewRun(status) {
   const live = status === 'inProgress' || status === 'waitingTime';
   return { id: 'run-1', status, runRevision: 2, currentStepIndex: live ? 0 : null };
@@ -164,10 +164,10 @@ describe('alchemyStore', () => {
   before(async () => {
     compiler = createSvelteModuleCompiler('fabricate-alchemy-store-');
     compiler.copyPlain('src/utils/alchemySignatureKey.js');
-    // Issue 1648: the authority-refusal wording the brew path now falls back to. A
+    // The authority-refusal wording the brew path falls back to. A
     // dependency the store imports but the compiler does not copy CANCELS this suite.
     compiler.copyPlain('src/ui/presenters/journalRunReasons.js');
-    // Issue 2008: the additional-dice notice a brew raises, and its import closure.
+    // The additional-dice notice a brew raises, and its import closure.
     for (const module of [
       'src/ui/presenters/additionalDicePrompt.js',
       'src/systems/additionalDiceReach.js',
@@ -299,7 +299,7 @@ describe('alchemyStore', () => {
     assert.equal(store.mode, 'empty');
   });
 
-  it('duplicate/identical learned signatures fail safe to `untried` (issue 774 — engine fizzles)', async () => {
+  it('duplicate/identical learned signatures fail safe to `untried` (the engine fizzles)', async () => {
     // Identical signatures are rejected at enable time, and a non-unique maximum fizzles.
     const listing = baseListing({
       recipes: [
@@ -314,7 +314,7 @@ describe('alchemyStore', () => {
     assert.equal(store.target, null);
   });
 
-  it('a bench that is a superset of one concrete and EQUALS another reads `ready` for the most-specific (issue 774)', async () => {
+  it('a bench that is a superset of one concrete and EQUALS another reads `ready` for the most-specific', async () => {
     // A={emberroot} ⊂ B={emberroot, springwater}. A bench {emberroot, springwater}
     // contains both; the most-specific (B) must win — never a false ready for A.
     const listing = baseListing({
@@ -333,7 +333,7 @@ describe('alchemyStore', () => {
     assert.equal(store.target?.id, 'super', '{emberroot,springwater} → the most-specific superset recipe');
   });
 
-  // The client prediction MUST name the same recipe the engine brews (issue 774).
+  // The client prediction MUST name the same recipe the engine brews.
   it('the store prediction agrees with the engine most-specific pick', async () => {
     const componentIds = ['c1', 'c2', 'c3'];
     // Engine side.
@@ -515,7 +515,7 @@ describe('alchemyStore', () => {
     assert.equal(store.lastBrew.discovered, 'Smoke Bomb');
   });
 
-  it('raises one additional-dice notice for a refused brew and returns it quietly (issue 2008)', async () => {
+  it('raises one additional-dice notice for a refused brew and returns it quietly', async () => {
     const replies = [
       {
         success: false,
@@ -554,7 +554,7 @@ describe('alchemyStore', () => {
     assert.equal(harness.calls.notify.length, before, 'a dismissal raises nothing');
   });
 
-  it('raises one warning for a Journal-shaped refused brew, and banners its reason (issue 2008)', async () => {
+  it('raises one warning for a Journal-shaped refused brew, and banners its reason', async () => {
     const sentence =
       "Brenna's Focus did not fall by 1 as expected, so the check was not rolled. Check the value on the character.";
     const replies = [
@@ -608,7 +608,7 @@ describe('alchemyStore', () => {
     assert.equal(store.benchEmpty, true);
   });
 
-  // A `success: false` with no disposition is a started run, not a fizzle (issue 966).
+  // A `success: false` with no disposition is a started run, not a fizzle.
   it('a started time-gated brew banners as brewing, not as a fizzle, and toasts nothing', async () => {
     const harness = makeServices({
       submitAlchemyAttempt: async () => ({
@@ -654,7 +654,7 @@ describe('alchemyStore', () => {
     assert.deepEqual(harness.calls.notify, [expected], 'a refused brew is never silent');
   });
 
-  // Issue 1648: a failed CHECK is an outcome, not "no reaction" and not an error.
+  // A failed CHECK is an outcome, not "no reaction" and not an error.
   it('banners a resolved failed check as its own outcome rather than a fizzle', async () => {
     const harness = makeServices({
       submitAlchemyAttempt: async () => ({
@@ -699,7 +699,7 @@ describe('alchemyStore', () => {
     await store.brew();
     flushSync();
 
-    assert.equal(store.lastBrew.status, 'produced-on-failure', 'the earlier ruling is preserved');
+    assert.equal(store.lastBrew.status, 'produced-on-failure', 'the awarded failure keeps its banner');
   });
 
   it('never passes a non-string to notify on a refused or failed brew', async () => {
@@ -776,7 +776,7 @@ describe('alchemyStore', () => {
     assert.equal(store.benchEmpty, false, 'a cancelled roll leaves the bench intact');
   });
 
-  // Issue 2574: the start spent the bench, so the reply reads as the live run it left.
+  // The start spent the bench, so the reply reads as the live run it left.
   const INTERRUPTED = 'FABRICATE.App.Alchemy.Banner.Interrupted';
   const liveRunReplies = [
     [

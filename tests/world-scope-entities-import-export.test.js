@@ -1,4 +1,4 @@
-/** Issue 1364 (epic 1357, PR 4) — world-scope entity import/export, schema 6. */
+/** World-scope entity import/export, schema 6. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -90,9 +90,9 @@ function reported(summary, kind) {
   return summary.unresolvedReferences.filter((entry) => entry.kind === kind);
 }
 
-// Criterion 4 — the upcast DERIVES without STRIPPING
+// The upcast DERIVES without STRIPPING
 
-test('4(a): the upcast derives a world entity WITHOUT rewriting the in-system record', () => {
+test('the upcast derives a world entity WITHOUT rewriting the in-system record', () => {
   // The divergence arm, and the reason the discard of the shared transform's returned `systems` is
   // LOAD-BEARING rather than defensive.
   const legacy = {
@@ -121,9 +121,9 @@ test('4(a): the upcast derives a world entity WITHOUT rewriting the in-system re
   );
 });
 
-test('4(b): no key is removed from the three in-system arrays, and no carried value changes', () => {
+test('no key is removed from the three in-system arrays, and no carried value changes', () => {
   // The no-strip arm, stated ONE-DIRECTIONALLY because "deep-equal to the input" is false for a
-  // schema-1 payload independently of this change: `upcastLegacyTools` already ADDS keys to a
+  // schema-1 payload independently of the no-strip rule: `upcastLegacyTools` already ADDS keys to a
   // component-linked tool.
   const authored = {
     components: [
@@ -156,9 +156,9 @@ test('4(b): no key is removed from the three in-system arrays, and no carried va
   }
 });
 
-// Criterion 5 — a colliding pair is REFUSED rather than silently emptied
+// A colliding pair is REFUSED rather than silently emptied
 
-test('5(a): an ordinary bundle emits one world entity per in-system record, under its own id', () => {
+test('an ordinary bundle emits one world entity per in-system record, under its own id', () => {
   // THE POSITIVE STATEMENT, and it has NO REACHABLE REDDENING MUTATION — it does not pretend
   // otherwise.
   const migrated = migrateExportPayload(
@@ -171,7 +171,7 @@ test('5(a): an ordinary bundle emits one world entity per in-system record, unde
   );
 });
 
-test('5(b): a colliding pair yields an EMPTY slice AND a reported refusal', () => {
+test('a colliding pair yields an EMPTY slice AND a reported refusal', () => {
   // The ordinary component-plus-variant shape: two components in ONE system sharing a
   // `registeredItemUuid`.
   const payload = envelope({
@@ -195,9 +195,9 @@ test('5(b): a colliding pair yields an EMPTY slice AND a reported refusal', () =
   );
 });
 
-// Criterion 6 — the derivation is BRANCH-INDEPENDENT
+// The derivation is BRANCH-INDEPENDENT
 
-test('6: the derivation runs on the current-schema branch AND the legacy branch', () => {
+test('the derivation runs on the current-schema branch AND the legacy branch', () => {
   // REDDENS WHEN: the derivation call is removed from the early-return branch (the schema-6 arm
   // fails); and INDEPENDENTLY when it is removed from the main path (the schema-1 arm fails).
   const alreadyCurrent = migrateExportPayload(
@@ -226,9 +226,9 @@ test('6: the derivation runs on the current-schema branch AND the legacy branch'
   );
 });
 
-// Criterion 7 — the per-pair lift guard, ON THE ARRAY FORM
+// The per-pair lift guard, ON THE ARRAY FORM
 
-test('7: a hand-edited membership record survives the upcast BYTE-IDENTICAL, from the array form', () => {
+test('a hand-edited membership record survives the upcast BYTE-IDENTICAL, from the array form', () => {
   // THE ARRAY FORM IS NOT OPTIONAL IN THIS FIXTURE.
   const handEdited = membershipRecord('c1', SOURCE_SYSTEM_ID, {
     inherit: { category: true },
@@ -246,10 +246,10 @@ test('7: a hand-edited membership record survives the upcast BYTE-IDENTICAL, fro
   );
   assert.deepEqual(
     byEntity.get('c1'),
-    // The `1.30.0` leg preserves the record verbatim; the `1.32.0` leg that follows it (issue
-    // 1371 r18-store, M31) adds EXACTLY ONE key, the `essences` switch, decided by equality with
-    // the bundled system's own row — `c1` carries no essences and no world map is elected, so it
-    // inherits. Everything the hand edit authored is untouched.
+    // The `1.30.0` leg preserves the record verbatim; the `1.32.0` leg that follows it adds
+    // EXACTLY ONE key, the `essences` switch, decided by equality with the bundled system's own
+    // row — `c1` carries no essences and no world map is elected, so it inherits. Everything the
+    // hand edit authored is untouched.
     { ...handEdited, inherit: { ...handEdited.inherit, essences: true } },
     'the record already present is preserved — `inherit.category` stays TRUE, which is ' +
       'the opposite of what `buildMembershipRecord` writes — and gains only the essences switch'
@@ -257,9 +257,9 @@ test('7: a hand-edited membership record survives the upcast BYTE-IDENTICAL, fro
   assert.ok(byEntity.has('c2'), 'while the missing pair is derived');
 });
 
-// Criterion 8 — the map/array conversion round-trips
+// The map/array conversion round-trips
 
-test('8(a): the membership key is derived with the shipped separator, so one pair is ONE record', () => {
+test('the membership key is derived with the shipped separator, so one pair is ONE record', () => {
   // REDDENS WHEN: the separator is written as anything but the shipped `MEMBERSHIP_KEY_SEPARATOR`.
   const migrated = migrateExportPayload(
     envelope({
@@ -278,7 +278,7 @@ test('8(a): the membership key is derived with the shipped separator, so one pai
   );
 });
 
-test('8(b): the key is derived FROM THE RECORD, so a disagreeing carried key cannot duplicate it', () => {
+test('the key is derived FROM THE RECORD, so a disagreeing carried key cannot duplicate it', () => {
   // The map form is also accepted on read, and requirement 13 DISCARDS the carried key and
   // re-derives it.
   const migrated = migrateExportPayload(
@@ -297,7 +297,7 @@ test('8(b): the key is derived FROM THE RECORD, so a disagreeing carried key can
   assert.equal(migrated.componentScope.membership[0].entityId, 'c1');
 });
 
-test('8(c): two upcasts of one payload share no object, and the input is never reached', () => {
+test('two upcasts of one payload share no object, and the input is never reached', () => {
   // NO REACHABLE REDDENING MUTATION, and it does not pretend to have one.
   const raw = envelope({
     system: { components: [component('c1')] },
@@ -311,9 +311,9 @@ test('8(c): two upcasts of one payload share no object, and the input is never r
   assert.equal(raw.componentScope.membership[0].entityId, 'c1', 'the raw input is untouched');
 });
 
-// Criterion 1 — the round trip, per layer
+// The round trip, per layer
 
-test('1: keep mode round-trips all three layers into a SEEDED but empty destination', async () => {
+test('keep mode round-trips all three layers into a SEEDED but empty destination', async () => {
   // REDDENS WHEN: one layer's merge is dropped, or the `entities` merge is made to win over
   // `membership` — the destination ends with entities and no memberships, so every component is a
   // NON-MEMBER and nothing the read union answers is that system's.
@@ -350,7 +350,7 @@ test('1: keep mode round-trips all three layers into a SEEDED but empty destinat
   }
 });
 
-test('14: the three layers merge INDEPENDENTLY, with all three destination sub-keys present', async () => {
+test('the three layers merge INDEPENDENTLY, with all three destination sub-keys present', async () => {
   // ALL THREE MUST BE NON-EMPTY IN THE DESTINATION FIXTURE: an ABSENT sub-key makes an object-level
   // merge pass by accident, which is precisely the shape this guards against.
   const world = await destinationWorld({
@@ -401,7 +401,7 @@ test('14: the three layers merge INDEPENDENTLY, with all three destination sub-k
   );
 });
 
-test('14: the DEFAULTS and MEMBERSHIP destination-wins guards, with a COLLIDING incoming record', async () => {
+test('the DEFAULTS and MEMBERSHIP destination-wins guards, with a COLLIDING incoming record', async () => {
   // THE ARM THE TEST ABOVE CANNOT CARRY.
   const world = await destinationWorld({
     componentScope: {
@@ -508,9 +508,9 @@ test('the merge REPORTS a keep-mode world entity id collision on a disjoint tool
   );
 });
 
-// Criterion 2 — an already-configured destination is deliberately NOT identity
+// An already-configured destination is deliberately NOT identity
 
-test('2: the destination wins world identity, and the shipped drift detector SEES it', async () => {
+test('the destination wins world identity, and the shipped drift detector SEES it', async () => {
   // The first exercised consumer of a detector the migration ships unused.
   const identity = {
     originItemUuid: 'Item.c1',
@@ -555,9 +555,9 @@ test('2: the destination wins world identity, and the shipped drift detector SEE
   ]);
 });
 
-// Criterion 3 — an UNMIGRATED destination is untouched
+// An UNMIGRATED destination is untouched
 
-test('3(a): an import into an UNMIGRATED destination writes none of the three settings', async () => {
+test('an import into an UNMIGRATED destination writes none of the three settings', async () => {
   // REDDENS WHEN: the seeding gate is removed.
   const world = await unmigratedWorld();
   await runImport(
@@ -581,7 +581,7 @@ test('3(a): an import into an UNMIGRATED destination writes none of the three se
   }
 });
 
-test('3(b): a hand-authored slice cannot prune an unmigrated world’s essence quantities', async () => {
+test('a hand-authored slice cannot prune an unmigrated world’s essence quantities', async () => {
   // THE DESTRUCTIVE ARM, aimed at the ONE genuinely pruning basis.
   const world = await unmigratedWorld();
   const payload = envelope({
@@ -604,9 +604,9 @@ test('3(b): a hand-authored slice cannot prune an unmigrated world’s essence q
   );
 });
 
-// Criterion 12 — the entities merge runs BEFORE createSystem
+// The entities merge runs BEFORE createSystem
 
-test('12: the roster merge lands BEFORE the system is created, so no essence quantity is pruned', async () => {
+test('the roster merge lands BEFORE the system is created, so no essence quantity is pruned', async () => {
   // A REAL ORDERING TEST rather than a call-order spy, and aimed at the essence basis because that
   // is the only basis that prunes.
   const world = await seededEmptyWorld();
@@ -633,9 +633,9 @@ test('12: the roster merge lands BEFORE the system is created, so no essence qua
   );
 });
 
-// Criterion 13 — every written membership record names the DESTINATION system
+// Every written membership record names the DESTINATION system
 
-test('13: every membership record the import writes names the DESTINATION system id', async () => {
+test('every membership record the import writes names the DESTINATION system id', async () => {
   // Three arms: copy mode, keep mode with a matching payload id, and a keep-mode overwrite where
   // the existing system is resolved BY NAME under a different id.
   const payload = () => envelope({ system: { components: [component('c1')] } });
@@ -687,9 +687,9 @@ test('13: every membership record the import writes names the DESTINATION system
   );
 });
 
-// Criterion 15 — the tool-breakage authority is a PAIR
+// The tool-breakage authority is a PAIR
 
-test('15(a): an incoming world tool-breakage authority is dropped BY THE UPCAST, and reported', async () => {
+test('an incoming world tool-breakage authority is dropped BY THE UPCAST, and reported', async () => {
   // ASSERTED ON THE UPCAST'S OWN OUTPUT, not only on the import summary, because the export
   // assembler is not on a hand-edited payload's path at all and `readScopePayload` PRESERVES the
   // key through its extras spread.
@@ -713,7 +713,7 @@ test('15(a): an incoming world tool-breakage authority is dropped BY THE UPCAST,
   assert.equal(dropped[0].referenceValue, 'checkDriven');
 });
 
-test('15(b): the DESTINATION’s own tool-breakage authority survives the merge verbatim', async () => {
+test('the DESTINATION’s own tool-breakage authority survives the merge verbatim', async () => {
   // REDDENS WHEN: the merge base is built as `{ entities, defaults, membership }` instead of
   // `store.get()`.
   const world = await destinationWorld({
@@ -765,7 +765,7 @@ const LINKED_IDS = [
   'legacy-fallback',
 ];
 
-test('9 + 17: a second copy binds every LINKED component and mints only the unlinked ones', async () => {
+test('a second copy binds every LINKED component and mints only the unlinked ones', async () => {
   // THE SEEDING QUALIFIER IS REQUIRED.
   const world = await seededEmptyWorld();
   const origin = () => envelope({ system: sixSpellingSystem() });
@@ -796,7 +796,7 @@ test('9 + 17: a second copy binds every LINKED component and mints only the unli
     );
   }
 
-  // CRITERION 17 — a MATCHED entity adds no world entity, and its incoming roster record does not
+  // A MATCHED entity adds no world entity, and its incoming roster record does not
   // survive; the roster grows by exactly one per UNMATCHED component.
   assert.equal(secondRoster.length, 10, 'the roster grew by exactly one per unlinked component');
 
@@ -812,7 +812,7 @@ test('9 + 17: a second copy binds every LINKED component and mints only the unli
   }
 });
 
-test('18: after a copy import, no defaults or membership record holds a pre-import id', async () => {
+test('after a copy import, no defaults or membership record holds a pre-import id', async () => {
   // The reference positions are exactly what the shared walk visits for a SECTION-SHAPED record,
   // and the four option-level fields are named INDIVIDUALLY because "options[] with its recursive
   // alternatives" omits three of them and an assertion written from that phrase would miss them.
@@ -899,7 +899,7 @@ test('18: after a copy import, no defaults or membership record holds a pre-impo
   }
 });
 
-test('19: a multi-match binds to the largest intersection, reports the losers, and is stable', async () => {
+test('a multi-match binds to the largest intersection, reports the losers, and is stable', async () => {
   // REDDENS WHEN: the tie-break is removed or made order-dependent on an unsorted roster iteration
   // — the two-run determinism assertion fails; or when the ambiguous case MINTS instead, so the
   // destination acquires a third entity for one item.
@@ -965,10 +965,10 @@ test('19: a multi-match binds to the largest intersection, reports the losers, a
   assert.equal(tied.system.components[0].id, 'dest-narrow', 'a tie resolves to roster position');
 });
 
-test('19: a LOSING candidate is reported even when another record has already claimed it', () => {
-  // THE BRANCH NEITHER NEIGHBOUR REACHES. Test 19 above exercises `beaten` with an EMPTY `claimed`
-  // and criterion 9a's `beaten` is always empty, so before this fixture the false path never ran in
-  // either direction.
+test('a LOSING candidate is reported even when another record has already claimed it', () => {
+  // THE BRANCH NEITHER NEIGHBOUR REACHES. The multi-match test above exercises `beaten` with an
+  // EMPTY `claimed` and the injective-binding tests keep `beaten` empty, so only this fixture
+  // runs the false path in either direction.
   const worldEntityIndex = {
     components: [
       { id: 'dest-ay', name: 'Destination ay', registeredItemUuid: 'Item.ay' },
@@ -1019,8 +1019,8 @@ test('19: a LOSING candidate is reported even when another record has already cl
   );
 });
 
-test('19: a NON-intersecting destination entity is not a candidate at all', () => {
-  // THE ZERO-INTERSECTION FLOOR, and it is now the SOLE guard rather than one of two. The roster
+test('a NON-intersecting destination entity is not a candidate at all', () => {
+  // THE ZERO-INTERSECTION FLOOR, and it is the SOLE guard. The roster
   // must be NON-EMPTY, and that is the whole trick: an empty roster mints whatever the floor does,
   // so it would pass either way.
   const packData = prepareForImport(
@@ -1049,7 +1049,7 @@ test('19: a NON-intersecting destination entity is not a candidate at all', () =
   );
 });
 
-// Criterion 9a — the copy-mode binding is INJECTIVE, through the ID-CLAIM LADDER
+// The copy-mode binding is INJECTIVE, through the ID-CLAIM LADDER
 
 /**
  * A destination scope built by the SHIPPED `1.30.0` migration over an ordinary two-system corpus,
@@ -1127,7 +1127,7 @@ function disjointPairPayload() {
   };
 }
 
-test('9a: two incoming components intersecting ONE destination entity keep TWO ids', async () => {
+test('two incoming components intersecting ONE destination entity keep TWO ids', async () => {
   // THE BINDING MUST BE INJECTIVE.
   const scope = widenedDestinationScope();
   assert.equal(scope.entities.length, 1, 'the two source systems produced ONE world entity');
@@ -1207,9 +1207,9 @@ test('9a: two incoming components intersecting ONE destination entity keep TWO i
   );
 });
 
-// Criterion 10 — copy mode without an index FAILS rather than minting
+// Copy mode without an index FAILS rather than minting
 
-test('10: a copy-mode call with no worldEntityIndex throws, and the throw is the GUARD’S OWN', async () => {
+test('a copy-mode call with no worldEntityIndex throws, and the throw is the GUARD’S OWN', async () => {
   // REDDENS WHEN: the explicit guard is deleted — either nothing throws, or a destructuring
   // `TypeError` throws whose message does not match, which a BARE `assert.throws` would have
   // accepted.
@@ -1224,9 +1224,9 @@ test('10: a copy-mode call with no worldEntityIndex throws, and the throw is the
   assert.ok(prepareForImport(payload(), 'keep'), 'keep mode is unaffected');
 });
 
-// Criterion 11 — both import call sites, in source AND in behaviour
+// Both import call sites, in source AND in behaviour
 
-test('11: the index the call sites build has CONTENTS, and the contents are what bind', async () => {
+test('the index the call sites build has CONTENTS, and the contents are what bind', async () => {
   // THE BEHAVIOURAL ARM, and it exists because the source regexes above are satisfied by `{}`.
   const world = await destinationWorld({
     componentScope: {
@@ -1305,7 +1305,7 @@ async function linkedImport() {
   return { world, text, accessors };
 }
 
-test('11: both import call sites bind against the destination index their accessors build', async () => {
+test('both import call sites bind against the destination index their accessors build', async () => {
   // `prepareForImport` DEFAULTS its options, so a call site that drops the index mints instead.
   const { world, text, accessors } = await linkedImport();
   const published = await captureImport(async () => {
@@ -1366,7 +1366,7 @@ test('11: both import call sites bind against the destination index their access
   });
 });
 
-test('11: an importer WITHOUT the scope seams merges nothing, and the seamed one merges', async () => {
+test('an importer WITHOUT the scope seams merges nothing, and the seamed one merges', async () => {
   // THE BEHAVIOURAL ARM, and it exists because the source contract above is satisfied by a seam
   // wired to something inert.
   const world = await seededEmptyWorld();
@@ -1406,8 +1406,8 @@ test('11: an importer WITHOUT the scope seams merges nothing, and the seamed one
   );
 });
 
-test('11: the SHIPPED delegator is fail-closed on an unassigned field and resolves LATE', async () => {
-  // THE SHAPE PRODUCTION ACTUALLY WIRES, now that both call sites always hand over a seam object.
+test('the SHIPPED delegator is fail-closed on an unassigned field and resolves LATE', async () => {
+  // THE SHAPE PRODUCTION ACTUALLY WIRES: both call sites always hand over a seam object.
   const world = await seededEmptyWorld();
   const payload = () => envelope({ system: { components: [component('c1')] } });
   const prepare = () =>
@@ -1444,14 +1444,14 @@ test('11: the SHIPPED delegator is fail-closed on an unassigned field and resolv
   );
 });
 
-// Criterion 16 — the destination re-check of a carried world default
+// The destination re-check of a carried world default
 
 /** A tool default fixture whose sections are authored one at a time by each arm. */
 function toolDefault(sections) {
   return { id: 't1', ...sections };
 }
 
-test('16(a): an essence default naming a component the MERGED roster lacks is declined', async () => {
+test('an essence default naming a component the MERGED roster lacks is declined', async () => {
   // REDDENS WHEN: the addressability check is bound to the SOURCE roster — the incoming slice's own
   // `entities` alone — instead of the merged destination roster.
   const world = await seededEmptyWorld();
@@ -1486,7 +1486,7 @@ test('16(a): an essence default naming a component the MERGED roster lacks is de
   );
 });
 
-test('16(a) positive: a component the DESTINATION holds is addressable, so the section LANDS', async () => {
+test('a component the DESTINATION holds is addressable, so the section LANDS', async () => {
   // THE DISCRIMINATING ARM, and without it the negative arm above is green under the very mutation
   // it names: a component absent from the destination AND from the incoming slice is declined
   // either way, so that fixture cannot tell the MERGED roster from the incoming one.
@@ -1520,7 +1520,7 @@ test('16(a) positive: a component the DESTINATION holds is addressable, so the s
   assert.equal(reported(summary, REFERENCE_KINDS.WORLD_DEFAULT_DECLINED).length, 0);
 });
 
-test('16(b): a tool default whose onBreak replacement names an absent component is declined', async () => {
+test('a tool default whose onBreak replacement names an absent component is declined', async () => {
   const world = await seededEmptyWorld();
   const { summary } = await runImport(
     world,
@@ -1547,7 +1547,7 @@ test('16(b): a tool default whose onBreak replacement names an absent component 
   assert.equal(reported(summary, REFERENCE_KINDS.WORLD_DEFAULT_DECLINED).length, 1);
 });
 
-test('16(c): a repairRequirements group a merged member system does not hold is declined', async () => {
+test('a repairRequirements group a merged member system does not hold is declined', async () => {
   // The destination holds component `c1` and a system `dest-sys` that is a member of the TOOL but
   // NOT of `c1`, so the seeded repair recipe would name an ingredient that system does not have.
   const world = await destinationWorld({
@@ -1588,7 +1588,7 @@ test('16(c): a repairRequirements group a merged member system does not hold is 
   );
 });
 
-test('16(d): a category default is declined when an INCOMING membership record carries none', async () => {
+test('a category default is declined when an INCOMING membership record carries none', async () => {
   // THE VACUITY ARM, and the incoming-record wording is the whole point of it.
   const world = await destinationWorld({
     componentScope: {
@@ -1627,7 +1627,7 @@ test('16(d): a category default is declined when an INCOMING membership record c
   assert.equal(reported(summary, REFERENCE_KINDS.WORLD_DEFAULT_DECLINED).length, 1);
 });
 
-test('16(e): the incoming records count as ONE SYNTHETIC system, never under the payload’s id', async () => {
+test('the incoming records count as ONE SYNTHETIC system, never under the payload’s id', async () => {
   // THE MIS-GROUPING ARM. The destination already holds a system whose id EQUALS the payload's, and
   // that system is a member of both the tool and the component — while the system the import
   // actually lands in (resolved BY NAME) is a member of neither.
@@ -1673,7 +1673,7 @@ test('16(e): the incoming records count as ONE SYNTHETIC system, never under the
   assert.equal(reported(summary, REFERENCE_KINDS.WORLD_DEFAULT_DECLINED).length, 1);
 });
 
-test('16(f): with the component scope UNSEEDED, a component-referencing section is declined', async () => {
+test('with the component scope UNSEEDED, a component-referencing section is declined', async () => {
   // THE UNDECIDABLE-ROSTER ARM. The seeding gate is per entity type, so `toolScope` can be seeded
   // while `componentScope` is not — reachable through a torn migration.
   const world = await destinationWorld({
@@ -1794,7 +1794,7 @@ test('export: the three slices are FILTERED BY MEMBERSHIP to the exported system
     ['mine']
   );
 });
-// The 1.34.0 equivalent-essence merge over the bundle (issue 1654)
+// The 1.34.0 equivalent-essence merge over the bundle
 
 /**
  * A bundle carrying two equivalent same-name essences inside its one system — the shape the
@@ -1815,7 +1815,7 @@ function duplicateEssenceEnvelope(schemaVersion) {
 
 for (const schemaVersion of [undefined, FABRICATE_EXPORT_SCHEMA_VERSION]) {
   const branch = schemaVersion === undefined ? 'legacy' : 'current-schema';
-  test(`1654 (${branch}): the merge runs BRANCH-INDEPENDENTLY and carries its refusal`, () => {
+  test(`the merge runs BRANCH-INDEPENDENTLY and carries its refusal (${branch})`, () => {
     const migrated = migrateExportPayload(duplicateEssenceEnvelope(schemaVersion));
     // The premise: the derivation above really did lift two world essences for this one system,
     // or there would be nothing for the merge to reason about.
@@ -1836,7 +1836,7 @@ for (const schemaVersion of [undefined, FABRICATE_EXPORT_SCHEMA_VERSION]) {
   });
 }
 
-test('1654: `migrate(migrate(x))` is deep-equal on the essence slice', () => {
+test('`migrate(migrate(x))` is deep-equal on the essence slice', () => {
   // The idempotence pin requirement 12 asks for, and it is not vacuous: the merge is applied
   // rather than refused by this path, so a non-idempotent re-point would re-key a re-keyed id on
   // the second pass and the two slices would diverge.
@@ -1849,7 +1849,7 @@ test('1654: `migrate(migrate(x))` is deep-equal on the essence slice', () => {
   }
 });
 
-test('1654: a bundle with nothing to merge is untouched, and grows no key it did not carry', () => {
+test('a bundle with nothing to merge is untouched, and grows no key it did not carry', () => {
   const raw = envelope({ system: { essenceDefinitions: [{ id: 'iron', name: 'Iron' }] } });
   const before = JSON.parse(JSON.stringify(raw));
   const migrated = migrateExportPayload(raw);
@@ -1869,7 +1869,7 @@ test('1654: a bundle with nothing to merge is untouched, and grows no key it did
   assert.equal('recipes' in sparse, false, 'and no `recipes` array is invented');
 });
 
-// Issue 2554 — registration at the save chokepoint, in a world at `1.36.0`
+// Registration at the save chokepoint, in a world at `1.36.0`
 
 /** `foundry.utils.parseUuid`'s `embedded` answer for the uuid spellings these fixtures use. */
 function parseUuid(uuid) {
@@ -1885,7 +1885,7 @@ async function registeringWorld(options) {
   return world;
 }
 
-test('2554: an incoming membership seeds registration, so the later merge adds nothing', async () => {
+test('an incoming membership seeds registration, so the later merge adds nothing', async () => {
   const world = await registeringWorld({
     componentScope: emptySeededScope(),
     essenceScope: emptySeededScope(),
@@ -1910,7 +1910,7 @@ test('2554: an incoming membership seeds registration, so the later merge adds n
   assert.equal(Object.keys(world.persisted('essences').membership).length, 1);
 });
 
-test('2554: copy mode rebinds a Tool whose source matches exactly one world Tool', async () => {
+test('copy mode rebinds a Tool whose source matches exactly one world Tool', async () => {
   const world = await registeringWorld({
     componentScope: emptySeededScope(),
     essenceScope: emptySeededScope(),
@@ -1946,7 +1946,7 @@ test('2554: copy mode rebinds a Tool whose source matches exactly one world Tool
   assert.equal(reported(summary, REFERENCE_KINDS.WORLD_ENTITY_COLLISION).length, 0);
 });
 
-test('2554: copy mode never rebinds through an embedded alias, and the Tool still registers', async () => {
+test('copy mode never rebinds through an embedded alias, and the Tool still registers', async () => {
   const world = await registeringWorld({
     componentScope: emptySeededScope(),
     essenceScope: emptySeededScope(),
@@ -1984,7 +1984,7 @@ test('2554: copy mode never rebinds through an embedded alias, and the Tool stil
   assert.equal(persisted.membership[`world-saw|${summary.system.id}`], undefined);
 });
 
-test('2554: keep mode never re-keys a Tool, and registration seeds an unseeded scope', async () => {
+test('keep mode never re-keys a Tool, and registration seeds an unseeded scope', async () => {
   const world = await registeringWorld({
     toolScope: {
       entities: [{ id: 'world-saw', name: 'Saw', registeredItemUuid: 'Item.saw' }],

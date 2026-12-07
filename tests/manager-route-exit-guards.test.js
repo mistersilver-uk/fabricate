@@ -1,5 +1,5 @@
 /**
- * The manager's route-exit guard table and its driver (issue 1705). The mounted suites pin every
+ * The manager's route-exit guard table and its driver. The mounted suites pin every
  * row through the real shell; this file pins the table — its order, its short-circuit, its three
  * skip shapes, its per-row default, and its synchronous answer.
  */
@@ -218,7 +218,7 @@ describe('the three skip shapes', () => {
     assert.equal(skip('systems', ''), false, 'leaving the family is guarded');
   });
 
-  it('gives the three issue-676 rows, Sessions and Crafting Settings no skip at all', () => {
+  it('gives the component and gathering edit rows, Sessions and Crafting Settings no skip at all', () => {
     const rows = buildRouteExitGuards(contextOf());
     for (const view of [
       // A scope switch keeps the Sessions token, and its unsaved rows belong to the system left.
@@ -232,7 +232,7 @@ describe('the three skip shapes', () => {
     }
   });
 
-  it('prompts a component-edit re-entry where the recipe sibling does not (issue 676)', () => {
+  it('prompts a component-edit re-entry where the recipe sibling does not', () => {
     /** Which rows reached their finisher when the GM re-enters the route they are already on. */
     function promptedOnReEntry(view) {
       const calls = [];

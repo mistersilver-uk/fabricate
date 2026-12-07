@@ -1,4 +1,4 @@
-/** The one non-security id mint (issue 3032): Foundry's `randomID` first, else base-36. */
+/** The one non-security id mint: Foundry's `randomID` first, else base-36. */
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 

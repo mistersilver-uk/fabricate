@@ -1,6 +1,6 @@
 /**
  * Bounds the oversized test and View Lab case files against the base commit on whole-file size
- * only (issue 3172), in the `file-size` family, so its markers apply. `describe` and `it`
+ * only, in the `file-size` family, so its markers apply. `describe` and `it`
  * callbacks are functions, so a function gate would fail every test added to a large suite.
  */
 import assert from 'node:assert/strict';
@@ -28,8 +28,8 @@ const SCAN_FLOOR_TESTS = 1900;
 const GUIDANCE =
   `A test or View Lab case file is oversized past ${FILE_THRESHOLDS['.js']} lines (.js, .mjs) ` +
   `or ${FILE_THRESHOLDS['.svelte']} (.svelte); its functions are not measured. "is new" means a ` +
-  'file crossed its threshold in this change, "rose" that an oversized one grew: move a cohesive ' +
-  'group of tests or cases into a sibling file instead of adding to the large one.';
+  'file crossed its threshold relative to the base, "rose" that an oversized one grew: move a ' +
+  'cohesive group of tests or cases into a sibling file instead of adding to the large one.';
 
 const inCorpus = (file) =>
   CORPUS_ROOTS.some((root) => file.startsWith(`${root}/`)) &&

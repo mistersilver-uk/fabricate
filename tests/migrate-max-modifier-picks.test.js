@@ -1,4 +1,4 @@
-/** Issue 1055 — 1.20.0: cap the modifier picks of systems already on `playerPicks`. */
+/** 1.20.0: cap the modifier picks of systems already on `playerPicks`. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -307,7 +307,7 @@ test('migrateExportPayload stamps the cap on a LEGACY schema-1 payload too', () 
 });
 
 test('migrateExportPayload leaves a bySubject bundle and its subject picks unbounded', () => {
-  // The rule TOKEN was renamed by `1.22.0` (issue 1095), so the upcast chain rewrites a bundle's
+  // The rule token is renamed by `1.22.0`, so the upcast chain rewrites a bundle's
   // `byRecipe` on the way in — which is asserted in
   // `tests/migrate-system-check-modifier-catalogue.test.js`.
   const migrated = migrateExportPayload(

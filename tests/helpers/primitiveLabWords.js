@@ -1,5 +1,5 @@
 /**
- * What the Primitive Lab's word gates count as a word (issues 1487 and 2339), read by the
+ * What the Primitive Lab's word gates count as a word, read by the
  * drawing-text gate over a row and by the fixture gate over a fixture's source.
  */
 

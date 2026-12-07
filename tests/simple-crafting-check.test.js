@@ -532,7 +532,7 @@ test('a non-forced success path surfaces no crit/breakTools fields', async () =>
   assert.equal(result.data.breakTools, undefined, 'passFail no longer surfaces breakTools');
 });
 
-// ── checkBreakage / diceGroups surfacing (issue 419) ─────────────────────────
+// ── checkBreakage / diceGroups surfacing ─────────────────────────
 
 test('simple check surfaces data.diceGroups with groupId + per-die results', async () => {
   const { engine } = makeEngine({ simple: defaultSimple({ dc: 10 }) });

@@ -1,5 +1,5 @@
 /**
- * Simulating an Up/Down arrow press on a numeric input, in happy-dom (issue 1050). WHY A KEYDOWN
+ * Simulating an Up/Down arrow press on a numeric input, in happy-dom. WHY A KEYDOWN
  * EVENT IS NOT ENOUGH ────────────────────────────────────────────── `Stepper` deliberately owns NO
  * keydown handler.
  */

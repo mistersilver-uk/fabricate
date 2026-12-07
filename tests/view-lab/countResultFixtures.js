@@ -1,5 +1,5 @@
 /**
- * Issue 2006's executed count states, each deterministic by construction rather than by seed: a
+ * The executed count states, each deterministic by construction rather than by seed: a
  * threshold every face meets or none can, and a cancel every face triggers. Smithing's crafting or
  * salvage check counts successes with no modifier, so nothing moves the pool or the threshold.
  */
@@ -25,7 +25,7 @@ const BOTCH = {
 };
 /** A pool of no dice, which fails without rolling. */
 const ZERO = { die: 6, base: '0', threshold: '4', required: 1, zeroPoolFails: true };
-/** Six d10s, which the prompt's situational −6 reduces to none (prototype frame 41). */
+/** Six d10s, which the prompt's situational −6 reduces to none. */
 const ZERO_PENALTY = { die: 10, base: '6', threshold: '8', required: 1, zeroPoolFails: true };
 
 /** The `rollPromptState` values, each naming the slot it counts on and its pool. */
@@ -36,13 +36,13 @@ export const COUNT_RESULT_STATES = Object.freeze({
   'count-result-zero': { slot: 'crafting', pool: ZERO },
   'count-result-zero-penalty': { slot: 'crafting', pool: ZERO_PENALTY },
   'salvage-count-result': { slot: 'salvage', pool: PASS },
-  // Issue 2007: Disadvantage removes three dice from a pool of two, which fails unrolled.
+  // Disadvantage removes three dice from a pool of two, which fails unrolled.
   'count-result-disadvantage-zero': {
     slot: 'crafting',
     pool: { die: 10, base: '2', threshold: '8', required: 1, zeroPoolFails: true },
     advantage: { countDice: 3 },
   },
-  // Issue 2007: Advantage adds two dice, so four d6s net eight.
+  // Advantage adds two dice, so four d6s net eight.
   'count-result-advantage': { slot: 'crafting', pool: PASS, advantage: { countDice: 2 } },
   // The horseshoe's recipe tier needs one success where the pool needs two.
   'count-result-descriptor': {

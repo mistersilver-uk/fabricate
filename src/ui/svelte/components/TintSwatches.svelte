@@ -191,7 +191,7 @@
     width: 100%;
     height: 100%;
     border-radius: 6px;
-    color: var(--fab-bg-0);
+    color: var(--fab-biome-icon-foreground);
     background: var(--manager-color-swatch, var(--fab-tag-sage));
   }
 

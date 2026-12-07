@@ -104,6 +104,7 @@ describe('IoTable mounted behavior', () => {
     });
     const group = target.querySelector('[data-io-output="group"]');
     assert.equal(group.querySelector('.fab-well').getAttribute('aria-label'), 'You choose one of…');
+    assert.equal(group.querySelectorAll(':scope .fab-well').length, 1, 'the pills sit in the group Well and draw no Well of their own');
     assert.deepEqual(
       [...group.querySelectorAll('.crafting-io-output-name')].map((node) => node.textContent),
       ['Gem', 'Gold']

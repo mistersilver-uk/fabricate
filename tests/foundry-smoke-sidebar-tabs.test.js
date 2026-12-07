@@ -1,5 +1,5 @@
 /**
- * The smoke's sidebar reveals (issue 3025): an Items header action is waited on inside the Items
+ * The smoke's sidebar reveals: an Items header action is waited on inside the Items
  * directory only, and the panel is re-activated on every poll until the action shows, so a lost
  * activation cannot leave the wait on a hidden panel.
  */

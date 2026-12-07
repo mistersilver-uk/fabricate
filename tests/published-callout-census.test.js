@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Callout` (issue 2601): two
+ * The module sheet and every component style against the published `Callout`: two
  * selectors outside its own file name its root class, each under an ancestor no extension target
  * sits in, no rule outside it reads the tone attribute it writes, and none names one of its parts,
  * so a published note draws only its own rules under any ancestor.
@@ -30,8 +30,8 @@ import {
 
 /**
  * The published note's root: the tone classes `tone` writes beside it, `is-accent` among them, the
- * class `actionsPlacement` writes (issue 2855), and
- * the two classes under which a Fabricate rule lays a note out, no extension target sitting in one.
+ * class `actionsPlacement` writes, and the two classes under which a Fabricate rule lays a note
+ * out, no extension target sitting in one.
  */
 const CALLOUT = Object.freeze({
   root: 'manager-callout',

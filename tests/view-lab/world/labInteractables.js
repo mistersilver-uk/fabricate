@@ -1,4 +1,4 @@
-/** The lab scene's `fabricate.interactable` Region Behaviours (issue 1520). */
+/** The lab scene's `fabricate.interactable` Region Behaviours. */
 
 import { buildInteractableSourceUuid } from '../../../src/canvas/interactableResolution.js';
 import {

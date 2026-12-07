@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Stepper` (issue 2452): every
+ * The module sheet and every component style against the published `Stepper`: every
  * selector outside its own file that names one of its classes or `data-stepper-*` hooks, and every
  * bare `input` rule its number or formatted field can take, each of which a published stepper either cannot
  * match or sits under a pinned ancestor of, but the module rules pinned by their written text. The
@@ -41,9 +41,9 @@ const STEPPER_SELECTORS = Object.freeze([
   // The same selector list, written twice in the sheet: the field chrome's edge rule and its height rule.
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
-  // The field's disabled face, which keeps the same exclusion (issue 3015).
+  // The field's disabled face, which keeps the same exclusion.
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']):disabled",
-  // The published field's form rules, which keep the same exclusion (issues 2848, 2900 and 2938).
+  // The published field's form rules, which keep the same exclusion.
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-26 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-28 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-size-30 input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
@@ -83,7 +83,7 @@ const BARE_INPUT_ANCESTORS = new Set([
   'fabricate-search',
   'fabricate-slider',
   'form-group',
-  // ListRow's unpublished `asideControls` (issue 3070): no published seam writes it.
+  // ListRow's unpublished `asideControls`: no published seam writes it.
   'is-aside-controls',
   'manager-checks-trigger-step-operand',
   'manager-checks-trigger-value',

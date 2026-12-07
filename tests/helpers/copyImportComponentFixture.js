@@ -1,6 +1,6 @@
 /**
- * Shared fixture for the issue 570 copy-import component-id regeneration tests. This file is a
- * HELPER, never a `*.test.js`.
+ * Shared fixture for the copy-import component-id regeneration tests. This file is a
+ * helper, never a `*.test.js`.
  */
 
 /** The component ids authored in the raw fixture (pre-regeneration). */
@@ -72,7 +72,7 @@ export function buildCopyImportComponentFixture() {
   const system = {
     id: 'sys-copy-import',
     name: 'Copy Import System',
-    description: 'Exercises every D1 component-reference site.',
+    description: 'Exercises every component-reference site.',
     enabled: true,
     resolutionMode: 'simple',
     features: { essences: true, itemTags: false, gathering: true, salvage: true },
@@ -295,7 +295,7 @@ export function buildCopyImportComponentFixture() {
 }
 
 /**
- * Independent, LITERAL-path sweep of every D1 component-reference site (issue 570 D2).
+ * Independent, literal-path sweep of every component-reference site.
  *
  * @param {object} prepared - a `prepareForImport(...)` result
  * @returns {Array<{ path: string, value: string }>} every present, non-empty ref value
