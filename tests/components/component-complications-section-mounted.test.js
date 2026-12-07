@@ -22,7 +22,11 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { operatorMeta } from '../../src/systems/characterPrerequisites.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  COMPLICATIONS_SECTION_COMPILED_MODULES,
+  COMPLICATIONS_SECTION_PATH,
+  COMPLICATIONS_SECTION_RAW_MODULES,
+} from '../helpers/complicationsSectionModules.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 // The trigger clause and the dice-condition comparator are the shared `<Select>`,
@@ -51,7 +55,7 @@ const missedThen = (effects) =>
 const runsMacro = (name) => missedThen(rendered(`${CX}.Summary.EffectMacro`, { name }));
 const SHRAPNEL = { uuid: 'Macro.abc', name: 'Shrapnel Burst' };
 let restoreI18n;
-const sectionPath = 'src/ui/svelte/apps/manager/component/ComponentComplicationsSection.svelte';
+const sectionPath = COMPLICATIONS_SECTION_PATH;
 const sectionSource = readFileSync(resolve(repoRoot, sectionPath), 'utf8');
 const summaryRowSource = readFileSync(
   resolve(repoRoot, 'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte'),
@@ -81,52 +85,8 @@ function selectTagContaining(source, marker) {
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-complications-section-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/util/dropUtils.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/utils/componentComplications.js',
-    'src/ui/model/complicationSummary.js',
-    'src/ui/model/macroReference.js',
-    'src/systems/characterPrerequisites.js',
-    // The one derivation of a `<Stepper>`'s three accessible names from its field label;
-    // the roll condition's comparand reaches it.
-    'src/ui/svelte/components/stepperLabels.js',
-  ],
-  compiledModules: [
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/EmptyState.svelte',
-    'src/ui/svelte/components/ItemDropZone.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/SearchablePopover.svelte',
-    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    // The trigger clause and the dice-condition comparator render `Select.svelte`; an
-    // unregistered rendered component hangs its harness rather than failing it.
-    'src/ui/svelte/components/Select.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    'src/ui/svelte/apps/manager/ComplicationEffectRow.svelte',
-    'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    'src/ui/svelte/components/Button.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/components/RowDisclosure.svelte',
-    // The roll condition's comparand is the shared signed-integer stepper.
-    'src/ui/svelte/components/Stepper.svelte',
-    sectionPath,
-  ],
+  rawModules: [...COMPLICATIONS_SECTION_RAW_MODULES],
+  compiledModules: [...COMPLICATIONS_SECTION_COMPILED_MODULES],
   componentPath: sectionPath,
 });
 

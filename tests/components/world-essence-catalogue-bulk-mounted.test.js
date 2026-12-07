@@ -13,6 +13,7 @@ import {
   ESSENCE_WORLD_SHELL_MODULES,
 } from '../helpers/essenceWorldScopeModules.js';
 import { assertDockAtColumnFoot, measureInspectorDock } from '../helpers/inspectorDockGeometry.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -131,9 +132,15 @@ async function apply(target) {
   await drain();
 }
 
+const FAILED = 'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.';
+/** The list formatter's token for `items`, the stand-in's own shape. */
+const listOf = (items) =>
+  `⟦#list ${JSON.stringify({ items, style: 'long', type: 'conjunction' })}⟧`;
+
 describe('the world Essence Catalogue bulk face', () => {
   const notified = [];
   let previousUi;
+  let restoreI18n = () => {};
 
   before(async () => {
     await harness.setup();
@@ -146,9 +153,13 @@ describe('the world Essence Catalogue bulk face', () => {
     harness.remount();
     Reflect.set(globalThis, 'ui', previousUi);
     notified.length = 0;
+    restoreI18n();
+    restoreI18n = () => {};
   });
 
   function captureNotifications() {
+    restoreI18n();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
     Reflect.set(globalThis, 'ui', {
       notifications: {
         error: (message) => {
@@ -250,7 +261,7 @@ describe('the world Essence Catalogue bulk face', () => {
       'the run stopped at a failure'
     );
     assert.deepEqual(notified, [
-      '2 essences could not be updated: Ash, Brine. The other selected essences were updated.',
+      rendered(`${FAILED}WriteFailed`, { count: 2, names: listOf(['Ash', 'Brine']) }),
     ]);
     assert.ok(!panelOf(target), 'the selection survived a failed run');
   });
@@ -261,9 +272,7 @@ describe('the world Essence Catalogue bulk face', () => {
     await tickRows(first.target, IDS);
     await stageColour(first.target, 'rose');
     await apply(first.target);
-    assert.deepEqual(notified, [
-      'Cinder could not be updated. The other selected essences were updated.',
-    ]);
+    assert.deepEqual(notified, [rendered(`${FAILED}WriteFailedOne`, { name: listOf(['Cinder']) })]);
 
     notified.length = 0;
     harness.remount();
@@ -282,7 +291,13 @@ describe('the world Essence Catalogue bulk face', () => {
     await stageColour(target, 'rose');
     await apply(target);
     assert.deepEqual(notified, [
-      'None of the 4 selected essences could be updated: Ash, Brine, Cinder, and 1 more.',
+      rendered(`${FAILED}WriteFailedAll`, {
+        count: 4,
+        names: rendered(`${FAILED}WriteFailedMore`, {
+          names: listOf(['Ash', 'Brine', 'Cinder']),
+          more: 1,
+        }),
+      }),
     ]);
   });
 
@@ -292,9 +307,7 @@ describe('the world Essence Catalogue bulk face', () => {
     await tickRows(target, IDS);
     await stageColour(target, 'rose');
     await apply(target);
-    assert.deepEqual(notified, [
-      'Brine could not be updated. The other selected essences were updated.',
-    ]);
+    assert.deepEqual(notified, [rendered(`${FAILED}WriteFailedOne`, { name: listOf(['Brine']) })]);
   });
 
   it('caps the names at three when some, not all, of four writes fail', async () => {
@@ -305,7 +318,13 @@ describe('the world Essence Catalogue bulk face', () => {
     await apply(target);
     await drain(); // five sequential writes outlast one drain
     assert.deepEqual(notified, [
-      '4 essences could not be updated: Ash, Brine, Dross, and 1 more. The other selected essences were updated.',
+      rendered(`${FAILED}WriteFailed`, {
+        count: 4,
+        names: rendered(`${FAILED}WriteFailedMore`, {
+          names: listOf(['Ash', 'Brine', 'Dross']),
+          more: 1,
+        }),
+      }),
     ]);
   });
 
@@ -329,9 +348,7 @@ describe('the world Essence Catalogue bulk face', () => {
       await drain();
       if (pending.length === 0 && answer === true && notified.length === 0) await drain();
     }
-    assert.deepEqual(notified, [
-      'Brine could not be updated. The other selected essences were updated.',
-    ]);
+    assert.deepEqual(notified, [rendered(`${FAILED}WriteFailedOne`, { name: listOf(['Brine']) })]);
   });
 
   it('clears the selection from the panel without writing', async () => {

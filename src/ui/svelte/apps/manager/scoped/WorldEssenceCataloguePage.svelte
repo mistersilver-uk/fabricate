@@ -13,7 +13,7 @@
   to the bundle spread and subscribes every reader to an object new on every publish.
 -->
 <script>
-  import { localize, notifyError } from '../../../util/foundryBridge.js';
+  import { formatList, localize, notifyError } from '../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import Button from '../../../components/Button.svelte';
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
@@ -216,13 +216,12 @@
   /** The failed essences as the notice names them: three, then how many more. */
   function failedNames(failed, names) {
     const shown = failed.slice(0, 3).map((entityId) => names.get(entityId) ?? entityId);
-    const joined = shown.join(', ');
+    const joined = formatList(shown);
     if (failed.length <= 3) return joined;
-    return format(
-      'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedMore',
-      '{names}, and {more} more',
-      { names: joined, more: failed.length - 3 }
-    );
+    return localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedMore', {
+      names: joined,
+      more: failed.length - 3,
+    });
   }
 
   /** Names the essences that did not update; silent when every write landed. */
@@ -232,31 +231,23 @@
     const single = failed.length === 1;
     let message;
     if (every && single) {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAllOne',
-        '{name} could not be updated.',
-        {
-          name: failedNames(failed, names),
-        }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAllOne', {
+        name: failedNames(failed, names),
+      });
     } else if (every) {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAll',
-        'None of the {count} selected essences could be updated: {names}.',
-        { count: total, names: failedNames(failed, names) }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAll', {
+        count: total,
+        names: failedNames(failed, names),
+      });
     } else if (single) {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedOne',
-        '{name} could not be updated. The other selected essences were updated.',
-        { name: failedNames(failed, names) }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedOne', {
+        name: failedNames(failed, names),
+      });
     } else {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailed',
-        '{count} essences could not be updated: {names}. The other selected essences were updated.',
-        { count: failed.length, names: failedNames(failed, names) }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailed', {
+        count: failed.length,
+        names: failedNames(failed, names),
+      });
     }
     notifyError(message);
   }

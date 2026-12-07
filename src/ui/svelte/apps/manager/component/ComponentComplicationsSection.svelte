@@ -226,7 +226,7 @@
   /** The six NUMERIC comparators, filtered off the shared table rather than hand-listed. */
   const comparatorOptions = $derived(
     PREREQUISITE_OPERATORS.filter((operator) => !isValuelessOperator(operator.id)).map(
-      (operator) => ({ value: operator.id, label: `${operator.symbol} · ${operator.label}` })
+      ({ id, symbol, labelKey }) => ({ value: id, label: `${symbol} · ${localize(labelKey)}` })
     )
   );
 
