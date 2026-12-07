@@ -512,6 +512,7 @@ The base commit MUST be `RATCHET_BASE` when that variable is set, and otherwise 
 A ratchet MUST fail only on an offender that appeared or got worse against that base, MUST pass and report a shrink, and MUST offer no update, tighten or slack mode.
 A regression MUST pass only when its site carries a `ratchet-exempt(<family>): <reason>` marker in the file's own comment form, and a marker with an empty reason MUST fail.
 A marker at one site of many MUST excuse only an offender that is new against the base, so marking an offender the base already had makes no room for another.
+The look-alike and token-role gates of the `design-system` family MUST instead let a reasoned marker excuse a carried site too, so their carried counts hold only real offenders.
 
 #### Scenario: a change adds an offender
 
