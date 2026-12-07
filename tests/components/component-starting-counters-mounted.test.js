@@ -16,7 +16,7 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
-import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
@@ -24,8 +24,10 @@ import { disposeManagerSuite, managerComponent, managerModule } from './manager-
 const CARD = 'src/ui/svelte/apps/manager/component/IterativeStartingCountersCard.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
 const EDITS = 'src/ui/svelte/apps/manager/component/startRuleEdits.js';
-const text = (_key, fallback) => fallback;
-const shippedText = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
+/** The host's `text`: the localized string, as the editor hands it down. */
+const text = (key) => game.i18n.localize(key);
+let restoreI18n;
+const RULES = 'FABRICATE.Admin.Manager.Component.StartRules';
 
 const ORE = Object.freeze({ id: 'ore', name: 'Iron ore' });
 const rule = (id, extra = {}) => ({
@@ -119,14 +121,14 @@ const settle = async () => {
   flushSync();
 };
 
-async function open({ localize = text, ...options } = {}) {
+async function open(options = {}) {
   ctx = makeContext(options);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
   mounted = mount(Card, {
     target,
-    props: { iterative: ctx.route, component: ORE, text: localize },
+    props: { iterative: ctx.route, component: ORE, text },
   });
   await settle();
   return ctx;
@@ -164,6 +166,7 @@ describe('the component editor’s Starting counters card', () => {
   before(async () => {
     Card = await managerComponent(CARD);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -174,7 +177,10 @@ describe('the component editor’s Starting counters card', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('draws nothing in a system that does not resolve iteratively', async () => {
     await open({ resolutionMode: 'routedByCheck' });
@@ -186,13 +192,14 @@ describe('the component editor’s Starting counters card', () => {
     await open();
     const card = $('[data-component-edit-section="starting-counters"]');
     assert.ok(Boolean(card), 'the card is drawn in an iterative system');
-    assert.ok(card.textContent.includes('Starting counters'));
+    assert.ok(mentions(card.textContent, `${RULES}.Title`));
     assert.ok(
-      card
-        .querySelector('.fabricate-chip, .fab-chip, [class*="chip"]')
-        .textContent.includes('Iterative')
+      mentions(
+        card.querySelector('.fabricate-chip, .fab-chip, [class*="chip"]').textContent,
+        `${RULES}.Iterative`
+      )
     );
-    assert.ok(card.textContent.includes('Changes save at once.'));
+    assert.ok(mentions(card.textContent, `${RULES}.Note`));
     assert.equal($$('[data-start-rule]').length, 1);
     assert.ok(Boolean($(`${ROW} [data-start-rule-cap]`)), 'the stored cap is drawn under Per unit');
   });
@@ -269,17 +276,17 @@ describe('the component editor’s Starting counters card', () => {
     assert.equal(tiles.length, 4);
     const value = (id) =>
       $(`[data-start-rule-use="${id}"]`).textContent.replaceAll(/\s+/g, ' ').trim();
-    assert.match(value('recipes'), /^2 recipes use it$/);
-    assert.match(value('options'), /^3\b/);
-    assert.match(value('component'), /^2\b/);
-    assert.match(value('override'), /^1\b/);
+    assert.equal(value('recipes'), `2 ${localized(`${RULES}.UsesRecipes`)}`);
+    assert.equal(value('options'), `3 ${localized(`${RULES}.UsesIngredients`)}`);
+    assert.equal(value('component'), `2 ${localized(`${RULES}.UsesOwn`)}`);
+    assert.equal(value('override'), `1 ${localized(`${RULES}.UsesOverride`)}`);
   });
 
   it('reads the recipes tile as a singular phrase for one recipe', async () => {
     await open({ recipes: [RECIPES[0]] });
-    assert.match(
+    assert.equal(
       $('[data-start-rule-use="recipes"]').textContent.replaceAll(/\s+/g, ' ').trim(),
-      /^1 recipe uses it$/
+      `1 ${localized(`${RULES}.UsesRecipesOne`)}`
     );
   });
 
@@ -317,10 +324,16 @@ describe('the component editor’s Starting counters card', () => {
       ...LIBRARY,
       componentRules: [{ componentId: 'ore', rules: [rule('lost', { counterId: 'ghost' })] }],
     };
-    await open({ library, localize: shippedText });
+    await open({ library });
     const fault = $('[data-start-rule="lost"] [data-issue-code="iterativeUnknownCounter"]');
     assert.ok(Boolean(fault), 'the rule names its missing counter');
-    assert.ok(fault.textContent.includes('ghost is not a counter this recipe can use.'));
+    assert.ok(
+      fault.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownCounterNamed', {
+          counter: 'ghost',
+        })
+      )
+    );
   });
 
   it('names the counter control by its value and each Remove by its place', async () => {
@@ -333,10 +346,13 @@ describe('the component editor’s Starting counters card', () => {
     await open({ library });
     const trigger = $(`${ROW} [data-start-rule-counter]`);
     const named = trigger.getAttribute('aria-label') ?? '';
-    assert.ok(named.startsWith('Counter: Heat'), `the counter control reads its value: ${named}`);
+    assert.ok(
+      named.startsWith(rendered(`${RULES}.CounterNamed`, { counter: 'Heat' })),
+      `the counter control reads its value: ${named}`
+    );
     assert.equal(
       $('[data-start-rule="q"] [data-start-rule-remove]').getAttribute('aria-label'),
-      'Remove rule 2, Quality'
+      rendered(`${RULES}.RemoveNamed`, { n: 2, counter: 'Quality' })
     );
   });
 
@@ -377,7 +393,7 @@ describe('the component editor’s Starting counters card', () => {
     const context = await open({ library });
     const empty = $('[data-start-rules-no-counters]');
     assert.ok(Boolean(empty), 'the no-counters state is drawn');
-    assert.ok(empty.textContent.includes('This system has no counters yet.'));
+    assert.ok(mentions(empty.textContent, `${RULES}.NoCounters`));
     await press('[data-start-rules-open-counters]');
     assert.deepEqual(context.views, ['iterative-counters']);
   });
@@ -385,8 +401,17 @@ describe('the component editor’s Starting counters card', () => {
   it('parenthesises a signed amount in a summary clause and marks a blank one', async () => {
     const { startRuleClause: clause } = await managerModule(EDITS);
     const counters = [{ id: 'heat', label: 'Heat' }];
-    assert.equal(clause(rule('a', { amount: '-1' }), counters, text), 'Heat +(-1) each');
-    assert.equal(clause(rule('a', { amount: '' }), counters, text), 'Heat +? each');
-    assert.equal(clause(rule('a', { op: 'subtract' }), counters, text), 'Heat −2 each');
+    const each = (amount) => rendered(`${RULES}.ClauseEach`, { counter: 'Heat', amount });
+    assert.equal(clause(rule('a', { amount: '-1' }), counters, text), each('+(-1)'));
+    assert.equal(clause(rule('a', { amount: '' }), counters, text), each('+?'));
+    assert.equal(clause(rule('a', { op: 'subtract' }), counters, text), each('−2'));
+    assert.equal(
+      clause(rule('a', { per: 'once' }), counters, text),
+      rendered(`${RULES}.ClauseOnce`, { counter: 'Heat', amount: '+2' })
+    );
+    assert.equal(
+      clause(rule('a', { cap: 6 }), counters, text),
+      rendered(`${RULES}.ClauseEachCapped`, { counter: 'Heat', amount: '+2', cap: 6 })
+    );
   });
 });

@@ -9,6 +9,7 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 // The DC preset control is the shared `<Select>`: choosing a value is an
 // open-then-click on a panel portaled onto the mount target, and the chosen value is read back off
 // its own option list rather than off a `value` property a button does not have.
@@ -107,9 +108,19 @@ function track(overrides = {}) {
   };
 }
 
+let restoreI18n;
+const EDITOR = 'FABRICATE.Admin.Manager.Component.SalvageEditor';
+const ROUTED = 'FABRICATE.Admin.SystemSettings.SalvageResolutionRouted';
+
 describe('ComponentEditView — salvage enablement', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   // ── Enablement ships accurate ───────────────────────────────────────
 
@@ -252,7 +263,7 @@ describe('ComponentEditView — salvage enablement', () => {
     // The hint must be VISIBLE TEXT — not a `title`.
     const hint = target.querySelector('[data-salvage-disabled-notice]');
     assert.ok(hint, 'the zero-group explanation renders as visible body copy');
-    assert.match(hint.textContent, /Add a result set below/);
+    assert.equal(hint.textContent.trim(), localized(`${EDITOR}.DisabledNoGroups`));
     assert.equal(
       enableToggle(target).getAttribute('title'),
       null,
@@ -309,19 +320,17 @@ describe('ComponentEditView — salvage enablement', () => {
     // "Enable it above to define what it yields" is only TRUE once groups exist. At zero
     // it points at a toggle that is (correctly) disabled — actively misleading.
     const zero = await harness.mount(props({ component: { salvage: null } }));
-    assert.match(
-      zero.querySelector('[data-salvage-disabled-notice]').textContent,
-      /nothing to enable yet/i
-    );
+    const zeroNote = zero.querySelector('[data-salvage-disabled-notice]').textContent;
+    assert.ok(mentions(zeroNote, `${EDITOR}.DisabledNoGroups`));
+    assert.ok(!mentions(zeroNote, `${EDITOR}.DisabledHasGroups`));
     harness.remount();
 
     const authored = await harness.mount(
       props({ component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } } })
     );
-    assert.match(
-      authored.querySelector('[data-salvage-disabled-notice]').textContent,
-      /Enable it above/i
-    );
+    const authoredNote = authored.querySelector('[data-salvage-disabled-notice]').textContent;
+    assert.ok(mentions(authoredNote, `${EDITOR}.DisabledHasGroups`));
+    assert.ok(!mentions(authoredNote, `${EDITOR}.DisabledNoGroups`));
     harness.remount();
   });
 
@@ -345,7 +354,7 @@ describe('ComponentEditView — salvage enablement', () => {
     assert.equal(chosenPreset(target), 'custom', 'an override matching no tier selects Custom…');
     assert.equal(
       assertSelectHasResolvedName(target, PRESET_TRIGGER),
-      'Salvage DC override',
+      localized(`${EDITOR}.DcOverride`),
       'and it still announces the name the native control did'
     );
     assert.equal(
@@ -507,11 +516,8 @@ describe('ComponentEditView — salvage enablement', () => {
     const pill = target.querySelector('[data-salvage-mode]');
     assert.ok(pill, 'the salvage card names its mode');
     assert.equal(pill.dataset.salvageMode, 'routed', 'the PERSISTED token is unchanged');
-    assert.match(pill.textContent, /Routed by check/, 'and is displayed as "Routed by check"');
-    assert.ok(
-      !/\brouted\b/.test(pill.textContent),
-      'the raw token is never shown to the GM'
-    );
+    assert.equal(pill.textContent.trim(), localized(ROUTED), 'and is displayed by its label');
+    assert.notEqual(pill.textContent.trim(), 'routed', 'the raw token is never shown to the GM');
     harness.remount();
   });
 
@@ -569,7 +575,7 @@ describe('ComponentEditView — salvage enablement', () => {
     );
     const pill = off.querySelector('[data-salvage-mode]');
     assert.ok(pill, 'the mode pill still names the mode while salvage is off');
-    assert.match(pill.textContent, /Routed by check/);
+    assert.equal(pill.textContent.trim(), localized(ROUTED));
     assert.ok(off.querySelector('[data-add-salvage-group]'), 'and the group editor stays');
     // The rest of the chrome still collapses — the exemption is the pill alone.
     assert.ok(off.querySelector('[data-salvage-routing]') === null, 'routing still collapses');

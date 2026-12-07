@@ -15,6 +15,7 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import { missingCensusHooks } from '../helpers/resultRowCensus.js';
 import { seededRollClass } from '../helpers/seededRoll.js';
 import { selectOptionValues } from '../helpers/select-control.js';
@@ -88,15 +89,19 @@ async function typeRolled(row, formula) {
   await settle();
 }
 
+let restoreI18n;
+
 describe('ComponentEditView salvage rows are the requirement row', () => {
   let previousRoll;
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
     previousRoll = globalThis.Roll;
     Object.assign(globalThis, { Roll: SEEDED_ROLL });
   });
   after(() => {
     Object.assign(globalThis, { Roll: previousRoll });
+    restoreI18n();
     harness.teardown();
   });
 
@@ -161,7 +166,10 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
     );
     assert.ok(!row.querySelector('.manager-recipe-option-remove'), 'the delete is the list’s own');
     const controls = row.querySelector('.manager-recipe-option-controls');
-    assert.equal(controls.querySelector('[data-salvage-result-difficulty]').textContent, 'DC 4');
+    assert.equal(
+      controls.querySelector('[data-salvage-result-difficulty]').textContent,
+      `${localized('FABRICATE.Admin.Manager.Component.SalvageEditor.DifficultyShort')} 4`
+    );
     assert.ok(controls.querySelector('[data-salvage-result-edit="cmp-scrap"]'));
 
     row.querySelector('[data-recipe-option-clear]').click();
@@ -200,9 +208,9 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
   });
 
   it('marks an unrollable or never-positive amount invalid on its own row', async () => {
-    for (const [formula, message] of [
-      ['max(, 2)', /cannot be rolled/],
-      ['0', /never award a positive amount/],
+    for (const [formula, shown, other] of [
+      ['max(, 2)', 'AmountUnrollable', 'AmountNeverPositive'],
+      ['0', 'AmountNeverPositive', 'AmountUnrollable'],
     ]) {
       const target = await harness.mount(props({ rows: results({ quantityFormula: formula }) }));
       const [invalid, valid] = flatRows(target);
@@ -210,7 +218,9 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
         invalid.querySelector('[data-recipe-option-formula]').getAttribute('aria-invalid'),
         'true'
       );
-      assert.match(invalid.querySelector('[data-recipe-option-invalid]').textContent, message);
+      const note = invalid.querySelector('[data-recipe-option-invalid]').textContent;
+      assert.equal(note.trim(), localized(`FABRICATE.Admin.Manager.Recipe.${shown}`));
+      assert.ok(!mentions(note, `FABRICATE.Admin.Manager.Recipe.${other}`));
       assert.ok(!valid.querySelector('[data-recipe-option-invalid]'), 'and on no other row');
       harness.remount();
     }
