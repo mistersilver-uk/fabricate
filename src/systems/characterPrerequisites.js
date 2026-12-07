@@ -12,71 +12,18 @@
 /** Ordered operator metadata: `symbol` is what the preview and dropdown render, `labelKey` is the lang
  *  key of its words (localized where it is shown, since this module is Foundry-free), and a
  *  `valueless` operator hides the value field and omits the comparand from the preview. */
+// prettier-ignore
 export const PREREQUISITE_OPERATORS = Object.freeze(
   [
-    {
-      id: 'eq',
-      symbol: '=',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.Equals',
-      valueless: false,
-      kind: 'number',
-    },
-    {
-      id: 'neq',
-      symbol: '≠',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.NotEquals',
-      valueless: false,
-      kind: 'number',
-    },
-    {
-      id: 'gt',
-      symbol: '>',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.GreaterThan',
-      valueless: false,
-      kind: 'number',
-    },
-    {
-      id: 'gte',
-      symbol: '≥',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.AtLeast',
-      valueless: false,
-      kind: 'number',
-    },
-    {
-      id: 'lt',
-      symbol: '<',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.LessThan',
-      valueless: false,
-      kind: 'number',
-    },
-    {
-      id: 'lte',
-      symbol: '≤',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.AtMost',
-      valueless: false,
-      kind: 'number',
-    },
-    {
-      id: 'isTrue',
-      symbol: 'is true',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.IsTrue',
-      valueless: true,
-      kind: 'boolean',
-    },
-    {
-      id: 'isFalse',
-      symbol: 'is false',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.IsFalse',
-      valueless: true,
-      kind: 'boolean',
-    },
-    {
-      id: 'exists',
-      symbol: 'exists',
-      labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.Exists',
-      valueless: true,
-      kind: 'existence',
-    },
+    { id: 'eq', symbol: '=', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.Equals', valueless: false, kind: 'number' },
+    { id: 'neq', symbol: '≠', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.NotEquals', valueless: false, kind: 'number' },
+    { id: 'gt', symbol: '>', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.GreaterThan', valueless: false, kind: 'number' },
+    { id: 'gte', symbol: '≥', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.AtLeast', valueless: false, kind: 'number' },
+    { id: 'lt', symbol: '<', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.LessThan', valueless: false, kind: 'number' },
+    { id: 'lte', symbol: '≤', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.AtMost', valueless: false, kind: 'number' },
+    { id: 'isTrue', symbol: 'is true', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.IsTrue', valueless: true, kind: 'boolean' },
+    { id: 'isFalse', symbol: 'is false', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.IsFalse', valueless: true, kind: 'boolean' },
+    { id: 'exists', symbol: 'exists', labelKey: 'FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.Exists', valueless: true, kind: 'existence' },
   ].map((entry) => Object.freeze(entry))
 );
 
