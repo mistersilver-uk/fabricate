@@ -29,7 +29,7 @@ const overrideSource = taskPart('GatheringTaskCheckOverrideCard');
 const rootSource = readFileSync(rootPath, 'utf8');
 const lang = JSON.parse(readFileSync(langPath, 'utf8'));
 
-describe('Gathering task editor — economy sections are flag-gated and carded', () => {
+describe('Gathering task editor — economy sections are flag-gated', () => {
   it('accepts independent staminaEnabled / nodesEnabled props (default false)', () => {
     assert.match(editorSource, /staminaEnabled\s*=\s*false/, 'editor should declare a staminaEnabled prop defaulting to false');
     assert.match(editorSource, /nodesEnabled\s*=\s*false/, 'editor should declare a nodesEnabled prop defaulting to false');
@@ -228,7 +228,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
     assert.ok(typeof keys.TaskDcOverridePlaceholder === 'string' && keys.TaskDcOverridePlaceholder.length > 0, 'the DC override placeholder exists');
   });
 
-  it('adds the node i18n keys', () => {
+  it('retires the legacy node respawn i18n keys', () => {
     const keys = lang.FABRICATE.Admin.Manager.Economy;
     // The nonRegenerating policy reuses the RespawnNone key for its "does not regenerate" label.
     // The legacy labels are absent.

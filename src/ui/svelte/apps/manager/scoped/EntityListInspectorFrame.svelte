@@ -917,11 +917,11 @@
     {#if !row || (filter.toolbarRow ?? 'lead') === row}
       {#if filter.microLabel}
         <span
-          class="manager-micro-label manager-scoped-list-filter-label"
+          class="manager-scoped-list-filter-label"
           id={`scoped-list-filter-label-${filter.id}`}
           data-scoped-list-filter-label={filter.id}
         >
-          {filter.microLabel}
+          <Kicker as="span">{filter.microLabel}</Kicker>
         </span>
       {/if}
       <!--

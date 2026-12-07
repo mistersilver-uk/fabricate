@@ -1039,12 +1039,7 @@
      one generation and names its purpose"). It sits here rather than in `styles/fabricate.css` so
      `scripts/ui-pr-screenshot-evidence.mjs` routes a change to the views that render it. */
 
-  /* ── The pick: an accent well, `:global()` because `Well` writes it ────────────── */
-  :global(.fab-bulk-book-pick) {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-  }
+  /* ── The pick: an accent well, its head over its actions ─────────────────────── */
 
   .fab-bulk-book-pick-head {
     display: flex;
@@ -1128,6 +1123,7 @@
 
   .fab-bulk-book-pick-actions {
     display: flex;
+    margin-top: var(--fab-space-2);
     gap: var(--fab-space-1);
     min-width: 0;
   }

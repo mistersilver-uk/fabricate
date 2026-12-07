@@ -27,7 +27,7 @@
   import ComplicationSummaryRow from '../ComplicationSummaryRow.svelte';
   import Button from '../../../components/Button.svelte';
   import Stepper from '../../../components/Stepper.svelte';
-  import Well from '../../../components/Well.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { resolveDropUuid } from '../../../util/dropUtils.js';
@@ -658,10 +658,10 @@
               </div>
             </div>
 
-            <Well class="fab-complication-card">
+            <div data-complication-block>
               <div class="fab-complication-card-heading">
-                <span class="manager-component-micro-label"
-                  >{text('FABRICATE.Admin.Manager.Component.Complications.When', 'When')}</span
+                <Kicker as="span"
+                  >{text('FABRICATE.Admin.Manager.Component.Complications.When', 'When')}</Kicker
                 >
                 <span class="fab-complication-card-hint"
                   >{complication.match === 'all'
@@ -879,12 +879,12 @@
                   </div>
                 </ComplicationEffectRow>
               </div>
-            </Well>
+            </div>
 
-            <Well class="fab-complication-card">
+            <div data-complication-block>
               <div class="fab-complication-card-heading">
-                <span class="manager-component-micro-label"
-                  >{text('FABRICATE.Admin.Manager.Component.Complications.Then', 'Then')}</span
+                <Kicker as="span"
+                  >{text('FABRICATE.Admin.Manager.Component.Complications.Then', 'Then')}</Kicker
                 >
                 <span class="fab-complication-card-hint"
                   >{text(
@@ -1045,7 +1045,7 @@
                   {/if}
                 </div>
               </div>
-            </Well>
+            </div>
           </ComplicationSummaryRow>
         {/each}
       </div>
@@ -1145,8 +1145,8 @@
     font-weight: 400;
   }
 
-  /* The When and Then blocks are wells inside the panel card, which separates the conditions from
-     the consequences without a second heading level. */
+  /* The When and Then blocks are unboxed sections of the row's open body, whose column gap
+     separates them; the row is already the box, so a third container level would collapse. */
   .fab-complication-card-heading {
     display: flex;
     gap: var(--fab-space-2);

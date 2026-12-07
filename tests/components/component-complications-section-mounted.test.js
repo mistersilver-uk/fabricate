@@ -27,7 +27,6 @@ import {
   COMPLICATIONS_SECTION_PATH,
   COMPLICATIONS_SECTION_RAW_MODULES,
 } from '../helpers/complicationsSectionModules.js';
-import { assertWell } from '../helpers/containerLevels.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 // The trigger clause and the dice-condition comparator are the shared `<Select>`,
@@ -596,9 +595,12 @@ describe('ComponentComplicationsSection (mounted)', () => {
       macroOptions: [SHRAPNEL],
     });
     await openFirstRow(target);
-    const blocks = [...target.querySelectorAll('.fab-complication-card')];
+    const blocks = [...target.querySelectorAll('[data-complication-block]')];
     assert.equal(blocks.length, 2, 'the When and Then blocks');
-    for (const block of blocks) assertWell(block, 'a When or Then block', { tone: '' });
+    for (const block of blocks) {
+      assert.ok(block.closest('.fab-complication-row') && !block.closest('.fab-well, .fabricate-card'));
+      assert.ok(!block.querySelector('.fab-well') && block.querySelector(':scope > div > .fab-kicker'));
+    }
     const hint = () => target.querySelector('.fab-complication-card-hint').textContent;
     assert.deepEqual(
       [...target.querySelectorAll('[data-complication-match-option]')].map((o) => o.textContent.trim()),

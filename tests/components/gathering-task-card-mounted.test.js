@@ -25,14 +25,16 @@ describe('GatheringTaskCard', () => {
     const card = root.querySelector('[data-gathering-task-stamina]');
     assertPageCard(card, 'the task card');
     assert.ok(card.classList.contains('manager-task-stamina-card'), 'it keeps the caller class');
-    const head = card.querySelector(':scope > .manager-task-card-header');
-    assert.equal(head.querySelector('h3').textContent, props.title);
-    assert.ok(Boolean(head.querySelector('p.manager-muted')), 'the hint is the muted line');
+    const head = card.querySelector(':scope > .fab-card-head');
+    assert.ok(Boolean(head.querySelector('h3.fab-card-title')), 'the card`s own level-3 title');
+    assert.ok(Boolean(head.querySelector('.fab-card-note')), 'the hint is the card`s note');
+    assert.ok(Boolean(card.querySelector(':scope > .manager-task-card-body')), 'then the body');
   });
 
   it('draws no hint line without a hint', async () => {
     const root = await harness.mount({ class: 'manager-task-dc-card', title: 'DC' });
     assertPageCard(root.querySelector('.manager-task-dc-card'), 'the task card');
-    assert.ok(!root.querySelector(':scope .manager-task-card-header p'), 'no hint line');
+    assert.ok(Boolean(root.querySelector(':scope .fab-card-head h3')), 'the title still heads it');
+    assert.ok(!root.querySelector(':scope .fab-card-note'), 'no hint line');
   });
 });

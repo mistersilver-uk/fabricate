@@ -210,10 +210,13 @@ function measureToolbarType() {
       letterSpacing: style.letterSpacing,
       color: style.color,
       classes: [...element.classList],
+      height: element.getBoundingClientRect().height,
+      pressed: element.getAttribute('aria-pressed'),
+      order: element.dataset.scopedListDirection,
     };
   };
   return {
-    membershipLabel: read('[data-scoped-list-filter-label="membership"]'),
+    membershipLabel: read('[data-scoped-list-filter-label="membership"] > .fab-kicker'),
     sortLabel: read('.manager-scoped-list-sort-label > .fab-kicker'),
     direction: read('[data-scoped-list-direction]'),
   };
@@ -534,12 +537,15 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     });
   }
 
-  it('draws `SORT BY` as the default kicker, at the size and weight of `MEMBERSHIP`', () => {
-    assert.ok(toolbarType.membershipLabel.found, 'the membership micro-label renders');
+  it('draws `SORT BY` exactly as it draws `MEMBERSHIP`: one default kicker treatment', () => {
+    assert.ok(toolbarType.membershipLabel.found, 'the membership kicker renders');
     assert.ok(toolbarType.sortLabel.found, 'and so does the sort kicker');
-    const [sort, membership] = [toolbarType.sortLabel, toolbarType.membershipLabel];
-    assert.ok(Math.abs(parseFloat(sort.fontSize) - parseFloat(membership.fontSize)) < 0.05, 'size');
-    assert.equal(sort.fontWeight, membership.fontWeight, 'the two micro-labels share a weight');
+    const type = ({ fontSize, fontWeight, letterSpacing }) => ({ fontSize, fontWeight, letterSpacing });
+    assert.deepEqual(
+      type(toolbarType.sortLabel),
+      type(toolbarType.membershipLabel),
+      'the two micro-labels on one toolbar row resolve to ONE treatment'
+    );
     const { classes } = toolbarType.sortLabel;
     assert.ok(classes.includes('fab-kicker') && classes.every((name) => !name.startsWith('is-size-')));
     // NON-VACUITY: two labels that both resolved to nothing would satisfy the equality above.
@@ -547,10 +553,13 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     assert.match(toolbarType.sortLabel.fontSize, /^8\.\d+px$/);
   });
 
-  it('draws the direction toggle as the shared button, which states its own type', () => {
-    assert.ok(toolbarType.direction.found, 'the direction toggle renders');
-    assert.ok(toolbarType.direction.classes.includes('fabricate-button'), 'the shared Button');
-    assert.notEqual(toolbarType.direction.fontSize, '14px', 'not the Foundry base');
+  it('draws the direction toggle as the library button at its default rung, pressed when ascending', () => {
+    const { direction } = toolbarType;
+    assert.ok(direction.found, 'the direction toggle renders');
+    assert.ok(direction.classes.includes('fabricate-button'), 'the shared Button');
+    assert.ok(direction.classes.every((name) => !name.startsWith('is-size-')), 'the default rung');
+    assert.ok(Math.abs(direction.height - 34) <= 1, `the 34px rung (measured ${direction.height})`);
+    assert.equal(direction.pressed, String(direction.order === 'asc'));
   });
 
   it('draws the essence select as the source select’s twin: same rung, corner, type and paint, to its right', () => {

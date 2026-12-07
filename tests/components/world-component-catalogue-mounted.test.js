@@ -346,7 +346,7 @@ describe('world Component Catalogue', () => {
       await drain();
       const direction = target.querySelector('[data-scoped-list-direction]');
       assert.ok(!direction.disabled && direction.matches('.fabricate-button'), 'a live Button');
-
+      assert.equal(direction.getAttribute('aria-pressed'), 'true', 'ascending reads pressed');
       const names = () =>
         [...target.querySelectorAll('[data-scoped-list-row]')].map((row) =>
           row.getAttribute('data-scoped-list-row')
@@ -356,6 +356,7 @@ describe('world Component Catalogue', () => {
       direction.click();
       await drain();
       assert.equal(names()[0], 'orphan', 'and the unlinked one leads once reversed');
+      assert.equal(direction.getAttribute('aria-pressed'), 'false', 'descending reads unpressed');
     });
   });
 

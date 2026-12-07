@@ -767,28 +767,30 @@
       {/snippet}
     </BulkEditSection>
     <Well class="manager-component-bulk-dc-row">
-      <i class="fas fa-dice-d20" aria-hidden="true"></i>
-      <span class="manager-component-bulk-dc-copy"
-        >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
-      >
-      <!-- 0..35, matching the shipped single-component control; 0 CLEARS the value. -->
-      <Stepper
-        value={Number(draft?.difficulty) || 0}
-        min={0}
-        max={35}
-        disabled={inert}
-        ariaLabel={text(`${KEY}.ProgressiveDc`, 'Progressive DC')}
-        decrementLabel={text(
-          'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyDecrement',
-          'Decrease difficulty'
-        )}
-        incrementLabel={text(
-          'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyIncrement',
-          'Increase difficulty'
-        )}
-        inputProps={{ 'data-component-bulk-difficulty': '' }}
-        onChange={(value) => setDifficulty(value)}
-      />
+      <div class="manager-component-bulk-dc-line">
+        <i class="fas fa-dice-d20" aria-hidden="true"></i>
+        <span class="manager-component-bulk-dc-copy"
+          >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
+        >
+        <!-- 0..35, matching the shipped single-component control; 0 CLEARS the value. -->
+        <Stepper
+          value={Number(draft?.difficulty) || 0}
+          min={0}
+          max={35}
+          disabled={inert}
+          ariaLabel={text(`${KEY}.ProgressiveDc`, 'Progressive DC')}
+          decrementLabel={text(
+            'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyDecrement',
+            'Decrease difficulty'
+          )}
+          incrementLabel={text(
+            'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyIncrement',
+            'Increase difficulty'
+          )}
+          inputProps={{ 'data-component-bulk-difficulty': '' }}
+          onChange={(value) => setDifficulty(value)}
+        />
+      </div>
     </Well>
   {/if}
 </BulkEditPanelShell>
@@ -912,15 +914,15 @@
     outline-offset: 2px;
   }
 
-  /* A well; `:global()` because `Well` writes the row. */
-  :global(.manager-component-bulk-dc-row) {
+  /* The DC well's one line: the glyph, the sentence and the stepper. */
+  .manager-component-bulk-dc-line {
     display: flex;
     gap: var(--fab-space-2);
     align-items: center;
     min-width: 0;
   }
 
-  :global(.manager-component-bulk-dc-row) > i {
+  .manager-component-bulk-dc-line > i {
     flex: 0 0 auto;
     color: var(--fab-info);
     font-size: 0.8rem;
