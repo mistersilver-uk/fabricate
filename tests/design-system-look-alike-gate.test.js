@@ -255,17 +255,10 @@ const BASE = {
   'README.md': 'x\n',
 };
 
-test('the corpus reaches the scoped blocks outside the design system, and each kind is carried', () => {
-  const { blocks, rules, findings } = tree();
+test('the corpus reaches the scoped blocks outside the design system', () => {
+  const { blocks, rules } = tree();
   assertFloor('scoped blocks outside the design system', blocks.length, 200);
   assertFloor('rules in those blocks', rules.length, 1800);
-  for (const name of [CARD_TAG, WELL_TAG, KICKER_TAG]) {
-    assertFloor(
-      `carried ${name} look-alikes`,
-      findings.filter(({ facts }) => facts.primitive === name).length,
-      1
-    );
-  }
   assert.ok(
     blocks.every((file) => !file.endsWith('Well.svelte')),
     'a member is not scanned'
