@@ -335,10 +335,17 @@ describe('EssenceEditView — the On-craft tab', () => {
     );
     const points = [...primer.querySelectorAll('.manager-callout-item')];
     assert.equal(points.length, 3, 'one point per thing an essence carries');
-    for (const point of points) {
+    const carried = ['CarriesQuantity', 'CarriesEffects', 'CarriesMacro'];
+    for (const [index, point] of points.entries()) {
       assert.ok(Boolean(point.querySelector(':scope > i')), 'each point leads with its glyph');
-      assert.ok(point.querySelector('.manager-callout-item-lead').textContent.trim().length > 0);
-      assert.ok(point.querySelector('.manager-callout-item-text').textContent.trim().length > 0);
+      assert.equal(
+        point.querySelector('.manager-callout-item-lead').textContent.trim(),
+        localized(`${ESSENCE}.OnCraft.${carried[index]}`)
+      );
+      assert.equal(
+        point.querySelector('.manager-callout-item-text').textContent.trim(),
+        localized(`${ESSENCE}.OnCraft.${carried[index]}Hint`)
+      );
     }
     harness.remount();
   });
@@ -527,7 +534,14 @@ describe('EssenceEditView — tab badges', () => {
 
     // Unset colour is a PASS, not a warning.
     const colourRow = root.querySelector('[data-essence-validation-check="colour"]');
-    assert.ok(!/WARNING/i.test(colourRow.textContent), 'the colour row never warns');
+    assert.ok(
+      !mentions(colourRow.textContent, 'FABRICATE.Admin.Manager.Validation.StatusWarn'),
+      'the colour row never warns'
+    );
+    assert.ok(
+      mentions(colourRow.textContent, 'FABRICATE.Admin.Manager.Validation.StatusPass'),
+      'and reads as a pass'
+    );
     harness.remount();
   });
   // ── THE WORLD-SCOPE LOCK ──────────────────────────────────────────────────────────────────────────

@@ -535,8 +535,8 @@ describe('EssenceBulkEditPanel — the staged axes', () => {
     const subhint = root.querySelector('[data-essence-bulk-colour-state]');
     assert.ok(subhint, 'the colour section carries a sub-hint');
     assert.equal(
-      subhint.textContent.includes('Rose'),
-      false,
+      subhint.textContent.trim(),
+      localized(`${BULK}.ColourStaged`),
       'the visible sub-hint never names the staged colour'
     );
     assert.ok(

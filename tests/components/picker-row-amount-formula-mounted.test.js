@@ -12,7 +12,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
-import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -167,6 +167,36 @@ describe('PickerRowAmount formula mode', () => {
     ]);
     assert.equal(target.querySelectorAll(ROOT).length, 1, 'the one flex-wrapping root');
     assert.ok(!target.querySelector('[data-recipe-option-formula]'), 'Fixed draws the stepper');
+  });
+
+  it('names the stepper, its two buttons and the mode toggle by their own keys', async () => {
+    const restoreI18n = installKeyedI18n({ fillSlots: true });
+    const recipe = 'FABRICATE.Admin.Manager.Recipe';
+    let target;
+    try {
+      ({ target } = await mountFormula({ kind: 'tags', quantity: 1 }));
+      const name = 'Heat';
+      assert.equal(
+        stepperInput(target).getAttribute('aria-label'),
+        rendered(`${recipe}.QuantityFor`, { name })
+      );
+      assert.equal(
+        target.querySelector('[data-stepper-decrement]').getAttribute('aria-label'),
+        localized(`${recipe}.QuantityDecrement`)
+      );
+      assert.equal(
+        target.querySelector('[data-stepper-increment]').getAttribute('aria-label'),
+        localized(`${recipe}.QuantityIncrement`)
+      );
+      assert.equal(
+        target
+          .querySelector('[data-recipe-option-amount-mode]')
+          .parentElement.getAttribute('aria-label'),
+        rendered(`${recipe}.AmountFor`, { name })
+      );
+    } finally {
+      restoreI18n();
+    }
   });
 
   it('names the second segment from the caller when it passes a word', async () => {

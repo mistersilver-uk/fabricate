@@ -51,7 +51,7 @@ export const SCOPE_PROPS = {
 };
 
 /**
- * The same projection shape the lock tests above use.
+ * The world-scope shape the rules-screen tests mount.
  *
  * @param {{effectSource?: boolean, macro?: boolean}} [inherited]
  * @param {boolean} [member]
