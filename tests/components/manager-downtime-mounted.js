@@ -439,9 +439,9 @@ export function registerDowntimeCases() {
     const panel = (tabId) => target.querySelector(`[data-downtime-panel="${tabId}"]`);
     const rowsOf = (tabId) =>
       Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map((row) => [
-        row.querySelector('.downtime-board-row-primary').textContent.trim(),
+        row.querySelector('.fabricate-list-row-name').textContent.trim(),
         row.querySelector('.downtime-board-row-secondary').textContent.trim(),
-        row.querySelector('.downtime-board-row-value').textContent.trim(),
+        row.querySelector('.fabricate-list-row-quantity').textContent.trim(),
       ]);
 
     assert.deepEqual(rowsOf('tracking'), [
@@ -498,7 +498,7 @@ export function registerDowntimeCases() {
       'Let downtime reshape the balance of power.'
     );
     assert.equal(
-      panel('tracking').querySelector('.downtime-benefits article p').textContent.trim(),
+      panel('tracking').querySelector('.downtime-feature-grid p').textContent.trim(),
       'See active, paused, pending and attention-needed work for every character at a glance.'
     );
 
@@ -515,20 +515,12 @@ export function registerDowntimeCases() {
       ),
       ['ember', 'tag', 'vitality']
     );
-    assert.ok(
-      Boolean(
-        panel('tracking').querySelector('.downtime-board-row-icon.is-tint-ember .fa-house-chimney')
-      ),
-      'the tint class rides the tile wrapper so the glyph inherits it'
-    );
-    assert.ok(
-      Boolean(
-        panel('activities').querySelector(
-          '.downtime-board-row-icon.is-tint-vitality .fa-house-chimney'
-        )
-      ),
-      'the same glyph carries a different tint on another tab'
-    );
+    const marked = (tabId, tint, key) =>
+      panel(tabId)
+        .querySelector(`[data-medallion-tint="${key}"] .fa-house-chimney`)
+        ?.closest(`[data-downtime-board-row="${tint}"]`);
+    assert.ok(Boolean(marked('tracking', 'ember', 'ember')), 'the tint rides the row mark');
+    assert.ok(Boolean(marked('activities', 'vitality', 'verdant')), 'another tab tints it again');
     assert.deepEqual(
       Array.from(panel('settings').querySelectorAll('.downtime-feature-icon')).map((icon) =>
         Array.from(icon.classList).find((name) => name.startsWith('is-tint-'))
