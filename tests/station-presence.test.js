@@ -1,4 +1,4 @@
-/** The per-call station presence views (issue 2265), over a real RecipeManager and CraftingEngine. */
+/** The per-call station presence views, over a real RecipeManager and CraftingEngine. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

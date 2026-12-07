@@ -1,5 +1,5 @@
 /**
- * The parity capture's player Journal drives (issue 3212): the states P02, P05a, P05c and P06 are
+ * The parity capture's player Journal drives: the states P02, P05a, P05c and P06 are
  * driven to, each against a page whose `evaluate` runs in-page code on fake Foundry globals.
  */
 import assert from 'node:assert/strict';

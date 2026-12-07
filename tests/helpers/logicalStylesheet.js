@@ -1,5 +1,5 @@
 /**
- * The ratchet engine's one logical module sheet (issue 1711): `styles/fabricate.css` and every
+ * The ratchet engine's one logical module sheet: `styles/fabricate.css` and every
  * `styles/fabricate-*.css` are one path, whose text on either side is the loader's joined text.
  * No partial path is ever a key; a virtual line is reported at its partial.
  */

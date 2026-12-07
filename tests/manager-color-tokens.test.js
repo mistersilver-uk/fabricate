@@ -1,5 +1,5 @@
 /**
- * `src/ui/svelte/util/managerColorTokens.js` — the manager's ONE colour vocabulary (issue 1036).
+ * `src/ui/svelte/util/managerColorTokens.js` — the manager's one colour vocabulary.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ import { themePalettes } from './helpers/themePaletteContrast.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const lang = JSON.parse(readFileSync(join(ROOT, 'lang', 'en.json'), 'utf8'));
 
-test('2352: the palette is the ten offered tints, verdant and azure after the original eight', () => {
+test('the palette is the ten offered tints, verdant and azure after the original eight', () => {
   assert.deepEqual(MANAGER_COLOR_TOKEN_KEYS, [
     'sage',
     'mist',
@@ -41,7 +41,7 @@ test('2352: the palette is the ten offered tints, verdant and azure after the or
   ]);
 });
 
-test('2352: every declared tint is offered unless it is a neutral or bound to a brand site', () => {
+test('every declared tint is offered unless it is a neutral or bound to a brand site', () => {
   // The offering rule in design-system/spec.md: `bone` and `slate` are neutrals, and `ember` is
   // bound to the Downtime companion tint. A token added to the stylesheet is offered only here.
   const WITHHELD = ['bone', 'ember', 'slate'];
@@ -59,13 +59,13 @@ test('2352: every declared tint is offered unless it is a neutral or bound to a 
   }
 });
 
-test('1036: it is the SAME vocabulary the essence colour normalizer accepts', () => {
+test('it is the SAME vocabulary the essence colour normalizer accepts', () => {
   // Two lists of the same keys is how a per-essence colour ends up authored and then
   // silently normalized away, so they are asserted equal rather than each asserted correct.
   assert.deepEqual([...MANAGER_COLOR_TOKEN_KEYS], [...ESSENCE_COLOR_TOKENS]);
 });
 
-test('1036: every token has a real lang key, and the label falls back to English without one', () => {
+test('every token has a real lang key, and the label falls back to English without one', () => {
   const tokenNamespace = MANAGER_COLOR_TOKEN_KEY_PREFIX.split('.')
     .filter(Boolean)
     .reduce((node, part) => node?.[part], { FABRICATE: lang.FABRICATE });
@@ -89,16 +89,16 @@ test('1036: every token has a real lang key, and the label falls back to English
   }
 });
 
-test('1036: the label is a real localization, not a capitalized token', () => {
-  // Before this change the name was derived by `charAt(0).toUpperCase()`, which made "Sage" the
-  // most-repeated untranslated string on the essence Identity tab.
+test('the label is a real localization, not a capitalized token', () => {
+  // Deriving the name with `charAt(0).toUpperCase()` would leave "Sage" an untranslated string
+  // on the essence Identity tab.
   assert.equal(
     managerColorTokenLabel('rose', () => 'Rosé foncé'),
     'Rosé foncé'
   );
 });
 
-test('1036: both spellings of a token normalize to the same key', () => {
+test('both spellings of a token normalize to the same key', () => {
   assert.equal(normalizeManagerColorToken('--fab-tag-mauve'), 'mauve');
   assert.equal(normalizeManagerColorToken('mauve'), 'mauve');
   assert.equal(
@@ -109,7 +109,7 @@ test('1036: both spellings of a token normalize to the same key', () => {
   assert.equal(normalizeManagerColorToken(undefined), 'sage');
 });
 
-test('1036: the module is import-free, so it can be added to a mount harness alone', () => {
+test('the module is import-free, so it can be added to a mount harness alone', () => {
   // Every harness that compiles either colour component must copy this module verbatim.
   const source = readFileSync(
     join(ROOT, 'src', 'ui', 'svelte', 'util', 'managerColorTokens.js'),
@@ -122,14 +122,14 @@ test('1036: the module is import-free, so it can be added to a mount harness alo
   );
 });
 
-test('1521: a custom hex is admitted only as six hex digits, trimmed and uppercased', () => {
+test('a custom hex is admitted only as six hex digits, trimmed and uppercased', () => {
   assert.equal(validCustomHex(' #a1b2c3 '), '#A1B2C3');
   for (const rejected of ['#abc', 'a1b2c3', '#a1b2c3d', '#ggggggg', '', null, undefined]) {
     assert.equal(validCustomHex(rejected), '', `${rejected} is not a custom colour`);
   }
 });
 
-test('1521: the swatch paints a valid custom hex, else the normalized preset token', () => {
+test('the swatch paints a valid custom hex, else the normalized preset token', () => {
   assert.equal(tintSwatchStyle('rose', '#a1b2c3'), '--manager-color-swatch: #A1B2C3');
   assert.equal(
     tintSwatchStyle('--fab-tag-rose', '#abc'),

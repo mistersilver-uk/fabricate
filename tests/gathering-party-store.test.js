@@ -24,7 +24,7 @@ test('normalizes defaults: disabled, empty members, null travel actor, no overri
   assert.equal(party.enabled, false);
   assert.deepEqual(party.memberActorUuids, []);
   assert.equal(party.travelActorUuid, null);
-  // ONE override, not a map keyed by crafting system (issue 1282): a party is one set of
+  // One override, not a map keyed by crafting system: a party is one set of
   // tokens standing in one place, so "where is the party, according to system A" had no
   // referent once realms became world scope.
   assert.equal(party.currentRealmOverride, null);
@@ -143,7 +143,7 @@ test('setCurrentRealmOverride stamps updatedAt/updatedByUserId; clear empties re
 
 test('collapses a legacy per-system override map on read, newest wins', () => {
   // Two layers of legacy at once: the pre-1.1.0 `currentRegionOverrides`/`regionIds` names AND the
-  // per-system keying issue 1282 removed.
+  // per-system keying.
   const { store } = makeStore({
     saved: [{
       id: 'p-legacy',

@@ -1,4 +1,4 @@
-/** The `checkPassFail` lab state (issue 3210) must survive the normalizer the world loads it through. */
+/** The `checkPassFail` lab state must survive the normalizer the world loads it through. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

@@ -1,4 +1,4 @@
-/** The shared category-total model behind both GM libraries' group headers (issue 676). */
+/** The shared category-total model behind both GM libraries' group headers. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

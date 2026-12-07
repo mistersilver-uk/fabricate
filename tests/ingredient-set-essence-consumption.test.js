@@ -1,6 +1,6 @@
 /**
- * Tests for essence-option consumption in IngredientSet.resolveIngredientSelection (issue 649): an
- * essence GROUP option draws down items carrying that essence until `amount` is met, participating
+ * Tests for essence-option consumption in IngredientSet.resolveIngredientSelection: an
+ * essence group option draws down items carrying that essence until `amount` is met, participating
  * in the same items-first selection plan as component/tag/currency options, including the
  * anti-double-consume `remaining` bookkeeping and the `optionOverrides` path.
  */
@@ -78,7 +78,7 @@ test('anti-double-consume: an item claimed by a component group is not recounted
 });
 
 test('anti-double-consume (tag + essence): one component carrying both cannot satisfy both requirements', () => {
-  // The user's scenario (issue 649): "any tag:iron AND 2 fire essence", where a single "Blazing
+  // The user's scenario: "any tag:iron AND 2 fire essence", where a single "Blazing
   // Iron" carries BOTH the iron tag and the fire essence.
   const set = new IngredientSet({
     id: 's',

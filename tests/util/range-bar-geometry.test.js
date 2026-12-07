@@ -1,4 +1,4 @@
-/** The range bar's pure geometry, `src/ui/svelte/util/rangeBarGeometry.js` (issue 2431). */
+/** The range bar's pure geometry, `src/ui/svelte/util/rangeBarGeometry.js`. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

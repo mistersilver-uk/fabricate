@@ -19,7 +19,7 @@ It is not a verdict and never counts as an approval; never return it from `large
 - the current diff or changed-file list provided by the driver
 - the implementer's full immutable diff artifact stored in the driver-owned sibling artifacts directory
 - relevant canonical spec files for the changed area
-- `openspec/specs/design-system/spec.md` whenever the diff touches `src/ui/**`, `styles/**`, or any `*.svelte` — a control the primitive set already owns, a geometry off its ladders, a raw colour literal, or a new component missing either half of its entry (its specimen in `openspec/specs/design-system/library.html`, and once it ships its row in `scripts/lib/designSystemPrimitives.json`) is a finding
+- `.agents/skills/fabricate-ux-designer/references/primitive-index.md` first, then the `openspec/specs/design-system/spec.md` requirement its row names, whenever the diff touches `src/ui/**`, `styles/**`, or any `*.svelte` — a control the primitive set already owns, a geometry off its ladders, a raw colour literal, or a new component missing either half of its entry (its specimen in `openspec/specs/design-system/library.html`, and once it ships its row in `scripts/lib/designSystemPrimitives.json`) is a finding
 - `.agents/skills/javascript-structural-design/SKILL.md` when reviewing JavaScript structure, dependency seams, or testability
 - prior test and build results if available
 - the canonical [isolated worktree lifecycle](../fabricate-orchestrator/references/worktree-lifecycle.md)
@@ -80,6 +80,7 @@ A validation rule that demands data the authoring UI cannot produce, or reads a 
 - A whole-system configuration gap (e.g. a routed mode with no usable check) should surface as ONE system-level issue, not as N per-entity errors the user cannot individually resolve; flag per-entity criticals that have no per-entity fix.
 - New or newly-rendered `.svelte` components are registered in every mounted-test harness allowlist (`createMountedComponentHarness`).
 An omission hangs the suite and is reported as `# cancelled`, not `# fail`, so confirm the driver's mounted results show `# cancelled 0`; flag a missing registration (or a green-looking run with non-zero cancelled) as a finding.
+- An added line that cites an issue or pull request, references another source by line number, or asserts exact text is `NEEDS_CHANGES` under the [Code Conventions](../../../AGENTS.md#code-conventions).
 - Types are explicit and defensible.
 - Dependencies are explicit; the code does not dig through `context`, `manager`, or similar grab-bag collaborators.
 - Constructors and factories do not hide real work or environment-sensitive setup.
@@ -96,8 +97,9 @@ Flag a test that pins a pure predicate while the path consuming it (an event han
 - UI screenshot claims identify what the artifact proves: first view, clipping, spacing, alignment, image fidelity, scroll containment, visible controls, and relevant responsive sizes.
 - Automated screenshot claims bind every affected view to one successful, non-degraded run with matching run/manifest identity, exact requested head, target label, capture record, and declared/decoded PNG dimensions; stricter view-specific parity rules remain additive.
 - A screen with a design prototype ships with the parity protocol's artifacts in the handoff — the reachable-state matrix, both `scripts/visual-parity/` outputs from the integrated branch, and before, after and control frames — per `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md`.
-Approve without them only when the delta records why a step could not run; a parity claim resting on the computed-style pass alone is a finding, because that pass cannot see absence.
-The prototype decides type, copy, structure, state, order and colour role; the design-system library decides geometry, the token a role resolves to, and primitives; a divergence recorded after implementation rather than escalated before it is a finding.
+Open the frames and the canvas pages the driver hands you as prototype-directory paths, and cite both in the verdict: the frame URL or artifact name, and the canvas page link with its version.
+A missing output, frame or page leaves visual approval pending, and a parity claim resting on the computed-style pass alone is a finding, because that pass cannot see absence.
+Authority follows the split in `.agents/skills/fabricate-ux-designer/references/design-canvas.md`; a divergence recorded after implementation rather than escalated before it is a finding.
 - Compact rails, headers, cards, buttons, and fact components are tested with long names or localized strings where overflow could move controls or break layout.
 - Card, overlay, menu, disabled-state, and icon-button workflows have live pointer hit-test coverage when rendered hit targets could differ from DOM structure.
 - Foundry/Playwright infrastructure failures are separated from app regressions in the residual risk notes.

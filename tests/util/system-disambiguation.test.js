@@ -1,6 +1,6 @@
 /**
  * Coverage for the shared crafting-system label disambiguation
- * (`src/ui/svelte/util/systemDisambiguation.js`, issue 346).
+ * (`src/ui/svelte/util/systemDisambiguation.js`).
  */
 
 import test from 'node:test';

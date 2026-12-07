@@ -1,4 +1,4 @@
-/** The gathering task editor's readiness rows, counts, verdict and notices (issue 1522). */
+/** The gathering task editor's readiness rows, counts, verdict and notices. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

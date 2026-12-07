@@ -1,4 +1,4 @@
-/** Shared fixtures for the bulk salvage / bulk destroy suites (issue 859). */
+/** Shared fixtures for the bulk salvage / bulk destroy suites. */
 
 import { attachAwardReceipts } from '../../src/systems/runHistoryEvidence.js';
 

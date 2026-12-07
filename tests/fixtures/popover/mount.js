@@ -1,6 +1,6 @@
 /**
- * One published `Popover` mounted through the real seam, for `popover-rendered.test.js` (issue
- * 2861). `?host=` chooses where its target and anchor live: `companion`, a shell under no
+ * One published `Popover` mounted through the real seam, for `popover-rendered.test.js`.
+ * `?host=` chooses where its target and anchor live: `companion`, a shell under no
  * Fabricate root, so the panel opens on the standalone layer over the viewport; `manager`, the
  * Manager's window and root, the anchor in a scroller; `modal`, a published `Modal`'s body in the
  * Manager; `detached`, a Fabricate window in a window `window.open` opened from the page, as

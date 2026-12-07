@@ -17,8 +17,11 @@
       icon: tab.icon,
       labelKey: tab.label,
       label: tab.label,
-      ariaLabelKey: tab.accessibleName,
-      ariaLabel: tab.accessibleName,
+      // The accessible name carries the visible label in its `{label}` slot, so the label is always
+      // in the name; it is final text here, so `localizeTabs` passes it through.
+      ariaLabel: localizeOr(tab.accessibleName, tab.accessibleName, {
+        label: localizeOr(tab.label, tab.label),
+      }),
       tooltipKey: tab.tooltip,
       tooltip: tab.tooltip,
       tierGated: true,

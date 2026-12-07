@@ -1,5 +1,5 @@
 /**
- * The Crafting Action editor's effect summary (issue 3210): a collapsed effect names its conditions,
+ * The Crafting Action editor's effect summary: a collapsed effect names its conditions,
  * joined by "and" under All and "or" under Any, and the Recipe Preview, which gives no outcome
  * lookup, keeps the counted form.
  */

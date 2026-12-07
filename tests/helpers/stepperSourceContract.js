@@ -1,4 +1,4 @@
-/** Shared source-scanning primitives for the `Stepper` migration gates (issue 1050). */
+/** Shared source-scanning primitives for the `Stepper` migration gates. */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -145,8 +145,7 @@ export function objectLiteralKeys(objectSource) {
 }
 
 /**
- * The `data-*` hooks the smoke harness and the mounted suites resolve against the real `<input>`
- * (issue 1096).
+ * The `data-*` hooks the smoke harness and the mounted suites resolve against the real `<input>`.
  */
 export const MIGRATED_INPUT_HOOKS = Object.freeze([
   'data-gathering-task-stamina-cost',
@@ -169,8 +168,7 @@ export const MIGRATED_INPUT_HOOKS = Object.freeze([
 ]);
 
 /**
- * Every bare `type="number"` field outside the shared primitive, with the reason each is allowed
- * (issue 1096).
+ * Every bare `type="number"` field outside the shared primitive, with the reason each is allowed.
  */
 export const BARE_NUMBER_FIELD_REGISTER = Object.freeze([
   Object.freeze({
@@ -182,8 +180,7 @@ export const BARE_NUMBER_FIELD_REGISTER = Object.freeze([
     spinnerSuppressed: true,
   }),
   Object.freeze({
-    // Issue 1278 moved the currency ladder out of the crafting system editor and into the
-    // world-scoped World > Currency tab; the chip and its bare field went with it.
+    // The currency ladder lives in the world-scoped World > Currency tab.
     path: 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte',
     register: 'R2',
     reason:
@@ -195,7 +192,7 @@ export const BARE_NUMBER_FIELD_REGISTER = Object.freeze([
     path: 'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
     register: 'R3',
     reason:
-      'the trigger condition VALUE, returned from a Stepper to a plain field by issue 1096: a '
+      'the trigger condition VALUE, a plain field rather than a Stepper: a '
       + 'threshold is typed rather than walked to (reaching 20 from 1 is nineteen clicks) and the '
       + 'prototype draws one input there; with no adjuncts beside it the native spinner is its '
       + 'only pointer path to the value, so it stays',
@@ -205,14 +202,14 @@ export const BARE_NUMBER_FIELD_REGISTER = Object.freeze([
     path: 'src/ui/svelte/components/PickerRowRangeCell.svelte',
     register: 'R4',
     reason:
-      'a rolled choice group member\'s two range bounds (issue 1773): roll values are typed, and '
+      'a rolled choice group member\'s two range bounds: roll values are typed, and '
       + 'two steppers would more than double the cell in a row already carrying the amount '
       + 'stepper; with no adjuncts the native spinner is their only pointer path, so it stays',
     spinnerSuppressed: false,
   }),
 ]);
 
-/** The shared panel that renders the bounds row, once, for both scopes (issue 1707). */
+/** The shared panel that renders the bounds row, once, for both scopes. */
 export const CHARACTER_MODIFIER_PANEL_PATH =
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte';
 
@@ -222,14 +219,14 @@ export const CHARACTER_MODIFIER_BOUNDS_SCOPES = Object.freeze([
   'onUpdateEventCharacterModifier',
 ]);
 
-/** The rail that picks between the two leaves since issue 1707 phase 3. */
+/** The rail that picks between the two leaves. */
 export const CHARACTER_MODIFIER_RAIL_PATH =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
 
 /**
- * The two leaves that render the shared panel since issue 1707 phase 2, each with the rail tag
- * that renders it and the scope its chain has to carry. The wiring spans three files since phase
- * 3: the leaf's panel tag, the rail's tag for the leaf, and the root's one tag for the rail.
+ * The two leaves that render the shared panel, each with the rail tag that renders it and the
+ * scope its chain has to carry. The wiring spans three files: the leaf's panel tag, the rail's
+ * tag for the leaf, and the root's one tag for the rail.
  */
 export const CHARACTER_MODIFIER_PANEL_LEAVES = Object.freeze([
   Object.freeze({
@@ -244,7 +241,7 @@ export const CHARACTER_MODIFIER_PANEL_LEAVES = Object.freeze([
   }),
 ]);
 
-/** D1a's two tables, as the fixture for the unset-value split (V10). */
+/** The two tables of unset-value call sites, as the fixture for the unset-value split. */
 export const UNSET_VALUE_CALL_SITES = Object.freeze(
   [
     {

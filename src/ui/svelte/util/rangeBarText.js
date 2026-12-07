@@ -52,3 +52,21 @@ export function handleValueText({ binding, value, offset, record }) {
         offset: signed,
       });
 }
+
+/** One hidden-list line: a band or marker `label` stated with its `value`, through its format key. */
+function describedLine(label, value) {
+  return localizeOr('FABRICATE.Common.RangeBar.DescribedLine', '{label}: {value}', {
+    label,
+    value,
+  });
+}
+
+/** The hidden list's lines: each band (with its `range` when it has one), then each fixed marker's reading. */
+export function describedLines(bands, fixed, formatValue) {
+  return [
+    ...bands.map((band) => (band.range ? describedLine(band.name, band.range) : band.name)),
+    ...fixed.map(({ marker, value }) =>
+      describedLine(marker.label, marker.valueText ?? formatValue(value))
+    ),
+  ];
+}

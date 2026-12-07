@@ -43,7 +43,7 @@ describe('roll prompt adapter', () => {
     ]);
   });
 
-  it('names only a summed roll-over fixed DC in the options flavor; a Target waits for its benefits (Q20)', () => {
+  it('names only a summed roll-over fixed DC in the options flavor; a Target waits for its benefits', () => {
     const flavor = (evaluation, dc = 14) => buildInteractiveRollOptions(
       { interactive: true, actor: null, name: 'Rope', activity: 'Crafting', dc, evaluation },
       () => null
@@ -183,7 +183,7 @@ describe('roll prompt adapter', () => {
     }, 'a count prompt names its per-die direction and no target');
   });
 
-  it('hands a count prompt its pre-modifier pool, threshold and required count (issue 2004)', async () => {
+  it('hands a count prompt its pre-modifier pool, threshold and required count', async () => {
     const received = async (evaluation, { required = 3, countPolicy, thresholdMode } = {}) => {
       let input;
       await resolveCheckDecision({
@@ -213,9 +213,9 @@ describe('roll prompt adapter', () => {
         product: 'count', direction: 'under', comparison: 'exceed', pool: 4.9, threshold: 5, die: 6,
         required: 3, modifierDestination: 'threshold',
       },
-      'the resolved base unfloored, so the prompt floors it once after every benefit (issue 2006)'
+      'the resolved base unfloored, so the prompt floors it once after every benefit'
     );
-    // The count rule offers by default (issue 2007), whatever the retained formula.
+    // The count rule offers by default, whatever the retained formula.
     assert.deepEqual([input.dc, input.target, input.formula, input.allowAdvantage], [null, null, '', true]);
     assert.equal(input.thresholdMode, 'exceed');
     const bare = await received({}, { required: null });
@@ -269,7 +269,7 @@ describe('roll prompt adapter', () => {
     assert.equal((await count({ comparison: undefined, thresholdMode: 'exceed' })).view.comparison, 'exceed');
   });
 
-  it('states a count prompt\'s qualifying rule with its actual faces (N30, frames 30 and 35)', async () => {
+  it('states a count prompt\'s qualifying rule with its actual faces', async () => {
     const note = async (fields) => (await open({
       product: 'count', pool: 6, die: 10, threshold: 8, thresholdAnchor: 8, thresholdSource: 'fixed', required: 2,
       comparison: 'meet', direction: 'over', formula: '1d20 + 4', displayFormula: '1d20 + 4', dc: 15, ...fields,
@@ -279,14 +279,14 @@ describe('roll prompt adapter', () => {
     assert.equal(
       await note({ explode: best, cancel: worst }),
       'Success on ≥ 8 · explodes on 10 · 1 cancels a success',
-      'frame 35, naming the faces rather than best and worst'
+      'naming the faces rather than best and worst'
     );
     assert.equal(
       await note({
         pool: 2, die: 20, threshold: 14, thresholdAnchor: 14, direction: 'under', thresholdSource: 'character',
       }),
       'Success on ≤ 14 (character value 14)',
-      'frame 30: the threshold and the character value it was read from, never the expression'
+      'the threshold and the character value it was read from, never the expression'
     );
     assert.equal(
       await note({ comparison: 'exceed', explode: { ...best, once: true } }),
@@ -320,7 +320,7 @@ describe('roll prompt adapter', () => {
       'never the retained roll formula, a DC, an expression or a path');
   });
 
-  it('hands the prompt the threshold source, anchor and actual faces, never an expression (issue 2006)', async () => {
+  it('hands the prompt the threshold source, anchor and actual faces, never an expression', async () => {
     const received = async (pool, countPolicy, toolContributions) => {
       let input;
       await resolveCheckDecision({
@@ -360,7 +360,7 @@ describe('roll prompt adapter', () => {
       'no resolved pool, no source, anchor or rules');
   });
 
-  it('settles the Tool benefits rolled before the prompt onto its pool or threshold (issue 2006)', async () => {
+  it('settles the Tool benefits rolled before the prompt onto its pool or threshold', async () => {
     let input;
     const received = async (modifierDestination, direction = 'over') => {
       await resolveCheckDecision({
@@ -385,7 +385,7 @@ describe('roll prompt adapter', () => {
     assert.deepEqual(await received('threshold', 'under'), [2.5, 6.5, 5], 'an under threshold rises by it');
   });
 
-  it('settles a count prompt\'s picks and typed bonus onto its line without rolling (issue 2006)', async () => {
+  it('settles a count prompt\'s picks and typed bonus onto its line without rolling', async () => {
     const picks = {
       modifiers: [
         { id: 'a', label: 'Steady', value: 1, display: '+1' },
@@ -550,7 +550,7 @@ describe('roll prompt adapter', () => {
     const hardWork = { expression: '@skills.smith.level', value: 12, adjustment: { kind: 'add', value: -2, label: 'Hard Work' } };
     assert.deepEqual(await target({ targetBasis: hardWork, selectedModifiers: [{ label: 'Steady hands', value: 1 }] }), {
       chipText: 'Target 11 · stay at or under', source: '@skills.smith.level 12 · Hard Work −2 · modifiers +1',
-    }, 'frame 29, with the true minus sign');
+    }, 'with the true minus sign');
     assert.deepEqual(await target({ targetBasis: hardWork, thresholdMode: 'exceed' }), {
       chipText: 'Target 10 · stay under', source: '@skills.smith.level 12 · Hard Work −2',
     }, 'a character-value target explains itself with no modifier applied');
@@ -569,7 +569,7 @@ describe('roll prompt adapter', () => {
     }, 'a fixed target names its base once something raised it');
     assert.deepEqual(await target({ dc: 15, target: 15, selectedModifiers: [{ label: 'Die', display: '+1d4', value: null }] }), {
       chipText: 'Target 15 + 1d4 · stay at or under', source: '',
-    }, 'a rolled modifier is named as pending, never averaged in, and shows no line (issue 2005)');
+    }, 'a rolled modifier is named as pending, never averaged in, and shows no line');
     const choicePlan = { options: [{ id: 'a', value: 1 }, { id: 'b', value: null }, { id: 'c', value: 3 }] };
     const { view } = await open({ dc: 10, target: 10, direction: 'under', targetBasis: hardWork }, null);
     const live = (ids) => rollPromptTarget({ ...view, choicePlan }, ids).chipText;
@@ -579,7 +579,7 @@ describe('roll prompt adapter', () => {
     ], 'the picked choices, not the offered ones, raise the target');
   });
 
-  it('names only a typed bonus the dice engine accepts as pending (R9)', async () => {
+  it('names only a typed bonus the dice engine accepts as pending', async () => {
     const { view } = await open({ dc: 12, target: 12, direction: 'under' }, null);
     const original = globalThis.Roll;
     globalThis.Roll = { validate: (formula) => /^\d*d\d+$/.test(formula) };

@@ -1,4 +1,4 @@
-/** Shared fixtures for the one-card-per-unified-physical-stack collapse (issue 766). */
+/** Shared fixtures for the one-card-per-unified-physical-stack collapse. */
 
 import { roleItem } from './componentIdentityFixtures.js';
 

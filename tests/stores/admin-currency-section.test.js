@@ -1,5 +1,5 @@
 /**
- * The admin store's world-currency behaviour corpus (issue 1708): what each op saves, what it
+ * The admin store's world-currency behaviour corpus: what each op saves, what it
  * returns, how many refreshes it costs, and the whole published object after it. Recorded from a
  * real run, so the split is judged against measured behaviour rather than a reading of the code.
  */

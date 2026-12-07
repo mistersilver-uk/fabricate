@@ -1,4 +1,4 @@
-/** Per-worktree-stable Foundry container identity (issue #827 Phase 2) — PURE coverage. */
+/** Per-worktree-stable Foundry container identity — pure coverage. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

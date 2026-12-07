@@ -2165,7 +2165,7 @@
 .fabricate-manager .manager-environment-runtime-pill[data-runtime-state="conditionsBlocked"] {
   background: var(--fab-warning);
   border-color: var(--fab-warning);
-  color: var(--fab-bg-0);
+  color: var(--fab-on-warning);
   font-weight: 700;
 }
 

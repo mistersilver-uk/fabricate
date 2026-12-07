@@ -1,4 +1,4 @@
-/** The module sheet's seven theme palettes, and WCAG contrast read over them (issues 2047, 2257). */
+/** The module sheet's seven theme palettes, and WCAG contrast read over them. */
 import assert from 'node:assert/strict';
 
 import { styleTextOf } from './splitComponentStyles.js';

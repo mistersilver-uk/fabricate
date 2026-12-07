@@ -16,10 +16,10 @@ It is not a verdict and never counts as an approval; never return it from `large
 ## Required context
 
 - `AGENTS.md`
-- the work's GitHub issue and its `openspec-delta` block, via `gh issue view`
+- the work's GitHub issue and its `openspec-delta` block, via `gh api repos/{owner}/{repo}/issues/<n> --jq .body`
 - relevant `openspec/specs/`, `src/`, and `tests/` files
 - `.agents/skills/javascript-structural-design/SKILL.md` when the task changes JavaScript module boundaries, collaborator wiring, constructors, cohesion, API shape, or test seams
-- `openspec/specs/design-system/spec.md` BEFORE writing any UI code when the task changes `src/ui/**`, `styles/**`, or any `*.svelte` — reuse the primitive that owns the meaning, extend it with a prop when it lacks the behaviour, and add a new primitive only with two or more independent callers, adding its specimen to `openspec/specs/design-system/library.html` and, once it ships, its row to `scripts/lib/designSystemPrimitives.json`, in the same change
+- `.agents/skills/fabricate-ux-designer/references/primitive-index.md` FIRST, then the `openspec/specs/design-system/spec.md` requirement its row names, BEFORE writing any UI code when the task changes `src/ui/**`, `styles/**`, or any `*.svelte` — reuse the primitive that owns the meaning, extend it with a prop when it lacks the behaviour, and add a new primitive only with two or more independent callers, adding its specimen to `openspec/specs/design-system/library.html` and, once it ships, its row to `scripts/lib/designSystemPrimitives.json`, in the same change
 - `.agents/skills/fabricate-ux-designer/references/design-system.md` for the `--fab-*` token, theming-architecture and shipped-inventory reference; where it and the `design-system` capability disagree, the capability wins
 - current git diff when continuing existing work
 - the canonical [isolated worktree lifecycle](../fabricate-orchestrator/references/worktree-lifecycle.md)
@@ -28,7 +28,7 @@ It is not a verdict and never counts as an approval; never return it from `large
 
 1. Verify the assigned worktree path, mutable branch, base SHA, owned paths, dependencies, and clean state before any other action.
 Stop and return `BLOCKED` when the assignment does not match the worktree.
-2. Read the issue's `openspec-delta` block before touching code, using the driver-supplied copy or read-only `gh issue view` access allowed by the brief.
+2. Read the issue's `openspec-delta` block before touching code, using the driver-supplied copy or read-only `gh api repos/{owner}/{repo}/issues/<n> --jq .body` access allowed by the brief.
 3. Confirm the [work packet](../../../AGENTS.md#model-tier-routing)'s single behavioural objective, contract and exclusive owned paths, then implement the complete bounded responsibility even when it spans several source, test, localization and spec files.
 Do not ask the driver to split one cohesive feature merely because it crosses file boundaries; never widen ownership to unrelated work.
 Make the canonical spec changes the delta's `### Spec Deltas` require under `openspec/specs/` as part of the change.
@@ -55,6 +55,7 @@ Report any focused check that cannot run with the existing lane environment.
 Re-verify every cited ref against the current tree before editing, skip any finding that no longer holds, and record each skip with its reason in the handoff.
 - Follow existing patterns, including the repo's ES module and Svelte 5 patterns, before inventing new ones.
 Check the work packet's boundary against adjacent consumers and producers and report any contract mismatch with another work packet for integrated review rather than editing another lane's paths.
+- Follow the [Code Conventions](../../../AGENTS.md#code-conventions) on issue citations, line-number references and exact-text assertions in every added line and test.
 - **Concision is part of the output.** New code carries only the comments `AGENTS.md` admits under "Observed failure mode: bloat", and a docblock states purpose and contract in at most six lines.
 - Extract before the lane returns instead of adding to a giant: a function over 100 lines, a `.js` module over 800 lines, or a `.svelte` component over 500 is oversized, and `tests/file-size-ratchet.test.js` fails a change that makes a unit oversized or grows one.
 Files under `tests/` and `scripts/lib/view-lab-cases/` are held to the file thresholds only.
@@ -96,9 +97,9 @@ When you change a component's markup, check whether its tests render the compone
 - For PR screenshot evidence, the View Lab is the producer and usually needs no recommendation at all: the `capture` CI job maps your changed files to cases and publishes the affected frames on every push.
 Where harvested chrome exists, you may render frames locally to inspect a state before pushing (`node scripts/view-lab-screenshots.mjs apps <case-ids>`, seconds per frame, no Docker), but you never generate, publish or upload evidence from them.
 If your change reaches a state no case covers, say so in the handoff and add the case, because otherwise CI publishes an unrelated frame.
-- For a screen with a design prototype, read `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` before writing UI code.
+- For a screen with a design prototype, read its canvas page per `.agents/skills/fabricate-ux-designer/references/design-canvas.md`, then `prototype-parity-measurement.md` beside it, before writing UI code.
 Work the delta's reachable-state matrix: register a View Lab case for any state it names without one, write the mounted test that ACTS on each state's controls, and paste the mutation proof for every acceptance criterion.
-Where the prototype and the design-system library conflict, escalate to the driver BEFORE implementing rather than shipping the divergence and recording it in the handoff.
+Where the prototype and the design-system spec conflict under that reference's authority split, escalate to the driver BEFORE implementing rather than shipping the divergence and recording it in the handoff.
 - Recommend `npm run test:foundry` only when the task depends on Foundry runtime integration, the user asks for live Foundry evidence, or the affected view is outside the case registry; then the producer is the scoped `npm run test:foundry:screenshots`, which captures the changed-file-affected views (from `mapChangedFilesToViews`) as full real-Foundry app windows.
 Do not recommend it to re-photograph a view the registry already covers: it is far slower than the lab, needs Docker and a licensed container, and cannot run in CI.
 The workflow driver owns that run and separates harness infrastructure failures from product regressions.

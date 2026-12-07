@@ -1,4 +1,4 @@
-/** The ONE per-pass inventory snapshot (issue 1228, under #1070). */
+/** The one per-pass inventory snapshot. */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,14 +102,14 @@ const mapToObject = (map) => Object.fromEntries([...map.entries()].sort());
 describe('the two pre-unification half-snapshots answer the other path WRONGLY', () => {
   it('a tallies-shaped snapshot offers the visibility path every held document — silently', () => {
     const world = makeWorld();
-    // Exactly `CraftingListingBuilder._passSnapshot` before this issue: a resolver, no matcher.
+    // A tallies-shaped snapshot: a resolver, no matcher.
     const talliesShaped = buildInventorySnapshot({ ...world, resolveComponent });
 
     const offered = talliesShaped.recipeItemCandidates(SYSTEM, []);
     assert.equal(
       offered.length,
       world.items.length,
-      'the fallback hands over the WHOLE inventory, which is the #1077 defect'
+      'the fallback hands over the WHOLE inventory, which is the defect'
     );
 
     // …and this is why no correctness test noticed. The per-recipe matcher decides every
@@ -123,7 +123,7 @@ describe('the two pre-unification half-snapshots answer the other path WRONGLY',
 
   it('a visibility-shaped snapshot answers the tallies path available:false for everything', () => {
     const world = makeWorld();
-    // Exactly `RecipeVisibilityService._passSnapshot` before this issue: a matcher, no resolver.
+    // A visibility-shaped snapshot: a matcher, no resolver.
     const visibilityShaped = buildInventorySnapshot({
       ...world,
       matchesRecipeItem: itemMatchesRecipeItemSource,

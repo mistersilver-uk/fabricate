@@ -675,7 +675,7 @@ describe('recipeValidationRowStates', () => {
   });
 });
 
-// Issue 1773: a knowledge result naming a recipe its system does not hold is refused by every
+// A knowledge result naming a recipe its system does not hold is refused by every
 // craft's pre-flight, so the Validation tab flags its set rather than leaving the GM to find out.
 describe('evaluateRecipeReadiness: taught recipes', () => {
   const ROSTER = [{ id: 'r-self' }, { id: 'r-sword' }];
@@ -722,7 +722,7 @@ describe('evaluateRecipeReadiness: taught recipes', () => {
   });
 });
 
-// Issue 1773: a choice group the save would refuse is flagged on its set, and a taught recipe is
+// A choice group the save would refuse is flagged on its set, and a taught recipe is
 // read inside a group's alternatives as well as on a flat row.
 describe('evaluateRecipeReadiness: result choice groups', () => {
   const withResults = (...results) => ({
@@ -821,7 +821,7 @@ describe('evaluateRecipeReadiness: result choice groups', () => {
   });
 });
 
-// Issue 2511: the routed warnings read the routing model; these pin the edges it had to keep.
+// The routed warnings read the routing model; these pin its edges.
 describe('evaluateRecipeReadiness routed check-mode warnings over the routing model', () => {
   const tiers = [
     { id: 't-good', name: 'Good', success: true },
@@ -918,7 +918,7 @@ describe('evaluateRecipeReadiness routed check-mode warnings over the routing mo
   });
 });
 
-// Issue 2513: a result set no ingredient set reaches, and the single result set that lists a tier.
+// Readiness flags a result set that no ingredient set reaches under ingredient routing.
 describe('evaluateRecipeReadiness: unreachable result sets under ingredient routing', () => {
   const ingredientRouted = (recipe) =>
     evaluateRecipeReadiness(
@@ -1082,7 +1082,7 @@ describe('evaluateRecipeReadiness: a single result set that lists a tier', () =>
   });
 });
 
-describe('a result id repeated within one scope (issue 2713)', () => {
+describe('a result id repeated within one scope', () => {
   const results = (...ids) => ids.map(id => ({ id }));
   const duplicates = (recipe) => evaluateRecipeReadiness({
     name: 'Dupes',
@@ -1155,7 +1155,7 @@ describe('a result id repeated within one scope (issue 2713)', () => {
 });
 
 
-describe('iterative recipe readiness (issue 3010)', () => {
+describe('iterative recipe readiness', () => {
   const RECIPE = { name: 'Etched Sword', enabled: false, ingredientSets: [{ id: 's1' }], resultGroups: [{ id: 'g1' }] };
   const STEPS = [
     { index: 0, id: 'heat', name: 'Heat the blank' },

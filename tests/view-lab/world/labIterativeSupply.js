@@ -1,5 +1,5 @@
 /**
- * The Session Supply lab states (issue 3081), each over the workpiece library with its own
+ * The Session Supply lab states, each over the workpiece library with its own
  * `sessionSupply` policy: the player's `supply*` and rest states, whose journal actors hold the
  * entry each names, and the manager's `sessions*` states, which also seed five more player characters
  * and every character's supply entry, only under those states, and answer three Saves with a seam:
@@ -31,7 +31,7 @@ const entryOf = (available, hoursAgo = 0) => ({
  * Each player state: the `library` it makes from the workpiece one, the `entry` every lab actor
  * holds for Ironworks, and `second` for the one that adds a second iterative system. The rest
  * states (`resting`, `restDue`, `rested`, `restAhead`) keep the library and its default policy;
- * `restingStatuses` is the player's `statuses` library with the tempering rest (issue 3212).
+ * `restingStatuses` is the player's `statuses` library with the tempering rest.
  */
 export const LAB_SUPPLY_STATES = Object.freeze({
   // Both sources, bank 5, 3 left, anchored two hours back, so the next one is six hours away.

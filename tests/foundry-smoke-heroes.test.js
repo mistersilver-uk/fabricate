@@ -50,7 +50,7 @@ test('the smoke harness no longer ships or reads bundled actor portraits', async
   );
 });
 
-// Issue 643 §4b: the recipe editor's context rail is MODE-CONDITIONAL.
+// The recipe editor's context rail is mode-conditional.
 test('the smoke world seeds a restricted-visibility system so the recipe access rail is screenshottable', () => {
   assert.match(
     smokeRunSource,
@@ -86,7 +86,7 @@ test('the restricted-rail capture reuses the shared smoke helpers instead of a f
   );
   assert.ok(captureBlock.length > 0, 'expected to find the restricted-rail capture block');
   // SonarCloud measures duplication in scripts/** despite `sonar.cpd.exclusions`
-  // (PR 527 failed on four near-identical open→wait→assert→screenshot spans), so a
+  // (near-identical open→wait→assert→screenshot spans trip it), so a
   // new capture composes the existing helpers rather than re-inlining them.
   assert.doesNotMatch(
     captureBlock,

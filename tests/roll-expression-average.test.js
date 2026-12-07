@@ -1,4 +1,4 @@
-// The deterministic reduction a rolling check modifier is RANKED by (issue 1118).
+// The deterministic reduction a rolling check modifier is ranked by.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -82,9 +82,8 @@ test('classification does not alter the reducer values for transformed quantitie
 
 // ── the two answers one walk produces ────────────────────────────────────────
 
-// EXACT means exact: these are asserted by equality, and three of them (`pow`, `sqrt`,
-// `clamp`) are functions the reducer refused outright until the review round — Foundry
-// resolves any `Math` member, so refusing them silently dropped entries it could roll.
+// Exact means exact: these are asserted by equality, and three of them (`pow`, `sqrt`, `clamp`)
+// are `Math` members. Foundry resolves any `Math` member, so the reducer must not refuse them.
 test('a flat expression reduces exactly and reports that it does not roll', () => {
   for (const [expression, expected] of [
     ['3', 3],
@@ -141,7 +140,7 @@ test('the computed average matches the measured mean of the real 14.365 engine',
   }
 });
 
-// The rows the module's header used to describe as "well under one point" and is not.
+// The counting-modifier rows are not "well under one point" off, and the table records the gap.
 test('the counting modifiers are recorded as the wrong quantity, not as a near miss', () => {
   const counting = RECORDED_EXPRESSION_MEANS.filter(([, , , kind]) =>
     kind.startsWith('WRONG QUANTITY')
@@ -154,7 +153,7 @@ test('the counting modifiers are recorded as the wrong quantity, not as a near m
   );
   assert.ok(
     Math.abs(reduceRollExpression('1d20df<5').value - 9.83) < 0.75,
-    '`df` is at least no longer read as a drop-one, which answered 0'
+    '`df` is not read as a drop-one, which would answer 0'
   );
 });
 

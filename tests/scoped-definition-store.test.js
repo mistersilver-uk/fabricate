@@ -1,7 +1,6 @@
 /**
- * The world-scope entity STORE contract (issue 1359, part of epic 1357). ONE PARAMETERIZED
- * CONTRACT, CALLED ONCE PER KEY, on #1358's `tests/scoped-definitions.test.js` precedent — not
- * three near-duplicate suites.
+ * The world-scope entity STORE contract: one parameterized contract, called once per key, on the
+ * precedent of `tests/scoped-definitions.test.js` — not three near-duplicate suites.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -70,7 +69,7 @@ function payloadFor(scope, suffix) {
 
 for (const scope of SCOPES) {
   describe(`the ${scope.name} store`, () => {
-    // --- Criterion 2: the seeded predicate -------------------------------------------------
+    // --- The seeded predicate -------------------------------------------------
     it('reports an UNWRITTEN setting as unseeded, per sub-key, even though it reads as empty', () => {
       // THE CASE THAT DESTROYS WORLDS.
       const seam = settingsSeam({ [scope.settingKey]: {} });
@@ -96,10 +95,10 @@ for (const scope of SCOPES) {
       );
     });
 
-    // --- Criterion 3: load() never throws --------------------------------------------------
+    // --- load() never throws --------------------------------------------------
     it('degrades to an unseeded store when the settings read THROWS', () => {
       // A throw here would propagate through `_normalizeSystem` into `hydrate` and out of
-      // `initialize()` — the issue-970 failure mode where the manager never initializes at all.
+      // `initialize()` — the failure mode where the manager never initializes at all.
       const store = scope.create({
         getSetting: () => {
           throw new Error('setting not registered yet');
@@ -149,7 +148,7 @@ for (const scope of SCOPES) {
       assert.equal(JSON.stringify(store.get()), once);
     });
 
-    // --- Criterion 4: publish before await -------------------------------------------------
+    // --- publish before await -------------------------------------------------
     it('publishes the cache BEFORE awaiting the write', async () => {
       // `tests/currency-config-store.test.js`'s working precedent: a delayed `setSetting` promise
       // plus a SYNCHRONOUS read taken mid-flight.
@@ -210,12 +209,12 @@ for (const scope of SCOPES) {
   });
 }
 
-// --- Criterion 5: the three settings are independent ---------------------------------------
+// --- the three settings are independent ---------------------------------------
 describe('the three world scope settings', () => {
   it('are separate documents: writing one leaves the other two byte-for-byte unchanged', async () => {
     // Read the RAW backing values from the settings seam, never from another store instance's
     // cached getter — a stale cache would report "unchanged" for a value that had in fact been
-    // clobbered, which is the exact failure this criterion exists to see.
+    // clobbered, which is the exact failure this test exists to see.
     const seam = settingsSeam();
     const stores = SCOPES.map((scope) => ({ scope, store: scope.create(seam) }));
     for (const { scope, store } of stores) {
@@ -244,13 +243,12 @@ describe('the three world scope settings', () => {
     );
   });
 
-  it('are the three keys this change registers, beside a FOURTH that is not one of them', () => {
+  it('are the three scope keys, beside a FOURTH that is not one of them', () => {
     assert.equal(SETTING_KEYS.COMPONENT_SCOPE, 'componentScope');
     assert.equal(SETTING_KEYS.ESSENCE_SCOPE, 'essenceScope');
     assert.equal(SETTING_KEYS.TOOL_SCOPE, 'toolScope');
-    // `fabricate.worldVocabulary` EXISTS since issue 1392, and this assertion INVERTS with it —
-    // deliberately, because the claim was never "it does not exist" but "it is not one of these
-    // three".
+    // `fabricate.worldVocabulary` exists, so the claim is not "it does not exist" but "it is not
+    // one of these three".
     assert.equal(SETTING_KEYS.WORLD_VOCABULARY, 'worldVocabulary');
     assert.equal(
       SCOPES.some((scope) => scope.settingKey === SETTING_KEYS.WORLD_VOCABULARY),
@@ -265,7 +263,7 @@ describe('the three world scope settings', () => {
     assert.equal(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.COMPONENT_SCOPE), true);
     assert.equal(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.ESSENCE_SCOPE), true);
     assert.equal(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.TOOL_SCOPE), true);
-    // Issue 1392: the vocabulary key is admitted to the DERIVED set by its own `scope: 'world'`,
+    // The vocabulary key is admitted to the DERIVED set by its own `scope: 'world'`,
     // which is what enrols it into the shared SETTINGS_MODIFY permission seam every test that
     // models a refused write reads.
     assert.equal(WORLD_SCOPED_SETTING_KEYS.has(SETTING_KEYS.WORLD_VOCABULARY), true);

@@ -1,5 +1,6 @@
 /**
- * The Preview results model's slice (issue 3013, D-4): the latest press, the attempts, the end of a step and the Produced rows, read over `previewReads` from dry runs over the forge library.
+ * The Preview results model's slice: the latest press, the attempts, the end of a step and the
+ * Produced rows, read over `previewReads` from dry runs over the forge library.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

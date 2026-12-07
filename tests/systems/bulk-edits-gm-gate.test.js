@@ -1,5 +1,5 @@
 /**
- * The bulk edits in `manager/bulkEdits.js` (issue 1923): each writer's GM gate and error text, and
+ * The bulk edits in `manager/bulkEdits.js`: each writer's GM gate and error text, and
  * the manager members it reaches through `io`. A member replaced mid-call or before a later call
  * must be seen, so every bag entry reads its member at call time and the bag is never cached.
  */

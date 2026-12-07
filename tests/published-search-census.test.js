@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `SearchField` (issue 2453): the
+ * The module sheet and every component style against the published `SearchField`: the
  * selectors that name its root class, which of them a published field can match, and the classes
  * its file spells on the root. The `.fabricate-manager .manager-* .fabricate-search` rules sit
  * under a pinned ancestor, and the compact rules need the `is-compact` no published key writes.
@@ -22,7 +22,7 @@ import {
 import { SHIPPED, byName, gatedRoot } from './helpers/publishedComponentGate.js';
 
 /**
- * The published field's root: the classes its `density` writes on it (issue 2849), and the classes
+ * The published field's root: the classes its `density` writes on it, and the classes
  * under which a rule redraws a search field of Fabricate's own, the caption form's wrapper among them.
  */
 const SEARCH = Object.freeze({
@@ -39,6 +39,7 @@ const SEARCH = Object.freeze({
     'manager-tools-library-card',
     'manager-component-entry-systems-search',
     'manager-essence-filter-row',
+    'manager-economy-subsection',
   ]),
   drawsChildren: true,
 });

@@ -1,5 +1,5 @@
 /** One world factory and one flat, ordered effect journal over a real `CraftingEngine.craft()`
- * or `salvage()` call (issue 1701). The journal records no Foundry-getter call count. */
+ * or `salvage()` call. The journal records no Foundry-getter call count. */
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
 import { installRoutedCheckEnv } from './routedCheckEngine.js';
@@ -385,9 +385,9 @@ function probeIngredientSet(id, ingredients, currencySpends, shortAllocation) {
 }
 
 /**
- * The per-group ingredient option the craftability gate resolves through `optionOverrides` (issue
- * 552): `group.options` is an ordered array of the componentIds that fund each option, exactly the
- * shape `resolveGroupOverride` (`src/models/ingredientAssignment.js:615-621`) reads — a valid
+ * The per-group ingredient option the craftability gate resolves through `optionOverrides`:
+ * `group.options` is an ordered array of the componentIds that fund each option, exactly the
+ * shape `resolveGroupOverride` (`src/models/ingredientAssignment.js`) reads — a valid
  * integer `optionIndex` in range pins that option; anything else is discarded and the callers walk
  * every option in author order for a stocked one, reporting index 0 only when none is stocked.
  */
@@ -796,7 +796,7 @@ export const PROBE_CURRENCY_UNITS = Object.freeze([
 ]);
 
 /**
- * Build one salvage world on the same journal, so #1714 inherits a net over `salvage()` before
+ * Build one salvage world on the same journal, so a net covers `salvage()` before
  * `craft()` moves. No salvage run manager: the observable is consumption, award and card.
  */
 export function salvageProbe({
@@ -866,7 +866,7 @@ export function salvageProbe({
     sourceItem,
     async salvage(options = {}) {
       const result = await engine.salvage(actor.uuid, systemId, componentId, options);
-      // The display projection (issue 2005) is pinned by the evidence suites, not this journal.
+      // The display projection is pinned by the evidence suites, not this journal.
       const { check: _check, ...returned } = result;
       journal.push('returned', { ...returned, salvageRun: result.salvageRun ?? null });
       return result;

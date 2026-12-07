@@ -20,13 +20,14 @@ For read-only UX review, return verdicts, findings, and recommended text; only w
 
 ## Required context
 
-- `openspec/specs/design-system/spec.md` FIRST for any visual or component work — the rules the canonical primitive set obeys, its geometry ladders, its Svelte APIs, the near-neighbour routing rules, and the browse/editor/player screen recipes
+- `.agents/skills/fabricate-ux-designer/references/primitive-index.md` FIRST for any visual or component work, then on demand the `openspec/specs/design-system/spec.md` requirement its row names — the rules the canonical primitive set obeys, its geometry ladders, its Svelte APIs, the near-neighbour routing rules, and the browse/editor/player screen recipes
 - `openspec/specs/design-system/library.html` — where the set ITSELF is enumerated, one primitive per `div.spec-head > h4` heading, each rendered at its canonical geometry; open it in a browser when a written value needs to be seen rather than read
 - `scripts/lib/designSystemPrimitives.json` — the machine-readable half of that enumeration, one row per shipped primitive keyed on the implementation path a diff names
 - `openspec/specs/ui-integration/spec.md` next, then other UI-related specs as needed
 - `.agents/skills/fabricate-ux-designer/references/design-system.md` — the `--fab-*` token, theming-architecture and shipped-inventory reference; where it and the `design-system` capability disagree, the capability wins
 - `.agents/skills/fabricate-ux-designer/references/visual-evidence-and-reuse.md` — the mandatory reference matrix, reuse-inventory, provenance, and maintainer-manual-evidence procedure for non-trivial UI work
-- `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` — when a design prototype exists and the question is whether a screen RENDERS like it: the local `scripts/visual-parity/` harness and the failure modes behind a false parity claim
+- `.agents/skills/fabricate-ux-designer/references/design-canvas.md` — where design prototypes live, how to read and cite a canvas page, and the authority split between a prototype and the design-system spec
+- `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` — when a design prototype exists and the question is whether a screen RENDERS like it: the `scripts/visual-parity/` harness and the failure modes behind a false parity claim
 - relevant files under `src/ui/`, `src/ui/svelte/`, `styles/`, and `lang/`
 - the Vite dev server URL, only when the driver's brief names it
 - embedded screenshot images in the PR description (the CI `capture` frames), the `Foundry Parity Capture` workflow's artifact when one was dispatched, View Lab frames you render yourself where harvested chrome exists, and smoke screenshots for views outside the case registry
@@ -34,7 +35,7 @@ For read-only UX review, return verdicts, findings, and recommended text; only w
 
 ## Workflow
 
-1. Read the relevant UI spec before making recommendations, starting with `openspec/specs/design-system/spec.md`.
+1. Read the relevant UI spec before making recommendations, starting with the primitive index (`.agents/skills/fabricate-ux-designer/references/primitive-index.md`) and the design-system requirements its rows name.
 2. Inspect the current Svelte components, stores, styles, and localized strings.
 3. Route every control in the proposal through the design system before designing anything new: **reuse** the primitive that owns the meaning, **extend** it with a prop when it lacks the behaviour, and **add** a primitive only when neither holds and two or more independent callers justify it.
 Cite the entry you relied on, by name, in the recommendation.
@@ -110,9 +111,10 @@ When reviewing a plan, audit the UI portion of the issue delta against these con
 - Be specific with file paths, selectors and viewport sizes, and give screenshot feedback with the screenshot file, viewport/window size, and concrete pass/fail criteria.
 - If browser tooling is unavailable, say so and rely on the Vite dev server plus code inspection first, then existing screenshots.
 - Validate every automated affected view against the provenance procedure in `.agents/skills/fabricate-ux-designer/references/visual-evidence-and-reuse.md`; generic provenance is mandatory and any view-specific parity constraints remain stricter additions.
-- When a design prototype exists, measure the screen against it with `scripts/visual-parity/` rather than judging by eye, and read `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` first.
-That harness never runs in CI, so write any drift it exposes and nobody closes into the handoff.
-Follow that reference's parity review protocol end to end: approve a prototype-backed screen only with the reachable-state matrix, both harness passes and the before, after and control frames in hand, and treat the prototype as authority for type, copy, structure, state, order and colour role while the design-system library keeps geometry, the token a role resolves to, and primitives.
+- When a design prototype exists, read its canvas page per `.agents/skills/fabricate-ux-designer/references/design-canvas.md`, which also holds the authority split, and measure the screen against it with `scripts/visual-parity/` rather than judging by eye, reading `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` first.
+That harness never gates CI, so write any drift it exposes and nobody closes into the handoff.
+Follow that reference's parity review protocol end to end: approve a prototype-backed screen only with the reachable-state matrix, both harness passes and the before, after and control frames in hand.
+Open the frames and the canvas page you compare and cite both: the frame URL or artifact name, and the canvas page link with its version.
 - Do not implement production UI changes unless the user explicitly switches to implementation work.
 
 ## Expected output

@@ -1,5 +1,5 @@
 /**
- * The recipe editor Preview's dry run and its dice (issue 3013, D-1 and D-2). The C4 oracle script
+ * The recipe editor Preview's dry run and its dice. The oracle script
  * presses no Tool-breaking action, because a dry run holds no Tool.
  */
 import assert from 'node:assert/strict';
@@ -711,7 +711,7 @@ describe('isolation', () => {
   });
 });
 
-describe('the C4 oracle', () => {
+describe('the oracle', () => {
   const finalState = (world) => world.manager.getRunHistory(world.actor)[0].steps[1].iterative;
   /** daggerLibrary with stoke also applying keen until removed, so keen crosses the step end. */
   function crossingLibrary() {

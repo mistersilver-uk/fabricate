@@ -1,9 +1,9 @@
 /**
- * The iterative cards against the authority (issue 3011, D-1 and D-9): each card the Journal
+ * The iterative cards against the authority: each card the Journal
  * projects is drawn from a real run, then pressed through the real `takeAction` command in a
  * fresh world at the same state. An enabled card is never refused for a preflight reason, and a
  * disabled one is refused for exactly the reason its note states; a material card is pressed with
- * the choices it shows (issue 3070).
+ * the choices it shows.
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';

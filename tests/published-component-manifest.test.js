@@ -1,17 +1,17 @@
 /**
- * The published component manifest (issue 2426) against each component's parsed declaration: its
+ * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
  * stylesheet and template that need no ancestor above the entry's root, no read of a Foundry
  * global, no class the module sheet names under an `any` root, focusable elements marked as
  * admission rule 9 asks, and `overlays` stated exactly where an overlay action is reached, as rule
- * 10 asks (issue 2454); then the selectors that name the published `Chip`'s root class in the
+ * 10 asks; then the selectors that name the published `Chip`'s root class in the
  * module sheet, and the published `InspectorCard`'s, `EmptyState`'s and `Notice`'s in the sheet
- * and every component `<style>` (issue 2451); then the published `Button`'s, with every selector
+ * and every component `<style>`; then the published `Button`'s, with every selector
  * that names a bare `button`, every selector that reads a shipped `aria` key off any element, and
- * every script under `src/` that reads one (issue 2452). The test-only probe runs beside the
+ * every script under `src/` that reads one. The test-only probe runs beside the
  * shipped entries;
  * the adapter's bindings are the mounted suite's, and what a published control must also do is
- * `published-component-controls.test.js`'s (issue 2452).
+ * `published-component-controls.test.js`'s.
  * Limit: the gate does not see what a component passes a callback, so an entry that states `args`
  * adds a mounted clause on each argument's type.
  * Limit: it reads scoped `<style>` declarations, not inline `style=` values.
@@ -261,7 +261,7 @@ function argsFaults(key, spec) {
 /**
  * What a key's `requiredWhen` breaks: the name of another `data` key of the entry that is neither
  * `required` nor `requiredWhen` itself, on a key that is no `slot`, `aria` or `value` key and states no
- * `required` (issue 2452).
+ * `required`.
  */
 function requiredWhenFaults(key, spec, entry) {
   const name = spec.requiredWhen;
@@ -413,7 +413,7 @@ const JS_ARIA_READERS = Object.freeze({
 /**
  * The entries whose component declares and writes one `aria` key itself, by path: the key, written
  * as the caller's ids followed by the component's own, and in `heldBy` the mounted clause that
- * holds that order (issue 2895).
+ * holds that order.
  */
 const COMPOSED_ARIA = Object.freeze({
   'src/ui/svelte/components/Button.svelte': {
@@ -429,7 +429,7 @@ const uncomposedAriaKeys = (entry) =>
 
 /**
  * The classes `tone`, `density`, `emphasis`, `mono`, `struck`, `truncate` and the icon-only form
- * `ariaLabel` draws (issue 2858) can write beside the root class, private values included.
+ * `ariaLabel` draws can write beside the root class, private values included.
  */
 const PUBLISHED_CHIP_CLASSES = new Set([
   'is-positive',
@@ -481,7 +481,7 @@ const CHIP = Object.freeze({
   ancestors: CHIP_LAYOUT_ANCESTORS,
   drawsChildren: 'caller',
 });
-/** The tone classes `tone` writes beside the card's root (issue 2854). */
+/** The tone classes `tone` writes beside the card's root. */
 const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
@@ -565,7 +565,7 @@ const BUTTON = Object.freeze({
   ]),
   drawsChildren: 'caller',
   disables: true,
-  // The pressed face opts out of forced colours, so its ring names CanvasText there (issue 2841).
+  // The pressed face opts out of forced colours, so its ring names CanvasText there.
   forcedRings: Object.freeze([
     'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
     'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
@@ -654,12 +654,15 @@ const SELECT_TRIGGER_REASON = Object.freeze({
   reason:
     'the published Select publishes no disabled or readonly, so its trigger takes no aria-disabled',
 });
-/** Why a rule on a `ListRow` row reads the `aria-pressed` and `aria-disabled` its `selected` and `busy` write (issues 2784 and 2851). */
+/**
+ * Why a rule on a `ListRow` row reads the `aria-pressed` and `aria-disabled` its `selected` and
+ * `busy` write.
+ */
 const LIST_ROW_FACE_REASON = Object.freeze({
   reason:
     "the rule draws the published ListRow's own selected or hover face, which `selected` and `busy` drive as its group states",
 });
-/** Why a rule on a `Disclosure` head reads the `aria-disabled` its `disabled` key writes (issue 2862). */
+/** Why a rule on a `Disclosure` head reads the `aria-disabled` its `disabled` key writes. */
 const DISCLOSURE_HEAD_REASON = Object.freeze({
   reason:
     "the rule draws the published Disclosure's own disabled face, which `disabled` writes as its group states, and the entry takes no aria key",
@@ -802,14 +805,6 @@ const ARIA_KEY_SELECTORS = Object.freeze([
     SELECT_OPTION_REASON,
   ],
   [
-    "src/ui/svelte/apps/crafting/RollPromptFooter.svelte: .prompt-action:not(.is-primary, [aria-disabled='true']):hover",
-    'prompt-action',
-  ],
-  [
-    "src/ui/svelte/apps/crafting/RollPromptFooter.svelte: .prompt-action[aria-disabled='true']",
-    'prompt-action',
-  ],
-  [
     "src/ui/svelte/components/ModifierPillSelect.svelte: :global(.manager-availability-multi .manager-availability-menu-button[aria-disabled='true'])",
     'manager-availability-menu-button',
   ],
@@ -842,7 +837,7 @@ const CARD_TONED = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
 /**
  * The card's own family rules, which draw all of it under a Fabricate window: its two base rules,
  * then each tone's edge and fill and its forced-colours edge, the head's seven rules and each
- * tone's note ink (issue 2854).
+ * tone's note ink.
  */
 const CARD_FAMILY_RULES = Object.freeze(
   [
@@ -943,7 +938,7 @@ const FOUNDRY_TOOLTIP = /^data-tooltip(?:-text|-html)?$/;
 /**
  * The entries whose control carries a Foundry tooltip only when a published key asks for one, by
  * path, and that key: such an entry states no `tooltip`, because reserving `data-locked` would
- * narrow it, and its component draws no tooltip beside a `data-locked` rest key (issue 2852).
+ * narrow it, and its component draws no tooltip beside a `data-locked` rest key.
  */
 const KEYED_TOOLTIPS = Object.freeze({ 'src/ui/svelte/components/Button.svelte': 'tooltip' });
 
@@ -1009,9 +1004,9 @@ function landingPinFaults(entry, ast, landed, { drawn, undrawn, defaults, heldBy
 
 /**
  * Where a rest handed whole to one closure child lands: on the one element that child spreads its
- * own rest on and reads it nowhere else, judged in the child's file, as `{ file, ast, landings }`
- * (issue 2601). A rest on anything else, or handed to a child that spreads it on no element, on
- * more than one, or on a component, is answered where the entry's own file spreads it.
+ * own rest on and reads it nowhere else, judged in the child's file, as `{ file, ast, landings }`.
+ * A rest on anything else, or handed to a child that spreads it on no element, on more than one,
+ * or on a component, is answered where the entry's own file spreads it.
  */
 function followedRest(entry, ast, reader) {
   const own = { file: entry.path, ast, landings: restElements(ast) };
@@ -1112,7 +1107,7 @@ describe('the manifest', () => {
     }
   });
 
-  it('publishes no manager-only design-system row, and the spec names every one (issue 2456)', () => {
+  it('publishes no manager-only design-system row, and the spec names every one', () => {
     const rows = DESIGN_SYSTEM.designSystemPrimitives.filter(
       ({ scope }) => scope === 'manager-only'
     );
@@ -1137,7 +1132,7 @@ describe('the manifest', () => {
   });
 });
 
-describe('the per-item members the seam strips (issue 2455)', () => {
+describe('the per-item members the seam strips', () => {
   it('are InfoStrip facts props and ActionMenu items data, each a member of a published data key', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
@@ -1153,7 +1148,7 @@ describe('the per-item members the seam strips (issue 2455)', () => {
 });
 
 /**
- * Rule 10 (issue 2454): `overlays: true` exactly when the closure reaches an overlay action, and
+ * Rule 10: `overlays: true` exactly when the closure reaches an overlay action, and
  * an `overlays: true` closure imports or re-exports no `resolveOverlayHost`.
  */
 function overlayFaults(entry, reader = SHIPPED) {
@@ -1287,7 +1282,7 @@ const UNPUBLISHED_REST = Object.freeze({
     landsOn: 'Field',
     heldBy: 'tests/components/published-select-mounted.test.js: the published Select refuses',
   },
-  // The source form's field, under `source`, which the entry does not publish (issue 2860).
+  // The source form's field, under `source`, which the entry does not publish.
   'src/ui/svelte/components/Typeahead.svelte': {
     landsOn: 'SearchField',
     heldBy:
@@ -1295,7 +1290,7 @@ const UNPUBLISHED_REST = Object.freeze({
   },
 });
 
-/** Whether a drawn closure of one of `entries` draws `node` of `file` (issue 2454). */
+/** Whether a drawn closure of one of `entries` draws `node` of `file`. */
 function drawnByAny(entries, reader = SHIPPED) {
   const closures = entries.map((entry) => drawnClosure(entry, reader));
   return (file, node) => closures.some((closure) => drawsNode(closure, file, node));
@@ -1337,7 +1332,7 @@ function resolvesDefault(loader) {
   );
 }
 
-describe('a lazy entry, whose code load fetches (issue 2455)', () => {
+describe('a lazy entry, whose code load fetches', () => {
   it('is stated by no entry before Kicker, the first published with load', () => {
     const first = PUBLISHED_COMPONENT_MANIFEST.findIndex((entry) => entry.name === 'Kicker');
     assert.ok(first > 0, 'Kicker is published after TierTrack');
@@ -3421,7 +3416,6 @@ describe('the module sheet against the published Chip', () => {
       selectors.filter(({ safe }) => !safe).map(({ selector }) => selector),
       []
     );
-    // 16 at publication; issue 2512 deleted the routing chip's rule with its component.
     assert.equal(selectors.length, 15, 'the census the static Chip was published on');
     assert.deepEqual(
       Object.keys(PUBLISHED_COMPONENT_MANIFEST.find(({ name }) => name === 'Chip').props),
@@ -3474,9 +3468,6 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  // Issue 2315 retired seven caller rules that restated or wrapped the card and added its `flush`
-  // rule, so the census InspectorCard was published on, 23, became 17; issue 2467 deleted the
-  // modifier card's two option-gap selectors, so it is 15.
   it('names the card root in 30 selectors: its 21 family rules, two data-hook rules, and seven no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
@@ -3484,7 +3475,7 @@ describe('the module sheet and every component style against the published Inspe
     assert.equal(
       selectors.length,
       30,
-      'the census at issue 2467, and the tones and head of issue 2854, less the essences inspector’s four shared-definition rules, which a `Well` now draws'
+      'the census of the card family, its tones and head, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
       PUBLISHED_COMPONENT_MANIFEST.filter(

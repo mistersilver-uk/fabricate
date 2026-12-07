@@ -1,7 +1,7 @@
 /**
- * The module sheet and every component style against the published `RadioCardGroup` (issue 2601):
- * the 40 selectors that name its root class, which of them a published group can match, where
- * those sit and what they draw, the one rule that names a writable root class without the root,
+ * The module sheet and every component style against the published `RadioCardGroup`: the 40
+ * selectors that name its root class, which of them a published group can match, where those
+ * sit and what they draw, the one rule that names a writable root class without the root,
  * the classes its file spells on the root and on a card, and the keyboard ring on its radio, which
  * the accent draws 2px wide and 2px clear and which clears 3:1 on the grounds a published group
  * sits on, the chosen card's included.

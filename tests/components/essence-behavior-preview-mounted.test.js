@@ -6,8 +6,11 @@ import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { makeEssenceRow } from '../helpers/makeEssenceRow.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ESSENCE = 'FABRICATE.Admin.Manager.Essence';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -29,6 +32,7 @@ const harness = createMountedComponentHarness({
     // `Chip.svelte` travels with it.
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
     'src/ui/svelte/components/Chip.svelte',
+    'src/ui/svelte/components/Callout.svelte',
     // The REAL player tile the "How players see it" card mounts for both samples. A `.svelte` in
     // the closure but absent HANGS the suite (# cancelled) rather than failing it. It is a ListRow
     // card, and ListRow imports Medallion statically.
@@ -40,8 +44,14 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/essences/EssenceBehaviorPreview.svelte',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 
 describe('EssenceBehaviorPreview — "How players see it" mounts the real player tiles', () => {
   it('renders the essence tile AND its carrying component, plus the rules and live note', async () => {
@@ -85,7 +95,8 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       root.querySelector('[data-essence-preview-rule]'),
       'the effective-behaviour rules render'
     );
-    assert.ok(root.querySelector('[data-essence-preview-live]'), 'and the live-update note');
+    const live = root.querySelector('[data-essence-preview-live]');
+    assert.equal(live?.getAttribute('data-callout-tone'), 'info', 'the live note, an info callout');
 
     // Both real tiles are mounted `interactive={false}` — a preview.
     const appears = root.querySelector('[data-essence-preview-appears]');
@@ -141,7 +152,10 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       essence: makeEssenceRow({ id: 'fire', name: 'Fire' }),
     });
     const component = root.querySelector('[data-essence-preview-component]');
-    assert.equal(component.querySelector('.inventory-card-name').textContent.trim(), 'Inventory tile');
+    assert.equal(
+      component.querySelector('.inventory-card-name').textContent.trim(),
+      localized(`${ESSENCE}.Preview.InventoryTileName`)
+    );
     assert.match(
       component.querySelector('.inventory-card-art img').getAttribute('src'),
       /pack-engraved-leather-leaf-tan\.webp$/
@@ -200,12 +214,26 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
     const root = await harness.mount({
       essence: makeEssenceRow({ id: 'aether', name: 'Aether', enabled: false }),
     });
-    assert.match(
-      root.querySelector('.manager-essence-preview-appears-head').textContent,
-      /Disabled/,
+    assert.ok(
+      mentions(
+        root.querySelector('.manager-essence-preview-appears-head').textContent,
+        `${ESSENCE}.Status.Disabled`
+      ),
       'the disabled state is still surfaced beside the "How players see it" kicker'
     );
     assert.ok(root.querySelector('[data-essence-preview-tile]'), 'and the real tile still renders');
+    harness.remount();
+
+    const enabled = await harness.mount({
+      essence: makeEssenceRow({ id: 'aether', name: 'Aether', enabled: true }),
+    });
+    assert.ok(
+      !mentions(
+        enabled.querySelector('.manager-essence-preview-appears-head').textContent,
+        `${ESSENCE}.Status.Disabled`
+      ),
+      'an enabled essence carries no Disabled pill'
+    );
     harness.remount();
   });
 
@@ -253,10 +281,15 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
     const worldRows = [...world.querySelectorAll('[data-essence-preview-rule]')].map((row) =>
       row.textContent.replace(/\s+/g, ' ').trim()
     );
-    assert.match(worldRows.join(' | '), /Default effects from Starlit Filament/);
-    assert.match(worldRows.join(' | '), /Systems that inherit copy these/);
-    assert.match(worldRows.join(' | '), /Default macro Brittle Temper/);
-    assert.match(worldRows.join(' | '), /Runs on craft in every system that inherits/);
+    const worldText = worldRows.join(' | ');
+    for (const expected of [
+      rendered(`${ESSENCE}.Preview.DefaultEffects`, { name: shared.sourceName }),
+      localized(`${ESSENCE}.Preview.DefaultEffectsHint`),
+      rendered(`${ESSENCE}.Preview.DefaultMacro`, { name: shared.macroName }),
+      localized(`${ESSENCE}.Preview.DefaultMacroHint`),
+    ]) {
+      assert.ok(worldText.includes(expected), expected);
+    }
     harness.remount();
 
     // NEGATIVE CONTROL: the system-scope wording is untouched.
@@ -264,8 +297,9 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
     const systemRows = [...system.querySelectorAll('[data-essence-preview-rule]')]
       .map((row) => row.textContent.replace(/\s+/g, ' ').trim())
       .join(' | ');
-    assert.match(systemRows, /Transfers active effects/);
-    assert.doesNotMatch(systemRows, /Default effects from/);
+    assert.ok(mentions(systemRows, `${ESSENCE}.Preview.Transfers`));
+    assert.ok(!mentions(systemRows, `${ESSENCE}.Preview.DefaultEffects`));
+    assert.ok(!mentions(systemRows, `${ESSENCE}.Preview.DefaultMacro`));
     harness.remount();
   });
 });

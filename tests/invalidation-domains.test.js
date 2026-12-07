@@ -1,4 +1,4 @@
-/** The invalidation-domain taxonomy (issue 1078 part B1, under #1070). */
+/** The invalidation-domain taxonomy. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -145,7 +145,7 @@ const APPROVED_RECIPE_FIELD_DOMAINS = {
   iterative: ['resolution-config'],
 };
 
-/** Every top-level key `_normalizeSystem` actually emits (issue 1363). */
+/** Every top-level key `_normalizeSystem` actually emits. */
 function producedSystemKeys() {
   const manager = new CraftingSystemManager(new RecipeManager({}));
   return new Set([
@@ -197,7 +197,7 @@ describe('the invalidation-domain taxonomy is frozen and exhaustive', () => {
     );
   });
 
-  it('excludes the JOURNAL from narrative, which is acceptance criterion 3 itself', () => {
+  it('excludes the JOURNAL from narrative', () => {
     assert.ok(
       !DOMAIN_CONSUMERS[INVALIDATION_DOMAINS.NARRATIVE].includes(INVALIDATION_STORES.JOURNAL),
       'RunJournalBuilder reads no description anywhere and its three flavor fields are ' +
@@ -228,7 +228,7 @@ describe('the field -> domain completeness gate, in both directions', () => {
       unclassified,
       [],
       'an unclassified key falls to the every-domain fail-safe, which is safe and is also the ' +
-        'over-broad invalidation issue 1078 exists to remove'
+        'over-broad invalidation the domain taxonomy exists to remove'
     );
   });
 
@@ -357,7 +357,7 @@ describe('field attribution fails SAFE', () => {
     // consume `narrative` — so filing it there would leave realm prose unable to reach the only
     // store that renders it.
     const gatheringDomains = new Set(STORE_DOMAINS[INVALIDATION_STORES.GATHERING]);
-    // `gatheringRealms` left the crafting system in issue 1282 — the realm library is a
+    // `gatheringRealms` is not a crafting system field — the realm library is a
     // world setting, so it has no row here and `settingChangeBridge`'s travel leg announces
     // realm edits instead. `gatheringRealmSettings` stays: `{ enabled }` still lives here.
     for (const field of ['gatheringRealmSettings']) {

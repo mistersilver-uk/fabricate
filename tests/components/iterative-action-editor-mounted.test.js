@@ -8,76 +8,47 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, unmount } from 'svelte';
 
-import { CIRCUMSTANCE_READINESS_MESSAGES } from '../../src/systems/iterative/circumstanceReadiness.js';
 import {
   evaluateIterativeReadiness,
   ITERATIVE_READINESS_CODES,
 } from '../../src/systems/iterative/iterativeReadiness.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { esc } from '../../src/ui/presenters/htmlEscape.js';
+import {
+  CODES,
+  circumstanceCodes,
+  difficultyCodes,
+  libraryRowCodes,
+  recipeOrSystem,
+  routedCheckCodes,
+  statusRowCodes,
+  HIT,
+  LIBRARY,
+  MATERIAL_CODES,
+  RECIPES,
+  effect,
+} from '../helpers/iterativeActionEditorFixtures.js';
 import {
   createActionEditorHarness,
   settle as settleEditor,
 } from '../helpers/iterativeActionEditorHarness.js';
-import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
-import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
-const counter = (id, label) => ({ id, label, limit: 'none' });
-const effect = (id, extra = {}) => ({
-  id,
-  when: { combine: 'all' },
-  target: { kind: 'counter', counterId: 'heat' },
-  op: 'add',
-  amount: '1',
-  ...extra,
-});
-const LIBRARY = Object.freeze({
-  version: 2,
-  counters: [counter('heat', 'Heat'), counter('temper', 'Temper')],
-  actions: [
-    action('strike', 'Strike', {
-      categories: ['Forging'],
-      check: 'roll',
-      costs: [{ id: 'spend', counterId: 'heat', amount: '1', needsEnough: true }],
-      effects: [
-        effect('shape', { name: 'Shape', target: { kind: 'counter', counterId: 'temper' } }),
-      ],
-    }),
-    action('quench', 'Quench', { categories: ['Fire'], usesSession: false }),
-    action('chain', 'Chain <i>x</i>', {
-      availability: {
-        combine: 'all',
-        rules: [{ source: 'previousAction', actionIds: ['strike'] }],
-      },
-    }),
-  ],
-});
-const HIT = {
-  type: 'fixed',
-  rollFormula: '1d20',
-  fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true, start: 10 }],
-};
-const RECIPES = [
-  {
-    id: 'r-blade',
-    name: 'Blade',
-    iterative: { counters: [{ counterId: 'heat', start: 0 }] },
-    steps: [
-      {
-        name: 'Forge',
-        iterative: {
-          actions: { mode: 'only', actionIds: ['strike'] },
-          success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 3 }],
-        },
-      },
-    ],
-  },
-];
-
-const editor = createActionEditorHarness({ library: LIBRARY, routed: HIT, recipes: RECIPES });
+const keyedText = (key) => game.i18n.localize(key);
+const editor = createActionEditorHarness(
+  { library: LIBRARY, routed: HIT, recipes: RECIPES },
+  { text: keyedText }
+);
+const I = 'FABRICATE.Admin.Manager.Iterative';
+const copyOf = (key, data = null) => rendered(`${I}.${key}`, data);
+const [HEAT, TEMPER] = LIBRARY.counters.map((held) => held.label);
+const [STRIKE, QUENCH, CHAIN] = LIBRARY.actions.map((held) => held.label);
+const SYSTEM = 'Ironworks';
+let restoreI18n;
 const { $, $$, type, press } = editor;
 const openEditor = (id, options = {}) => editor.open(id, options);
 const makeRoute = (options = {}) => editor.route(options);
@@ -100,11 +71,17 @@ const summaryOf = (id) =>
 const $state_snapshot = (value) => JSON.parse(JSON.stringify(value));
 
 describe('the Crafting Action editor', () => {
-  before(() => editor.load());
+  before(async () => {
+    await editor.load();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
 
   afterEach(() => editor.close());
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    return disposeManagerSuite();
+  });
 
   it('draws the five cards in the prototype order with the action as saved', async () => {
     await openEditor('strike');
@@ -153,35 +130,6 @@ describe('the Crafting Action editor', () => {
     assert.match(reading().textContent, /5/);
   });
 
-  // One draft per action-scoped readiness code, each edited through the editor's own seam.
-  const CODES = {
-    iterativeUnknownCounter: (d) => {
-      d.costs[0].counterId = 'ore';
-    },
-    iterativeInvalidExpression: (d) => {
-      d.costs[0].amount = '2 +';
-    },
-    iterativeExplodeUnbounded: (d) => {
-      d.effects[0].amount = '1d6x>=1';
-    },
-    iterativeInvalidRule: (d) => {
-      d.availability.rules = [{ source: 'counter' }];
-    },
-    iterativeUnknownAction: (d) => {
-      d.availability.rules = [{ source: 'previousAction', actionIds: ['ghost'] }];
-    },
-    iterativeInvalidEntry: (d) => {
-      d.costs[0].id = 'Bad id';
-    },
-    iterativeUnknownCheckOutcome: (d) => {
-      d.effects[0].when = { combine: 'all', checkOutcomeIds: ['ghost'] };
-    },
-    iterativeCheckFactWithoutCheck: (d) => {
-      d.check = 'none';
-      d.effects[0].when = { combine: 'all', success: true };
-    },
-  };
-
   for (const [code, change] of Object.entries(CODES)) {
     it(`agrees with the readiness evaluation on ${code}`, async () => {
       const { route, calls } = await openEditor('strike');
@@ -205,25 +153,6 @@ describe('the Crafting Action editor', () => {
     });
   }
 
-  // Raised on the action and counted by the pill and the Notice; no field of this editor marks them.
-  const material = (option) => [{ id: 'fuel', options: [{ id: 'pick', quantity: 1, ...option }] }];
-  const MATERIAL_CODES = {
-    iterativeUnknownMaterial: (d) => {
-      d.materials = material({ match: { type: 'component', componentId: 'ghost' } });
-    },
-    iterativeMaterialCurrencyOff: (d) => {
-      d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
-    },
-    // An amount reading an undefined Recipe Value; it has no field mark of its own.
-    iterativeUnknownRecipeValue: (d) => {
-      d.costs[0].amount = '@recipe.ghost';
-    },
-    // A status rule naming no status; it has no field mark of its own.
-    iterativeUnknownStatus: (d) => {
-      d.availability.rules = [{ source: 'status', op: 'in', statusIds: ['ghost'] }];
-    },
-  };
-
   for (const [code, change] of Object.entries(MATERIAL_CODES)) {
     it(`counts ${code} as the readiness evaluation does`, async () => {
       const { route, live } = await openEditor('strike');
@@ -241,40 +170,6 @@ describe('the Crafting Action editor', () => {
   }
 
   it('covers every action-scoped readiness code, so a new one fails here', () => {
-    const recipeOrSystem = [
-      'iterativeNoCounters',
-      'iterativeNoSuccessRule',
-      'iterativeInvalidNumber',
-      'iterativeBoundsInverted',
-      'iterativeStartOutOfBounds',
-      'iterativeNoAllowedActions',
-      'iterativeCheckUnavailable',
-      'iterativeMultiStepOff',
-      'iterativeSuccessLineOnFailureGroup',
-      'iterativeFinalStepProducesNothing',
-      'iterativeVersionUnsupported',
-      'iterativeExpressionBoundUnset',
-      'iterativeSessionSupplyInvalid',
-      'iterativeCheckLandingUnknown',
-    ];
-    // Raised on the action by the live routed check, not by its draft; the missing-roll test pins it.
-    const routedCheckCodes = ['iterativeActionCheckUnavailable'];
-    // Raised on the action's own difficulty, which the Check card's difficulty field marks.
-    const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
-    // Library rows of Modifiers, Recipe Values and start rules, a step value, and the
-    // action's prerequisites, which have no editor field.
-    const libraryRowCodes = [
-      'iterativeInvalidAdjustment',
-      'iterativeAdjustmentMatchesNothing',
-      'iterativeInvalidRecipeValue',
-      'iterativeStepValueUnused',
-      'iterativeInvalidStartRule',
-      'iterativeUnknownPrerequisite',
-    ];
-    // A status library row, which has no editor.
-    const statusRowCodes = ['iterativeStatusNameInvalid'];
-    // Raised on the circumstance library or a recipe.
-    const circumstanceCodes = Object.keys(CIRCUMSTANCE_READINESS_MESSAGES);
     assert.deepEqual(
       new Set([
         ...Object.keys(CODES),
@@ -336,9 +231,9 @@ describe('the Crafting Action editor', () => {
     await openEditor('strike');
     await type('[data-iterative-amount="cost"]', '1d6');
     const mark = $('[data-iterative-cost] [data-issue-code="iterativeInvalidExpression"]');
-    assert.ok(mark.textContent.includes('Dice cannot be rolled in this field'));
+    assert.ok(mentions(mark.textContent, `${I}.ReasonDice`));
     assert.ok(
-      !$('[data-iterative-cost]').textContent.includes('Resolves each attempt'),
+      !mentions($('[data-iterative-cost]').textContent, `${I}.AmountUnresolved`),
       'an amount that does not parse draws no reading'
     );
     const tokens = $$(
@@ -375,7 +270,7 @@ describe('the Crafting Action editor', () => {
     assert.equal(route.actionDraft.costs[1].counterId, 'temper');
     assert.equal(
       $('[data-iterative-cost-remove="cost2"]').getAttribute('aria-label'),
-      'Remove Temper cost',
+      copyOf('RemoveCost', { counter: TEMPER }),
       'each remove names its counter'
     );
     await press('[data-iterative-cost-remove="cost"]');
@@ -394,13 +289,13 @@ describe('the Crafting Action editor', () => {
     const session = $('[data-iterative-uses-session]');
     assert.ok(session.classList.contains('has-name'), 'a snippet name is drawn uncapped');
     assert.ok(!session.hasAttribute('aria-label'), 'its text names it');
-    assert.equal(session.textContent.trim(), 'Uses a session');
+    assert.equal(session.textContent.trim(), copyOf('UsesSession'));
     const note = $('[data-iterative-session-note]');
     assert.equal(session.getAttribute('aria-describedby'), note.id);
     assert.ok(note.id.length > 0);
     const needs = $('[data-iterative-cost-needs-enough]');
     assert.ok(needs.classList.contains('has-name'));
-    assert.equal(needs.textContent.trim(), 'Needs enough');
+    assert.equal(needs.textContent.trim(), copyOf('NeedsEnough'));
   });
 
   it('describes a marked control by its mark, and names an effect by its place', async () => {
@@ -432,7 +327,7 @@ describe('the Crafting Action editor', () => {
     );
     assert.equal(
       $('[data-iterative-effect-name="shape"]').getAttribute('aria-label'),
-      'Effect 1 name'
+      copyOf('EffectNameLabel', { number: 1 })
     );
   });
 
@@ -442,7 +337,7 @@ describe('the Crafting Action editor', () => {
     const remove = $(
       '[data-iterative-availability] [data-counter-rule="0"] [data-rule-row-remove]'
     );
-    assert.equal(remove.getAttribute('aria-label'), 'Remove Heat rule');
+    assert.equal(remove.getAttribute('aria-label'), copyOf('RemoveRule', { source: HEAT }));
     await press('[data-iterative-availability] [data-counter-rule="0"] [data-rule-row-remove]');
     assert.ok(
       document.activeElement ===
@@ -456,10 +351,7 @@ describe('the Crafting Action editor', () => {
     await press('[data-iterative-uses-session]');
     assert.equal(route.actionDraft.usesSession, false);
     assert.equal($('[data-iterative-uses-session]').getAttribute('aria-pressed'), 'false');
-    assert.equal(
-      $('[data-iterative-session-note]').textContent.trim(),
-      'Free action: nothing counts down, every-session effects don’t apply and the circumstance stays.'
-    );
+    assert.equal($('[data-iterative-session-note]').textContent.trim(), copyOf('UsesSessionOff'));
     assert.equal($('[data-iterative-session-note]').dataset.iterativeSessionNote, 'off');
   });
 
@@ -503,7 +395,11 @@ describe('the Crafting Action editor', () => {
     const named = facts.ownerDocument.querySelector(
       `[id="${facts.getAttribute('aria-labelledby')}"]`
     );
-    assert.equal(named?.textContent.trim(), 'Crafting check', 'its own kicker names the strip');
+    assert.equal(
+      named?.textContent.trim(),
+      copyOf('CheckStripLabel'),
+      'its own kicker names the strip'
+    );
     assert.ok(facts.contains(named), 'the kicker is drawn inside the strip');
     assert.equal(
       facts.querySelector('[data-iterative-check-fact="formula"]').textContent.includes('1d20'),
@@ -511,10 +407,10 @@ describe('the Crafting Action editor', () => {
     );
     const fact = (name) => facts.querySelector(`[data-iterative-check-fact="${name}"]`);
     const lines = (name) => fact(name).querySelector('.fabricate-info-strip-detail')?.textContent;
-    assert.equal(fact('outcomes').textContent.includes('1 outcome'), true);
-    assert.equal(lines('product'), 'The dice are added into one total.');
-    assert.equal(lines('direction'), 'The total must meet or beat the target.');
-    assert.equal(lines('outcomes'), 'Hit', 'the tier names, in order');
+    assert.equal(mentions(fact('outcomes').textContent, `${I}.CheckFactTiersOne`), true);
+    assert.equal(lines('product'), copyOf('CheckFactSumDetail'));
+    assert.equal(lines('direction'), copyOf('CheckFactDirectionOver'));
+    assert.equal(lines('outcomes'), HIT.fixedOutcomes[0].name, 'the tier names, in order');
     assert.ok(!fact('against'), 'a `fixed`-type check is measured against nothing');
     await press('[data-iterative-open-checks]');
     assert.deepEqual(calls.views, ['iterative-action-edit', 'checks']);
@@ -523,35 +419,47 @@ describe('the Crafting Action editor', () => {
   it('reads the Check Name in the Check card’s note, as text, and today’s note without one', async () => {
     const note = () => $('[data-iterative-check-note] .manager-callout-text').textContent;
     await openEditor('strike');
-    assert.equal(note(), 'Rolls the crafting check, set for the whole system in Checks.');
+    const checkName = rendered('FABRICATE.App.Journal.Iterative.Card.CheckName');
+    assert.equal(note(), copyOf('CheckRollsNote', { check: checkName }));
     await editor.close();
-    await openEditor('strike', { routed: { ...HIT, name: '<b>Smithing</b> check' } });
-    assert.equal(note(), 'Rolls the <b>Smithing</b> check, set for the whole system in Checks.');
+    const name = '<b>Smithing</b> check';
+    await openEditor('strike', { routed: { ...HIT, name } });
+    assert.equal(note(), copyOf('CheckRollsNote', { check: name }));
     assert.ok(!$('[data-iterative-check-note] b'), 'the name renders as text');
   });
 
   it('reads a relative check measured against a fixed difficulty, with Pass or fail', async () => {
+    const relativeOutcomes = [
+      { id: 'failure', name: 'Failure', dc: -10, success: false },
+      { id: 'success', name: 'Success', dc: 0, success: true },
+    ];
     await openEditor('strike', {
       routed: {
         type: 'relative',
         rollFormula: '1d20',
         dc: 12,
-        relativeOutcomes: [
-          { id: 'failure', name: 'Failure', dc: -10, success: false },
-          { id: 'success', name: 'Success', dc: 0, success: true },
-        ],
+        relativeOutcomes,
         fixedOutcomes: [],
       },
     });
     const facts = $('[data-iterative-check-facts]');
     const against = facts.querySelector('[data-iterative-check-fact="against"]');
-    assert.equal(against.textContent.includes('Measured against'), true);
-    assert.equal(against.textContent.includes('Fixed difficulty'), true);
-    assert.equal(against.textContent.includes('A DC, set per action.'), true);
+    assert.equal(mentions(against.textContent, `${I}.CheckFactAgainst`), true);
+    assert.equal(
+      mentions(against.textContent, 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixed'),
+      true
+    );
+    assert.equal(mentions(against.textContent, `${I}.CheckFactAgainstFixedDetail`), true);
     const outcomes = facts.querySelector('[data-iterative-check-fact="outcomes"]');
     assert.ok(outcomes.hasAttribute('data-iterative-check-pass-fail'));
-    assert.equal(outcomes.textContent.includes('Pass or fail'), true);
-    assert.equal(outcomes.textContent.includes('Failure, Success'), true);
+    assert.equal(
+      mentions(outcomes.textContent, 'FABRICATE.Admin.Manager.Checks.Mode.OutcomesPassFail'),
+      true
+    );
+    assert.equal(
+      outcomes.textContent.includes(relativeOutcomes.map((tier) => tier.name).join(', ')),
+      true
+    );
   });
 
   it('reads a relative count check as measured against the successes needed', async () => {
@@ -565,8 +473,8 @@ describe('the Crafting Action editor', () => {
       },
     });
     const against = $('[data-iterative-check-fact="against"]');
-    assert.equal(against.textContent.includes('Successes needed'), true);
-    assert.equal(against.textContent.includes('Set per action.'), true);
+    assert.equal(mentions(against.textContent, `${I}.CheckFactAgainstCount`), true);
+    assert.equal(mentions(against.textContent, `${I}.CheckFactAgainstCountDetail`), true);
   });
 
   it('reads a count check that wins under its target', async () => {
@@ -597,7 +505,7 @@ describe('the Crafting Action editor', () => {
     );
     const warning = $('[data-iterative-check-missing]');
     assert.equal(warning.dataset.noticeTone, 'warning');
-    assert.ok(warning.textContent.includes('Ironworks has no crafting check set up'));
+    assert.ok(warning.textContent.includes(copyOf('CheckMissing', { system: SYSTEM })));
     warning.querySelector('[data-notice-action]').click();
     await settle();
     assert.equal(calls.views.at(-1), 'checks');
@@ -623,9 +531,8 @@ describe('the Crafting Action editor', () => {
     };
     await editor.open('strike', { routed: RELATIVE });
     assert.equal($('[data-iterative-difficulty]').dataset.iterativeDifficulty, 'system');
-    assert.match(
-      $('[data-iterative-check-note]').textContent,
-      /Only the difficulty is set per action/
+    assert.ok(
+      mentions($('[data-iterative-check-note]').textContent, `${I}.CheckRollsNoteRelative`)
     );
     await editor.close();
     await editor.open('strike', {
@@ -633,7 +540,7 @@ describe('the Crafting Action editor', () => {
       library: { ...LIBRARY, check: { enabled: false, landingOutcomeId: 'success' } },
     });
     const note = $('[data-iterative-section="check"] [data-iterative-check-off-note]');
-    assert.match(note.textContent, /The crafting check is off in Ironworks/);
+    assert.ok(note.textContent.includes(copyOf('Difficulty.CheckOffNote', { system: SYSTEM })));
     assert.ok(note.querySelector('[data-iterative-open-checks]'), 'with the way to Checks');
     assert.ok(!$('[data-iterative-difficulty-pick]'), 'no difficulty is drawn while off');
   });
@@ -669,7 +576,10 @@ describe('the Crafting Action editor', () => {
       rules: [{ source: 'sessionCount', op: '>=', value: 1 }],
     });
     assert.ok(!$('[data-issue-code="iterativeCheckFactWithoutCheck"]'), 'nothing hidden is left');
-    assert.match(summaryOf('shape'), /· when 1 or more sessions$/);
+    const sessions = rendered('FABRICATE.App.Journal.Iterative.Rule.Sessions', {
+      threshold: rendered('FABRICATE.App.Journal.Iterative.Threshold.AtLeast', { value: 1 }),
+    });
+    assert.ok(summaryOf('shape').endsWith(` · ${copyOf('WhenNamed', { conditions: sessions })}`));
     assert.equal(calls.updates.length, 0, 'the switch is staged');
     assert.equal(await route.exitGuards['iterative-action-edit'].finish('discard'), true);
     route.openAction('strike');
@@ -682,7 +592,9 @@ describe('the Crafting Action editor', () => {
     library.actions[1].effects = [effect('glow', { when: { combine: 'all', success: true } })];
     await openEditor('quench', { library });
     const row = $('[data-iterative-effect="glow"]');
-    assert.match(summaryOf('glow'), /· when Succeeded$/, 'never "every session"');
+    const when = summaryOf('glow');
+    assert.ok(when.endsWith(` · ${copyOf('WhenNamed', { conditions: copyOf('WhenSucceeded') })}`));
+    assert.ok(!mentions(when, `${I}.WhenEvery`), 'never "every session"');
     assert.ok(row.querySelector('[data-issue-code="iterativeCheckFactWithoutCheck"].is-warning'));
   });
 
@@ -690,14 +602,18 @@ describe('the Crafting Action editor', () => {
     const library = structuredClone(LIBRARY);
     library.actions[0].effects[0].when = { combine: 'all', checkOutcomeIds: ['hit'] };
     await openEditor('strike', { library });
-    assert.match(summaryOf('shape'), /· when Hit$/);
+    assert.ok(
+      summaryOf('shape').endsWith(
+        ` · ${copyOf('WhenNamed', { conditions: HIT.fixedOutcomes[0].name })}`
+      )
+    );
     assert.ok(!summaryOf('shape').includes('undefined'));
   });
 
   it('applies tiers, success and a value compare, and follows All or Any with its sentence', async () => {
     const { route } = await openEditor('strike');
     await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
-    assert.ok($('[data-iterative-effect-footnote]').textContent.includes('All of these must hold'));
+    assert.ok(mentions($('[data-iterative-effect-footnote]').textContent, `${I}.WhenFootAll`));
     assert.ok(
       Boolean(
         $('[data-iterative-effect-footnote]').compareDocumentPosition(
@@ -715,9 +631,7 @@ describe('the Crafting Action editor', () => {
     assert.deepEqual(route.actionDraft.effects[0].when.value, { op: '>=', value: 0 });
     await press('[data-iterative-effect-combine="any"]');
     assert.equal(route.actionDraft.effects[0].when.combine, 'any');
-    assert.ok(
-      $('[data-iterative-effect-footnote]').textContent.includes('Any one of these may hold')
-    );
+    assert.ok(mentions($('[data-iterative-effect-footnote]').textContent, `${I}.WhenFootAny`));
     await press('[data-iterative-effect-compare-clear]');
     await press('[data-iterative-effect-success="any"]');
     $('[data-iterative-effect-outcome="hit"]').click();
@@ -785,7 +699,7 @@ describe('the Crafting Action editor', () => {
 
   it('says there are no effects, and offers to add one', async () => {
     await openEditor('quench');
-    assert.ok($('[data-iterative-effects-empty]').textContent.includes('only spends its costs'));
+    assert.ok(mentions($('[data-iterative-effects-empty]').textContent, `${I}.EffectsEmpty`));
     assert.ok(Boolean($('[data-iterative-add-effect]')));
   });
 
@@ -809,12 +723,16 @@ describe('the Crafting Action editor', () => {
     const { route } = await openEditor('strike');
     await type('#iterative-action-new-category', 'forging');
     assert.ok(
-      $('.manager-vocabulary-hint.is-danger').textContent.includes('Forging already exists')
+      $('.manager-vocabulary-hint.is-danger').textContent.includes(
+        copyOf('CategoryExists', { name: LIBRARY.actions[0].categories[0] })
+      )
     );
     assert.equal($('[data-vocabulary-add]').disabled, true);
     await type('#iterative-action-new-category', 'Forgin');
     assert.ok(
-      $('.manager-vocabulary-hint.is-warning').textContent.includes('Did you mean Forging?')
+      $('.manager-vocabulary-hint.is-warning').textContent.includes(
+        copyOf('CategoryDidYouMean', { name: LIBRARY.actions[0].categories[0] })
+      )
     );
     await type('#iterative-action-new-category', 'Tempering');
     $('[data-vocabulary-add]').click();
@@ -837,20 +755,15 @@ describe('the Crafting Action editor', () => {
     };
 
     it('reads the draft label once every category the system uses is on the action', async () => {
-      useShippedLocalization();
-      assert.equal(
-        shippedString('FABRICATE.Admin.Manager.Iterative.CategoriesAll'),
-        '{label} is already in every category.'
-      );
       const { route } = await openEditor('strike');
       assert.ok(!$(note), 'Forging of Forging and Fire is chosen: partly chosen shows no note');
       route.editAction((d) => {
         d.categories = ['Forging', 'Fire'];
       });
       await settle();
-      assert.equal($(note).textContent.trim(), 'Strike is already in every category.');
+      assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: STRIKE }));
       await type('[data-iterative-action-label]', 'Hammer');
-      assert.equal($(note).textContent.trim(), 'Hammer is already in every category.');
+      assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: 'Hammer' }));
     });
 
     it('leaves the Add enabled, below the picker, and drops the note when a category is removed', async () => {
@@ -883,7 +796,7 @@ describe('the Crafting Action editor', () => {
       await settle();
       document.querySelector('.fabricate-set-picker-popover [data-set-picker-apply]').click();
       await settle();
-      assert.equal($(note).textContent.trim(), 'Strike is already in every category.');
+      assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: STRIKE }));
     });
 
     it('is hidden when the system has no category at all, which still reads None.', async () => {
@@ -906,18 +819,41 @@ describe('the Crafting Action editor', () => {
   });
 
   it('confirms a delete by listing the steps and rules that name the action, escaped', async () => {
-    const { route, calls } = await openEditor('strike');
+    const library = structuredClone(LIBRARY);
+    library.actions[1].availability = {
+      combine: 'all',
+      rules: [{ source: 'previousAction', actionIds: ['strike'] }],
+    };
+    const { route, calls } = await openEditor('strike', { library });
     assert.equal(await route.deleteAction(), true);
     const [dialog] = calls.dialogs;
-    assert.equal(dialog.title, 'Delete Strike?');
+    assert.equal(dialog.title, copyOf('DeleteActionTitle', { name: STRIKE }));
     assert.ok(dialog.content.includes('data-iterative-delete-uses="action"'));
-    assert.ok(dialog.content.includes('<li>Blade › Forge</li>'));
-    assert.ok(
-      dialog.content.includes('<li>Chain &lt;i&gt;x&lt;/i&gt; · rule</li>'),
-      'a previous-action rule is listed, escaped'
+    const step = copyOf('UseStep', { recipe: RECIPES[0].name, step: RECIPES[0].steps[0].name });
+    const lines = [
+      copyOf('UseRule', { name: QUENCH }),
+      copyOf('UseRule', { name: CHAIN }),
+      step,
+    ].map((line) => `<li>${esc(line)}</li>`);
+    assert.deepEqual(
+      [...dialog.content.matchAll(/<li>.*?<\/li>/g)].map((match) => match[0]),
+      lines,
+      'each use is a line, in order'
     );
-    assert.ok(dialog.content.includes('Workpieces in progress aren’t affected.'));
-    assert.deepEqual([dialog.yes.label, dialog.no.label], ['Delete action', 'Cancel']);
+    assert.ok(dialog.content.includes(lines.join('')), 'lines are adjacent, no separator');
+    assert.ok(
+      dialog.content.startsWith(
+        `<p>${esc(copyOf('DeleteActionUsed', { name: STRIKE, count: lines.length }))}</p>`
+      )
+    );
+    const escapedName = CHAIN.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    assert.ok(dialog.content.includes(escapedName), 'its name is escaped');
+    assert.ok(!dialog.content.includes('<i>'), 'its name is escaped');
+    assert.ok(dialog.content.includes(esc(copyOf('DeleteActionConsequence'))));
+    assert.deepEqual(
+      [dialog.yes.label, dialog.no.label],
+      [copyOf('DeleteActionConfirm'), rendered('FABRICATE.Admin.Manager.Cancel')]
+    );
     assert.deepEqual(
       calls.updates.at(-1)[1].iterative.actions.map((held) => held.id),
       ['quench', 'chain']
@@ -928,8 +864,21 @@ describe('the Crafting Action editor', () => {
   it('confirms an unused delete with no list, and keeps the action when the GM cancels', async () => {
     const { route, calls } = await openEditor('quench', { answer: false });
     assert.equal(await route.deleteAction(), false);
-    assert.ok(!calls.dialogs[0].content.includes('<ul'));
+    const { content } = calls.dialogs[0];
+    assert.ok(!content.includes('<ul'));
+    assert.equal(content, `<p>${esc(copyOf('DeleteActionUnused', { name: QUENCH }))}</p>`);
+    assert.ok(!mentions(content, `${I}.DeleteActionConsequence`));
     assert.equal(calls.updates.length, 0);
+  });
+
+  it('leads a single use with the singular sentence', async () => {
+    const library = structuredClone(LIBRARY);
+    library.actions[2].availability = { combine: 'all', rules: [] };
+    const { route, calls } = await openEditor('strike', { library });
+    await route.deleteAction();
+    const { content } = calls.dialogs[0];
+    assert.ok(content.startsWith(`<p>${esc(copyOf('DeleteActionUsedOne', { name: STRIKE }))}</p>`));
+    assert.equal(content.match(/<li>/g).length, 1);
   });
 
   it('does not duplicate a dirty draft, and duplicates a clean one under a new id', async () => {
@@ -986,6 +935,8 @@ describe('the Crafting Action editor', () => {
         amount: '2',
         ...extra,
       });
+    const [ROARING, VENERATION] = STATUSES.map((held) => held.label);
+    const applyUntil = copyOf('EffectSummaryApplyUntil', { status: ROARING });
     const ROW = '[data-iterative-effect="kindle"]';
     const openKindle = async (effects = [STATUS_EFFECT()], library = withStatuses(effects)) => {
       const ctx = await openEditor('quench', { library });
@@ -1006,7 +957,8 @@ describe('the Crafting Action editor', () => {
       const hints = panelOptions().map(
         (option) => option.querySelector('.fabricate-select-hint')?.textContent
       );
-      assert.deepEqual(hints, ['counter', 'counter', 'status', 'status']);
+      const [counterHint, statusHint] = [copyOf('TargetCounterHint'), copyOf('TargetStatusHint')];
+      assert.deepEqual(hints, [counterHint, counterHint, statusHint, statusHint]);
     });
 
     it('offers counters only, and no Active status source, while the system has no statuses', async () => {
@@ -1047,7 +999,7 @@ describe('the Crafting Action editor', () => {
       const { route } = await openKindle();
       await type(`${ROW} [data-iterative-amount="effect"]`, ' '.repeat(3));
       assert.equal(route.actionDraft.effects[0].amount, '');
-      assert.ok($(ROW).textContent.includes('Apply Roaring until removed'));
+      assert.ok($(ROW).textContent.includes(applyUntil));
       await type(`${ROW} [data-iterative-amount="effect"]`, '2 ');
       assert.equal(route.actionDraft.effects[0].amount, '2 ', 'a real value is kept as typed');
     });
@@ -1078,10 +1030,16 @@ describe('the Crafting Action editor', () => {
       assert.ok(!$(`${ROW} [data-iterative-effect-op]`), 'no counter operation beside a status');
       assert.equal(
         $(`${ROW} [data-iterative-amount="effect"]`).getAttribute('aria-label'),
-        'Sessions Veneration lasts. Leave empty to last until removed.'
+        copyOf('EffectDurationLabel', { status: VENERATION })
       );
-      assert.ok($(`${ROW} [data-iterative-effect-line]`).textContent.includes('lasting'));
-      assert.ok($(ROW).textContent.includes('Apply Veneration for 3 sessions'));
+      assert.ok(
+        mentions($(`${ROW} [data-iterative-effect-line]`).textContent, `${I}.EffectLasting`)
+      );
+      assert.ok(
+        $(ROW).textContent.includes(
+          copyOf('EffectSummaryApplyFor', { status: VENERATION, amount: 3 })
+        )
+      );
       chooseSelectOption(editor.target, `${ROW} [data-iterative-effect-status]`, 'counter:heat');
       await settle();
       const back = route.actionDraft.effects[0];
@@ -1096,13 +1054,17 @@ describe('the Crafting Action editor', () => {
       assert.equal(route.actionDraft.effects[0].op, 'remove');
       assert.equal(route.actionDraft.effects[0].amount, '');
       assert.ok(!$(`${ROW} [data-iterative-amount]`), 'Remove draws no duration');
-      assert.ok($(ROW).textContent.includes('Remove Roaring'));
+      assert.ok($(ROW).textContent.includes(copyOf('EffectSummaryRemove', { status: ROARING })));
       await press(`${ROW} [data-iterative-effect-status-op="apply"]`);
       assert.equal(route.actionDraft.effects[0].amount, '');
-      assert.ok($(ROW).textContent.includes('Apply Roaring until removed'));
+      assert.ok($(ROW).textContent.includes(applyUntil));
       await type(`${ROW} [data-iterative-amount="effect"]`, '1');
-      assert.ok($(ROW).textContent.includes('Apply Roaring for 1 session'));
-      assert.ok(!$(ROW).textContent.includes('1 sessions'));
+      assert.ok($(ROW).textContent.includes(copyOf('EffectSummaryApplyOne', { status: ROARING })));
+      assert.ok(
+        !$(ROW).textContent.includes(
+          copyOf('EffectSummaryApplyFor', { status: ROARING, amount: 1 })
+        )
+      );
     });
 
     it('writes a status target as statusId and never a counterId', async () => {
@@ -1122,8 +1084,9 @@ describe('the Crafting Action editor', () => {
       await openKindle([STATUS_EFFECT({ target: { kind: 'status', statusId: 'ghost' } })]);
       assert.equal($(`${ROW} [data-iterative-effect-status]`).getAttribute('aria-invalid'), 'true');
       assert.ok(
-        $(`${ROW} [data-issue-code="iterativeUnknownStatus"]`).textContent.includes(
-          'This status isn’t set up in Sessions. Choose another.'
+        mentions(
+          $(`${ROW} [data-issue-code="iterativeUnknownStatus"]`).textContent,
+          `${I}.FaultUnknownStatus`
         )
       );
     });
@@ -1185,7 +1148,10 @@ describe('the Crafting Action editor', () => {
       const option = panelOptions().find(
         (entry) => entry.getAttribute('data-popover-option') === 'circumstance'
       );
-      assert.equal(option.querySelector('.fabricate-select-hint')?.textContent, 'this session’s');
+      assert.equal(
+        option.querySelector('.fabricate-select-hint')?.textContent,
+        copyOf('SourceCircumstanceHint')
+      );
       chooseSelectOption(editor.target, `${RULE} [data-counter-rule-source]`, 'circumstance');
       await settle();
       assert.deepEqual($state_snapshot(route.actionDraft.availability.rules[0]), {
@@ -1197,7 +1163,7 @@ describe('the Crafting Action editor', () => {
       assert.deepEqual(offered(`${RULE} [data-counter-rule-polarity]`), ['in', 'notIn']);
       assert.deepEqual(
         panelOptions().map((entry) => entry.textContent.trim()),
-        ['is', 'is not']
+        [copyOf('RuleCircumstanceIn'), copyOf('RuleCircumstanceNotIn')]
       );
       chooseSelectOption(editor.target, `${RULE} [data-counter-rule-polarity]`, 'notIn');
       await settle();
@@ -1215,8 +1181,9 @@ describe('the Crafting Action editor', () => {
       const ghost = { ...GOOD, circumstanceIds: ['ghost'] };
       await openEditor('quench', { library: withCircumstances('circumstancesOn', [ghost]) });
       assert.ok(
-        $(`${AVAILABILITY} [data-issue-code="iterativeUnknownCircumstance"]`).textContent.includes(
-          'isn’t set up in Sessions'
+        mentions(
+          $(`${AVAILABILITY} [data-issue-code="iterativeUnknownCircumstance"]`).textContent,
+          `${I}.FaultUnknownCircumstance`
         )
       );
       assert.deepEqual(
@@ -1234,7 +1201,7 @@ describe('the Crafting Action editor', () => {
     it('keeps a rule that reads the source while off named, with a warning', async () => {
       await openEditor('quench', { library: withCircumstances('circumstancesOff', [GOOD]) });
       const source = $(`${RULE} [data-counter-rule-source]`);
-      assert.equal(source.textContent.trim(), 'Circumstance');
+      assert.equal(source.textContent.trim(), copyOf('SourceCircumstance'));
       assert.notEqual(source.getAttribute('aria-invalid'), 'true', 'a warning, not an error');
       const mark = $(`${AVAILABILITY} [data-issue-code="iterativeCircumstanceRuleWhileOff"]`);
       assert.ok(mark.classList.contains('is-warning'));
@@ -1267,7 +1234,10 @@ describe('the Crafting Action editor', () => {
       const { route } = await openEditor('strike', { library: withCircumstances() });
       await type('[data-iterative-amount="cost"]', '@circumstance.ghost');
       assert.ok(
-        $(AMOUNT_MARK('iterativeUnknownCircumstance')).textContent.includes('Choose another.')
+        mentions(
+          $(AMOUNT_MARK('iterativeUnknownCircumstance')).textContent,
+          `${I}.FaultUnknownCircumstance`
+        )
       );
       assert.ok(
         expectedIssues().some((issue) => issue.code === 'iterativeUnknownCircumstance'),
@@ -1307,12 +1277,12 @@ describe('the Crafting Action editor', () => {
       assert.equal(note().dataset.iterativeInProgress, '2');
       assert.equal(
         note().textContent.trim(),
-        '2 workpieces in progress can use Strike. They keep the version of this action they started with; your changes apply to workpieces started after you save.'
+        copyOf('ActionInProgress', { count: 2, name: STRIKE })
       );
       await editor.close();
 
       await openEditor('quench', { runs: [run(['quench'])] });
-      assert.match(note().textContent, /^\s*1 workpiece in progress can use Quench\. It keeps/);
+      assert.equal(note().textContent.trim(), copyOf('ActionInProgressOne', { name: QUENCH }));
     });
 
     it('is absent at zero, and on a new draft', async () => {
@@ -1379,7 +1349,7 @@ describe('the Crafting Action editor', () => {
       assert.ok(!$(`${card} [class*="fabricate-typeahead"]`), 'no Typeahead draws it');
       assert.equal(
         $(`${card} [data-iterative-prerequisites-empty]`).textContent.trim(),
-        'Anyone at the workbench can take this action.'
+        copyOf('PrerequisitesEmpty')
       );
       await pick('trained');
       assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained']);
@@ -1417,7 +1387,12 @@ describe('the Crafting Action editor', () => {
         `${card} [data-iterative-prerequisite-missing="gone"] .fab-notice.is-danger`
       );
       assert.ok(Boolean(notice), 'the danger notice');
-      assert.match(notice.textContent, /gone[\s\S]*No longer a character prerequisite\./);
+      const [title, gone] = [
+        copyOf('PrerequisiteGoneTitle', { id: 'gone' }),
+        copyOf('PrerequisiteGone'),
+      ];
+      assert.ok(notice.textContent.includes(title) && notice.textContent.includes(gone));
+      assert.ok(notice.textContent.indexOf(title) < notice.textContent.indexOf(gone), 'id first');
       assert.equal($('[data-iterative-blocking-notice]').dataset.issueCount, '1');
       assert.ok(
         route.actionBlockingIssues.some((issue) => issue.code === 'iterativeUnknownPrerequisite')
@@ -1444,7 +1419,7 @@ describe('the Crafting Action editor', () => {
       assert.equal(calls.views.at(-1), 'world-prerequisites');
       assert.equal(
         $(`${card} [data-iterative-prerequisites-none]`).textContent.trim(),
-        'No character prerequisites are defined in this world yet. They are defined under World, Rules and resources.'
+        rendered('FABRICATE.Admin.Manager.Tools.Editor.NoPrerequisites')
       );
     });
 
@@ -1479,19 +1454,17 @@ describe('the Crafting Action editor', () => {
     });
 
     it('labels the Add "Prerequisite" and describes each Remove by its id', async () => {
-      useShippedLocalization();
-      assert.equal(
-        shippedString('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd'),
-        'Prerequisite'
-      );
       await openEditor('strike', gated(['gone']));
       assert.equal(
         $(`${card} [data-iterative-prerequisites-add]`).textContent.trim(),
-        'Prerequisite'
+        copyOf('PrerequisitesAdd')
       );
       const remove = $('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
       const described = document.querySelector(`#${remove.getAttribute('aria-describedby')}`);
-      assert.equal(described.textContent.trim(), 'Removes gone.');
+      assert.equal(
+        described.textContent.trim(),
+        copyOf('PrerequisiteGoneRemoveDescription', { id: 'gone' })
+      );
     });
 
     it('moves focus to the next gone notice after Remove, then to the Add', async () => {
@@ -1539,7 +1512,7 @@ describe('the Crafting Action editor', () => {
         props: {
           rules: RULES,
           counterSources: [{ id: 'heat', label: 'Heat' }],
-          text: (_key, fallback) => fallback,
+          text: keyedText,
           ...props,
         },
       });
@@ -1561,11 +1534,11 @@ describe('the Crafting Action editor', () => {
 
     it('draws a joiner word before every rule after the first when its caller owns the combine', () => {
       mountList({ combineControl: false, joiner: 'and' });
-      assert.deepEqual(joiners(), ['and']);
+      assert.deepEqual(joiners(), [copyOf('JoinerAnd')]);
       unmount(listMounted);
       host.remove();
       mountList({ combineControl: false, joiner: 'or' });
-      assert.deepEqual(joiners(), ['or']);
+      assert.deepEqual(joiners(), [copyOf('JoinerOr')]);
     });
 
     it('draws no joiner by default, and none beside its own combine control', () => {
@@ -1579,19 +1552,23 @@ describe('the Crafting Action editor', () => {
     });
 
     it('relabels the adder, and keeps "Rule" by default', () => {
-      mountList({ adderLabel: 'Condition' });
-      assert.equal(adder(), 'Condition');
+      const adderLabel = 'Condition';
+      mountList({ adderLabel });
+      assert.equal(adder(), adderLabel);
       unmount(listMounted);
       host.remove();
       mountList({});
-      assert.equal(adder(), 'Rule');
+      assert.equal(adder(), copyOf('AddRule'));
     });
 
     it('keeps a rule on a counter it no longer tracks, worded for the step, with its remove control', () => {
       mountList({ counterSources: [{ id: 'temper', label: 'Temper' }], sourceScope: 'step' });
       assert.equal(host.querySelectorAll('[data-counter-rule]').length, 2, 'no rule is dropped');
       const line = host.querySelector('[data-issue-code="iterativeUnknownCounter"]');
-      assert.equal(line.textContent.trim(), "heat isn't tracked in this step.");
+      assert.equal(
+        line.textContent.trim(),
+        copyOf('RuleCounterUntracked', { counter: RULES[0].counterId })
+      );
       assert.ok(
         Boolean(host.querySelector(':scope [data-counter-rule="0"] [data-rule-row-remove]'))
       );

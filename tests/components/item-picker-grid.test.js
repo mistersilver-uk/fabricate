@@ -1,5 +1,5 @@
 /**
- * Tests for ItemPickerGrid layout and overflow behaviour (T-095)
+ * Tests for ItemPickerGrid layout and overflow behaviour
  * DOM-based tests that mirror the component output structure.
  */
 import { describe, it, before, after } from 'node:test';

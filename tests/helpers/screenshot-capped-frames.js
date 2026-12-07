@@ -1,4 +1,4 @@
-/** Synthetic published frame sets and readers for the capped screenshot block (issue 3195). */
+/** Synthetic published frame sets and readers for the capped screenshot block. */
 
 import { parseScreenshotEvidenceImages } from '../../scripts/lib/screenshotEvidenceMatching.js';
 import {

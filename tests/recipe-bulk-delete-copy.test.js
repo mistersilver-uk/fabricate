@@ -1,5 +1,5 @@
 /**
- * The recipe bulk-delete string contract (issue 1132) — structural checks only: placeholders the
+ * The recipe bulk-delete string contract — structural checks only: placeholders the
  * call sites fill, and accessible names that contain their visible labels. The twin of
  * `essence-bulk-delete-copy.test.js` / `component-bulk-delete-copy.test.js`.
  */
@@ -30,7 +30,7 @@ function assertTokens(template, tokens, label) {
   }
 }
 
-describe('1132/copy the recipe delete strings carry the placeholders the call sites fill', () => {
+describe('the recipe delete strings carry the placeholders the call sites fill', () => {
   it('the count-bearing rows carry {count}', () => {
     assertTokens(bulkEdit.ImpactRecipes, ['count'], 'ImpactRecipes');
     assertTokens(bulkEdit.ImpactItems, ['count'], 'ImpactItems');
@@ -83,7 +83,7 @@ describe('1132/copy the recipe delete strings carry the placeholders the call si
   });
 });
 
-describe('1132/copy the recipe accessible names contain their visible labels', () => {
+describe('the recipe accessible names contain their visible labels', () => {
   // WCAG 2.5.3 Label in Name. A speech-input user activates a control by saying what they can READ,
   // so the accessible name has to CONTAIN the visible label string.
   it('the ARMED accessible name contains, and leads with, the armed label', () => {

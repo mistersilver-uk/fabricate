@@ -1,6 +1,6 @@
 /**
- * Shared filesystem + comment-stripping primitives for the `src/**` regression gates (issue 1024)
- * and for any gate that needs the working tree as a corpus (issue 1017).
+ * Shared filesystem + comment-stripping primitives for the `src/**` regression gates
+ * and for any gate that needs the working tree as a corpus.
  */
 
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
@@ -137,7 +137,7 @@ export function readScannedDirectory(dir, { isRoot }) {
 
 /**
  * The module sheet when `dir` is a checkout's `styles/` holding its entry: the entry's path and
- * joined text, and the absolute paths of the partials it imports (issue 1711).
+ * joined text, and the absolute paths of the partials it imports.
  */
 function moduleSheetIn(dir, entries, extensions) {
   const listed = extensions.some((extension) => 'fabricate.css'.endsWith(extension));

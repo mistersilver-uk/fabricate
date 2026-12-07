@@ -443,7 +443,7 @@
       "width": 272,
       "height": 402
     },
-    "note": "Opened as the New-biome swatch opens it (issue 2459): the fixture's trigger snippet stands where the swatch would, the panel is open from the start and portaled to the Lab's root below it, and No colour is offered with a handler, as the drawing draws it.",
+    "note": "Opened as the New-biome swatch opens it: the fixture's trigger snippet stands where the swatch would, the panel is open from the start and portaled to the Lab's root below it, and No colour is offered with a handler, as the drawing draws it.",
     "undrawn": {
       "New biome colour": "the swatch trigger's accessible name; the drawing draws the panel alone"
     },
@@ -491,7 +491,7 @@
       "presetsKey": "FABRICATE.Admin.Manager.Essence.Colour.Presets",
       "noneKey": "FABRICATE.Admin.Manager.Essence.Colour.None"
     },
-    "note": "Wired as `EssenceIdentityTab` wires its colour strip: the No-colour radio first, checked because the row is `unset`. The No-colour cell's fa-slash inks --fab-text-secondary, which clears 3:1 on bg-3 in all seven themes (issue 2368)."
+    "note": "Wired as `EssenceIdentityTab` wires its colour strip: the No-colour radio first, checked because the row is `unset`. The No-colour cell's fa-slash inks --fab-text-secondary, which clears 3:1 on bg-3 in all seven themes."
   },
   {
     "spec": "<TintSwatches>",

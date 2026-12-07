@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2854). It mounts seven `InspectorCard`s through
+  A View Lab specimen, not a Fabricate surface. It mounts seven `InspectorCard`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does: an untoned card and one
   per published `tone`, each headed by a `title` and a `note` between a `Medallion` in its leading
   slot and a `Button` in its trailing slot, a narrow toned card whose trailing slot wraps, and an

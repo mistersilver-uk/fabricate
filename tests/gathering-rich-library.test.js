@@ -476,7 +476,7 @@ test('rich gathering service preserves explicit biome record labels icons and co
 
 test('rich gathering service keeps every offered tint on a biome and folds any other onto sage', () => {
   // The service's biome vocabulary cannot import the manager palette, so this holds them equal.
-  // A build predating a tint folds it the same way and persists the fold on its next save, which is issue 2352 D5's stated downgrade.
+  // A build predating a tint folds it the same way and persists the fold on its next save.
   const tokens = [...MANAGER_COLOR_TOKEN_KEYS, 'ember', 'bone', 'slate'];
   const { service } = makeRichState({
     config: {
@@ -736,8 +736,8 @@ test('environment task and event toggles preserve mixed-case library IDs', async
   const store = makeEnvironmentStore();
   const saved = await store.create(
     environment({
-      // Saved DISABLED: this half of the test is about id-case preservation, and the half below is
-      // about automatic composition, which ignores `enabledTaskIds` entirely (issue 1315).
+      // Saved disabled: this half of the test is about id-case preservation, and the half below is
+      // about automatic composition, which ignores `enabledTaskIds` entirely.
       enabled: false,
       enabledTaskIds: ['Task-Mixed'],
       disabledEventIds: ['Event-Mixed'],
@@ -1935,7 +1935,7 @@ test('normalizeLibraryTask coerces toolIds entries to trimmed strings and drops 
   assert.deepEqual(task.toolIds, ['tool-axe', '7', 'tool-saw']);
 });
 
-// A prompted d100 attempt resolves with the face its answer carries (issue 2398); the prompt, the
+// A prompted d100 attempt resolves with the face its answer carries; the prompt, the
 // evaluator and the Journal settle are pinned in tests/gathering-d100-prompt.test.js.
 
 test('resolveD100Attempt grades every item row against a preset attempt roll plus the bonus', async () => {

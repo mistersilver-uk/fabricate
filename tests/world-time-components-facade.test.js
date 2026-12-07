@@ -1,6 +1,6 @@
 /**
- * `game.fabricate.getWorldTimeComponents` carries the calendar's day shape (issue 2431), so the
- * manager's time-of-day bar reads its hours per day from the same call as the clock.
+ * `game.fabricate.getWorldTimeComponents` carries the calendar's day shape, so the manager's
+ * time-of-day bar reads its hours per day from the same call as the clock.
  */
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';

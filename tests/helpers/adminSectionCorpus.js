@@ -1,6 +1,6 @@
 /**
- * The recording `services` double and shared harness the four admin-store section corpora drive
- * (issue 1708). Every seam call is logged with its full argument list, so a row asserts what the
+ * The recording `services` double and shared harness the four admin-store section corpora drive.
+ * Every seam call is logged with its full argument list, so a row asserts what the
  * store asked the world for as well as what it published.
  */
 import assert from 'node:assert/strict';
@@ -175,7 +175,8 @@ function createSystemManagerDouble(systems, journal, options) {
 
 /**
  * The recording `services` object. `answers` queues dialog replies by seam name; an empty queue
- * falls back to `true` for a confirm and `'discard'` for the three-way choice.
+ * falls back to `true` for a confirm and `'discard'` for the three-way choice. `i18n` supplies
+ * `localize` in place of the identity.
  */
 export function createRecordingServices({
   systems = [makeCorpusSystem()],
@@ -188,6 +189,7 @@ export function createRecordingServices({
   foundrySystemId = 'dnd5e',
   settings = { lastManagedCraftingSystem: 'sys1' },
   refuseToolWrites = false,
+  i18n = null,
 } = {}) {
   const journal = createJournal();
   const environmentStore = createEnvironmentStoreDouble(environments, journal, failures);
@@ -219,7 +221,7 @@ export function createRecordingServices({
       idSeq += 1;
       return `id-${idSeq}`;
     },
-    localize: (key) => key,
+    localize: i18n?.localize ?? ((key) => key),
     notify: {
       info: (message) => journal.record('notify.info', [String(message)]),
       warn: (message) => journal.record('notify.warn', [String(message)]),

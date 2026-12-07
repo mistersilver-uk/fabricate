@@ -1,4 +1,4 @@
-/** A throwing `globalThis` trap proving a module reads no Foundry runtime global (issue 1704). */
+/** A throwing `globalThis` trap proving a module reads no Foundry runtime global. */
 
 const TRAPPED_GLOBALS = Object.freeze([
   'game',

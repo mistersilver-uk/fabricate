@@ -1,6 +1,6 @@
 /**
- * Issue 550: enable-recipe validation errors must be user-facing — localized and free of leaked
- * internal set IDs.
+ * Enable-recipe validation errors must be user-facing — localized and free of leaked internal set
+ * IDs.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ function collidingSystem() {
     id: `grp-${Math.random().toString(36).slice(2)}`,
     options: [{ match: { type: 'component', componentId: 'comp-ember' }, quantity: 1 }],
   });
-  // Enabled — the SignatureValidator scans only enabled recipes (issue 649).
+  // Enabled — the SignatureValidator scans only enabled recipes.
   const recipeA = {
     id: 'r-heal',
     name: 'Healing Potion',
@@ -233,7 +233,7 @@ test('localizeRecipeActivationError returns null for a plain (non-activation) er
 });
 
 // The recipe library draws the refusal in a `<Notice>`, whose specimen wants a title naming what
-// happened over a detail saying why (issue 1515).
+// happened over a detail saying why.
 test('localizeRecipeActivationParts splits the refusal into a title and its reasons', () => {
   const { system, recipes, components } = collidingSystem();
   const { conflicts } = buildValidator(system, recipes, components).validateSystem('sys-alch');

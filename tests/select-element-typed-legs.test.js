@@ -1,4 +1,4 @@
-/** An ELEMENT-TYPED `select` leg may not outlive the `<select>` it was written for (issue 1510). */
+/** An ELEMENT-TYPED `select` leg may not outlive the `<select>` it was written for. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
@@ -17,9 +17,8 @@ import { collectStyleCorpus, splitSelectorList } from './helpers/styleBlockScan.
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 
 /**
- * The legs that are already dead at a change and are not its to strip. Empty since issue 1777
- * deleted every element-typed leg with the last native select, the two gathering event editor
- * legs issue 1523 owned among them. An entry is `{ file, selector, why }`, `why` naming its issue.
+ * The legs that are already dead at a change and are not its to strip. The baseline is empty.
+ * An entry is `{ file, selector, why }`, `why` stating why the leg is left standing.
  */
 const STRANDED_BASELINE = Object.freeze([]);
 
@@ -129,8 +128,7 @@ function hostModel(templates, graph) {
     for (const owner of scored[0].owners) {
       // The owner's OWN directly rendered children are inside its DOM subtree too: a descendant
       // combinator reaches a `<select>` a child component renders just as it reaches one written
-      // inline (issue 1707 phase 2, where the drop editor's `<select>` moved one file down). Gated
-      // the way the slot widening below is (issue 1853): a child counts only when the owner's
+      // inline. Gated the way the slot widening below is: a child counts only when the owner's
       // markup instantiates it, so a broad import surface cannot keep a dead leg reporting live.
       for (const child of graph.importsOf(owner)) {
         if (child.endsWith('.svelte') && instantiates(templates.get(owner) ?? '', child)) {
@@ -205,7 +203,7 @@ test('the element-typed leg scan is alive, so the clauses below are not quantify
     `the component walk found ${TEMPLATES.size} templates, so it is not walking`
   );
   // The text scan is checked against the native-select gate's parsed-template walk rather than
-  // against a floor: both empty is agreement, and is the tree since issue 1777.
+  // against a floor: both empty is agreement, which is the state of the tree.
   const tree = workingTree(TEMPLATE_CORPUS);
   const parsed = nativeSelectSites(templatesOf(tree.readFile, tree.listFiles()));
   assert.deepEqual(
@@ -288,7 +286,7 @@ test('the stranded baseline shrinks and is never added to', () => {
 });
 
 test('the leg walk still opens a Svelte `:global(...)` wrapper, though no scoped block carries a leg', () => {
-  // No scoped block has carried a `select` leg since issue 1510's last conversion, so the Svelte
+  // No scoped block in the tree carries a `select` leg, so the Svelte
   // half of the corpus is proven readable here, on a synthetic block, rather than by the tree.
   const legs = selectElementLegs({
     'src/ui/svelte/Probe.svelte': ':global(.probe-panel .probe-toolbar select) { color: red; }',
@@ -319,7 +317,7 @@ const OWNER = 'src/ui/Owner.svelte';
 const EDITOR = 'src/ui/Editor.svelte';
 const importing = `<script>import Editor from './Editor.svelte';</script>`;
 
-test('an import-widened host counts only when the owner renders the child, so a dead leg is stranded (issue 1853)', () => {
+test('an import-widened host counts only when the owner renders the child, so a dead leg is stranded', () => {
   const stranded = (files) => strandedAmong([LEG], syntheticModel(files)).length;
   const renderingOwner = `${importing}<div class="probe-card"><Editor /></div>`;
   const select = '<select><option>a</option></select>';

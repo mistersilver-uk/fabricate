@@ -1,8 +1,7 @@
 /**
- * Issue 1815 — the pipeline cases the recipe, component and essence browser models share through
+ * The pipeline cases the recipe, component and essence browser models share through
  * `src/ui/model/entityBrowserModel.js`, written once and run per entity. Every entity is driven
- * through its OWN public export names, never the generic ones, and the expected values are the
- * ones the three per-entity suites pinned before this fold.
+ * through its OWN public export names, never the generic ones.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

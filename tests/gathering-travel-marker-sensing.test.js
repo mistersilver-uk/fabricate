@@ -7,7 +7,7 @@ import {
 } from '../src/gatheringBootstrapAdapters.js';
 
 /**
- * A Foundry-shaped actor (issue 1912): `getActiveTokens` answers ONLY for the scene THIS client
+ * A Foundry-shaped actor: `getActiveTokens` answers only for the scene THIS client
  * views, `getDependentTokens` for every scene the actor has a token on, so a sensor that reads the
  * canvas goes red the moment the evaluating client — the active GM's — looks at another scene.
  */

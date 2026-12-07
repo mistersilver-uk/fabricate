@@ -258,6 +258,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: 3px;
+    /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-info-border);
   }
 
@@ -266,6 +267,7 @@
       .fabricate-data-table-row.is-tone-danger:not(.is-selected)
       > .fabricate-data-table-cell:first-child::before
   ) {
+    /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-danger-border);
   }
 

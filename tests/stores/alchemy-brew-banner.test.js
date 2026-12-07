@@ -1,4 +1,4 @@
-/** Every reply shape the Workbench banner classifies (issue 2574). */
+/** Every reply shape the Workbench banner classifies. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

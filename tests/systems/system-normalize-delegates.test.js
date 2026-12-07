@@ -1,6 +1,6 @@
 /**
  * Every retained `CraftingSystemManager` normalizer member must FORWARD to its module under
- * `src/systems/normalize/` (issue 1713): twelve of the thirty have no live call site left, so
+ * `src/systems/normalize/`: twelve of the thirty have no live call site left, so
  * stubbing one to `return null` leaves every covering suite green and only this comparison reds.
  */
 import assert from 'node:assert/strict';

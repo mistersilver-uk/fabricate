@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { installWorkpieceEnv, workpieceModel } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
   RUN_DETAIL_RAW_MODULES,
@@ -35,16 +36,22 @@ async function actionCell(run) {
 }
 
 describe('The Actions taken table, an entry another window took', () => {
+  let restoreI18n;
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
+    restoreI18n = installKeyedI18n();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('puts "(other window)" after the circumstance', async () => {
     const run = workpieceModel('iterative-circumstance-ledger');
-    assert.ok(Boolean(run.iterative.attempts[0].circumstance), 'the entry names a circumstance');
+    const [{ action, circumstance }] = run.iterative.attempts;
+    assert.ok(Boolean(circumstance), 'the entry names a circumstance');
     const cell = await actionCell(run);
     assert.ok(
       Boolean(cell.closest('tr[data-iterative-session-other-window]')),
@@ -52,14 +59,17 @@ describe('The Actions taken table, an entry another window took', () => {
     );
     const marked = cell.querySelector('[data-iterative-session-circumstance]');
     assert.ok(Boolean(marked), 'the circumstance span is drawn');
-    assert.match(marked.textContent, new RegExp(String.raw`${KEY}\.CircumstanceOtherWindow`));
-    assert.doesNotMatch(marked.textContent, /Attempts\.OtherWindow/, 'no nested localize');
+    assert.equal(
+      marked.textContent,
+      localized(`${KEY}.CircumstanceOtherWindow`, { action, circumstance: circumstance.label })
+    );
   });
 
   it('keeps "{action} (other window)" for an entry with no circumstance', async () => {
     const run = workpieceModel('iterative-sessions');
+    const [{ action }] = run.iterative.attempts;
     const cell = await actionCell(run);
     assert.ok(!cell.querySelector('[data-iterative-session-circumstance]'));
-    assert.match(cell.textContent, new RegExp(String.raw`${KEY}\.OtherWindow`));
+    assert.equal(cell.textContent.trim(), localized(`${KEY}.OtherWindow`, { action }));
   });
 });

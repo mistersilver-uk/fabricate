@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A test-only caller for `<Chip removable>` (issue 1515). Three of the prop's contracts are about
+  A test-only caller for `<Chip removable>`. Three of the prop's contracts are about
   a chip's RELATIONSHIP to the chips beside it, so the suite needs real sibling chips rendered by
   the primitive, a real snippet label, and a real membership set that removal mutates. It also
   renders the two obligations the specimen books on the caller — the `aria-live` summary and the

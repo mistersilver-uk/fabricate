@@ -31,6 +31,7 @@
    - moving: the drawer is open for this row (lifted, so a page change can close it).
 -->
 <script>
+  import Kicker from '../../components/Kicker.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
   let {
@@ -160,7 +161,7 @@
 
     {#if moving}
       <div class="manager-party-move-drawer" data-manager-party-move-drawer={member.uuid}>
-        <div class="manager-party-move-eyebrow">{moveHeading}</div>
+        <Kicker data-manager-party-move-eyebrow="">{moveHeading}</Kicker>
         {#each moveTargets as target (target.id)}
           <button
             type="button"
@@ -302,15 +303,6 @@
     gap: var(--fab-space-1);
     padding: var(--fab-space-2) var(--fab-space-3);
     border-top: 1px solid var(--fab-border);
-  }
-
-  .manager-party-move-eyebrow {
-    color: var(--fab-text-subtle);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   .manager-party-move-target {

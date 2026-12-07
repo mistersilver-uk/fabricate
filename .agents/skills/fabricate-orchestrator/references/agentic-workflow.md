@@ -231,6 +231,17 @@ A mutable lane never takes the override, `ESCALATE_TIER` stays available to the 
 The first round of every loop stays at the ladder's resolution.
 The override is applied by the driver on top of the mechanical ladder; `selectModelTier` in `scripts/lib/agentModelTiers.js` models the ladder and its floors only.
 
+**UX-review override.**
+A `fabricate_ux_designer` post-implementation spawn whose keyed paths include `src/ui/**`, `styles/**` or `**/*.svelte` resolves `large`.
+Its brief carries the rendered frames it judges (the CI `capture` frames or the parity-capture artifact), because a UX review without frames is not a review.
+The UX-review override outranks the confirmation-round override.
+
+**Harness-only reviewer override.**
+For the always-row `fabricate_reviewer` at post-implementation review, rule 1 counts only `HIGH_RISK_PATHS` matches outside the agent-harness paths: `AGENTS.md`, `CLAUDE.md`, `.agents/skills/**`, `.agents/docs/**`, `.claude/agents/**`, `.codex/agents/**`, `scripts/lib/agentBindingRender.js`, `scripts/lib/agentBindingRoles.js`, `scripts/lib/agentBindingRoles.json`, `scripts/lib/agentModelTiers.js` and `scripts/validate-agent-bindings.mjs`.
+A diff touching only those paths resolves by the remaining rules.
+Implementation lanes keep rule 1 for them.
+Both overrides are applied by the driver on top of the mechanical ladder, like the confirmation-round override.
+
 #### `ESCALATE_TIER`
 
 An agent of a model-tiered family may return `ESCALATE_TIER: <reason>` on its first line before its first edit; that is not a verdict, does not consume a revision, and is bounded at one escalation per family, stage, and revision.

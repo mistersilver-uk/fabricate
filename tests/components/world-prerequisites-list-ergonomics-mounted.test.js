@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -92,6 +93,7 @@ const PREREQUISITES = Object.freeze([
 
 // happy-dom does not implement scrollIntoView.
 let scrollCalls = [];
+let restoreI18n = () => {};
 before(async () => {
   await harness.setup();
   globalThis.window.Element.prototype.scrollIntoView = function scrollIntoView() {
@@ -101,6 +103,8 @@ before(async () => {
 after(() => harness.teardown());
 afterEach(() => {
   scrollCalls = [];
+  restoreI18n();
+  restoreI18n = () => {};
   return harness.remount();
 });
 
@@ -287,6 +291,7 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     // `[data-prerequisite-operator]` is pinned by a mounted assertion, so a conversion that
     // reordered the operators, changed the `symbol · label` join or unnamed the control
     // would be caught.
+    restoreI18n = installKeyedI18n();
     const root = await harness.mount({ library: PREREQUISITES, onUpdate: () => {} });
     const row = root.querySelector('[data-world-character-prerequisite="pre-trained"]');
     row.querySelector('[data-toggle-prerequisite]').dispatchEvent(clickEvent());
@@ -305,17 +310,19 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
       'isFalse',
       'exists',
     ]);
-    // THE LABELS ARE THE `<option>` TEXT, VERBATIM.
+    // THE LABELS ARE `symbol · words`, the words a lang key, and a valueless operator is its words.
+    const words = (name) =>
+      localized(`FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.${name}`);
     assert.deepEqual(selectOptionLabels(root, operator), [
-      '= · equals',
-      '≠ · not equals',
-      '> · greater than',
-      '≥ · at least',
-      '< · less than',
-      '≤ · at most',
-      'is true',
-      'is false',
-      'exists',
+      `= · ${words('Equals')}`,
+      `≠ · ${words('NotEquals')}`,
+      `> · ${words('GreaterThan')}`,
+      `≥ · ${words('AtLeast')}`,
+      `< · ${words('LessThan')}`,
+      `≤ · ${words('AtMost')}`,
+      words('IsTrue'),
+      words('IsFalse'),
+      words('Exists'),
     ]);
     closeSelectPanel(root, operator);
 
@@ -323,7 +330,10 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     // whose containment named the control by its `visually-hidden` caption; it is `as="div"` now
     // and the caption is POINTED at. The caption stays hidden rather than adopting the
     // primitive's visible `label=` form, because this row already carries a "Condition" heading.
-    assert.equal(assertSelectHasResolvedName(root, operator), 'Operator');
+    assert.equal(
+      assertSelectHasResolvedName(root, operator),
+      localized('FABRICATE.Admin.Manager.CharacterPrerequisites.Operator')
+    );
     assert.ok(
       root
         .querySelector(operator)

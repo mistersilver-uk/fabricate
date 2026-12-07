@@ -1195,12 +1195,6 @@ const STATE_TINTS = Object.freeze([
     'an accent verb deepens in its own family',
   ],
   [
-    `${MANAGER}/scoped/WorldToolCataloguePage.svelte`,
-    '.manager-world-tool-break-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
-  ],
-  [
     `${COMPONENTS}/ChipFrame.svelte`,
     '.manager-chip.is-active, .manager-chip.is-positive',
     'var(--fab-success-soft)',
@@ -1421,12 +1415,6 @@ const STATE_TINTS = Object.freeze([
     '.fabricate-manager .manager-task-required-tools-card-item:hover .manager-task-required-tools-add-icon, .fabricate-manager .manager-task-required-tools-card-item:focus-visible .manager-task-required-tools-add-icon',
     'var(--fab-bg-3)',
     'the add glyph’s chip, a mark inside the item',
-  ],
-  [
-    MODULE_SHEET,
-    '.fabricate-manager .manager-tools-authority-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
   ],
   [
     MODULE_SHEET,
@@ -2231,11 +2219,6 @@ const CORNER_KIND_EXCEPTIONS = Object.freeze([
     'styles/fabricate.css: .fabricate-dice-tiles__tile',
     ['9px'],
     "the library's DiceTiles specimen: 44 high at radius 9",
-  ],
-  [
-    'styles/fabricate.css: .fabricate-manager .manager-tools-authority-segments label',
-    ['6px'],
-    "a segment takes its track's inner rung",
   ],
 ]);
 

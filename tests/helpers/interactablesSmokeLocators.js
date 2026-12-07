@@ -1,4 +1,4 @@
-/** The Foundry smoke harness read as the OTHER END of a hand-maintained mirror (issue 1520). */
+/** The Foundry smoke harness read as the other end of a hand-maintained mirror. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,13 +31,13 @@ export const SMOKE_SOURCE_SEGMENTS = SMOKE_SOURCE_FILES.map((file) =>
 /**
  * The Foundry smoke walk, whole, as one text — a plain concatenation with no separator. An
  * ordered or lazy-`[\s\S]`/`[^]` scan over it is unsafe (it can match across two unrelated
- * modules); use `SMOKE_SOURCE_SEGMENTS` or `withinOneModule` instead (issue 1692).
+ * modules); use `SMOKE_SOURCE_SEGMENTS` or `withinOneModule` instead.
  */
 export const SMOKE_SOURCE = SMOKE_SOURCE_SEGMENTS.join('');
 
 /**
  * Whether a lazy-`[\s\S]`/`[^]` pattern matches inside a SINGLE smoke module, so an ordered pin
- * cannot be satisfied by text that spans two unrelated modules (issue 1692).
+ * cannot be satisfied by text that spans two unrelated modules.
  *
  * @param {RegExp} pattern A non-global pattern; each segment is tested independently.
  * @returns {boolean} True when at least one module's own text matches.
@@ -59,7 +59,7 @@ export function readRootSource(relativePath) {
 /**
  * Order two lowercase hook / class tokens, explicitly. A bare `.sort()` compares UTF-16 code units,
  * which is right for these tokens only by accident of their being ASCII - and the accident is one
- * non-ASCII hook away from ending (issue 1520).
+ * non-ASCII hook away from ending.
  */
 export const byTokenName = byCodePoint;
 
@@ -77,7 +77,7 @@ export function prefixedTokensIn(source, prefix) {
 
 /**
  * The half of a `.svelte` source that can put a token on an ELEMENT: markup and script, with the
- * scoped `<style>` block and every comment removed (issue 1520).
+ * scoped `<style>` block and every comment removed.
  *
  * @param {string} rootSource A Svelte root's whole source text.
  * @returns {string} The part of it that can carry an attribute or a class.

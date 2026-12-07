@@ -18,9 +18,10 @@
   datum lives in the view-model but drives no rendering here).
 -->
 <script>
-  import Medallion from '../../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
+  import ListRow from '../../../../components/ListRow.svelte';
+  import Kicker from '../../../../components/Kicker.svelte';
   import Chip from '../../../../components/Chip.svelte';
 
   let { toolStates = [] } = $props();
@@ -30,28 +31,31 @@
 
 <section class="salvage-tools" data-inventory-salvage-tools aria-labelledby="salvage-tools-title">
   <h4 class="salvage-tools-title" id="salvage-tools-title">
-    <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i>
-    <span>{localize('FABRICATE.App.Inventory.Salvage.RequiredTools')}</span>
+    <Kicker as="span" size="9">
+      <i class="fas fa-screwdriver-wrench salvage-tools-icon" aria-hidden="true"></i>
+      {localize('FABRICATE.App.Inventory.Salvage.RequiredTools')}
+    </Kicker>
   </h4>
 
   <ul class="salvage-tools-list">
     {#each tools as tool, index (tool.componentId ?? tool.name ?? index)}
       <li
-        class="salvage-tools-row"
         data-inventory-salvage-tool={tool.componentId ?? tool.name ?? ''}
         data-io-satisfied={tool.available ? 'true' : 'false'}
       >
-        <Medallion {...resolveCraftingArt(tool.img ?? '')} alt="" size={22} />
-        <span class="salvage-tools-name">{tool.name}</span>
-        {#if tool.available}
-          <Chip tone="positive" icon="fas fa-screwdriver-wrench"
-            >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsAvailable')}</Chip
-          >
-        {:else}
-          <Chip tone="danger" icon="fas fa-triangle-exclamation"
-            >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsUnavailable')}</Chip
-          >
-        {/if}
+        <ListRow {...resolveCraftingArt(tool.img ?? '')} name={tool.name}>
+          {#snippet trailing()}
+            {#if tool.available}
+              <Chip tone="positive" icon="fas fa-screwdriver-wrench"
+                >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsAvailable')}</Chip
+              >
+            {:else}
+              <Chip tone="danger" icon="fas fa-triangle-exclamation"
+                >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsUnavailable')}</Chip
+              >
+            {/if}
+          {/snippet}
+        </ListRow>
       </li>
     {/each}
   </ul>
@@ -64,23 +68,14 @@
     gap: var(--fab-space-2);
   }
 
-  /* Hand-rolled rather than a `Kicker`, for two independent reasons:
-
-       - the host is an `<h4>`, and `Kicker`'s host set is `{p, span, h3}` with a silent `p`
-         fallback, so using it would drop this section heading out of the document outline;
-       - the element carries `id="salvage-tools-title"` and the `<section>` above names it in
-         `aria-labelledby`, and `Kicker`'s rest spread exists for a hook, not for an `id`. */
+  /* The heading keeps its level and its `id` (the section names itself by it); the eyebrow
+     inside is the shared `Kicker`. */
   .salvage-tools-title {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
     margin: 0;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--fab-text-muted);
+  }
+
+  .salvage-tools-icon {
+    margin-inline-end: var(--fab-space-chip);
   }
 
   .salvage-tools-list {
@@ -90,25 +85,5 @@
     gap: var(--fab-space-chip);
     margin: 0;
     padding: 0;
-  }
-
-  .salvage-tools-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
-  }
-
-  .salvage-tools-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
   }
 </style>

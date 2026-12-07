@@ -1,4 +1,4 @@
-/** A real `Roll` constructor for the View Lab (issue 855). */
+/** A real `Roll` constructor for the View Lab. */
 import { evaluateNumericExpression } from '../../../src/systems/checkModifierResolver.js';
 
 import { parseLabTerms } from './labRollParse.js';
@@ -12,7 +12,7 @@ import {
 
 /**
  * `NdS` with an optional keep-highest / keep-lowest modifier, or the native explosion a count Roll
- * writes: `x`/`xo`, bare or with a comparison and face (issue 2004).
+ * writes: `x`/`xo`, bare or with a comparison and face.
  */
 const DIE_TERM = /(\d*)d(\d+)(?:(kh|kl)(\d*)|(xo?)(?:(<=|>=|<|>|=)(\d+))?)?/gi;
 

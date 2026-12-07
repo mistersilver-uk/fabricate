@@ -1,4 +1,4 @@
-/** The `1.36.0` scoped identity reconciliation and its GM notice (issue 2554). */
+/** The `1.36.0` scoped identity reconciliation and its GM notice. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

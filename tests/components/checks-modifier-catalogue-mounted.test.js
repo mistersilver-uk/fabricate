@@ -134,9 +134,9 @@ describe('the check-modifier catalogue card (mounted)', () => {
 
   it('draws the live gathering note as info and the inert warning note apart from it', async () => {
     const target = await mountChecks({ activity: 'gathering' });
-    const tone = (hook) => target.querySelector(hook)?.classList.contains('is-info');
-    assert.equal(tone('[data-check-modifier-dormant]'), true, 'the live note takes the info tone');
-    assert.equal(tone('[data-crafting-modifier-inert]'), false, 'the inert note keeps warning');
+    const tone = (hook) => target.querySelector(`.fabricate-card ${hook}.fab-well`)?.className;
+    assert.match(tone('[data-check-modifier-dormant]'), /is-tone-info/, 'a live note: info well');
+    assert.match(tone('[data-crafting-modifier-inert]'), /is-tone-warning/, 'inert: warning well');
     harness.remount();
   });
 

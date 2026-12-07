@@ -306,7 +306,7 @@ A member that has not shipped carries no row, because the manifest enumerates wh
 `EditorValidationSurface` is the shipped implementation of the library's `<ValidationSummary>` entry, which includes `<ValidationList>`.
 `NavSidebar` is the shipped implementation of the library's `<NavSidebar>` entry, and `<AppRail>` is its `icon` variant.
 The library's `<Typeahead>` entry is shipped.
-`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the 52 naming headings declare 82 distinct names.
+`ListRow` is the shipped implementation of the library's `<ListRow>` entry, and `<BrowseCard>` is its `layout="card"`, so the naming headings declare each name once.
 The `<ListRow>` heading also names `<ListState>`, which is shipped.
 `<Popover>` is shipped, under a heading of its own.
 Adding a prop to the primitive that already owns a meaning takes precedence over introducing a second component that owns half of it.
@@ -407,9 +407,9 @@ Re-rooting this way is specificity-neutral by construction: one class replaces o
 A rule whose ancestor chain names a CALLER's own container is exempt and stays where it is, because it can only ever match inside that caller's app and is reachable there whatever the primitive does.
 An application root QUALIFIED BY AN ATTRIBUTE names such a container: `.fabricate-manager[data-manager-view="gathering-task-edit"] .fabricate-search.is-compact` selects one ROUTE of one application, which is a place the caller owns and the primitive cannot be rendered outside of, so it is exempt on the same basis as a named container class.
 The boundary matters as much as the rule.
-An attribute that qualifies anything ELSE — including the family's own compound, as in a compound such as `.manager-button.fab-manager-button[data-essence-sort-direction]` — states a variant of the PRIMITIVE rather than a place in a caller, earns no exemption, and is re-rooted with the rest of the family.
+An attribute that qualifies anything ELSE — including a compound of the family's own roots, as in `.fabricate-button.fabricate-button[data-essence-sort-direction]` — states a variant of the PRIMITIVE rather than a place in a caller, earns no exemption, and is re-rooted with the rest of the family.
 One further case belongs in this paragraph, and recording it does not widen the exemption.
-A caller's own container is sometimes selected by an ATTRIBUTE that sits on THAT CONTAINER rather than on the application root, as in `.fabricate-manager [data-manager-tools-search] .manager-search`.
+A caller's own container is sometimes selected by an ATTRIBUTE that sits on THAT CONTAINER rather than on the application root, as in `.fabricate-manager [data-manager-tools-search] .fabricate-search`.
 The prose above already covers such a rule — it can only ever match inside that caller's app — but the family compound then stands THIRD, so neither re-rooting form is available: a root at position one matches nothing, because the root sits on the family element, which is a descendant of the attributed one; and dropping the application root leaves the first compound with no namespace class at all.
 The resolution is to name the caller's container by a class the caller writes ON THAT SAME ELEMENT, at the same rank and the same position, leaving the rule app-rooted and exempt.
 That is not the "second ancestor picked for reach" this requirement forbids above: it is the SAME ancestor named a different way, and the change that does it MUST publish the measured match set of both forms.
@@ -548,9 +548,9 @@ A re-rooted family is a CAPABILITY until a caller outside the original applicati
 `SearchablePopover` has such a caller: the player window's `ActorSelectTopBar` renders its actor picker through the primitive, which makes the player window the second application the family paints in and this requirement satisfied by a shipped surface rather than by a fixture.
 The picker is therefore held to the geometry as well as the markup — its panel is portalled onto the player window's application frame and MUST land at its trigger there — because the rendered DOM is identical whether the portal lands or not, so no DOM assertion can tell a placed panel from a misplaced one.
 
-The test for "exercised" is TRANSITIVE, and stating it is what separates the three re-rooted controls from one another.
+The test for "exercised" is TRANSITIVE, and stating it is what counts each of the three re-rooted controls as exercised, `Button` through `SearchablePopover`'s trigger.
 A primitive rendered by another primitive that a second application renders is exercised in that application, because the cascade reaches it there by the same route and knows nothing about which component wrote the markup.
-`Button` is the only pure capability of the three: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it only for a caller that passes `triggerButton` — no caller outside the manager does, so nothing outside the manager renders it today and its re-root is a claim the tree does not yet exercise.
+`Button` is exercised TRANSITIVELY: 63 of its 64 importers are under `src/ui/svelte/apps/manager/`, and the 64th is `components/SearchablePopover.svelte`, which renders it for a caller that passes `triggerButton` — the player window's `ActorSelectTopBar` does, so the actor trigger is a `Button` in the second application, and no importer outside the manager renders it directly.
 `Pagination` is exercised DIRECTLY — nine of its 31 importers are player-app components — and `IconButton` is exercised both directly, by the journal history and the shopping list, and transitively, because `Pagination` renders two of them as its page arrows and those nine player components render that pager.
 A capability that nothing exercises is still worth having, and is not debt: it is the state a primitive is in between being made portable and being carried somewhere, and the requirement is what keeps the two from being confused.
 
@@ -849,6 +849,7 @@ A radio card departs from that ladder in three ways: it rests on `--fab-bg-2`, i
 Its hover keeps the rest ground because `--fab-text-muted` on the raised ground computes under 4.5:1 in four of the seven palettes, at 4.33:1 in `foundry-native`.
 Its description inks `--fab-text-muted` and clears 4.5:1 at rest and chosen in every palette, at 4.99:1 on `--fab-bg-2` and 4.60:1 on `--fab-surface-soft` over `--fab-bg-2` in `foundry-native`, its weakest.
 Each semantic family — accent, success, info, warning, danger — ships `-text`, `-soft` and `-border` beside its base, and a tinted surface MUST take fill, border and ink from ONE family.
+Where no requirement names another ink, a solid fill of a semantic family is inked by that family's `--fab-on-*` token — `--fab-on-accent`, `--fab-on-danger`, `--fab-on-info`, `--fab-on-success` and `--fab-on-warning` — declared in every palette, never by a ground token.
 Within a family the INK is the `-text` token wherever the mark is small: the chip's `accent` tone inks with `--fab-accent-text` rather than with the family base, because the raw accent over `--fab-accent-soft` measures 4.60:1 on `--fab-bg-1` and 4.03:1 on `--fab-bg-2` in `ironblood-forge` at the chip's 9.92px — the second under the 4.5:1 small-text threshold and the first inside a tenth of it — against 8.34:1 and 7.30:1 for `--fab-accent-text` at the same two grounds.
 The tag hue ships `--fab-purple-text` for the same reason: `--fab-purple` over its wash measures 2.17:1 in `foundry-native` at 11px, so a lit tag chip that carries no tint of its own, and the tag row's `+ Tag`, ink with `--fab-purple-text`, which is `--fab-purple`'s own value in the six palettes where that clears 4.5:1; a tinted chip keeps its tint's ink.
 The `verdant` and `azure` tints are the exception: their chip label and tile glyph ink with the tint mixed halfway to `--fab-text`, because the raw tag measures as low as 2.27:1 on a selected row and 2.45:1 on the tile in the palettes where those two tags are darkest.
@@ -1094,7 +1095,7 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
-Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the one in-app caller of `tone="accent"`; the other tones serve the published seam.
+Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.
 A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own four tone rules, whose ramps take `accent` too.
 A card never contains a card.
 
@@ -1105,11 +1106,11 @@ A card never contains a card.
 
 ### Requirement: A kicker's size is a closed axis whose ink never changes
 
-`Kicker` MUST take a `size` that is `''`, `'8'` or `'9'`, a string naming the rung in px as `Button`'s and `IconButton`'s `size` do, and defaulting to `''`, the 8.5px scale every in-app caller draws.
+`Kicker` MUST take a `size` that is `''`, `'8'` or `'9'`, a string naming the rung in px as `Button`'s and `IconButton`'s `size` do, and defaulting to `''`, the 8.5px scale most in-app callers draw.
 The 8px rung draws `0.11em` tracking and the 9px rung `0.12em`; every rung keeps weight 700, upper case, the UI face and a line height of 1.3.
 The number 8 or 9 is read as its string, and any other value outside the set draws the default rung.
 Every rung inks the muted tone, or `--fab-accent` for `accent`, and a rung MUST NOT state a `color`, so the 4.5:1 floor measured for the default holds at each rung.
-No in-app caller passes `size`: the axis exists for the published `Kicker`, whose companion draws 8px labels and 9px section heads.
+The 9px rung is the app's one sized rung, for the section heads and captions drawn at that scale; every other in-app kicker draws the default, and the 8px rung is the published companion's.
 The 8px and 9px rungs are read from that companion's measured scales; a new rung is a design ruling and widens the closed set, never a free number.
 
 #### Scenario: A caller passes no size
@@ -1586,7 +1587,7 @@ A MENU is the deliberate exception and not a loophole: its pattern requires focu
 Where the list has a search field, that field holds focus.
 Where it does not — a plain select — the trigger is a `combobox` that Foundry will recognise as focused: either an input, or an element carrying the keyboard-focus attribute below.
 This model is SHIPPED, by `SearchablePopover`, `IconPicker` and `EssenceSourceSelector` — the last two rendering through the first — and the element that holds DOM focus is named THE HOLDER.
-The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, at six shipped call sites, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
+The holder carries `role="combobox"`, `aria-controls` and `aria-activedescendant`; in the search-suppressed shape it is the TRIGGER, and it carries the keyboard-focus attribute too, because a button outside a form answers `hasFocus` false.
 The picker's own bare trigger button, neither `triggerChip` nor `triggerButton`, carries the keyboard-focus attribute whether or not it shows a query field, written after its attribute spread so a caller's `triggerProps` cannot unset it.
 A trigger drawn as a `Chip`, a `Button` or a caller's `trigger` snippet carries it in every shape too, through the attributes the primitive spreads onto it, and `IconPicker`'s snippet trigger also states it itself.
 The inline query's close control carries it too.

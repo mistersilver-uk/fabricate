@@ -1,6 +1,7 @@
 /**
  * Mount the real manager nav rows in a side-rail layout, the active row at the position the URL
- * names, optionally as a group's active child, in a collapsed or stacked rail, and expose `__navReveal` so the suite can move the active row (issue 3030).
+ * names, optionally as a group's active child, in a collapsed or stacked rail, and expose
+ * `__navReveal` so the suite can move the active row.
  */
 import { mount } from 'svelte';
 

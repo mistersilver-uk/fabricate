@@ -1,5 +1,5 @@
 /**
- * The real-Foundry roll-under chat card assertions (issue 2005), driven over cards the shipped
+ * The real-Foundry roll-under chat card assertions, driven over cards the shipped
  * renderer builds, so a change to the card's markup reaches these checks rather than a copy; and
  * the proof that each smoke case is decided by its configuration whatever the dice show.
  */

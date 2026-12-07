@@ -1,4 +1,4 @@
-/** The forward-port's content gate, EXECUTED (issues #1418 and #1439). */
+/** The forward-port's content gate, EXECUTED. */
 
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
@@ -29,7 +29,7 @@ function remergeReproducesTree(harness, commit) {
   return remerged === harness.git('rev-parse', `${commit}^{tree}`);
 }
 
-/** The predicate this change replaced, run directly, so its blind spot is a fact and not a claim. */
+/** The combined-diff name predicate, run directly, so its blind spot is a fact and not a claim. */
 function combinedDiffNames(harness, commit) {
   return harness.git('diff-tree', '--cc', '-r', '--no-commit-id', '--name-only', commit);
 }
@@ -106,7 +106,7 @@ test('a divergent clean auto-merge passes the own-merge guard and is decided on 
   assert.match(unaccounted.output, new RegExp(`REFUSED ${releaseTip}`));
   assert.match(unaccounted.output, new RegExp(OVERRIDE_HINT), 'a refusal names the remedy');
 
-  // The counter-example the whole issue is built on: pull request #1414 was merged and reviewed —
+  // The counter-example the gate exists for: a pull request that was merged and reviewed —
   // against `main`.
   harness.stub('gh', answering(associationPayload({ baseRef: 'main' })));
   const wrongLine = harness.runGate();
@@ -176,7 +176,7 @@ test('a merge whose parents CONFLICT is refused when NO resolution was supplied'
 
   harness.stub('gh', answering(associationPayload()));
 
-  // This is the seam the pre-resolved-merge recovery path attaches to (issue #1439).
+  // This is the seam the pre-resolved-merge recovery path attaches to.
   for (const environment of [{}, { ALLOW_CONTENT: 'true' }]) {
     const { status, output } = harness.runGate(environment);
     assert.equal(status, 1, output);
@@ -294,7 +294,7 @@ test('a git with no `merge-tree --write-tree` refuses, and never falls back to t
   }
 });
 
-// ── THE RESOLUTION CHECKS (issue #1439) ─────────────────────────────────────────────────────────
+// ── THE RESOLUTION CHECKS ───────────────────────────────────────────────────────────────────────
 
 /** Rebuild the merge `scripts/forward-port-complete-merge.sh` builds, and move `main` onto it. */
 function completeFrom(harness, resolution, parents) {
@@ -891,7 +891,7 @@ function resolvedVerbatim(harness, { main, release, resolved }) {
 /** The release line's edit, carrying a NUL byte, which GNU grep takes as a binary file. */
 const RELEASE_LINE_WITH_NUL = 'release\0took line 3';
 
-test('A6 and A7 read a blob carrying a NUL byte as text, on either side (issue 1599)', (t) => {
+test('A6 and A7 read a blob carrying a NUL byte as text, on either side', (t) => {
   const sides = {
     main: fileWith({ 3: 'main took line 3', 5: 'main took line 5' }),
     release: fileWith({ 3: RELEASE_LINE_WITH_NUL, 5: 'release took line 5' }),

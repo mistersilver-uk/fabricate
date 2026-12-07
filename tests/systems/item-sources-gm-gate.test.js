@@ -1,5 +1,5 @@
 /**
- * `refreshComponentMetadataForUpdatedItem` returns early for a non-GM (issue 1923), through
+ * `refreshComponentMetadataForUpdatedItem` returns early for a non-GM, through
  * `globalThis.game?.user?.isGM` in `manager/itemSources.js`: nothing is renamed, saved or announced.
  * A later GM edit must see members replaced after that call, so the `io` bag is never cached.
  */

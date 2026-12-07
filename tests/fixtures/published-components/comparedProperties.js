@@ -1,9 +1,9 @@
 /**
  * The computed properties `re-rooted-controls-host-independence.test.js` compares across its three
- * hosts, which the standalone style root's rendered admission test compares too (issue 2456).
+ * hosts, which the standalone style root's rendered admission test compares too.
  */
 
-/** The six properties acceptance 2 compares, computed, per control, across the three hosts. */
+/** The six properties the host-independence test compares, per control, across the three hosts. */
 export const COMPARED = Object.freeze([
   'min-height',
   'border-radius',
@@ -33,7 +33,7 @@ export const CARD_COMPARED = Object.freeze([
   'line-height',
 ]);
 
-/** What acceptance 2 compares on the switch itself: its root `<button>`, which is the control. */
+/** What the host-independence test compares on the switch: its root `<button>`, the control. */
 export const TOGGLE_COMPARED = Object.freeze([
   'max-width',
   'height',

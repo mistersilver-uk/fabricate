@@ -124,8 +124,8 @@ export const JOURNAL_PROTOTYPE_RECIPES = Object.freeze({
       ),
     ],
   },
-  // CANONICAL EXTENSION, not a prototype account: a currency-only ingredient set, which D-031 rules
-  // is valid and authorable.
+  // Canonical extension, not a prototype account: a currency-only ingredient set, which is valid
+  // and authorable.
   permit: {
     name: 'File a Guild Permit',
     mode: 'simple',
@@ -215,8 +215,8 @@ export const JOURNAL_PROTOTYPE_RECIPES = Object.freeze({
     left: 0,
     steps: [stage('Forge and quench the plate', 4, [], ['breastplate', 1])],
   },
-  // CANONICAL EXTENSION, not a prototype account: a no-input, tool-free stage in a workshop with no
-  // check, the one stage the world clock finishes unattended (issue 1644).
+  // Canonical extension, not a prototype account: a no-input, tool-free stage in a workshop with no
+  // check, the one stage the world clock finishes unattended.
   hide: {
     name: 'Cure a Salted Hide',
     mode: 'simple',
@@ -300,7 +300,7 @@ export const JOURNAL_PROTOTYPE_BINDINGS = Object.freeze({
   'waiting-open-choice': 'rivets',
   'stage-not-started': 'rivets',
   'awaiting-choice': 'buckler',
-  // Issue 3033: the same two stages, their recipe hidden from the lab player.
+  // The same two stages, their recipe hidden from the lab player.
   'redacted-stage-start': 'rivets',
   'redacted-stage-pick': 'buckler',
   'stage-consumed': 'rivets',
@@ -338,7 +338,7 @@ export const JOURNAL_PROTOTYPE_BINDINGS = Object.freeze({
   'history-d100-all-miss': 'stone/roll-all-miss',
   'history-gathering-check-failure': 'balehound/fail',
   'history-just-resolved': 'cord/execute',
-  // Issue 1773: the same execute, its stage also paying a labelled credit.
+  // The same execute, its stage also paying a labelled credit.
   'history-just-resolved-rewards': 'cord/execute',
   'history-redacted': 'canonical/disclosure',
   'history-missing-material': 'canonical/missing-evidence',

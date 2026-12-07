@@ -16,7 +16,7 @@ class FakeActor {
     this.uuid = `Actor.${this.id}`;
     this._flags = {};
     // See the crafting run-manager fixture: the startup cleanup only touches
-    // actors this client may write (issue 970).
+    // actors this client may write.
     this.isOwner = isOwner;
   }
 
@@ -128,7 +128,7 @@ test('SalvageRunManager: cleanupInvalidRuns removes active and historical runs w
   assert.equal(manager.getRunHistory(actor)[0].componentId, 'component-valid');
 });
 
-// Issue 970: the pass runs on every client at startup and writes directly to actor
+// The pass runs on every client at startup and writes directly to actor
 // documents, so it must only touch the actors this client owns.
 test('SalvageRunManager: cleanupInvalidRuns skips actors this client cannot write', async () => {
   const mine = new FakeActor('MySalvager');

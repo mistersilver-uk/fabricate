@@ -1,5 +1,5 @@
 /**
- * The recipe iterative patch (issue 3169): the write shapes the counters, step, action
+ * The recipe iterative patch: the write shapes the counters, step, action
  * difficulty and requirements cards stage on a recipe whose `iterative` may be absent.
  */
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-/** Issue 1364 (epic 1357, PR 4) — the PURE half of the world-scope entity merge. */
+/** The PURE half of the world-scope entity merge. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -325,7 +325,7 @@ test('membershipKeySet: keys the union with the shipped separator', () => {
 });
 
 test('scopeMembershipSeeds: the essence and tool memberships by entity id, first record wins', () => {
-  // Issue 2554: the manager rewrites each seed's `systemId`; components register elsewhere.
+  // The manager rewrites each seed's `systemId`; components register elsewhere.
   const first = { entityId: 't1', systemId: 'payload-sys', inherit: { bonus: false } };
   const seeds = scopeMembershipSeeds({
     componentScope: { membership: [{ entityId: 'c1', systemId: 'payload-sys' }] },

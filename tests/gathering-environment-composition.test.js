@@ -83,7 +83,7 @@ test('manual mode composes exactly the explicitly enabled tasks', () => {
 });
 
 test('manual mode composes an explicitly-included task whether or not it matches', () => {
-  // Manual mode has no match filter (issue #1315): the GM's picked list IS the composition, so
+  // Manual mode has no match filter: the GM's picked list is the composition, so
   // `tDesert` composes into a cave environment because it was picked, not because it fits.
   const service = makeService({ tasks: libraryTasks });
   const composed = service.composeEnvironment(environment({ compositionMode: 'manual', enabledTaskIds: ['t1', 'tDesert'] }), system);
@@ -121,7 +121,7 @@ test('events compose by danger matching and respect the shared composition mode'
 
 test('manual mode ignores the forced list, which belongs to automatic mode', () => {
   const service = makeService({ tasks: libraryTasks });
-  // A manual environment has no filter for a force to override (issue #1315), so `forcedTaskIds`
+  // A manual environment has no filter for a force to override, so `forcedTaskIds`
   // is inert here — `tDesert` composes only if the GM adds it to the picked list.
   const composed = service.composeEnvironment(environment({
     compositionMode: 'manual',
@@ -132,7 +132,7 @@ test('manual mode ignores the forced list, which belongs to automatic mode', () 
 });
 
 test('automatic mode honours the forced allow-list', () => {
-  // The rule flip's own proof (issue #1315).
+  // Automatic mode composes the forced allow-list.
   const service = makeService({ tasks: libraryTasks });
   const composed = service.composeEnvironment(environment({
     compositionMode: 'automatic',

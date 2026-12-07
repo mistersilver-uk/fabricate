@@ -1,4 +1,4 @@
-/** game.fabricate alchemy owner-gate — the P0 non-owner read-leak boundary (issue 569). */
+/** game.fabricate alchemy owner-gate — the P0 non-owner read-leak boundary. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -240,7 +240,7 @@ test('submitAlchemyAttempt: GM viewer reaches the engine (bypass)', async () => 
   assert.equal(result.success, true);
 });
 
-test('submitAlchemyAttempt: a ready matched brew executes in the same call (issue 2574)', async () => {
+test('submitAlchemyAttempt: a ready matched brew executes in the same call', async () => {
   const { facade, craftAlchemyCalls } = createFabricateFacadeHarness({
     user: OWNER,
     actors: [targetActor()],

@@ -744,9 +744,8 @@ describe('Chip — the solid emphasis', () => {
       ['danger', '--fab-danger', '--fab-on-danger'],
       ['negative', '--fab-danger', '--fab-on-danger'],
       ['accent', '--fab-accent', '--fab-on-accent'],
-      // No theme declares an on-warning ink; the page ground is what the sheet already uses.
-      ['warning', '--fab-warning', '--fab-bg-0'],
-      ['disabled', '--fab-warning', '--fab-bg-0'],
+      ['warning', '--fab-warning', '--fab-on-warning'],
+      ['disabled', '--fab-warning', '--fab-on-warning'],
     ];
     for (const [tone, ground, ink] of pairs) {
       const paint = await paintOf({ tone, emphasis: 'solid' });

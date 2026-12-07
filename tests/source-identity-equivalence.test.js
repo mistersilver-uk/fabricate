@@ -1,8 +1,8 @@
 /**
- * Issue 1699 — the source-identity extraction must be INVISIBLE. This suite drives a real
+ * The source-identity extraction must be INVISIBLE. This suite drives a real
  * `CraftingSystemManager` through every source-identity entry point and pins the WRITE JOURNALS,
- * the SEAM CALL LOGS and the returned summaries against a checked-in golden. It lands green
- * against the unchanged manager and is byte-frozen thereafter.
+ * the SEAM CALL LOGS and the returned summaries against a checked-in golden, which is
+ * byte-frozen against the unchanged manager.
  */
 
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-/** The scoped crafting-data change signal, END TO END (issue 1078 part B1, under #1070). */
+/** The scoped crafting-data change signal, END TO END. */
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
@@ -190,8 +190,7 @@ describe('publisher 2 — a local crafting-system mutation', () => {
 
   it('keeps a save that deliberately does NOT announce silent, and carries its domains forward', async () => {
     // `save()` records and the NOTIFIER drains, which is what keeps the paths that save without
-    // announcing (`options.notifySystems: false`, the singular component delete) as silent as they
-    // were before this issue.
+    // announcing (`options.notifySystems: false`, the singular component delete) silent.
     const { world, bus } = wiredWorld();
     tracked(bus);
     const system = world.systemManager.getSystem(SYS_A);
@@ -369,8 +368,6 @@ describe('the SYSTEM-VALIDITY GATE reaches the gathering store', () => {
     assert.equal(bus.fallbackCount(), 0);
   });
 });
-
-// publisher 4 — a replicated WORLD SCOPE write (issue 1359, epic 1357)
 
 describe('publisher 4 — a replicated world scope write', () => {
   /**

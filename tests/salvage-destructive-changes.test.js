@@ -1,5 +1,5 @@
 /**
- * Unit tests for T-050: Salvage Destructive Change Handling. 12 tests across 3 groups: Group 1:
+ * Unit tests for salvage destructive change handling, in three groups: Group 1:
  * Mode change disables invalid salvage configs (4 tests) Group 2: Feature disable cleans up salvage
  * runs (4 tests) Group 3: Component deletion cleans up salvage runs (4 tests)
  */
@@ -120,10 +120,9 @@ test('Changing salvageResolutionMode from simple to routed disables components w
   assert.equal(comp.salvage.enabled, false, 'Component without outcomeRouting should be disabled in routed mode');
 });
 
-test('Changing salvageResolutionMode from routed to simple clamps to one success group and stays enabled (issue 764)', async () => {
-  // Issue 764: routed→simple no longer DISABLES a multi-group component — the success-first
-  // retain-one clamp keeps its first success group at index 0 and salvage stays enabled, so the
-  // player's Salvage tab is restored automatically.
+test('Changing salvageResolutionMode from routed to simple clamps to one success group and stays enabled', async () => {
+  // Routed→simple does not DISABLE a multi-group component: the success-first retain-one clamp
+  // keeps its first success group at index 0 and salvage stays enabled.
   const warnMessages = [];
   globalThis.ui.notifications.warn = (msg) => warnMessages.push(msg);
 
@@ -277,10 +276,10 @@ test('Disabling salvage takes effect and cleans up this system\'s salvage runs',
   });
   mgr.systems.set(normalized.id, normalized);
 
-  // Salvage is an optional feature: disabling it now takes effect and triggers
+  // Salvage is an optional feature: disabling it takes effect and triggers
   // cleanup of this system's in-flight salvage runs.
   const updated = await mgr.updateSystem(systemId, { features: { salvage: false } });
-  assert.equal(updated.features.salvage, false, 'salvage can now be disabled');
+  assert.equal(updated.features.salvage, false, 'salvage can be disabled');
 
   const stored = actor.getFlag('fabricate', 'fabricate.salvageRuns');
   const history = stored?.history || [];

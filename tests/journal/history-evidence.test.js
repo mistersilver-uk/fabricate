@@ -124,8 +124,8 @@ test('unknown, zero and physical actor conflicts retain independent row evidence
 });
 
 /**
- * The three identity disqualifiers below were each replaceable with an unconditional pass while the
- * whole corpus stayed green (issue 1648, Q-H6/Q-H7/Q-M4).
+ * Each of the three identity disqualifiers below is pinned so that replacing it with an
+ * unconditional pass fails the suite.
  */
 test('a row whose recorded actor contradicts its own item uuid attributes no receipt', () => {
   const inconsistent = (fields) => ({

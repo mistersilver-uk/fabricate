@@ -996,7 +996,7 @@ test('_consumeSubmittedAlchemyItems consumes correct quantity when same item sub
   assert.equal(updateCalls[0].data['system.quantity'], 2);
 });
 
-// CraftingEngine._matchAlchemySignature: ingredient quantity enforcement (T-260)
+// CraftingEngine._matchAlchemySignature: ingredient quantity enforcement
 
 // An ingredient group whose single option requires `quantity` of `componentId`.
 function buildIngredientGroupQty(componentId, quantity) {

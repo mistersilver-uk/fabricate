@@ -93,7 +93,7 @@
   data-inventory-routed-type={routedType}
 >
   <p class="salvage-body-title">
-    <Kicker as="span">{localize('FABRICATE.App.Inventory.Salvage.OutcomesTitle')}</Kicker>
+    <Kicker as="span" size="9">{localize('FABRICATE.App.Inventory.Salvage.OutcomesTitle')}</Kicker>
     <!-- Present for RELATIVE only: a fixed check has no DC — checkRoll never reads one
          and the GM editor hides the field entirely for that pairing. -->
     {#if !target?.text && dc !== null}

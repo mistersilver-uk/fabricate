@@ -1,8 +1,8 @@
 /**
- * The overlay host registry and the seam's shared standalone layer (issue 2454), with stand-in
+ * The overlay host registry and the seam's shared standalone layer, with stand-in
  * chains: the nearest registered target above an anchor wins, an overlay opened inside another's
  * container joins that chain, a held overlay keeps its container, the layer is counted per
- * document, and each held overlay is known by what it was opened from (issue 2660).
+ * document, and each held overlay is known by what it was opened from.
  * The real chain is `components/published-overlays-mounted.test.js`'s.
  */
 import assert from 'node:assert/strict';
@@ -395,7 +395,7 @@ describe('acquireStandaloneOverlayLayer', () => {
   });
 });
 
-describe('a standalone layer in a top-layer element (issue 2884)', () => {
+describe('a standalone layer in a top-layer element', () => {
   it('keeps one layer per parent, apart from the one on the body, removed with its last release', () => {
     const dialog = element('dialog');
     const onBody = acquireStandaloneOverlayLayer(document, {});

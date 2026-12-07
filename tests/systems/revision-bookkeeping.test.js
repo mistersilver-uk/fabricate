@@ -1,5 +1,5 @@
 /**
- * Every member of {@link RevisionBookkeeping} against its injected seams (issue 1694), including
+ * Every member of {@link RevisionBookkeeping} against its injected seams, including
  * the two "I cannot say" domain inputs and the independence of the delta slot from the pending set.
  */
 import assert from 'node:assert/strict';

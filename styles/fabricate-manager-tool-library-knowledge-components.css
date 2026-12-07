@@ -110,55 +110,6 @@
   font-size: 0.56rem;
 }
 
-/* Prototype: `gap: 4px; padding: 3px` (the 3 snapped to 4); `background: var(--bg1); border: 1px solid var(--border); border-radius: 9px`. */
-.fabricate-manager .manager-tools-authority-segments {
-  display: flex;
-  flex: 1 1 auto;
-  gap: var(--fab-space-1);
-  max-width: none;
-  padding: var(--fab-space-1);
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  background: var(--fab-bg-0);
-}
-
-/* An unselected segment recedes. No `color` was declared, so every segment inherited the card's `--fab-text` and the strip read as though all three were selected - the selected one is distinguished by its accent fill alone, which is a fill a GM has to look for rather than a contrast they see. */
-.fabricate-manager .manager-tools-authority-segments label {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  height: 30px;
-  padding: 0 var(--fab-space-3);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--fab-text-muted);
-  cursor: pointer;
-}
-
-.fabricate-manager .manager-tools-authority-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--fab-space-1);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.fabricate-manager .manager-tools-authority-segments label.is-selected {
-  border-color: var(--fab-accent-border);
-  background: var(--fab-accent);
-  color: var(--fab-on-accent);
-}
-
-.fabricate-manager .manager-tools-authority-segments input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
 .fabricate-manager [data-tool-create-card] {
   flex: 0 0 auto;
   width: 100%;
@@ -427,12 +378,6 @@
   .fabricate-manager .manager-tools-library-toolbar {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .fabricate-manager .manager-tools-authority-segments {
-    width: 100%;
-    flex-direction: column;
-    max-width: none;
   }
 
   .fabricate-manager .manager-tools-library-list > article {

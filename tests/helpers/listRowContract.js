@@ -1,4 +1,4 @@
-/** Issue 1778 — what the ListRow tests share: the converted sites and the content its button refuses. */
+/** What the ListRow tests share: the converted sites and the content its button refuses. */
 
 /** Each site converted to the selectable form so far, and the View Lab frame that draws it. */
 export const LIST_ROW_ADOPTERS = Object.freeze([
@@ -25,6 +25,10 @@ export const LIST_ROW_ADOPTERS = Object.freeze([
   }),
   Object.freeze({
     file: 'src/ui/svelte/apps/alchemy/ComponentInventoryColumn.svelte',
+    frame: 'player-alchemy-workbench',
+  }),
+  Object.freeze({
+    file: 'src/ui/svelte/apps/alchemy/Workbench.svelte',
     frame: 'player-alchemy-workbench',
   }),
   Object.freeze({

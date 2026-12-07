@@ -15,12 +15,13 @@ import {
   workpieceActor,
   workpieceContent,
   workpieceListing,
-  workpieceLocalize,
+  workpieceKeyedLocalize,
   workpieceModel,
   workpieceRuns
 } from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun } from '../helpers/journal-fixtures.js';
 import { NON_PHRASING_CONTENT } from '../helpers/listRowContract.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -35,6 +36,9 @@ import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const RUN_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/runCardBaseline.json');
+const JOURNAL = 'FABRICATE.App.Journal';
+const STATUS = `${JOURNAL}.Status`;
+let restoreI18n;
 
 /** A name from content, as accname computes one: hidden nodes skipped, an `aria-label` taken whole. */
 function nameFromContent(node) {
@@ -95,25 +99,31 @@ const harness = createMountedComponentHarness({
 });
 
 describe('RunCard mounted behavior', () => {
-  before(() => harness.setup());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('renders the name, status chip, and stable data hooks', async () => {
-    const target = await harness.mount({ run: makeCraftingRun(), now: 0 });
+    const run = makeCraftingRun();
+    const target = await harness.mount({ run, now: 0 });
     const card = target.querySelector('.journal-run-card');
     assert.equal(card.getAttribute('data-run-id'), 'run-craft-1');
     assert.equal(card.getAttribute('data-run-type'), 'crafting');
     assert.equal(card.getAttribute('data-run-status'), 'waiting');
-    assert.ok(card.textContent.includes('Healing Potion'), 'run name rendered');
+    assert.ok(card.textContent.includes(run.names.title), 'run name rendered');
     // The run status is the shared chip. `data-run-status` is restated at the call
     // site through the chip's rest spread, because it is the caller's fact rather than the
     // primitive's — and the tone is read off the class the chip itself emits, not off a second
     // copy of the tone in a `data-*` attribute of its own.
     const chip = card.querySelector('.journal-run-status');
     assert.equal(chip.getAttribute('data-run-status'), 'waiting', 'chip carries the run status');
-    // The word is `In progress`.
-    assert.ok(chip.textContent.includes('Status.inProgress'), 'chip renders the merged label');
+    assert.equal(chip.textContent.trim(), localized(`${STATUS}.inProgress`), 'chip renders the merged label');
     assert.equal(chipToneOf(chip), 'info', 'an unpaused active run wears the in-progress chip');
     assert.ok(chip.classList.contains('is-list'), 'the row pill takes the list density');
   });
@@ -134,7 +144,7 @@ describe('RunCard mounted behavior', () => {
     assert.equal(seen[0].text, seen[1].text, 'one word for both');
     assert.equal(seen[0].tone, seen[1].tone, 'one tone for both');
     assert.equal(seen[0].icon, seen[1].icon, 'one glyph for both');
-    assert.ok(seen[0].text.includes('Status.inProgress'), 'and the surviving word is In progress');
+    assert.equal(seen[0].text, localized(`${STATUS}.inProgress`), 'and the surviving word is In progress');
     assert.deepEqual(
       seen.map((entry) => entry.status),
       ['waiting', 'inProgress'],
@@ -163,16 +173,16 @@ describe('RunCard mounted behavior', () => {
   });
 
   // An Active row must say which of the player's runs is waiting on them.
-  for (const [label, run, kind, tone] of [
-    ['a choice', { awaitingChoice: true }, 'choice', 'accent'],
-    ['materials', { actions: { disabledReason: 'selectionRequired' } }, 'materials', 'warning'],
+  for (const [label, run, kind, tone, labelKey] of [
+    ['a choice', { awaitingChoice: true }, 'choice', 'accent', 'awaitingChoice'],
+    ['materials', { actions: { disabledReason: 'selectionRequired' } }, 'materials', 'warning', 'needsMaterials'],
   ]) {
     it(`marks an Active row waiting on ${label}`, async () => {
       const target = await harness.mount({ run: { ...makeCraftingRun(), ...run }, now: 0 });
       const chip = target.querySelector('[data-run-attention]');
       assert.equal(chip.getAttribute('data-run-attention'), kind);
       assert.equal(chipToneOf(chip), tone);
-      assert.ok(chip.textContent.includes(kind === 'choice' ? 'awaitingChoice' : 'needsMaterials'));
+      assert.equal(chip.textContent.trim(), localized(`${STATUS}.${labelKey}`));
       // The status chip is still there.
       assert.ok(target.querySelector('.journal-run-status'));
     });
@@ -201,7 +211,7 @@ describe('RunCard mounted behavior', () => {
       if (!toolsMissing) return;
       assert.equal(chip.getAttribute('data-run-attention'), 'tools');
       assert.equal(chipToneOf(chip), 'warning');
-      assert.ok(chip.textContent.includes('needsTools'));
+      assert.equal(chip.textContent.trim(), localized(`${STATUS}.needsTools`));
     });
   }
 
@@ -221,7 +231,7 @@ describe('RunCard mounted behavior', () => {
     const chip = target.querySelector('[data-run-attention]');
     assert.equal(chip.getAttribute('data-run-attention'), 'start');
     assert.equal(chipToneOf(chip), 'accent', 'the "your move" family, not the blocked one');
-    assert.ok(chip.textContent.includes('readyToBegin'));
+    assert.equal(chip.textContent.trim(), localized(`${STATUS}.readyToBegin`));
     assert.ok(target.querySelector('.journal-run-status'), 'beside the status, never instead of it');
   });
 
@@ -245,10 +255,13 @@ describe('RunCard mounted behavior', () => {
   });
 
   it('shows a remaining countdown while waiting and a progress bar', async () => {
-    const target = await harness.mount({ run: makeCraftingRun(), now: 500 });
+    const run = makeCraftingRun();
+    const target = await harness.mount({ run, now: 500 });
     const countdown = target.querySelector('[data-run-countdown]');
-    assert.ok(countdown.textContent.includes('Countdown.Remaining'), 'waiting card shows the remaining countdown');
-    assert.ok(countdown.textContent.includes('8m 20s'), 'countdown formats availableAt - now (1000 - 500 = 500s)');
+    assert.ok(
+      countdown.textContent.includes(localized(`${JOURNAL}.Countdown.Remaining`, { time: '8m 20s' })),
+      'the remaining countdown carries availableAt - now (1000 - 500 = 500s)'
+    );
     const progress = target.querySelector('[data-run-progress]');
     assert.equal(progress.getAttribute('data-run-progress'), '50', 'progress is 50% at the halfway point');
     // The wrapper carries no role; the bars are a named group of stage progress bars.
@@ -256,23 +269,32 @@ describe('RunCard mounted behavior', () => {
     const group = progress.querySelector('[role="group"]');
     assert.equal(
       group.getAttribute('aria-label'),
-      'FABRICATE.App.Journal.Progress.Label',
+      localized(`${JOURNAL}.Progress.Label`),
       'the stage group carries the localized progress label'
     );
     assert.ok(!group.hasAttribute('aria-labelledby'), 'exactly one naming route');
     assert.ok(!group.querySelector('.fab-stage-bars-caption'), 'the card draws no captions');
     const bar = group.querySelector('[role="progressbar"]');
     assert.equal(bar.getAttribute('aria-valuenow'), '50', 'the one stage reads its clock');
-    assert.equal(bar.getAttribute('aria-label'), 'Brew', 'and is named by its stage');
+    assert.equal(bar.getAttribute('aria-label'), run.steps[0].stepName, 'and is named by its stage');
   });
 
   it('shows "ready to continue" once the gate has matured', async () => {
     const target = await harness.mount({ run: makeCraftingRun(), now: 2000 });
     const countdown = target.querySelector('[data-run-countdown]');
-    assert.ok(
-      countdown.textContent.includes('Countdown.ReadyToContinue'),
+    assert.equal(
+      countdown.textContent.trim(),
+      localized(`${JOURNAL}.Countdown.ReadyToContinue`),
       'a matured gate reads ready, not a frozen timer'
     );
+  });
+
+  it('reads "ready to finish" instead once the matured gate is the final step', async () => {
+    const run = { ...makeCraftingRun(), isFinalStep: true };
+    const target = await harness.mount({ run, now: 2000 });
+    const countdown = target.querySelector('[data-run-countdown]');
+    assert.equal(countdown.textContent.trim(), localized(`${JOURNAL}.Countdown.ReadyToFinish`));
+    assert.ok(!mentions(countdown.textContent, `${JOURNAL}.Countdown.ReadyToContinue`));
   });
 
   // Between its stages a multi-step run holds no `timeGate`, and the timing block must not be
@@ -366,7 +388,9 @@ describe('RunCard mounted behavior', () => {
       const run = makeCraftingRun({ derivedStatus: 'paused', pauseState: { pausedAt: 500, remainingSeconds: 500 } });
       const target = await harness.mount({ run, now });
       assert.match(target.querySelector('[data-run-countdown]').textContent, /8m 20s/);
-      assert.doesNotMatch(target.querySelector('[data-run-countdown]').textContent, /ReadyTo/);
+      const shown = target.querySelector('[data-run-countdown]').textContent;
+      assert.ok(!mentions(shown, `${JOURNAL}.Countdown.ReadyToContinue`));
+      assert.ok(!mentions(shown, `${JOURNAL}.Countdown.ReadyToFinish`));
       assert.equal(target.querySelector('[data-run-progress]').getAttribute('data-run-progress'), '50');
       harness.remount();
     }
@@ -375,13 +399,13 @@ describe('RunCard mounted behavior', () => {
   // The projection's `completesAsTimePasses` is the world-time scan's own eligibility,
   // so the card draws exactly what it is given and invents no rule of its own.
   it('draws the named bolt before the status chip only for a run that finishes its stage as time passes', async () => {
-    const boltKey = 'FABRICATE.App.Journal.WorldClock.FinishesStageAsTimePasses';
+    const boltLabel = localized(`${JOURNAL}.WorldClock.FinishesStageAsTimePasses`);
     const target = await harness.mount({ run: { ...makeCraftingRun(), completesAsTimePasses: true }, now: 0 });
     const bolt = target.querySelector('[data-run-completes-as-time-passes]');
     assert.ok(Boolean(bolt), 'the bolt renders');
     assert.equal(bolt.getAttribute('role'), 'img', 'a glyph alone, so it takes the img role');
-    assert.equal(bolt.getAttribute('aria-label'), boltKey);
-    assert.equal(bolt.dataset.tooltip, boltKey, 'the hover text is the same one key');
+    assert.equal(bolt.getAttribute('aria-label'), boltLabel);
+    assert.equal(bolt.dataset.tooltip, boltLabel, 'the hover text is the same one key');
     assert.equal(bolt.querySelector('i').getAttribute('aria-hidden'), 'true');
     assert.ok(bolt.nextElementSibling.classList.contains('journal-run-status'), 'before the status');
     harness.remount();
@@ -405,11 +429,11 @@ describe('RunCard mounted behavior', () => {
     assert.equal(card.tagName, 'BUTTON', 'a native button');
     assert.equal(card.getAttribute('data-keyboard-focus'), 'true');
     assert.deepEqual(card.getAttribute('aria-label').split(', '), [
-      'Healing Potion',
-      'FABRICATE.App.Journal.WorldClock.FinishesStageAsTimePasses',
-      'FABRICATE.App.Journal.Status.inProgress',
-      'FABRICATE.App.Journal.Status.awaitingChoice',
-      'FABRICATE.App.Journal.BlindSecret.Badge',
+      run.names.title,
+      localized(`${JOURNAL}.WorldClock.FinishesStageAsTimePasses`),
+      localized(`${STATUS}.inProgress`),
+      localized(`${STATUS}.awaitingChoice`),
+      localized(`${JOURNAL}.BlindSecret.Badge`),
     ]);
     const described = card
       .getAttribute('aria-describedby')
@@ -420,7 +444,7 @@ describe('RunCard mounted behavior', () => {
     assert.ok(timing, 'the last description is the timing aside');
     assert.ok(!card.contains(timing), 'which sits outside the button');
     assert.equal(timing.querySelectorAll('button, a, input, select, [tabindex]').length, 0);
-    assert.match(nameFromContent(described[0]), /Step 1 of 2/u, 'the context names the step');
+    assert.ok(nameFromContent(described[0]).includes(run.stepLabel), 'the context names the step');
   });
 
   it('draws the run at the 30px mark, truncated, with phrasing content only inside its button', async () => {
@@ -448,13 +472,18 @@ describe('RunCard for an iterative workpiece', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
+    restoreI18n = installKeyedI18n();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
+  const localize = workpieceKeyedLocalize;
   const listed = () => {
     const { active, history } = workpieceRuns('iterative-list');
-    return workpieceListing({ active: Object.values(active), history }).activeRuns;
+    return workpieceListing({ active: Object.values(active), history, localize }).activeRuns;
   };
   const byId = (id) => listed().find((run) => run.id === id);
 
@@ -463,9 +492,12 @@ describe('RunCard for an iterative workpiece', () => {
     const target = await harness.mount({ run, now: 0 });
     const chip = target.querySelector('.journal-run-status');
     assert.equal(chip.getAttribute('data-run-status'), 'ready');
-    assert.ok(chip.textContent.includes('Status.ready'));
+    assert.equal(chip.textContent.trim(), localized(`${STATUS}.ready`));
     assert.ok(!target.querySelector('[data-run-attention]'), 'a worked step owes no begin');
-    assert.equal(target.querySelector('.journal-run-card-step').textContent, 'Step 1 of 2 · 3 sessions completed');
+    assert.equal(
+      target.querySelector('.journal-run-card-step').textContent,
+      localized(`${JOURNAL}.Iterative.StepLabel.Many`, { index: 1, count: 2, sessions: 3 })
+    );
     const bars = [...target.querySelector('[data-run-progress]').querySelectorAll('[role="progressbar"]')];
     assert.deepEqual(
       bars.map((bar) => bar.getAttribute('aria-valuenow')),
@@ -479,13 +511,28 @@ describe('RunCard for an iterative workpiece', () => {
     );
   });
 
+  for (const [id, key, data] of [
+    ['iw-run-boundary', 'StepLabel.One', { index: 1, count: 2, sessions: 1 }],
+    ['iw-run-spear', 'StepLabel.SingleOne', { index: 1, count: 1, sessions: 1 }],
+  ]) {
+    it(`reads ${id} with the singular session line`, async () => {
+      const target = await harness.mount({ run: byId(id), now: 0 });
+      assert.equal(
+        target.querySelector('.journal-run-card-step').textContent,
+        localized(`${JOURNAL}.Iterative.${key}`, data)
+      );
+    });
+  }
+
+  // Day 4 is 0-based, so the card names day 5; hour and minute differ so a swap shows.
+  const readyMoment = localized(`${JOURNAL}.Time.DayWithClock`, { day: 5, time: '09:30' });
   const restingRun = () => {
     const { content } = workpieceContent('resting');
     const { craftingRuns } = seedIterativeWorkpieces(
       { actorUuid: WORKPIECE_ACTOR.uuid, userId: WORKPIECE_PLAYER.id, systems: content.systems, recipes: content.recipes },
       'iterative-resting'
     );
-    return workpieceListing({ active: Object.values(craftingRuns.active), iterative: 'resting' }).activeRuns[0];
+    return workpieceListing({ active: Object.values(craftingRuns.active), iterative: 'resting', localize }).activeRuns[0];
   };
 
   it('badges a resting workpiece with its rest as authored, and reads when it is ready', async () => {
@@ -493,12 +540,12 @@ describe('RunCard for an iterative workpiece', () => {
     const services = { getWorldTimeComponents: () => ({ day: 4, hour: 9, minute: 30 }) };
     const target = await harness.mount({ run, now: 0, services });
     const badge = target.querySelector('[data-run-attention="resting"]');
-    assert.match(badge.textContent, /Status\.restLabel:.*"label":"Tempering"/);
+    assert.equal(badge.textContent.trim(), localized(`${STATUS}.restLabel`, { label: run.iterative.rest.label }));
     assert.equal(badge.getAttribute('data-run-attention'), 'resting');
     assert.equal(chipToneOf(badge), 'info');
-    assert.match(
+    assert.equal(
       target.querySelector('.journal-run-card-step').textContent,
-      /StepLabel\.Ready:\{"index":1,"count":2,"when":".*DayWithClock.*day.*5.*09:30/
+      localized(`${JOURNAL}.Iterative.StepLabel.Ready`, { index: 1, count: 2, when: readyMoment })
     );
   });
 
@@ -508,18 +555,18 @@ describe('RunCard for an iterative workpiece', () => {
     run.iterative = { ...run.iterative, progress };
     const services = { getWorldTimeComponents: () => ({ day: 4, hour: 9, minute: 30 }) };
     const target = await harness.mount({ run, now: 0, services });
-    assert.match(
+    assert.equal(
       target.querySelector('.journal-run-card-step').textContent,
-      /StepLabel\.ReadySingle:\{"when":".*DayWithClock.*day.*5.*09:30/
+      localized(`${JOURNAL}.Iterative.StepLabel.ReadySingle`, { when: readyMoment })
     );
   });
 
   it('says the rest is over once world time reaches it', async () => {
     const run = restingRun();
     const target = await harness.mount({ run, now: run.iterative.rest.readyAt });
-    assert.match(
-      target.querySelector('[data-run-attention="resting"]').textContent,
-      /Status\.restOver:.*"label":"Tempering"/
+    assert.equal(
+      target.querySelector('[data-run-attention="resting"]').textContent.trim(),
+      localized(`${STATUS}.restOver`, { label: run.iterative.rest.label })
     );
   });
 
@@ -528,9 +575,9 @@ describe('RunCard for an iterative workpiece', () => {
     const services = { getWorldTimeComponents: () => null };
     const target = await harness.mount({ run, now: 0, services });
     const line = target.querySelector('.journal-run-card-step').textContent;
-    assert.doesNotMatch(line, /StepLabel\.Ready/);
-    assert.ok(line.includes(run.stepLabel), `the line reads ${run.stepLabel}, got ${line}`);
-    assert.ok(!line.includes('"when":""'), 'no empty time is interpolated');
+    assert.ok(!mentions(line, `${JOURNAL}.Iterative.StepLabel.Ready`));
+    assert.ok(!mentions(line, `${JOURNAL}.Iterative.StepLabel.ReadySingle`));
+    assert.equal(line, run.stepLabel, 'the line reads the shipped step label');
   });
 
   it('badges a worked workpiece with no session left, and none on a tick that accrues one', async () => {
@@ -554,9 +601,9 @@ describe('RunCard for an iterative workpiece', () => {
     const chip = target.querySelector('[data-run-attention]');
     assert.equal(chip.getAttribute('data-run-attention'), 'stepDone');
     assert.equal(chipToneOf(chip), 'positive', 'the success family');
-    assert.ok(chip.textContent.includes('Status.stepDone'));
+    assert.equal(chip.textContent.trim(), localized(`${STATUS}.stepDone`));
     assert.ok(chip.querySelector('.fa-check'), 'with its check glyph');
-    assert.match(target.querySelector('.journal-run-card').getAttribute('aria-label'), /Status\.stepDone/);
+    assert.ok(mentions(target.querySelector('.journal-run-card').getAttribute('aria-label'), `${STATUS}.stepDone`));
     assert.equal(target.querySelector('[data-run-progress]').getAttribute('data-run-progress'), '50');
   });
 
@@ -582,7 +629,7 @@ describe('RunCard for an iterative workpiece', () => {
     });
     const stepDone = runAttentionPresentation(refused('notOwner'));
     assert.equal(stepDone.kind, 'stepDone');
-    assert.equal(workpieceLocalize(stepDone.labelKey), 'Step done', 'the label resolves in lang/en.json');
+    assert.equal(localized(stepDone.labelKey), localized(`${STATUS}.stepDone`), 'the label is the step done key');
     assert.equal(runAttentionPresentation(refused('selectionRequired')).kind, 'materials');
     assert.equal(runAttentionPresentation(byId('iw-run-longsword')), null);
   });
@@ -677,9 +724,15 @@ describe('RunCard for an iterative workpiece', () => {
       choice: { run: { ...makeCraftingRun(), awaitingChoice: true }, now: 0 }
     };
     const found = {};
-    for (const [state, props] of Object.entries(states)) {
-      found[state] = normalizedMarkup(await harness.mount(props));
-      harness.remount();
+    // The recorded markup carries the harness's own key-as-text localizer, so the keyed one steps aside.
+    restoreI18n();
+    try {
+      for (const [state, props] of Object.entries(states)) {
+        found[state] = normalizedMarkup(await harness.mount(props));
+        harness.remount();
+      }
+    } finally {
+      restoreI18n = installKeyedI18n();
     }
     assertMatchesBaseline(RUN_CARD_BASELINE, found);
   });

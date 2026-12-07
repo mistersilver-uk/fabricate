@@ -1,5 +1,5 @@
 /**
- * Bounds the oversized files and functions under `src/` (issue 1659) against the base commit: a
+ * Bounds the oversized files and functions under `src/` against the base commit: a
  * change may not make a unit oversized or grow an oversized one, unless a
  * `ratchet-exempt(file-size): <reason>` marker at the unit says why. Engine: `mergeBaseRatchet.js`.
  */

@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2884). It opens a `<dialog>` with
+  A View Lab specimen, not a Fabricate surface. It opens a `<dialog>` with
   `showModal()`, as a Foundry DialogV2 with `modal: true` is, and mounts one `Select` in it through
   the page-session seam `game.fabricate.api.ui` binds, passing no `overlayHost`, so its list is
   drawn on a standalone layer inside the dialog rather than under the browser's top layer.

@@ -188,7 +188,7 @@ test('runner: craftingSystems left untouched (no write) when nothing needs renam
 
   await runner.run();
 
-  // Retargeted for issue 1055: the 1.20.0 pass may write `craftingSystems` too, because it stamps
+  // The 1.20.0 pass may write `craftingSystems` too, because it stamps
   // `craftingCheck.maxModifierPicks` on every system already on the `playerPicks` combination rule.
   const persisted = settings.store.get('craftingSystems')[0];
   assert.equal(

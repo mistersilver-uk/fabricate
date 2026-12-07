@@ -1,4 +1,4 @@
-/** Tests for issue 552: player-facing per-slot ingredient option overrides. */
+/** Tests for player-facing per-slot ingredient option overrides. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -131,7 +131,7 @@ test('a heldItemId override consumes the specific chosen held stack', () => {
   assert.equal(overridden.plan[0].item.uuid, 'metal-b', 'override consumes the chosen held stack');
 });
 
-// ── Resolver: currency override routes to currencySpends (decision 3) ───────
+// ── Resolver: currency override routes to currencySpends ───────
 test('a currency override routes an available-item group to currencySpends when affordable', () => {
   const g = group(
     [{ itemUuid: 'red', quantity: 1 }, { match: { type: 'currency', unit: 'gp', amount: 50 }, quantity: 1 }],
@@ -306,7 +306,7 @@ test('mixed OR choices carry authored essence icon metadata without an aura imag
   assert.notEqual(essence.img, 'icons/svg/aura.svg');
 });
 
-// ── Issue 2142: an essence alternative beside a component alternative ──────
+// ── An essence alternative beside a component alternative ──────
 const PRIMAL_SYSTEM = 'sys-primal-choice';
 
 // A recipe of `groups`, each an `Any one of` [component alternative, `primal` essence

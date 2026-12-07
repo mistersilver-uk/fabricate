@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2850 and 2851). It mounts `ListRow`s through
+  A View Lab specimen, not a Fabricate surface. It mounts `ListRow`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, at the geometry and
   state keys it publishes: a read-only row at the 26px mark, a whole-row button at 28, a
   default-density button at 30, a four-column board of truncated rows at 30, a four-column board of

@@ -1,5 +1,5 @@
 /**
- * The in-app half of the label-in-name rule (WCAG 2.5.3, issue 2869): the published seam refuses a
+ * The in-app half of the label-in-name rule (WCAG 2.5.3): the published seam refuses a
  * companion's `ariaLabel` that omits its visible text (M22), and this holds Fabricate's own buttons
  * to the same comparison, `containsLabel`, over mounted English markup. Lives in `tests/helpers/`,
  * outside the `npm test` glob, so it holds no `.test.js`.
@@ -41,6 +41,6 @@ export function assertButtonsHoldTheirLabels(assert, root, selector = 'button') 
   assert.deepEqual(
     buttonsBreakingLabelInName(root, selector),
     [],
-    'a button’s aria-label must contain its visible text (WCAG 2.5.3, issue 2869)'
+    'a button’s aria-label must contain its visible text (WCAG 2.5.3)'
   );
 }

@@ -16,6 +16,7 @@ import {
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -23,7 +24,9 @@ import { disposeManagerSuite, managerComponent, managerModule } from './manager-
 
 const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
-const text = (_key, fallback) => fallback;
+const text = (key) => game.i18n.localize(key);
+const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';
+const COOL_NOTE = 'The piece cools.';
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
 const effect = (id, extra = {}) => ({
@@ -166,12 +169,25 @@ async function change(selector, value) {
   input.dispatchEvent(new Event('change', { bubbles: true }));
   await settle();
 }
+/** A confirm dialog's HTML body read back as its lead line, its use lines and its closing line. */
+function bodyOf(dialog) {
+  const body = document.createElement('div');
+  body.innerHTML = dialog.content;
+  const paragraphs = [...body.querySelectorAll(':scope > p')].map((p) => p.textContent);
+  return {
+    lead: paragraphs[0],
+    uses: [...body.querySelectorAll('li')].map((li) => li.textContent),
+    consequence: paragraphs[1] ?? null,
+  };
+}
 const rowIds = (attribute) => $$(`[${attribute}]`).map((row) => row.getAttribute(attribute));
 
 describe('the Sessions screen: Every session and Statuses', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -182,7 +198,10 @@ describe('the Sessions screen: Every session and Statuses', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('draws Session supply, then Every session, then Statuses', async () => {
     await open();
@@ -228,29 +247,47 @@ describe('the Sessions screen: Every session and Statuses', () => {
     it('names a row by its description, else its change in words, never its id', async () => {
       await open();
       const label = (id) => $(`${EFFECT(id)} [data-sortable-remove]`).getAttribute('aria-label');
-      assert.match(label('cool'), /Decrement Heat by 1/);
-      assert.ok(!/\bcool\b/.test(label('cool')), 'the stored id is not shown');
+      const [heat] = LIBRARY.counters;
+      const [cool] = LIBRARY.everySession;
+      assert.ok(
+        label(cool.id).includes(
+          rendered(`${ITERATIVE}.EffectSummarySubtract`, {
+            counter: heat.label,
+            amount: cool.amount,
+          })
+        ),
+        'the change in words'
+      );
+      assert.ok(!label(cool.id).includes(cool.id), 'the stored id is not shown');
       const system = ctx.live.get('system');
       ctx.live.set('system', {
         ...system,
         iterative: {
           ...system.iterative,
           everySession: system.iterative.everySession.map((entry) =>
-            entry.id === 'cool' ? { ...entry, description: 'The piece cools.' } : entry
+            entry.id === 'cool' ? { ...entry, description: COOL_NOTE } : entry
           ),
         },
       });
       await settle();
-      assert.match(label('cool'), /The piece cools\./);
+      assert.ok(label('cool').includes(COOL_NOTE));
+      assert.ok(!mentions(label('cool'), `${ITERATIVE}.EffectSummarySubtract`), 'in place of it');
     });
 
     it('announces a delete and hands focus to the next row, the previous, then the adder', async () => {
       await open();
       await press('[data-iterative-every-session-remove="cool"]');
       assert.deepEqual(rowIds('data-iterative-every-session'), ['draw']);
-      assert.match(
-        $('[data-iterative-every-session-status]').textContent,
-        /Decrement Heat by 1 deleted\./
+      const [heat] = LIBRARY.counters;
+      const [cool] = LIBRARY.everySession;
+      assert.equal(
+        $('[data-iterative-every-session-status]').textContent.trim(),
+        rendered(`${ITERATIVE}.EverySession.Deleted`, {
+          name: rendered(`${ITERATIVE}.EffectSummarySubtract`, {
+            counter: heat.label,
+            amount: cool.amount,
+          }),
+        })
       );
       assert.equal($('[data-iterative-every-session-status]').getAttribute('aria-live'), 'polite');
       assert.ok(
@@ -445,7 +482,7 @@ describe('the Sessions screen: Every session and Statuses', () => {
       const mark = $(
         `${EFFECT('cool')} .manager-iterative-amount [data-issue-code="iterativeUnknownCircumstance"]`
       );
-      assert.ok(mark.textContent.includes('Choose another.'));
+      assert.equal(mark.textContent.trim(), localized(`${ITERATIVE}.FaultUnknownCircumstance`));
       assert.equal(
         $(`${EFFECT('cool')} [data-iterative-amount]`).getAttribute('aria-invalid'),
         'true'
@@ -479,19 +516,31 @@ describe('the Sessions screen: Every session and Statuses', () => {
       const captions = $$(`${STATUS('roaring')} .fabricate-field > span:first-child`).map((span) =>
         span.textContent.trim()
       );
-      assert.deepEqual(captions, ['Status', 'Shown to players', 'Max stacks']);
+      assert.deepEqual(captions, [
+        localized(`${ITERATIVE}.Statuses.NameField`),
+        localized(`${ITERATIVE}.StatusDescription`),
+        localized(`${ITERATIVE}.StatusStacks`),
+      ]);
     });
 
     it('lists the statuses in library order with their usage', async () => {
       await open();
       assert.deepEqual(rowIds('data-iterative-status'), ['roaring', 'veneration']);
-      assert.match(
-        $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent,
-        /Applied by 2 actions/
+      assert.equal(
+        $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent.trim(),
+        rendered(`${ITERATIVE}.StatusUsage`, { count: 2 })
       );
-      assert.match(
-        $(`${STATUS('veneration')} [data-iterative-status-usage]`).textContent,
-        /Not applied by any action yet/
+      assert.equal(
+        $(`${STATUS('veneration')} [data-iterative-status-usage]`).textContent.trim(),
+        localized(`${ITERATIVE}.StatusUsageNone`)
+      );
+    });
+
+    it('words a status one action applies in the singular', async () => {
+      await open({ library: { ...LIBRARY, actions: [LIBRARY.actions[0]] } });
+      assert.equal(
+        $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent.trim(),
+        localized(`${ITERATIVE}.StatusUsageOne`)
       );
     });
 
@@ -539,9 +588,9 @@ describe('the Sessions screen: Every session and Statuses', () => {
       assert.equal(persisted().statuses[0].description, 'The forge is lit.');
       await press(`${STATUS('roaring')} [data-stepper-increment]`);
       assert.equal(persisted().statuses[0].maxStacks, 2);
-      assert.match(
-        $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent,
-        /Applied by 2 actions/,
+      assert.equal(
+        $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent.trim(),
+        rendered(`${ITERATIVE}.StatusUsage`, { count: 2 }),
         'the usage line stays'
       );
     });
@@ -572,18 +621,44 @@ describe('the Sessions screen: Every session and Statuses', () => {
       await press(`[data-iterative-status-delete="roaring"]`);
       assert.equal(ctx.calls.dialogs.length, 1, 'a delete in use asks first');
       const [dialog] = ctx.calls.dialogs;
-      assert.match(dialog.content, /Stoke · effect/);
-      assert.match(dialog.content, /Douse · effect/);
-      assert.match(dialog.content, /every session/, 'the every-session rule that names it');
+      const [roaring] = LIBRARY.statuses;
+      const [stoke, douse] = LIBRARY.actions;
+      const [, draw] = LIBRARY.everySession;
+      assert.deepEqual(bodyOf(dialog), {
+        lead: rendered(`${ITERATIVE}.DeleteStatusUsed`, { name: roaring.label, count: 3 }),
+        uses: [
+          rendered(`${ITERATIVE}.UseEffect`, { name: stoke.label }),
+          rendered(`${ITERATIVE}.UseEffect`, { name: douse.label }),
+          rendered(`${ITERATIVE}.UseEverySession`, { name: draw.id }),
+        ],
+        consequence: localized(`${ITERATIVE}.DeleteStatusConsequence`),
+      });
       assert.deepEqual(ctx.calls.updates, [], 'cancelling writes nothing');
       assert.deepEqual(rowIds('data-iterative-status'), ['roaring', 'veneration']);
+    });
+
+    it('words a delete with one use in the singular', async () => {
+      const [stoke] = LIBRARY.actions;
+      await open({
+        confirmed: false,
+        library: { ...LIBRARY, actions: [stoke], everySession: [effect('cool')] },
+      });
+      await press(`[data-iterative-status-delete="roaring"]`);
+      assert.deepEqual(bodyOf(ctx.calls.dialogs[0]), {
+        lead: rendered(`${ITERATIVE}.DeleteStatusUsedOne`, { name: LIBRARY.statuses[0].label }),
+        uses: [rendered(`${ITERATIVE}.UseEffect`, { name: stoke.label })],
+        consequence: localized(`${ITERATIVE}.DeleteStatusConsequence`),
+      });
     });
 
     it('deletes once confirmed, announces it and moves focus to the next remove control', async () => {
       await open();
       await press(`[data-iterative-status-delete="roaring"]`);
       assert.deepEqual(rowIds('data-iterative-status'), ['veneration']);
-      assert.match($('[data-iterative-statuses-status]').textContent, /Roaring deleted\./);
+      assert.equal(
+        $('[data-iterative-statuses-status]').textContent.trim(),
+        rendered(`${ITERATIVE}.StatusDeleted`, { name: LIBRARY.statuses[0].label })
+      );
       assert.equal($('[data-iterative-statuses-status]').getAttribute('aria-live'), 'polite');
       assert.ok(
         document.activeElement === $('[data-iterative-status-delete="veneration"]'),
@@ -612,14 +687,21 @@ describe('the Sessions screen: Every session and Statuses', () => {
       });
       await press(`[data-iterative-status-delete="roaring"]`);
       assert.ok(document.activeElement === $('[data-iterative-add-status]'), 'focus lands there');
-      assert.match($('[data-iterative-statuses-status]').textContent, /Roaring deleted\./);
+      assert.equal(
+        $('[data-iterative-statuses-status]').textContent.trim(),
+        rendered(`${ITERATIVE}.StatusDeleted`, { name: LIBRARY.statuses[0].label })
+      );
     });
 
     it('asks first even for an unused status', async () => {
       await open();
       await press(`[data-iterative-status-delete="veneration"]`);
       assert.equal(ctx.calls.dialogs.length, 1);
-      assert.match(ctx.calls.dialogs[0].content, /is not used by any action or rule yet/);
+      assert.deepEqual(bodyOf(ctx.calls.dialogs[0]), {
+        lead: rendered(`${ITERATIVE}.DeleteStatusUnused`, { name: LIBRARY.statuses[1].label }),
+        uses: [],
+        consequence: null,
+      });
     });
 
     it('says so when there are none', async () => {

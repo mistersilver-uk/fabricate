@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The node card's two vocabularies are data since issue 1510 converted its selects: read from the
-// module that declares them rather than matched in the editor's markup.
+// The node card's two vocabularies are data: read from the module that declares them rather than
+// matched in the editor's markup.
 import {
   respawnGainModeOptions,
   respawnPolicyOptions
@@ -15,7 +15,7 @@ import { defineStructureContract } from '../helpers/structureContract.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 const editorPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte');
-// The editor's tabs and cards (issue 1522), each read where its markup now lives.
+// The editor's tabs and cards, each read where its markup lives.
 const taskPart = (name) =>
   readFileSync(resolve(repoRoot, `src/ui/svelte/apps/manager/gathering-task/${name}.svelte`), 'utf8');
 const rootPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte');
@@ -42,7 +42,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
     assert.match(editorSource, /staminaEnabled\s*=\s*false/, 'editor should declare a staminaEnabled prop defaulting to false');
     assert.match(editorSource, /nodesEnabled\s*=\s*false/, 'editor should declare a nodesEnabled prop defaulting to false');
     // The single mode prop is gone.
-    assert.ok(!/economyMode\s*=\s*'none'/.test(editorSource), 'the old economyMode prop is removed');
+    assert.ok(!/economyMode\s*=\s*'none'/.test(editorSource), 'the economyMode prop is removed');
   });
 
   it('shows the stamina cost card only when stamina is enabled', () => {
@@ -60,16 +60,16 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
   });
 
   it('renders both economy cards independently (both guards present, no shared else)', () => {
-    // The two cards are gated by two independent {#if} blocks, on two tabs since issue 1522.
+    // The two cards are gated by two independent {#if} blocks, on two tabs.
     const staminaGuard = requirementsSource.indexOf('{#if staminaEnabled}');
     const nodesGuard = nodesSource.indexOf('{#if nodesEnabled}');
     assert.ok(staminaGuard >= 0 && nodesGuard >= 0, 'both flag guards exist');
   });
 
   it('shows the guidance hint in the {:else} of the nodes guard (nodes disabled)', () => {
-    // The hint now lives in the {:else} of the nodesEnabled guard.
+    // The hint lives in the {:else} of the nodesEnabled guard.
     const guardIdx = nodesSource.indexOf('{#if nodesEnabled}');
-    // Prettier (issue 923) prints the section's attributes one per line.
+    // Prettier prints the section's attributes one per line.
     const elseMatch = /\{:else\}\s*<GatheringTaskCard\s+class="manager-task-nodes-card manager-task-nodes-hint-card"/.exec(
       nodesSource.slice(guardIdx)
     );
@@ -84,7 +84,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
     const hint = lang.FABRICATE.Admin.Manager.Economy.TaskNodesEconomyHint;
     assert.ok(typeof hint === 'string' && hint.length > 0, 'the guidance key exists');
     assert.match(hint, /resource nodes/i, 'the hint names the resource-nodes toggle');
-    assert.ok(!/\bmode\b/i.test(hint), 'the hint no longer mentions a limitation "mode"');
+    assert.ok(!/\bmode\b/i.test(hint), 'the hint does not mention a limitation "mode"');
   });
 
   it('exposes the full node-config controls (count, depletion, respawn, interval, gain mode, chance, amount)', () => {
@@ -99,7 +99,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
     ]) {
       assert.ok(nodesSource.includes(attr), `node card should expose ${attr}`);
     }
-    // The three respawn policies are offered, in order (issue 301 adds nonRegenerating).
+    // The three respawn policies are offered, in order, nonRegenerating included.
     const fallback = (key, text) => text;
     assert.deepEqual(
       respawnPolicyOptions(fallback).map((option) => option.value),
@@ -112,11 +112,11 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
       ['guaranteed', 'chance', 'expression'],
       'the gain-mode picker offers the three shipped modes'
     );
-    // The removed legacy policies are gone — from the vocabulary and from the editor.
+    // The legacy policies are absent — from the vocabulary and from the editor.
     for (const policy of ['none', 'elapsedTime', 'probability', 'manualAndElapsedTime']) {
       assert.ok(
         !respawnPolicyOptions(fallback).some((option) => option.value === policy),
-        `respawn picker should no longer offer policy ${policy}`
+        `respawn picker should not offer policy ${policy}`
       );
       assert.ok(
         !nodesSource.includes(`value="${policy}"`),
@@ -135,7 +135,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
   });
 
   it('gives both economy sections card chrome', () => {
-    // One card component states the chrome for all five since issue 1522 split the editor.
+    // One card component states the chrome for all five.
     const cardSource = taskPart('GatheringTaskCard');
     for (const cardClass of CARD_CHROME) {
       assert.match(
@@ -186,7 +186,7 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
 
   it('puts the swap-image picker inline with the title/hint', () => {
     // Title/hint and the image sit on one row. The picker, its clear button and the right-click
-    // clear are acted in `gathering-task-editor-stepper-mounted.test.js` (issue 1522).
+    // clear are acted in `gathering-task-editor-stepper-mounted.test.js`.
     const rowIdx = nodesSource.indexOf('manager-task-depleted-row');
     const copyIdx = nodesSource.indexOf('manager-task-depleted-copy');
     const imageColIdx = nodesSource.indexOf('data-gathering-task-depleted-image-column');
@@ -195,10 +195,10 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
   });
 
   it('authors the optional defaultEnvironmentId select wired from the parent', () => {
-    // The hook rides the converted trigger now, so `gathering-task-editor-stepper-mounted` asserts
-    // its presence on the rendered DOM rather than this suite matching it in markup, and `clears the
-    // default environment back to the sentinel` there drives the empty-to-null coercion this used to
-    // pin as source text, and the setter that lives on the Overview tab since issue 1522.
+    // The hook rides the converted trigger, so `gathering-task-editor-stepper-mounted` asserts its
+    // presence on the rendered DOM rather than this suite matching it in markup, and `clears the
+    // default environment back to the sentinel` there drives the empty-to-null coercion and the
+    // setter that lives on the Overview tab.
     // The parent feeds the system environments into the editor.
     assert.match(rootSource, /environmentOptions=\{gathering\.selectedSystemEnvironmentOptions\}/, 'parent passes environmentOptions to the task editor');
   });
@@ -250,9 +250,8 @@ describe('Gathering task editor — economy sections are flag-gated and carded',
 
   it('adds the node i18n keys', () => {
     const keys = lang.FABRICATE.Admin.Manager.Economy;
-    // issue 301: the nonRegenerating policy reuses the RespawnNone key for its
-    // "does not regenerate" label (the legacy `none` policy label is long gone).
-    // The removed legacy labels are gone.
+    // The nonRegenerating policy reuses the RespawnNone key for its "does not regenerate" label.
+    // The legacy labels are absent.
     assert.equal(keys.RespawnElapsed, undefined);
     assert.equal(keys.RespawnProbability, undefined);
     assert.equal(keys.RespawnManualElapsed, undefined);

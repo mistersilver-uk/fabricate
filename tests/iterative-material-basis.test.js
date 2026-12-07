@@ -1,4 +1,4 @@
-/** The pure material basis and its world edge (issue 3162). */
+/** The pure material basis and its world edge. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

@@ -1,5 +1,5 @@
 /**
- * The reward-kind forge seed (issue 3173): a throw at any create after the gp ladder rolls back
+ * The reward-kind forge seed: a throw at any create after the gp ladder rolls back
  * every document it made, with every id it made already registered, and writes the prior currency
  * config and the crafter's learned recipes back.
  */

@@ -1,5 +1,5 @@
 /**
- * The Circumstance lab states (issue 3090), each over the Ironworks library it is given: Normal
+ * The Circumstance lab states, each over the Ironworks library it is given: Normal
  * 1–60, Good 61–90 at +2 which Normal always follows, and Poor 91–100 at −2, starting Normal. This
  * module imports nothing, so the world files that install it share no cycle.
  */
@@ -159,7 +159,7 @@ const EXCELLENT = () =>
   });
 
 /**
- * The player's Workpiece circumstances (issue 3090, P5), which a run's terms carry: the three plus
+ * The player's Workpiece circumstances, which a run's terms carry: the three plus
  * Excellent, each entry of `edits` patching the circumstance it names.
  */
 export function workpieceCircumstances(edits = {}) {

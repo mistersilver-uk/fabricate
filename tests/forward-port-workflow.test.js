@@ -1,4 +1,4 @@
-/** Source contract for the decoupled forward-port (issue #1001). */
+/** Source contract for the decoupled forward-port. */
 
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -20,8 +20,8 @@ const RELEASE = `${WORKFLOW_DIR}/release.yml`;
 const PROMOTE_TO_PUBLIC = `${WORKFLOW_DIR}/promote-to-public.yml`;
 
 /**
- * How BOTH entry points must reference the reusable forward-port (issue #1619). Pinning the ref is
- * what makes #1418's gate reachable from the line that needs it.
+ * How BOTH entry points must reference the reusable forward-port. Pinning the ref is
+ * what makes the content gate reachable from the line that needs it.
  */
 const FORWARD_PORT_USES =
   'mistersilver-uk/fabricate/.github/workflows/forward-port.yml@2de9e4d00a5553dec4912cec93fae8b8099fd488';
@@ -34,15 +34,14 @@ const FORWARD_PORT_USES =
 const usesOf = (job) => String(job.uses ?? '').split(/\s+/)[0];
 
 /**
- * The content gate's shared shell (issue #1418). The gate is needed at the first pass AND inside
+ * The content gate's shared shell. The gate is needed at the first pass AND inside
  * the push retry, which re-performs the merge against a freshly fetched `main` and is therefore a
  * second merge no gate has seen.
  */
 const GATE_SCRIPT = 'scripts/forward-port-content-gate.sh';
 
 /**
- * The shared shell that completes a CONFLICTED forward-port from a supplied resolution (issue
- * #1439).
+ * The shared shell that completes a CONFLICTED forward-port from a supplied resolution.
  */
 const COMPLETE_MERGE_SCRIPT = 'scripts/forward-port-complete-merge.sh';
 
@@ -79,7 +78,7 @@ const INPUT_NAMES = [
   'override_hint',
 ];
 
-/** The inputs `workflow_dispatch` declares and `workflow_call` must NOT (issue #1439). */
+/** The inputs `workflow_dispatch` declares and `workflow_call` must NOT. */
 const DISPATCH_ONLY_INPUT_NAMES = ['resolution_ref', 'resolution_effect'];
 
 // The defaults each entry point must declare. `dry_run` diverges ON PURPOSE (see assertion 2).
@@ -270,8 +269,8 @@ test('forward-port.yml declares every input on BOTH entry points, and bounds its
     }
 
     // The DEFAULT VALUES are load-bearing, and each of these three flips silently: * `enabled:
-    // false` would make every automated forward-port a permanent, success-reporting no-op — the
-    // exact defect this change exists to remove, shipped inert and green.
+    // false` would make every automated forward-port a permanent, success-reporting no-op — a
+    // defect that ships inert and green.
     for (const [name, expected] of Object.entries(EXPECTED_DEFAULTS[trigger])) {
       assert.ok(
         Object.hasOwn(defaultEntry(name), 'default'),
@@ -405,7 +404,7 @@ test('promote-to-public.yml job 2 delegates, never skips, and names a REACHABLE 
   assert.equal(job.if, '', 'promote-to-public.yml job 2 carries no job-level if:');
   assert.equal(job.with.enabled, "${{ inputs.source_channel == 'early-access' }}");
 
-  // The single most fragile line in this change: workflow_call's dry_run default is FALSE, so if
+  // The most fragile line in the workflow: workflow_call's dry_run default is FALSE, so if
   // this line is ever dropped a promotion run with dry_run: true would really push to main.
   assert.equal(job.with.dry_run, '${{ inputs.dry_run }}');
 
@@ -442,7 +441,7 @@ test('promote-to-public.yml job 2 delegates, never skips, and names a REACHABLE 
 
 // ── 6b ──────────────────────────────────────────────────────────────────────────────────────────
 
-test('NO workflow reaches the forward-port through a `./` reference (issue #1619)', () => {
+test('NO workflow reaches the forward-port through a `./` reference', () => {
   // The two assertions above pin the callers this repository has TODAY.
   const offenders = readdirSync(WORKFLOW_DIR)
     .filter((file) => file.endsWith('.yml') || file.endsWith('.yaml'))
@@ -545,7 +544,7 @@ test('exactly ONE workflow implements the release-into-main merge', () => {
     .filter((file) => file.endsWith('.yml') || file.endsWith('.yaml'))
     .filter((file) => MERGE_TOKENS.test(read(`${WORKFLOW_DIR}/${file}`)));
 
-  // Two is the regression this change exists to prevent (a second copy of the App-token push to
+  // Two is the regression to prevent (a second copy of the App-token push to
   // main, which is how the two entry points drifted apart in the first place).
   assert.deepEqual(implementers, ['forward-port.yml']);
 });
@@ -858,7 +857,7 @@ test('the own-merge guard fails the job and is NOT overridable', () => {
     'the guard runs the re-merge predicate against the merge the push actually lands'
   );
 
-  // The only verdict that passes UNCONDITIONALLY, and the guard's polarity in one (issue 1439).
+  // The only verdict that passes UNCONDITIONALLY, and the guard's polarity in one.
   assert.match(guard, /^content-free\) ;;$/m, '`content-free` passes the guard with no further test');
   assert.match(guard, /"carries-content "\*\)/, 'an invented-content merge has its own branch');
   assert.match(guard, /\bexit 1\b/, 'the own-merge guard fails the job');
@@ -875,8 +874,7 @@ test('the own-merge guard fails the job and is NOT overridable', () => {
     'the no-merge-created branch must not fail the job'
   );
 
-  // allow_content lets an operator vouch for content that exists somewhere to be reviewed (issue
-  // 1439).
+  // allow_content lets an operator vouch for content that exists somewhere to be reviewed.
   const helpers = reachableFunctions(shellFunctionBodies(GATE_SCRIPT), guard);
   assert.ok(
     helpers.includes('verify_resolution'),
@@ -1352,8 +1350,7 @@ test('the completion script builds the merge itself, pushes nothing, and makes n
 
   // The runbook quotes these two phrases verbatim to tell an operator how to read the job log, and
   // nothing else guards that mirror: reword either message and the runbook silently starts
-  // describing output the job no longer produces, on a path that runs once every few years (issue
-  // 1661).
+  // describing output the job no longer produces, on a path that runs once every few years.
   const runbook = read('.github/workflows/README.md');
   for (const quoted of [
     "the forward-port's merge of origin/release into main CONFLICTED",

@@ -24,6 +24,7 @@ import {
   assertNoTitledIconButton,
   settleRouteExit,
   compareStrings,
+  swapI18n,
 } from './manager-mounted-shared.js';
 
 const DOWNTIME_NAV_CENSUS_FILE = resolve(import.meta.dirname, 'manager-downtime-nav-census.js');
@@ -124,21 +125,20 @@ export function registerDowntimeCases() {
   it('opens the read-only World Downtime preview with accessible tabs and a secure CTA', async () => {
     const calls = [];
     const registry = createManagerExtensionsRegistry();
-    const originalLocalize = globalThis.game.i18n.localize;
     const localized = new Map([
       ['FABRICATE.Admin.Manager.World.Downtime.Tablist', 'Localized downtime sections'],
       ['FABRICATE.Admin.Manager.World.Downtime.Brand', 'Localized Fabricate Premium'],
       ['FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label', 'Localized tracking'],
       [
         'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName',
-        'Open localized tracking preview',
+        'Open {label} preview',
       ],
       [
         'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Tooltip',
         'Localized tracking tooltip',
       ],
     ]);
-    globalThis.game.i18n.localize = (key) => localized.get(key) ?? originalLocalize(key);
+    const restoreI18n = swapI18n({ localize: (key) => localized.get(key) ?? key });
     mountDowntimeManager(calls, {}, {}, { managerExtensions: registry });
 
     worldNavItem('downtime').click();
@@ -168,7 +168,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
     assert.equal(tabs[0].getAttribute('aria-controls'), 'world-downtime-panel-tracking');
-    assert.equal(tabs[0].getAttribute('aria-label'), 'Open localized tracking preview');
+    assert.equal(tabs[0].getAttribute('aria-label'), 'Open Localized tracking preview');
     assert.equal(
       target.querySelector('[data-downtime-tablist]').getAttribute('aria-label'),
       'Localized downtime sections'
@@ -234,7 +234,7 @@ export function registerDowntimeCases() {
       [],
       'the Core preview and tab interactions call no store write seam'
     );
-    globalThis.game.i18n.localize = originalLocalize;
+    restoreI18n();
   });
 
   // The maintainer's own report was "all of the sub-tabs are missing".
@@ -269,11 +269,11 @@ export function registerDowntimeCases() {
     assert.equal(downtimeParentName(), 'Downtime PREMIUM', 'the preview name carries the chip');
     assert.ok(
       parent.querySelector('[data-world-nav-premium]').classList.contains('manager-nav-premium'),
-      'the premium chip is a vehicle of its own (issue 1515), named by the collapsed-rail hide'
+      'the premium chip is a vehicle of its own, named by the collapsed-rail hide'
     );
     assert.ok(
       !parent.querySelector('[data-world-nav-premium]').classList.contains('manager-nav-count'),
-      'and no longer borrows the record-count vehicle to inherit that hide'
+      'and does not borrow the record-count vehicle to inherit that hide'
     );
 
     parent.click();
@@ -311,7 +311,7 @@ export function registerDowntimeCases() {
       subitems.every((item) => Boolean(item.querySelector('[data-world-downtime-lock] .fa-lock'))),
       'every child carries the premium padlock'
     );
-    // CORE-FALLBACK IS UNTOUCHED by the provider-mode naming (issue 1213). Core's preview keeps
+    // Core-fallback is untouched by the provider-mode naming. Core's preview keeps
     // its tab strip, which is where its accessible names and keyboard-visible tooltips already
     // live, so the rail sub-item states no `aria-label` here and keeps its visible label as its
     // accessible name.
@@ -329,7 +329,7 @@ export function registerDowntimeCases() {
       ['true', null, null, null]
     );
     assert.equal(
-      // The rail's own: the breadcrumb trail's leaf is the current page of ITS nav (issue 1777).
+      // The rail's own: the breadcrumb trail's leaf is the current page of its nav.
       target.querySelector('.manager-rail').querySelectorAll('[aria-current="page"]').length,
       1,
       'the route is current once — the children mark themselves within the set, not as pages'
@@ -590,8 +590,8 @@ export function registerDowntimeCases() {
     );
   });
 
-  // The OTHER direction, and the one issue 1213 breaks (the test above covers deregister,
-  // which still resolves because the `{#if coreFallback}` branch still renders the strip).
+  // The other direction: the test above covers deregister, which resolves because the
+  // `{#if coreFallback}` branch renders the strip.
   it('recovers focus onto the companion panel when a provider registers under a focused Core tab', async () => {
     const registry = createManagerExtensionsRegistry();
     mountDowntimeManager([], {}, {}, { managerExtensions: registry });
@@ -617,7 +617,7 @@ export function registerDowntimeCases() {
     );
   });
 
-  // Issue 1213, decision 3. Removing the strip strands a GM at a 56px rail.
+  // Without the tab strip a GM would be stranded at a 56px rail.
   it('locks the rail open in provider mode only, and never writes the stored collapse preference', async () => {
     useShippedLocalization();
     const registry = createManagerExtensionsRegistry();
@@ -660,12 +660,11 @@ export function registerDowntimeCases() {
     assert.deepEqual(railWrites(), []);
   });
 
-  // THE SECOND RENDER SITE (issue 1213 review). `[data-manager-rail-toggle]` is written twice,
-  // once per `{#if selectedSystem}` scope-card branch, and every mounted case above renders the
-  // first: the store fixture always carries a selected system. Deleting the lock attributes
-  // from the `{:else}` branch therefore survived the whole suite, leaving the same dead control
-  // issue 1185 was about, one branch over — on a state this route explicitly supports and has
-  // its own test for. `noSystems: true` is what renders that branch.
+  // The second render site. `[data-manager-rail-toggle]` is written twice, once per
+  // `{#if selectedSystem}` scope-card branch, and every mounted case above renders the first:
+  // the store fixture always carries a selected system. Deleting the lock attributes from the
+  // `{:else}` branch would therefore survive the rest of the suite and leave a dead control on a
+  // state this route explicitly supports. `noSystems: true` is what renders that branch.
   it('locks the rail open on the companion route with no crafting system selected', async () => {
     useShippedLocalization();
     const registry = createManagerExtensionsRegistry();
@@ -700,10 +699,9 @@ export function registerDowntimeCases() {
     assert.deepEqual(railWrites(), []);
   });
 
-  // Issue 1213 — the one real cost of deleting the tab strip. Measured at a 1330x900 Manager the
-  // Downtime sub-items render below the nav scrollport, so the route's first visible state
-  // offered no visible screen switcher at all. They stay reachable by scrolling, so this is not
-  // stranding; it is one scroll, and Core does it.
+  // Without the tab strip, at a 1330x900 Manager the Downtime sub-items render below the nav
+  // scrollport, so the route's first visible state would offer no visible screen switcher. They
+  // stay reachable by scrolling, so this is not stranding; it is one scroll, and Core does it.
   it('scrolls the active Downtime sub-item into view on entering the companion route', async () => {
     const restore = stubNavLayout(['manager-downtime-nav-ledger', 'manager-downtime-nav-crew']);
     try {
@@ -732,7 +730,7 @@ export function registerDowntimeCases() {
     }
   });
 
-  // Every active row is revealed only when it is clipped (issue 3030), so the Core preview's row,
+  // Every active row is revealed only when it is clipped, so the Core preview's row,
   // already in view, leaves the rail where it was.
   it('does not scroll the rail on the Core preview route while its row is in view', async () => {
     const restore = stubNavLayout([]);
@@ -750,7 +748,7 @@ export function registerDowntimeCases() {
     }
   });
 
-  // Issue 1185 — where the premium signal LIVES. In the free module the title bar's badge
+  // Where the premium signal lives. In the free module the title bar's badge
   // slot is empty and the rail chip is the loud gold sell; once a companion registers, the
   // loud signal moves to the title bar and the rail chip steps down to a quiet marker, so
   // the same word is only ever shouted in one place.
@@ -782,7 +780,7 @@ export function registerDowntimeCases() {
     assert.equal(
       titlebarPremium().querySelector('.visually-hidden')?.textContent,
       'Fabricate Premium is installed and connected',
-      'the badge is named by visually hidden text, not aria-label (issue 2257 D4)'
+      'the badge is named by visually hidden text, not aria-label'
     );
     assert.ok(!titlebarPremium().hasAttribute('aria-label'), 'the badge carries no aria-label');
     assert.equal(
@@ -800,8 +798,8 @@ export function registerDowntimeCases() {
       'PREMIUM',
       'muted is not removed WHILE NOTHING ELSE CLAIMS THE TRACK — which is this case, because ' +
         'the shared factory declares no badge, so the rollup total is zero and suppressed. It ' +
-        'is not a universal rule: a nonzero rollup REPLACES the chip outright (issue 1302), ' +
-        'and AC-14 cell 1 pins that state'
+        'is not a universal rule: a nonzero rollup replaces the chip outright, ' +
+        "and the 'cell 1' rollup test pins that state"
     );
     assert.equal(
       downtimeTitle(),
@@ -843,7 +841,7 @@ export function registerDowntimeCases() {
     );
   });
 
-  // Issue 1198, maintainer decision A2. The badge reports the MODULE.
+  // The badge reports the module.
   it('lights the title-bar premium badge for a companion registered ONLY in the player registry', async () => {
     useShippedLocalization();
     const playerExtensions = createPlayerExtensionsRegistry({ emitHook: () => {} });
@@ -1025,8 +1023,8 @@ export function registerDowntimeCases() {
       ['ledger', 'crew'],
       'the rail renders the provider set, in the provider order'
     );
-    // Issue 1213 — the strip is Core's preview navigation and is not rendered over a
-    // companion's screens, so a provider's tab set is drawn EXACTLY ONCE.
+    // The strip is Core's preview navigation and is not rendered over a
+    // companion's screens, so a provider's tab set is drawn exactly once.
     assert.deepEqual(
       downtimeTabIds(),
       [],
@@ -1266,7 +1264,7 @@ export function registerDowntimeCases() {
     assert.ok(status.classList.contains('manager-chip'), 'a lookalike would be a second chip');
     assert.ok(status.classList.contains('is-warning'));
     assert.ok(status.classList.contains('is-truncated'), 'and truncates like Core’s own');
-    assert.ok(status.classList.contains('is-header'), 'at the header’s 38 rung (issue 2257 D10)');
+    assert.ok(status.classList.contains('is-header'), 'at the header’s 38 rung');
     assert.equal(status.textContent.trim(), 'Unsaved');
     assert.equal(
       status.getAttribute('title'),
@@ -1275,7 +1273,7 @@ export function registerDowntimeCases() {
     );
 
     // Core's own Back / Delete / Save treatments, reachable through the seam at last, on the
-    // 38 rung Core's own header actions stand on (issue 2257 D10).
+    // 38 rung Core's own header actions stand on.
     for (const id of ['back', 'delete', 'save']) {
       assert.ok(headerAction(id).classList.contains('is-size-38'), `${id} stands at 38`);
     }
@@ -1325,7 +1323,7 @@ export function registerDowntimeCases() {
     assert.equal(managerTitle(), 'crew title');
     assert.ok(!target.querySelector('[data-downtime-chrome-heading]'));
 
-    // …and the retired mount cannot repaint the screen the GM has moved on to.
+    // …and the unmounted mount cannot repaint the screen the GM has moved on to.
     assert.equal(mounts[0].setRouteChrome({ title: 'Back from the dead' }), false);
     await settleDowntimeProvider();
     assert.equal(managerTitle(), 'crew title');
@@ -1357,7 +1355,7 @@ export function registerDowntimeCases() {
     assert.equal(
       mounts[1].setRouteChrome({ title: 'Still here' }),
       false,
-      'leaving the route ends the mount, so its context can no longer write chrome at all'
+      'leaving the route ends the mount, so its context cannot write chrome at all'
     );
     worldNavItem('downtime').click();
     await settleRouteExit();
@@ -1366,7 +1364,7 @@ export function registerDowntimeCases() {
   });
 
   it('hangs a drill-down under a tab crumb that takes the GM back up to it', async () => {
-    // THE BREADCRUMB'S OWN HALF OF THE RE-ACTIVATION SEAM (issue 1322). The rail already offers
+    // The breadcrumb's own half of the re-activation seam. The rail already offers
     // the click on the sub-item of the tab already on screen; a GM reading `... > Downtime >
     // Factions > Emberwatch` will press `Factions` for the same reason, and it is the same
     // question with the same answer. Core cannot pop the level itself — the drill-down is inside
@@ -1414,8 +1412,8 @@ export function registerDowntimeCases() {
   });
 
   it('roots a World route at World, and never under Crafting Systems', async () => {
-    // TWO ROOTS, NOT ONE (issue 1322). `Crafting Systems` used to lead every trail in the
-    // Manager, so a GM configuring their world read `Crafting Systems > World > Downtime > ...`
+    // Two roots, not one. A trail for a World route must not lead with `Crafting Systems`, which
+    // would read `Crafting Systems > World > Downtime > ...` to a GM configuring their world.
     const registry = createManagerExtensionsRegistry();
     const mounts = [];
     registry.publicApi.registerWorldNavProvider(chromeChannelProvider(mounts));
@@ -1456,7 +1454,7 @@ export function registerDowntimeCases() {
     assert.equal(mounts.length, 1);
     const stop = mounts[0].onRouteReselect(() => events.push('pop'));
 
-    // The click that used to do nothing at all. It is DISTINGUISHABLE from a first mount.
+    // A click on the tab already on screen. It is distinguishable from a first mount.
     target.querySelector('#manager-downtime-nav-ledger').click();
     await settleRouteExit();
     assert.deepEqual(events, ['pop'], 'the rail click reaches the companion');
@@ -1679,7 +1677,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(activeCompanionPanel().dataset.downtimeExtensionPanel, 'crew');
 
-    // The retired mount's context cannot register a new guard over the mount that replaced it.
+    // The unmounted mount's context cannot register a new guard over the mount that replaced it.
     const staleStop = mounts[0].onBeforeNavigate(() => {
       asked.push('stale');
       return false;
@@ -1687,7 +1685,7 @@ export function registerDowntimeCases() {
     assert.equal(typeof staleStop, 'function');
     worldNavItem('parties').click();
     await settleRouteExit();
-    assert.deepEqual(asked, [], 'a retired context registers nothing');
+    assert.deepEqual(asked, [], 'an unmounted context registers nothing');
     assert.equal(managerRoute(), 'world');
   });
 
@@ -1712,7 +1710,7 @@ export function registerDowntimeCases() {
     assert.equal(managerRoute(), 'world', 'the GM is not stranded by a companion’s bug');
   });
 
-  /** ISSUE 1332 — a companion sending the GM to another of its OWN tabs. */
+  /** A companion sending the GM to another of its own tabs. */
   const downtimeSubitem = (tabId) => target.querySelector(`#manager-downtime-nav-${tabId}`);
 
   it('takes the GM to another of the companion’s own tabs, on the companion’s own request', async () => {
@@ -1817,7 +1815,7 @@ export function registerDowntimeCases() {
     assert.equal(activeCompanionPanel().dataset.downtimeExtensionPanel, 'ledger');
   });
 
-  /** THE GUARD CALLING BACK INTO THE SEAM IT IS ANSWERING (issue 1332 review). */
+  /** The guard calling back into the seam it is answering. */
   async function mountThreeTabCompanion() {
     const registry = createManagerExtensionsRegistry();
     const mounts = [];
@@ -1896,7 +1894,7 @@ export function registerDowntimeCases() {
     // unregistration and Core's re-render the mount is still the live one, and the tab list
     // Core is ABOUT to render is its own preview's — `tracking`, `activities`, `factions`,
     // `settings`. Resolving membership from what Core renders rather than from the registered
-    // provider would therefore hand a companion that no longer exists a working route onto
+    // provider would therefore hand a companion that is gone a working route onto
     // Core's own screens, which is the one destination this seam most clearly refuses.
     unregister();
     assert.equal(mounts[0].navigateToTab('tracking'), false, 'a Core preview tab is not its own');
@@ -1911,7 +1909,7 @@ export function registerDowntimeCases() {
     await settleRouteExit();
     assert.equal(mounts.length, 2, 'the GM went somewhere, and the first mount ended');
 
-    // The retired context, exactly as a companion would still be holding it.
+    // The unmounted context, exactly as a companion would still be holding it.
     assert.equal(mounts[0].navigateToTab('ledger'), false);
     await settleRouteExit();
     assert.equal(
@@ -1986,7 +1984,7 @@ export function registerDowntimeCases() {
     assert.equal(
       managerTitle(),
       shippedString('FABRICATE.Admin.Manager.World.Downtime.Title'),
-      'a replacement that declares no chrome gets Core naming the ROUTE, never the old tab'
+      'a replacement that declares no chrome gets Core naming the ROUTE, never the previous tab'
     );
     assert.equal(
       managerSubtitle(),
@@ -2174,7 +2172,7 @@ export function registerDowntimeCases() {
     assert.equal(unmountEvent[1].coreFallback, true);
   });
 
-  // -- Downtime rail tab badges (issue 1302) --------------------------------------------
+  // -- Downtime rail tab badges --------------------------------------------
 
   const downtimeBadge = (tabId) => target.querySelector(`[data-world-downtime-badge="${tabId}"]`);
   const downtimeRollup = () => target.querySelector('[data-world-downtime-badge-total]');
@@ -2204,7 +2202,7 @@ export function registerDowntimeCases() {
   const downtimePremiumState = () =>
     target.querySelector('[data-world-nav-premium]')?.dataset.worldNavPremiumState;
 
-  // AC-14's fixture: three rendered tabs.
+  // The rollup fixture: three rendered tabs.
   function badgedDowntimeProvider(mounts = [], badges = { ledger: 3, crew: 2 }) {
     return downtimeProvider({
       prefix: 'Guild',
@@ -2229,7 +2227,7 @@ export function registerDowntimeCases() {
     return { registry, mounts };
   }
 
-  it('AC-11 — the runtime channel reaches the rail with no mount, and never by remounting one', async () => {
+  it('the runtime channel reaches the rail with no mount, never by remounting one', async () => {
     const mounts = [];
     const { registry } = await mountBadgedDowntimeManager({ mounts });
 
@@ -2315,7 +2313,7 @@ export function registerDowntimeCases() {
     );
   });
 
-  it('AC-12 — a badge is a DESCRIPTION with a verbatim name, never part of the sub-item’s name', async () => {
+  it('a badge is a description with a verbatim name, not part of the sub-item’s name', async () => {
     useShippedLocalization();
     // The fixture's `accessibleName` is a LIVE lang key.
     const VERBATIM_KEY = 'FABRICATE.Admin.Manager.World.Downtime.Nav';
@@ -2338,8 +2336,8 @@ export function registerDowntimeCases() {
 
     const badge = downtimeBadge('ledger');
     assert.equal(badge.getAttribute('role'), 'img', 'a marker needs a name of its own');
-    // THE SAME VEHICLE AS ITS OWN SUM (issue 1515). The parent's rollup is `navTabBadgeTotal`
-    // over exactly these badges and has always drawn as the issue pill; drawing the addends as
+    // The same vehicle as its own sum. The parent's rollup is `navTabBadgeTotal`
+    // over exactly these badges and draws as the issue pill; drawing the addends as
     // record counts made one fact two marks. The discriminator the Rail Marker Family states is
     // that this mark carries a count AND names its unit, which the `aria-label` above is.
     assert.ok(
@@ -2399,7 +2397,7 @@ export function registerDowntimeCases() {
     );
   });
 
-  it('AC-13 — a stated zero renders the numeral, and clearing leaves no dangling IDREF', async () => {
+  it('a stated zero renders the numeral, and clearing leaves no dangling IDREF', async () => {
     const registry = createManagerExtensionsRegistry();
     registry.publicApi.registerWorldNavProvider(
       downtimeProvider({ prefix: 'Guild', ids: ['ledger', 'crew'] })
@@ -2441,14 +2439,14 @@ export function registerDowntimeCases() {
     assert.ok(!downtimeBadge('ledger'), 'clearing a badge removes the element');
     assert.ok(
       !railItem().hasAttribute('aria-describedby'),
-      'and takes the IDREF with it — no description pointing at a node that no longer exists'
+      'and takes the IDREF with it — no description pointing at a node that is gone'
     );
   });
 
-  // AC-14 — the parent rollup, in six cells. Every one of them discriminates against an
+  // The parent rollup, in six cells. Every one of them discriminates against an
   // implementation the other five accept, which is why they are written out rather than
   // folded into "the rollup shows when it should".
-  describe('AC-14 — the Downtime parent rollup summarises what a closed disclosure hides', () => {
+  describe('the Downtime parent rollup summarises what a closed disclosure hides', () => {
     it('cell 1 — renders the total on a fresh Manager, in place of the muted PREMIUM chip', async () => {
       useShippedLocalization();
       await mountBadgedDowntimeManager();
@@ -2581,7 +2579,7 @@ export function registerDowntimeCases() {
     });
 
     it('cell 6 — core-fallback renders no rollup and keeps the gold preview chip', async () => {
-      // The CHEAP SECONDARY to AC-15, not the decisive form.
+      // The cheap secondary form of the faulted-mount badge test, not the decisive one.
       mountDowntimeManager([], {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
       await settleDowntimeProvider();
 
@@ -2590,7 +2588,7 @@ export function registerDowntimeCases() {
     });
   });
 
-  // The group's rendered DOM in each mode and disclosure state (issue 1777): the preview's padlocks
+  // The group's rendered DOM in each mode and disclosure state: the preview's padlocks
   // and note, a companion's badges, rollup and names, and which row is current, by value.
   it('emits the same Downtime group DOM, attribute for attribute, in each of its states', async () => {
     const openCore = () =>
@@ -2663,10 +2661,10 @@ export function registerDowntimeCases() {
     );
   });
 
-  // AC-15, the reachable half. `manager-contract.test.js` counts the two badge render sites; this
-  // is the state that proves the mode guard on them is doing work rather than guarding an
-  // impossibility.
-  it('AC-15 — a runtime badge stored while a mount is faulted never reaches Core’s preview row', async () => {
+  // The reachable half of the badge render-site check. `manager-contract.test.js` counts the two
+  // badge render sites; this is the state that proves the mode guard on them is doing work
+  // rather than guarding an impossibility.
+  it('a runtime badge stored while a mount is faulted skips Core’s preview row', async () => {
     useShippedLocalization();
     const registry = createManagerExtensionsRegistry();
     const errors = [];
@@ -2722,11 +2720,11 @@ export function registerDowntimeCases() {
     }
   });
 
-  // AC-23 — the two keys the rollup reads. `text(key, fallback)` returns the FALLBACK
+  // The two keys the rollup reads. `text(key, fallback)` returns the FALLBACK
   // whenever `localize` hands the key back, so an implementation that renders every badge
-  // correctly and ships none of these keys keeps every other criterion green while leaving
+  // correctly and ships none of these keys keeps every other test green while leaving
   // two strings untranslatable in every locale.
-  it('AC-23 — the Downtime rollup keys are string leaves in the shipped lang file', () => {
+  it('the Downtime rollup keys are string leaves in the shipped lang file', () => {
     const base = 'FABRICATE.Admin.Manager.World.Downtime';
     for (const leaf of ['BadgeTotalOne', 'BadgeTotalOther']) {
       const key = `${base}.${leaf}`;

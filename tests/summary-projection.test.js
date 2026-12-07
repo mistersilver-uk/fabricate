@@ -1,4 +1,4 @@
-/** The canonical recipe and component summary projections (issue 1091, under #1070). */
+/** The canonical recipe and component summary projections. */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -182,7 +182,7 @@ describe('summary shape — one documented shape per entity', () => {
     assert.equal(player.audience, SUMMARY_AUDIENCE.PLAYER);
   });
 
-  it('carries the caller’s in-progress reading, and never on a redacted teaser (issue 3011)', () => {
+  it('carries the caller’s in-progress reading, and never on a redacted teaser', () => {
     const recipe = makeRecipe();
     const at = (access, inProgress) =>
       projectRecipeSummary({ recipe, system: SYSTEM, access, inProgress }).inProgress;
@@ -445,7 +445,7 @@ describe('the cheap-availability rule, defined once', () => {
     assert.equal(availability.optimistic, true, 'the upper-bound marker is part of the shape');
   });
 
-  it('carries #1077 optimism forward: available where exact evaluation would refuse', () => {
+  it('carries optimism forward: available where exact evaluation would refuse', () => {
     // Two groups each needing 2x Iron against 3 held units. No assignment satisfies both, so exact
     // evaluation says no and this rule says yes.
     const contended = makeRecipe({
@@ -773,7 +773,7 @@ describe('browse-status precedence', () => {
     ],
   ];
 
-  it('resolves a check that cannot roll over a material shortfall, which gathering can clear (issue 2139)', () => {
+  it('resolves a check that cannot roll over a material shortfall, which gathering can clear', () => {
     assert.equal(
       deriveBrowseStatus({ materialsAvailable: false, checkRefused: true }),
       CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE

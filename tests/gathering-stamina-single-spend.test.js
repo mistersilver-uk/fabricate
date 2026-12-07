@@ -1,5 +1,5 @@
 /**
- * One accepted gathering attempt spends its stamina cost once, at its start commit (issue 3034),
+ * One accepted gathering attempt spends its stamina cost once, at its start commit,
  * through the real engine and rich state for every lifecycle that commits more than once.
  */
 import assert from 'node:assert/strict';

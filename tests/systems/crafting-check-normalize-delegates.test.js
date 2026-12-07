@@ -1,6 +1,6 @@
 /**
  * Every retained `CraftingSystemManager` crafting-check member must forward to
- * `src/systems/normalize/craftingCheck.js` (issue 1698): six have no call site left and stubbing
+ * `src/systems/normalize/craftingCheck.js`: six have no call site left and stubbing
  * three to `return null` leaves every covering suite green, so this suite compares results.
  */
 import assert from 'node:assert/strict';

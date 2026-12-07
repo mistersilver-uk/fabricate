@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's browser-free harness (issue 1487): the Foundry globals one specimen realm
+ * The Primitive Lab's browser-free harness: the Foundry globals one specimen realm
  * runs under, and the catalogue reader and mounted-set comparison `npm run lab:check` decides on.
  */
 import assert from 'node:assert/strict';

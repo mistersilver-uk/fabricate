@@ -15,7 +15,7 @@ Make behavior changes here, not in the bindings.
 - `openspec/README.md` for the issue-based change-delta format and managed-block rules
 - the work's GitHub issue context supplied by the workflow driver, including any existing `openspec-delta` block
 - relevant canonical specs under `openspec/specs/`
-- `openspec/specs/design-system/spec.md` when planning any UI-touching change, so the plan names the primitives it reuses and states explicitly which, if any, it extends or adds
+- `.agents/skills/fabricate-ux-designer/references/primitive-index.md` first, then the `openspec/specs/design-system/spec.md` requirement each row names, when planning any change to `src/ui/**`, `styles/**` or `*.svelte`, so the plan names the primitives it reuses and states explicitly which, if any, it extends or adds
 - the **Agent Roles & Bindings** table in `AGENTS.md` and its `Family` table, to resolve routing tokens (including model-tiered families) to provider agents
 - the **Model tier routing** section of `AGENTS.md` for the per-spawn selection ladder and its stage thresholds
 - `.agents/skills/fabricate-orchestrator/references/agentic-workflow.md` for the workflow procedure: planning, proportionality, model-tier keyed inputs, row intersection, floors, the confirmation-round override and the `HIGH_RISK_PATHS` list, the iteration loops, the final handoff, stop conditions, and confirming work
@@ -43,7 +43,7 @@ The driver keeps every loop proportionate per [Proportionality and momentum](ref
 If the current branch is `main`, the driver creates or switches to a task branch before changing canonical specs or workflow files.
 3. The driver selects exactly one task and resolves its GitHub issue.
    - If the user gave an issue number, use it.
-   - Otherwise select mechanically: run `gh issue list --state open --json number,title,labels,body --limit 100`, exclude issues labeled `triage` or `in-progress`, exclude issues whose body contains `Blocked by #<n>` while issue `<n>` is still open, then pick the lowest remaining issue number and state which issues you excluded and why.
+   - Otherwise select mechanically: run `gh api 'repos/{owner}/{repo}/issues?state=open&per_page=100'`, drop entries carrying `pull_request`, exclude issues labeled `triage` or `in-progress`, exclude issues whose body contains `Blocked by #<n>` while issue `<n>` is still open, then pick the lowest remaining issue number and state which issues you excluded and why.
    - If the work originates from a prompt with no issue, the driver creates one from the `OpenSpec Change Delta` issue template (`.github/ISSUE_TEMPLATE/openspec_change.md`).
 4. Resolve the roster mechanically: apply the numbered procedure under `### Auto-spawn routing` in `AGENTS.md` — match the planned affected-file list against each row's path globs and take the union of every matching row's agents.
 Record the resolved roster in the delta block's `### Resolved Roster` section, split by stage.
@@ -106,10 +106,10 @@ Hard cap: 3 docs revisions.
 - Follow its manual-test candidate proof and feedback-batching procedure whenever a maintainer is asked to test or explicitly asks to batch findings.
 - Parallelize only disjoint lanes with integrated dependencies, and serialize resource-heavy and authoritative gates in the coordinator checkout.
 Do not accept independent packet verdicts as a substitute for the general review of the fully integrated change.
-- Prefer one issue per PR.
+- Prefer one issue per PR, and keep each PR at or under 1,200 changed lines (added plus deleted, generated fixtures and lockfiles excluded) by slicing larger work vertically into PRs that each ship a working behaviour and apply to `main` independently where possible, recording any merge order in the PR body.
 When a change unavoidably ships as a stack of dependent PRs, expect squash-merge to break the descendants: squashing a base relands its commits on `main` under a *new* SHA, so every child still carrying the originals conflicts the moment its base merges (and GitHub retargets the child to `main`).
-Resolve by restacking bottom-up — after each base merges, rebase the next child onto `main` dropping the now-squashed commits (`git rebase --onto origin/main <old-base-tip> <child>`; derive `<old-base-tip>` from the child's own history — do not guess a SHA), push only with `git push --force-with-lease=<branch>:<expected-sha>`, where `<expected-sha>` is the child's remote head captured before the rebase (never retry with `--force` or an unqualified force push), and let CI re-run, before merging it.
-Before rebasing any branch, check whether its own PR already merged (`gh pr view --json state`): a squash-merged branch is dead, so delete it rather than rebase it, which would replay its landed commits into conflicts.
+Resolve by restacking bottom-up — after each base merges, rebase the next child onto `main` dropping the now-squashed commits (`git rebase --onto origin/main <old-base-tip> <child>`; derive `<old-base-tip>` from the child's own history — do not guess a SHA), push only with `git push --force-with-lease=<branch>:<expected-sha>`, where `<expected-sha>` is the child's remote head captured before the rebase (never retry with `--force` or an unqualified force push), and let CI re-run, before the maintainer merges it.
+Before rebasing any branch, check whether its own PR already merged (`gh api repos/{owner}/{repo}/pulls/<n> --jq .merged_at` is non-null): a squash-merged branch is dead, so delete it rather than rebase it, which would replay its landed commits into conflicts.
 When two parallel (not stacked) PRs off `main` touch the SAME file or cite each other's paths, GitHub's `mergeable` flag checks only for a TEXTUAL conflict, so a clean merge can still leave a semantic duplicate or a dangling path reference that fails `validate:agents`.
 Plan the merge order, and rebase whichever merges second to reconcile the shared file rather than trusting `mergeable`.
 - **Never** accept another module breaking the Foundry VTT public API as a reason to change Fabricate, and **never** plan support for such a module.
@@ -134,7 +134,7 @@ A converged cap-hit can be closed with a single maintainer-authorized finisher r
 
 Follow the PR title and closing-keyword rules in `AGENTS.md`'s **Git Conventions**; the `<type>(#<issue>):` title prefix does **not** auto-close an issue.
 When opening or updating a PR, use the H2 sections of `.github/pull_request_template.md`, in its order.
-GitHub pre-fills that template for a PR opened in the browser, but `gh pr create --body-file` does not, so read it before writing the body.
+GitHub pre-fills that template for a PR opened in the browser, but a REST-created PR (`gh api repos/{owner}/{repo}/pulls -f title=… -f head=… -f base=main -F body=@<file>`) gets none, so read it before writing the body.
 Use the non-closing `Refs #<issue>` only for a partial change that should leave the issue open.
 
 ## Expected output
