@@ -3906,7 +3906,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
   });
 
   assert.equal(parties.length, 5, 'the pane pages at four, so five parties is the point');
-  assert.equal(actors.length, 4);
+  assert.equal(actors.length, 7, 'three party characters, three add candidates and the wagon');
 
   // The vehicle. Its `type` must be DECLARED and must survive `buildLabActors`, which spreads
   // the definition and then sets `type` — a hardcoded `'character'` there would have made it a
