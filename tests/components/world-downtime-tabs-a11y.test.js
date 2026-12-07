@@ -34,6 +34,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EditorTabs.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte',
@@ -116,6 +117,18 @@ describe('the Downtime tab strip keeps its ARIA contract', () => {
       assert.equal(describedBy, `world-downtime-tooltip-${tab.id}`);
       assert.ok(root.querySelector(`#${describedBy}`), `${describedBy} resolves to a real node`);
     }
+  });
+
+  it('draws the strip and its identity in one card on the page, keeping every hook', async () => {
+    const root = await harness.mount({ tabs: TABS, activeTabId: 'tracking', onSelect: () => {} });
+    const card = root.querySelector('.downtime-tab-card');
+    assert.ok(Boolean(card), 'the strip card keeps its class');
+    assert.ok(card.classList.contains('fabricate-card'), 'the card is the shared card');
+    assert.ok(!card.parentElement.closest('.fabricate-card'), 'a card on the page sits in no card');
+    assert.ok(!card.querySelector('.fabricate-card, .fab-well'), 'the card holds no nested box');
+    assert.ok(Boolean(card.querySelector('[data-downtime-connected-studio]')));
+    assert.ok(Boolean(card.querySelector('[data-downtime-tablist]')));
+    assert.equal(card.querySelectorAll('[data-downtime-tab]').length, TABS.length);
   });
 
   it('names the strip and every tab distinctly, and describes every tab', async () => {

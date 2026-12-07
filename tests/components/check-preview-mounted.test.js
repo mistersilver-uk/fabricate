@@ -10,6 +10,7 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { installCountDice } from '../helpers/countEngineDice.js';
 import { installFixedFaceRoll } from '../helpers/fixedFaceRoll.js';
 // The three record controls are driven by open-then-click on a portaled panel.
@@ -139,12 +140,7 @@ async function choose(root, triggerSelector, value) {
   await settle();
 }
 
-/**
- * Pick an actor in the "Preview as" control the way a GM does.
- *
- * @param {HTMLElement} root The mounted tree.
- * @param {string} actorId The actor id, or `no-actor`.
- */
+/** Picks an actor (or `no-actor`) in the "Preview as" control the way a GM does. */
 async function choosePreviewActor(root, actorId) {
   const trigger = root.querySelector('[data-checks-preview-actor]');
   assert.ok(Boolean(trigger), 'the "Preview as" control renders');
@@ -780,13 +776,7 @@ describe('the progressive PREVIEW SANDBOX', () => {
     checkBreakage: { triggers: [] },
   };
 
-  /**
-   * Mount the crafting route in progressive mode.
-   *
-   * @param {?object} preview The check's sandbox block, or null for none.
-   * @param {object} [props] Extra props.
-   * @returns {Promise<object>} The mounted root.
-   */
+  /** Mounts the crafting route in progressive mode, with `preview` as the sandbox block or none. */
   function mountProgressive(preview, props = {}) {
     return mountChecks({
       resolutionMode: 'progressive',
@@ -1163,6 +1153,9 @@ describe('the rolled readout, per check type and mode', () => {
     assert.ok(Boolean(icon.querySelector('i.fa-circle-check')));
     const title = readout.querySelector('[data-checks-simulator-band-name]');
     assert.deepEqual(declaredOn(title, 'font-family'), ['var(--fab-font-serif)'], 'named in serif');
+    const band = readout.querySelector('[data-checks-simulator-band]');
+    assertWell(band, 'the result', { tone: '', inCard: true });
+    assert.equal(declaredOn(title, 'color').at(-1), 'var(--fab-success-text)', 'success ink');
   });
 
   it('lists the failure policy, ingredients and tools from crafting’s own policies on a failure', async () => {
@@ -1178,6 +1171,8 @@ describe('the rolled readout, per check type and mode', () => {
       ['ingredients', 'Ingredients consumed', 'policy on'],
       ['tools', 'Tools survive', 'policy off'],
     ]);
+    const failTitle = document.querySelector('[data-checks-simulator-band-name]');
+    assert.equal(declaredOn(failTitle, 'color').at(-1), 'var(--fab-danger-text)', 'failure ink');
     harness.remount();
     const authored = await simple(failing, {
       craftingFailureResultPolicy: 'never',

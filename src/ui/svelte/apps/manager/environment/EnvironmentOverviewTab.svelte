@@ -2,6 +2,7 @@
 <script>
   import ArtPicker from '../../../components/ArtPicker.svelte';
   import Field from '../../../components/Field.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Select from '../../../components/Select.svelte';
@@ -201,7 +202,7 @@
     </p>
   {:else}
     <div class="manager-environment-overview-stack">
-      <section class="manager-task-core-card" data-overview-section="identity">
+      <InspectorCard class="manager-task-core-card" data-overview-section="identity">
         <div class="manager-task-card-heading">
           <div>
             <h3>
@@ -287,7 +288,7 @@
             </Field>
           </div>
         </div>
-      </section>
+      </InspectorCard>
 
       <section class="manager-environment-card" data-overview-section="context">
         <h3 class="manager-card-title">
@@ -377,10 +378,8 @@
                       <!-- The empty branch of a chip row is the shared no-state primitive
                            in its `inline` one-line form - the same shape the
                            gathering task and event editors already draw beside their own chip
-                           rows. A bare `<span class="manager-muted">` painted the sentence from
-                           a utility class instead, so this row said "nothing here" in a
-                           vocabulary no other empty on the screen uses. `inline`, never `note`:
-                           `note` is the popover form and releases the panel entirely. -->
+                           rows. `inline`, never `note`: `note` is the popover form and releases
+                           the panel entirely. -->
                       <EmptyState
                         inline
                         field

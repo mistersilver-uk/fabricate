@@ -12,6 +12,7 @@ import {
   RESULT_ROW_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
+import { assertPageCard } from '../helpers/containerLevels.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
 // The editor's seven converted pickers are opened and clicked through the shared helper.
 import {
@@ -190,9 +191,7 @@ async function mountEditor(resolutionMode = 'routed', activeTab = 'overview') {
     activeTab,
     staminaEnabled: true,
     nodesEnabled: true,
-    // `routed`, because the DC override card renders only under a routed gathering check
-    // (`dcOverrideEnabled`) — under `d100` the field this suite's headline case drives does not
-    // exist at all.
+    // `routed`: the DC override card renders only under a routed check (`dcOverrideEnabled`).
     resolutionMode,
     characterModifierLibrary: [
       { id: 'mod-a', label: 'Herbalism' },
@@ -240,9 +239,8 @@ function lastWrite(updates, read) {
   return undefined;
 }
 
-// The genuine-absence fields, and the write each one has to produce when cleared. Driven as a
-// table for the same reason the source contract is: the assertions are identical and only the
-// field and its expected write differ.
+// The genuine-absence fields and the write each must produce when cleared, as a table, since
+// only the field and its expected write differ.
 const CLEARS_TO_ABSENCE = [
   {
     id: 'dcOverride',
@@ -639,7 +637,7 @@ describe('the task check override follows the routed check evaluation', () => {
       card,
       sync: () => harness.setProps({ task: current }),
       heading: () => card().querySelector('h3').textContent.trim(),
-      hint: () => card().querySelector('.manager-muted').textContent.trim(),
+      hint: () => card().querySelector('.fab-card-note').textContent.trim(),
       label: () => card().querySelector('.manager-task-dc-field > span').textContent.trim(),
       input: () =>
         card().querySelector(
@@ -1077,7 +1075,7 @@ describe('the task editor`s four tabs', () => {
       [...strip.querySelectorAll('[role="tab"]')].map((tab) => tab.dataset.gatheringTaskTab),
       ['overview', 'requirements', 'results', 'validation']
     );
-    for (const tab of Object.keys(TAB_CARDS)) {
+    for (const [tab, tabCards] of Object.entries(TAB_CARDS)) {
       await harness.setProps({ activeTab: tab });
       const panel = root.querySelector('[role="tabpanel"]');
       assert.equal(panel.getAttribute('aria-labelledby'), `gathering-task-tab-${tab}`);
@@ -1090,6 +1088,8 @@ describe('the task editor`s four tabs', () => {
           );
         }
       }
+      const carded = tab === 'validation' ? [] : tabCards;
+      for (const hook of carded) assertPageCard(panel.querySelector(hook).closest('.fabricate-card'), hook);
     }
   });
 
@@ -1244,19 +1244,18 @@ describe('the Results tab`s notices and authoring', () => {
     assert.deepEqual(validationMarks(root), [['warning', '1']], 'a d100 reward rule');
   });
 
-  it('draws both routed result sets when two of them repeat an id', async () => {
-    const group = (name) => ({
-      id: 'dup',
-      name,
-      results: [{ id: 'res', componentId: 'c1', quantity: 1 }],
-    });
+  it('draws both routed result sets when two of them repeat an id, and flags the tier both match', async () => {
+    const group = { id: 'dup', name: 'Rich', results: [{ id: 'res', componentId: 'c1', quantity: 1 }] };
     const { root } = await mountControlled({
-      task: { ...taskFixture(), resultGroups: [group('Rich'), group('Poor')] },
+      task: { ...taskFixture(), resultGroups: [group, { ...group }] },
       resolutionMode: 'routed',
       routedOutcomeTiers: ROUTED_TIERS,
       activeTab: 'results',
     });
     assert.equal(root.querySelectorAll('[data-recipe-result-set-id="dup"]').length, 2);
+    const tier = root.querySelector('[data-gathering-routed-tier-status="tier-rich"]');
+    assert.ok(tier.matches('.fab-well.is-mismatched[data-match-count="2"]'), 'a mismatched tier');
+    assert.ok(tier.querySelector(':scope > i.fa-triangle-exclamation') && tier.querySelector('.is-warning'));
   });
 
   // Each Results notice belongs to one mode; another mode with the same inputs raises none.

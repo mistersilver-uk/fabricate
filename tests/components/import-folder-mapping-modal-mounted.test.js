@@ -2,6 +2,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -51,6 +52,7 @@ const harness = createMountedComponentHarness({
     'src/ui/model/matchFolderVocabulary.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Well.svelte',
     // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     // The manager's one chip. A `.svelte` the tree renders but the
@@ -129,6 +131,7 @@ describe('ImportFolderMappingModal (mounted)', () => {
     await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
     assert.ok(dialog(), 'expected the dialog to be portaled');
     assert.equal(rows().length, 2);
+    for (const row of rows()) assertWell(row, 'a folder row');
     const counts = [...document.querySelectorAll('[data-import-mapping-count]')].map((n) =>
       n.textContent.trim()
     );

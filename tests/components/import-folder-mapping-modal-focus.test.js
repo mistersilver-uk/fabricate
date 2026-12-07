@@ -38,6 +38,7 @@ const harness = createMountedComponentHarness({
   'src/ui/svelte/util/foundryIconCatalogue.json'
   ],
   compiledModules: [
+    'src/ui/svelte/components/Well.svelte',
     // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/Chip.svelte',
