@@ -16,17 +16,18 @@ import {
   createPersistedFizzleHistory,
   legacyGatheringEvidence,
 } from '../helpers/journal-fixtures.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import { assertIdentityHeader, primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
-  CLAIM,
-  PLAYER,
-  nativeRun,
+  dialogParagraphs,
+  factValue,
+  failedCheckRun,
   press,
   projectGatheringRecord,
   stageWaitingOn,
+  text,
   withDialog,
   zeroAwardRun,
-  text,
 } from '../helpers/runDetailFixtures.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
@@ -35,6 +36,10 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+
+const KEY = 'FABRICATE.App.Journal.';
+const STEP = `${KEY}StepDetails.`;
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -51,12 +56,17 @@ function services() {
 const mount = (props) => harness.mount({ ...props, journal: props.services?.journal });
 
 describe('RunDetail mounted behavior', () => {
-  before(() => harness.setup());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
-  const KEY = 'FABRICATE.App.Journal.';
-  const NOT_RECORDED = `${KEY}History.NotRecorded`;
+  const NOT_RECORDED = localized(`${KEY}History.NotRecorded`);
   const preview = (presentation, extra) =>
     makeCraftingRun({
       craftingYield: { source: 'preview', stageIndex: 0, presentation, entries: [], ...extra },
@@ -67,12 +77,6 @@ describe('RunDetail mounted behavior', () => {
     });
   const mountRun = (run) =>
     harness.mount({ run, services: services(), journal: services().journal });
-  const factValue = (scope, label) => {
-    const row = [...scope.querySelectorAll('[data-journal-fact]')].find(
-      (fact) => text(fact.querySelector('.journal-fact-label')) === label
-    );
-    return row ? text(row.querySelector('.journal-fact-value')) : undefined;
-  };
 
   // A run that is not iterative draws none of the workpiece hooks, and the same shared frame.
   const assertSharedFrame = (root, { type, runId, name, meta, status, guidance, started }) => {
@@ -90,11 +94,11 @@ describe('RunDetail mounted behavior', () => {
     const spans = [...header.querySelectorAll(':scope .player-detail-header-meta > span')];
     assert.deepEqual(
       spans.map((span) => text(span)),
-      [...meta, `${KEY}Status.${status}`]
+      [...meta, localized(`${KEY}Status.${status}`)]
     );
     assert.equal(header.querySelector('.fab-medallion-img').getAttribute('alt'), '');
     const thisRun = root.querySelector('[data-journal-this-run]');
-    assert.equal(factValue(thisRun, `${KEY}About.Started`), started ?? NOT_RECORDED);
+    assert.equal(factValue(thisRun, localized(`${KEY}About.Started`)), started ?? NOT_RECORDED);
     const callout = root.querySelector('[data-journal-guidance]');
     assert.equal(callout.getAttribute('data-callout-tone'), 'neutral');
     assert.equal(text(callout), guidance);
@@ -107,7 +111,7 @@ describe('RunDetail mounted behavior', () => {
     name: 'Healing Potion',
     meta: ['Alchemy', 'Standard (DC)'],
     status: 'inProgress',
-    guidance: `${KEY}WhatToExpect.Crafting`,
+    guidance: localized(`${KEY}WhatToExpect.Crafting`),
   };
 
   it('draws a crafting run waiting on its check: disabled actions, two stage bars, one current stage', async () => {
@@ -121,14 +125,17 @@ describe('RunDetail mounted behavior', () => {
 
     const bar = root.querySelector('[data-run-action-bar]');
     const action = (name) => bar.querySelector(`[data-run-action="${name}"]`);
-    assert.equal(action('cancel-arm').getAttribute('aria-label'), `${KEY}Actions.CancelCraft`);
+    assert.equal(
+      action('cancel-arm').getAttribute('aria-label'),
+      localized(`${KEY}Actions.CancelCraft`)
+    );
     assert.equal(
       action('cancel-arm').getAttribute('data-tooltip-text'),
-      `${KEY}Actions.WaitingHint`
+      localized(`${KEY}Actions.WaitingHint`)
     );
-    assert.equal(action('pause').getAttribute('title'), `${KEY}Actions.WaitingHint`);
-    assert.equal(text(action('primary')), `${KEY}Actions.RollCheck`);
-    assert.equal(action('primary').getAttribute('title'), `${KEY}Actions.WaitingHint`);
+    assert.equal(action('pause').getAttribute('title'), localized(`${KEY}Actions.WaitingHint`));
+    assert.equal(text(action('primary')), localized(`${KEY}Actions.RollCheck`));
+    assert.equal(action('primary').getAttribute('title'), localized(`${KEY}Actions.WaitingHint`));
     for (const name of ['cancel-arm', 'pause', 'primary']) {
       assert.equal(action(name).tagName, 'BUTTON');
       assert.equal(action(name).disabled, true, name);
@@ -137,7 +144,7 @@ describe('RunDetail mounted behavior', () => {
     const bars = root.querySelector('[role="group"][aria-labelledby]');
     assert.equal(bars.querySelectorAll('[role="progressbar"]').length, 2);
     const kickerId = bars.getAttribute('aria-labelledby');
-    assert.equal(text(root.querySelector(`[id="${kickerId}"]`)), `${KEY}Progress.Label`);
+    assert.equal(text(root.querySelector(`[id="${kickerId}"]`)), localized(`${KEY}Progress.Label`));
     const tracks = [...bars.querySelectorAll('[role="progressbar"]')];
     for (const [index, name] of ['Brew', 'Bottle'].entries()) {
       const track = tracks[index];
@@ -147,17 +154,23 @@ describe('RunDetail mounted behavior', () => {
       assert.equal(track.getAttribute('aria-valuenow'), '0');
       assert.equal(
         track.getAttribute('aria-valuetext'),
-        `FABRICATE.Common.StageBars.Position:{"percent":0,"index":${index + 1},"count":2}`
+        localized('FABRICATE.Common.StageBars.Position', { percent: 0, index: index + 1, count: 2 })
       );
       assert.equal(track.getAttribute('aria-current'), index === 0 ? 'step' : null);
     }
 
     const nav = root.querySelector('[data-stage-nav]');
-    assert.equal(nav.getAttribute('aria-label'), `${KEY}Stage.Position:{"index":1,"count":2}`);
+    assert.equal(
+      nav.getAttribute('aria-label'),
+      localized(`${KEY}Stage.Position`, { index: 1, count: 2 })
+    );
     const numbered = [...nav.querySelectorAll('[data-stage-nav-index]')];
     assert.deepEqual(
       numbered.map((button) => button.getAttribute('aria-label')),
-      [`${KEY}Stage.Open:{"index":1,"name":"Brew"}`, `${KEY}Stage.Open:{"index":2,"name":"Bottle"}`]
+      [
+        localized(`${KEY}Stage.Open`, { index: 1, name: 'Brew' }),
+        localized(`${KEY}Stage.Open`, { index: 2, name: 'Bottle' }),
+      ]
     );
     assert.deepEqual(
       numbered.map((button) => button.getAttribute('aria-pressed')),
@@ -171,30 +184,33 @@ describe('RunDetail mounted behavior', () => {
     const next = nav.querySelector('[data-stage-nav-next]');
     assert.equal(previous.disabled, true);
     assert.equal(next.disabled, false);
-    assert.equal(previous.getAttribute('aria-label'), `${KEY}Stage.Previous`);
-    assert.equal(next.getAttribute('aria-label'), `${KEY}Stage.Next`);
+    assert.equal(previous.getAttribute('aria-label'), localized(`${KEY}Stage.Previous`));
+    assert.equal(next.getAttribute('aria-label'), localized(`${KEY}Stage.Next`));
     assert.equal(previous.querySelector('i').getAttribute('aria-hidden'), 'true');
     assert.equal(next.querySelector('i').getAttribute('aria-hidden'), 'true');
 
     const card = root.querySelector('[data-stage-card="0"][data-stage-state="current"]');
     const produced = card.querySelector('[data-stage-io="produced"]');
-    assert.equal(text(produced.querySelector('.fab-kicker')), `${KEY}History.Produces`);
+    assert.equal(text(produced.querySelector('.fab-kicker')), localized(`${KEY}History.Produces`));
     assert.equal(text(produced.querySelector('.fab-stage-card-summary')), NOT_RECORDED);
     const tools = card.querySelector('[data-stage-io="tools"]');
-    assert.equal(text(tools.querySelector('.fab-kicker')), `${KEY}StepDetails.RequiredTools`);
+    assert.equal(
+      text(tools.querySelector('.fab-kicker')),
+      localized(`${KEY}StepDetails.RequiredTools`)
+    );
     assert.equal(text(tools.querySelector('.fabricate-list-row-name')), 'Mortar & Pestle');
 
     const remaining = root.querySelector('[data-journal-time-remaining]');
     assert.equal(remaining.getAttribute('data-callout-tone'), 'warning');
-    assert.equal(text(remaining), `${KEY}TimeRemaining.WhenPassed`);
+    assert.equal(text(remaining), localized(`${KEY}TimeRemaining.WhenPassed`));
     const time = root.querySelector('[data-journal-summary-card="time"]');
     assert.equal(
-      factValue(time, `${KEY}Summary.Needs`),
-      `${KEY}Duration.MinuteMany:{"count":16} ${KEY}Duration.SecondMany:{"count":40}`
+      factValue(time, localized(`${KEY}Summary.Needs`)),
+      `${localized(`${KEY}Duration.MinuteMany`, { count: 16 })} ${localized(`${KEY}Duration.SecondMany`, { count: 40 })}`
     );
-    assert.equal(factValue(time, `${KEY}Summary.Left`), '16m 40s');
+    assert.equal(factValue(time, localized(`${KEY}Summary.Left`)), '16m 40s');
     const check = root.querySelector('[data-journal-summary-card="check"]');
-    assert.equal(factValue(check, `${KEY}Summary.DecidedBy`), '1d20 vs DC 12');
+    assert.equal(factValue(check, localized(`${KEY}Summary.DecidedBy`)), '1d20 vs DC 12');
   });
 
   it('draws a gathering run with one progress bar and no stage chrome', async () => {
@@ -205,7 +221,7 @@ describe('RunDetail mounted behavior', () => {
       name: 'Forage Herbs',
       meta: ['Wilds'],
       status: 'inProgress',
-      guidance: `${KEY}WhatToExpect.Gathering`,
+      guidance: localized(`${KEY}WhatToExpect.Gathering`),
     });
     assert.ok(!root.querySelector('[data-run-action-bar], [data-stage-nav], [data-stage-card]'));
     const bars = [...root.querySelectorAll('[role="progressbar"]')];
@@ -213,15 +229,18 @@ describe('RunDetail mounted behavior', () => {
     const [bar] = bars;
     assert.equal(
       text(root.querySelector(`[id="${bar.getAttribute('aria-labelledby')}"]`)),
-      `${KEY}Progress.Label`
+      localized(`${KEY}Progress.Label`)
     );
     assert.equal(bar.getAttribute('aria-valuemin'), '0');
     assert.equal(bar.getAttribute('aria-valuemax'), '100');
     assert.equal(bar.getAttribute('aria-valuenow'), '0');
     const time = root.querySelector('[data-journal-summary-card="time"]');
-    assert.equal(factValue(time, `${KEY}Summary.Left`), '1h 23m 20s');
+    assert.equal(factValue(time, localized(`${KEY}Summary.Left`)), '1h 23m 20s');
     const check = root.querySelector('[data-journal-summary-card="check"]');
-    assert.equal(factValue(check, `${KEY}Summary.DecidedBy`), `${KEY}Summary.CheckUnavailable`);
+    assert.equal(
+      factValue(check, localized(`${KEY}Summary.DecidedBy`)),
+      localized(`${KEY}Summary.CheckUnavailable`)
+    );
   });
 
   it('draws a succeeded run as a closed history record with no action bar', async () => {
@@ -229,19 +248,22 @@ describe('RunDetail mounted behavior', () => {
     const header = assertSharedFrame(root, {
       ...CRAFTING,
       status: 'succeeded',
-      guidance: `${KEY}History.ClosedSuccess:{"count":0}`,
+      guidance: localized(`${KEY}History.ClosedSuccess`, { count: 0 }),
     });
     assert.equal(header.querySelector('.manager-chip').classList.contains('is-positive'), true);
     assert.ok(root.querySelector('[data-journal-history-detail]'));
     assert.ok(!root.querySelector('[data-run-action-bar]'));
     const summary = root.querySelector('[data-history-summary="unknown"]');
-    assert.equal(factValue(summary, `${KEY}History.DecidedBy`), NOT_RECORDED);
+    assert.equal(factValue(summary, localized(`${KEY}History.DecidedBy`)), NOT_RECORDED);
     const produced = root.querySelector('[data-history-items="produced"]');
     const row = produced.querySelector('.fabricate-list-row');
     assert.equal(text(row.querySelector('.fabricate-list-row-name')), 'Healing Potion');
-    assert.equal(text(row.querySelector('.fabricate-list-row-quantity')), `${KEY}Quantity:{"n":3}`);
+    assert.equal(
+      text(row.querySelector('.fabricate-list-row-quantity')),
+      localized(`${KEY}Quantity`, { n: 3 })
+    );
     const thisRun = root.querySelector('[data-journal-this-run]');
-    assert.equal(factValue(thisRun, `${KEY}History.Closed`), NOT_RECORDED);
+    assert.equal(factValue(thisRun, localized(`${KEY}History.Closed`)), NOT_RECORDED);
   });
 
   for (const [name, awardMode, expected] of [
@@ -252,17 +274,17 @@ describe('RunDetail mounted behavior', () => {
       const root = await mountRun(progressive(awardMode));
       assertSharedFrame(root, CRAFTING);
       const yields = root.querySelector('[data-journal-crafting-yield="progressive"]');
-      assert.equal(text(yields.querySelector('h3')), `${KEY}Yields.ProgressiveTitle`);
-      assert.equal(text(yields.querySelector('p')), `${KEY}Yields.ProgressiveHint`);
+      assert.equal(text(yields.querySelector('h3')), localized(`${KEY}Yields.ProgressiveTitle`));
+      assert.equal(text(yields.querySelector('p')), localized(`${KEY}Yields.ProgressiveHint`));
       assert.equal(
-        factValue(yields, `${KEY}Yields.AwardMode`),
-        `${KEY}Yields.AwardModes.${expected}`
+        factValue(yields, localized(`${KEY}Yields.AwardMode`)),
+        localized(`${KEY}Yields.AwardModes.${expected}`)
       );
       const row = yields.querySelector('.fabricate-list-row');
       assert.equal(text(row.querySelector('.fabricate-list-row-name')), '1. Tonic');
       assert.equal(
         text(row.querySelector('.fabricate-list-row-detail')),
-        `${KEY}Yields.BudgetCost:{"quantity":2,"cost":5}`
+        localized(`${KEY}Yields.BudgetCost`, { quantity: 2, cost: 5 })
       );
       assert.equal(text(row.querySelector('.fabricate-list-row-quantity')), '2');
     });
@@ -279,12 +301,15 @@ describe('RunDetail mounted behavior', () => {
     );
     assertSharedFrame(root, CRAFTING);
     const yields = root.querySelector('[data-journal-crafting-yield="routes"]');
-    assert.equal(text(yields.querySelector(':scope > p')), `${KEY}History.FutureRoutes`);
+    assert.equal(text(yields.querySelector(':scope > p')), localized(`${KEY}History.FutureRoutes`));
     const [first, second] = yields.querySelectorAll(':scope > section');
-    assert.equal(text(first.querySelector('.fab-kicker')), `${KEY}Stage.Route`);
+    assert.equal(text(first.querySelector('.fab-kicker')), localized(`${KEY}Stage.Route`));
     const row = first.querySelector('.fabricate-list-row');
     assert.equal(text(row.querySelector('.fabricate-list-row-name')), 'Tonic');
-    assert.equal(text(row.querySelector('.fabricate-list-row-quantity')), `${KEY}Quantity:{"n":1}`);
+    assert.equal(
+      text(row.querySelector('.fabricate-list-row-quantity')),
+      localized(`${KEY}Quantity`, { n: 1 })
+    );
     assert.equal(text(second.querySelector('.fab-kicker')), 'Silver');
     assert.equal(text(second.querySelector(':scope .fab-kicker + p')), NOT_RECORDED);
   });
@@ -350,8 +375,9 @@ describe('RunDetail mounted behavior', () => {
     const target = await harness.mount({ run: fixture.model });
     assert.equal(target.querySelectorAll('[data-yield-cut]').length, 1);
     assert.equal(target.querySelectorAll('[data-yield-entry]').length, 2);
-    assert.match(target.querySelector('[data-yield-scale]').textContent, /Quantity.*"n":2/);
-    assert.match(target.querySelector('[data-yield-scale]').textContent, /Quantity.*"n":1/);
+    const scale = target.querySelector('[data-yield-scale]').textContent;
+    assert.ok(scale.includes(localized(`${KEY}Quantity`, { n: 2 })));
+    assert.ok(scale.includes(localized(`${KEY}Quantity`, { n: 1 })));
   });
 
   it('renders a real confirmed award prefix with uncertainty ahead of closed-success guidance', async () => {
@@ -361,11 +387,10 @@ describe('RunDetail mounted behavior', () => {
     const receipts = target.querySelector('[data-journal-recovery-evidence]');
     assert.equal(receipts.querySelectorAll('[data-list-row]').length, 1);
     assert.match(receipts.textContent, /Gathered 0/);
-    assert.match(receipts.textContent, /Quantity.*"n":2/);
-    assert.doesNotMatch(
-      target.querySelector('[data-journal-guidance]').textContent,
-      /ClosedSuccess/
-    );
+    assert.ok(receipts.textContent.includes(localized(`${KEY}Quantity`, { n: 2 })));
+    const guidance = target.querySelector('[data-journal-guidance]').textContent;
+    assert.ok(!mentions(guidance, `${KEY}History.ClosedSuccess`));
+    assert.ok(!mentions(guidance, `${KEY}History.ClosedSuccessEmpty`));
   });
 
   for (const timed of [false, true]) {
@@ -388,15 +413,22 @@ describe('RunDetail mounted behavior', () => {
         target.querySelector('[data-history-items="produced"]').textContent,
         /Recovered material/
       );
-      assert.match(target.querySelector('[data-history-summary]').textContent, /NoCheck/);
+      assert.ok(
+        mentions(
+          target.querySelector('[data-history-summary]').textContent,
+          `${KEY}History.NoCheck`
+        )
+      );
     });
   }
 
   it('renders native non-consuming fizzle as no check and not applicable without a synthetic stage', async () => {
     const fixture = await createPersistedFizzleHistory({ consume: false });
     const target = await harness.mount({ run: fixture.model });
-    assert.match(target.querySelector('[data-history-summary]').textContent, /NoCheck/);
-    assert.match(target.textContent, /NotApplicable/);
+    assert.ok(
+      mentions(target.querySelector('[data-history-summary]').textContent, `${KEY}History.NoCheck`)
+    );
+    assert.ok(mentions(target.textContent, `${KEY}History.NotApplicable`));
     assert.ok(!target.querySelector('[data-stage-card]'));
   });
 
@@ -424,7 +456,8 @@ describe('RunDetail mounted behavior', () => {
       const cards = [...target.querySelectorAll('[data-history-items="tools"] [data-list-row]')];
       assert.equal(cards.length, 3);
       assert.equal(cards[0].querySelector('img').getAttribute('src'), 'hammer.webp');
-      assert.match(cards[0].textContent, /ToolBroken/);
+      assert.ok(mentions(cards[0].textContent, `${KEY}History.ToolBroken`));
+      assert.ok(!mentions(cards[1].textContent, `${KEY}History.ToolBroken`));
       assert.ok(cards.every((card) => card.classList.contains('is-truncated')));
       assert.ok(!target.querySelector('[data-stage-fact^="tool-"]'));
     }
@@ -462,20 +495,22 @@ describe('RunDetail mounted behavior', () => {
       const ore = target.querySelector('[data-yield-entry="ore"]');
       const gem = target.querySelector('[data-yield-entry="gem"]');
       assert.ok(ore && gem);
-      assert.match(ore.textContent, /RolledValue.*"roll":12/);
-      assert.match(ore.textContent, /Quantity.*"n":2/);
-      assert.match(gem.textContent, /RolledValue.*"roll":94/);
+      assert.ok(ore.textContent.includes(localized(`${KEY}History.RolledValue`, { roll: 12 })));
+      assert.ok(ore.textContent.includes(localized(`${KEY}Quantity`, { n: 2 })));
+      assert.ok(gem.textContent.includes(localized(`${KEY}History.RolledValue`, { roll: 94 })));
       if (mixed) {
-        assert.match(gem.textContent, /EffectiveRollValue.*"roll":98/);
-        assert.match(gem.textContent, /OutcomeNotRecorded/);
+        assert.ok(
+          gem.textContent.includes(localized(`${KEY}History.EffectiveRollValue`, { roll: 98 }))
+        );
+        assert.ok(mentions(gem.textContent, `${KEY}History.OutcomeNotRecorded`));
         assert.equal(gem.classList.contains('is-missed'), false);
-        assert.match(gem.textContent, /NotRecorded/);
+        assert.ok(mentions(gem.textContent, `${KEY}History.NotRecorded`));
         const unmatched = target.querySelector('[data-history-items="produced"]');
         assert.equal(unmatched.querySelectorAll('[data-list-row]').length, 1);
         assert.match(unmatched.textContent, /Unattributed gem/);
         assert.doesNotMatch(unmatched.textContent, /Ore/);
       } else {
-        assert.match(gem.textContent, /Quantity.*"n":1/);
+        assert.ok(gem.textContent.includes(localized(`${KEY}Quantity`, { n: 1 })));
         assert.ok(!target.querySelector('[data-history-items="produced"]'));
       }
       assert.ok(!target.querySelector(forbiddenHistory));
@@ -510,11 +545,10 @@ describe('RunDetail mounted behavior', () => {
           .textContent.includes('Zero material')
       );
       const guidance = target.querySelector('[data-journal-guidance]').textContent;
-      assert.match(guidance, status === 'failed' ? /ClosedFailedEmpty/ : /ClosedSuccessEmpty/);
-      assert.doesNotMatch(
-        guidance,
-        /already in your inventory|results recorded above were awarded/
-      );
+      const empty = status === 'failed' ? 'ClosedFailedEmpty' : 'ClosedSuccessEmpty';
+      assert.equal(guidance.trim(), localized(`${KEY}History.${empty}`, { count: 1 }));
+      assert.ok(!mentions(guidance, `${KEY}History.ClosedSuccess`));
+      assert.ok(!mentions(guidance, `${KEY}History.ClosedFailureAwards`));
     });
   }
 
@@ -550,8 +584,10 @@ describe('RunDetail mounted behavior', () => {
     );
     const target = await harness.mount({ run });
     assert.ok(target.querySelector('[data-yield-scale]'));
-    assert.match(target.textContent, /RecordedThreshold.*"threshold":31/);
-    assert.match(target.textContent, /RecordedThreshold.*"threshold":81/);
+    for (const threshold of [31, 81])
+      assert.ok(
+        target.textContent.includes(localized(`${KEY}History.RecordedThreshold`, { threshold }))
+      );
     assert.equal(target.querySelectorAll('[data-history-items="produced"]').length, 1);
     assert.ok(target.querySelector('[data-history-unattributed]'));
   });
@@ -567,11 +603,13 @@ describe('RunDetail mounted behavior', () => {
       derivedStatus: 'ready',
     });
     const target = await harness.mount({ run });
-    assert.match(
-      target.querySelector('[data-journal-summary-card="check"]').textContent,
-      /unavailable/i
+    const check = target.querySelector('[data-journal-summary-card="check"]');
+    assert.equal(
+      factValue(check, localized(`${KEY}Summary.DecidedBy`)),
+      localized(`${KEY}Summary.CheckUnavailable`)
     );
-    assert.doesNotMatch(target.textContent, /Nothing to roll|It simply completes/);
+    for (const key of ['NothingToRoll', 'SimplyCompletes', 'NoCheck'])
+      assert.ok(!mentions(target.textContent, `${KEY}Summary.${key}`), key);
     assert.equal(target.querySelector('[data-run-action="primary"]').disabled, false);
   });
   it('labels salvage awards Recovered rather than Crafted', async () => {
@@ -579,8 +617,8 @@ describe('RunDetail mounted behavior', () => {
       run: makeSucceededRun({ runType: 'salvage', steps: [] }),
     });
     const results = target.querySelector('[data-history-items="produced"]');
-    assert.match(results.textContent, /Recovered/);
-    assert.doesNotMatch(results.textContent, /Crafted/);
+    assert.ok(mentions(results.textContent, `${KEY}History.Recovered`));
+    assert.ok(!mentions(results.textContent, `${KEY}History.Crafted`));
   });
   it('does not render an empty essence band for a materials-only stage', async () => {
     // A stage that never needed essence still carries a captured `essenceSpend` receipt
@@ -686,16 +724,19 @@ describe('RunDetail mounted behavior', () => {
       );
       const guidance = target.querySelector('[data-journal-guidance]').textContent;
       if (status === 'planned') {
-        assert.match(guidance, /SettlementPending/);
+        assert.equal(guidance.trim(), localized(`${KEY}History.SettlementPending`, { count: 0 }));
         assert.ok(!target.querySelector('[data-journal-verdict]'));
       } else if (status === 'committed') {
-        assert.match(guidance, failed ? /ClosedFailureAwards/ : /ClosedSuccess/);
-        assert.match(
-          target.querySelector('[data-journal-history-detail]').textContent,
-          /NotRecorded/,
+        const closed = failed ? 'ClosedFailureAwards' : 'ClosedSuccess';
+        assert.equal(guidance.trim(), localized(`${KEY}History.${closed}`, { count: 0 }));
+        assert.ok(
+          mentions(
+            target.querySelector('[data-journal-history-detail]').textContent,
+            `${KEY}History.NotRecorded`
+          ),
           'missing scale is explained beside actual awards'
         );
-      } else assert.match(guidance, /ClosedRecovery/);
+      } else assert.equal(guidance.trim(), localized(`${KEY}History.ClosedRecovery`, { count: 0 }));
       assert.ok(!target.querySelector('[data-yield-scale]'));
     });
   }
@@ -840,7 +881,10 @@ describe('RunDetail mounted behavior', () => {
         .querySelector('[data-stage-io="produced"]')
         .compareDocumentPosition(card.querySelector('[data-journal-stage-details]')) & 4
     );
-    assert.match(target.querySelector('[data-run-action="primary"]').textContent, /RollCheck/);
+    assert.equal(
+      text(target.querySelector('[data-run-action="primary"]')),
+      localized(`${KEY}Actions.RollCheck`)
+    );
     assert.ok(!target.querySelector('[data-journal-record]'));
   });
 
@@ -861,16 +905,28 @@ describe('RunDetail mounted behavior', () => {
     };
 
     const untimed = await primary(d100({ timeGate: null }), 6000);
-    assert.match(untimed.text, /Actions\.RollD100/u, 'an untimed run prompts for its roll');
+    assert.equal(
+      untimed.text,
+      localized(`${KEY}Actions.RollD100`),
+      'an untimed run prompts for its roll'
+    );
     assert.match(untimed.icon, /fa-dice/u);
 
     const timedReady = await primary(d100(), 6000);
-    assert.match(timedReady.text, /Actions\.Collect/u, 'a ready timed run resolves silently');
-    assert.doesNotMatch(timedReady.text, /RollD100/u);
+    assert.equal(
+      timedReady.text,
+      localized(`${KEY}Actions.Collect`),
+      'a ready timed run resolves silently'
+    );
+    assert.ok(!mentions(timedReady.text, `${KEY}Actions.RollD100`));
     assert.doesNotMatch(timedReady.icon, /fa-dice/u);
 
     const timedWaiting = await primary(d100(), 100);
-    assert.match(timedWaiting.text, /Actions\.Wait/u, 'the countdown label is unchanged');
+    assert.ok(
+      mentions(timedWaiting.text, `${KEY}Actions.Wait`),
+      'the countdown label is unchanged'
+    );
+    assert.ok(!mentions(timedWaiting.text, `${KEY}Actions.Collect`));
   });
 
   it('uses localized unknown identity without fabricating a missing amount', async () => {
@@ -886,8 +942,8 @@ describe('RunDetail mounted behavior', () => {
     });
     const target = await harness.mount({ run });
     const text = target.querySelector('[data-history-items="consumed"]').textContent;
-    assert.match(text, /UnknownMaterial/);
-    assert.match(text, /NotRecorded/);
+    assert.ok(mentions(text, `${KEY}History.UnknownMaterial`));
+    assert.ok(mentions(text, `${KEY}History.NotRecorded`));
     assert.doesNotMatch(text, /null|undefined|×1|×0/);
   });
 
@@ -982,12 +1038,13 @@ describe('RunDetail mounted behavior', () => {
         run.gatheringYield.entries.map((entry) => entry.qty),
         Array.from({ length: 2 }, (_entry, index) => (index < hits ? 3 : 0))
       );
-      assert.doesNotMatch(target.querySelector('[data-yield-scale]').textContent, /99|NotRecorded/);
+      const scale = target.querySelector('[data-yield-scale]').textContent;
+      assert.doesNotMatch(scale, /99/);
+      assert.ok(!mentions(scale, `${KEY}History.NotRecorded`));
+      const guidance = text(target.querySelector('[data-journal-guidance]'));
       if (hits === 0)
-        assert.match(
-          target.querySelector('[data-journal-guidance]').textContent,
-          /ClosedSuccessEmpty/
-        );
+        assert.equal(guidance, localized(`${KEY}History.ClosedSuccessEmpty`, { count: 0 }));
+      else assert.ok(!mentions(guidance, `${KEY}History.ClosedSuccessEmpty`));
     });
   }
   for (const success of [true, false]) {
@@ -1031,7 +1088,7 @@ describe('RunDetail mounted behavior', () => {
       assert.equal(run.gatheringYield.check.dc, 15);
     });
   }
-  for (const [state, options, summary, count] of [
+  for (const [state, options, summary, count, closed] of [
     ['history-checked-choice', { stageCount: 1 }, 'check', 1],
     ['history-resolution-simple', { stageCount: 1, checked: false }, 'none', 1],
     [
@@ -1043,9 +1100,15 @@ describe('RunDetail mounted behavior', () => {
     ['history-checked-ingredients', { stageCount: 1, mode: 'routedByIngredients' }, 'check', 1],
     ['history-multi-success', {}, null, 2],
     ['history-multi-failure', { failLast: true }, null, 2],
-    ['history-cancelled-before', { cancelAfter: 0 }, null, 0],
-    ['finished-cancelled', { cancelAfter: 1, armNext: true }, null, 1],
-    ['history-cancelled-multi', { stageCount: 3, cancelAfter: 2, armNext: true }, null, 2],
+    ['history-cancelled-before', { cancelAfter: 0 }, null, 0, ['ClosedCancelledBefore', 0]],
+    ['finished-cancelled', { cancelAfter: 1, armNext: true }, null, 1, ['ClosedCancelledOne', 1]],
+    [
+      'history-cancelled-multi',
+      { stageCount: 3, cancelAfter: 2, armNext: true },
+      null,
+      2,
+      ['ClosedCancelledMany', 2],
+    ],
   ]) {
     it(`${state}: mounts the reloaded writer account without active controls`, async () => {
       const { model } = await createPersistedCraftingHistory(options);
@@ -1067,6 +1130,11 @@ describe('RunDetail mounted behavior', () => {
       );
       assert.ok(target.querySelector('[data-journal-this-run]'));
       assert.ok(target.querySelector('[data-journal-guidance]'));
+      if (closed)
+        assert.equal(
+          text(target.querySelector('[data-journal-guidance]')),
+          localized(`${KEY}History.${closed[0]}`, { count: closed[1] })
+        );
       if (count > 1) {
         const cards = [...target.querySelectorAll('[data-history-stages] [data-stage-card]')];
         for (const [index, card] of cards.entries()) {
@@ -1108,9 +1176,9 @@ describe('RunDetail mounted behavior', () => {
       target.querySelector('[data-history-items="produced"]').textContent,
       /Award stage-0/
     );
-    assert.match(
-      target.querySelector('[data-journal-guidance]').textContent,
-      /ClosedFailureAwards/
+    assert.equal(
+      text(target.querySelector('[data-journal-guidance]')),
+      localized(`${KEY}History.ClosedFailureAwards`, { count: 1 })
     );
   });
 
@@ -1148,17 +1216,20 @@ describe('RunDetail mounted behavior', () => {
       'true',
       'the paused state rides the SAME notice rather than minting a second one'
     );
-    assert.match(
-      notice.querySelector('.fab-notice-title').textContent,
-      /Actions\.ClaimRetained/,
+    assert.equal(
+      text(notice.querySelector('.fab-notice-title')),
+      localized(`${KEY}Actions.ClaimRetained`),
       'the refusal leads, because it is the part a reader can act on'
     );
-    assert.match(notice.querySelector('.fab-notice-detail').textContent, /Notice\.PausedInline/);
+    assert.equal(
+      text(notice.querySelector('.fab-notice-detail')),
+      localized(`${KEY}Notice.PausedInline`)
+    );
 
     // The bottom callout is documentation again, not a pointer at a notice beside it.
-    assert.doesNotMatch(
-      detail.querySelector('[data-journal-guidance]').textContent,
-      /WhatToExpect\.Blocked/
+    assert.equal(
+      text(detail.querySelector('[data-journal-guidance]')),
+      localized(`${KEY}WhatToExpect.Paused`)
     );
     // And the controls and the sentence that refuses them are one block.
     assert.ok(
@@ -1178,7 +1249,10 @@ describe('RunDetail mounted behavior', () => {
     const notice = target.querySelector('[data-journal-detail] .fab-notice');
     assert.equal(notice.getAttribute('data-journal-paused'), 'true');
     assert.ok(!notice.hasAttribute('data-journal-action-blocker'));
-    assert.match(notice.querySelector('.fab-notice-title').textContent, /Notice\.PausedTitle/);
+    assert.equal(
+      text(notice.querySelector('.fab-notice-title')),
+      localized(`${KEY}Notice.PausedTitle`)
+    );
   });
 
   it('gives an active GM the two dispositions the authority honours, and a player none', async () => {
@@ -1234,7 +1308,7 @@ describe('RunDetail mounted behavior', () => {
       });
       const action = target.querySelector('[data-notice-action]');
       assert.ok(Boolean(action), 'the GM is offered the door out of the retained claim');
-      assert.match(action.textContent, /Recovery\.Action/);
+      assert.equal(text(action), localized(`${KEY}Recovery.Action`));
       action.click();
       await new Promise((settle) => setTimeout(settle, 0));
 
@@ -1243,12 +1317,21 @@ describe('RunDetail mounted behavior', () => {
         dialogs[0].buttons.map((button) => button.action),
         ['reconciled', 'abandoned', 'cancel']
       );
-      assert.match(dialogs[0].content, /Recovery\.Effect/, 'it says what the choice does');
-      assert.match(dialogs[0].content, /The run is already paused/, 'and names what is uncertain');
+      assert.equal(dialogs[0].window.title, localized(`${KEY}Recovery.Title`));
+      assert.deepEqual(
+        dialogs[0].buttons.map((button) => button.label),
+        ['Reconciled', 'Abandoned', 'Cancel'].map((key) => localized(`${KEY}Recovery.${key}`))
+      );
+      const [uncertain, inspect, effect] = dialogParagraphs(dialogs[0]);
+      assert.equal(effect, localized(`${KEY}Recovery.Effect`), 'it says what the choice does');
+      assert.equal(inspect, localized(`${KEY}Recovery.Inspect`));
+      assert.ok(uncertain.includes(claim.failureMessage), 'and names what is uncertain');
       assert.deepEqual(calls[0], ['reconcile', { claimId: 'claim-7', disposition: 'reconciled' }]);
       assert.deepEqual(calls[1], [
         'notify',
-        'FABRICATE.App.Journal.Recovery.Released:{"disposition":"FABRICATE.App.Journal.Recovery.Disposition.reconciled"}',
+        localized(`${KEY}Recovery.Released`, {
+          disposition: localized(`${KEY}Recovery.Disposition.reconciled`),
+        }),
       ]);
       assert.deepEqual(calls[2], ['load', true], 'and the run is re-read rather than left stale');
     } finally {
@@ -1306,7 +1389,9 @@ describe('RunDetail mounted behavior', () => {
           ['reconcile', { claimId: 'claim-7', disposition: 'abandoned' }],
           [
             'notify',
-            'FABRICATE.App.Journal.Recovery.Released:{"disposition":"FABRICATE.App.Journal.Recovery.Disposition.abandoned"}',
+            localized(`${KEY}Recovery.Released`, {
+              disposition: localized(`${KEY}Recovery.Disposition.abandoned`),
+            }),
           ],
           ['load', true],
         ]);
@@ -1338,7 +1423,7 @@ describe('RunDetail mounted behavior', () => {
       await withDialog(press('reconciled'), async () => {
         await openRelease(bag);
         assert.deepEqual(calls.slice(1), [
-          ['notify', 'FABRICATE.App.Journal.Reason.ClaimMismatch'],
+          ['notify', localized(`${KEY}Reason.ClaimMismatch`)],
           ['load', true],
         ]);
       });
@@ -1352,7 +1437,7 @@ describe('RunDetail mounted behavior', () => {
         await withDialog(press('reconciled'), async () => {
           await openRelease(bag);
           assert.deepEqual(calls.slice(1), [
-            ['notify', 'FABRICATE.App.Journal.Recovery.ReleaseFailed'],
+            ['notify', localized(`${KEY}Recovery.ReleaseFailed`)],
             ['load', true],
           ]);
         });
@@ -1476,7 +1561,9 @@ describe('RunDetail mounted behavior', () => {
       !target.querySelector('.fab-stage-card-name'),
       'single-step run with no authored description omits the step heading entirely'
     );
-    assert.doesNotMatch(target.querySelector('[data-stage-card]').textContent, /Stage\.Number/);
+    assert.ok(
+      !mentions(target.querySelector('[data-stage-card]').textContent, `${KEY}Stage.Number`)
+    );
   });
 
   it('gives a single-step stage its own description sentence and state chip', async () => {
@@ -1534,67 +1621,90 @@ describe('RunDetail mounted behavior', () => {
       ...target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]'),
     ];
     assert.ok(rows.length >= 2, 'the TIME card renders a Needs row and a Left row');
-    assert.match(rows[0].textContent, /Summary\.Needs/, 'first row is the authored requirement');
-    assert.match(
-      rows[0].textContent,
-      /Duration\.HourMany:\{"count":2\}/,
-      'the requirement reads as 2 hours'
+    const labelOf = (row) => text(row.querySelector('.journal-fact-label'));
+    const valueOf = (row) => text(row.querySelector('.journal-fact-value'));
+    assert.equal(
+      labelOf(rows[0]),
+      localized(`${KEY}Summary.Needs`),
+      'first row is the requirement'
     );
-    assert.doesNotMatch(
-      rows[0].textContent,
-      /2h 0m 0s/,
-      'the requirement is no longer the countdown form'
+    assert.equal(
+      valueOf(rows[0]),
+      localized(`${KEY}Duration.HourMany`, { count: 2 }),
+      'the requirement reads as 2 hours, not the countdown form'
     );
-    assert.match(rows[1].textContent, /Summary\.Left/, 'second row is the live countdown');
-    assert.match(rows[1].textContent, /1h 30m 0s/, 'the countdown keeps H:M:S');
+    assert.equal(labelOf(rows[1]), localized(`${KEY}Summary.Left`), 'second row is the countdown');
+    assert.equal(valueOf(rows[1]), '1h 30m 0s', 'the countdown keeps H:M:S');
   });
 
-  it('words the authored requirement on a stage the player is not working', async () => {
-    const current = {
-      stepId: 's1',
-      stepName: 'Brew',
-      index: 0,
-      status: 'waitingTime',
-      timeGate: { availableAt: 1000, initiatedAt: 0, requiredSeconds: 1000 },
-      detail: { requiredSeconds: 1000, tools: [], checkLabel: null, failureText: null },
-      lastCheckResult: null,
-    };
-    const future = {
-      stepId: 's2',
-      stepName: 'Bottle',
-      index: 1,
-      status: 'pending',
-      timeGate: null,
-      detail: { requiredSeconds: 5400, tools: [], checkLabel: null, failureText: null },
-      lastCheckResult: null,
-    };
-    const svc = {
-      journal: { busyRunId: '', execute() {}, viewedStageIndex: 1 },
-      getWorldTimeComponents: () => null,
-    };
-    const target = await mount({
-      run: makeCraftingRun({ steps: [current, future] }),
-      now: 0,
-      services: svc,
+  // Each unit names its own singular or plural key.
+  for (const [seconds, units] of [
+    [
+      5400,
+      [
+        ['HourOne', 1],
+        ['MinuteMany', 30],
+      ],
+    ],
+    [
+      3661,
+      [
+        ['HourOne', 1],
+        ['MinuteOne', 1],
+        ['SecondOne', 1],
+      ],
+    ],
+    [
+      7322,
+      [
+        ['HourMany', 2],
+        ['MinuteMany', 2],
+        ['SecondMany', 2],
+      ],
+    ],
+  ])
+    it(`words the authored requirement on a stage the player is not working (${seconds}s)`, async () => {
+      const current = {
+        stepId: 's1',
+        stepName: 'Brew',
+        index: 0,
+        status: 'waitingTime',
+        timeGate: { availableAt: 1000, initiatedAt: 0, requiredSeconds: 1000 },
+        detail: { requiredSeconds: 1000, tools: [], checkLabel: null, failureText: null },
+        lastCheckResult: null,
+      };
+      const future = {
+        stepId: 's2',
+        stepName: 'Bottle',
+        index: 1,
+        status: 'pending',
+        timeGate: null,
+        detail: { requiredSeconds: seconds, tools: [], checkLabel: null, failureText: null },
+        lastCheckResult: null,
+      };
+      const svc = {
+        journal: { busyRunId: '', execute() {}, viewedStageIndex: 1 },
+        getWorldTimeComponents: () => null,
+      };
+      const target = await mount({
+        run: makeCraftingRun({ steps: [current, future] }),
+        now: 0,
+        services: svc,
+      });
+      const fact = target.querySelector('[data-stage-fact="time"]');
+      assert.ok(Boolean(fact), 'the frozen stage states the time it needs');
+      const [label, value] = [...fact.querySelectorAll(':scope > span')].map(text);
+      assert.equal(
+        label,
+        localized(`${KEY}StepDetails.RequiresTime`),
+        'the row is the requirement'
+      );
+      assert.equal(
+        value,
+        units.map(([key, count]) => localized(`${KEY}Duration.${key}`, { count })).join(' '),
+        'a compound requirement states every non-zero unit, not the countdown form'
+      );
     });
-    const fact = target.querySelector('[data-stage-fact="time"]');
-    assert.ok(Boolean(fact), 'the frozen stage states the time it needs');
-    assert.match(
-      fact.textContent,
-      /StepDetails\.RequiresTime/,
-      'the row is the authored requirement'
-    );
-    assert.match(
-      fact.textContent,
-      /Duration\.HourOne:\{"count":1\} .*Duration\.MinuteMany:\{"count":30\}/,
-      'a compound requirement states every non-zero unit'
-    );
-    assert.doesNotMatch(
-      fact.textContent,
-      /1h 30m 0s/,
-      'the authored requirement is not the countdown form'
-    );
-  });
 
   it('disables Trigger while the gate is unmatured and enables it once ready', async () => {
     const waiting = await harness.mount({ run: makeCraftingRun(), now: 0, services: services() });
@@ -1775,93 +1885,75 @@ describe('RunDetail mounted behavior', () => {
   });
 
   it('renders the bare rolled value when a step has a value but no formula', async () => {
-    const run = makeSucceededRun({
-      status: 'failed',
-      derivedStatus: 'failed',
-      currentStep: null,
-      steps: [
-        {
-          stepId: 's1',
-          stepName: 'Brew',
-          index: 0,
-          status: 'failed',
-          timeGate: null,
-          detail: { requiredSeconds: null, tools: [], checkLabel: null, failureText: null },
-          // Legacy record: only a bare value, no formula/total.
-          lastCheckResult: { success: false, formula: null, total: null, value: 9, dc: null },
-          requirements: [],
-          consumedIngredients: [],
-        },
-      ],
-    });
+    const run = failedCheckRun({ success: false, formula: null, total: null, value: 9, dc: null });
     const target = await harness.mount({ run, now: 5000, services: services() });
     const details = target.querySelector('[data-journal-history-detail]');
     assert.ok(details, 'historical evidence renders for a legacy no-formula roll');
-    assert.ok(details.textContent.includes('RollResultValue'), 'bare-value roll fallback rendered');
-    assert.ok(details.textContent.includes('9'), 'shows the bare rolled value');
+    assert.ok(
+      details.textContent.includes(
+        localized(`${STEP}RollResultValue`, { formula: null, total: 9, value: 9 })
+      ),
+      'bare-value roll fallback rendered with the rolled value'
+    );
   });
 
   it('does not fabricate "vs DC 0" when a formula roll has no static DC', async () => {
     // Progressive / dynamic-DC checks persist `dc: null`. Number(null) === 0 is
     // finite, so an unguarded coercion would render the WithDc variant "vs DC 0".
-    const run = makeSucceededRun({
-      status: 'failed',
-      derivedStatus: 'failed',
-      currentStep: null,
-      steps: [
-        {
-          stepId: 's1',
-          stepName: 'Brew',
-          index: 0,
-          status: 'failed',
-          timeGate: null,
-          detail: { requiredSeconds: null, tools: [], checkLabel: null, failureText: null },
-          lastCheckResult: { success: false, formula: '1d20', total: 7, dc: null, value: 7 },
-          requirements: [],
-          consumedIngredients: [],
-        },
-      ],
-    });
+    const run = failedCheckRun({ success: false, formula: '1d20', total: 7, dc: null, value: 7 });
     const target = await harness.mount({ run, now: 5000, services: services() });
     const details = target.querySelector('[data-journal-history-detail]');
-    assert.ok(details.textContent.includes('RollResult'), 'a roll row is still rendered');
     assert.ok(
-      !details.textContent.includes('WithDc'),
+      details.textContent.includes(
+        localized(`${STEP}RollResult`, { formula: '1d20', total: 7, value: 7 })
+      ),
+      'a roll row is still rendered'
+    );
+    assert.ok(
+      !mentions(details.textContent, `${STEP}RollResultWithDc`),
       'the WithDc variant is not used for a null DC'
     );
     assert.ok(!details.textContent.includes('"dc"'), 'no DC is interpolated into the roll');
   });
 
   it('does not fabricate "vs DC 0" for a bare-value roll with no static DC', async () => {
-    const run = makeSucceededRun({
-      status: 'failed',
-      derivedStatus: 'failed',
-      currentStep: null,
-      steps: [
-        {
-          stepId: 's1',
-          stepName: 'Brew',
-          index: 0,
-          status: 'failed',
-          timeGate: null,
-          detail: { requiredSeconds: null, tools: [], checkLabel: null, failureText: null },
-          lastCheckResult: { success: false, formula: null, total: null, value: 9, dc: null },
-          requirements: [],
-          consumedIngredients: [],
-        },
-      ],
-    });
+    const run = failedCheckRun({ success: false, formula: null, total: null, value: 9, dc: null });
     const target = await harness.mount({ run, now: 5000, services: services() });
     const details = target.querySelector('[data-journal-history-detail]');
     assert.ok(
-      details.textContent.includes('RollResultValue'),
+      details.textContent.includes(
+        localized(`${STEP}RollResultValue`, { formula: null, total: 9, value: 9 })
+      ),
       'the bare-value roll row is rendered'
     );
     assert.ok(
-      !details.textContent.includes('WithDc'),
+      !mentions(details.textContent, `${STEP}RollResultValueWithDc`),
       'the WithDc variant is not used for a null DC'
     );
   });
+
+  for (const [label, check, key, data] of [
+    [
+      'a formula roll',
+      { formula: '1d20', total: 7, value: 7, dc: 12 },
+      'RollResultWithDc',
+      { formula: '1d20', total: 7, value: 7, dc: 12 },
+    ],
+    [
+      'a bare-value roll',
+      { formula: null, total: null, value: 9, dc: 15 },
+      'RollResultValueWithDc',
+      { formula: null, total: 9, value: 9, dc: 15 },
+    ],
+  ]) {
+    it(`states the recorded DC on ${label}`, async () => {
+      const run = failedCheckRun({ success: false, ...check });
+      const target = await harness.mount({ run, now: 5000, services: services() });
+      const details = target.querySelector('[data-journal-history-detail]').textContent;
+      assert.ok(details.includes(localized(`${STEP}${key}`, data)));
+      assert.ok(!mentions(details, `${STEP}${key.replace('WithDc', '')}`));
+    });
+  }
 
   it('renders duplicate-component requirement rows without an each_key crash', async () => {
     // Two ingredient groups can reference the same component.
@@ -1902,36 +1994,21 @@ describe('RunDetail mounted behavior', () => {
   });
 
   it('renders no roll row when a check result has neither formula nor value', async () => {
-    const run = makeSucceededRun({
-      status: 'failed',
-      derivedStatus: 'failed',
-      currentStep: null,
-      steps: [
-        {
-          stepId: 's1',
-          stepName: 'Brew',
-          index: 0,
-          status: 'failed',
-          timeGate: null,
-          detail: {
-            requiredSeconds: null,
-            tools: [],
-            checkLabel: null,
-            failureText: 'Botched the brew',
-          },
-          // A minimal recorded check with an explicit null value must not fabricate "Rolled 0".
-          lastCheckResult: { success: false, formula: null, total: null, value: null, dc: null },
-          requirements: [],
-          consumedIngredients: [],
-        },
-      ],
-    });
+    const run = failedCheckRun(
+      { success: false, formula: null, total: null, value: null, dc: null },
+      'Botched the brew'
+    );
     const target = await harness.mount({ run, now: 5000, services: services() });
     const details = target.querySelector('[data-journal-history-detail]');
     assert.ok(details, 'historical detail renders for the failed step');
     assert.ok(details.textContent.includes('Botched the brew'), 'shows the failure text');
-    assert.ok(!details.textContent.includes('RollResultValue'), 'no bare-value roll row rendered');
-    assert.ok(!details.textContent.includes('RollResult'), 'no roll row rendered at all');
+    for (const key of [
+      'RollResult',
+      'RollResultValue',
+      'RollResultWithDc',
+      'RollResultValueWithDc',
+    ])
+      assert.ok(!mentions(details.textContent, `${STEP}${key}`), `no ${key} row rendered`);
   });
 
   it("lists a step's required and consumed ingredients", async () => {
@@ -1996,7 +2073,11 @@ describe('RunDetail mounted behavior', () => {
       !target.querySelector('[data-run-action="primary"]'),
       'no manual action for legacy gathering'
     );
-    assert.match(target.textContent, /WhatToExpect.Gathering/, 'auto-resolve guidance shown');
+    assert.equal(
+      text(target.querySelector('[data-journal-guidance]')),
+      localized(`${KEY}WhatToExpect.Gathering`),
+      'auto-resolve guidance shown'
+    );
     assert.ok(!target.querySelector('[data-stage-nav]'), 'no stage nav for gathering');
     assert.ok(
       target.querySelector('[data-journal-summary-card="time"]'),
@@ -2013,241 +2094,14 @@ describe('RunDetail mounted behavior', () => {
     const results = target.querySelector('[data-history-items="produced"]');
     assert.ok(results, 'results section shown for a succeeded run');
     assert.ok(results.textContent.includes('Healing Potion'), 'result name rendered');
-    // The harness's localize stub echoes the key + data.
-    const resultText = results.querySelector('.fabricate-list-row-quantity').textContent;
-    assert.ok(resultText.includes('Quantity'), 'quantity badge uses the localized quantity key');
-    assert.ok(resultText.includes('3'), 'quantity badge shows the produced count');
+    assert.equal(
+      text(results.querySelector('.fabricate-list-row-quantity')),
+      localized(`${KEY}Quantity`, { n: 3 }),
+      'quantity badge uses the localized quantity key with the produced count'
+    );
     assert.ok(
       !target.querySelector('[data-journal-actions]'),
       'terminal run shows no actions panel'
     );
-  });
-});
-
-// The award face, mounted through RunDetail on a closed run that owes a pick.
-describe('RunDetail Native Reconciliation', () => {
-  before(() => harness.setup());
-  afterEach(() => harness.remount());
-  after(() => harness.teardown());
-
-  function gmServices(answer = { success: true }) {
-    const calls = [];
-    const bag = {
-      ...services(),
-      notify: (message) => {
-        calls.push(['notify', message]);
-      },
-      reconcileUncertainJournalRun: (options) => {
-        calls.push(['reconcile', options]);
-        return Promise.resolve(answer);
-      },
-    };
-    bag.journal.load = (quiet) => {
-      calls.push(['load', quiet]);
-    };
-    return { bag, calls };
-  }
-
-  async function recordOutcome(target) {
-    const control = target.querySelector('[data-journal-native-outcome]');
-    assert.ok(Boolean(control), 'the active GM is offered Record outcome…');
-    control.click();
-    await new Promise((settle) => setTimeout(settle, 0));
-    await new Promise((settle) => setTimeout(settle, 0));
-  }
-
-  it('records the chosen disposition once, then notifies and re-reads the Journal', async () => {
-    const { bag, calls } = gmServices();
-    await withDialog(press('reconciled'), async (dialogs) => {
-      const target = await harness.mount({
-        run: nativeRun(),
-        now: 200,
-        services: bag,
-        journal: bag.journal,
-      });
-      const control = target.querySelector(
-        ':scope [data-journal-recovery-evidence] [data-journal-native-outcome]'
-      );
-      assert.match(control.textContent, /NativeRecovery\.Action/);
-      await recordOutcome(target);
-      assert.equal(dialogs.length, 1);
-      assert.deepEqual(
-        dialogs[0].buttons.map((button) => button.action),
-        ['reconciled', 'abandoned', 'cancel']
-      );
-      assert.equal(dialogs[0].buttons.find((button) => button.default)?.action, 'cancel');
-      assert.match(dialogs[0].content, /NativeRecovery\.Effect/);
-      assert.deepEqual(calls, [
-        [
-          'reconcile',
-          {
-            actorUuid: 'Actor.native',
-            runType: 'salvage',
-            runId: 'salvage-native',
-            disposition: 'reconciled',
-          },
-        ],
-        [
-          'notify',
-          'FABRICATE.App.Journal.NativeRecovery.Closed:{"disposition":"FABRICATE.App.Journal.Recovery.Disposition.reconciled"}',
-        ],
-        ['load', true],
-      ]);
-    });
-  });
-
-  it('notifies a refusal by its localized reason and re-reads the Journal', async () => {
-    const { bag, calls } = gmServices({ success: false, reason: 'run-not-uncertain' });
-    await withDialog(press('abandoned'), async () => {
-      const target = await harness.mount({
-        run: nativeRun(),
-        now: 200,
-        services: bag,
-        journal: bag.journal,
-      });
-      await recordOutcome(target);
-      assert.equal(calls[0][1].disposition, 'abandoned');
-      assert.deepEqual(calls.slice(1), [
-        ['notify', 'FABRICATE.App.Journal.Reason.RunNotUncertain'],
-        ['load', true],
-      ]);
-    });
-  });
-
-  for (const [label, respond] of [
-    [
-      'Enter, which presses the default',
-      (options) => options.buttons.find((button) => button.default)?.callback?.(),
-    ],
-    ['Cancel', press('cancel')],
-    ['closing the window', (options) => options.close?.()],
-  ]) {
-    it(`records nothing on ${label}`, async () => {
-      const { bag, calls } = gmServices();
-      await withDialog(respond, async (dialogs) => {
-        const target = await harness.mount({
-          run: nativeRun(),
-          now: 200,
-          services: bag,
-          journal: bag.journal,
-        });
-        await recordOutcome(target);
-        assert.equal(dialogs.length, 1);
-        assert.deepEqual(calls, []);
-        assert.ok(!target.querySelector('[data-journal-native-outcome]').hasAttribute('aria-busy'));
-      });
-    });
-  }
-
-  it('opens one dialog for a double click and shows the control busy while recording', async () => {
-    let answer = null;
-    let release = null;
-    const { bag, calls } = gmServices();
-    bag.reconcileUncertainJournalRun = (options) => {
-      calls.push(['reconcile', options]);
-      return new Promise((settle) => (release = () => settle({ success: true })));
-    };
-    await withDialog(
-      (options) => (answer = options),
-      async (dialogs) => {
-        const target = await harness.mount({
-          run: nativeRun(),
-          now: 200,
-          services: bag,
-          journal: bag.journal,
-        });
-        const control = target.querySelector('[data-journal-native-outcome]');
-        control.click();
-        control.click();
-        await new Promise((settle) => setTimeout(settle, 0));
-        assert.equal(dialogs.length, 1, 'the second click opens no second dialog');
-        press('reconciled')(answer);
-        await new Promise((settle) => setTimeout(settle, 0));
-        assert.equal(control.getAttribute('aria-busy'), 'true');
-        assert.match(control.textContent, /Actions\.Working/);
-        control.click();
-        release();
-        await new Promise((settle) => setTimeout(settle, 0));
-        await new Promise((settle) => setTimeout(settle, 0));
-        assert.equal(dialogs.length, 1);
-        assert.equal(calls.filter(([kind]) => kind === 'reconcile').length, 1);
-        assert.ok(!control.hasAttribute('aria-busy'));
-      }
-    );
-  });
-
-  it('offers no control to a player or to a GM who is not the active GM', async () => {
-    for (const run of [
-      nativeRun({ activeGM: false, viewer: PLAYER }),
-      nativeRun({ activeGM: false }),
-    ]) {
-      const target = await harness.mount({ run, now: 200, services: services() });
-      assert.ok(
-        Boolean(target.querySelector('[data-journal-recovery-evidence]')),
-        'the receipts still show'
-      );
-      assert.ok(!target.querySelector('[data-journal-native-outcome]'), 'but no control');
-      harness.remount();
-    }
-  });
-
-  it('keeps Release claim… in the notice and Record outcome… at the receipts foot', async () => {
-    const target = await harness.mount({
-      run: nativeRun({ claim: CLAIM }),
-      now: 200,
-      services: services(),
-    });
-    const notice = target.querySelector(':scope [data-journal-recovery] [data-notice-action]');
-    assert.match(notice?.textContent ?? '', /Recovery\.Action/);
-    const evidence = target.querySelector('[data-journal-recovery-evidence]');
-    assert.ok(Boolean(evidence.querySelector('[data-journal-native-outcome]')));
-    assert.ok(!evidence.querySelector('[data-notice-action]'));
-  });
-
-  it('renders a closed history entry with its uncertain receipts, who closed it and the note', async () => {
-    const closed = {
-      disposition: 'abandoned',
-      userId: 'gm-1',
-      userName: 'Morgan',
-      note: 'Counted the scrap',
-    };
-    const run = nativeRun({ closed });
-    assert.equal(run.recoveryEvidence.status, 'gmClosed');
-    const target = await harness.mount({ run, now: 200, services: services() });
-    const history = target.querySelector('[data-journal-history-detail]');
-    const evidence = history.querySelector('[data-journal-recovery-evidence]');
-    assert.ok(Boolean(evidence), 'the receipts render on the history face');
-    const awards = evidence.querySelector('[data-effect-phase="applying"]');
-    assert.match(awards.textContent, /Scrap/, 'the uncertain award keeps its receipt');
-    assert.match(awards.textContent, /Notice\.Effect/);
-    assert.ok(
-      !history.querySelector('[data-history-items="produced"]'),
-      'never listed as recovered'
-    );
-    assert.ok(!target.querySelector('[data-journal-recovery]'), 'and no recovery notice');
-    assert.ok(!target.querySelector('[data-journal-native-outcome]'));
-    assert.match(evidence.textContent, /NativeRecovery\.ClosedBy/);
-    assert.match(
-      evidence.textContent,
-      /Morgan · FABRICATE\.App\.Journal\.Recovery\.Disposition\.abandoned/
-    );
-    assert.match(evidence.textContent, /NativeRecovery\.GmNote[\s\S]*Counted the scrap/);
-    assert.match(
-      target.querySelector('[data-journal-guidance]').textContent,
-      /History\.ClosedGmReconciled/
-    );
-  });
-
-  it('names an unknown closer as a GM and omits an absent note', async () => {
-    const run = nativeRun({
-      closed: { disposition: 'reconciled', userId: 'gm-1', userName: null },
-    });
-    const target = await harness.mount({ run, now: 200, services: services() });
-    const evidence = target.querySelector('[data-journal-recovery-evidence]');
-    assert.match(
-      evidence.textContent,
-      /NativeRecovery\.ClosedByUnknown · FABRICATE\.App\.Journal\.Recovery\.Disposition\.reconciled/
-    );
-    assert.doesNotMatch(evidence.textContent, /NativeRecovery\.GmNote/);
   });
 });

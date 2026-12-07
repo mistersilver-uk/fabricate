@@ -274,4 +274,39 @@ export async function zeroAwardRun(status) {
   return run;
 }
 
+/** A failed one-step crafting run in history whose step recorded `lastCheckResult`. */
+export function failedCheckRun(lastCheckResult, failureText = null) {
+  return makeSucceededRun({
+    status: 'failed',
+    derivedStatus: 'failed',
+    currentStep: null,
+    steps: [
+      {
+        stepId: 's1',
+        stepName: 'Brew',
+        index: 0,
+        status: 'failed',
+        timeGate: null,
+        detail: { requiredSeconds: null, tools: [], checkLabel: null, failureText },
+        lastCheckResult,
+        requirements: [],
+        consumedIngredients: [],
+      },
+    ],
+  });
+}
+
 export const text = (node) => node.textContent.trim();
+export const factValue = (scope, label) => {
+  const row = [...scope.querySelectorAll('[data-journal-fact]')].find(
+    (fact) => text(fact.querySelector('.journal-fact-label')) === label
+  );
+  return row ? text(row.querySelector('.journal-fact-value')) : undefined;
+};
+
+/** The dialog body's paragraphs, read back through DOM parsing. */
+export const dialogParagraphs = (options) => {
+  const holder = document.createElement('div');
+  holder.innerHTML = options.content;
+  return [...holder.querySelectorAll('p')].map(text);
+};
