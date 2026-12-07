@@ -31,6 +31,7 @@
   import Callout from '../../../components/Callout.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import IconButton from '../../../components/IconButton.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import SearchField from '../../../components/SearchField.svelte';
   import FilterBar from '../../../components/FilterBar.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
@@ -562,7 +563,9 @@
             {/if}
 
             <span class="manager-scoped-list-sort-label" id="scoped-list-sort-label">
-              {text('FABRICATE.Admin.Manager.Scoped.List.SortByLabel', 'Sort by')}
+              <Kicker as="span"
+                >{text('FABRICATE.Admin.Manager.Scoped.List.SortByLabel', 'Sort by')}</Kicker
+              >
             </span>
             <!-- The search's row is one 38px shell, so a one-row toolbar's sort takes `form`. -->
             <Select
@@ -575,8 +578,7 @@
             />
 
             <!-- The direction is a TOGGLE that states its current position, not a second select. -->
-            <button
-              type="button"
+            <Button
               class="manager-scoped-list-direction"
               data-scoped-list-direction={sortDirection}
               aria-pressed={sortDirection === 'asc'}
@@ -589,7 +591,7 @@
             >
               <i class={directionIcon} aria-hidden="true"></i>
               <span>{directionLabel}</span>
-            </button>
+            </Button>
 
             {#if resultCount}
               <span class="manager-scoped-list-count" data-scoped-list-count>{resultCount}</span>
@@ -915,11 +917,11 @@
     {#if !row || (filter.toolbarRow ?? 'lead') === row}
       {#if filter.microLabel}
         <span
-          class="manager-micro-label manager-scoped-list-filter-label"
+          class="manager-scoped-list-filter-label"
           id={`scoped-list-filter-label-${filter.id}`}
           data-scoped-list-filter-label={filter.id}
         >
-          {filter.microLabel}
+          <Kicker as="span">{filter.microLabel}</Kicker>
         </span>
       {/if}
       <!--
@@ -1050,12 +1052,9 @@
     background: var(--fab-border);
   }
 
-  /* A lane filter's visible micro-label sits on its control's baseline, not above it: this is a
-     labelled control on one row, and `.manager-micro-label`'s shared block margin would push the
-     whole row's alignment down by its own leading. */
+  /* A lane filter's visible kicker sits on its control's baseline, inline in the one-row toolbar. */
   .manager-scoped-list-filter-label {
     flex: 0 0 auto;
-    margin: 0;
   }
 
   /* ── THE NAME LINE, WHEN A LANE PUTS SOMETHING AFTER THE NAME ─────────────────────────────
@@ -1087,57 +1086,10 @@
      to `width: 100%`, and neither the global toolbar block nor this one overrode it — so each of
      the three toolbar selects claimed the whole filter row and wrapped onto a line of its own. */
 
-  /* `SORT BY`, the prototype's tracked micro-label before the key select. */
+  /* `SORT BY`, the prototype's micro-label before the key select; the wrapper holds its id. */
   .manager-scoped-list-sort-label {
     flex: 0 0 auto;
-    color: var(--fab-text-subtle);
-    font-size: 0.58rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     white-space: nowrap;
-  }
-
-  /* The direction toggle. */
-  .manager-scoped-list-direction {
-    display: inline-flex;
-    flex: 0 0 auto;
-    gap: var(--fab-space-chip);
-    align-items: center;
-    justify-content: center;
-    width: auto;
-    height: 34px;
-    min-height: 34px;
-    padding: 0 var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    /* A FORM CONTROL, so it takes the control rung — the same one the search field and the
-       selects beside it sit on. */
-    background: var(--fab-bg-1);
-    color: var(--fab-text);
-    font-size: 0.72rem;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .manager-scoped-list-direction:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  /* ── The world Component Catalogue's two micro-type rules ── */
-  :global(.fabricate-manager[data-manager-view='world-components'])
-    .manager-scoped-list-sort-label {
-    font-size: 0.531rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-  }
-
-  :global(.fabricate-manager[data-manager-view='world-components']) .manager-scoped-list-direction {
-    color: var(--fab-text-secondary);
-    font-size: 0.6875rem;
-    font-weight: 600;
   }
 
   /* `6 of 6 essences`, pushed to the trailing edge of the row exactly as the prototype draws it. */

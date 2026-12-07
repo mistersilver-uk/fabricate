@@ -1,5 +1,5 @@
 /**
- * The Modifier and Recipe Value lab states (issue 3088), each over the Ironworks library it is
+ * The Modifier and Recipe Value lab states, each over the Ironworks library it is
  * given, whose one Modifier is Forge bonus (+1 to Strike's Temper gain). This module imports
  * nothing, so the world files that install it share no cycle.
  */

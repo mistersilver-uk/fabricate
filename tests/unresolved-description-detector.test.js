@@ -1,5 +1,5 @@
 /**
- * Issue 800 — the GM-only startup DETECTOR. For a world whose stored descriptions predate
+ * The GM-only startup DETECTOR. For a world whose stored descriptions predate
  * write-time resolution there is otherwise zero signal: the GM sees raw text and has no reason to
  * connect it to a settings button.
  */

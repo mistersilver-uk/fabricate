@@ -1,6 +1,6 @@
 /**
- * ONE identity table for "is this owned item a Tool, and which Tool is it", shared by every surface
- * that answers that question (issue 1119).
+ * One identity table for "is this owned item a Tool, and which Tool is it", shared by every surface
+ * that answers that question.
  */
 
 import { roleItem, tool, toolSet } from './componentIdentityFixtures.js';
@@ -79,7 +79,7 @@ export const OWNED = Object.freeze({
     name: "Woodcutter's Axe",
     compendiumSource: AXE_UUID,
   }),
-  // Both roles in ONE roles object — the whetstone coexistence guarantee (issue 561).
+  // Both roles in one roles object — the whetstone coexistence guarantee.
   whetstone: roleItem({
     uuid: 'Item.owned-whetstone',
     name: 'Whetstone',
@@ -106,7 +106,7 @@ export const TOOL_SURFACE_CASES = Object.freeze([
   Object.freeze({
     id: 'durable-item-sourced',
     summary:
-      'the issue-1119 defect: an item-sourced Tool carries componentId null, so a ' +
+      'an item-sourced Tool carries componentId null, so a ' +
       'component-only surface resolves NOTHING for a fully-identified owned tool',
     item: OWNED.pick,
     toolId: 'tool-pick',

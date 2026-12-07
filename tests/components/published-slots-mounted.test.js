@@ -147,13 +147,14 @@ describe('a slot key on the real runtime', () => {
     const handle = seam().publicApi.mount('PublishedProbe', { target, props: { body: true } });
     const slot = handle.slot('body');
     const content = ownedIn(slot);
-    content.textContent = 'Companion content';
+    const [owned, text] = ['Companion content', 'Moved'];
+    content.textContent = owned;
     const host = target.querySelector('.probe-body');
-    assert.equal(host.textContent, 'Companion content', 'in place when mount returns');
+    assert.equal(host.textContent, owned, 'in place when mount returns');
     await settle();
-    assert.equal(handle.update({ body: true, text: 'Moved' }), true);
+    assert.equal(handle.update({ body: true, text }), true);
     await settle();
-    assert.equal(target.querySelector('.probe-text').textContent, 'Moved');
+    assert.equal(target.querySelector('.probe-text').textContent, text);
     assert.ok(handle.slot('body') === slot && host.contains(content), 'another key moves nothing');
     const wrapper = slot.parentElement;
     assert.equal(handle.update({ body: false }), true);
@@ -196,6 +197,8 @@ describe('a slot key on the real runtime', () => {
 });
 
 describe('a published mount nested in a slot element on the real runtime', () => {
+  const INNER = 'Inner';
+
   /** An outer probe with `body` requested and an inner probe mounted at `place(slot)`. */
   function nested(place, outerOptions = {}) {
     const instance = seam();
@@ -210,7 +213,7 @@ describe('a published mount nested in a slot element on the real runtime', () =>
     const innerFaults = [];
     const inner = instance.publicApi.mount('PublishedProbe', {
       target: innerTarget,
-      props: { text: 'Inner' },
+      props: { text: INNER },
       onFault: (error) => {
         innerFaults.push(error);
       },
@@ -220,7 +223,7 @@ describe('a published mount nested in a slot element on the real runtime', () =>
 
   it('is destroyed by the outer destroy, its target emptied', async () => {
     const { instance, target, outer, slot, inner, innerTarget } = nested((el) => ownedIn(el));
-    assert.equal(target.querySelector(':scope .probe-body .probe-text').textContent, 'Inner');
+    assert.equal(target.querySelector(':scope .probe-body .probe-text').textContent, INNER);
     await settle();
     assert.equal(instance.liveMountCount(), 2);
     outer.destroy();
@@ -260,7 +263,7 @@ describe('a published mount nested in a slot element on the real runtime', () =>
 
   it('is destroyed by the outer destroy when its target is the slot element itself', async () => {
     const { instance, outer, slot, inner } = nested((el) => el);
-    assert.equal(slot.querySelector('.probe-text').textContent, 'Inner');
+    assert.equal(slot.querySelector('.probe-text').textContent, INNER);
     await settle();
     outer.destroy();
     assert.equal(instance.liveMountCount(), 0);
@@ -276,9 +279,10 @@ describe('a published mount nested in a slot element on the real runtime', () =>
     assert.equal(outer.update({ body: false }), true);
     await settle();
     assert.ok(!slot.isConnected, 'the slot element is detached');
-    assert.equal(inner.update({ text: 'Still live' }), true, 'and its content keeps running');
+    const text = 'Still live';
+    assert.equal(inner.update({ text }), true, 'and its content keeps running');
     await settle();
-    assert.equal(innerTarget.querySelector('.probe-text').textContent, 'Still live');
+    assert.equal(innerTarget.querySelector('.probe-text').textContent, text);
     outer.destroy();
     assert.equal(instance.liveMountCount(), 0);
     assert.equal(inner.update({}), false);
@@ -362,8 +366,9 @@ describe('the required ancestor root on the real runtime', () => {
     const instance = rooted();
     const target = fabricateTarget(targets);
     assert.throws(() => instance.publicApi.mount('ManagerProbe', { target, props: {} }), MANAGER);
-    const handle = instance.publicApi.mount('WindowProbe', { target, props: { text: 'Framed' } });
-    assert.equal(target.querySelector('.probe-text').textContent, 'Framed');
+    const props = { text: 'Framed' };
+    const handle = instance.publicApi.mount('WindowProbe', { target, props });
+    assert.equal(target.querySelector('.probe-text').textContent, props.text);
     handle.destroy();
   });
 

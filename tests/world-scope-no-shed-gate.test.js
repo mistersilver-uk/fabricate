@@ -1,5 +1,5 @@
 /**
- * THE NO-SHED GUARANTEE, AS A GATE (issue 1363, criterion 7; third test REPLACED at issue 1370).
+ * THE NO-SHED GUARANTEE, AS A GATE.
  */
 
 import assert from 'node:assert/strict';
@@ -50,7 +50,7 @@ const CALL = new RegExp(`(?:${NAMES})\\(`);
 /**
  * A DEFINITION, ANCHORED. The precedent's unanchored line-start form silently EXEMPTS a
  * prettier-wrapped repoint whose call name lands at the start of a continuation line, leaving the
- * gate green against the defect it exists to catch (issue 1370).
+ * gate green against the defect it exists to catch.
  */
 const DEFINITION = new RegExp(
   `^\\s*(?:export\\s+)?(?:async\\s+)?(?:function\\s+)?(?:${NAMES})\\([^)]*\\)\\s*\\{`
@@ -161,7 +161,6 @@ function unionCallSites() {
 }
 
 test('the read union is entered from EXACTLY two doors, and both are named here', () => {
-  // REPLACES issue 1363's "no production reader is repointed".
   assert.deepEqual(unionCallSites(), [
     'src/systems/CraftingSystemManager.js :: getComponentsForSystem',
     'src/systems/CraftingSystemManager.js :: getEssenceDefinition',

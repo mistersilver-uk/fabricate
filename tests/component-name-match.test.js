@@ -20,9 +20,9 @@ import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { RecipeManager } from '../src/systems/RecipeManager.js';
 import { roleItem, tool } from './helpers/componentIdentityFixtures.js';
 
-// Phase 1 of issue 540: the four name-fallback matching sites are unified behind the shared
-// `componentNameMatch` helper, PRESERVING each site's exact case-sensitivity, and every name-only
-// match emits warn-once telemetry.
+// The four name-fallback matching sites are unified behind the shared `componentNameMatch`
+// helper, preserving each site's exact case-sensitivity, and every name-only match emits
+// warn-once telemetry.
 
 // Silence + capture console.warn so the warn-once assertions are deterministic and no
 // telemetry state bleeds between tests.
@@ -43,7 +43,7 @@ afterEach(() => {
   resetNameOnlyMatchTelemetry();
 });
 
-describe('matchComponentByName — per-site case-sensitivity (issue 540)', () => {
+describe('matchComponentByName — per-site case-sensitivity', () => {
   it('case-INSENSITIVE (default): a case-mismatched name matches', () => {
     const item = { name: 'iron ingot' };
     const component = { id: 'c1', name: 'Iron Ingot' };
@@ -73,7 +73,7 @@ describe('matchComponentByName — per-site case-sensitivity (issue 540)', () =>
   });
 });
 
-describe('findComponentByName — list form preserves case-sensitivity (issue 540)', () => {
+describe('findComponentByName — list form preserves case-sensitivity', () => {
   const components = [
     { id: 'c1', name: 'Charcoal' },
     { id: 'c2', name: 'Iron Ingot' },
@@ -100,7 +100,7 @@ describe('findComponentByName — list form preserves case-sensitivity (issue 54
   });
 });
 
-describe('name-only telemetry — warn-once + fires only on a name match (issue 540)', () => {
+describe('name-only telemetry — warn-once + fires only on a name match', () => {
   it('warns exactly once for a repeated name-only match (dedup guard)', () => {
     const item = { name: 'Iron Ingot' };
     const component = { id: 'c1', name: 'Iron Ingot' };
@@ -143,7 +143,7 @@ describe('name-only telemetry — warn-once + fires only on a name match (issue 
   });
 });
 
-describe('findMatchingComponent — name fallback still fires (behaviour-preserving, issue 540)', () => {
+describe('findMatchingComponent — name fallback still fires (behaviour-preserving)', () => {
   it('name-matches an UNFLAGGED item and emits one telemetry line', () => {
     const components = [{ id: 'c2', name: 'Iron Ingot', essences: {} }];
     const item = { name: 'Iron Ingot' }; // no identity flag, no source refs
@@ -162,10 +162,10 @@ describe('findMatchingComponent — name fallback still fires (behaviour-preserv
   });
 });
 
-// Caller-level arg-wiring guards (issue 540 review). The helper-level tests above prove the
+// Caller-level arg-wiring guards. The helper-level tests above prove the
 // primitive respects `caseSensitive`; these prove each CALL SITE passes the RIGHT value.
 
-describe('CraftingEngine._findComponentItems — salvage stays CASE-SENSITIVE end-to-end (issue 540)', () => {
+describe('CraftingEngine._findComponentItems — salvage stays CASE-SENSITIVE end-to-end', () => {
   // A component with NO source refs so `_findComponentItems` skips the byUuid tier and
   // reaches the name fallback (the only path exercising the caseSensitive argument).
   const component = { id: 'comp-iron', name: 'Iron Ingot' };
@@ -196,7 +196,7 @@ describe('CraftingEngine._findComponentItems — salvage stays CASE-SENSITIVE en
   });
 });
 
-describe('RecipeManager.toolMatchesItem — recipe presence stays CASE-INSENSITIVE end-to-end (issue 540)', () => {
+describe('RecipeManager.toolMatchesItem — recipe presence stays CASE-INSENSITIVE', () => {
   function installSystem(systemId, tools) {
     const mgr = new CraftingSystemManager({
       getRecipes: () => [],

@@ -13,7 +13,10 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { mentions } from '../helpers/localizedCopy.js';
+import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -69,6 +72,8 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
     // The actor portrait.
     'src/ui/svelte/components/Avatar.svelte',
     // The identity row `InventoryDetailHeader` composes.
@@ -94,6 +99,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
+    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
@@ -136,6 +142,7 @@ const harness = createMountedComponentHarness({
   ],
   componentPath: 'src/ui/svelte/apps/manager/RecipeItemEditor.svelte',
 });
+withKeyedI18n(harness);
 
 const LINKED_ITEM = { uuid: 'Item.abc', name: 'Ashfall Compendium', img: '', type: 'Tome' };
 const LINKED_RECIPES = [
@@ -199,13 +206,17 @@ describe('RecipeItemEditor (mounted)', () => {
       sections.map((section) =>
         document.querySelector(`[id="${section.getAttribute('aria-labelledby')}"]`)?.textContent
       ),
-      ['How players see it', 'Effective rules']
+      [managerText('RecipeItem.Rail.HowPlayersSee'), managerText('RecipeItem.Rail.EffectiveRules')]
     );
     assert.ok(sections[0].contains(preview), 'the preview sits in the first section');
     assert.ok(
       sections[1].contains(root.querySelector('[data-recipe-item-rules]')),
       'and the rules in the second'
     );
+    const rules = [...root.querySelectorAll('[data-recipe-item-rule]')];
+    assert.ok(rules.length > 0, 'the rules list draws its rows');
+    for (const rule of rules) assertWell(rule, 'a rule row', { tone: '' });
+    assertWell(rail.querySelector(':scope > .manager-recipe-item-rail-note'), 'the live note');
   });
 
   // The preview renders the real player component.
@@ -271,12 +282,12 @@ describe('RecipeItemEditor (mounted)', () => {
     );
     assert.equal(
       root.querySelector('[data-recipe-item-tab-button="contents"]').getAttribute('aria-label'),
-      'Contents, 2 linked recipes'
+      `${managerText('RecipeItem.Tabs.Contents')}, ${managerText('TabCounts.LinkedRecipesOther', { count: LINKED_RECIPES.length })}`
     );
     const validation = root.querySelector('[data-recipe-item-tab-badge="validation"]');
     assert.equal(validation.textContent.trim(), '✓');
     assert.ok(validation.classList.contains('is-neutral'), 'a pass asks for no attention');
-    assert.equal(validation.getAttribute('aria-label'), 'All clear');
+    assert.equal(validation.getAttribute('aria-label'), managerText('Validation.SummaryAllClear'));
   });
 
   it('turns the validation badge danger when the linked item is missing', async () => {
@@ -323,8 +334,8 @@ describe('RecipeItemEditor (mounted)', () => {
       'no Learn affordance in item mode'
     );
     const rules = root.querySelector('[data-recipe-item-rules]').textContent;
-    assert.match(rules, /5 uses per copy/);
-    assert.match(rules, /inert/i);
+    assert.ok(rules.includes(managerText('RecipeItem.Rules.NUsesPerCopy', { n: 5 })));
+    assert.ok(rules.includes(managerText('RecipeItem.Rules.InertWhenSpent')));
   });
 
   it('shows the knowledge-mode embedded preview and rules when the visibility mode is knowledge', async () => {
@@ -348,7 +359,11 @@ describe('RecipeItemEditor (mounted)', () => {
       root.querySelector('[data-recipe-item-preview] [data-inventory-learn="r1"]'),
       'knowledge books show Learn'
     );
-    assert.match(root.querySelector('[data-recipe-item-rules]').textContent, /every recipe/i);
+    assert.ok(
+      root
+        .querySelector('[data-recipe-item-rules]')
+        .textContent.includes(managerText('RecipeItem.Rules.AppliesEveryRecipe'))
+    );
   });
 
   it('resolves a generic/empty recipe image to the blueprint in the embedded preview', async () => {
@@ -445,8 +460,16 @@ describe('RecipeItemEditor (mounted)', () => {
     });
     // Effective rules carry one "Needs: <name>" ROW per requirement, both kinds.
     const rules = root.querySelector('[data-recipe-item-rules]').textContent;
-    assert.match(rules, /Needs: Alloy Bronze/, 'a Required Knowledge rule row');
-    assert.match(rules, /Needs: Wizardly/, 'a Learning prerequisite rule row');
+    assert.ok(
+      rules.includes(
+        managerText('RecipeItem.Rules.NeedsKnowledge', { name: LINKED_RECIPES[0].name })
+      ),
+      'a Required Knowledge rule row'
+    );
+    assert.ok(
+      rules.includes(managerText('RecipeItem.Rules.NeedsKnowledge', { name: 'Wizardly' })),
+      'a Learning prerequisite rule row'
+    );
     // The character-prereq rule sub shows the human-readable preview (@path op value).
     assert.match(rules, /arc\.rank/, 'the prereq preview appears as the rule sub');
     // Each Needs row carries a Satisfied? toggle (the cap rows do not).
@@ -564,7 +587,10 @@ describe('RecipeItemEditor (mounted)', () => {
       'no Satisfied? toggle when off'
     );
     assert.equal(
-      /Needs:/i.test(root.querySelector('[data-recipe-item-rules]').textContent),
+      mentions(
+        root.querySelector('[data-recipe-item-rules]').textContent,
+        'FABRICATE.Admin.Manager.RecipeItem.Rules.NeedsKnowledge'
+      ),
       false,
       'no Needs rules when off'
     );
@@ -659,7 +685,7 @@ describe('RecipeItemEditor — the validation row action reaches the control', (
     await flushAnnouncement();
     assert.equal(
       announcement(root),
-      'Overview — Drop a game-world Item here',
+      `${managerText('RecipeItem.Tabs.Overview')} — ${managerText('RecipeItem.Overview.DropHint')}`,
       'the region names the destination it reached and then the zone, a group named by its title'
     );
   });

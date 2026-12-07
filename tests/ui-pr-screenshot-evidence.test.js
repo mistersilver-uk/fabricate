@@ -283,7 +283,7 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  it('maps every changed Knowledge surface file to BOTH the surface view and its armed-Delete view (issue 785)', () => {
+  it('maps every changed Knowledge surface file to BOTH the surface view and its armed-Delete view', () => {
     // The armed frame needs its OWN view id because `collect` publishes only
     // `candidates[0]`: appended to the surface view, the lower-numbered un-armed
     // owned-copies frame would win forever and the armed state would never ship.
@@ -373,7 +373,7 @@ describe('UI PR screenshot evidence', () => {
 
     for (const viewLabOnly of [
       'manager-world-parties-no-selection',
-      // The World > Parties states added by issue 1182. The smoke world seeds neither an
+      // The World > Parties states. The smoke world seeds neither an
       // empty party list nor a fifth party, and no smoke walk types into the pane's search
       // field or opens a travel-actor picker, so a live-smoke counterpart for any of these
       // would be a claim about a frame the harness cannot take.
@@ -413,7 +413,7 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  it('maps the issue-767 system-details dirty frame to its own view id', () => {
+  it('maps the system-details dirty frame to its own view id', () => {
     // The SystemEditView (chip) republishes BOTH the clean settings frames and the dedicated dirty
     // frame; CraftingSystemManagerRoot (the guard + lifted draft) republishes only the dirty frame.
     const byId = Object.fromEntries(VIEW_RECIPES.map(view => [view.id, view.smokeLabels]));
@@ -433,7 +433,7 @@ describe('UI PR screenshot evidence', () => {
     assert.ok(!rootIds.includes('manager-system-edit'));
   });
 
-  it('maps a system/ settings-list child card to the system-edit frame (issue 768)', () => {
+  it('maps a system/ settings-list child card to the system-edit frame', () => {
     // The list-ergonomics work touches CharacterPrerequisitesCard, which renders INSIDE the
     // system-edit frame.
     const cardIds = mapChangedFilesToViews([
@@ -442,7 +442,7 @@ describe('UI PR screenshot evidence', () => {
     assert.ok(cardIds.includes('manager-system-edit'));
   });
 
-  it('maps the issue-800 description frames to their OWN view ids', () => {
+  it('maps the description frames to their OWN view ids', () => {
     // Three dedicated ids, each with exactly one smokeLabel.
     const byId = Object.fromEntries(VIEW_RECIPES.map(view => [view.id, view.smokeLabels]));
     for (const id of [
@@ -467,25 +467,25 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(repairIds, ['manager-components-description-repaired']);
   });
 
-  it('maps the issue-801 grouped-continuation frames to their OWN view ids', () => {
+  it('maps the grouped-continuation frames to their OWN view ids', () => {
     // Two dedicated ids, one published frame each (`collect` emits only `candidates[0]`).
     const byId = Object.fromEntries(VIEW_RECIPES.map(view => [view.id, view.smokeLabels]));
     for (const id of [
       'manager-recipes-grouped-continuation',
       'manager-components-grouped-continuation',
-      // Issue 806: the editor round-trip frame is also its own single-frame view.
+      // The editor round-trip frame is also its own single-frame view.
       'manager-recipes-editor-roundtrip',
     ]) {
       assert.deepEqual(byId[id], [id], `${id} must be its own single-frame view`);
     }
 
-    // Phase 1 is model-only for recipes: recipeBrowserModel.js is the SOLE changed file
+    // For recipes only the model changed: recipeBrowserModel.js is the SOLE changed file
     // that maps a frame to the recipes browser, so it MUST resolve to the continuation id.
     const recipeModelIds = mapChangedFilesToViews([
       'src/ui/model/recipeBrowserModel.js',
     ]).map(view => view.id);
     assert.ok(recipeModelIds.includes('manager-recipes-grouped-continuation'));
-    // Issue 806: the state factory now also maps to the editor round-trip frame.
+    // The state factory also maps to the editor round-trip frame.
     assert.ok(recipeModelIds.includes('manager-recipes-editor-roundtrip'));
 
     // The component model change maps to both the ordinary browser frame and the
@@ -503,7 +503,7 @@ describe('UI PR screenshot evidence', () => {
     assert.ok(componentViewIds.includes('manager-components-grouped-continuation'));
   });
 
-  it('maps the issue-772 bulk-edit frame to its OWN view id and its four triggers', () => {
+  it('maps the bulk-edit frame to its OWN view id and its four triggers', () => {
     const byId = Object.fromEntries(VIEW_RECIPES.map(view => [view.id, view.smokeLabels]));
     // A dedicated id with exactly one smoke label.
     assert.deepEqual(byId['manager-components-bulk-edit'], ['manager-components-bulk-edit']);
@@ -515,7 +515,7 @@ describe('UI PR screenshot evidence', () => {
 
     // The browser view, any file in the browser's own directory, the shared bulk primitives and `InspectorPanel`,
     // the staging inset, the shared selection primitive and both pure models all republish the
-    // frame (issue 1010).
+    // frame.
     for (const file of [
       'src/ui/svelte/apps/manager/ComponentsBrowserView.svelte',
       'src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte',
@@ -544,7 +544,7 @@ describe('UI PR screenshot evidence', () => {
     assert.equal(
       selectViews.includes('manager-components-bulk-edit'),
       false,
-      'and no longer the component one, which draws no select since issue 1371 r16-list',
+      'and not the component one, which draws no select',
     );
 
     // The narrow model triggers must NOT drag in the whole components-browser set — and in
@@ -570,15 +570,14 @@ describe('UI PR screenshot evidence', () => {
     // The SHARED leaf is asserted separately rather than folded in, and it is the one file here
     // that must reach BOTH studios: `describeBulkSelection` / `toggleBulkSelection` /
     // `setBulkSelection` / `pruneBulkSelection` live here and each studio's own model merely
-    // re-exports them, so a change to a selection helper touches neither studio's model file (issue
-    // 1010).
+    // re-exports them, so a change to a selection helper touches neither studio's model file.
     assert.deepEqual(
       mapChangedFilesToViews(['src/utils/bulkSelectionModel.js']).map(view => view.id),
       [...componentBulkPanelFrames, ...recipeBulkPanelFrames],
     );
   });
 
-  it('routes the shared bulk-DELETE card at all three studios, not the theme fallback (issue 1132)', () => {
+  it('routes the shared bulk-DELETE card at all three studios, not the theme fallback', () => {
     // `BulkDeleteCard.svelte` sits directly under `apps/manager/`, so it matches neither studio's
     // directory glob.
     const views = mapChangedFilesToViews([
@@ -597,7 +596,7 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  it('gives the recipe bulk panel its own three frames and its own trigger set (issue 1010)', () => {
+  it('gives the recipe bulk panel its own three frames and its own trigger set', () => {
     const byId = Object.fromEntries(VIEW_RECIPES.map(view => [view.id, view]));
     // Each is its own view with exactly one same-named label, for the `candidates[0]` reason
     // stated on the Component Studio's trio above.
@@ -687,7 +686,7 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  it('routes the shared essence card to the EDITOR frames as well as the browser ones (issue 772)', () => {
+  it('routes the shared essence card to the EDITOR frames as well as the browser ones', () => {
     // `EssenceQuantityCard` lives under `components/` — the BROWSER's directory, because the bulk
     // panel renders it — but the component EDITOR renders it too.
     const ids = mapChangedFilesToViews([
@@ -742,7 +741,7 @@ describe('UI PR screenshot evidence', () => {
       [
         'player-crafting',
         'player-crafting-stacked',
-        // The progressive stage list (issue 651) publishes four distinct states;
+        // The progressive stage list publishes four distinct states;
         // `collect` emits one file per view id and picks `candidates[0]` from an array
         // sorted by FILENAME — it does NOT honour smokeLabels order — so each state needs
         // its own entry or only the lowest-numbered frame would ever reach the PR.
@@ -752,7 +751,7 @@ describe('UI PR screenshot evidence', () => {
         'player-crafting-progressive-reordered',
         'player-crafting-progressive-fixed',
         'player-crafting-progressive-stacked',
-        // The explicit multi-step simple recipe detail (issue 765) — its own view so the
+        // The explicit multi-step simple recipe detail — its own view so the
         // step-aware projection reaches the PR as a distinct frame.
         'player-crafting-multistep',
       ]
@@ -777,7 +776,7 @@ describe('UI PR screenshot evidence', () => {
   it('maps all four player crafting essence icon states to dedicated evidence views', () => {
     const harness = SMOKE_SOURCE;
 
-    // RE-DRIVEN from the surviving co-located matchers (issue 1506).
+    // RE-DRIVEN from the co-located matchers.
     const drivenBy = {
       'player-crafting-essence-legacy': 'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
       'player-crafting-essence-ingredient': 'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
@@ -807,7 +806,7 @@ describe('UI PR screenshot evidence', () => {
     assert.match(harness, /type: 'essence', essenceId: 'smoke-star-essence'/);
   });
 
-  // Issue 917. Six frames, each a distinct rendered state of the requirement-rail
+  // Six frames, each a distinct rendered state of the requirement-rail
   // redesign, each its OWN view id: `collect` emits one file per view id and picks
   // `candidates[0]` from a FILENAME sort, so appending these to the broad
   // `player-crafting` entry would publish one arbitrary frame forever.
@@ -887,7 +886,7 @@ describe('UI PR screenshot evidence', () => {
     assert.match(harness, /essenceId: 'smoke-star-essence', amount: 2/);
     assert.match(harness, /essenceId: 'smoke-tide-essence', amount: 3/);
 
-    // The unmatched-tag fixture (acceptance criterion 5) and the zero-carrier essence
+    // The unmatched-tag fixture and the zero-carrier essence
     // that makes a genuinely short (rather than part-delivered) rail tile reachable.
     assert.match(harness, /name: 'Smoke Sigil Etching'/);
     assert.match(harness, /tags: \['smoke-voidbound'\]/);
@@ -922,8 +921,8 @@ describe('UI PR screenshot evidence', () => {
   it('re-points the pinned crafting selectors the requirement rail moved', () => {
     const harness = SMOKE_SOURCE;
 
-    // DEAD: a first-class essence requirement is no longer an essence thumb in the ingredient image
-    // grid, so this selector matches nothing and would time out (issue 1506).
+    // DEAD: a first-class essence requirement is not an essence thumb in the ingredient image
+    // grid, so this selector matches nothing and would time out.
     assert.equal(
       harness.includes(`.crafting-essence-thumb`),
       false,
@@ -942,7 +941,7 @@ describe('UI PR screenshot evidence', () => {
     assert.ok(harness.includes(`[data-shopping-acquire-components] [data-medallion="glyph"]`));
 
     // The alternatives are the panel ONE slot opens, so the walk must open that slot before
-    // waiting on its panel. Bounded to one module (issue 1692): a lazy
+    // waiting on its panel. Bounded to one module: a lazy
     // `[^]*?` scan over the whole concatenated harness could otherwise be satisfied by text
     // spanning two unrelated modules.
     assert.ok(
@@ -958,7 +957,7 @@ describe('UI PR screenshot evidence', () => {
       harness.includes(`[data-recipe-section="requirement-rail"] [data-requirement-rail-slots]`)
     );
 
-    // Pointer hit-tests on the three controls the redesign newly stacks (issue 917).
+    // Pointer hit-tests on the three controls the redesign stacks.
     for (const [selector, label] of [
       ['\\[data-requirement-slot\\]', 'Requirement rail slot tile'],
       ['\\[data-stepper-increment\\]', 'Essence pool carrier increment'],
@@ -993,25 +992,25 @@ describe('UI PR screenshot evidence', () => {
       'src/ui/svelte/apps/journal/RunDetail.svelte',
     ]);
 
-    // Issue 752: the craft-detail frame is its own recipe so `collect` publishes
+    // The craft-detail frame is its own recipe so `collect` publishes
     // it alongside the resting journal frame (one file per recipe id).
     assert.deepEqual(views.map(view => view.id), ['fabricate-journal', 'fabricate-journal-craft-detail']);
     assert.deepEqual(views[0].smokeLabels, ['fabricate-journal']);
     assert.deepEqual(views[1].smokeLabels, ['fabricate-journal-craft-detail']);
   });
 
-  // Issue 752: the seven demonstration capture states each map to the sources of
-  // the in-flight PR whose fix they show, and each is its own recipe (one file
+  // The seven demonstration capture states each map to the sources of
+  // the change whose fix they show, and each is its own recipe (one file
   // per recipe id) so `collect` publishes every frame rather than collapsing them.
-  it('maps the issue-752 demonstration frames to their in-flight PR sources', () => {
+  it('maps the demonstration frames to their changed sources, one recipe per state', () => {
     const idsFor = (file) => mapChangedFilesToViews([file]).map(view => view.id);
 
-    // #746 rail state — CraftingSystemManagerRoot owns the rail.
+    // Rail state — CraftingSystemManagerRoot owns the rail.
     assert.ok(idsFor('src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte').includes('manager-experimental-off'));
-    // #736/#712 crafting failure-consumption — the routed crafting check editor.
+    // Crafting failure-consumption — the routed crafting check editor.
     assert.ok(idsFor('src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte').includes('manager-checks-crafting-consumption'));
-    // #736/#713 alchemy settings — CraftingSettingsView carries the alchemy relabel.
-    // Issue 3046: it also draws the iterative studio's Crafting Settings frames.
+    // Alchemy settings — CraftingSettingsView carries the alchemy relabel.
+    // It also draws the iterative studio's Crafting Settings frames.
     assert.deepEqual(idsFor('src/ui/svelte/apps/manager/CraftingSettingsView.svelte'), [
       'manager-alchemy-settings',
       'manager-crafting-settings-iterative-switch-in',
@@ -1020,18 +1019,18 @@ describe('UI PR screenshot evidence', () => {
       'manager-crafting-settings-iterative-blocked',
       'manager-crafting-settings-iterative-switch-out',
     ]);
-    // #727 pills — RollResultBox lives under the crafting detail sources.
+    // Pills — RollResultBox lives under the crafting detail sources.
     assert.ok(idsFor('src/ui/svelte/apps/crafting/detail/RollResultBox.svelte').includes('player-crafting-roll-result'));
-    // #727 roll total — the chat card markup is built in CraftingChatCard.js, which also
-    // renders issue 2005's roll-under evidence, so it maps to both recipes.
+    // Roll total — the chat card markup is built in CraftingChatCard.js, which also
+    // renders the roll-under evidence, so it maps to both recipes.
     assert.deepEqual(idsFor('src/ui/presenters/CraftingChatCard.js').sort(byCodePoint), [
       'chat-craft-card',
       'chat-craft-card-under',
     ]);
     assert.deepEqual(idsFor('src/ui/presenters/SalvageChatCard.js'), ['chat-craft-card']);
-    // #735 row rendering — the shared VocabularyPanel renders the item-tags rows.
+    // Row rendering — the shared VocabularyPanel renders the item-tags rows.
     assert.ok(idsFor('src/ui/svelte/apps/manager/VocabularyPanel.svelte').includes('manager-tags-categories-tags-tab'));
-    // 1915 — the shared vocabulary shell, which replaced the tab strip issue 1429 extracted.
+    // The shared vocabulary shell and its models map to the tags and categories frames.
     for (const file of [
       'src/ui/svelte/apps/manager/VocabularyShell.svelte',
       'src/ui/svelte/apps/manager/VocabularyShellPanel.svelte',
@@ -1066,7 +1065,7 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(views[0].smokeLabels, ['player-inventory']);
   });
 
-  // Issue 675. The `player-salvage` glob is NARROW on purpose: `apps/inventory/**` would return two
+  // The `player-salvage` glob is NARROW on purpose: `apps/inventory/**` would return two
   // ids for the two ordinary inventory files above and break that exact-equality assertion — and it
   // would force a salvage frame onto every future unrelated inventory touch.
   it('maps only the salvage tree to the player-salvage recipe, and to BOTH recipes', () => {
@@ -1091,10 +1090,10 @@ describe('UI PR screenshot evidence', () => {
     );
   });
 
-  // Issue 764: the two demonstration frames — the Simple-mode editor cap and the GM
+  // The two demonstration frames — the Simple-mode editor cap and the GM
   // misconfigured inventory cue — each their own recipe (one file per id) so `collect`
-  // publishes both, mapped narrowly to a source THIS PR changed.
-  it('maps the issue-764 demonstration frames to their changed sources', () => {
+  // publishes both, mapped narrowly to a changed source.
+  it('maps the demonstration frames to their changed sources', () => {
     const editorViews = mapChangedFilesToViews(['src/ui/svelte/apps/manager/ComponentEditView.svelte']).map(v => v.id);
     assert.ok(editorViews.includes('manager-component-edit-salvage-simple'));
 
@@ -1111,7 +1110,7 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(byId['player-salvage-misconfigured'], ['player-salvage-misconfigured']);
   });
 
-  // Issue 1522: the editor's cards keep the recipes the editor's body selected before they moved.
+  // The editor's cards keep the recipes the editor's body selects.
   it('maps each extracted component-editor card to the recipes that photograph it', () => {
     const viewsOf = (name) =>
       mapChangedFilesToViews([`src/ui/svelte/apps/manager/component/${name}.svelte`]).map(v => v.id);
@@ -1130,9 +1129,9 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  // Issue 777: the required-tools disclosure frame is its own recipe (one file per id) so `collect`
+  // The required-tools disclosure frame is its own recipe (one file per id) so `collect`
   // publishes it; appending its label to `player-salvage` would never publish it.
-  it('maps the issue-777 required-tools frame to its changed source', () => {
+  it('maps the required-tools frame to its changed source', () => {
     const ids = mapChangedFilesToViews([
       'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte',
     ]).map(v => v.id).sort();
@@ -1142,10 +1141,10 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(byId['player-salvage-tools'], ['player-salvage-tools']);
   });
 
-  // Issue 766: the multi-system collapse frame is its own recipe (one file per id) so `collect`
+  // The multi-system collapse frame is its own recipe (one file per id) so `collect`
   // publishes it; the existing player-inventory capture walk selects a single-system item and
   // cannot reach the selector.
-  it('maps the issue-766 multi-system frame to its changed source', () => {
+  it('maps the multi-system frame to its changed source', () => {
     const ids = mapChangedFilesToViews([
       'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
     ]).map(v => v.id).sort();
@@ -1155,8 +1154,7 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(byId['player-inventory-multi-system'], ['player-inventory-multi-system']);
   });
 
-  // Issue 797: the recipe-item Validation tab is brought to parity with the recipe Validation tab.
-  it('maps the issue-797 recipe-item Validation frames to their own view ids', () => {
+  it('maps the recipe-item Validation frames to their own view ids', () => {
     const byId = Object.fromEntries(VIEW_RECIPES.map(view => [view.id, view.smokeLabels]));
     assert.deepEqual(byId['manager-recipe-item-validation'], ['manager-recipe-item-validation']);
     assert.deepEqual(byId['manager-recipe-item-validation-blocked'], ['manager-recipe-item-validation-blocked']);
@@ -1176,8 +1174,8 @@ describe('UI PR screenshot evidence', () => {
     assert.ok(editorIds.includes('manager-recipe-item-validation-blocked'));
   });
 
-  // Issue 1721 moved the systems library inspector out of the root, and the import report and the
-  // folder-aware drop into a model that opens both import-flow modals.
+  // The import flow model holds the import report and the folder-aware drop, and opens both
+  // import-flow modals.
   it('maps the systems inspector and the import flow model to the frames they draw', () => {
     const inspectorIds = mapChangedFilesToViews([
       'src/ui/svelte/apps/manager/SystemBrowserInspector.svelte',
@@ -1189,13 +1187,13 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(flowIds, ['manager-import-report', 'manager-import-folder-mapping']);
   });
 
-  it('maps the #492 import-report render files to the manager-import-report recipe', () => {
+  it('maps the import-report render files to the manager-import-report recipe', () => {
     for (const file of [
       'src/ui/SvelteCraftingSystemManagerApp.svelte.js',
-      // Issue 1674 moved the two import dialogs and the report assembly out of the shell.
+      // The two import dialogs and the report assembly live in these files.
       'src/ui/managerServices.js',
       'src/ui/presenters/importReportContent.js',
-      // Issue 877 moved the rendering into a Svelte modal built on the shared chrome.
+      // The report rendering: a Svelte modal built on the shared chrome.
       'src/ui/svelte/apps/manager/ImportReportModal.svelte',
       'src/ui/svelte/components/Modal.svelte',
     ]) {
@@ -1209,7 +1207,7 @@ describe('UI PR screenshot evidence', () => {
     assert.deepEqual(view.smokeLabels, ['manager-import-report']);
   });
 
-  // The shared modal chrome (issue 877) is rendered by BOTH import-flow modals, so a
+  // The shared modal chrome is rendered by BOTH import-flow modals, so a
   // change to it must republish both frames, not just the report's.
   it('maps the shared Modal chrome to both import-flow frames', () => {
     const ids = mapChangedFilesToViews([
@@ -1223,16 +1221,15 @@ describe('UI PR screenshot evidence', () => {
     const expected = [
       'manager-recipe-edit-normal',
       'manager-recipe-edit-ingredients',
-      // Issue 684: the essence + currency-cost rows, split into their own scrolled frame.
+      // The essence + currency-cost rows, split into their own scrolled frame.
       'manager-recipe-edit-ingredients-cost',
       'manager-recipe-edit-validation',
       'manager-recipe-edit-multistep',
-      // The four Results-tab modes (issue 643): routed-by-check outcome bands, the
-      // multi-step per-step content (the frame that proves the C1 render fix),
+      // The four Results-tab modes: routed-by-check outcome bands, the multi-step per-step content,
       // progressive ordered stages, and the alchemy two-slot shape.
       'manager-recipe-edit-results',
       'manager-recipe-edit-results-multistep',
-      // The collapsed multi-step editor (issue 710): the read-only steps card the editor renders
+      // The collapsed multi-step editor: the read-only steps card the editor renders
       // when the system's multi-step feature is off.
       'manager-recipe-edit-collapsed',
       'manager-recipe-edit-results-progressive',
@@ -1240,8 +1237,8 @@ describe('UI PR screenshot evidence', () => {
       'manager-recipe-edit-tools',
       // The MODE-CONDITIONAL context rail's restricted (access) branch.
       'manager-recipe-edit-access-rail',
-      // The Books & Scrolls tab body (issue 796): its own frame so the linked-book grid
-      // fix reaches a PR (collect publishes only candidates[0] per view id).
+      // The Books & Scrolls tab body: its own frame so a change to the linked-book grid
+      // reaches a PR (collect publishes only candidates[0] per view id).
       'manager-recipe-edit-books-scrolls',
     ];
 
@@ -1279,8 +1276,8 @@ describe('UI PR screenshot evidence', () => {
   });
 
   it('routes the manager Access view to its own frame, not the recipe editor’s tab or the global fallback', () => {
-    // Issue 942: the Access view had no smoke label, so a change to it fell through to
-    // `theme-or-global-ui`, whose six broad frames cannot depict it.
+    // A change to the Access view must not fall through to `theme-or-global-ui`, whose six
+    // broad frames cannot depict it.
     for (const file of [
       'src/ui/svelte/apps/manager/AccessTabView.svelte',
       'src/ui/svelte/apps/manager/GrantAccessInspector.svelte',
@@ -1296,7 +1293,7 @@ describe('UI PR screenshot evidence', () => {
     );
   });
 
-  it('maps the issue-770 check-modifier UI to its Checks and recipe-edit frames', () => {
+  it('maps the check-modifier UI to its Checks and recipe-edit frames', () => {
     const idsFor = (file) => mapChangedFilesToViews([file]).map(view => view.id);
     // The catalogue card has its OWN dedicated modifier frame (not the failure-
     // consumption one, which the crafting tab scrolls elsewhere for).
@@ -1314,7 +1311,7 @@ describe('UI PR screenshot evidence', () => {
     assert.ok(pillIds.includes('manager-recipe-edit-normal'));
   });
 
-  it('maps the issue-2510 requirement-row family, and only that family, to the recipe-edit frames', () => {
+  it('maps the requirement-row family, and only that family, to the recipe-edit frames', () => {
     const idsFor = (file) => mapChangedFilesToViews([file]).map(view => view.id);
     for (const base of [
       'PickerRow', 'PickerRowNameField', 'PickerRowAmount', 'PickerRowKindMenu', 'PickerRowRewardBody',
@@ -1549,7 +1546,7 @@ describe('UI PR screenshot evidence', () => {
   it('rejects failed, degraded, mismatched, stale, and wrong-target ordinary runs', () => {
     const changedFiles = ['src/ui/svelte/apps/manager/EnvironmentEditView.svelte'];
     const cases = [
-      // The refusal names the condition that tripped and the value it measured (issue #1019).
+      // The refusal names the condition that tripped and the value it measured.
       [
         changedFileEvidenceFixtures(changedFiles, { summaryPatch: { passed: false } }),
         /^ {2}passed: false — /m,
@@ -1592,7 +1589,7 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  // The refusal diagnostic at the call site (issue #1019). Direct-call tests of
+  // The refusal diagnostic at the call site. Direct-call tests of
   // `explainSmokeSummaryRefusal` live in `tests/foundry-smoke-summary.test.js`.
   const EVIDENCE_CHANGED_FILES = ['src/ui/svelte/apps/manager/EnvironmentEditView.svelte'];
 
@@ -1720,7 +1717,7 @@ describe('UI PR screenshot evidence', () => {
     );
   });
 
-  // The incident from issue #1019, replayed.
+  // The reported incident, replayed.
   it('replays the reported incident: names both tripped conditions and quotes every error', () => {
     const interfaceError = "pageerror: Cannot read properties of undefined (reading 'INTERFACE')";
     refuseWith(
@@ -2057,8 +2054,8 @@ describe('UI PR screenshot evidence', () => {
 
   it('treats a lang change alongside a render file as UI driven by that render file', () => {
     const view = 'src/ui/svelte/apps/manager/ToolsBrowserView.svelte';
-    // A non-render `src/ui/**` file that matches NO recipe. `adminStore.js` used to
-    // serve here and no longer can: issue 800 gave it real description frames.
+    // A non-render `src/ui/**` file that matches NO recipe. `adminStore.js` cannot
+    // serve here: it maps to description frames.
     const logicOnly = 'src/ui/svelte/util/dropUtils.js';
     const ids = files => mapChangedFilesToViews(files).map(recipe => recipe.id);
 
@@ -2113,21 +2110,21 @@ describe('UI PR screenshot evidence', () => {
     for (const match of harness.matchAll(/captureStableManagerView\(\s*ctx\s*,\s*\{[\s\S]*?label:\s*'([^']+)'[\s\S]*?\}\s*\)/g)) {
       emitted.add(match[1]);
     }
-    // Issue 801: the grouped-continuation frames route through the shared
+    // The grouped-continuation frames route through the shared
     // captureGroupedContinuationFrame(page, results, { … label: '…' … }) helper, which
     // forwards `label` to captureStableManagerView as a variable — so the literal lives in
     // the helper CALL's options object, not in the captureStableManagerView call itself.
     for (const match of harness.matchAll(/captureGroupedContinuationFrame\(\s*ctx,\s*\{[\s\S]*?label:\s*'([^']+)'/g)) {
       emitted.add(match[1]);
     }
-    // Issues 772 / 1010: the SIX bulk-edit frames — three per studio — route through the
+    // The SIX bulk-edit frames — three per studio — route through the
     // shared captureBulkEditFrame(page, results, { studio, stepName, label, … }) helper for
     // the same reason: the literal lives in the helper CALL, and the helper forwards `label`
     // onward as a variable.
     for (const match of harness.matchAll(/captureBulkEditFrame\(\s*ctx,\s*\{[\s\S]*?label:\s*'([^']+)'/g)) {
       emitted.add(match[1]);
     }
-    // The Results-tab captures (issue 643) route through captureRecipeResultsTab(page,
+    // The Results-tab captures route through captureRecipeResultsTab(page,
     // <recipeName>, '<label>', <selector>); the label is the third, string-literal arg.
     for (const match of harness.matchAll(/captureRecipeResultsTab\(\s*ctx,\s*[^,]+,\s*'([^']+)'/g)) {
       emitted.add(match[1]);
@@ -2138,7 +2135,7 @@ describe('UI PR screenshot evidence', () => {
     for (const match of harness.matchAll(/captureSelectedGatheringTask\(\s*\{[\s\S]*?label:\s*'([^']+)'[\s\S]*?\}\s*\)/g)) {
       emitted.add(match[1]);
     }
-    // Issue 855: the interactive crafting-check roll prompt routes through
+    // The interactive crafting-check roll prompt routes through
     // answerRollPrompt(ctx, '<label>'), which forwards `label` to screenshot() as a
     // variable — so the literal lives in the helper CALL, not in a screenshot() call.
     for (const match of harness.matchAll(/answerRollPrompt\(\s*ctx\s*,\s*'([^']+)'/g)) {
@@ -2153,8 +2150,8 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  it('keeps every matches entry resolving to a real repo path (issue 676)', () => {
-    // NOTHING asserted this before, and the gap is silent-by-construction: a recipe whose `matches`
+  it('keeps every matches entry resolving to a real repo path', () => {
+    // A missing path is silent-by-construction: a recipe whose `matches`
     // names a DELETED file simply matches nothing, forever, all green.
     const literalPathOf = (source) => {
       // BOTH anchors are required. An unanchored suffix pattern (`/\.css$/`, the
@@ -2312,7 +2309,7 @@ describe('UI PR screenshot evidence', () => {
     assert.match(second, /Body text\./);
   });
 
-  describe('one managed block per body (issue 1174)', () => {
+  describe('one managed block per body', () => {
     const frame = (tag) => `![pr-1 ${tag}](https://cdn.example.test/${tag}.png)`;
     const blockOf = (tag) => `${BLOCK_START}\n## Screenshots\n\n${frame(tag)}\n${BLOCK_END}`;
     const countOf = (text, marker) => text.split(marker).length - 1;
@@ -2563,7 +2560,7 @@ describe('UI PR screenshot evidence', () => {
   });
 
   it('does NOT throw when a resolved base legitimately yields no UI files (conflation guard)', async () => {
-    // The distinction the issue exists to protect: a resolved base whose diff genuinely
+    // The distinction this guard protects: a resolved base whose diff genuinely
     // contains no UI files is a REAL "no UI changes" answer — loadChangedFiles returns the
     // non-UI list and never throws, and the plan path prints "No UI changes detected."
     // This must stay distinct from the base-resolution failure that DOES throw.
@@ -2638,7 +2635,7 @@ describe('UI PR screenshot evidence', () => {
     }
   });
 
-  // The `check` command's flag wiring (issue 1133). The gate's own decision logic lives in
+  // The `check` command's flag wiring. The gate's own decision logic lives in
   // `scripts/lib/screenshotEvidenceMatching.js` and is driven end to end by
   // `tests/screenshot-evidence-matching.test.js`.
 
@@ -2667,9 +2664,9 @@ describe('UI PR screenshot evidence', () => {
 
       assert.equal(exitCode, 1);
       assert.equal(captured.error.length, 1);
-      // Today's prose verbatim. The one difference from before this change is the `no-screenshots-
-      // section:` diagnostic prefix, which is the honest code for this condition — no producer was
-      // expected for this head, so the evidence really is owed by the author.
+      // The prose carries the `no-screenshots-section:` diagnostic prefix, which is the honest
+      // code for this condition — no producer was expected for this head, so the evidence really
+      // is owed by the author.
       assert.match(
         captured.error[0],
         /^::error::no-screenshots-section: This PR changes UI files/,
@@ -2827,7 +2824,7 @@ describe('UI PR screenshot evidence', () => {
   });
 });
 
-describe('a Primitive Lab file is not a render file (issue 2382)', () => {
+describe('a Primitive Lab file is not a render file', () => {
   const PAGE_CSS = 'tests/view-lab/primitives/page.css';
   const RENDER_FILE = 'src/ui/svelte/apps/manager/ToolsBrowserView.svelte';
   const listed = spawnSync(
@@ -2914,7 +2911,7 @@ describe('a Primitive Lab file is not a render file (issue 2382)', () => {
   });
 });
 
-describe('publishing design-library frames (issue 2413)', () => {
+describe('publishing design-library frames', () => {
   const PR = 2413;
   const HEAD = 'deadbee';
   const CONFIG = { bucket: 'b', baseUrl: 'https://b.example', prefix: 'pr-screenshots' };
@@ -3238,7 +3235,7 @@ describe('publishing design-library frames (issue 2413)', () => {
   });
 });
 
-describe('capping the screenshot block (issue 3195)', () => {
+describe('capping the screenshot block', () => {
   const PR = 3195;
   const HEAD = 'f'.repeat(40);
   const AUTHOR_BODY = '## Description\n\nA broad import refactor.';

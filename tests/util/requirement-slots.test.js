@@ -91,7 +91,7 @@ describe('buildRequirementSlots', () => {
     );
   });
 
-  // The whole point of the `delivered` rename: `have` on an essence requirement now
+  // The whole point of the `delivered` rename: `have` on an essence requirement
   // answers a different question upstream, so reading it would render 0 on every
   // essence tile while the pool bars showed the real number.
   it('reads an essence slot ratio from `delivered`, never `have`', () => {
@@ -111,7 +111,7 @@ describe('buildRequirementSlots', () => {
     assert.equal(slot.have, 1);
   });
 
-  // Issue 2142: a choice group whose chosen alternative is an essence keeps its own
+  // A choice group whose chosen alternative is an essence keeps its own
   // chooser, so the player can still switch to another alternative.
   it('keys a choice slot whose chosen option is an essence to its own group', () => {
     const [slot] = buildRequirementSlots(essenceChoiceCraftability());
@@ -183,7 +183,7 @@ describe('buildRequirementSlots', () => {
     assert.deepEqual(buildRequirementSlots(null), []);
   });
 
-  // Issue 1493. The projection is a closed allowlist, so a field it does not name is
+  // The projection is a closed allowlist, so a field it does not name is
   // dropped — and `isCurrency` is what tells the rail to omit the pip and to announce
   // the slot without a have/need ratio.
   it('projects a currency requirement as such, and every other slot as not currency', () => {
@@ -445,7 +445,7 @@ describe('suggestChoiceOverrides', () => {
     assert.deepEqual(overrides, { g1: { optionIndex: 2, heldItemId: null } });
   });
 
-  // Issue 2142: an essence amount is not an item count, so rank by held over needed.
+  // An essence amount is not an item count, so rank by held over needed.
   it('ranks unsatisfied options by coverage, never by the raw held number', () => {
     const overrides = suggestChoiceOverrides({
       ingredientChoices: [
@@ -502,9 +502,9 @@ describe('suggestChoiceOverrides', () => {
   });
 });
 
-// Issue 1493 (revision 2) — a currency PLAN ROW carries the discriminator the panel branches on.
+// A currency PLAN ROW carries the discriminator the panel branches on.
 
-describe('buildConsumptionPlan currency rows (issue 1493)', () => {
+describe('buildConsumptionPlan currency rows', () => {
   // The module-level `currencyState()` factory, NOT a second literal shadowing it: a block-scoped
   // copy of the same fixture drifts silently from the one every other test in this file asserts
   // against, and a reader has no way to tell which one a failure came from.

@@ -1,5 +1,5 @@
 /**
- * The recipe-item model (issue 1721): the Books & Scrolls selection and the recipe-item editor's
+ * The recipe-item model: the Books & Scrolls selection and the recipe-item editor's
  * staged draft. The definitions, the recipes and the visibility mode sit in a `SvelteMap` behind
  * their thunks, as the shell's `$derived` values do, so a change after construction reaches every
  * read.

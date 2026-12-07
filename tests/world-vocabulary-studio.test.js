@@ -1,4 +1,4 @@
-/** `worldVocabularyStudio.js`, the world Tags & Categories screen's pure leaf (issue 1392). */
+/** `worldVocabularyStudio.js`, the world Tags & Categories screen's pure leaf. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

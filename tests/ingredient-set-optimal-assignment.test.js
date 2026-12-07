@@ -1,7 +1,7 @@
 /**
- * Tests for item-level bounded backtracking in IngredientSet.resolveIngredientSelection (issue
- * 663): a dual-purpose item (one that can satisfy more than one AND-required group) must no longer
- * be greedily consumed by the wrong group, producing a false `insufficient`.
+ * Tests for item-level bounded backtracking in IngredientSet.resolveIngredientSelection:
+ * a dual-purpose item (one that can satisfy more than one AND-required group) must not be
+ * greedily consumed by the wrong group, producing a false `insufficient`.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,7 +64,7 @@ function consumedByUuid(selection) {
   return totals;
 }
 
-// The #663 worked case: `any tag:iron AND 2 fire essence`. Blazing Iron carries BOTH the iron tag
+// The worked case: `any tag:iron AND 2 fire essence`. Blazing Iron carries BOTH the iron tag
 // and 2 fire essence; Iron Ingot carries the iron tag only.
 
 const WORKED_MATCHER = matcherFor({ tags: new Set(['blazing', 'ingot']) });
@@ -79,7 +79,7 @@ function workedSet(groupOrder) {
 
 for (const groupOrder of ['tag-first', 'essence-first']) {
   for (const label of ['blazing-first', 'ingot-first']) {
-    test(`#663 worked case craftable (${groupOrder}, ${label})`, () => {
+    test(`worked case craftable (${groupOrder}, ${label})`, () => {
       const blazing = item('blazing', 1);
       const ingot = item('ingot', 1);
       const items = label === 'blazing-first' ? [blazing, ingot] : [ingot, blazing];
@@ -124,9 +124,8 @@ test('component-vs-tag overlap is craftable in both group orders', () => {
   }
 });
 
-// Multi-essence overlap. Issue 917 INVERTED this case by design: two essence requirements in one
-// set are now funded from a single shared block, so one unit of a dual carrier credits BOTH of
-// them.
+// Multi-essence overlap: two essence requirements in one set are funded from a single shared
+// block, so one unit of a dual carrier credits both of them.
 
 test('multi-essence overlap funds both essence requirements from one shared carrier', () => {
   const probe = essenceProbe({ dual: { fire: 2, earth: 2 }, 'fire-only': { fire: 2 } });
@@ -188,7 +187,7 @@ test('genuinely unsatisfiable set stays false with have/need missingGroups', () 
 });
 
 test('a pinned-but-short optionOverrides group reports THAT option (pin-aware, never redirected)', () => {
-  // g-or offers component (needs 2) OR fire essence (amount 2, satisfiable here) (issue 552).
+  // g-or offers component (needs 2) OR fire essence (amount 2, satisfiable here).
   const matcher = matcherFor({ component: new Set(['a']) });
   const set = new IngredientSet({
     id: 's',
@@ -253,7 +252,7 @@ test('determinism: craftability is invariant under shuffled item and group order
 // Stress / bound. Two fixtures, because they bound different things and only one of them existed:
 // an 18-group recipe whose groups mostly do NOT contend (bounded by how little of it reaches the
 // search at all), and an 8-group recipe whose groups ALL contend for one shared pool (bounded by
-// how far the search walks when it has no choice but to run) (issue 1083).
+// how far the search walks when it has no choice but to run).
 
 test('stress: a large mostly-uncontended recipe costs about one node per group', () => {
   const groups = [];
@@ -291,7 +290,7 @@ test('stress: a large mostly-uncontended recipe costs about one node per group',
   const matcher = matcherFor({ component: componentRules, tags: tagRules });
   const set = new IngredientSet({ id: 's', ingredientGroups: groups });
 
-  // Asserted through the PUBLIC result's `searchStats` (issue 1072's seam), not by calling the
+  // Asserted through the public result's `searchStats`, not by calling the
   // assignment module's search directly.
   const selection = set.resolveIngredientSelection(items, matcher, {
     resolveItemEssences: essenceProbe(probeTable),

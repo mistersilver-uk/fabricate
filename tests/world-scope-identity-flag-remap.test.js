@@ -1,5 +1,5 @@
 /**
- * THE ITEM- AND ACTOR-FLAG REMAP (issue 1363, criterion 6a and 6b). IT IS PROVEN AT THREE LEVELS
+ * THE ITEM- AND ACTOR-FLAG REMAP. IT IS PROVEN AT THREE LEVELS
  * BECAUSE THE SMOKE ALONE CANNOT FAIL.
  */
 
@@ -48,7 +48,7 @@ test('actual equivalent-essence merge and flag remap preserve captured history t
       assert.equal(merged.worldEssenceMergeMap.systems[system.id].essences.moon, 'light');
       const container = actor.getFlag('fabricate', 'fabricate.craftingRuns');
       const active = Object.values(container.active)[0];
-      // The stage spent its inputs at START (D-026), so the essence snapshot the resume reads
+      // The stage spent its inputs at START, so the essence snapshot the resume reads
       // is the step's `preparedConsumption` and it is that copy the merge has to re-key.
       const captures = structuredClone({ selected: active.steps[0].selectedRequirementSnapshot,
         essence: active.steps[0].preparedConsumption.essenceSpend });
@@ -81,8 +81,8 @@ const MAP = Object.freeze({
   'sys-a': { components: { 'old-c': 'new-c' }, tools: { 'old-t': 'new-t' } },
   'sys-b': { components: { 'shared-c': 'b-new' } },
   'sys-c': { components: { 'shared-c': 'c-new' } },
-  // A DOTTED system id, which every shipped writer refuses as a flag-path segment. Its old
-  // id is deliberately its own, so it cannot perturb the legacy-scalar tie-break below.
+  // A DOTTED system id, which every shipped writer refuses as a flag-path segment. Its id
+  // is deliberately its own, so it cannot perturb the legacy-scalar tie-break below.
   'sys.dotted': { components: { 'dotted-c': 'dotted-new' } },
 });
 
@@ -394,9 +394,9 @@ test('the unsafe-systemId skips reach the SUMMARY, so the GM notice can name the
   assert.deepEqual(summary.unsafeSystemIdSkips, ['sys.dotted']);
 });
 
-// (c) the `1.34.0` equivalent-essence merge arm (issue 1654). Here the merged ids are object keys,
+// The `1.34.0` equivalent-essence merge arm. Here the merged ids are object keys,
 // so every rewrite removes one — and `Document#update` merges inner objects recursively without
-// deleting, leaving the retired key beside the new one.
+// deleting, leaving the replaced key beside the new one.
 
 // The persisted shape is a two-leg container: the per-system pairs nest under `systems` rather than
 // sitting beside `retired`, because a crafting system whose id is literally `retired` would collide

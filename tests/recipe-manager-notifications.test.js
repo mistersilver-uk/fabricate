@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 let idSeq = 0;
 const settingsStore = new Map();
 // Records the key of every game.settings.set call so a test can pin the number of
-// `recipes` world-setting writes a mutation issues (the #776 batch invariant).
+// `recipes` world-setting writes a mutation issues (the batch invariant).
 const settingsSetKeys = [];
 const notifications = [];
 
@@ -160,7 +160,7 @@ describe('RecipeManager notification controls', () => {
     assert.equal(cleanupCalls, 1, 'default deleteRecipe still runs _cleanupFlagsAfterRecipeMutation');
   });
 
-  it('#775 Q3: updateRecipe retains a stored importSource when the GM edit omits it', async () => {
+  it('updateRecipe retains a stored importSource when the GM edit omits it', async () => {
     const manager = makeManager();
     await manager.createRecipe(
       makeRecipeData({ id: 'prov-recipe', name: 'Provenanced', importSource: { systemId: 'pack-A', importedAt: 111 } }),
@@ -174,7 +174,7 @@ describe('RecipeManager notification controls', () => {
 
     // A GM edit that omits importSource must inherit the stored value via the
     // `{ ...recipe.toJSON(), ...updates }` merge — so an edited imported recipe stays
-    // provenance-matched (and remains auto-prunable, the documented D1 semantics).
+    // provenance-matched (and remains auto-prunable).
     await manager.updateRecipe('prov-recipe', { name: 'GM Edited' }, { notify: false });
     const edited = manager.getRecipe('prov-recipe');
     assert.equal(edited.name, 'GM Edited');
@@ -185,7 +185,7 @@ describe('RecipeManager notification controls', () => {
     );
   });
 
-  it('#775 Q7: deleteRecipe persist:false mutates the map without a recipes write; default persists once', async () => {
+  it('deleteRecipe persist:false mutates the map without a recipes write; default persists once', async () => {
     const manager = makeManager();
     await manager.createRecipe(makeRecipeData({ id: 'del-defer', name: 'Deferred Delete' }), {
       notify: false,
@@ -219,7 +219,7 @@ describe('RecipeManager notification controls', () => {
     );
   });
 
-  it('#775: cleanupOrphanedRecipeFlags delegates to the single bulk _cleanupFlagsAfterRecipeMutation pass', async () => {
+  it('cleanupOrphanedRecipeFlags delegates to the single bulk _cleanupFlagsAfterRecipeMutation pass', async () => {
     const manager = makeManager();
     let calls = 0;
     manager._cleanupFlagsAfterRecipeMutation = async () => {

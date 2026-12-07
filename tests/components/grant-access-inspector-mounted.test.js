@@ -32,6 +32,8 @@ const harness = createMountedComponentHarness({
     'src/ui/model/managerBrowserViewState.js'
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     // The roster pager is the shared primitive.

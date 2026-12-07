@@ -112,17 +112,18 @@ describe('Recipe Studio primitives are leaves importing nothing but Svelte', () 
 
 describe('Stepper (mounted)', () => {
   it('exposes a typeable number input, not a click-only control', async () => {
+    const ariaLabel = 'Quantity';
     const root = await harnessFor('Stepper').mount({
       value: 3,
       min: 1,
       max: 9,
-      ariaLabel: 'Quantity',
+      ariaLabel,
     });
     const input = root.querySelector('[data-stepper-input]');
 
     assert.equal(input.tagName, 'INPUT');
     assert.equal(input.getAttribute('type'), 'number');
-    assert.equal(input.getAttribute('aria-label'), 'Quantity');
+    assert.equal(input.getAttribute('aria-label'), ariaLabel);
     assert.equal(input.value, '3');
   });
 
@@ -315,19 +316,21 @@ describe('Medallion glyph-chip variant (mounted)', () => {
 
 describe('CollapsibleGroupHeader (mounted)', () => {
   it('is a button carrying aria-expanded and aria-controls', async () => {
+    const name = 'Alchemy';
+    const countText = '4 recipes';
     const root = await harnessFor('CollapsibleGroupHeader').mount({
-      name: 'Alchemy',
-      countText: '4 recipes',
+      name,
+      countText,
       expanded: true,
       controls: 'group-alchemy',
     });
-    const header = root.querySelector('[data-group-header="Alchemy"]');
+    const header = root.querySelector(`[data-group-header="${name}"]`);
 
     assert.equal(header.tagName, 'BUTTON');
     assert.equal(header.getAttribute('aria-expanded'), 'true');
     assert.equal(header.getAttribute('aria-controls'), 'group-alchemy');
-    assert.ok(header.textContent.includes('Alchemy'));
-    assert.ok(header.textContent.includes('4 recipes'));
+    assert.ok(header.textContent.includes(name));
+    assert.ok(header.textContent.includes(countText));
     assert.ok(
       header.querySelector('i.fa-chevron-down'),
       'an expanded group shows the down chevron'

@@ -1,6 +1,6 @@
 /**
- * The Journal's projection of an iterative run (issue 3011, D-1): the focus step, its counters,
- * cards, routes, sessions and verdicts over the `workpiece` lab runs, with D18's hidden counters
+ * The Journal's projection of an iterative run: the focus step, its counters,
+ * cards, routes, sessions and verdicts over the `workpiece` lab runs, with the hidden counters
  * dropped for a viewer who is not a GM.
  */
 import assert from 'node:assert/strict';
@@ -197,7 +197,7 @@ describe('card notes, in order, for each rule source', () => {
     });
   }
 
-  test('a rolling card reads the live system’s Check Name, as given (issue 3210)', () => {
+  test('a rolling card reads the live system’s Check Name, as given', () => {
     const name = '<b>Smithing</b> check';
     const named = card(
       model('iterative-cards', {
@@ -909,7 +909,7 @@ describe('statuses and every-session effects', () => {
   });
 });
 
-describe('hidden counters (D18) and redaction', () => {
+describe('hidden counters and redaction', () => {
   for (const state of Object.keys(ITERATIVE_SCENARIOS)) {
     test(`${state}: neither an owner nor an observer who is not a GM reads a hidden counter`, () => {
       for (const actor of [WORKPIECE_ACTOR, { ...WORKPIECE_ACTOR, isOwner: false }]) {

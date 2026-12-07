@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   PREREQUISITE_OPERATORS,
@@ -28,6 +29,17 @@ test('operator table: nine operators, three valueless', () => {
   assert.ok(isValuelessOperator('exists'));
   assert.ok(!isValuelessOperator('gte'));
   assert.ok(!isValuelessOperator('bogus'));
+});
+
+test('operator table: every operator names its words by a lang key, not English text', () => {
+  const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+  const resolve = (key) => key.split('.').reduce((node, part) => node?.[part], lang);
+  for (const operator of PREREQUISITE_OPERATORS) {
+    assert.equal('label' in operator, false, `${operator.id} carries no English label`);
+    assert.equal(typeof resolve(operator.labelKey), 'string', `${operator.id} key resolves`);
+    assert.ok(operator.symbol, `${operator.id} keeps its symbol`);
+  }
+  assert.equal(new Set(PREREQUISITE_OPERATORS.map((o) => o.labelKey)).size, 9);
 });
 
 test('resolveRollDataPath: nested read, @ affordance, missing segments', () => {

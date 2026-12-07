@@ -1,4 +1,4 @@
-/** The readiness of the system's Circumstances (`resolution-modes` § Iterative Validation, issue 3017). */
+/** The readiness of the system's Circumstances (`resolution-modes` § Iterative Validation). */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

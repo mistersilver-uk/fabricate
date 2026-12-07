@@ -1,5 +1,5 @@
 /**
- * The Checks Studio's route model (issue 1721). The selected system, the gathering mode and the
+ * The Checks Studio's route model. The selected system, the gathering mode and the
  * route sit in a `SvelteMap` behind their thunks, as the shell's `$derived` values do, so a switch
  * after construction is visible to the model's own deriveds. `reseed()` is called by hand where the
  * shell's `$effect` would run it.
@@ -220,7 +220,7 @@ describe('checksRouteModel', () => {
     assert.equal(model.checkActivation.salvage.enabled, true);
   });
 
-  // Convert (issue 2006, N21) is a draft write like any other: nothing is saved on the click.
+  // Convert is a draft write like any other: nothing is saved on the click.
   it('stages a free-text Convert as a dirty draft, and Discard restores the summing check', () => {
     const summing = {
       rollFormula: '2d20cs<=@skills.survival.value',
@@ -324,7 +324,7 @@ describe('checksRouteModel', () => {
     });
   }
 
-  it('grades a kept salvage or gathering task override, badging the rail and the nav total (issue 2078)', () => {
+  it('grades a kept salvage or gathering task override, badging the rail and the nav total', () => {
     const attributeMultiply = {
       product: 'sum',
       direction: 'under',
@@ -373,7 +373,7 @@ describe('checksRouteModel', () => {
     assert.equal(gathering.checksGatheringTasks.length, 1);
   });
 
-  it('memoizes the always-visible nav badge, so an unchanged re-read walks components/gatheringTasks once (issue 2078)', () => {
+  it('memoizes the always-visible nav badge, so an unchanged re-read walks components/gatheringTasks once', () => {
     let componentCalls = 0;
     let taskCalls = 0;
     const { model } = openModel({

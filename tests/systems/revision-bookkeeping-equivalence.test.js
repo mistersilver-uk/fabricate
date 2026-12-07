@@ -1,7 +1,7 @@
 /**
  * Pins the observable revision, attribution and reload-delta behaviour of both crafting-data
- * managers (issue 1694), so the same assertions prove the `RevisionBookkeeping` extraction
- * changed nothing. Authored against the unchanged managers; later edits only add pins.
+ * managers, so the same assertions prove the `RevisionBookkeeping` extraction
+ * changed nothing.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

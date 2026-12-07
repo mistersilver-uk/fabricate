@@ -5,7 +5,7 @@ import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Guards against recurrence of the retired NUMBERED spec-filename scheme (`00N-<domain>.md`, bare
-// `` `00N` ``, and `# Specification NNN` H1 titles) (issue 666).
+// `` `00N` ``, and `# Specification NNN` H1 titles).
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const specsRoot = join(repoRoot, 'openspec', 'specs');
@@ -55,7 +55,7 @@ function matchingLines(filePath, shape) {
 }
 
 describe('numbered spec-reference recurrence guard', () => {
-  it('the shape matchers catch every numbered form (red before the #666 sweep)', () => {
+  it('the shape matchers catch every numbered form', () => {
     // These are the exact shapes the sweep removed; the guard is only meaningful
     // if it still recognises them.
     assert.ok(MD_FILENAME_SHAPE.test('see `002-data-models.md` for the shape'));

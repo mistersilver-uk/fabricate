@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
 import { pressPointer } from '../helpers/pointerPress.js';
@@ -26,6 +27,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/overlayHost.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
     // The manager's one chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
@@ -133,12 +136,13 @@ describe('ImportReportModal (mounted)', () => {
       modal().querySelector('.manager-modal-subtitle').textContent.trim(),
       REPORTED_CONTENT.headline
     );
-    // The old raw-HTML report used <h2> per kind; the card head is an <h4> inside a card.
+    // Each kind's head is an <h4> inside its well, never an <h2>.
     assert.ok(modal().querySelector('h2') === null);
   });
 
-  it('renders one bordered card per reference kind, each carrying its own count', async () => {
+  it('renders one well per reference kind, each carrying its own count', async () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
+    for (const group of groups()) assertWell(group, 'a reference kind');
     assert.deepEqual(
       groups().map((group) => group.getAttribute('data-import-report-group')),
       ['sourceItem', 'recipeItem']

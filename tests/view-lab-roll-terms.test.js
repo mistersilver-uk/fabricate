@@ -1,4 +1,4 @@
-/** The View Lab Roll's construction-time terms and its registered `Die` (issue 2007). */
+/** The View Lab Roll's construction-time terms and its registered `Die`. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

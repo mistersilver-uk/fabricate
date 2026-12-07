@@ -1,5 +1,5 @@
 /**
- * The admin store's public shape, pinned key by key (issue 1708). The 239-key set, each member's
+ * The admin store's public shape, pinned key by key. The 239-key set, each member's
  * kind and each action's function name are the contract the section split must preserve; a key
  * bound to the wrong section member changes neither the key set nor any kind, so the name
  * assertion is the only guard that sees it.

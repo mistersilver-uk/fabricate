@@ -1,7 +1,6 @@
 /**
- * THE READ UNION'S MERGE (issue 1363 Phase 8, inverted by issue 1370 PR 8a, SCOPED by 1372).
- * `unionScopedDefinitions` used to push the world-resolved entry, mark the id claimed, and then
- * SKIP the legacy entry entirely.
+ * THE READ UNION'S MERGE. `unionScopedDefinitions` merges the world-resolved entry with the legacy
+ * entry field by field, rather than skipping the legacy entry.
  */
 
 import assert from 'node:assert/strict';
@@ -48,8 +47,8 @@ describe('the read union merges FIELD BY FIELD on an id collision', () => {
     assert.deepEqual(entry.essences, legacy.essences);
     assert.equal(entry.difficulty, 3);
     assert.deepEqual(entry.complications, legacy.complications);
-    // …and the IN-SYSTEM record now wins every identity field it CARRIES.
-    assert.equal(entry.name, 'fresh name', 'the in-system identity WINS, and issue 1372 kept it');
+    // …and the IN-SYSTEM record wins every identity field it CARRIES.
+    assert.equal(entry.name, 'fresh name', 'the in-system identity WINS');
     // The world layer still supplies the keys the in-system record does not carry, and the
     // resolved section still wins over both.
     assert.equal(entry.category, 'reagent', 'the resolved section wins over both halves');
@@ -58,7 +57,7 @@ describe('the read union merges FIELD BY FIELD on an id collision', () => {
 
   it('DELETES a lifted identity field the in-system record does not carry', () => {
     // ABSENCE IS A VALUE, and a spread cannot express it. Without the DELETE half a world
-    // entity's stale `description` survives on a record the GM has since cleared.
+    // entity's stale `description` survives on a record the GM cleared.
     const union = unionScopedDefinitions({
       corpus: collidingCorpus(
         { id: 'comp-1', name: 'Ash Salt', img: 'a.png', description: 'stale blurb' },
@@ -103,7 +102,7 @@ describe('the read union merges FIELD BY FIELD on an id collision', () => {
 });
 
 describe('an unrecognised entityType is REFUSED, never defaulted', () => {
-  // THE THROW IS THE POINT, and it is new in this change.
+  // THE THROW IS THE POINT.
   const corpus = collidingCorpus(
     { id: 'comp-1', name: 'Ash Salt', description: 'the snapshot blurb' },
     { entityId: 'comp-1', systemId: 'sys-a', inherit: {} }
@@ -175,8 +174,8 @@ describe('an unrecognised entityType is REFUSED, never defaulted', () => {
 });
 
 describe('a DECLARED section with no writer is REFUSED, on the same rule', () => {
-  // THE SAME FAILURE ONE LEVEL DOWN, and unlike the entity-type typo above this one has already
-  // shipped (issue 1373).
+  // THE SAME FAILURE ONE LEVEL DOWN, and unlike the entity-type typo above this one is a
+  // shipped section.
   const corpus = collidingCorpus({ id: 't1' }, { entityId: 't1', systemId: 'sys-a', inherit: {} });
 
   /** A resolver that declares one extra section, exactly as widening `TOOL_SECTIONS` would. */
@@ -206,8 +205,7 @@ describe('a DECLARED section with no writer is REFUSED, on the same rule', () =>
   });
 
   it('accepts every section the three shipped scopes actually declare', () => {
-    // NON-VACUITY, and it is the arm that would have gone red on this branch before the two
-    // writers landed: `TOOL_SECTIONS` is four names now, and a table that writes two of them
+    // NON-VACUITY: `TOOL_SECTIONS` has four names, and a table that writes only two of them
     // fails here rather than passing quietly.
     for (const [entityType, resolve] of [
       ['components', resolveComponent],
@@ -229,11 +227,10 @@ describe('a DECLARED section with no writer is REFUSED, on the same rule', () =>
   });
 });
 
-describe('the two spread hazards stay RETIRED for a row with no section to inherit', () => {
-  it('an authored EMPTY-STRING world description no longer overwrites a populated legacy one', () => {
-    // RETIRED. It was defended as "an authored empty string is an authored value", and that is
-    // still true of the world entity — but nothing authors that entity, while the in-system copy
-    // is what every shipped identity writer writes.
+describe('the two spread hazards stay absent for a row with no section to inherit', () => {
+  it('an authored EMPTY-STRING world description does not overwrite a populated legacy one', () => {
+    // "An authored empty string is an authored value" holds of the world entity — but nothing
+    // authors that entity, while the in-system copy is what every shipped identity writer writes.
     const union = unionScopedDefinitions({
       corpus: collidingCorpus(
         { id: 'comp-1', description: '', img: '' },
@@ -249,9 +246,9 @@ describe('the two spread hazards stay RETIRED for a row with no section to inher
   });
 
   it('a GM-disabled in-system essence and tool read back DISABLED', () => {
-    // RETIRED, and this is the severe half: `enabled` is emitted UNCONDITIONALLY for an enableable
-    // scope, so before the inversion a disabled essence or tool read back usable whether or not any
-    // membership record had authored anything (issue 1372).
+    // This is the severe half: `enabled` is emitted UNCONDITIONALLY for an enableable scope, so a
+    // disabled essence or tool would read back usable whether or not any membership record had
+    // authored anything.
     const essenceUnion = unionScopedDefinitions({
       corpus: collidingCorpus(
         { id: 'fire', name: 'Fire' },
@@ -304,7 +301,7 @@ describe('the two spread hazards stay RETIRED for a row with no section to inher
       entityType: 'components',
     });
     assert.equal(union[0].member, true);
-    // Both component sections since issue 1371 r18-store (M31); the omitted `essences` switch inherits.
+    // Both component sections are reported; the omitted `essences` switch inherits.
     assert.deepEqual(union[0].inherited, { category: false, essences: true });
   });
 });

@@ -6,10 +6,13 @@ import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
 import { normalizeCheckEvaluation } from '../../src/systems/normalize/checkEvaluation.js';
-import { checkIssueSentence } from '../../src/ui/svelte/apps/manager/checks/checksCopy.js';
 import { evaluateCheckReadiness } from '../../src/ui/svelte/apps/manager/checks/checksReadiness.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+const DIFFICULTY = `${CHECKS}.Count.Difficulty`;
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -33,8 +36,14 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 /** The real control inside a segment is the visually hidden radio. */
@@ -109,14 +118,14 @@ describe('the Difficulty card writes what its controls say', () => {
   it("puts the activity's own noun in the DC-source copy", async () => {
     const root = await harness.mount({ showDcSource: true, dc: 12, recordNoun: 'gathering task' });
     const text = root.querySelector('[data-dc-mode-option="static"]').textContent;
-    assert.match(text, /gathering task/);
-    assert.doesNotMatch(text, /\{record\}/, 'no placeholder survives to the screen');
+    assert.ok(
+      text.includes(rendered(`${CHECKS}.Crafting.DcStaticDesc`, { record: 'gathering task' })),
+      'the noun fills the placeholder'
+    );
   });
 });
 
 describe("a counting check's Difficulty card", () => {
-  // `text` as the card resolves an unlocalized key: the English fallback.
-  const fallback = (key, english) => english;
   const counting = (pool = {}, rest = {}) =>
     normalizeCheckEvaluation({
       product: 'count',
@@ -143,20 +152,47 @@ describe("a counting check's Difficulty card", () => {
       evaluation,
       onChange: (patch) => emitted.push(patch),
     });
-    assert.ok(!root.querySelector('[data-threshold-mode-option]'), 'the per-die test is the only thresholdMode editor');
-    assert.ok(!root.querySelector('[data-check-target-source-option]'), 'a count reads no target source');
-    assert.ok(!root.querySelector('[data-check-attribute-fields]'), 'a kept character value stays inert');
-    assert.ok(!root.querySelector('[data-check-dc]'), 'the DC is not the number a count must reach');
-    assert.match(root.textContent, /How many successes the roll must reach/);
-    assert.match(root.textContent, /How the successes needed are set/);
-    assert.match(
-      root.querySelector('[data-dc-mode-option="static"]').textContent,
-      /The intended route for counting checks/
+    assert.ok(
+      !root.querySelector('[data-threshold-mode-option]'),
+      'the per-die test is the only thresholdMode editor'
+    );
+    assert.ok(
+      !root.querySelector('[data-check-target-source-option]'),
+      'a count reads no target source'
+    );
+    assert.ok(
+      !root.querySelector('[data-check-attribute-fields]'),
+      'a kept character value stays inert'
+    );
+    assert.ok(
+      !root.querySelector('[data-check-dc]'),
+      'the DC is not the number a count must reach'
+    );
+    assert.equal(
+      root.querySelector('.manager-checks-card-description').textContent.trim(),
+      localized(`${DIFFICULTY}.Lead`)
+    );
+    assert.ok(
+      root
+        .querySelector('[data-dc-mode-option="static"]')
+        .textContent.includes(
+          rendered(`${DIFFICULTY}.StaticDesc`, { owner: rendered(`${CHECKS}.RecordNoun.Crafting`) })
+        ),
+      'the counting static source, owned by the default record noun'
+    );
+    assert.ok(
+      root
+        .querySelector('[data-dc-mode-option="dynamic"]')
+        .textContent.includes(localized(`${DIFFICULTY}.DynamicDesc`))
+    );
+    assert.equal(
+      root.querySelector(':scope fieldset:has([data-dc-mode-option]) legend')?.textContent.trim(),
+      localized(`${DIFFICULTY}.SourceTitle`)
     );
 
     const input = root.querySelector('[data-check-count-required]');
     assert.equal(input.value, '2');
-    assert.equal(input.getAttribute('aria-label'), 'Successes needed');
+    assert.equal(input.getAttribute('aria-label'), localized(`${DIFFICULTY}.Required`));
     assert.equal(input.getAttribute('data-validation-target'), 'checks-count-required');
     input.closest('.fab-stepper').querySelectorAll('.fab-stepper-adjunct')[1].click();
     assert.deepEqual(emitted.at(-1), {
@@ -180,10 +216,21 @@ describe("a counting check's Difficulty card", () => {
     const tiers = [{ id: 't-master', name: 'Masterwork', dc: 10, successes: 3 }];
     const check = { dc: 12, thresholdMode: 'meet', tiers, evaluation };
     const readiness = evaluateCheckReadiness(check, { mode: 'simple', activity: 'crafting' });
-    const expected = readiness.issues
-      .filter((issue) => issue.id.startsWith('countRequiredExceeds'))
-      .map((issue) => [issue.id, checkIssueSentence(issue.id, issue.data, fallback)]);
-    assert.equal(expected.length, 1, 'the fixture raises the ceiling row in Validation');
+    const raised = readiness.issues.filter((issue) => issue.id.startsWith('countRequiredExceeds'));
+    assert.deepEqual(
+      raised.map((issue) => issue.id),
+      ['countRequiredExceedsMaxPool'],
+      'the fixture raises the ceiling row in Validation'
+    );
+    const expected = [
+      [
+        'countRequiredExceedsMaxPool',
+        rendered(`${CHECKS}.Validation.IssueCountRequiredExceedsMaxPool`, {
+          names: tiers[0].name,
+          ceiling: '2',
+        }),
+      ],
+    ];
 
     const root = await harness.mount({ evaluation, countTiers: tiers });
     assert.deepEqual(calloutTexts(root), expected);
@@ -191,7 +238,6 @@ describe("a counting check's Difficulty card", () => {
       root.querySelector('[data-check-count-callout]').getAttribute('data-callout-tone'),
       'danger'
     );
-    assert.doesNotMatch(root.textContent, /never succeed|cannot succeed|impossible/i);
   });
 
   it('a pool that reads the character states no shortfall and no callout, as the reference frame draws it', async () => {
@@ -206,14 +252,44 @@ describe("a counting check's Difficulty card", () => {
   });
 
   it('says a literal base of zero fails unless modifiers add dice, only while zero fails', async () => {
-    const root = await harness.mount({ evaluation: counting({ base: '0', required: 0 }), countTiers: [] });
-    assert.deepEqual(calloutTexts(root), [
-      [
-        'countZeroPool',
-        'This pool is reduced to zero, so the check fails automatically unless modifiers add dice.',
-      ],
-    ]);
-    await harness.setProps({ evaluation: counting({ base: '0', required: 0, zeroPoolFails: false }) });
+    const root = await harness.mount({
+      evaluation: counting({ base: '0', required: 0 }),
+      countTiers: [],
+    });
+    assert.deepEqual(calloutTexts(root), [['countZeroPool', localized(`${DIFFICULTY}.ZeroPool`)]]);
+    await harness.setProps({
+      evaluation: counting({ base: '0', required: 0, zeroPoolFails: false }),
+    });
     assert.deepEqual(calloutTexts(root), []);
+  });
+});
+
+describe('the Difficulty card names the owner of its tiers by the record noun', () => {
+  const NOUN = 'FABRICATE.Admin.Manager.Checks.RecordNoun';
+  const fixedCopy = (owner) =>
+    rendered('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc', { owner });
+
+  for (const record of ['Crafting', 'Salvage', 'Gathering', 'Action']) {
+    it(`names ${record} tiers with the ${record} noun`, async () => {
+      const root = await harness.mount({ recordNoun: rendered(`${NOUN}.${record}`) });
+      assert.ok(root.textContent.includes(fixedCopy(rendered(`${NOUN}.${record}`))));
+    });
+  }
+
+  for (const record of ['Salvage', 'Gathering']) {
+    it(`names the ${record} record, not a tier, when the screen offers no tier table`, async () => {
+      const noun = rendered(`${NOUN}.${record}`);
+      const root = await harness.mount({ recordNoun: noun, offersTiers: false });
+      const key = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+      assert.ok(
+        root.textContent.includes(rendered(`${key}.SourceFixedDescOverride`, { record: noun }))
+      );
+      assert.ok(!mentions(root.textContent, `${key}.SourceFixedDesc`));
+    });
+  }
+
+  it('falls back to the crafting noun, localized, when no noun is passed', async () => {
+    const root = await harness.mount({});
+    assert.ok(root.textContent.includes(fixedCopy(rendered(`${NOUN}.Crafting`))));
   });
 });

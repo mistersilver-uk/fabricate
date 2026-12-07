@@ -20,6 +20,7 @@ const BULK_EDIT_SECTION = scopedComponentCss(
 const RECIPE_BULK_EDIT_PANEL = scopedComponentCss(
   resolve(repoRoot, 'src/ui/svelte/apps/manager/recipes/RecipeBulkEditPanel.svelte')
 );
+const WELL = scopedComponentCss(resolve(repoRoot, 'src/ui/svelte/components/Well.svelte'));
 // The player Crafting/Gathering apps and the standalone Recipe Editor were
 // removed; the Crafting System Manager is the remaining themed surface. The new
 // unified Fabricate shell is an empty placeholder whose focus/contrast styling
@@ -72,6 +73,7 @@ function themePage(theme, width, height, body) {
           ${css}
           ${BULK_EDIT_SECTION.css}
           ${RECIPE_BULK_EDIT_PANEL.css}
+          ${WELL.css}
           :root { --font-primary: Arial, sans-serif; }
           body {
             margin: 0;
@@ -160,10 +162,10 @@ function bulkEditSubhint() {
   );
 }
 
-/* The Recipe Studio pick card's muted meta line. */
+/* The Recipe Studio pick well's muted meta line, on the accent well's fill. */
 function bulkBookPickCard() {
   const markup = `
-    <div class="fab-bulk-book-pick">
+    <div class="fab-well is-tone-accent fab-bulk-book-pick">
       <div class="fab-bulk-book-pick-head">
         <span class="fab-bulk-book-pick-art" aria-hidden="true"><i class="fas fa-book"></i></span>
         <span class="fab-bulk-book-pick-copy">
@@ -181,7 +183,7 @@ function bulkBookPickCard() {
     'fab-bulk-book-pick-meta'
   ].reduce(
     (fixture, className) => withScopeHash(fixture, className, RECIPE_BULK_EDIT_PANEL.hashClass),
-    markup
+    withScopeHash(markup, 'fab-well', WELL.hashClass)
   );
 }
 

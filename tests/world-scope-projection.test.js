@@ -1,4 +1,4 @@
-/** The world-scope projection and write path (issue 1362, epic 1357). */
+/** The world-scope projection and write path. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -69,8 +69,8 @@ const SYSTEMS = [
 ];
 
 test('the descriptor states a component has two sections and no enabled flag', () => {
-  // `essences` joined `category` at issue 1371 r18-store (maintainer ruling M31): the world map
-  // every system with rules for the component inherits unless it overrides with its own.
+  // `essences` is a section beside `category`: the world map every system with
+  // rules for the component inherits unless it overrides with its own.
   assert.deepEqual([...COMPONENT_SECTIONS], ['category', 'essences']);
   assert.deepEqual([...WORLD_SCOPE_DESCRIPTORS.component.sections], ['category', 'essences']);
   assert.equal(WORLD_SCOPE_DESCRIPTORS.component.enableable, false);
@@ -168,7 +168,7 @@ test('a component row carries NO enabled key, an essence and tool row do', () =>
   }
 });
 
-test('a component row states the essence map THIS system resolves, and which layer answered it (M31)', () => {
+test('a component row states the essence map THIS system resolves, and which layer answered it', () => {
   // THE ROSTER IS THE RAW ONE, carrying each system's in-system component rows: the projection
   // publishes the corpus, and the one union fact a world screen needs beside it is which map each
   // system actually resolves - the world map where the switch is on and the world authored one,
@@ -342,7 +342,7 @@ test('setEnabled is ABSENT on the component type and present on the other two', 
 });
 
 test('the two TOOL break-mode and repair actions are declared on the tool family ALONE', () => {
-  // AC-5. THE POSITIVE HALF IS MANDATORY.
+  // THE POSITIVE HALF IS MANDATORY.
   const tool = createWorldScopeEntityActions({ entityType: 'tool', getStore: () => null });
   for (const action of ['setWorldToolBreakage', 'setWorldRepairRequirements']) {
     assert.equal(action in tool, true, `${action} is declared on the tool family`);
@@ -360,7 +360,7 @@ test('every section-taking action REFUSES a name the scope does not declare', as
 
   // Every one of these is a real component field that is NOT a section. The normalizer would
   // silently discard each on the next load, so the action has to refuse rather than accept.
-  // `essences` left this list at issue 1371 r18-store (M31): it IS a section now.
+  // `essences` is absent from this list because it IS a section.
   for (const section of ['salvage', 'difficulty', 'complications', 'tags']) {
     assert.equal(await actions.updateWorldDefaultSection('ash-salt', section, {}), false, section);
     assert.equal(
@@ -551,7 +551,7 @@ test('the composition builds all four families and wires each to its own store',
     },
   });
 
-  // FOUR FAMILIES SINCE ISSUE 1392: the three scoped-entity types from `WRITE_DESCRIPTORS`,
+  // FOUR FAMILIES: the three scoped-entity types from `WRITE_DESCRIPTORS`,
   // plus the World Vocabulary, which is attached after that loop by its own builder.
   assert.deepEqual(Object.keys(actions).sort(), ['component', 'essence', 'tool', 'vocabulary']);
 
@@ -593,9 +593,9 @@ test('the composition preserves each type\'s KEY SET, which is part of the contr
   );
 });
 
-// THE FOURTH FAMILY IS NOT A FOURTH DESCRIPTOR (issue 1374, then issue 1392). `adminStore` supplied
-// a fourth `getStores` leg from issue 1374, matching the read path's four, because that file is a
-// gateway `## GM World Scoped Entity Routes` requirement 7 closes to the vocabulary lane.
+// THE FOURTH FAMILY IS NOT A FOURTH DESCRIPTOR. `adminStore` supplies a fourth `getStores` leg,
+// matching the read path's four, because that file is a gateway
+// `## GM World Scoped Entity Routes` requirement 7 closes to World Vocabulary edits.
 
 test('the vocabulary family mints its OWN key set, not the scoped-entity one', () => {
   const actions = createWorldScopeActions({
@@ -645,11 +645,10 @@ test('the first createEntity SEEDS the setting and flips isSeeded per sub-key', 
   assert.deepEqual(Object.keys(read()).sort(), ['defaults', 'entities', 'membership']);
 });
 
-// The World Vocabulary leg (issue 1362). It is the fourth leg of a projection whose other three are
-// scoped-entity corpora, and it exists NOW for a one-way-door reason: `adminStore.js` and
-// `CraftingSystemManagerRoot.svelte` are two of the gateway files `## GM World Scoped Entity
-// Routes` requirement 7 closes to PR 7, so neither the store leg nor the badge that reads it could
-// be added later.
+// The World Vocabulary leg. It is the fourth leg of a projection whose other three are
+// scoped-entity corpora. `adminStore.js` and `CraftingSystemManagerRoot.svelte` are two of the
+// gateway files `## GM World Scoped Entity Routes` requirement 7 closes to World Vocabulary edits,
+// so neither the store leg nor the badge that reads it could be added elsewhere.
 
 test('the vocabulary projection sums all three vocabularies into `total`', () => {
   const state = projectWorldVocabulary({
@@ -667,7 +666,7 @@ test('the vocabulary projection sums all three vocabularies into `total`', () =>
 });
 
 test('a partial vocabulary corpus counts what is there and defaults the rest to empty', () => {
-  // The shape PR 7 ships first is unlikely to be all three at once, and a missing key must
+  // A vocabulary corpus is unlikely to carry all three keys at once, and a missing key must
   // read as an empty vocabulary rather than take the publish down.
   const state = projectWorldVocabulary({ componentTags: [{ id: 'rare' }, { id: 'cursed' }] });
   assert.equal(state.total, 2);

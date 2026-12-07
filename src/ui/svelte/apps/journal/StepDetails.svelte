@@ -456,7 +456,9 @@
     />
   {:else if historicalRequirements.length > 0}
     <section class="journal-stage-legacy" data-journal-stage-requirements>
-      <h4>{localize('FABRICATE.App.Journal.Stage.Requirements')}</h4>
+      <h4>
+        <Kicker as="span" size="9">{localize('FABRICATE.App.Journal.Stage.Requirements')}</Kicker>
+      </h4>
       {#each historicalRequirements as requirement (requirement.groupId)}
         <JournalFactRow
           label={`${requirement.name}: ${requirement.option?.name ?? ''}`}
@@ -468,7 +470,9 @@
     </section>
   {:else if Array.isArray(step?.requirements) && step.requirements.length > 0}
     <section class="journal-stage-legacy" data-journal-stage-requirements>
-      <h4>{localize('FABRICATE.App.Journal.Stage.Requirements')}</h4>
+      <h4>
+        <Kicker as="span" size="9">{localize('FABRICATE.App.Journal.Stage.Requirements')}</Kicker>
+      </h4>
       {#each step.requirements as requirement, index (index)}
         <JournalFactRow
           label={requirement.name ?? requirement.componentId}
@@ -558,9 +562,5 @@
   }
   .journal-stage-legacy h4 {
     margin: 0;
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 </style>

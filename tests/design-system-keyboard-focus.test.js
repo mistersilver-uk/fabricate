@@ -215,9 +215,9 @@ describe('design system: a programmatic focus target declares itself focused to 
     const { roleZero } = focusPopulations();
 
     assert.ok(
-      roleZero.length >= 7,
+      roleZero.length >= 6,
       `only ${roleZero.length} elements carry both a static \`tabindex="0"\` and an interactive ` +
-        'role, against the 7 this tree holds. An absence check over an empty population passes ' +
+        'role, against the 6 this tree holds. An absence check over an empty population passes ' +
         'forever.'
     );
 
@@ -240,8 +240,8 @@ describe('design system: a programmatic focus target declares itself focused to 
 
     // A floor on the walk's reach: lower it only by the formless buttons a change deletes.
     assert.ok(
-      formlessButtons.length >= 147,
-      `only ${formlessButtons.length} buttons outside a form reached the walk, against the 147 ` +
+      formlessButtons.length >= 142,
+      `only ${formlessButtons.length} buttons outside a form reached the walk, against the 142 ` +
         'this tree holds'
     );
     assert.ok(

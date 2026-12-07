@@ -28,6 +28,7 @@
   import CheckCharacterValueField from './CheckCharacterValueField.svelte';
   import { interpolate, underComparisonPhrase } from './checksCopy.js';
   import { countDifficultyCallouts } from './countDifficultyModel.js';
+  import { SOURCE_OPTIONS, UNTIERED_SOURCE_OPTIONS } from './checkDifficultySourceOptions.js';
   import Callout from '../../../components/Callout.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
@@ -41,12 +42,12 @@
     thresholdMode = 'meet',
     dcMode = 'static',
     showDcSource = false,
-    recordNoun = 'recipe',
-    // Whose tiers the descriptions name: a recipe's, or an action's on the iterative screen.
-    tierOwner = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     evaluation = null,
     character = null,
     countTiers = null,
+    // Whether the screen offers a tier table; without one, a record overrides the number itself.
+    offersTiers = true,
     // A caller's own lead, which replaces the evaluation's.
     description = '',
     onChange = () => {},
@@ -67,7 +68,9 @@
     return interpolate(text(key, fallback), { record: recordNoun });
   }
 
-  const owner = (key, fallback) => interpolate(text(key, fallback), { owner: tierOwner });
+  // The activity's check slot holds the tiers, and each record picks one or overrides the number;
+  // the descriptions name that record with the same noun the record copy does.
+  const owner = (key, fallback) => interpolate(text(key, fallback), { owner: recordNoun });
 
   const comparison = $derived(thresholdMode === 'exceed' ? 'exceed' : 'meet');
   const resolvedDcMode = $derived(dcMode === 'dynamic' ? 'dynamic' : 'static');
@@ -92,26 +95,6 @@
   function emitTarget(patch) {
     emitEvaluation({ target: { ...normalized.target, ...patch } });
   }
-
-  const SOURCE_OPTIONS = [
-    {
-      value: 'fixed',
-      icon: 'fas fa-hashtag',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixed',
-      fallback: 'Fixed difficulty',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc',
-      descFallback: 'The same number for every character, set here and per {owner} tier.',
-    },
-    {
-      value: 'attribute',
-      icon: 'fas fa-user',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceAttribute',
-      fallback: 'Character value',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceAttributeDesc',
-      descFallback:
-        'Read from the crafting character. Difficulty adjusts it rather than replacing it.',
-    },
-  ];
 
   const KIND_OPTIONS = [
     {
@@ -180,13 +163,13 @@
     if (count) {
       return owner(
         'FABRICATE.Admin.Manager.Checks.Count.Difficulty.StaticDesc',
-        'Successes needed, set here and per {owner} tier. The intended route for counting checks.'
+        'Successes needed, set here and per tier; each {owner} picks a tier. The intended route for counting checks.'
       );
     }
     return attribute
       ? owner(
           'FABRICATE.Admin.Manager.Checks.Evaluation.AdjustmentStaticDesc',
-          'A base adjustment here, with one per {owner} tier.'
+          'A base adjustment here, with one per tier; each {owner} picks a tier.'
         )
       : sentence(
           'FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc',
@@ -296,10 +279,12 @@
           'What the roll is measured against'
         )}
         legendVisible
-        options={localizeOptions(SOURCE_OPTIONS).map((option) => ({
-          ...option,
-          description: interpolate(option.description, { owner: tierOwner }),
-        }))}
+        options={localizeOptions(offersTiers ? SOURCE_OPTIONS : UNTIERED_SOURCE_OPTIONS).map(
+          (option) => ({
+            ...option,
+            description: interpolate(option.description, { owner: recordNoun, record: recordNoun }),
+          })
+        )}
         value={normalized.target.source}
         groupName="check-target-source"
         columns={2}

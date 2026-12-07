@@ -1242,7 +1242,7 @@
   overflow: hidden;
 }
 
-/* ── The component editor's panel surface ── The editor's panels are their own surface, not gathering's `.manager-task-core-card` on `--fab-bg-3`. */
+/* ── The component editor's panel surface ── The editor's panels are their own surface, not the shared card. */
 .fabricate-manager .manager-component-panel {
   display: grid;
   gap: var(--fab-space-3);
@@ -2165,7 +2165,7 @@
 .fabricate-manager .manager-environment-runtime-pill[data-runtime-state="conditionsBlocked"] {
   background: var(--fab-warning);
   border-color: var(--fab-warning);
-  color: var(--fab-bg-0);
+  color: var(--fab-on-warning);
   font-weight: 700;
 }
 

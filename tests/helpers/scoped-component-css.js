@@ -1,4 +1,4 @@
-/** Scoped-component CSS for the real-browser computed-CSS gates (issue 883). */
+/** Scoped-component CSS for the real-browser computed-CSS gates. */
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 

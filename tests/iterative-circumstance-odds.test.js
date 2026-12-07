@@ -1,5 +1,5 @@
 /**
- * The Circumstances card's odds reader (issue 3090): which rolls are counted exactly, which are
+ * The Circumstances card's odds reader: which rolls are counted exactly, which are
  * sampled, and which state no odds at all.
  */
 import assert from 'node:assert/strict';

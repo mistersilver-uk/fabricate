@@ -13,6 +13,7 @@ import {
   ESSENCE_WORLD_SHELL_MODULES,
 } from '../helpers/essenceWorldScopeModules.js';
 import { assertDockAtColumnFoot, measureInspectorDock } from '../helpers/inspectorDockGeometry.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -35,6 +36,9 @@ const harness = createMountedComponentHarness({
 });
 
 const SYSTEMS = [{ id: 'sys-a', name: 'Mythwright Forge' }];
+const BULK = 'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit';
+const bulkCopy = (name, data = {}) => rendered(`${BULK}.${name}`, data);
+const SELECTION_CLEARED = rendered('FABRICATE.Admin.Manager.BulkEdit.SelectionCleared');
 const IDS = ['ash', 'brine', 'cinder'];
 
 function essenceScope(extraIds = []) {
@@ -131,16 +135,31 @@ async function apply(target) {
   await drain();
 }
 
+/** The essences' own names, as the scope (with every extra row) projects them. */
+const namesOf = (...ids) => {
+  const { entries } = essenceScope(['dross', 'ember']);
+  return ids.map((id) => entries.find((entry) => entry.id === id).entity.name);
+};
+/** The list formatter's token for `items`, the stand-in's own shape. */
+const listOf = (items) =>
+  `⟦#list ${JSON.stringify({ items, style: 'long', type: 'conjunction' })}⟧`;
+
 describe('the world Essence Catalogue bulk face', () => {
   const notified = [];
   let previousUi;
+  let restoreCopy;
 
   before(async () => {
     await harness.setup();
+    // The panel and the page localize first and fill each `{slot}` themselves.
+    restoreCopy = installKeyedI18n({ fillSlots: true });
     previousUi = globalThis.ui;
   });
 
-  after(() => harness.teardown());
+  after(() => {
+    restoreCopy();
+    harness.teardown();
+  });
 
   afterEach(() => {
     harness.remount();
@@ -182,16 +201,18 @@ describe('the world Essence Catalogue bulk face', () => {
   it('states the count the selection register states, and the register points at it', async () => {
     const { target } = await mountPage();
     await tickRows(target, ['ash']);
-    const hero = () => target.querySelector('[data-world-essence-bulk-count]').textContent;
+    const hero = () => target.querySelector('[data-world-essence-bulk-count]').textContent.trim();
     const register = () => target.querySelector('[data-scoped-list-selection-count]').textContent;
-    assert.match(hero(), /\b1 essence selected/);
-    assert.match(register(), /\b1 selected/);
+    const selected = (count) =>
+      rendered('FABRICATE.Admin.Manager.BulkEdit.SelectedCount', { count });
+    assert.equal(hero(), bulkCopy('HeadingOne'));
+    assert.ok(register().includes(selected('1')), register());
     await tickRows(target, ['brine']);
-    assert.match(hero(), /\b2 essences selected/);
-    assert.match(register(), /\b2 selected/, 'the register and the hero disagree');
-    assert.match(
-      target.querySelector('.fab-bulk-selection-hint')?.textContent ?? '',
-      /Bulk actions are in the inspector/
+    assert.equal(hero(), bulkCopy('Heading', { count: '2' }));
+    assert.ok(register().includes(selected('2')), 'the register and the hero disagree');
+    assert.equal(
+      target.querySelector('.fab-bulk-selection-hint')?.textContent,
+      rendered('FABRICATE.Admin.Manager.Scoped.List.SelectionInspectorHint')
     );
   });
 
@@ -201,9 +222,9 @@ describe('the world Essence Catalogue bulk face', () => {
     assert.equal(applyOf(target).disabled, true, 'Apply is live with nothing staged');
     await stageColour(target, 'rose');
     assert.equal(applyOf(target).disabled, false);
-    assert.match(
-      target.querySelector('[data-world-essence-bulk-colour-state]').textContent,
-      /on GM screens in every crafting system/
+    assert.equal(
+      target.querySelector('[data-world-essence-bulk-colour-state]').textContent.trim(),
+      bulkCopy('ColourStaged')
     );
     await apply(target);
     assert.deepEqual(
@@ -222,9 +243,9 @@ describe('the world Essence Catalogue bulk face', () => {
     const { target, calls } = await mountPage();
     await tickRows(target, ['ash', 'brine']);
     const icon = await stageFirstIcon(target);
-    assert.match(
-      target.querySelector('[data-world-essence-bulk-icon-state]').textContent,
-      /on its world entry and catalogue/
+    assert.equal(
+      target.querySelector('[data-world-essence-bulk-icon-state]').textContent.trim(),
+      bulkCopy('IconStaged')
     );
     await stageNoColour(target);
     await apply(target);
@@ -250,7 +271,7 @@ describe('the world Essence Catalogue bulk face', () => {
       'the run stopped at a failure'
     );
     assert.deepEqual(notified, [
-      '2 essences could not be updated: Ash, Brine. The other selected essences were updated.',
+      bulkCopy('WriteFailed', { count: 2, names: listOf(namesOf('ash', 'brine')) }),
     ]);
     assert.ok(!panelOf(target), 'the selection survived a failed run');
   });
@@ -261,9 +282,7 @@ describe('the world Essence Catalogue bulk face', () => {
     await tickRows(first.target, IDS);
     await stageColour(first.target, 'rose');
     await apply(first.target);
-    assert.deepEqual(notified, [
-      'Cinder could not be updated. The other selected essences were updated.',
-    ]);
+    assert.deepEqual(notified, [bulkCopy('WriteFailedOne', { name: listOf(namesOf('cinder')) })]);
 
     notified.length = 0;
     harness.remount();
@@ -282,7 +301,13 @@ describe('the world Essence Catalogue bulk face', () => {
     await stageColour(target, 'rose');
     await apply(target);
     assert.deepEqual(notified, [
-      'None of the 4 selected essences could be updated: Ash, Brine, Cinder, and 1 more.',
+      bulkCopy('WriteFailedAll', {
+        count: 4,
+        names: bulkCopy('WriteFailedMore', {
+          names: listOf(namesOf('ash', 'brine', 'cinder')),
+          more: 1,
+        }),
+      }),
     ]);
   });
 
@@ -292,9 +317,7 @@ describe('the world Essence Catalogue bulk face', () => {
     await tickRows(target, IDS);
     await stageColour(target, 'rose');
     await apply(target);
-    assert.deepEqual(notified, [
-      'Brine could not be updated. The other selected essences were updated.',
-    ]);
+    assert.deepEqual(notified, [bulkCopy('WriteFailedOne', { name: listOf(namesOf('brine')) })]);
   });
 
   it('caps the names at three when some, not all, of four writes fail', async () => {
@@ -305,7 +328,13 @@ describe('the world Essence Catalogue bulk face', () => {
     await apply(target);
     await drain(); // five sequential writes outlast one drain
     assert.deepEqual(notified, [
-      '4 essences could not be updated: Ash, Brine, Dross, and 1 more. The other selected essences were updated.',
+      bulkCopy('WriteFailed', {
+        count: 4,
+        names: bulkCopy('WriteFailedMore', {
+          names: listOf(namesOf('ash', 'brine', 'dross')),
+          more: 1,
+        }),
+      }),
     ]);
   });
 
@@ -329,9 +358,7 @@ describe('the world Essence Catalogue bulk face', () => {
       await drain();
       if (pending.length === 0 && answer === true && notified.length === 0) await drain();
     }
-    assert.deepEqual(notified, [
-      'Brine could not be updated. The other selected essences were updated.',
-    ]);
+    assert.deepEqual(notified, [bulkCopy('WriteFailedOne', { name: listOf(namesOf('brine')) })]);
   });
 
   it('clears the selection from the panel without writing', async () => {
@@ -350,19 +377,27 @@ describe('the world Essence Catalogue bulk face', () => {
     ]) {
       const { target } = await mountPage();
       await tickRows(target, ['ash']);
-      await expectEmptiedSelectionReport(target, async () => {
-        focusControl(target, selector).click();
-        await rerender();
-      });
+      await expectEmptiedSelectionReport(
+        target,
+        async () => {
+          focusControl(target, selector).click();
+          await rerender();
+        },
+        { sentence: SELECTION_CLEARED }
+      );
     }
 
     const { target } = await mountPage();
     await tickRows(target, ['ash']);
     await stageNoColour(target);
-    await expectEmptiedSelectionReport(target, async () => {
-      focusControl(target, '[data-world-essence-bulk-apply]');
-      await apply(target);
-    });
+    await expectEmptiedSelectionReport(
+      target,
+      async () => {
+        focusControl(target, '[data-world-essence-bulk-apply]');
+        await apply(target);
+      },
+      { sentence: SELECTION_CLEARED }
+    );
   });
 
   it('offers no delete, status or membership control, and names what stays per-essence', async () => {
@@ -378,9 +413,9 @@ describe('the world Essence Catalogue bulk face', () => {
     ]) {
       assert.ok(!panel.querySelector(hook), `the panel draws ${hook}`);
     }
-    assert.match(
-      panel.querySelector('[data-world-essence-bulk-per-essence-note]')?.textContent ?? '',
-      /stay per-essence[\s\S]*Essence Rules screen[\s\S]*adding one to a system or removing it happens there[\s\S]*deleting one happens on its own page/
+    assert.equal(
+      panel.querySelector('[data-world-essence-bulk-per-essence-note]')?.textContent.trim(),
+      bulkCopy('PerEssenceNote')
     );
   });
 

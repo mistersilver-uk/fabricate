@@ -1,4 +1,7 @@
-/** Every-session Effects in the Iterative Attempt resolver: phase 7 and its snapshot (#3016). */
+/**
+ * Every-session Effects in the Iterative Attempt resolver: the every-session effects phase and
+ * its snapshot.
+ */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -87,7 +90,7 @@ function resolved(options) {
 const valueOf = (next, counterId) => next.counters.find((row) => row.counterId === counterId).value;
 const COOL = every('cool', 'ember', 'subtract', '1');
 
-describe('when phase 7 runs', () => {
+describe('when Every-session Effects run', () => {
   it('applies each effect after a Crafting Session that did not end the step', () => {
     const { next, entry } = resolved({ everySession: [COOL] });
     assert.equal(valueOf(next, 'ember'), 4);

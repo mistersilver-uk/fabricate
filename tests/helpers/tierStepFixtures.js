@@ -1,4 +1,4 @@
-// Shared fixtures for the routed tier-STEP runtime (issue 975), consumed by
+// Shared fixtures for the routed tier-step runtime, consumed by
 // `tests/check-roll-tier-step.test.js`.
 
 import test from 'node:test';
@@ -79,7 +79,7 @@ export function d20FaceCondition(face, groupId = 0) {
 }
 
 /**
- * A normalized unified trigger carrying only a `tierStep` effect — the shape lane A1's
+ * A normalized unified trigger carrying only a `tierStep` effect — the shape
  * `_normalizeUnifiedTrigger` emits, with `outcome: 'none'` and `breakTools: false` written
  * explicitly.
  */

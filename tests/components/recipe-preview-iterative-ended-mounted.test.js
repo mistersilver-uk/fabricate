@@ -4,6 +4,8 @@ import { describe, it } from 'node:test';
 
 import { unmount } from 'svelte';
 
+import { mentions, rendered } from '../helpers/localizedCopy.js';
+
 import {
   $,
   announceAfterFocus,
@@ -30,6 +32,13 @@ import {
 
 installPreviewSuite();
 
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+/** The macro the result-macro lab world names, which the stand-in document answers with. */
+const MACRO_NAME = 'Quality from counters';
+const JOURNAL = 'FABRICATE.App.Journal.Iterative';
+const counterRule = (counter, op, value) =>
+  rendered(`${JOURNAL}.Rule.Counter`, { counter, op, value });
+
 const HAMMER_MISS = ['hammer', 'failure'];
 
 describe('the ended face', () => {
@@ -40,12 +49,22 @@ describe('the ended face', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('step-done'))));
     const end = $('[data-iterative-preview-end="success"]');
     assert.equal(end.getAttribute('tabindex'), '-1');
-    assert.match(end.textContent, /Step 1 succeeded/);
-    assert.match(end.textContent, /Success rule met: Shape ≥ 20\. The session that ended it/);
-    assert.match(preview().textContent, /Nothing is produced\. Step 2 is next\./);
+    assert.ok(end.textContent.includes(rendered(`${PREVIEW}.StepSucceeded`, { index: 1 })));
+    assert.ok(
+      end.textContent.includes(
+        rendered(`${PREVIEW}.EndSuccess`, {
+          ender: rendered(`${PREVIEW}.EnderSession`),
+          outcome: 'Success',
+          rules: counterRule('Shape', '≥', 20),
+        })
+      )
+    );
+    assert.ok(
+      preview().textContent.includes(rendered(`${PREVIEW}.ProducesNothingNext`, { index: 2 }))
+    );
     assert.ok(!$('[data-iterative-preview-rest]'), 'a step with no rest states none');
     const next = $('[data-iterative-preview-next]');
-    assert.equal(next.textContent.trim(), 'Start step 2');
+    assert.equal(next.textContent.trim(), rendered(`${PREVIEW}.StartStep`, { index: 2 }));
     assert.ok(document.activeElement === next, 'focus on Next');
     assert.equal(
       dom.target.querySelectorAll('.fabricate-button.is-primary').length,
@@ -69,9 +88,22 @@ describe('the ended face', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('rest-end'))));
     const notice = $('[data-iterative-preview-end="success"] [data-iterative-preview-rest]');
     assert.ok(notice.classList.contains('is-success'), 'the success End carries the rest');
-    assert.match(
-      notice.textContent,
-      /Success rule met: Shape ≥ 20\. The session that ended it: .+\. Then it rests 1 day \(Tempering\) before the result is ready\./
+    assert.ok(
+      notice.textContent.includes(
+        rendered(`${PREVIEW}.EndSuccess`, {
+          ender: rendered(`${PREVIEW}.EnderSession`),
+          outcome: 'Success',
+          rules: counterRule('Shape', '≥', 20),
+        })
+      )
+    );
+    assert.ok(
+      notice.textContent.includes(
+        rendered(`${PREVIEW}.RestThen`, {
+          duration: rendered(`${PREVIEW}.RestDayOne`),
+          label: 'Tempering',
+        })
+      )
     );
     const next = $('[data-iterative-preview-next]');
     assert.ok(document.activeElement === next, 'Next is offered at once: the dry run never waits');
@@ -90,23 +122,37 @@ describe('the ended face', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('finished'))));
     const end = $('[data-iterative-preview-end="success"]');
     assert.ok(document.activeElement === end, 'no Next, so focus on the end');
-    assert.match(preview().textContent, /Produces Fine edge:/);
+    assert.ok(
+      preview().textContent.includes(rendered(`${PREVIEW}.ProducesSet`, { set: 'Fine edge' }))
+    );
     const items = $('[data-iterative-preview-end-items]').querySelectorAll(
       ':scope [data-list-row]'
     );
     assert.deepEqual(
       [...items].map((row) => row.querySelector('.fabricate-list-row-name').textContent.trim()),
-      ['1× Longsword', 'The crafter chooses one of…', 'gp']
+      [
+        rendered(`${PREVIEW}.ItemComponent`, { amount: 1, name: 'Longsword' }),
+        rendered(`${PREVIEW}.GroupCrafterAnyOne`),
+        'gp',
+      ]
     );
-    assert.match(preview().textContent, /The recipe is complete\./);
+    assert.ok(mentions(preview().textContent, `${PREVIEW}.FinishComplete`));
     const produced = $('[data-iterative-preview-produced]');
-    assert.match(produced.textContent, /Produced so far/);
+    assert.ok(mentions(produced.textContent, `${PREVIEW}.ProducedSoFar`));
     const rows = [...produced.querySelectorAll('[data-list-row]')].map((row) =>
       row.textContent.replaceAll(/\s+/g, ' ').trim()
     );
     assert.equal(rows.length, 3);
-    assert.match(rows[0], /^1× Longsword Step 2$/);
-    assert.match(rows[1], /The crafter chooses one of… .*1× Blade blank · 2× Iron bar · Step 2/);
+    assert.ok(
+      rows[0].startsWith(rendered(`${PREVIEW}.ItemComponent`, { amount: 1, name: 'Longsword' }))
+    );
+    assert.ok(rows[0].endsWith(rendered(`${PREVIEW}.ProducedStep`, { index: 2 })));
+    assert.ok(rows[1].includes(rendered(`${PREVIEW}.GroupCrafterAnyOne`)));
+    assert.ok(
+      rows[1].includes(
+        `${rendered(`${PREVIEW}.ItemComponent`, { amount: 1, name: 'Blade blank' })} · ${rendered(`${PREVIEW}.ItemComponent`, { amount: 2, name: 'Iron bar' })}`
+      )
+    );
     assert.match(rows[2], /15/);
     assert.ok(!$('[data-iterative-preview-next]'));
   });
@@ -115,7 +161,7 @@ describe('the ended face', () => {
     const executed = [];
     const previous = globalThis.fromUuid;
     Reflect.set(globalThis, 'fromUuid', async () => ({
-      name: 'Quality from counters',
+      name: MACRO_NAME,
       execute: (...args) => {
         executed.push(args);
       },
@@ -138,9 +184,17 @@ describe('the ended face', () => {
         );
         assert.equal(lines.length, expected, state);
         if (expected) {
-          assert.match(
-            lines[0].textContent.trim(),
-            /^Quality from counters runs on Longsword and Blade blank with Shape 40, .*Qzx-Hidden-Fit 7731\./
+          const counter = (name, value) =>
+            rendered(`${PREVIEW}.MacroCounter`, { counter: name, value });
+          const text = lines[0].textContent.trim();
+          assert.ok(text.startsWith(`⟦${PREVIEW}.MacroRuns {`));
+          assert.ok(text.includes(counter('Shape', 40)));
+          assert.ok(text.includes(counter('Qzx-Hidden-Fit', 7731)));
+          assert.ok(text.includes(`"macro":"${MACRO_NAME}"`));
+          assert.ok(
+            text.includes(
+              rendered(`${JOURNAL}.List.And`, { first: 'Longsword', last: 'Blade blank' })
+            )
           );
           assert.equal(lines[0].textContent.includes('Macro.lab'), false, 'no raw uuid');
         }
@@ -159,11 +213,20 @@ describe('the ended face', () => {
     for (let index = 0; index < 3; index += 1) await press(...HAMMER_MISS);
     assert.ok(Boolean(dom.target.querySelector(CASE('failed'))));
     const end = $('[data-iterative-preview-end="failure"]');
-    assert.match(end.textContent, /Crafting failed/);
-    assert.match(end.textContent, /Failure rule met: Integrity ≤ 0/);
-    assert.match(preview().textContent, /Crafting failed\. Restart to try again\./);
-    assert.match($('[data-iterative-preview-produced]').textContent, /1× Slag/);
-    assert.match($('[data-iterative-preview-end-items]').textContent, /1× Slag/);
+    const slag = rendered(`${PREVIEW}.ItemComponent`, { amount: 1, name: 'Slag' });
+    assert.ok(mentions(end.textContent, `${PREVIEW}.CraftingFailed`));
+    assert.ok(
+      end.textContent.includes(
+        rendered(`${PREVIEW}.EndFailure`, {
+          ender: rendered(`${PREVIEW}.EnderSession`),
+          outcome: 'Failure',
+          rules: counterRule('Integrity', '≤', 0),
+        })
+      )
+    );
+    assert.ok(mentions(preview().textContent, `${PREVIEW}.FinishFailedSingle`));
+    assert.ok($('[data-iterative-preview-produced]').textContent.includes(slag));
+    assert.ok($('[data-iterative-preview-end-items]').textContent.includes(slag));
     assert.ok(document.activeElement === end, 'focus on the end');
   });
 });
@@ -213,7 +276,14 @@ describe('the mode and the busy card', () => {
     release({ check: { success: true, outcomeId: 'success', value: 14 }, checkResult: null });
     await settle();
     assert.equal(controller.dryRun.requestCount, 1, 'one press taken');
-    assert.match($('[data-iterative-preview-last="result"]').textContent, /Session 1 ·/);
+    assert.ok(
+      $('[data-iterative-preview-last="result"]').textContent.includes(
+        rendered(`${PREVIEW}.ResultTitle`, {
+          action: ironworks().system.iterative.actions.find((entry) => entry.id === 'hammer').label,
+          session: 1,
+        })
+      )
+    );
   });
 
   it('reads any unknown mode as Roll', async () => {
@@ -231,20 +301,25 @@ describe('Produced, Actions taken and the end on every face', () => {
 
   it('keeps Produced and Actions taken on the running face and the ended one', async () => {
     await running('iw-r-longsword');
-    assert.match(
-      $('[data-iterative-preview-produced]').textContent,
-      /Produced so far\s*Nothing yet\./
+    const produced = $('[data-iterative-preview-produced]').textContent;
+    assert.ok(mentions(produced, `${PREVIEW}.ProducedSoFar`));
+    assert.ok(mentions(produced, `${PREVIEW}.ProducedEmpty`));
+    assert.ok(heading().includes(rendered(`${JOURNAL}.Attempts.Heading`)));
+    assert.ok(
+      heading().indexOf(rendered(`${PREVIEW}.AttemptsEmpty`)) >
+        heading().indexOf(rendered(`${JOURNAL}.Attempts.Heading`))
     );
-    assert.match(heading(), /Actions taken[\s\S]*No actions taken yet\./);
-    assert.doesNotMatch(heading(), /Choose an action/, 'the Preview’s own empty line');
+    assert.ok(!mentions(heading(), `${JOURNAL}.Attempts.Empty`), 'the Preview’s own empty line');
     await press('stoke');
     assert.equal(rowsOf(), '1');
     await press(...HAMMER_HIT);
     await press(...HAMMER_HIT);
     assert.equal(hook('phase'), 'ended');
     assert.equal(rowsOf(), '3', 'the ended step keeps its attempts');
-    assert.match(heading(), /Actions taken/);
-    assert.match($('[data-iterative-preview-produced]').textContent, /Produced so far/);
+    assert.ok(mentions(heading(), `${JOURNAL}.Attempts.Heading`));
+    assert.ok(
+      mentions($('[data-iterative-preview-produced]').textContent, `${PREVIEW}.ProducedSoFar`)
+    );
   });
 
   it('states the earlier attempts a long step has folded away', async () => {
@@ -253,7 +328,9 @@ describe('Produced, Actions taken and the end on every face', () => {
     const { dryRun } = controller;
     controller.dryRun = { ...dryRun, state: { ...dryRun.state, compacted: { attempts: 7 } } };
     await settle();
-    assert.match($('[data-iterative-sessions]').textContent, /Attempts.EarlierMany/);
+    assert.ok(
+      mentions($('[data-iterative-sessions]').textContent, `${JOURNAL}.Attempts.EarlierMany`)
+    );
   });
 
   it('lists the finished recipe’s currency with its amount, in the end card as in Produced', async () => {
@@ -273,7 +350,10 @@ describe('Produced, Actions taken and the end on every face', () => {
     await running('iw-r-longsword');
     assert.equal(
       cardOf('stoke').querySelector('.workpiece-action-effect').textContent.trim(),
-      'Heat +25, Integrity −1'
+      rendered(`${JOURNAL}.List.Comma`, {
+        first: rendered(`${JOURNAL}.Chip.Add`, { amount: 25, counter: 'Heat' }),
+        next: rendered(`${JOURNAL}.Chip.Subtract`, { amount: 1, counter: 'Integrity' }),
+      })
     );
     const read = () => {
       const notice = $('[data-iterative-preview-last="result"]');
@@ -342,7 +422,12 @@ describe('Produced, Actions taken and the end on every face', () => {
       assert.match(component[1].getAttribute('src'), /sword/, list);
       assert.equal(choice[0], 'glyph', list);
       assert.ok(choice[1].classList.contains('fa-layer-group'), list);
-      assert.match(rows[1].textContent, /1× Blade blank · 2× Iron bar/, list);
+      assert.ok(
+        rows[1].textContent.includes(
+          `${rendered(`${PREVIEW}.ItemComponent`, { amount: 1, name: 'Blade blank' })} · ${rendered(`${PREVIEW}.ItemComponent`, { amount: 2, name: 'Iron bar' })}`
+        ),
+        list
+      );
       assert.ok(purse[1].classList.contains('fa-coins'), list);
       assert.match(
         rows[2].querySelector('.fabricate-list-row-quantity').textContent,

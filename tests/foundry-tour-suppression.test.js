@@ -138,13 +138,13 @@ test('the inlined page copy stays consistent with the tested module', () => {
 });
 
 test('overlay detection is diagnostic only — it can never fail a healthy run', async () => {
-  // Issue #996: the first attempt asserted "is the Items tab selected" with a selector that does
-  // not match on Foundry 14, and failed a run whose sidebar was open, populated and healthy.
+  // Asserting "is the Items tab selected" with a selector that does not match on Foundry 14
+  // fails a run whose sidebar is open, populated and healthy.
   const harness = SMOKE_SOURCE;
 
   assert.ok(
     !harness.includes('Items sidebar tab did not activate after clicking it'),
-    'the retired tab-activation assertion must not come back — it produced false failures'
+    'the tab-activation assertion must not be present — it produces false failures'
   );
 
   const craftStart = harness.indexOf("const craftButton = await showItemsDirectoryAction(page, 'craft')");
@@ -166,7 +166,7 @@ test('overlay detection is diagnostic only — it can never fail a healthy run',
 
 test('describeBlockingOverlay is only ever called on a failure path', async () => {
   // If it were awaited unconditionally it would become a de facto assertion, which is the
-  // exact mistake issue #996 records.
+  // mistake of turning the overlay check into an assertion.
   const harness = SMOKE_SOURCE;
   // `await …` distinguishes a call from the `async function describeBlockingOverlay(page)`
   // declaration, which contains the same substring.

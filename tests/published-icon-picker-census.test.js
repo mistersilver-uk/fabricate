@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `IconPicker` (issue 2647): the
+ * The module sheet and every component style against the published `IconPicker`: the
  * 16 selectors that name its two roots, the trigger's `fabricate-icon-picker` and the panel's
  * `fabricate-icon-picker-popover`, each of which a published picker matches with nothing above its
  * root, the classes its file spells on them, the bare `button` rules its trigger takes, and the
@@ -70,7 +70,7 @@ const PANEL = Object.freeze({
 
 /**
  * The eight rules that draw the trigger side, every one in its sheet; `is-tinted` is `tint`'s
- * (issue 2841) and `icon-only` is `iconOnly`'s (issue 2905).
+ * and `icon-only` is `iconOnly`'s.
  */
 const PICKER_FAMILY = Object.freeze([
   '.fabricate-icon-picker .essence-icon-picker-preview',

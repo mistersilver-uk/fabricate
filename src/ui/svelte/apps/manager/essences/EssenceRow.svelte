@@ -24,6 +24,7 @@
 -->
 <script>
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import LibraryCard from '../library/LibraryCard.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
@@ -224,11 +225,11 @@
       data-essence-usage-components
     >
       <span class="manager-essence-usage-value">{componentStat.value}</span>
-      <span class="manager-essence-usage-label">{componentStat.unit}</span>
+      <Kicker as="span">{componentStat.unit}</Kicker>
     </span>
     <span class="manager-essence-usage-stat" data-essence-usage-recipes>
       <span class="manager-essence-usage-value">{recipeStat.value}</span>
-      <span class="manager-essence-usage-label">{recipeStat.unit}</span>
+      <Kicker as="span">{recipeStat.unit}</Kicker>
     </span>
   </span>
 {/snippet}
@@ -506,14 +507,6 @@
     font-size: 0.72rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-
-  .manager-essence-usage-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.46rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
 
   /* A disabled essence is DIMMED as well as pilled — the pill is what carries the state,

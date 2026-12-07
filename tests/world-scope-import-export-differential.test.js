@@ -1,4 +1,4 @@
-/** Issue 1364 — THE CRITERION NO KEY-SET COMPARISON CAN ANSWER. */
+/** THE CHECK NO KEY-SET COMPARISON CAN ANSWER. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';

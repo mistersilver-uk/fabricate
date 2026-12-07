@@ -1,5 +1,5 @@
 /**
- * The Character Prerequisite lab states (issue 3088): Strike's action prerequisites, Tempered
+ * The Character Prerequisite lab states: Strike's action prerequisites, Tempered
  * Blade's recipe requirements and a step's recipe values over Ironworks, and the world library they
  * pick from. Guild crafter is pf2e-shaped, read through the `actor.` root of live roll data.
  * This module imports nothing, so the world files that install it share no cycle.
@@ -45,7 +45,7 @@ export const LAB_REQUIREMENT_STATES = Object.freeze({
   // The world library is empty (see `WORLDS`), so the card offers Manage prerequisites.
   actionPrerequisitesNone: (library) => library,
   actionPrerequisiteUnknown: (library) => strikeNeeds(library, [STEADY_HAND.id, RETIRED]),
-  // Only a prerequisite the world no longer holds, so nobody is said to be able to take it.
+  // Only a prerequisite the world does not hold, so nobody is said to be able to take it.
   actionPrerequisiteOnlyUnknown: (library) => strikeNeeds(library, [RETIRED]),
 });
 

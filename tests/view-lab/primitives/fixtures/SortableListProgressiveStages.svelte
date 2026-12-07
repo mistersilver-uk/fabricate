@@ -1,7 +1,7 @@
 <!--
   A GM progressive stage, as the recipe and salvage editors wire `ProgressiveStageList`: one
   numbered stage naming its component, its DC and Edit link, and the component's
-  `StageComplicationList` in the row's body (issues 2445, 2511).
+  `StageComplicationList` in the row's body.
 -->
 <script>
   import { format } from '../fixtureActs.js';

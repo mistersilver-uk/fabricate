@@ -1075,23 +1075,14 @@ const HAIRLINE_EDGES = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-task-core-card, .fabricate-manager .manager-task-availability-card, ' +
-      '.fabricate-manager .manager-task-component-browser-card, ' +
-      '.fabricate-manager .manager-task-overview-card, .fabricate-manager .manager-task-drops-card, ' +
-      '.fabricate-manager .manager-selected-drop-editor',
+    '.fabricate-manager .manager-task-component-browser-card, ' +
+      '.fabricate-manager .manager-task-drops-card, .fabricate-manager .manager-selected-drop-editor',
     'card',
   ],
-  [MODULE_SHEET, '.fabricate-manager .manager-task-required-tools-card', 'card'],
   [
     MODULE_SHEET,
     '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] ' +
       '.manager-drop-rate-control',
-    'card',
-  ],
-  [
-    'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte',
-    '.manager-task-stamina-card, .manager-task-nodes-card, .manager-task-dc-card, ' +
-      '.manager-task-resolution-card, .manager-task-results-card',
     'card',
   ],
 ]);
@@ -1193,12 +1184,6 @@ const STATE_TINTS = Object.freeze([
     ':global( .fabricate-manager .fabricate-button.fabricate-button.fab-bulk-edit-apply:not(:disabled):hover )',
     'var(--fab-accent-strong)',
     'an accent verb deepens in its own family',
-  ],
-  [
-    `${MANAGER}/scoped/WorldToolCataloguePage.svelte`,
-    '.manager-world-tool-break-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
   ],
   [
     `${COMPONENTS}/ChipFrame.svelte`,
@@ -1421,12 +1406,6 @@ const STATE_TINTS = Object.freeze([
     '.fabricate-manager .manager-task-required-tools-card-item:hover .manager-task-required-tools-add-icon, .fabricate-manager .manager-task-required-tools-card-item:focus-visible .manager-task-required-tools-add-icon',
     'var(--fab-bg-3)',
     'the add glyph’s chip, a mark inside the item',
-  ],
-  [
-    MODULE_SHEET,
-    '.fabricate-manager .manager-tools-authority-segments label.is-selected',
-    'var(--fab-accent)',
-    'the library segment specimen’s chosen face',
   ],
   [
     MODULE_SHEET,
@@ -2231,11 +2210,6 @@ const CORNER_KIND_EXCEPTIONS = Object.freeze([
     'styles/fabricate.css: .fabricate-dice-tiles__tile',
     ['9px'],
     "the library's DiceTiles specimen: 44 high at radius 9",
-  ],
-  [
-    'styles/fabricate.css: .fabricate-manager .manager-tools-authority-segments label',
-    ['6px'],
-    "a segment takes its track's inner rung",
   ],
 ]);
 

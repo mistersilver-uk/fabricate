@@ -1,5 +1,5 @@
 /**
- * The AST predicates behind the structure-contract claims (issues 1691, 1933): shape equality with
+ * The AST predicates behind the structure-contract claims: shape equality with
  * a parsed probe, which ignores positions, raw spellings, comments and `?.` wrappers, and the
  * template, import and prop questions the claim table asks. Reads no file.
  */

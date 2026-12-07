@@ -1,5 +1,5 @@
 /**
- * Issue 1095 — the SUBJECT check-modifier pick, asserted against each of the FOUR whitelist
+ * The SUBJECT check-modifier pick, asserted against each of the FOUR whitelist
  * rebuilds that emit it.
  */
 import assert from 'node:assert/strict';

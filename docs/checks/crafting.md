@@ -557,7 +557,8 @@ If the chosen character is missing a value the pool or the threshold reads, or t
 
 The **Difficulty** card reads **Successes needed** for a counting check, edited with a stepper from 0 to 20.
 **How the successes needed are set** offers the same **Static** / **Dynamic** choice a difficulty DC does.
-**Static** sets the number here and per recipe tier, and is the intended route for a counting check.
+**Static** sets the number here and per tier; each recipe picks a tier.
+It is the intended route for a counting check.
 **Dynamic** hands the number to a Script Macro instead, the same way [Dynamic DC macros](#dynamic-dc-macros) works, except the macro returns the successes needed rather than a DC.
 Use **Dynamic** only when no recipe tier can express the rule you need.
 

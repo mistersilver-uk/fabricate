@@ -1,4 +1,4 @@
-/** craftingStore — requirement rail + shared essence pool (issue 917). */
+/** craftingStore — requirement rail + shared essence pool. */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -159,8 +159,7 @@ function poolRecipe(overrides = {}) {
 function makeServices({ recipes = [poolRecipe()], recomputed = null, evaluate = true } = {}) {
   const calls = { evaluateSelectedSet: [], craftRecipe: [] };
   const services = {
-    // Since issue 1075 the listing carries cheap SUMMARY rows and the rich model is hydrated per
-    // selected recipe.
+    // The listing carries cheap SUMMARY rows and the rich model is hydrated per selected recipe.
     listCraftingForActor: async () => ({ summaries: recipes, total: recipes.length }),
     hydrateCraftingRecipe: ({ recipeId } = {}) =>
       recipes.find((entry) => entry?.id === recipeId) ?? null,
@@ -238,7 +237,7 @@ async function emptiedStore(overrides = {}) {
 describe('craftingStore requirement rail and essence pool', () => {
   before(async () => {
     compiler = createSvelteModuleCompiler('fabricate-crafting-slots-');
-    // The store's real import graph, walked rather than restated (issue 1695).
+    // The store's real import graph, walked rather than restated.
     ({ createCraftingStore } = await compiler.loadWithClosure(
       'src/ui/svelte/stores/craftingStore.svelte.js'
     ));
@@ -419,7 +418,7 @@ describe('craftingStore requirement rail and essence pool', () => {
     assert.equal(store.openSlotId, ESSENCE_POOL_SLOT_ID, 'the first unsatisfied slot is open');
   });
 
-  // The route radios choose each route an arrow key lands on (issue 1778), so a switch must not
+  // The route radios choose each route an arrow key lands on, so a switch must not
   // discard a pick. set-b repeats set-a's group ids, which is why the picks are held per set.
   it("keeps each set's option picks across a set switch, and sends only the chosen set's", async () => {
     const { store, calls } = await loadedStore({ recomputed: evaluateForAllocation });
@@ -510,7 +509,7 @@ describe('craftingStore requirement rail and essence pool', () => {
     assert.equal(store.openSlotId, ESSENCE_POOL_SLOT_ID, 'back to the first unsatisfied slot');
   });
 
-  // Issue 2142: choosing a group's essence alternative must not move the open chooser
+  // Choosing a group's essence alternative must not move the open chooser
   // onto the shared pool, or the other alternatives become unreachable.
   it('keeps the group open after the player chooses its essence alternative', async () => {
     const { store } = await loadedStore(primalChoiceStore());
@@ -599,7 +598,7 @@ describe('craftingStore requirement rail and essence pool', () => {
     assert.equal(calls.evaluateSelectedSet.length, 0, 'a component switch needs no second pass');
   });
 
-  // Issue 2142: the pool a switch onto an essence alternative needs is not the one the
+  // The pool a switch onto an essence alternative needs is not the one the
   // previous selection suggested, so the store asks the resolver for the new one.
   it('pickForMe re-suggests the pool when it switches a group onto an essence alternative', async () => {
     const { store, calls } = await loadedStore(primalChoiceStore());

@@ -67,8 +67,7 @@ function makeRecipeData(id, name) {
   };
 }
 
-// One stored, ENABLED recipe — the cohort a not-yet-stored candidate is scanned against (issue
-// 1167).
+// One stored, ENABLED recipe — the cohort a not-yet-stored candidate is scanned against.
 function seedManagerWithOneEnabledRecipe() {
   const manager = new RecipeManager();
   manager.initialized = true;
@@ -151,7 +150,7 @@ describe('RecipeManager signature validation gating', () => {
   });
 });
 
-/** Issue 1167: the collision gate must see the CANDIDATE, not only the stored corpus. */
+/** The collision gate must see the CANDIDATE, not only the stored corpus. */
 describe('RecipeManager signature gating for a not-yet-stored candidate', () => {
   beforeEach(() => {
     settingsStore.clear();

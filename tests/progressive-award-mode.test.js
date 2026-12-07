@@ -1,5 +1,5 @@
 /**
- * Unit tests for ResolutionModeService.resolveResultGroups — progressive award mode (T-022)
+ * Unit tests for ResolutionModeService.resolveResultGroups — progressive award mode
  * Tests equal, exceed, and partial award semantics, plus edge cases.
  */
 import test from 'node:test';
@@ -606,7 +606,7 @@ test('duplicate components award in order as separate quantity-1 entries', () =>
   );
 });
 
-test('1645: a progressive stage drops its quantityFormula with its quantity', () => {
+test('a progressive stage drops its quantityFormula with its quantity', () => {
   const system = buildProgressiveSystem([{ id: 'item-A', difficulty: 3 }], 'equal');
   const step = buildStep([{ ...makeResult('result-A', 'item-A'), quantity: 9, quantityFormula: '1d4+1' }]);
 
@@ -622,7 +622,7 @@ test('1645: a progressive stage drops its quantityFormula with its quantity', ()
   assert.equal(awarded.quantityFormula, null, 'so the rolled amount never reaches the resolver');
 });
 
-test('1516: a progressive system validates no amount formula, because its award drops it', async () => {
+test('a progressive system validates no amount formula, because its award drops it', async () => {
   const { Recipe } = await import('../src/models/Recipe.js');
   const { validateRecipeForPersistence } = await import('../src/systems/recipeValidation.js');
   const { seededRollClass } = await import('./helpers/seededRoll.js');

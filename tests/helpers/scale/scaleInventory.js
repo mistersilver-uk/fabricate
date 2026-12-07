@@ -1,10 +1,10 @@
-/** The HELD-INVENTORY axis (issues 1070, 1071). */
+/** The held-inventory axis. */
 import { roleItem } from '../componentIdentityFixtures.js';
 
 import { intBetween } from './scaleRandom.js';
 
 /**
- * The inventory series issue 1071 requires be reported as a SERIES rather than a single number. One
+ * The inventory series is reported as a series rather than a single number. One
  * data point cannot show super-linear growth, which is the defect being guarded against.
  */
 export const INVENTORY_SERIES = Object.freeze([100, 500, 1000]);

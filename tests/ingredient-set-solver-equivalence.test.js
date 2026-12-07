@@ -1,6 +1,6 @@
 /**
- * Differential equivalence for the staged ingredient resolver (issue 1083), with the PRE-1083
- * whole-set solver as the oracle.
+ * Differential equivalence for the staged ingredient resolver, with the whole-set solver as the
+ * oracle.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -187,7 +187,7 @@ if (process.env.FABRICATE_PRINT_SOLVER_FINGERPRINTS) {
 }
 
 /**
- * The committed oracle: its selection fields carry the pre-1083 solver's answers forward, and its
+ * The committed oracle: its selection fields carry the whole-set solver's answers forward, and its
  * search-cost and essence-pool detail pin the current implementation byte for byte.
  */
 const FINGERPRINTS = [
@@ -460,9 +460,9 @@ test('the corpus exercises every guarantee it claims to', () => {
 });
 
 test('a substantial share of the corpus still reaches the backtracking search', () => {
-  // The generator is a hand-maintained mirror of the shapes this table claims to cover, and issue
-  // 1083 added a fast path that resolves an UNCONTENDED component without visiting a single node.
-  // What this does NOT claim is rescue DEPTH.
+  // The generator is a hand-maintained mirror of the shapes this table claims to cover, and the
+  // solver has a fast path that resolves an uncontended component without visiting a single node.
+  // What this does not claim is rescue depth.
   let searched = 0;
   let contended = 0;
   for (let caseIndex = 0; caseIndex < CASE_COUNT; caseIndex += 1) {
@@ -485,7 +485,7 @@ test('a substantial share of the corpus still reaches the backtracking search', 
   );
 });
 
-test('the staged resolver is byte-identical to the pre-1083 solver', () => {
+test('the staged resolver is byte-identical to the whole-set solver', () => {
   const observed = fingerprintAll();
   assert.equal(
     observed.length,

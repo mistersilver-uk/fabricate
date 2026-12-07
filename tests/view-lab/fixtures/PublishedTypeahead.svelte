@@ -1,10 +1,10 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2860). It mounts five `Typeahead`s through
+  A View Lab specimen, not a Fabricate surface. It mounts five `Typeahead`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does: each companion holds its
   own query, hands the list the rewards whose name holds it, and draws the text naming the field
   above it; the Scope field passes `openOnEmpty` and searches three parties, the whole set listed for
-  a blank query (issue 2885). Every word is a companion's final text, so none is localized. `tests/view-lab/mount.js`
-  mounts it for `?specimen=published-typeahead` only.
+  a blank query. Every word is a companion's final text, so none is localized.
+  `tests/view-lab/mount.js` mounts it for `?specimen=published-typeahead` only.
 
   The ground is two 320px columns on `--fab-bg-1`, and the overlay host of every list, so a list
   opens inside it. The left column holds the rest forms: `toolbar` and `inline` fields, an error

@@ -1,4 +1,4 @@
-/** Issue 800 — write-time RESOLUTION of source descriptions. */
+/** Write-time RESOLUTION of source descriptions. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

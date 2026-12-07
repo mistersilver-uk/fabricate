@@ -23,6 +23,7 @@ import { describeBrowserListState } from '../helpers/browserListStateCases.js';
 import { createEssenceBrowserState } from '../../src/ui/model/essenceBrowserModel.js';
 import { makeEssenceRow } from '../helpers/makeEssenceRow.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -89,6 +90,7 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/SegmentedControl.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/ViewToggle.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
     ...PAGINATION_COMPILED_MODULES,
@@ -125,6 +127,8 @@ const CONFIGURED_DISABLED = makeEssenceRow({
   deleteRewritesRecipes: true,
 });
 const PLAIN_ENABLED = makeEssenceRow({ id: 'water', name: 'Water' });
+const ESSENCE = 'FABRICATE.Admin.Manager.Essence';
+let restoreI18n;
 
 // A world catalogue this system has adopted none of, which is what renders the membership segment.
 const WORLD_ONLY_SCOPE = {
@@ -168,7 +172,7 @@ function vocabularyOf(root, id) {
     colour: row.querySelector('[data-medallion-tint]')?.dataset.medallionTint || '',
     // And no chip names the colour.
     colourChip: Boolean(row.querySelector('[data-essence-colour]')),
-    disabledWord: row.textContent.includes('Disabled'),
+    disabledWord: mentions(row.textContent, `${ESSENCE}.Status.Disabled`),
     // The component count renders PLAINLY.
     components: row.querySelector('[data-essence-usage-components]').textContent.trim(),
     recipes: row.querySelector('[data-essence-usage-recipes]').textContent.trim(),
@@ -178,9 +182,13 @@ function vocabularyOf(root, id) {
 // TOP-LEVEL, not inside a describe.
 before(async () => {
   await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 
 describe('EssenceBrowserView — rows, cards and presentation', () => {
   it('carries the SAME state vocabulary in the grid as in the list', async () => {
@@ -193,8 +201,16 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
     assert.deepEqual(asList.capabilityStates, ['ok', 'ok'], 'a resolving source is not warned about');
     assert.equal(asList.colour, 'lavender', 'the tinted tile carries the colour');
     assert.equal(asList.colourChip, false, 'and no chip restates it as a word');
-    assert.match(asList.components, /2/, 'the component count renders plainly, no padlock');
-    assert.match(asList.recipes, /1/);
+    assert.equal(
+      asList.components,
+      rendered(`${ESSENCE}.ComponentUsageCount`, { count: CONFIGURED_DISABLED.componentUsageCount }),
+      'the component count renders plainly, no padlock'
+    );
+    assert.equal(
+      asList.recipes,
+      localized(`${ESSENCE}.RecipeUsageCountOne`),
+      'a single recipe takes the singular sentence'
+    );
 
     root.querySelector('[data-essence-view-option="grid"] input').click();
     flushSync();
@@ -202,11 +218,12 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
     const gridOption = root.querySelector('[data-essence-view-option="grid"]');
     assert.ok(gridOption.classList.contains('is-active'), 'the switch shows grid as chosen');
     assert.equal(gridOption.querySelector('input').checked, true);
-    for (const [view, word] of [
-      ['list', 'List'],
-      ['grid', 'Grid'],
+    for (const [view, key] of [
+      ['list', 'ViewList'],
+      ['grid', 'ViewGrid'],
     ]) {
       const option = root.querySelector(`[data-essence-view-option="${view}"]`);
+      const word = localized(`${ESSENCE}.${key}`);
       assert.equal(option.getAttribute('title'), word, `the ${view} option's title`);
       assert.equal(option.querySelector('.manager-segment-label').textContent, word);
     }
@@ -256,6 +273,7 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
 
     const padlocks = () => root.querySelectorAll('[data-essence-usage-components] .fa-lock');
     assert.equal(padlocks().length, 0, 'a carried essence renders no delete padlock any more');
+    assert.ok(Boolean(root.querySelector(':scope [data-essence-usage-recipes] .fab-kicker')), 'unit');
     assert.deepEqual(
       vocabularyOf(root, 'ember').capabilityStates,
       ['broken'],
@@ -384,7 +402,7 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
     const row = root.querySelector('.manager-essence-row[data-essence-id="aether"]');
     const edit = row.querySelector('[data-essence-edit="aether"]');
     assert.ok(
-      edit.textContent.includes('Edit rules'),
+      edit.textContent.includes(localized(`${ESSENCE}.EditRules`)),
       'the row action states the layer it opens rather than showing a bare pencil'
     );
     assert.ok(
@@ -396,7 +414,7 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
     // nothing else in this file, and no screenshot, can tell a named control from an unnamed one.
     assert.equal(
       edit.getAttribute('aria-label'),
-      'Edit rules for Aether',
+      rendered(`${ESSENCE}.EditRulesNamed`, { name: CONFIGURED_DISABLED.name }),
       'the labelled variant names the essence AND the layer it opens'
     );
     // A LABELLED CONTROL IS A `Button`: its words are
@@ -419,18 +437,18 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
       'the grid card keeps the icon-only pencil'
     );
     assert.ok(
-      !card.textContent.includes('Edit rules'),
+      !mentions(card.textContent, `${ESSENCE}.EditRules`),
       'and does not carry the phrase, so the two presentations differ deliberately'
     );
     // The card's pencil has NO visible text at all.
     assert.equal(
       card.querySelector('[data-essence-edit="aether"]').getAttribute('aria-label'),
-      'Edit Aether',
+      rendered(`${ESSENCE}.EditNamed`, { name: CONFIGURED_DISABLED.name }),
       'the icon-only presentation is still named, and names the essence'
     );
     assert.equal(
       card.querySelector('[data-essence-edit="aether"]').getAttribute('data-tooltip-text'),
-      'Edit Aether',
+      rendered(`${ESSENCE}.EditNamed`, { name: CONFIGURED_DISABLED.name }),
       'and shows that name as its tooltip'
     );
     harness.remount();
@@ -449,19 +467,28 @@ describe('EssenceBrowserView — rows, cards and presentation', () => {
       ],
     };
     const root = await harness.mount(
-      props([CONFIGURED_DISABLED, PLAIN_ENABLED], { scope, systemId: 'sys-1' })
+      props([CONFIGURED_DISABLED, PLAIN_ENABLED], {
+        scope,
+        systemId: 'sys-1',
+        browserState: { ...createEssenceBrowserState(), searchTerm: CONFIGURED_DISABLED.name },
+      })
     );
     assert.equal(
       root.querySelector('[data-essence-count]').textContent.replaceAll(/\s+/g, ' ').trim(),
-      '2 shown · 2 of 3 in this system',
+      rendered(`${ESSENCE}.CountInSystem`, { shown: 1, members: 2, total: 3 }),
       'the bar answers how many the filters left, and how much of the world this system holds'
     );
 
     // THE NEGATIVE HALF. An unreadable corpus cannot answer `M of K`.
-    const noCorpus = await harness.mount(props([CONFIGURED_DISABLED, PLAIN_ENABLED]));
+    const five = ['a', 'b', 'c', 'd', 'e'].map((id) => makeEssenceRow({ id, name: `Essence ${id}` }));
+    const noCorpus = await harness.mount(
+      props(five, {
+        browserState: { ...createEssenceBrowserState(), pageIndex: 1, pageSize: 2 },
+      })
+    );
     assert.equal(
       noCorpus.querySelector('[data-essence-count]').textContent.replaceAll(/\s+/g, ' ').trim(),
-      '1–2 of 2',
+      rendered(`${ESSENCE}.CountRange`, { start: 3, end: 4, total: 5 }),
       'with no world corpus the count states the page range and claims nothing about membership'
     );
     harness.remount();
@@ -493,6 +520,7 @@ describeBrowserBulkSelection({
   selectionKey: 'bulkSelectedEssenceIds',
   rowsProp: 'essenceCards',
   harness,
+  selectedLabel: (count) => rendered('FABRICATE.Admin.Manager.BulkEdit.SelectedCount', { count }),
   createBrowserState: createEssenceBrowserState,
   makeFlatRows: (count) =>
     Array.from({ length: count }, (_, index) =>
@@ -631,7 +659,7 @@ describe('EssenceBrowserView sort', () => {
     const rows = () =>
       [...root.querySelectorAll(':scope .manager-essence-row')].map((row) => row.dataset.essenceId);
 
-    assert.equal(assertSelectHasResolvedName(root, SORT), 'Sort essences');
+    assert.equal(assertSelectHasResolvedName(root, SORT), localized(`${ESSENCE}.SortLabel`));
     assert.equal(root.querySelector(SORT).getAttribute('data-select-size'), 'toolbar');
     assert.ok(
       openSelectPanel(root, SORT).classList.contains('fabricate-select-popover-ticked'),

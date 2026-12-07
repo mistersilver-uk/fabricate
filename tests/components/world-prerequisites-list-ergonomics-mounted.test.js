@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -90,15 +91,34 @@ const PREREQUISITES = Object.freeze([
   },
 ]);
 
+const [TRAINED] = PREREQUISITES;
+/** A third row, so a move's new position and the list's total are different numbers. */
+const THREE_PREREQUISITES = Object.freeze([
+  ...PREREQUISITES,
+  { ...PREREQUISITES[1], id: 'pre-third', name: 'Third' },
+]);
+/** The reorder announcement for the first row moved down one place in the three-row library. */
+const movedDownAnnouncement = () =>
+  localized('FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement', {
+    name: TRAINED.name,
+    position: '2',
+    total: String(THREE_PREREQUISITES.length),
+  });
+
 // happy-dom does not implement scrollIntoView.
 let scrollCalls = [];
+let restoreCopy;
 before(async () => {
   await harness.setup();
+  restoreCopy = installKeyedI18n();
   globalThis.window.Element.prototype.scrollIntoView = function scrollIntoView() {
     scrollCalls.push(this);
   };
 });
-after(() => harness.teardown());
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(() => {
   scrollCalls = [];
   return harness.remount();
@@ -130,7 +150,7 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     assert.equal(summary.getAttribute('aria-expanded'), 'false', 'starts collapsed');
     assert.ok(!row.querySelector('.manager-prerequisite-body'), 'no editor body when collapsed');
     assert.ok(
-      row.querySelector('[data-prerequisite-preview]').textContent.includes('skills.cra.rank'),
+      row.querySelector('[data-prerequisite-preview]').textContent.includes(TRAINED.path),
       'the collapsed row previews the condition, so a list can be scanned without opening rows'
     );
 
@@ -163,7 +183,7 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
   it('reorders a prerequisite via the Move up/down chevrons, announcing the new position', async () => {
     const calls = [];
     const root = await harness.mount({
-      library: PREREQUISITES,
+      library: THREE_PREREQUISITES,
       onReorder: async (fromIndex, toIndex) => {
         calls.push([fromIndex, toIndex]);
       },
@@ -175,7 +195,7 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     assert.equal(firstUp.disabled, true, 'Move up disabled on the first prerequisite');
     assert.equal(firstDown.disabled, false, 'Move down enabled on the first prerequisite');
 
-    const lastDown = root.querySelector('[data-move-prerequisite-down="pre-open"]');
+    const lastDown = root.querySelector('[data-move-prerequisite-down="pre-third"]');
     assert.equal(lastDown.disabled, true, 'Move down disabled on the last prerequisite');
 
     firstDown.dispatchEvent(clickEvent());
@@ -186,11 +206,10 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     const announcement = root.querySelector('[data-list-reorder-announcement]');
     assert.ok(announcement, 'the page renders a polite live region');
     assert.equal(announcement.getAttribute('aria-live'), 'polite', 'polite, not assertive');
-    assert.ok(announcement.textContent.includes('Trained'), 'a reorder is announced by name');
-    assert.match(
-      announcement.textContent,
-      /2/,
-      'and states the new position, which is the fact the reflow hides from a non-sighted GM'
+    assert.equal(
+      announcement.textContent.trim(),
+      movedDownAnnouncement(),
+      'a reorder is announced by name, with the new position the reflow hides from a non-sighted GM'
     );
   });
 
@@ -201,10 +220,7 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     const pending = new Promise((resolveStore) => {
       releaseStore = resolveStore;
     });
-    const root = await harness.mount({
-      library: PREREQUISITES,
-      onReorder: () => pending,
-    });
+    const root = await harness.mount({ library: THREE_PREREQUISITES, onReorder: () => pending });
 
     root.querySelector('[data-move-prerequisite-down="pre-trained"]').dispatchEvent(clickEvent());
     await flushRender();
@@ -217,8 +233,9 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
 
     releaseStore();
     await flushRender();
-    assert.ok(
-      announcement.textContent.includes('Trained'),
+    assert.equal(
+      announcement.textContent.trim(),
+      movedDownAnnouncement(),
       'and the sentence appears once the order is actually persisted'
     );
   });
@@ -240,8 +257,8 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
 
     assert.equal(copied.length, 1, 'the callback fired once');
     assert.equal(copied[0].id, 'pre-trained', 'with the entry the GM clicked');
-    assert.equal(copied[0].name, 'Trained', 'unmapped and unmodified — the RAW entry');
-    assert.equal(copied[0].path, 'skills.cra.rank');
+    assert.equal(copied[0].name, TRAINED.name, 'unmapped and unmodified — the RAW entry');
+    assert.equal(copied[0].path, TRAINED.path);
     assertNoElement(
       root,
       '[data-list-copy-announcement]',
@@ -305,17 +322,19 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
       'isFalse',
       'exists',
     ]);
-    // THE LABELS ARE THE `<option>` TEXT, VERBATIM.
+    // THE LABELS ARE `symbol · words`, the words a lang key, and a valueless operator is its words.
+    const words = (name) =>
+      localized(`FABRICATE.Admin.Manager.CharacterPrerequisites.Operators.${name}`);
     assert.deepEqual(selectOptionLabels(root, operator), [
-      '= · equals',
-      '≠ · not equals',
-      '> · greater than',
-      '≥ · at least',
-      '< · less than',
-      '≤ · at most',
-      'is true',
-      'is false',
-      'exists',
+      `= · ${words('Equals')}`,
+      `≠ · ${words('NotEquals')}`,
+      `> · ${words('GreaterThan')}`,
+      `≥ · ${words('AtLeast')}`,
+      `< · ${words('LessThan')}`,
+      `≤ · ${words('AtMost')}`,
+      words('IsTrue'),
+      words('IsFalse'),
+      words('Exists'),
     ]);
     closeSelectPanel(root, operator);
 
@@ -323,7 +342,10 @@ describe('world character-prerequisite list ergonomics (mounted)', () => {
     // whose containment named the control by its `visually-hidden` caption; it is `as="div"` now
     // and the caption is POINTED at. The caption stays hidden rather than adopting the
     // primitive's visible `label=` form, because this row already carries a "Condition" heading.
-    assert.equal(assertSelectHasResolvedName(root, operator), 'Operator');
+    assert.equal(
+      assertSelectHasResolvedName(root, operator),
+      localized('FABRICATE.Admin.Manager.CharacterPrerequisites.Operator')
+    );
     assert.ok(
       root
         .querySelector(operator)

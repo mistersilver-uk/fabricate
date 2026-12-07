@@ -75,9 +75,10 @@ A green parity run says every measured value matches; it does not say the screen
 Pair it with rendered frames — the View Lab (`node scripts/view-lab-screenshots.mjs apps <case-ids>`) renders real app windows over real Foundry chrome in seconds — and look at them.
 Several defects in this codebase's own parity work were invisible to the harness and obvious in the frame: a switch label ellipsising to `Che…`, and two-line rows drawing on top of each other because a host stylesheet fixed a `<button>`'s height.
 
-**It runs locally, never in CI.**
-A prototype is a design artefact, not a repository asset.
-The spec, the fixture and the prototype all live under `tmp/`.
+**It runs in a cloud or a local session, and is never a CI gate.**
+A session first works out which kind it is, as `design-canvas.md` describes, because the two differ in where the material lives and where the Foundry side comes from.
+A cloud session keeps the spec, the fixture and the canvas pages in the session scratchpad, and takes the Foundry side from the CI parity capture artifact, because it has neither Docker nor Foundry credentials.
+A local session keeps them under the gitignored root `tmp/`, and either downloads the same artifact or runs the capture against its own Foundry.
 So drift the harness exposes and nobody closes is carried by a written note, not by a red build — say so explicitly in a handoff rather than assuming the next round will rediscover it.
 
 ## The failure modes worth naming in a review
@@ -107,35 +108,40 @@ The planner names each artifact in the delta; the driver produces the mechanical
 
 ### 1. Authority, decided before anything is built
 
-The prototype is the authority for type, copy, structure, state, order, and which colour ROLE a surface takes.
-The design-system library — `openspec/specs/design-system/spec.md`, the vocabulary in `openspec/specs/design-system/library.html` and the shipped rows in `scripts/lib/designSystemPrimitives.json` — wins wherever the two conflict: control heights, corner radii, spacing rungs, the token a role resolves to, and which primitive draws a control.
-That is the Checks Studio split, and it is per control and per state, never per whole artifact.
+Authority follows the split in `design-canvas.md`, applied per control and per state, never per whole artifact.
 A conflict is escalated before implementation and recorded as a deviation with its reason where a reader meets it; a deviation discovered at review time is already too late.
-Two standing traps: the prototype's background ramp is shifted one rung from the shipped one, so a design `--bg1` paints the shipped `--fab-bg-0`; and a raw colour anywhere under `src/ui/**` or `styles/` fails the colour gate (`tests/components/theme-colour-contract.test.js`, which strips no comments and exempts only the theme-palette block of `styles/fabricate.css`), so a prototype hex with no token is an escalation rather than a literal.
+The prototype's background ramp is shifted one rung from the shipped one, so a design `--bg1` paints the shipped `--fab-bg-0`.
 
 ### 2. The reachable-state matrix, written at plan time
 
 For every changed screen, enumerate every state a GM can reach: empty, one, many, paged, selected, bulk-selected, hovered, inherited and overridden, warn and block, filtered to nothing, and both sides of every container query at a width a GM actually runs.
-Each row names four things: the prototype screen and state it corresponds to, the View Lab case that reaches it (with `expectView` and an `expectSelector` that only that state satisfies), the mounted test that ACTS on its controls, and the screen it maps to in the parity spec.
-A state with no case is a gap the plan closes by registering one, not a note for later.
+Each row names five things: the canvas page link and state it corresponds to, the View Lab case that reaches it (with `expectView` and an `expectSelector` that only that state satisfies), the Foundry capture row in `scripts/foundry-smoke/parity/rows.mjs` that reaches it, the mounted test that ACTS on its controls, and the screen it maps to in the parity spec.
+A state with no case or no capture row is a gap the plan closes with a task that registers one, not a note for later.
 A fixture may not author a state the product cannot reach — the lab renders persisted shape and bypasses every editor guard, so a frame of an impossible combination is a defect wearing evidence's clothes.
 A widening filter is exercised at the cohort's zero point, because that is exactly where a zero-check on the wrong array makes the widened state unreachable.
 
-### 3. Extract the prototype, then measure the real app twice
+### 3. Extract the canvas page, then measure the real app twice
 
-Drive the prototype with `extract.mjs`.
-The Design Canvas bundles under `tmp/` replace their `x-dc` element with `#dc-root` on boot, so that is the ready selector; screen roots are `display: contents` and have no box, so waits use `state: 'attached'`; navigation clicks by visible text, because the `sc-camel-on-click` directive is consumed at compile time and is absent from the live DOM.
-Then run `compare.mjs` AND `inventory.mjs` against the View Lab, never against a markup mirror of the app; the run that gates review is the driver's, from the integrated coordinator, and a lane's own run informs iteration but is not evidence.
-The lab must be opened with the same query parameters as the matrix's case — `openViewLab`'s `query` is what reaches a state, `case` is only a label — and its default world is the POPULATED one, so an empty, cleared or filtered state is asked for by that case's own flags (`clearSystem`, `noTools`) and never assumed; seed it in `subject.open`, not in `navigate`.
-It must also be a fresh lab: the harness attaches to anything already serving the lab page on its pinned port 5273, so a server left running from another worktree silently measures a different tree.
+Read the canvas page and everything it loads into the prototype directory (`design-canvas.md`), serve it from there and drive it with `extract.mjs`.
+A canvas page replaces its `x-dc` element with `#dc-root` on boot, so that is the ready selector.
+Screen roots are `display: contents` and have no box, so waits use `state: 'attached'`.
+Navigation clicks by visible text, because the `sc-camel-on-click` directive is consumed at compile time and is absent from the live DOM.
+The subject is the real app in Foundry: the `.github/workflows/foundry-parity-capture.yml` artifact for the branch, downloaded into the prototype directory, or a local session's own capture of the same rows under `test-results/parity/`, replayed through `snapshotSubject`, as the README describes.
+A `compare` difference on a property the design-system spec governs is recorded as an exemption with its reason, never fixed toward the prototype.
+Run `compare.mjs` AND `inventory.mjs` against that subject, never against a markup mirror of the app; the run that gates review is the driver's, against the integrated branch's capture, and a lane's own run informs iteration but is not evidence.
+Where Foundry chrome is harvested, a local View Lab subject is an option for fast iteration rather than the default.
+Open it with the matrix case's own query parameters, because `openViewLab`'s `query` is what reaches a state and `case` is only a label.
+Its default world is the POPULATED one, so an empty, cleared or filtered state is asked for by that case's own flags (`clearSystem`, `noTools`) and seeded in `subject.open`, not in `navigate`.
+Use a fresh lab, because the harness attaches to anything already serving the lab page on its pinned port 5273, so a server left running from another worktree silently measures a different tree.
 Measure at a real window width, on pane content width rather than frame width, and on both sides of every container query.
 An extra LABEL or GLYPH never fails, because a product legitimately says more than a mockup; an extra CARD fails exactly as a missing one does, because a card is a claim about the shape of the screen.
 Every exemption, computed-style or structural, states a reason of forty characters or more.
-Paste both outputs into the lane report — the harness never runs in CI, so drift left open survives only as a written note.
+Put both outputs and the canvas version into the PR body — the harness never gates CI, so drift left open survives only as a written note.
 
 ### 4. Frames that show the state, with a control run
 
-Capture every case in the matrix with the scoped View Lab command (`node scripts/view-lab-screenshots.mjs apps <case-ids>`), BEFORE the change, AFTER it, and a CONTROL — a second run of the same after commit.
+The frames are the View Lab frames the CI `capture` job publishes into the PR body, and they are the visual evidence rather than a harness input.
+The AFTER frames are the PR's own, the BEFORE frames are the base's published frames or a `capture` run on the base, and the CONTROL is a re-run of the `capture` job on the same head.
 The lab is not pixel-deterministic, so a difference is real only when the control does not reproduce it.
 A frame counts only when it shows the changed state itself; a frame of an unchanged region satisfies nothing.
 Judge each frame against explicit criteria — first visible state, clipping, spacing, alignment, scroll containment, the visible control set — and where a lab frame and a smoke frame disagree, the smoke is right and the lab is defective.
@@ -149,6 +155,7 @@ A guard that has never been seen red has proved nothing.
 
 ### 6. The gate
 
-The UX reviewer approves a screen with a prototype only with the matrix, both harness outputs and the frames in hand, and disbelieves a parity claim that arrives without the inventory pass.
+The UX reviewer approves a screen with a prototype only with the matrix, both harness outputs, the canvas version and the frames in hand, and disbelieves a parity claim that arrives without the inventory pass.
+It opens the frames and the canvas page it compares and cites both: the frame URL or artifact name, and the page link with its canvas version.
 The quality reviewer approves only with the matrix's mounted column filled and the mutation proofs pasted.
-The driver runs the harness and the captures from the integrated coordinator before the review round, so reviewers measure the thing that will ship.
+The driver runs the harness against the integrated branch's Foundry capture before the review round, so reviewers measure the thing that will ship.

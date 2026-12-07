@@ -1,5 +1,5 @@
 /**
- * The `trapFocus` contract a manager dialog adopts (issue 2682), driven on a mounted caller: focus
+ * The `trapFocus` contract a manager dialog adopts, driven on a mounted caller: focus
  * enters on open at `landing`, the dialog is `aria-modal`, Tab and Shift+Tab wrap between its close
  * control and `last`, Escape calls `onClose` once, and closing returns focus to the opener.
  * `open(onClose)` mounts the dialog open; `close()` closes it as its caller does on `onClose`.

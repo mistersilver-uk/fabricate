@@ -1,8 +1,8 @@
 /**
- * The iterative workbench's lab world (issue 3011): the Ironworks `workpiece` library, its three
+ * The iterative workbench's lab world: the Ironworks `workpiece` library, its three
  * recipes, the runs each `iterative-*` Journal state persists, and the controller that answers the
  * Journal's commands against them. Everything here is seeded only for a frame that names
- * `iterative: 'workpiece'` or a material state over it (issue 3070), so no existing frame changes.
+ * `iterative: 'workpiece'` or a material state over it, so no existing frame changes.
  */
 import {
   chooseMaterialOptions,
@@ -75,7 +75,7 @@ const action = (id, label, icon, extra) => ({
   ...extra,
 });
 
-/** The sentinel D18 must keep from a viewer who may not see it: its label and its value. */
+/** The sentinel a viewer who may not see it must never receive: its label and its value. */
 export const HIDDEN_COUNTER = Object.freeze({
   id: 'qzxHidden',
   label: 'Qzx-Hidden-Fit',
@@ -415,7 +415,7 @@ const SESSIONLESS = new Set(['fitHilt']);
 
 /**
  * One persisted step state: `values` are the final counters, `log` the entries as
- * `[actionId, check | null, paid, changed]`, `compacted` the folded older ones, and `statuses` the
+ * `[actionId, check | null, paid, changed]`, `compacted` the folded entries, and `statuses` the
  * active Workpiece Statuses.
  */
 function stepState({ start, values, log = [], compacted = null, statuses = [] }, runId) {
@@ -698,7 +698,7 @@ const ACTIVE_STATUSES = Object.freeze([
   { statusId: 'sealed', remaining: null, stacks: 1 },
 ]);
 
-/** Hammer needs neither Roaring nor Sealed active, and Planish none of the three (issue 3175). */
+/** Hammer needs neither Roaring nor Sealed active, and Planish none of the three. */
 function needsStatusesInactive(run) {
   const notIn = (statusIds) => ({
     combine: 'all',
@@ -722,7 +722,7 @@ function stokedOnce(context, id) {
 
 /**
  * `run` with the Circumstances `block` in its terms, every begun step worked in `circumstanceId`,
- * and each logged entry worked in the circumstance `logged` names, by attempt (issue 3090).
+ * and each logged entry worked in the circumstance `logged` names, by attempt.
  */
 function inCircumstance(
   run,
@@ -764,7 +764,7 @@ const pressable = (c, circumstanceId) =>
   );
 
 const longswordState = (build) => ({ runId: 'iw-run-longsword', build: (c) => only(build(c)) });
-/** The player's circumstance states (issue 3090, P5), each over the `workpiece` or a rest world. */
+/** The player's circumstance states, each over the `workpiece` or a rest world. */
 const CIRCUMSTANCE_SCENARIOS = {
   'iterative-circumstance-working': {
     runId: 'iw-run-longsword',
@@ -812,7 +812,7 @@ const CIRCUMSTANCE_SCENARIOS = {
   ),
 };
 
-/** Guild crafter, a pf2e-shaped rank the lab's dnd5e crafter lacks (issue 3088). */
+/** Guild crafter, a pf2e-shaped rank the lab's dnd5e crafter lacks. */
 const GUILD_CRAFTER = Object.freeze({
   id: LAB_PREREQUISITE_IDS.guildCrafter,
   name: 'Guild crafter',
@@ -872,7 +872,7 @@ function adjusted(run) {
   return run;
 }
 
-/** The player's prerequisite, contribution and Modifier states (issue 3088, D-10). */
+/** The player's prerequisite, contribution and Modifier states. */
 const REQUIREMENT_SCENARIOS = {
   'iterative-prerequisite-card': {
     runId: 'iw-run-longsword',
@@ -1096,13 +1096,13 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
     runId: 'iw-run-temper',
     build: (c) => only(restAhead(c, 'iw-run-temper')),
   },
-  // Issue 3089: the Workpiece's statuses, over the lab's `statuses` library.
+  // The Workpiece's statuses, over the lab's `statuses` library.
   'iterative-statuses': {
     runId: 'iw-run-longsword',
     build: (c) =>
       only(longsword(c, 'iw-run-longsword', { ...READY, statuses: cloneJson(ACTIVE_STATUSES) })),
   },
-  // Issue 3175: blocked cards whose needs-notes read the two- and three-status `notIn` forms.
+  // Blocked cards whose needs-notes read the two- and three-status `notIn` forms.
   'iterative-statuses-not-in': {
     runId: 'iw-run-longsword',
     build: (c) =>
@@ -1120,7 +1120,7 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
     runId: 'iw-run-longsword',
     build: (c) => stokedOnce(c, 'iw-run-longsword'),
   },
-  // Issue 3087: a longsword begun with the check off, untouched or with one landed Hammer logged.
+  // A longsword begun with the check off, untouched or with one landed Hammer logged.
   ...Object.fromEntries(
     [
       ['iterative-check-off', HIT],
@@ -1363,7 +1363,7 @@ const TAKE_ACTION_REPLIES = Object.freeze({
   'iterative-refusal-action-unavailable': () =>
     refusal('action-unavailable', { actionId: 'hammer' }),
   'iterative-refusal-unknown-counter': () => refusal('unknown-counter', { counterId: 'finish' }),
-  // Refused by the authority: the character no longer meets Hammer's prerequisite.
+  // Refused by the authority: the character does not meet Hammer's prerequisite.
   'iterative-refusal-prerequisite-unmet': () =>
     refusal('prerequisite-unmet', {
       actionId: 'hammer',

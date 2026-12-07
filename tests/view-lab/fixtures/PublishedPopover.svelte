@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2861). It mounts two open `Popover`s through
+  A View Lab specimen, not a Fabricate surface. It mounts two open `Popover`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, with the wiring
   `publishedPopoverSpecimen.js` states: a companion's ability grid, a nudge under a top-row cell
   and one flipped above a bottom-row cell. `tests/view-lab/mount.js` mounts it for

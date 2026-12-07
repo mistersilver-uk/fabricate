@@ -1,9 +1,9 @@
 /**
- * The iterative check's lab states (issue 3087): Ironworks on a relative routed check with base
+ * The iterative check's lab states: Ironworks on a relative routed check with base
  * DC 12 and the difficulty tiers Delicate (DC 16) and Rough (DC 8). `stoke` rolls and picks
  * Delicate; Tempered Blade overrides `strike` to Rough, and Heavy Hinge keeps an override for
  * `quench`, which never rolls, and rolls its other actions against its Check tier, Delicate.
- * `checkPerActionTiers` (issue 3144) is a count check whose actions each take their own tiers.
+ * `checkPerActionTiers` is a count check whose actions each take their own tiers.
  */
 import { LAB_SYSTEM_IDS, recipe } from './labContent.js';
 
@@ -71,7 +71,7 @@ const UNDER_CHECK = Object.freeze({
   evaluation: { direction: 'under' },
 });
 
-/** A pass/fail check (issue 3210): the relative check with only its Failure and Success tiers. */
+/** A pass/fail check: the relative check with only its Failure and Success tiers. */
 const PASS_FAIL_CHECK = Object.freeze({
   ...RELATIVE_CHECK,
   relativeOutcomes: RELATIVE_CHECK.relativeOutcomes.slice(0, 2),

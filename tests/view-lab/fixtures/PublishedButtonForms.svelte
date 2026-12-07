@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issues 2853, 2852). It mounts `Button`s,
+  A View Lab specimen, not a Fabricate surface. It mounts `Button`s,
   `IconButton`s and a `Stepper` through the page-session seam `game.fabricate.api.ui` binds, as a
   companion does, each beside a caption of the companion's own: a button at the 24px and 26px
   rungs, an icon button at the 20px and 22px rungs, a button in the `info` role, a pressed toggle
