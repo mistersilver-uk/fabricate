@@ -177,11 +177,10 @@ describe("Kicker's host element", () => {
   it('replaces its root when as changes, on the same mount, handle and claim', async () => {
     const seam = ui();
     const target = companionTarget(targets);
-    const [renamed, live] = ['Renown', 'Still live'];
     const handle = seam.mount('Kicker', { target, props: { children: 'Standing' } });
     const paragraph = target.querySelector('p.fab-kicker');
     assert.ok(Boolean(paragraph), 'a <p> by default');
-    assert.equal(handle.update({ as: 'h3', children: renamed }), true);
+    assert.equal(handle.update({ as: 'h3', children: 'Renown' }), true);
     await settle();
     assert.ok(!target.contains(paragraph), 'the <p> is gone');
     assert.equal(target.children.length, 1, 'one root');
@@ -189,14 +188,14 @@ describe("Kicker's host element", () => {
     assert.equal(heading.localName, 'h3');
     assert.equal(heading.children.length, 1, 'holding one label element');
     assert.equal(heading.children[0].localName, 'span');
-    assert.equal(heading.textContent, renamed, 'reading the current text');
+    assert.equal(heading.textContent, 'Renown', 'reading the current text');
     assert.throws(() => seam.mount('Kicker', { target, props: { children: 'Second' } }), {
       name: 'TypeError',
       message: `${REFUSAL}target already holds a published component`,
     });
-    assert.equal(handle.update({ as: 'h3', children: live }), true);
+    assert.equal(handle.update({ as: 'h3', children: 'Still live' }), true);
     await settle();
-    assert.equal(heading.textContent, live);
+    assert.equal(heading.textContent, 'Still live');
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
     assert.deepEqual(reports, []);

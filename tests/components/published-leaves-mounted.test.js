@@ -832,11 +832,10 @@ describe('a text key through the shipped seam', () => {
       assert.ok(target.querySelector(root) === node, 'the same root');
       assert.ok(node.children[0] === span, 'the same label element');
       assert.ok(span.firstChild === textNode, 'a tone-only update rewrites no text');
-      const children = 'Standing';
-      assert.equal(handle.update({ children }), true);
+      assert.equal(handle.update({ children: 'Standing' }), true);
       await settle();
       assert.ok(node.children[0] === span, 'a new label is written into the same element');
-      assert.equal(node.textContent, children);
+      assert.equal(node.textContent, 'Standing');
       handle.destroy();
     });
 
@@ -930,13 +929,9 @@ describe('a slot key through the shipped seam', () => {
       const outer = seam.mount(name, { target, props: { ...propsOf(name), children: true } });
       const inner = target.ownerDocument.createElement('div');
       outer.slot('children').append(inner);
-      const props = { children: 'Renown' };
-      const kicker = seam.mount('Kicker', { target: inner, props });
+      const kicker = seam.mount('Kicker', { target: inner, props: { children: 'Renown' } });
       await settle();
-      assert.equal(
-        target.firstElementChild.querySelector('.fab-kicker').textContent,
-        props.children
-      );
+      assert.equal(target.firstElementChild.querySelector('.fab-kicker').textContent, 'Renown');
       outer.destroy();
       assert.equal(kicker.update({ children: 'Again' }), false, 'the nested mount ended');
       assert.equal(inner.childNodes.length, 0);
@@ -1096,8 +1091,7 @@ describe('EmptyState under a bare ancestor', () => {
     const slot = handle.slot('children');
     const inner = target.ownerDocument.createElement('div');
     slot.append(inner);
-    const [label, relabel] = ['Locked', 'Open'];
-    const chip = seam.mount('Chip', { target: inner, props: { children: label } });
+    const chip = seam.mount('Chip', { target: inner, props: { children: 'Locked' } });
     await settle();
     const column = columnOf(target);
 
@@ -1110,13 +1104,13 @@ describe('EmptyState under a bare ancestor', () => {
     );
     assert.ok(handle.slot('children') === slot, 'the same slot element');
     assert.equal(slot.isConnected, false);
-    assert.equal(chip.update({ children: relabel }), true, 'the nested mount is still live');
+    assert.equal(chip.update({ children: 'Open' }), true, 'the nested mount is still live');
 
     assert.equal(handle.update({ title, children: true }), true);
     await settle();
     assert.ok(handle.slot('children') === slot, 'the same slot element again');
     assert.ok(slot.parentElement.parentElement === column, 'one wrapper below the column');
-    assert.equal(slot.querySelector('.manager-chip').textContent, relabel);
+    assert.equal(slot.querySelector('.manager-chip').textContent, 'Open');
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
     await settle();

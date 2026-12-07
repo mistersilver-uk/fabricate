@@ -253,7 +253,8 @@ describe('the published IconPicker names', () => {
       press(fieldIn(), 'ArrowDown');
       await search(NO_MATCH_QUERY);
       const { ariaLabel, listLabel, searchLabel, noMatchesText } = LABELS;
-      const caption = trigger().textContent.trim();
+      const caption = 'Flask';
+      assert.equal(trigger().textContent.trim(), caption, 'the pinned value’s label');
       const names = [`${ariaLabel}, ${caption}`, listLabel, searchLabel];
       assert.deepEqual(
         drawnNames(document.body),

@@ -13,8 +13,6 @@ import { settle } from '../helpers/publishedComponentModules.js';
 import { STEPPER_NAMES, base, installStepperSeam } from '../helpers/publishedStepperFixture.js';
 
 const { ui, mountStepper } = installStepperSeam('fabricate-published-stepper-size-');
-const NULL_LABEL = 'Otherwise';
-const PLACEHOLDER = 'Any';
 
 /** A node's authored classes, without Svelte's scope hash. */
 const authoredClasses = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
@@ -115,6 +113,7 @@ describe('the published Stepper, size', () => {
       await settle();
       assert.equal(input().getAttribute('aria-label'), STEPPER_NAMES.ariaLabel);
       assert.equal(decrement().getAttribute('aria-label'), STEPPER_NAMES.decrementLabel);
+      assert.equal(increment().getAttribute('aria-label'), STEPPER_NAMES.incrementLabel);
       increment().click();
       await settle();
       assert.deepEqual(calls, [[3]]);
@@ -128,25 +127,20 @@ describe('the published Stepper, size', () => {
       value: null,
       format: 'signed',
       stops: [-2, 0, 2],
-      nullLabel: NULL_LABEL,
+      nullLabel: 'Otherwise',
     });
     await settle();
     assert.equal(formatted.input().getAttribute('role'), 'spinbutton');
-    assert.equal(formatted.input().value, NULL_LABEL);
+    assert.equal(formatted.input().value, 'Otherwise');
     assert.equal(formatted.decrement().disabled, true);
     formatted.increment().click();
     await settle();
     assert.deepEqual(formatted.calls, [[-2]]);
     formatted.handle.destroy();
-    const unset = mountStepper({
-      size: 34,
-      value: null,
-      allowUnset: true,
-      placeholder: PLACEHOLDER,
-    });
+    const unset = mountStepper({ size: 34, value: null, allowUnset: true, placeholder: 'Any' });
     await settle();
     assert.equal(unset.input().value, '');
-    assert.equal(unset.input().placeholder, PLACEHOLDER);
+    assert.equal(unset.input().placeholder, 'Any');
     unset.increment().click();
     await settle();
     assert.deepEqual(unset.calls, [[1]]);
