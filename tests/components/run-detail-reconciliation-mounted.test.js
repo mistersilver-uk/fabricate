@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
-import { CLAIM, PLAYER, nativeRun, press, withDialog } from '../helpers/runDetailFixtures.js';
+import { reconcileRetainedClaim } from '../../src/ui/svelte/apps/journal/runRecovery.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
+import {
+  CLAIM,
+  dialogParagraphs,
+  PLAYER,
+  nativeRun,
+  factValue,
+  press,
+  text,
+  withDialog,
+} from '../helpers/runDetailFixtures.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
   RUN_DETAIL_RAW_MODULES,
@@ -11,6 +22,9 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+
+const KEY = 'FABRICATE.App.Journal.';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -25,9 +39,15 @@ function services() {
 }
 
 describe('RunDetail Native Reconciliation', () => {
-  before(() => harness.setup());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   function gmServices(answer = { success: true }) {
     const calls = [];
@@ -67,7 +87,10 @@ describe('RunDetail Native Reconciliation', () => {
       const control = target.querySelector(
         ':scope [data-journal-recovery-evidence] [data-journal-native-outcome]'
       );
-      assert.match(control.textContent, /NativeRecovery\.Action/);
+      assert.equal(
+        text(control),
+        localized(`${KEY}NativeRecovery.Action`) + localized(`${KEY}NativeRecovery.ActionHint`)
+      );
       await recordOutcome(target);
       assert.equal(dialogs.length, 1);
       assert.deepEqual(
@@ -75,7 +98,15 @@ describe('RunDetail Native Reconciliation', () => {
         ['reconciled', 'abandoned', 'cancel']
       );
       assert.equal(dialogs[0].buttons.find((button) => button.default)?.action, 'cancel');
-      assert.match(dialogs[0].content, /NativeRecovery\.Effect/);
+      assert.equal(dialogs[0].window.title, localized(`${KEY}NativeRecovery.Title`));
+      assert.deepEqual(
+        dialogs[0].buttons.map((button) => button.label),
+        ['Reconciled', 'Abandoned', 'Cancel'].map((key) => localized(`${KEY}NativeRecovery.${key}`))
+      );
+      assert.deepEqual(
+        dialogParagraphs(dialogs[0]),
+        ['Detail', 'Inspect', 'Effect'].map((key) => localized(`${KEY}NativeRecovery.${key}`))
+      );
       assert.deepEqual(calls, [
         [
           'reconcile',
@@ -88,7 +119,9 @@ describe('RunDetail Native Reconciliation', () => {
         ],
         [
           'notify',
-          'FABRICATE.App.Journal.NativeRecovery.Closed:{"disposition":"FABRICATE.App.Journal.Recovery.Disposition.reconciled"}',
+          localized(`${KEY}NativeRecovery.Closed`, {
+            disposition: localized(`${KEY}Recovery.Disposition.reconciled`),
+          }),
         ],
         ['load', true],
       ]);
@@ -107,7 +140,7 @@ describe('RunDetail Native Reconciliation', () => {
       await recordOutcome(target);
       assert.equal(calls[0][1].disposition, 'abandoned');
       assert.deepEqual(calls.slice(1), [
-        ['notify', 'FABRICATE.App.Journal.Reason.RunNotUncertain'],
+        ['notify', localized(`${KEY}Reason.RunNotUncertain`)],
         ['load', true],
       ]);
     });
@@ -163,7 +196,8 @@ describe('RunDetail Native Reconciliation', () => {
         press('reconciled')(answer);
         await new Promise((settle) => setTimeout(settle, 0));
         assert.equal(control.getAttribute('aria-busy'), 'true');
-        assert.match(control.textContent, /Actions\.Working/);
+        assert.ok(text(control).startsWith(localized(`${KEY}Actions.Working`)));
+        assert.ok(!mentions(text(control), `${KEY}NativeRecovery.Action`));
         control.click();
         release();
         await new Promise((settle) => setTimeout(settle, 0));
@@ -197,7 +231,7 @@ describe('RunDetail Native Reconciliation', () => {
       services: services(),
     });
     const notice = target.querySelector(':scope [data-journal-recovery] [data-notice-action]');
-    assert.match(notice?.textContent ?? '', /Recovery\.Action/);
+    assert.equal(text(notice), localized(`${KEY}Recovery.Action`));
     const evidence = target.querySelector('[data-journal-recovery-evidence]');
     assert.ok(Boolean(evidence.querySelector('[data-journal-native-outcome]')));
     assert.ok(!evidence.querySelector('[data-notice-action]'));
@@ -218,22 +252,108 @@ describe('RunDetail Native Reconciliation', () => {
     assert.ok(Boolean(evidence), 'the receipts render on the history face');
     const awards = evidence.querySelector('[data-effect-phase="applying"]');
     assert.match(awards.textContent, /Scrap/, 'the uncertain award keeps its receipt');
-    assert.match(awards.textContent, /Notice\.Effect/);
+    assert.ok(mentions(awards.textContent, `${KEY}Notice.Effect`));
     assert.ok(
       !history.querySelector('[data-history-items="produced"]'),
       'never listed as recovered'
     );
     assert.ok(!target.querySelector('[data-journal-recovery]'), 'and no recovery notice');
     assert.ok(!target.querySelector('[data-journal-native-outcome]'));
-    assert.match(evidence.textContent, /NativeRecovery\.ClosedBy/);
-    assert.match(
-      evidence.textContent,
-      /Morgan · FABRICATE\.App\.Journal\.Recovery\.Disposition\.abandoned/
+    assert.equal(
+      factValue(evidence, localized(`${KEY}NativeRecovery.ClosedBy`)),
+      `${closed.userName} · ${localized(`${KEY}Recovery.Disposition.abandoned`)}`
     );
-    assert.match(evidence.textContent, /NativeRecovery\.GmNote[\s\S]*Counted the scrap/);
-    assert.match(
-      target.querySelector('[data-journal-guidance]').textContent,
-      /History\.ClosedGmReconciled/
+    assert.equal(factValue(evidence, localized(`${KEY}NativeRecovery.GmNote`)), closed.note);
+    assert.equal(
+      text(target.querySelector('[data-journal-guidance]')),
+      localized(`${KEY}History.ClosedGmReconciled`, { count: 0 })
+    );
+  });
+
+  it('offers Record outcome only when the authority flag is exactly true', async () => {
+    const run = nativeRun();
+    for (const actions of [
+      undefined,
+      { reconcileUncertain: 'yes' },
+      { reconcileUncertain: false },
+    ]) {
+      const target = await harness.mount({
+        run: { ...run, actions },
+        now: 200,
+        services: services(),
+      });
+      assert.ok(Boolean(target.querySelector('[data-journal-recovery-evidence]')));
+      assert.ok(!target.querySelector('[data-journal-native-outcome]'), String(actions));
+      harness.remount();
+    }
+  });
+
+  for (const [label, disposition, answer, expected] of [
+    [
+      'the abandoned disposition',
+      'abandoned',
+      { success: true },
+      localized(`${KEY}NativeRecovery.Closed`, {
+        disposition: localized(`${KEY}Recovery.Disposition.abandoned`),
+      }),
+    ],
+    [
+      'a refusal that names no reason',
+      'reconciled',
+      { success: false },
+      localized(`${KEY}NativeRecovery.CloseFailed`),
+    ],
+  ])
+    it(`notifies ${label} and re-reads the Journal`, async () => {
+      const { bag, calls } = gmServices(answer);
+      await withDialog(press(disposition), async () => {
+        const target = await harness.mount({
+          run: nativeRun(),
+          now: 200,
+          services: bag,
+          journal: bag.journal,
+        });
+        await recordOutcome(target);
+        assert.equal(calls[0][1].disposition, disposition);
+        assert.deepEqual(calls.slice(1), [
+          ['notify', expected],
+          ['load', true],
+        ]);
+      });
+    });
+
+  it('refuses to release a claim with a disposition the authority does not honour', async () => {
+    const calls = [];
+    const services = {
+      reconcileJournalRunAuthority: (options) => {
+        calls.push(options);
+      },
+    };
+    const outcome = await reconcileRetainedClaim({
+      claim: CLAIM,
+      disposition: 'bogus',
+      services,
+      localize: (key) => game.i18n.localize(key),
+    });
+    assert.deepEqual(outcome, {
+      success: false,
+      message: localized(`${KEY}Recovery.InvalidDisposition`),
+    });
+    assert.deepEqual(calls, []);
+  });
+
+  it('names no disposition for a closed entry whose disposition is unknown', async () => {
+    const closed = { disposition: 'abandoned', userId: 'gm-1', userName: 'Morgan', note: null };
+    const run = nativeRun({ closed });
+    const target = await harness.mount({
+      run: { ...run, gmReconciliation: { ...run.gmReconciliation, disposition: 'bogus' } },
+      now: 200,
+      services: services(),
+    });
+    const evidence = target.querySelector('[data-journal-recovery-evidence]');
+    assert.equal(
+      factValue(evidence, localized(`${KEY}NativeRecovery.ClosedBy`)),
+      `${closed.userName} ·`
     );
   });
 
@@ -243,10 +363,10 @@ describe('RunDetail Native Reconciliation', () => {
     });
     const target = await harness.mount({ run, now: 200, services: services() });
     const evidence = target.querySelector('[data-journal-recovery-evidence]');
-    assert.match(
-      evidence.textContent,
-      /NativeRecovery\.ClosedByUnknown · FABRICATE\.App\.Journal\.Recovery\.Disposition\.reconciled/
+    assert.equal(
+      factValue(evidence, localized(`${KEY}NativeRecovery.ClosedBy`)),
+      `${localized(`${KEY}NativeRecovery.ClosedByUnknown`)} · ${localized(`${KEY}Recovery.Disposition.reconciled`)}`
     );
-    assert.doesNotMatch(evidence.textContent, /NativeRecovery\.GmNote/);
+    assert.equal(factValue(evidence, localized(`${KEY}NativeRecovery.GmNote`)), undefined);
   });
 });
