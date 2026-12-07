@@ -563,14 +563,12 @@
                 <span class="manager-scoped-entry-kicker-glyph" aria-hidden="true">
                   <i class="fas fa-globe"></i>
                 </span>
-                <h3 class="manager-scoped-entry-kicker-label">
-                  <Kicker as="span" size="9"
-                    >{text(
-                      'FABRICATE.Admin.Manager.Scoped.Essence.WorldBanner',
-                      'World definition · shared by every system'
-                    )}</Kicker
-                  >
-                </h3>
+                <Kicker as="h3" size="9"
+                  >{text(
+                    'FABRICATE.Admin.Manager.Scoped.Essence.WorldBanner',
+                    'World definition · shared by every system'
+                  )}</Kicker
+                >
                 <span class="manager-scoped-entry-kicker-rule" aria-hidden="true"></span>
               </div>
 
@@ -684,14 +682,12 @@
                 <span class="manager-scoped-entry-kicker-glyph" aria-hidden="true">
                   <i class="fas fa-globe"></i>
                 </span>
-                <h3 class="manager-scoped-entry-kicker-label">
-                  <Kicker as="span" size="9"
-                    >{text(
-                      'FABRICATE.Admin.Manager.Scoped.Essence.DefaultsBanner',
-                      'Default on craft'
-                    )}</Kicker
-                  >
-                </h3>
+                <Kicker as="h3" size="9"
+                  >{text(
+                    'FABRICATE.Admin.Manager.Scoped.Essence.DefaultsBanner',
+                    'Default on craft'
+                  )}</Kicker
+                >
                 <span class="manager-scoped-entry-kicker-rule" aria-hidden="true"></span>
               </div>
 
@@ -777,14 +773,12 @@
                 <span class="manager-scoped-entry-kicker-glyph" aria-hidden="true">
                   <i class="fas fa-layer-group"></i>
                 </span>
-                <h3 class="manager-scoped-entry-kicker-label">
-                  <Kicker as="span" size="9"
-                    >{text(
-                      'FABRICATE.Admin.Manager.Scoped.Essence.SystemsBanner',
-                      'Per-system rules'
-                    )}</Kicker
-                  >
-                </h3>
+                <Kicker as="h3" size="9"
+                  >{text(
+                    'FABRICATE.Admin.Manager.Scoped.Essence.SystemsBanner',
+                    'Per-system rules'
+                  )}</Kicker
+                >
                 <span class="manager-scoped-entry-kicker-rule" aria-hidden="true"></span>
               </div>
 
@@ -1009,10 +1003,6 @@
     background: var(--fab-surface-raised);
     color: var(--fab-text-secondary);
     font-size: 0.56rem;
-  }
-
-  .manager-scoped-entry-kicker-label {
-    margin: 0;
   }
 
   .manager-scoped-entry-kicker-rule {

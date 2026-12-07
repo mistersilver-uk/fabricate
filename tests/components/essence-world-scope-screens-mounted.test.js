@@ -471,12 +471,12 @@ describe('the world essence entry editor buffers its edit until Save', () => {
 
   it('heads its sections and fields with kickers and states the delete as a danger callout', async () => {
     const { root } = await mountEntry();
-    const banners = root.querySelectorAll(':scope [data-tab-heading] h3 > .fab-kicker.is-size-9');
-    assert.equal(banners.length, 1, 'the scope banner keeps its heading around a kicker');
+    const banners = root.querySelectorAll(':scope [data-tab-heading] > h3.fab-kicker.is-size-9');
+    assert.equal(banners.length, 1, 'the scope banner heading is a kicker');
     assert.equal(
-      root.querySelectorAll(':scope .manager-scoped-entry-kicker h3 > .fab-kicker').length,
+      root.querySelectorAll(':scope .manager-scoped-entry-kicker > h3.fab-kicker').length,
       3,
-      'every section heading keeps its level around a kicker'
+      'every section heading is a level-3 kicker'
     );
     assert.ok(
       root.querySelectorAll(':scope [data-scoped-entry-identity] .fab-kicker').length >= 4,

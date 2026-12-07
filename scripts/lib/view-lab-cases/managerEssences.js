@@ -413,4 +413,35 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/],
   }),
+  managerCase({
+    id: 'world-essence-entry-danger-armed',
+    label: 'Manager — World Essence entry, danger zone armed',
+    reaches: 'beyond',
+    smokeLabels: [],
+    // The same statement once its delete is armed: the confirm label sits inside the Callout.
+    steps: [
+      { selector: '#manager-world-nav-essence-catalogue' },
+      { selector: '[data-scoped-list-action="open-entry"]' },
+      { selector: '[data-scoped-entry-delete]', scroll: true },
+      { selector: '[data-scoped-entry-delete] [data-arm-token]' },
+    ],
+    expectView: 'world-essence-entry',
+    expectSelector: '[data-scoped-entry-delete][data-callout-tone="danger"]',
+    expectAttributes: [
+      {
+        selector: '[data-scoped-entry-delete] [data-arm-token]',
+        name: 'data-armed',
+        value: 'true',
+      },
+    ],
+    expectContained: [
+      {
+        container: '[data-scoped-entry-delete]',
+        target: '[data-scoped-entry-delete] [data-arm-token]',
+      },
+    ],
+    position: { width: 1280, height: 900 },
+    kinds: ['manager', 'world', 'scoped'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/],
+  }),
 ]);
