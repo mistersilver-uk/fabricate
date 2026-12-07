@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
+const TOGGLE_TITLE = 'toggle-title-sentinel';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 // ToggleCard mounted directly, to constrain the two props only the Overview status cards pass.
@@ -34,12 +35,9 @@ describe('ToggleCard — the Overview status-card seams', () => {
     // The Overview Enabled card's conditional tooltip is the only explanation a GM gets
     // for a validation-disabled switch. Named `toggleTitle` because `title` is already
     // the card heading — a collision the Overview card would otherwise hit.
-    const target = await mountCard({
-      toggleTitle: 'Resolve the issues on the Validation tab.',
-      disabled: true,
-    });
+    const target = await mountCard({ toggleTitle: TOGGLE_TITLE, disabled: true });
     const button = target.querySelector('button.fabricate-toggle');
-    assert.equal(button.getAttribute('title'), 'Resolve the issues on the Validation tab.');
+    assert.equal(button.getAttribute('title'), TOGGLE_TITLE);
     assert.equal(button.disabled, true);
     assert.equal(
       target.querySelector('.manager-recipe-status-card').getAttribute('title'),

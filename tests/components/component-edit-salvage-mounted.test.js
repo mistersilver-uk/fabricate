@@ -264,9 +264,9 @@ describe('ComponentEditView — salvage reorder permission', () => {
       assert.equal(control.getAttribute('type'), 'button', control.getAttribute('aria-label'));
       assert.equal(control.getAttribute('data-keyboard-focus'), 'true');
     }
-    assert.match(
+    assert.equal(
       row.querySelector('[data-remove-salvage-result]').getAttribute('aria-label'),
-      /SortableList\.Remove.*Scrap Metal/,
+      rendered('FABRICATE.Common.SortableList.Remove', { name: COMPONENT_OPTIONS[0].name }),
       'the stage remove names its component, as the list names every remove'
     );
     harness.remount();
@@ -293,7 +293,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
       ['4', '9'],
       "each row shows its result component's difficulty"
     );
-    assert.match(badges[0].textContent, /4/);
+    assert.ok(badges[0].textContent.includes(String(COMPONENT_OPTIONS[0].difficulty)));
     // Read-only: the badge is not a control. `component.difficulty` belongs to the
     // RESULT component, whose own editor owns its save lifecycle.
     assert.equal(badges[0].tagName, 'SPAN');
@@ -588,7 +588,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
     const list = strips(target)[0];
     assert.equal(
       list.getAttribute('aria-label'),
-      rendered(`${CX}.StripTitleOne`, { name: 'Scrap Metal' })
+      rendered(`${CX}.StripTitleOne`, { name: COMPONENT_OPTIONS[0].name })
     );
     assert.ok(
       !mentions(list.parentElement.textContent, `${CX}.StripTitleOne`),
@@ -644,7 +644,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
       );
       const pill = field.querySelector('[data-recipe-option-chosen]');
       assert.ok(pill?.querySelector('img'), 'the pill carries the component image');
-      assert.match(pill.textContent, /Scrap Metal/, 'the pill carries the component name');
+      assert.ok(pill.textContent.includes(COMPONENT_OPTIONS[0].name), 'the pill carries the component name');
       harness.remount();
     }
   });
@@ -787,6 +787,7 @@ describe('ComponentEditView — salvage reorder permission', () => {
     );
     assert.equal(hero.dataset.editorValidationSummary, 'block');
     assert.ok(mentions(hero.textContent, `${COMP}.Validation.HeadIssues`));
+    assert.ok(!mentions(hero.textContent, `${COMP}.Validation.HeadPass`), 'not the resting pass');
     harness.remount();
   });
 });

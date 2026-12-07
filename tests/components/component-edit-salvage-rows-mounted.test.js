@@ -15,7 +15,7 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
-import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { missingCensusHooks } from '../helpers/resultRowCensus.js';
 import { seededRollClass } from '../helpers/seededRoll.js';
 import { selectOptionValues } from '../helpers/select-control.js';
@@ -144,9 +144,9 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
     assert.deepEqual(selectOptionValues(target, kind), ['component']);
     assert.ok(!row.querySelector('[data-recipe-option-clear]'), 'a flat row cannot clear its name');
     assert.ok(row.querySelector(':scope [data-recipe-option-amount-mode="fixed"] input').checked);
-    assert.match(
+    assert.equal(
       row.querySelector('.manager-recipe-option-remove').getAttribute('aria-label'),
-      /Scrap Metal/,
+      rendered('FABRICATE.Admin.Manager.Recipe.RemoveNamed', { name: COMPONENTS[0].name }),
       'the remove names its subject'
     );
     harness.remount();
@@ -168,7 +168,7 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
     const controls = row.querySelector('.manager-recipe-option-controls');
     assert.equal(
       controls.querySelector('[data-salvage-result-difficulty]').textContent,
-      `${localized('FABRICATE.Admin.Manager.Component.SalvageEditor.DifficultyShort')} 4`
+      `${localized('FABRICATE.Admin.Manager.Component.SalvageEditor.DifficultyShort')} ${COMPONENTS[0].difficulty}`
     );
     assert.ok(controls.querySelector('[data-salvage-result-edit="cmp-scrap"]'));
 

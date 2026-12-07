@@ -30,6 +30,8 @@ let restoreI18n;
 const RULES = 'FABRICATE.Admin.Manager.Component.StartRules';
 
 const ORE = Object.freeze({ id: 'ore', name: 'Iron ore' });
+const CAP = 6;
+const GHOST = 'ghost';
 const rule = (id, extra = {}) => ({
   id,
   counterId: 'heat',
@@ -45,7 +47,7 @@ const LIBRARY = Object.freeze({
     { id: 'quality', label: 'Quality', limit: 'none' },
   ],
   actions: [],
-  componentRules: [{ componentId: 'ore', rules: [rule('heatPerOre', { cap: 6 })] }],
+  componentRules: [{ componentId: 'ore', rules: [rule('heatPerOre', { cap: CAP })] }],
 });
 const option = (componentId, extra = {}) => ({
   quantity: 1,
@@ -63,6 +65,15 @@ const RECIPES = Object.freeze([
   recipeNaming('nail', [option('ore')]),
   recipeNaming('rope', [option('hemp')]),
 ]);
+
+const HEAT = LIBRARY.counters[0].label;
+const QUALITY = LIBRARY.counters[1].label;
+const oreOptions = (recipe) =>
+  recipe.ingredientSets
+    .flatMap((set) => set.ingredientGroups.flatMap((group) => group.options))
+    .filter((entry) => entry.match.componentId === ORE.id);
+const recipesUsing = (list) => list.filter((recipe) => oreOptions(recipe).length > 0).length;
+const optionsUsing = (list) => list.flatMap(oreOptions);
 
 let Card;
 let createRoute;
@@ -276,17 +287,19 @@ describe('the component editor’s Starting counters card', () => {
     assert.equal(tiles.length, 4);
     const value = (id) =>
       $(`[data-start-rule-use="${id}"]`).textContent.replaceAll(/\s+/g, ' ').trim();
-    assert.equal(value('recipes'), `2 ${localized(`${RULES}.UsesRecipes`)}`);
-    assert.equal(value('options'), `3 ${localized(`${RULES}.UsesIngredients`)}`);
-    assert.equal(value('component'), `2 ${localized(`${RULES}.UsesOwn`)}`);
-    assert.equal(value('override'), `1 ${localized(`${RULES}.UsesOverride`)}`);
+    const used = optionsUsing(RECIPES);
+    const own = used.filter((entry) => !entry.startingCounterRules).length;
+    assert.equal(value('recipes'), `${recipesUsing(RECIPES)} ${localized(`${RULES}.UsesRecipes`)}`);
+    assert.equal(value('options'), `${used.length} ${localized(`${RULES}.UsesIngredients`)}`);
+    assert.equal(value('component'), `${own} ${localized(`${RULES}.UsesOwn`)}`);
+    assert.equal(value('override'), `${used.length - own} ${localized(`${RULES}.UsesOverride`)}`);
   });
 
   it('reads the recipes tile as a singular phrase for one recipe', async () => {
     await open({ recipes: [RECIPES[0]] });
     assert.equal(
       $('[data-start-rule-use="recipes"]').textContent.replaceAll(/\s+/g, ' ').trim(),
-      `1 ${localized(`${RULES}.UsesRecipesOne`)}`
+      `${recipesUsing([RECIPES[0]])} ${localized(`${RULES}.UsesRecipesOne`)}`
     );
   });
 
@@ -322,7 +335,7 @@ describe('the component editor’s Starting counters card', () => {
   it('marks a rule whose counter the library no longer holds', async () => {
     const library = {
       ...LIBRARY,
-      componentRules: [{ componentId: 'ore', rules: [rule('lost', { counterId: 'ghost' })] }],
+      componentRules: [{ componentId: 'ore', rules: [rule('lost', { counterId: GHOST })] }],
     };
     await open({ library });
     const fault = $('[data-start-rule="lost"] [data-issue-code="iterativeUnknownCounter"]');
@@ -330,7 +343,7 @@ describe('the component editor’s Starting counters card', () => {
     assert.ok(
       fault.textContent.includes(
         rendered('FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownCounterNamed', {
-          counter: 'ghost',
+          counter: GHOST,
         })
       )
     );
@@ -347,13 +360,22 @@ describe('the component editor’s Starting counters card', () => {
     const trigger = $(`${ROW} [data-start-rule-counter]`);
     const named = trigger.getAttribute('aria-label') ?? '';
     assert.ok(
-      named.startsWith(rendered(`${RULES}.CounterNamed`, { counter: 'Heat' })),
+      named.startsWith(rendered(`${RULES}.CounterNamed`, { counter: HEAT })),
       `the counter control reads its value: ${named}`
     );
     assert.equal(
       $('[data-start-rule="q"] [data-start-rule-remove]').getAttribute('aria-label'),
-      rendered(`${RULES}.RemoveNamed`, { n: 2, counter: 'Quality' })
+      rendered(`${RULES}.RemoveNamed`, { n: 2, counter: QUALITY })
     );
+    const labels = [...$('[data-start-rule="q"]').querySelectorAll('[aria-label]')].map((node) =>
+      node.getAttribute('aria-label')
+    );
+    for (const key of ['OpNamed', 'AmountNamed', 'PerNamed', 'LimitNamed']) {
+      assert.ok(
+        labels.includes(rendered(`${RULES}.${key}`, { counter: QUALITY })),
+        `the ${key} control names its counter`
+      );
+    }
   });
 
   it('hands focus to the next Remove, then the previous one, then Add', async () => {
@@ -400,18 +422,18 @@ describe('the component editor’s Starting counters card', () => {
 
   it('parenthesises a signed amount in a summary clause and marks a blank one', async () => {
     const { startRuleClause: clause } = await managerModule(EDITS);
-    const counters = [{ id: 'heat', label: 'Heat' }];
-    const each = (amount) => rendered(`${RULES}.ClauseEach`, { counter: 'Heat', amount });
+    const counters = [{ id: 'heat', label: HEAT }];
+    const each = (amount) => rendered(`${RULES}.ClauseEach`, { counter: HEAT, amount });
     assert.equal(clause(rule('a', { amount: '-1' }), counters, text), each('+(-1)'));
     assert.equal(clause(rule('a', { amount: '' }), counters, text), each('+?'));
     assert.equal(clause(rule('a', { op: 'subtract' }), counters, text), each('−2'));
     assert.equal(
       clause(rule('a', { per: 'once' }), counters, text),
-      rendered(`${RULES}.ClauseOnce`, { counter: 'Heat', amount: '+2' })
+      rendered(`${RULES}.ClauseOnce`, { counter: HEAT, amount: '+2' })
     );
     assert.equal(
-      clause(rule('a', { cap: 6 }), counters, text),
-      rendered(`${RULES}.ClauseEachCapped`, { counter: 'Heat', amount: '+2', cap: 6 })
+      clause(rule('a', { cap: CAP }), counters, text),
+      rendered(`${RULES}.ClauseEachCapped`, { counter: HEAT, amount: '+2', cap: CAP })
     );
   });
 });

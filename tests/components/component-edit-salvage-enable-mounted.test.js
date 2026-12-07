@@ -517,7 +517,6 @@ describe('ComponentEditView — salvage enablement', () => {
     assert.ok(pill, 'the salvage card names its mode');
     assert.equal(pill.dataset.salvageMode, 'routed', 'the PERSISTED token is unchanged');
     assert.equal(pill.textContent.trim(), localized(ROUTED), 'and is displayed by its label');
-    assert.notEqual(pill.textContent.trim(), 'routed', 'the raw token is never shown to the GM');
     harness.remount();
   });
 
@@ -558,12 +557,15 @@ describe('ComponentEditView — salvage enablement', () => {
   });
 
   it('each mode names itself', async () => {
-    for (const [mode, label] of [
-      ['simple', /Simple/],
-      ['progressive', /Progressive/],
+    for (const [mode, key] of [
+      ['simple', 'SalvageResolutionSimple'],
+      ['progressive', 'SalvageResolutionProgressive'],
     ]) {
       const target = await harness.mount(props({ salvageResolutionMode: mode }));
-      assert.match(target.querySelector('[data-salvage-mode]').textContent, label);
+      assert.equal(
+        target.querySelector('[data-salvage-mode]').textContent.trim(),
+        localized(`FABRICATE.Admin.SystemSettings.${key}`)
+      );
       harness.remount();
     }
   });
