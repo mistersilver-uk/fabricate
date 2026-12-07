@@ -1,5 +1,5 @@
 /**
- * Issue 2848: the published `Field`'s error state draws a `--fab-danger-border` edge on the
+ * The published `Field`'s error state draws a `--fab-danger-border` edge on the
  * translucent `--fab-danger-soft` fill, read off the sheet, and the control's `--fab-text` ink and
  * its accent keyboard ring clear 4.5:1 and 3:1 on that fill over the four grounds the Field group
  * names in all seven themes. The edge falls short of 3:1 in every theme, so the companion's message

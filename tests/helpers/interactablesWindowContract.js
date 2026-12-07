@@ -1,6 +1,6 @@
 /**
- * What the three GM Interactables windows PROMISED when they joined the shared component library
- * (issue 1520), stated once for all three.
+ * What the three GM Interactables windows promise as members of the shared component library,
+ * stated once for all three.
  */
 import assert from 'node:assert/strict';
 
@@ -93,7 +93,7 @@ export const BROWSER_WINDOW_CONTRACT = Object.freeze({
   ]),
 });
 
-/** The GM Manage Interactables panel (issue 1509). */
+/** The GM Manage Interactables panel. */
 export const MANAGE_PANEL_CONTRACT = Object.freeze({
   rootClass: 'fabricate-interactables-manager-body',
   classPrefix: 'fab-im-',

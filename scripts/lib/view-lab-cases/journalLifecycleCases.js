@@ -5,7 +5,7 @@
 import { JOURNAL_SOURCES } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
-/** Issue 2257 D22: the run kickers in `Kicker`'s muted scale, the switch's well, and the heading they set. */
+/** The run kickers in `Kicker`'s muted scale, the switch's well, and the heading they set. */
 const RUN_KICKER = 'font-size: 8.5px; letter-spacing: 0.935px; color: var(--fab-text-muted)';
 const RUN_KICKER_CLAIMS = Object.freeze({
   'waiting-auto-eligible': [
@@ -170,7 +170,7 @@ export function journalLifecycleCases() {
     /^src\/ui\/svelte\/apps\/journal\/JournalKindFilter\.svelte$/,
     /^src\/ui\/svelte\/util\/journalRunKinds\.js$/,
   ];
-  // Issue 3033: a hidden recipe's readiness, its reasons and its withheld-pick notice.
+  // A hidden recipe's readiness, its reasons and its withheld-pick notice.
   const redactedStageStates = ['redacted-stage-start', 'redacted-stage-pick'];
   const redactedStageSources = [
     /^src\/ui\/presenters\/runJournalRedactedStage\.js$/,
@@ -253,15 +253,15 @@ export function journalLifecycleCases() {
     ...Object.fromEntries(
       redactedStageStates.map((state) => [state, [{ selector: `[data-run-id="lab-v1-${state}"]` }]])
     ),
-    // Issue 1644: a run counting down sorts after the four ready ones, so its search stays applied.
+    // A run counting down sorts after the four ready ones, so its search stays applied.
     'waiting-auto-completes': [
       { selector: '[data-journal-search] input', fill: 'Cure a Salted Hide' },
       { selector: '[data-run-id="lab-v1-waiting-auto-completes"]' },
     ],
-    // A paused run holds the choices it made (D-028), so its rail is inert and the walk stops at the pause.
+    // A paused run holds the choices it made, so its rail is inert and the walk stops at the pause.
     paused: [{ selector: '[data-run-action="pause"]' }],
     'waiting-open-choice': [{ selector: '[data-slot-row] button.fab-slot-tile' }],
-    // Issue 2345: a key on the pressed tile hands it keyboard focus without toggling it.
+    // A key on the pressed tile hands it keyboard focus without toggling it.
     'open-choice-focused': [
       { selector: '[data-slot-row] button.fab-slot-tile' },
       { selector: '[data-slot-row] button.fab-slot-tile', press: 'ArrowRight' },
@@ -272,7 +272,7 @@ export function journalLifecycleCases() {
       { selector: '[data-journal-route] input[value="boss-stage-1-verdant"]' },
       { selector: '[data-journal-route] input[value="boss-stage-1-sunward"]' },
     ],
-    // Issue 1648, M15: the primary is refused while the essence pick is unmade, so `selectCaseRun` alone reaches it.
+    // The primary is refused while the essence pick is unmade, so `selectCaseRun` alone reaches it.
     'automatic-blocker': [],
     'cancel-confirmation': [{ selector: '[data-run-action="cancel-arm"]' }],
     'past-stage': [{ selector: '[data-stage-nav-index="0"]' }],
@@ -390,7 +390,7 @@ export function journalLifecycleCases() {
       '.journal-view-container' +
       has('[data-run-status="ready"]', `${detail} ${enabledPrimary}`) +
       lacks('[data-stage-nav]'),
-    // The pre-D-026 run the shipped release armed.
+    // A legacy run armed at release, with no start-time consumption record.
     'legacy-armed':
       '.journal-view-container' +
       has('[data-run-status="ready"]', `${detail} ${enabledPrimary}`) +
@@ -402,7 +402,7 @@ export function journalLifecycleCases() {
         '[data-journal-summary-card="time"]',
         `${primary}:disabled`
       ),
-    // Issue 1644: the one fixture the engine would finish unattended, so its row carries the named bolt.
+    // The one fixture the engine would finish unattended, so its row carries the named bolt.
     'waiting-auto-completes':
       '.journal-view-container' +
       has(
@@ -416,7 +416,7 @@ export function journalLifecycleCases() {
         '[data-slot-row] button.fab-slot-tile[aria-pressed="true"]:focus',
         '[data-choice-id]:not(:disabled)'
       ),
-    // An open requirement rail belongs to an unbegun stage (D-028), which offers the begin decision instead.
+    // An open requirement rail belongs to an unbegun stage, which offers the begin decision instead.
     'waiting-open-choice':
       detail +
       has(
@@ -425,10 +425,9 @@ export function journalLifecycleCases() {
         '[data-run-action="begin"]:disabled'
       ) +
       lacks(primary),
-    // The stage the player has not begun: its own control, and no roll offered until it starts (issue 1648).
+    // The stage the player has not begun: its own control, and no roll offered until it starts.
     'stage-not-started':
       detail + has('[data-run-action="begin"]:not(:disabled)', '[data-run-begin]') + lacks(primary),
-    // Issue 1648, M10.
     'awaiting-choice':
       '.journal-view-container' +
       has(
@@ -438,7 +437,7 @@ export function journalLifecycleCases() {
         '[data-journal-route] input:not(:disabled)'
       ) +
       lacks('[data-journal-action-blocker]', '[data-run-attention="materials"]'),
-    // Issue 3033: begin is offered on a hidden recipe, with no stage rail, route or slot rows.
+    // Begin is offered on a hidden recipe, with no stage rail, route or slot rows.
     // Each absent control renders only in the detail, so the container stands for the detail.
     'redacted-stage-start':
       '.journal-view-container' +
@@ -457,7 +456,7 @@ export function journalLifecycleCases() {
         '[data-journal-awaiting-choice="true"][data-journal-choice-withheld="true"][data-notice-tone="info"]'
       ) +
       lacks('[data-journal-route]', '[data-journal-action-blocker]', primary),
-    // The same stage once started: the receipt of what it consumed, and nothing about the choice editable (M21).
+    // The same stage once started: the receipt of what it consumed, and nothing about the choice editable.
     'stage-consumed':
       detail +
       has('[data-journal-stage-details]', '[data-journal-stage-consumed] [data-list-row]') +
@@ -466,7 +465,7 @@ export function journalLifecycleCases() {
         '[data-run-action="begin"]',
         '[data-slot-row]'
       ),
-    // A currency-only ingredient set is authorable (D-031), so a started stage priced that way is reachable.
+    // A currency-only ingredient set is authorable, so a started stage priced that way is reachable.
     'stage-paid':
       detail +
       has('[data-journal-stage-consumed] [data-journal-fact]') +
@@ -477,7 +476,7 @@ export function journalLifecycleCases() {
         '[data-slot-row]',
         '[data-run-action="begin"]'
       ),
-    // A stage short of its materials has not begun — starting spends them (D-026) — so it offers the begin decision.
+    // A stage short of its materials has not begun — starting spends them — so it offers the begin decision.
     'material-shortage':
       detail +
       has(
@@ -603,7 +602,7 @@ export function journalLifecycleCases() {
       'succeeded',
       '[data-history-stages] [data-stage-io="produced"]'
     ),
-    // Issue 1648, M15: `awaiting-choice`'s shape on a run armed before the D-028 lock, so its pick is still open.
+    // `awaiting-choice`'s shape on a run armed before the choice lock, so its pick is still open.
     'automatic-blocker':
       detail +
       has(
@@ -623,7 +622,7 @@ export function journalLifecycleCases() {
         `${detail} [data-run-action="cancel-arm"]:not(:disabled)`
       ) +
       lacks('[data-journal-stages]', '[data-yield-entry]', '[data-run-secret-preview]'),
-    // Its stage has started, so its materials surface is the consumption receipt rather than the held/needed rail (M21).
+    // Its stage has started, so its materials surface is the consumption receipt rather than the held/needed rail.
     alchemy:
       detail +
       has(
@@ -677,7 +676,7 @@ export function journalLifecycleCases() {
         `${primary}:disabled`,
         '[data-run-action="cancel-arm"]:disabled'
       ),
-    // One notice for one run state, carrying the GM's way out of it (issue 1648).
+    // One notice for one run state, carrying the GM's way out of it.
     'claim-retained':
       detail +
       has(
@@ -688,7 +687,7 @@ export function journalLifecycleCases() {
       lacks('[data-journal-recovery]', '[data-journal-paused]:not([data-journal-action-blocker])'),
     wide: roomy,
     narrow: roomy,
-    // A choice slot exists only before the stage starts now (M21), so this state's stage is unbegun.
+    // A choice slot exists only before the stage starts now, so this state's stage is unbegun.
     'current-choice-closed':
       detail +
       has('[data-stage-state="current"] [data-slot-row] button.fab-slot-tile') +

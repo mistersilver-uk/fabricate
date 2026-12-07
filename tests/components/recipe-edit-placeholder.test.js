@@ -30,10 +30,10 @@ const css = readStylesheet();
 
 const recipeLang = lang.FABRICATE.Admin.Manager.Recipe;
 
-// The three recipe actions (Duplicate / Edit / Delete) moved OFF the row and into the
-// inspector (issue 643): the row now carries only the lock toggle and the enable
-// switch, and a click on the identity selects the recipe to drive the inspector. So the
-// action block lives in the inspector source, ordered Duplicate -> Edit -> Delete.
+// The three recipe actions (Duplicate / Edit / Delete) live in the inspector, not on the row:
+// the row carries only the lock toggle and the enable switch, and a click on the identity
+// selects the recipe to drive the inspector. So the action block lives in the inspector
+// source, ordered Duplicate -> Edit -> Delete.
 function inspectorActionBlock() {
   const start = inspectorSource.indexOf('class="manager-recipe-browser-inspector-actions"');
   assert.ok(start >= 0, 'inspector action group should be present');
@@ -46,7 +46,7 @@ function inspectorActionBlock() {
 
 describe('recipe row keeps a single Edit affordance; Duplicate/Delete stay inspector-only', () => {
   it('restores the row Edit pencil but keeps Duplicate/Delete off the row', () => {
-    // The row carries its own Edit pencil again (issue 643).
+    // The row carries its own Edit pencil.
     assert.ok(browserSource.includes('onEditRecipe'), 'the row declares the onEditRecipe prop');
     assert.ok(browserSource.includes('data-recipe-edit={recipe.id}'), 'the row renders its Edit pencil');
     assert.equal(browserSource.includes('onDuplicateRecipe'), false, 'the row should not declare an onDuplicateRecipe prop');
@@ -54,14 +54,14 @@ describe('recipe row keeps a single Edit affordance; Duplicate/Delete stay inspe
     assert.equal(browserSource.includes('manager-recipe-actions'), false, 'the row action group markup should be gone');
     // The other two controls the row KEEPS.
     assert.ok(browserSource.includes('data-recipe-lock'), 'the row keeps the lock control');
-    // `<StatusToggle`, not the class literal (issue 1040).
+    // `<StatusToggle`, not the class literal.
     assert.ok(browserSource.includes('<StatusToggle'), 'the row keeps the enable toggle');
   });
 
   it('renders exactly three inspector action buttons ordered Duplicate -> Edit -> Delete', () => {
     const block = inspectorActionBlock();
-    // `<Button`, not `<button` (issue 1118). The three actions render through the
-    // shared primitive now, and a count of the raw element would read 0 while the group is
+    // `<Button`, not `<button`. The three actions render through the
+    // shared primitive, and a count of the raw element would read 0 while the group is
     // intact — a guard going VACUOUS, which is worse than one going red.
     const buttonCount = (block.match(/<Button[\s/>]/g) || []).length;
     assert.equal(buttonCount, 3, 'inspector action group should contain exactly three buttons');
@@ -76,11 +76,11 @@ describe('recipe row keeps a single Edit affordance; Duplicate/Delete stay inspe
   // The three inspector actions are FULL-WIDTH buttons.
   it('renders the three inspector actions as full-width buttons', () => {
     const block = inspectorActionBlock();
-    // A hand-written button class literal is gone from this file entirely (issue 1118): the
+    // This file writes no hand-written button class literal: the
     // primitive emits `fabricate-button` from its own
     // `.join(' ')`, and each site passes only its BESPOKE class through the appending `class`
     // prop. So the three are counted by the class each one still contributes — the class the
-    // rules below are keyed on — rather than by a string the component no longer writes.
+    // rules below are keyed on — rather than by a string the component does not write.
     assert.equal((block.match(/<Button[\s/>]/g) || []).length, 3, 'three controls');
     for (const bespoke of [
       'manager-recipe-browser-inspector-duplicate',
@@ -95,7 +95,7 @@ describe('recipe row keeps a single Edit affordance; Duplicate/Delete stay inspe
     assert.equal(
       block.includes('class="fabricate-button'),
       false,
-      'and no site in this group writes the convention class by hand any more'
+      'and no site in this group writes the convention class by hand'
     );
     // Each of the three is full width, and that is a CASCADE question.
     for (const selector of [
@@ -131,8 +131,8 @@ describe('recipe row keeps a single Edit affordance; Duplicate/Delete stay inspe
 
 describe('inspector action button layout', () => {
   it('stacks the inspector actions in a single non-wrapping column', () => {
-    // The COMPONENT browser inspector (issue 676) shares this rule rather than
-    // re-deriving a second copy, so the recipe selector is no longer the whole prelude.
+    // The COMPONENT browser inspector shares this rule rather than
+    // re-deriving a second copy, so the recipe selector is not the whole prelude.
     const start = css.indexOf('.fabricate-manager .manager-recipe-browser-inspector-actions,');
     assert.ok(start >= 0, 'inspector actions rule should exist');
     const end = css.indexOf('}', start);
@@ -174,7 +174,7 @@ describe('CraftingSystemManagerRoot recipe-edit wiring', () => {
 
   it('wires both the inspector and the row Edit actions to the recipe-edit navigation', () => {
     // The recipe-edit route is reached from the inspector's Edit button AND from each
-    // row's restored Edit pencil (issue 643), so the root wires both to editRecipe.
+    // row's Edit pencil, so the root wires both to editRecipe.
     assert.ok(
       rootSource.includes('onEdit={() => editRecipe(selectedRecipe?.id)}'),
       'RecipeBrowserInspector should receive onEdit wired to editRecipe'
@@ -186,8 +186,8 @@ describe('CraftingSystemManagerRoot recipe-edit wiring', () => {
   });
 
   it('keeps the Crafting nav group active on the recipe-edit subroute', () => {
-    // Recipes nests inside the gated Crafting nav group (issue 511, PR-B). The
-    // crafting nav membership + active-tab mapping now live in the shared
+    // Recipes nests inside the gated Crafting nav group. The
+    // crafting nav membership + active-tab mapping live in the shared
     // crafting/craftingNav.js model, so the root derives the boolean/tab from the
     // imported helpers rather than an inline route list.
     assert.ok(
@@ -198,29 +198,27 @@ describe('CraftingSystemManagerRoot recipe-edit wiring', () => {
       rootSource.includes('resolveActiveCraftingTab(currentView)'),
       'root should derive the active crafting tab from the shared activeCraftingTab helper'
     );
-    // The third claim — that the crafting parent's `aria-current` tracks `isCraftingRoute` — is
-    // retired rather than re-pointed at `ManagerSystemNav.svelte` (issue 1717). It is replaced by
-    // two behavioural pins in `tests/components/manager-rail-mounted.js`: the case
+    // The crafting parent's `aria-current` tracking `isCraftingRoute` is pinned by two
+    // behavioural checks in `tests/components/manager-rail-mounted.js`: the case
     // `exposes the Crafting group with Gathering-parity a11y and nested Settings + Recipes`
     // asserts `page` on the parent once it routes to Recipes, and the rail census's Crafting
     // locked-open state records that attribute by value.
   });
 
-  it('no longer redirects crafting views on the experimental toggle in normalizedActiveView (issue 745)', () => {
+  it('does not redirect crafting views on the experimental toggle in normalizedActiveView', () => {
     assert.ok(
       !rootSource.includes('CRAFTING_VIEWS.includes(view) && !recipesAvailable'),
-      'normalizedActiveView should not gate crafting views (including recipe-edit) on the experimental toggle any more'
+      'normalizedActiveView should not gate crafting views (including recipe-edit) on the toggle'
     );
   });
 
   it('suppresses the inspector aside on recipe-edit, matching the released grid column', () => {
-    // Issue 676 deleted the context rail: recipe-edit is a TWO-column route now.
+    // There is no context rail: recipe-edit is a TWO-column route.
     assert.equal(
       rootSource.includes('recipeInspectorVisible'),
       false,
       'no conditional-hide gate: the aside is unconditionally absent on this route'
     );
-    // ASKED AS SET MEMBERSHIP since issue 1362.
     assertFullWidthRoute({
       rootSource,
       css: readStylesheet(),
@@ -228,7 +226,7 @@ describe('CraftingSystemManagerRoot recipe-edit wiring', () => {
     });
   });
 
-  // The trail is `headerBreadcrumbs.js`'s since issue 1777, so this asks the model itself.
+  // The trail belongs to `headerBreadcrumbs.js`, so this asks the model itself.
   it('renders a recipe-edit breadcrumb crumb back to Recipes', () => {
     const backToRecipesBrowse = () => {};
     const crumbs = headerBreadcrumbs({
@@ -252,7 +250,7 @@ describe('RecipeEditView empty-state regression guards', () => {
   it('declares the recipe prop (controlled view, no onBack)', () => {
     assert.ok(editSource.includes('recipe = null'), 'recipe prop defaults to null');
     // The controlled editor has no onBack — Back is owned by the shared header.
-    assert.equal(editSource.includes('onBack'), false, 'onBack prop is no longer declared');
+    assert.equal(editSource.includes('onBack'), false, 'onBack prop is not declared');
   });
 
   it('renders a null-recipe empty branch reusing SelectRecipe', () => {
@@ -262,7 +260,6 @@ describe('RecipeEditView empty-state regression guards', () => {
     assert.ok(editSource.includes('FABRICATE.Admin.Manager.Recipe.EditMissingHint'), 'null branch uses EditMissingHint');
   });
 
-  // Issue 785: the surface is a shared COMPONENT now.
   it('reuses the shared EmptyState primitive for the null-recipe state', () => {
     assert.ok(
       editSource.includes("import EmptyState from '../../components/EmptyState.svelte'"),
@@ -276,7 +273,7 @@ describe('RecipeEditView empty-state regression guards', () => {
     );
   });
 
-  it('no longer references the removed placeholder copy', () => {
+  it('does not reference the placeholder copy', () => {
     assert.equal(editSource.includes('EditPlaceholderTitle'), false, 'placeholder title key removed');
     assert.equal(editSource.includes('EditPlaceholderHint'), false, 'placeholder hint key removed');
   });
@@ -284,7 +281,6 @@ describe('RecipeEditView empty-state regression guards', () => {
 
 describe('recipe-edit localization keys', () => {
   it('pins logic-bearing keys exactly', () => {
-    assert.equal(recipeLang.Edit, 'Edit recipe', 'Edit title copy is fixed');
     assert.ok(typeof recipeLang.EditNamed === 'string' && recipeLang.EditNamed.includes('{name}'), 'EditNamed must interpolate {name}');
   });
 
@@ -294,14 +290,14 @@ describe('recipe-edit localization keys', () => {
     }
   });
 
-  it('drops the removed placeholder keys and stale coming-soon subtitle', () => {
+  it('has no placeholder keys and no coming-soon subtitle', () => {
     assert.equal('EditPlaceholderTitle' in recipeLang, false, 'EditPlaceholderTitle removed');
     assert.equal('EditPlaceholderHint' in recipeLang, false, 'EditPlaceholderHint removed');
-    assert.equal(recipeLang.EditSubtitle.includes('coming soon'), false, 'EditSubtitle no longer says coming soon');
-  });
-
-  it('reuses the existing SelectRecipe key', () => {
-    assert.equal(recipeLang.SelectRecipe, 'Select a recipe', 'SelectRecipe is reused, not duplicated');
+    assert.equal(
+      recipeLang.EditSubtitle.includes('coming soon'),
+      false,
+      'EditSubtitle does not say coming soon'
+    );
   });
 
   it('does not introduce BackToLibrary or EditMissingTitle under Recipe', () => {

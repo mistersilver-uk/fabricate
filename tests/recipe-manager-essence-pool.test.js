@@ -1,4 +1,4 @@
-/** Issue 917 — `RecipeManager` read side of the shared essence pool. */
+/** `RecipeManager` read side of the shared essence pool. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,8 +1,8 @@
 /**
- * The Tool bonus a check card states before the prompt (issue 2005; maintainer ruling 2026-09-28,
- * "include a held tool's bonus"), read from the same `resolveToolStates` answer the engine prepares
- * its Tool contributions from, through the same expression and actor rules. A deterministic bonus
- * adds its value; a rolled one is named as pending, since the prompt rolls it first.
+ * The Tool bonus a check card states before the prompt, read from the same `resolveToolStates`
+ * answer the engine prepares its Tool contributions from, through the same expression and actor
+ * rules. A deterministic bonus adds its value; a rolled one is named as pending, since the
+ * prompt rolls it first.
  */
 import { resolveDeterministicExpression } from '../../systems/checkEvaluation.js';
 import { toolBonusActor, toolBonusExpression } from '../../systems/toolCheckBonus.js';

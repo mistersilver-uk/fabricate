@@ -1,4 +1,4 @@
-/** The rules editor's Validation tab draws the view's verdict and rows on their hooks (issue 1522). */
+/** The rules editor's Validation tab draws the view's verdict and rows on their hooks. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 

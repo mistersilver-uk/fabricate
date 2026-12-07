@@ -1,4 +1,4 @@
-<!-- A caller binding `Typeahead`'s query, reporting every write the binding receives (issue 1782). -->
+<!-- A caller binding `Typeahead`'s query, reporting every write the binding receives. -->
 <script>
   import Typeahead from '../../../src/ui/svelte/components/Typeahead.svelte';
 

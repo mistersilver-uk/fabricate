@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Disclosure` (issue 2862): the
+ * The module sheet and every component style against the published `Disclosure`: the
  * selectors that name its root class, which of them a published card can match, where those sit,
  * what they draw on its head and its keyboard ring, and that no other rule names its parts; then
  * its inks as token arithmetic over the seven palettes, the figures its group states.

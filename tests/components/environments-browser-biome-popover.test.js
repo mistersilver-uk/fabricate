@@ -14,8 +14,10 @@ import {
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
 import { describeBrowserListState } from '../helpers/browserListStateCases.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const VOCABULARIES = 'FABRICATE.Admin.Manager.Environment.Vocabularies';
 
 // EnvironmentsBrowserView's Settings tab renders the biome vocabulary panel, which
 // mounts IconPicker + (conditionally) TintPicker side by side, plus every
@@ -26,7 +28,7 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-env-biome-popover-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/gatheringImageDefaults.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
@@ -48,10 +50,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/dropUtils.js',
     // The browse view-state the environments browser and its two gathering children
-    // read (issue 1438).
+    // read.
     'src/ui/model/managerBrowserViewState.js',
     'src/ui/model/browserPagination.js',
-    // The shared colour-token constant + its localized labels (issue 1036). Both colour
+    // The shared colour-token constant + its localized labels. Both colour
     // components import it, and both are compiled below.
     'src/ui/svelte/util/managerColorTokens.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
@@ -59,10 +61,10 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/anchoredPopover.js',
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/svelte/actions/dragDrop.js',
-    // `ActionMenu`'s own import-free leaves (issue 1515).
+    // `ActionMenu`'s own import-free leaves.
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/util/actionMenuLayout.js',
-    // The Times of day panel's time-of-day bar (issue 2431).
+    // The Times of day panel's time-of-day bar.
     'src/ui/svelte/apps/manager/environment/timeOfDayBandModel.js',
     'src/systems/normalize/gatheringConditionOptions.js',
     'src/utils/scalars.js',
@@ -70,16 +72,16 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/rangeBarGeometry.js',
     'src/ui/svelte/util/rangeBarText.js',
   ],
-  // The browse-list wiring is a runes composable (issue 1716), reached by this view and by the
+  // The browse-list wiring is a runes composable, reached by this view and by the
   // two gathering browsers it compiles below, so it is compiled rather than copied. An omission
   // cancels this suite rather than failing it.
   runeModules: ['src/ui/svelte/apps/manager/browserListState.svelte.js'],
   compiledModules: [
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
-    // THE shared overflow action menu (issue 1477). All three browsers in this tree render one
-    // per row since issue 1515, and it renders `IconButton` above as its trigger and `Kicker` as
+    // THE shared overflow action menu. All three browsers in this tree render one
+    // per row, and it renders `IconButton` above as its trigger and `Kicker` as
     // its heading.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/ActionMenu.svelte',
@@ -91,9 +93,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/TintSwatches.svelte',
     'src/ui/svelte/components/TintPicker.svelte',
     'src/ui/svelte/components/SearchField.svelte',
-    // The parties pane's refusal banner is the shared notice as of issue 1515.
+    // The parties pane's refusal banner is the shared notice.
     'src/ui/svelte/components/Notice.svelte',
-    // The environment list's loading and error forms (issue 2548), over the notice.
+    // The environment list's loading and error forms, over the notice.
     'src/ui/svelte/components/ListState.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte',
@@ -102,10 +104,14 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/ListRow.svelte',
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/apps/manager/InlineRenameField.svelte',
     'src/ui/svelte/apps/manager/RealmOverridePicker.svelte',
-    // The three card components the parties rebuild added (issue 1182).
+    // The three card components of the parties tab.
     'src/ui/svelte/apps/manager/PartyMemberRow.svelte',
     'src/ui/svelte/apps/manager/PartyAddMemberPanel.svelte',
     'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte',
@@ -119,7 +125,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/ThresholdBandStrip.svelte',
     'src/ui/svelte/apps/manager/environment/TimeOfDayBar.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringConditionPanel.svelte',
-    // The empty environment list's first steps (issue 2548).
+    // The empty environment list's first steps.
     'src/ui/svelte/apps/manager/environment/EnvironmentsEmptyActions.svelte',
     'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte',
   ],
@@ -178,14 +184,14 @@ async function mountSettingsTab() {
 
 // Stubs the trigger's rect (the popover-positioning math reads it) and marks the
 // mounted root as the manager shell so `resolveOverlayHost` — which `anchoredPopover`
-// calls on the view's behalf since issue 1500 converted this seventh hand-written copy
+// calls on the view's behalf
 // — walks up to a host. WITHOUT this the portal no-ops and the popover never leaves the
 // trigger's own DOM subtree, which would silently defeat the regression this suite
 // exists to catch, since the real bug only exists once the popover is portaled away
 // from the trigger.
 // happy-dom gives every element a zero rect and the string branch KEEPS it: minLeft becomes 16
 // and maxRight −16, a zero-width band that `computeIconPickerPopoverLayout` answers `null` for
-// (`iconPickerPopover.js:77-78`), and the action then CLEARS the style, so the panel renders
+// it, and the action then CLEARS the style, so the panel renders
 // with `style=""` and a positioning regression is invisible. These numbers are a manager
 // column inset 60px from the left of a 1280px window: they are arbitrary, but they must
 // be non-degenerate for the arithmetic below to have an answer.
@@ -220,21 +226,26 @@ async function openBiomePopover(trigger) {
   flushSync();
 }
 
-// File-level, because this harness now serves the shared crafting-system switch run below as
-// well as the popover describe (issue 1716); a `before` inside one describe never reaches another.
+// File-level, because this harness serves the shared crafting-system switch run below as
+// well as the popover describe; a `before` inside one describe never reaches another.
+let restoreCopy;
 before(async () => {
   await harness.setup();
+  restoreCopy = installKeyedI18n();
   // The popover binds its listeners to, and reads the viewport of, its own `document.defaultView`,
-  // happy-dom's real Window, apart from the flattened `globalThis` (issue 2454).
+  // happy-dom's real Window, apart from the flattened `globalThis`.
   // `defineProperty` and not `view.innerWidth = 1280`.
   const view = document.defaultView;
   Object.defineProperty(view, 'innerWidth', { value: 1280, configurable: true });
   Object.defineProperty(view, 'innerHeight', { value: 800, configurable: true });
 });
-after(harness.teardown);
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(harness.remount);
 
-describe('EnvironmentsBrowserView biome colour popover dismissal (issue 921)', () => {
+describe('EnvironmentsBrowserView biome colour popover dismissal', () => {
   it("right-clicking the open popover's own trigger closes it instead of reopening it", async () => {
     const target = await mountSettingsTab();
     const trigger = stageManagerShell(target);
@@ -295,7 +306,7 @@ describe('EnvironmentsBrowserView biome colour popover dismissal (issue 921)', (
     assert.ok(document.activeElement === trigger, 'and returns focus to the anchor');
   });
 
-  // A deleted anchor (issue 2459): deleting the open biome unmounts its icon while the one picker
+  // A deleted anchor: deleting the open biome unmounts its icon while the one picker
   // stays mounted, so focus must land on the pill list rather than fall to `body`.
   it('a deleted anchor closes the panel and focuses the pill list', async () => {
     const seeded = (values) => ({
@@ -321,10 +332,10 @@ describe('EnvironmentsBrowserView biome colour popover dismissal (issue 921)', (
       .querySelector(':scope .manager-condition-pill-list');
     assert.ok(document.activeElement === list, 'focus lands on the pill list');
     assert.equal(list.getAttribute('role'), 'group');
-    assert.equal(list.getAttribute('aria-label'), 'Vocabulary values');
+    assert.equal(list.getAttribute('aria-label'), localized(`${VOCABULARIES}.Values`));
   });
 
-  // THE POSITIONING HALF (issue 1500). Every case above is about DISMISSAL.
+  // THE POSITIONING HALF. Every case above is about DISMISSAL.
   //   bounds  `.manager-main` at left 60 / right 1220, inset 16 → minLeft 76, maxRight 1204
   //   width   the primitive's band 240/340, and the trigger is narrower → 240
   //   left    horizontalAlign 'left' → the trigger's own 140, inside [76, 1204 − 240]
@@ -379,20 +390,23 @@ describe('EnvironmentsBrowserView biome colour popover dismissal (issue 921)', (
   });
 });
 
-// Free hex is opt-in (issue 2352): the biome option record carries a `customColor` sibling, so
+// Free hex is opt-in: the biome option record carries a `customColor` sibling, so
 // both biome pickers pass `allowCustom`, and a dropped opt-in would silently lose the field.
-describe('EnvironmentsBrowserView biome pickers offer the free hex (issue 2352)', () => {
+describe('EnvironmentsBrowserView biome pickers offer the free hex', () => {
   /** The hex field's input inside the open palette, named by its `customHexLabel` caption. */
   function customHexInput() {
     const input = globalThis.document.querySelector(
       `${COLOR_PANEL} label.manager-color-custom input[data-manager-custom-color]`
     );
-    return input && input.closest('label').textContent.trim() === 'Custom hex' ? input : null;
+    const caption = localized(`${VOCABULARIES}.CustomHex`);
+    return input?.closest('label').textContent.trim() === caption ? input : null;
   }
 
   it('the new-biome colour button opens a palette with the hex field', async () => {
     const target = await mountSettingsTab();
-    const trigger = target.querySelector('[aria-label="New biome colour"]');
+    const trigger = target.querySelector(
+      `[aria-label="${localized(`${VOCABULARIES}.NewBiomeColor`)}"]`
+    );
     assert.ok(trigger, 'the new-biome colour trigger renders');
 
     trigger.click();
@@ -483,7 +497,7 @@ describeBrowserListState({
       gatheringConfig: gatheringRows('environments', 0, 'Glade'),
       browserState,
     }),
-    selector: '[data-gathering-vocabulary-panel="biomes"] form input[aria-label="Add biome"]',
+    selector: `[data-gathering-vocabulary-panel="biomes"] form input[aria-label="${localized(`${VOCABULARIES}.AddBiome`)}"]`,
     typed: 'Mushroom forest',
     why: 'a half-typed biome name belongs to the system it was being added to, so the switch clears it',
   },

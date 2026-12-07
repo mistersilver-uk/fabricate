@@ -1,4 +1,4 @@
-/** `Stepper`'s opt-in formatted mode and its keyboard/ARIA contract (issue 2005). */
+/** `Stepper`'s opt-in formatted mode and its keyboard/ARIA contract. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

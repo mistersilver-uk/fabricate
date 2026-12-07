@@ -1,6 +1,5 @@
 /**
- * THE WORLD ESSENCE COLOUR, EVERYWHERE AN ESSENCE IS DRAWN (issue 1371 r18-colour, maintainer
- * ruling M29).
+ * THE WORLD ESSENCE COLOUR, EVERYWHERE AN ESSENCE IS DRAWN.
  */
 
 import assert from 'node:assert/strict';
@@ -100,7 +99,7 @@ const EARTH = { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken:
 /** No icon and no colour: the state the lab world seeds on purpose (`labContent.js`'s `air`). */
 const AIR = { id: 'air', name: 'Air', quantity: 3 };
 
-describe('Chip — the `tint` prop (issue 1371 r18-colour, M29)', () => {
+describe('Chip — the `tint` prop', () => {
   before(async () => {
     await chip.setup();
   });
@@ -156,7 +155,7 @@ describe('Chip — the `tint` prop (issue 1371 r18-colour, M29)', () => {
   });
 
   it('states the reference face: the colour on the INK over the quiet surface behind the plain hairline', () => {
-    // `proto:5502`: `background: var(--surface-soft); border: 1px solid var(--border); color: e.color`.
+    // The reference: `background: var(--surface-soft); border: 1px solid var(--border); color: e.color`.
     const rule = ruleFor('.manager-chip.has-tint');
     assert.match(rule, /(?:^|[^-])color:\s*var\(--fab-chip-color\)/, 'the ink is the chip’s own colour');
     assert.match(rule, /background:\s*var\(--fab-surface-soft\)/, 'over the soft surface');
@@ -185,7 +184,7 @@ describe('Chip — the `tint` prop (issue 1371 r18-colour, M29)', () => {
   });
 });
 
-describe('EssenceChip — the essence-to-chip mapping, owned once (issue 1371 r18-colour)', () => {
+describe('EssenceChip — the essence-to-chip mapping, owned once', () => {
   before(async () => {
     await essenceChip.setup();
   });
@@ -203,7 +202,7 @@ describe('EssenceChip — the essence-to-chip mapping, owned once (issue 1371 r1
     assert.equal(count.textContent, '2');
     assert.ok(!node.querySelector('.fab-essence-chip-name'), 'the name is not drawn unless asked');
     assert.equal(node.getAttribute('title'), 'Fire 2', 'the accessible name pairs name and count');
-    // Spoken beside the hidden count, not an `aria-label` on a bare span (issue 2858).
+    // Spoken beside the hidden count, not an `aria-label` on a bare span.
     assert.equal(node.querySelector('.manager-chip-name').textContent, 'Fire 2');
     essenceChip.remount();
   });
@@ -244,7 +243,7 @@ describe('EssenceChip — the essence-to-chip mapping, owned once (issue 1371 r1
   });
 });
 
-describe('ComponentRow — the badges carry the essence colour (M29 site a)', () => {
+describe('ComponentRow — the badges carry the essence colour', () => {
   before(async () => {
     await row.setup();
   });
@@ -288,7 +287,7 @@ describe('ComponentRow — the badges carry the essence colour (M29 site a)', ()
   });
 });
 
-describe('ComponentBrowserInspector — the essence run under the subline (M29 site c)', () => {
+describe('ComponentBrowserInspector — the essence run under the subline', () => {
   before(async () => {
     await inspector.setup();
   });
@@ -347,7 +346,7 @@ describe('ComponentBrowserInspector — the essence run under the subline (M29 s
   });
 });
 
-describe('EssenceQuantityCard — the tile is the shared glyph chip in the essence’s colour (M29 site b)', () => {
+describe('EssenceQuantityCard — the tile is the shared glyph chip in the essence’s colour', () => {
   before(async () => {
     await card.setup();
   });
@@ -359,7 +358,7 @@ describe('EssenceQuantityCard — the tile is the shared glyph chip in the essen
     assert.ok(Boolean(tile), 'the identity row leads with the shared medallion');
     assert.ok(tile.classList.contains('is-glyph-chip'), 'as the borderless glyph chip the bulk rows draw');
     assert.equal(tile.getAttribute('data-medallion-tint'), 'peach', 'inked in the essence’s colour');
-    assert.match(tile.getAttribute('style'), /width:\s*22px;\s*height:\s*22px/, 'at the reference’s 22px (`proto:5717`)');
+    assert.match(tile.getAttribute('style'), /width:\s*22px;\s*height:\s*22px/, 'at the reference’s 22px');
     assert.ok(tile.querySelector('i.fa-fire'), 'carrying the essence’s glyph');
     assert.equal(root.querySelector('.manager-component-essence-name').textContent, 'Fire');
     card.remount();

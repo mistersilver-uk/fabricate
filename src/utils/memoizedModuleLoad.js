@@ -1,4 +1,4 @@
-/** IN-FLIGHT MEMOIZATION FOR A DEFERRED MODULE LOAD (issue 1565). */
+/** In-flight memoization for a deferred module load. */
 
 /** Wrap a loader so concurrent and repeat callers share one attempt. */
 export function createMemoizedLoad(load) {

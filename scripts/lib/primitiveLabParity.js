@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab parity oracle's browser-free half (issue 1487). `library.html` opened over
+ * The Primitive Lab parity oracle's browser-free half. `library.html` opened over
  * `file://` is the reference; every element the lab did not replace must compute the same style.
  * Walks are keyed by position, since the library has no ids, and a `.unit` holding a live specimen
  * is skipped on both sides, so `evaluateSpecimen` judges each specimen on its own terms instead.

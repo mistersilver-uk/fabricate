@@ -7,12 +7,12 @@
   the SAME `.manager-checks-tier-*` contract as `CraftingCheckEditor`; the column-header row goes
   with the table, one text field and one number needing none once labelled.
 
-  The row renders through `SortableList` (issue 1512), which draws the numbered badge, the rocker,
+  The row renders through `SortableList`, which draws the numbered badge, the rocker,
   the delete and the polite announcement; the library's section 16 carries the ruling.
 
-  Under a character value (issue 2005) a tier names its difficulty ADJUSTMENT instead of a DC; a
+  Under a character value a tier names its difficulty adjustment instead of a DC; a
   tier without one reads `—` and says so, and its kept DC is left untouched. Under a counting check
-  (issue 2006) a tier names the successes it needs the same way, never reading its DC as a count.
+  a tier names the successes it needs the same way, never reading its DC as a count.
 -->
 <script>
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
@@ -95,7 +95,7 @@
     onChange(list.filter((tier) => tier.id !== id));
   }
 
-  // Both inputs are the shared list's (issue 1512) — the drag source, the grip, the arrow keys,
+  // Both inputs are the shared list's — the drag source, the grip, the arrow keys,
   // the rocker and the announcement. This surface keeps only the array move.
 
   /** Move one row, clamped. A move to where it already is emits nothing. */
@@ -172,7 +172,7 @@
               'No tiers yet. Add named tiers a recipe can select to override the DC.'
             ))}
     </p>
-    <!-- The adder follows the empty message (issue 1512): with no tiers there is no list for it to
+    <!-- The adder follows the empty message: with no tiers there is no list for it to
          be a footer of, and an empty state that says "add one" with nothing to press is a dead end. -->
     {@render addTierButton()}
   {:else}

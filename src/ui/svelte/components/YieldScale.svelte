@@ -188,7 +188,7 @@
     font-size: 9.5px;
   }
 
-  /* Muted on the row's ground, secondary on a cleared row's success wash (D13). */
+  /* Muted on the row's ground, secondary on a cleared row's success wash. */
   .fab-yield-reading {
     min-width: 0;
     color: var(--fab-text-muted);

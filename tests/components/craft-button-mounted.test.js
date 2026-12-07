@@ -1,4 +1,4 @@
-/** Issue 2752: the run summary's craft action keeps focus and refuses a second press while a craft is in flight. */
+/** The run summary's craft action keeps focus and refuses a second press while a craft is in flight. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';

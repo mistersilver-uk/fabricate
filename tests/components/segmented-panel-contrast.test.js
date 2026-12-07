@@ -1,5 +1,5 @@
 /**
- * Issue 2856 — the `SegmentedControl` `'panel'` surface paints `--fab-bg-0`, an opaque ground, so
+ * The `SegmentedControl` `'panel'` surface paints `--fab-bg-0`, an opaque ground, so
  * every face over it reads the same on whichever of the four grounds the control sits: the idle
  * ink at rest and under the pointer, the selected ink on its fill under no tone and each published
  * tone and variant, and the keyboard ring on the track and on each ground it reaches past it, in all

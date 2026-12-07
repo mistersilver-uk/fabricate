@@ -1,5 +1,5 @@
 /**
- * Phase E's prerequisite and start-rule probe (issue 3088), on a forge of its own: the GM captures
+ * Phase E's prerequisite and start-rule probe, on a forge of its own: the GM captures
  * the raw world Character Prerequisite setting, then seeds a prerequisite the crafter fails before
  * any start, so the run's terms hold it. A fresh start records its ingot's +2 heat contribution in
  * `startedWith`; the gated action is refused `prerequisite-unmet` with the run unchanged and

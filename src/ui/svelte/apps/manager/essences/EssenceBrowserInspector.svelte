@@ -142,7 +142,7 @@
     return item?.img || 'icons/svg/item-bag.svg';
   }
 
-  // Delete's consequence sits in the content above the foot and describes the verb (issue 2498).
+  // Delete's consequence sits in the content above the foot and describes the verb.
   const uid = $props.id();
   const deleteNoteId = `${uid}-delete-note`;
   const deleteNote = $derived.by(() => {

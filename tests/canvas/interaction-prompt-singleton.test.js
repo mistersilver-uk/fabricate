@@ -119,7 +119,7 @@ test('show() builds exactly one fixed-position toast appended to <body>', async 
   });
 });
 
-test('show() applies the configured anchor from the per-client setting (issue 300)', async () => {
+test('show() applies the configured anchor from the per-client setting', async () => {
   const previousGame = globalThis.game;
   globalThis.game = { settings: { get: (ns, key) => (ns === 'fabricate' && key === 'interactionPromptPosition' ? 'top-right' : undefined) } };
   try {
@@ -137,7 +137,7 @@ test('show() applies the configured anchor from the per-client setting (issue 30
   }
 });
 
-test('show() falls back to bottom-center when the position setting read throws (issue 300)', async () => {
+test('show() falls back to bottom-center when the position setting read throws', async () => {
   const previousGame = globalThis.game;
   globalThis.game = { settings: { get() { throw new Error('settings not ready'); } } };
   try {

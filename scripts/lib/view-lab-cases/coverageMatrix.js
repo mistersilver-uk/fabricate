@@ -29,7 +29,7 @@ export const CASES = Object.freeze([
       { selector: '#recipe-tab-results' },
     ],
     expectView: 'recipe-edit',
-    // Each result set names the ingredient set routing into it (issue 2512).
+    // Each result set names the ingredient set routing into it.
     expectSelector: '[data-recipe-result-set-id] [data-route-sources-chip]',
     kinds: ['manager', 'recipes', 'resolution-mode'],
     sourceMatches: [
@@ -49,7 +49,7 @@ export const CASES = Object.freeze([
       { selector: '#recipe-tab-results' },
     ],
     expectView: 'recipe-edit',
-    // Each result set names the outcome tier routing into it (issue 2512).
+    // Each result set names the outcome tier routing into it.
     expectSelector: '[data-recipe-result-set-id] [data-route-sources-chip]',
     kinds: ['manager', 'recipes', 'resolution-mode'],
     sourceMatches: [
@@ -75,7 +75,7 @@ export const CASES = Object.freeze([
     expectSelector: '.fabricate-manager [data-band-strip-band]',
     kinds: ['manager', 'checks', 'resolution-mode'],
     // No pattern for `components/ThresholdBandStrip.svelte`: it is a broad signal, so `sourceMatches` never sees it.
-    // The strip's pure geometry and its words are utils, so they are named here as well (issues 2431, 2435).
+    // The strip's pure geometry and its words are utils, so they are named here as well.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\//,
       /^src\/ui\/svelte\/util\/rangeBar(?:Geometry|Text)\.js$/,
@@ -87,7 +87,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     reaches: 'beyond',
     query: { system: 'lab-runework' },
-    // The frame that shows the whole ramp (issue 1096). A signed offset commits on Enter or blur.
+    // The frame that shows the whole ramp. A signed offset commits on Enter or blur.
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-crafting' },
@@ -114,7 +114,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: the walk never switches the DC source, so the dynamic branch has no counterpart.
     reaches: 'beyond',
     smokeLabels: [],
-    // Criterion 14's subject: the dynamic-DC macro card, the one shipped consumer moved onto `ItemDropZone`.
+    // The dynamic-DC macro card, the one shipped consumer moved onto `ItemDropZone`.
     query: { system: 'lab-alchemy' },
     steps: [
       'Checks',
@@ -125,7 +125,7 @@ export const CASES = Object.freeze([
     expectView: 'checks-crafting',
     kinds: ['manager', 'checks'],
     sourceMatches: [
-      // `ItemDropZone` is deliberately not claimed here (issue 1509): it is a broad signal, so it was never read.
+      // `ItemDropZone` is deliberately not claimed here: it is a broad signal, so it was never read.
       /^src\/ui\/svelte\/apps\/manager\/checks\/SimpleCraftingCheckEditor\.svelte$/,
       /^src\/ui\/model\/macroReference\.js$/,
       CHECKS_ROUTE_MODEL_PATTERN,
@@ -137,7 +137,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: every simple check in the fixture world authors no recipe tier, so the list is unphotographed.
     reaches: 'beyond',
     smokeLabels: [],
-    // The row treatment issue 1096 changed: the recipe-tier list was the last consumer of the boxed outcome table.
+    // The recipe-tier list's row treatment: two authored tiers rendered as sortable list rows.
     query: {},
     steps: [
       'Checks',
@@ -149,7 +149,7 @@ export const CASES = Object.freeze([
       { selector: '[data-tier-row]', scroll: true },
     ],
     expectView: 'checks-crafting',
-    // The row, not the card: a card keeping its old table still satisfies a selector aimed at the section. The `role="list"` wrapper this used to name is the shared list's own `<ul>` as of issue 1512.
+    // The row, not the card: a card keeping its old table still satisfies a selector aimed at the section. The `role="list"` wrapper this used to name is the shared list's own `<ul>`.
     expectSelector: '.fabricate-manager .fabricate-sortable-list-row[data-tier-row]',
     kinds: ['manager', 'checks'],
     sourceMatches: [
@@ -161,8 +161,8 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-crafting-recipe-tiers-narrow',
     label: 'Manager — Checks crafting recipe tiers at the declared floor',
-    // The tier row's AFTER frame (issue 1512): it gains the numbered badge and the chevron rocker
-    // issue 1096 refused, and the rocker has to stay on the row's one line at 1024x640.
+    // The tier row at the declared floor: it carries the numbered badge and the chevron rocker, and the
+    // rocker has to stay on the row's one line at 1024x640.
     reaches: 'beyond',
     smokeLabels: [],
     query: {},
@@ -198,7 +198,7 @@ export const CASES = Object.freeze([
       'Checks',
       { selector: '#manager-checks-nav-crafting' },
       { selector: '#checks-section-triggers' },
-      // The list collapses (issue 1096), so the tier-step row is not in the document until its trigger is opened.
+      // The list collapses, so the tier-step row is not in the document until its trigger is opened.
       { selector: '[data-trigger="rw-trig-step-up"] [data-rule-row-disclosure]' },
       // Anchored on a named trigger's tier-step row: which control is last depends on the mode.
       { selector: '[data-trigger="rw-trig-step-up"] [data-trigger-tier-step]', scroll: true },
@@ -353,7 +353,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'checks-crafting',
     expectSelector: '.fabricate-manager [data-simple-band-strip] [data-band-strip-handle]',
-    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight (issue 2257 D8).
+    // The `toolbar` rung: 11.5px at the sort-direction `Button`'s weight.
     expectLayout: {
       controls: [
         { selector: '[data-simple-band-record]', styles: 'font-size: 11.5px; font-weight: 600' },
@@ -361,7 +361,7 @@ export const CASES = Object.freeze([
       ],
     },
     kinds: ['manager', 'checks'],
-    // The strip's simple mode, one of the two frames `BROAD_SIGNAL_CASE_OVERRIDES` names for it (issue 1378).
+    // The strip's simple mode, one of the two frames `BROAD_SIGNAL_CASE_OVERRIDES` names for it.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\/SimpleCraftingCheckEditor\.svelte$/,
       CHECKS_ROUTE_MODEL_PATTERN,
@@ -374,7 +374,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke: every routed check in the fixture world authors three tiers, so the starting state was unframed.
     reaches: 'beyond',
     smokeLabels: [],
-    // The dead end that was fixed (issue 1097 follow-up, maintainer report).
+    // The empty outcomes list: its add control has to stay reachable.
     query: { system: 'lab-alchemy' },
     steps: [
       'Checks',
@@ -443,7 +443,7 @@ export const CASES = Object.freeze([
     reaches: 'beyond',
     query: { tab: 'crafting' },
     steps: [
-      // Narrowed first: the list pages at 12 by name, so an unfiltered row sinks onto page 2 as the lab world grows (issue 1911).
+      // Narrowed first: the list pages at 12 by name, so an unfiltered row sinks onto page 2 as the lab world grows.
       { selector: '.crafting-browser-search input', fill: 'Forge Longsword' },
       { selector: '.crafting-recipe-row[data-recipe-id="sm-r-longsword"]' },
     ],
@@ -469,7 +469,7 @@ export const CASES = Object.freeze([
     reaches: 'beyond',
     query: { tab: 'crafting' },
     // The crafting list pages at twelve rows, and the lab world now holds more recipes than
-    // that ahead of the Runeblade alphabetically (issue 1907), so narrow the list first.
+    // that ahead of the Runeblade alphabetically, so narrow the list first.
     steps: [
       { selector: '.crafting-browser-search input', fill: 'Runeblade' },
       { selector: '.crafting-recipe-row[data-recipe-id="rw-r-blade"]' },
@@ -568,7 +568,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting', 'settings'],
     sourceMatches: [CRAFTING_SHARED],
   }),
-  // Issue 1198 — the player companion surface.
+  // The player companion surface.
   playerCase({
     id: 'player-test-companion-surface',
     label: 'Player app — navigation surface from a TEST companion',
@@ -635,11 +635,11 @@ export const CASES = Object.freeze([
     kinds: ['player', 'extension'],
     sourceMatches: PLAYER_EXTENSION_SOURCES,
   }),
-  // Issue 2008: the Preview stepper adds one bought die to the simulated roll only, marked on the
+  // The Preview stepper adds one bought die to the simulated roll only, marked on the
   // last original tile, while the odds and the inset reading stay at the base pool.
   managerCase({
     id: 'manager-checks-count-simulator-bought',
-    label: 'Manager — Checks count preview, a simulated roll with one bought die (frame 07 rail)',
+    label: 'Manager — Checks count preview, a simulated roll with one bought die, in the rail',
     smokeLabels: [],
     reaches: 'beyond',
     query: { system: 'lab-smithing', checkPreviewState: 'dice-pool-faults' },

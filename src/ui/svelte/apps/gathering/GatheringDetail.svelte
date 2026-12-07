@@ -38,6 +38,7 @@
   import LinkedScene from './LinkedScene.svelte';
   import Notice from '../../components/Notice.svelte';
   import InfoStrip from '../../components/InfoStrip.svelte';
+  import InspectorCard from '../../components/InspectorCard.svelte';
 
   let {
     environment = null,
@@ -248,7 +249,9 @@
 
     {#if sceneBlocked}
       <section class="gathering-detail-scene" data-gathering-scene-banner>
-        <LinkedScene {sceneUuid} {services} />
+        <InspectorCard>
+          <LinkedScene {sceneUuid} {services} />
+        </InspectorCard>
       </section>
     {/if}
 

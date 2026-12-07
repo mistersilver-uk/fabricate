@@ -1,5 +1,5 @@
 <!--
-  The SUBJECT's own check-modifier pick, for salvage and gathering (issue 1095). Under the
+  The subject's own check-modifier pick, for salvage and gathering. Under the
   `bySubject` combination rule the pick lives on the record being resolved, and this is the shared
   surface for the two new ones — `Component.salvage` and `GatheringTask`.
 

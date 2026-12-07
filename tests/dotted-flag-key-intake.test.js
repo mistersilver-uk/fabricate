@@ -1,5 +1,5 @@
 /**
- * The WRITE boundary for durable-flag map keys (issue 1143). Reader-side repair
+ * The WRITE boundary for durable-flag map keys. Reader-side repair
  * (`src/systems/recipeKeyedFlagEntries.js`) is best-effort, for worlds that already carry such an
  * id.
  */
@@ -56,7 +56,7 @@ const draft = { allowIncomplete: true, notify: false };
 // nests), plus a space and a slash, which `isSafeFlagKeySegment` also refuses.
 const UNSAFE_IDS = ['imported.recipe.id', 'a.b', 'has space', 'has/slash'];
 
-test('1143 createRecipe REFUSES a dotted recipe id at intake', async () => {
+test('createRecipe REFUSES a dotted recipe id at intake', async () => {
   const manager = makeRecipeManager();
 
   await assert.rejects(
@@ -67,7 +67,7 @@ test('1143 createRecipe REFUSES a dotted recipe id at intake', async () => {
   assert.equal(manager.getRecipes().length, 0, 'and nothing is persisted');
 });
 
-test('1143 createRecipe refuses every unsafe id shape, and accepts a generated one', async () => {
+test('createRecipe refuses every unsafe id shape, and accepts a generated one', async () => {
   const manager = makeRecipeManager();
 
   for (const id of UNSAFE_IDS) {
@@ -82,7 +82,7 @@ test('1143 createRecipe refuses every unsafe id shape, and accepts a generated o
   assert.equal(manager.getRecipes().length, 1);
 });
 
-test('1143 a world ALREADY holding a dotted recipe id still loads (repair, not brick)', async () => {
+test('a world ALREADY holding a dotted recipe id still loads (repair, not brick)', async () => {
   // `initialize()` / `reload()` rehydrate through `Recipe.fromJSON`, never `createRecipe`, so the
   // intake guard cannot retroactively refuse a recipe a previous version accepted.
   settingsStore.set('recipes', [recipeData('imported.recipe.id')]);
@@ -93,7 +93,7 @@ test('1143 a world ALREADY holding a dotted recipe id still loads (repair, not b
   settingsStore.delete('recipes');
 });
 
-test('1143 createSystem REFUSES a dotted crafting-system id at intake', async () => {
+test('createSystem REFUSES a dotted crafting-system id at intake', async () => {
   const manager = new CraftingSystemManager(makeRecipeManager());
   manager.initialized = true;
 
@@ -104,7 +104,7 @@ test('1143 createSystem REFUSES a dotted crafting-system id at intake', async ()
   assert.equal(manager.getSystems().length, 0);
 });
 
-test('1143 updateSystem cannot introduce a dotted system id (the id is pinned to the target)', async () => {
+test('updateSystem cannot introduce a dotted system id (the id is pinned to the target)', async () => {
   // The other half of the system write boundary: `createSystem` is guarded, and
   // `updateSystem` overrides `id` with the id it was called for, so a payload carrying a
   // dotted `id` cannot smuggle one past the guard on an edit.

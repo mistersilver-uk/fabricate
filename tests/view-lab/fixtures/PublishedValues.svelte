@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2452). It mounts five `Stepper`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts five `Stepper`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside the visible
   label the companion draws and named from the same words, so a case's steps type into and press
   what the fixture mounts. Every word is a companion's final text, so none is localized.

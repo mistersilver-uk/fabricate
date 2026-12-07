@@ -1,21 +1,21 @@
-<!-- ListRow: the dense read-only row (issue 1648) and its selectable form (issue 1778). The caller
+<!-- ListRow: the dense read-only row and its selectable form. The caller
      supplies entitled display strings. With no form prop the dense output is unchanged; `onOpen`
      makes the content one native button, `openProps` alone an inert div, and `trailing` and
      `aside` sit beside it. `inset="row"` gives the dense selectable form the dense row's inset,
-     and `detailAlign="end"` holds the detail at the trailing edge (issue 2321). `bodyBasis="fill"`
+     and `detailAlign="end"` holds the detail at the trailing edge. `bodyBasis="fill"`
      gives a form's body `flex: 1 1 0`, so text under the name wraps inside it and the trailing
-     figures keep the first flex line (issue 2257). `class` and a rest spread land on the root;
+     figures keep the first flex line. `class` and a rest spread land on the root;
      `data-list-row` wins. One root holds every form; `aside` has one render tag, `leading`, `badges`
      and `meta` sit in `content`, which one of three exclusive branches renders, and `trailing` has
-     a wrapped tag and a bare one, so the published seam can fill each (issues 2793 and 2843).
-     `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each (issue 2850).
+     a wrapped tag and a bare one, so the published seam can fill each.
+     `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each.
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
-     button, else on the root, and `busy` swaps the mark or `leading` for a spinner (issue 2851).
+     button, else on the root, and `busy` swaps the mark or `leading` for a spinner.
      `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
-     keeps the button's description while Foundry's tooltip rewrites it (issue 3013).
+     keeps the button's description while Foundry's tooltip rewrites it.
      `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
      open control, so a click between two radios presses neither while the rest of the aside still
-     opens the row (issue 3070); unpublished. `frame="none"` (dense only, unpublished) drops the
+     opens the row; unpublished. `frame="none"` (dense only, unpublished) drops the
      row's own border, radius and fill, for rows a caller frames as one list. -->
 <script>
   import { getContext } from 'svelte';
@@ -89,7 +89,7 @@
   const shaped = $derived(
     Boolean(openProps || leading || badges || meta || children || aside) || isDefault || isCard
   );
-  // `onOpen` is only tested here, so the published callback gate admits it (issue 2793).
+  // `onOpen` is only tested here, so the published callback gate admits it.
   const form = $derived(shaped || Boolean(onOpen));
   const rowClass = $derived([
     'fabricate-list-row',

@@ -1,14 +1,14 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2448). It mounts the seven data-only leaves,
-  then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice` (issue 2451), a
-  `Button` in each empty panel (issue 2452), a read-only and a selected `ListRow` (issue 2784), and
-  a truncated `Chip` in a one-track cell (issue 2817), through the page-session seam
+  A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
+  then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
+  `Button` in each empty panel, a read-only and a selected `ListRow`, and
+  a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
   it owns. A mount's third member lists the mounts made inside its `children`
   content slot, each into a `div` the fixture appends there. The effect's teardown destroys the
   outer handles only, so the seam ends the nested ones. It keeps the Promise `load(['Rail'])`
-  returned and mounts once that has settled, as a companion does, because `Rail` is lazy (issue
-  2455); `tests/view-lab/mount.js` awaits the same `loaded` before the frame is measured. Every
+  returned and mounts once that has settled, as a companion does, because `Rail` is lazy;
+  `tests/view-lab/mount.js` awaits the same `loaded` before the frame is measured. Every
   word is a companion's final text, so none is localized, and the art is the lab world's own, so
   `tests/view-lab-fixture-assets.test.js` resolves it. `tests/view-lab/mount.js` mounts it for
   `?specimen=published-leaves` only.

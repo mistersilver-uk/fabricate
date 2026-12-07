@@ -14,7 +14,7 @@ const CAPTION = '[data-iterative-actions-caption]';
 const NOTICE_VERDICT = '[data-iterative-notice="verdict"]';
 
 /**
- * One frame of the player Journal's Session Supply or Post-goal Rest (issue 3081): the `scenario`
+ * One frame of the player Journal's Session Supply or Post-goal Rest: the `scenario`
  * run state over the lab's `iterative` state, proving the one positive selector it names.
  */
 const supplyCase = ({ id, label, scenario, iterative, steps = [], ...rest }) =>
@@ -206,7 +206,7 @@ const REST_CASES = [
   }),
 ];
 
-/** The statuses row, THEN and the status sentences (issue 3089), over the lab's `statuses` library. */
+/** The statuses row, THEN and the status sentences, over the lab's `statuses` library. */
 const STATUS_ROW = '[data-iterative-statuses]';
 const SESSIONS = '[data-iterative-sessions]';
 const statusCase = (entry) => supplyCase({ iterative: 'statuses', ...entry });
@@ -270,7 +270,7 @@ const STATUS_CASES = [
 ];
 
 /**
- * The circumstance banner, ledger bonus, next session and needs (issue 3090), each a
+ * The circumstance banner, ledger bonus, next session and needs, each a
  * `circumstance-*` run state over the `workpiece` world, or the rest world `iterative` names.
  */
 const BANNER = '[data-iterative-circumstance-state]';
@@ -344,7 +344,7 @@ const CIRCUMSTANCE_CASES = [
     steps: [toBanner],
     expectSelector: '[data-iterative-circumstance-state="due"]',
   }),
-  // Issue 3212: each banner state beneath the statuses row, over a library with statuses.
+  // Each banner state beneath the statuses row, over a library with statuses.
   ...[
     ['', 'working', 'statuses', 'a worked step'],
     ['ended-', 'ended', 'statuses', 'a step that has ended'],
@@ -400,7 +400,7 @@ const CIRCUMSTANCE_CASES = [
 
 /**
  * The prerequisite note and refusal, a step start's contributions and an Action Adjustment's
- * ledger note (issue 3088, D-10), each its own run state over the `workpiece` world.
+ * ledger note, each its own run state over the `workpiece` world.
  */
 const STARTED_PART = '[data-iterative-started-with] [data-start-part="heat"]';
 const REQUIREMENT_CASES = [
@@ -451,7 +451,7 @@ export const CASES = Object.freeze([
   ...STATUS_CASES,
   ...CIRCUMSTANCE_CASES,
   ...REQUIREMENT_CASES,
-  // Issue 3087: a workpiece begun with the check off reads no check on its card, notice and sessions.
+  // A workpiece begun with the check off reads no check on its card, notice and sessions.
   workpieceCase({
     id: 'player-journal-iterative-check-off-card',
     label: 'Player Journal — workpiece card with the check off',

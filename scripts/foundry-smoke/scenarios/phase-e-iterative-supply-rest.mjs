@@ -1,5 +1,5 @@
 /**
- * Phase E's Session Supply and Post-goal Rest probes on the Iterative Attempts forge (issue 3081),
+ * Phase E's Session Supply and Post-goal Rest probes on the Iterative Attempts forge,
  * taken from the player's client: a GM-granted session spent in the attempt's own actor write,
  * an empty supply refused with nothing written, a free action taken at zero and a GM top-up seen
  * live; then a one-step recipe whose goal rests an hour, settled by the GM's world-time advance

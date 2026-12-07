@@ -1,6 +1,5 @@
 /**
- * `apps/manager/essences/essenceStudio.js` — the Essence Studio's presentation adapter (issue
- * 1036).
+ * `apps/manager/essences/essenceStudio.js` — the Essence Studio's presentation adapter.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -25,7 +24,7 @@ const BOTH_GATES = { effectTransferEnabled: true, propertyMacrosEnabled: true };
 // `sourceState: 'linked'` is not decoration.
 const CONFIGURED = { hasEffectTransfer: true, hasPropertyMacro: true, sourceState: 'linked' };
 
-test('1036: both capability pills render for a DISABLED essence, in the muted tone', () => {
+test('both capability pills render for a DISABLED essence, in the muted tone', () => {
   const enabled = essenceCapabilityPills({ ...CONFIGURED, enabled: true }, BOTH_GATES, text);
   const disabled = essenceCapabilityPills({ ...CONFIGURED, enabled: false }, BOTH_GATES, text);
 
@@ -43,11 +42,11 @@ test('1036: both capability pills render for a DISABLED essence, in the muted to
   assert.deepEqual([...new Set(enabled.map((pill) => pill.tone))], ['info']);
 });
 
-test('1036: the Effects pill reports a BROKEN source, not merely a configured one', () => {
+test('the Effects pill reports a BROKEN source, not merely a configured one', () => {
   // `hasEffectTransfer` means "a source is CONFIGURED", which a `stale` or `missing` link still is.
   const healthy = essenceCapabilityPills({ ...CONFIGURED, enabled: true }, BOTH_GATES, text)[0];
   assert.equal(healthy.tone, 'info');
-  // Point 4 (maintainer round): the single Effects pill's two states each carry a DISTINCT
+  // The single Effects pill's two states each carry a DISTINCT
   // title, so "linked and working" versus "source no longer resolves" is legible without a
   // colour or glyph the reader must already know how to decode.
   assert.match(
@@ -81,7 +80,7 @@ test('1036: the Effects pill reports a BROKEN source, not merely a configured on
   );
 });
 
-test('1036: a gated-off capability shows no pill even though the essence carries it', () => {
+test('a gated-off capability shows no pill even though the essence carries it', () => {
   assert.deepEqual(
     essenceCapabilityPills(
       { ...CONFIGURED, enabled: true },
@@ -98,7 +97,7 @@ test('1036: a gated-off capability shows no pill even though the essence carries
   );
 });
 
-test('1036: the arithmetic row is unconditional and comes FIRST', () => {
+test('the arithmetic row is unconditional and comes FIRST', () => {
   const facts = projectEssenceBehaviourFacts(
     { enabled: false },
     { effectTransferEnabled: false, propertyMacrosEnabled: false },
@@ -113,7 +112,7 @@ test('1036: the arithmetic row is unconditional and comes FIRST', () => {
   );
 });
 
-test('1036: both behaviour rows state the SUPPRESSION in the same words, and neither mentions stacking', () => {
+test('both behaviour rows state the SUPPRESSION in the same words, and neither mentions stacking', () => {
   const suppressed = projectEssenceBehaviourFacts(
     { ...CONFIGURED, enabled: false },
     { ...BOTH_GATES, sourceName: 'Everburning Coal', macroName: 'Ember Infusion' },
@@ -146,7 +145,7 @@ test('1036: both behaviour rows state the SUPPRESSION in the same words, and nei
   );
 });
 
-test('1036: no effect COUNT is invented anywhere in the behaviour list', () => {
+test('no effect COUNT is invented anywhere in the behaviour list', () => {
   // `_buildEssenceCards` produces `{id, name, img}` and no effect count; producing one needs an
   // async `fromUuid` plus `doc.effects.size`.
   const facts = projectEssenceBehaviourFacts(
@@ -159,7 +158,7 @@ test('1036: no effect COUNT is invented anywhere in the behaviour list', () => {
   assert.doesNotMatch(facts[1].title, /\d/, 'no count at all, rather than a wrong one');
 });
 
-test('1036: the On-craft badge counts CONFIGURED behaviours, 0 through 2', () => {
+test('the On-craft badge counts CONFIGURED behaviours, 0 through 2', () => {
   assert.equal(essenceOnCraftCount(CONFIGURED, BOTH_GATES), 2);
   assert.equal(essenceOnCraftCount({ hasPropertyMacro: true }, BOTH_GATES), 1);
   assert.equal(essenceOnCraftCount({}, BOTH_GATES), 0);
@@ -170,7 +169,7 @@ test('1036: the On-craft badge counts CONFIGURED behaviours, 0 through 2', () =>
   );
 });
 
-test('1036: every validation check lands in exactly one rendered group', () => {
+test('every validation check lands in exactly one rendered group', () => {
   const { checks, groups } = essenceValidationPresentation(
     { name: 'Fire', icon: 'fas fa-fire' },
     {},
@@ -185,7 +184,7 @@ test('1036: every validation check lands in exactly one rendered group', () => {
   assert.equal(new Set(rendered).size, rendered.length, 'and none is shown twice');
 });
 
-test('1036: an informational check never paints as a warning, and a warning does', () => {
+test('an informational check never paints as a warning, and a warning does', () => {
   const { groups } = essenceValidationPresentation(
     // No colour, no description: colour is INFORMATIONAL (an unset essence renders in the
     // theme accent by design) and description is a WARNING.
@@ -204,7 +203,7 @@ test('1036: an informational check never paints as a warning, and a warning does
   assert.equal(rows.get('name').status, 'pass');
 });
 
-test('1036: a missing name is BLOCKING and a missing icon is too', () => {
+test('a missing name is BLOCKING and a missing icon is too', () => {
   const { counts, groups } = essenceValidationPresentation({}, {}, text);
   const rows = new Map(groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
   assert.equal(rows.get('name').status, 'block');
@@ -212,7 +211,7 @@ test('1036: a missing name is BLOCKING and a missing icon is too', () => {
   assert.equal(counts.blocking, 2);
 });
 
-test('1036: the tab ids are LITERALS the View Lab source scan can credit', () => {
+test('the tab ids are LITERALS the View Lab source scan can credit', () => {
   // `EssenceEditorTabs` builds `id={`essence-tab-${tab.id}`}`, an interpolation the scan cannot
   // read.
   assert.deepEqual(

@@ -1,6 +1,6 @@
 /**
- * `Medallion`'s `tone: accent` and `ink: neutral`, and the `warning` and `info` tones and inks
- * (issue 2847): what each paints, the precedence of `ink` over `tone` over `tint` on the glyph,
+ * `Medallion`'s `tone: accent` and `ink: neutral`, and the `warning` and `info` tones and inks:
+ * what each paints, the precedence of `ink` over `tone` over `tint` on the glyph,
  * and a value outside the accepted set drawing byte-identical to unset (ui-extension-points spec,
  * "Medallion").
  */

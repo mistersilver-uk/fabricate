@@ -1,5 +1,5 @@
 /**
- * The benchmark runner (issue 1071): builds a profile's fixture, runs its cases, and emits the two
+ * The benchmark runner: builds a profile's fixture, runs its cases, and emits the two
  * measurement classes strictly apart.
  */
 import { casesForProfile } from '../../tests/helpers/scale/benchmarkCases.js';
@@ -37,7 +37,7 @@ export async function runProfileCases({ fixture, modules, cases, reps, onProgres
     // ---- counted pass (also the warm-up) ----------------------------------------
     counters.reset();
     // The fixture-side `countingCandidates` array can only see a scan expressed as
-    // `find`/`filter`/`some`, so once identity resolution became index-backed (issue 1076) it would
+    // `find`/`filter`/`some`, so once identity resolution became index-backed it would
     // have reported a triumphant zero for work that is genuinely still O(library) once per index
     // build.
     modules.definitionIndex.resetIdentityCounters();

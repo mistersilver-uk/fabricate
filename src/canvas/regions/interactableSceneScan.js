@@ -1,5 +1,5 @@
 /**
- * PURE scene scan to display rows for the GM Manage Interactables panel (issue 335): name, type,
+ * Pure scene scan to display rows for the GM Manage Interactables panel: name, type,
  * source label, state and marker status per `fabricate.interactable` behaviour.
  * `sourceLabel` is the resolved label or `''`; a configured row that resolves nothing is
  * `sourceResolved: false` with its `sourceId`, and an unconfigured one is `sourceConfigured: false`.

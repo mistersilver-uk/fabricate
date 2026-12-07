@@ -51,10 +51,10 @@ function createRunJournalBuilder(facade, recipeManager, presentTools = null) {
     getTool: (systemId, toolId) => facade._resolveJournalTool(systemId, toolId),
     getGatheringTask: (environmentId, taskId) =>
       facade._resolveJournalGatheringTask(environmentId, taskId),
-    // Consulted only for a GM viewer; a player sees the generic blind label (issue 901).
+    // Consulted only for a GM viewer; a player sees the generic blind label.
     getGatheringBlindSecret: (runId) => facade.gatheringBlindRunStore?.get(runId) ?? null,
     // History names a blind task only once the reveal policy disclosed it, never because the
-    // viewer owns the actor (D-027); the engine makes the chat card's identical decision.
+    // viewer owns the actor; the engine makes the chat card's identical decision.
     isGatheringIdentityHidden: (args) =>
       getGatheringEngine()?.isHistoricalBlindIdentityHidden?.(args) === true,
     getResultItem: (itemUuid) => facade._resolveJournalResultItem(itemUuid),
@@ -63,7 +63,7 @@ function createRunJournalBuilder(facade, recipeManager, presentTools = null) {
     isActiveGM: isActiveJournalGM,
     localize: (key, data) => localizeGathering(key, data),
     nowWorldTime: () => facade.getWorldTime(),
-    // Unread here, but the snapshot must match every other pass's (issue 1228).
+    // Unread here, but the snapshot must match every other pass's.
     resolveComponentForItem: findMatchingComponent,
     getComponentSourceActors: ({ actor, run }) => {
       const uuids = Array.isArray(run?.componentSourceActorUuids)
@@ -88,7 +88,7 @@ function createRunJournalBuilder(facade, recipeManager, presentTools = null) {
         recipe,
         facade.craftingEngine?._currencySeams?.() ?? {}
       )(match),
-    // The aggregate: two currency ingredients affordable alone but not together (issue 1648).
+    // The aggregate: two currency ingredients affordable alone but not together.
     affordCurrencySpends: ({ actor, recipe, currencySpends }) =>
       affordsCurrencySpends(
         actor,
@@ -120,7 +120,7 @@ export const journalFacade = {
    * facades keep actor ids. A timeout is an unknown response, not failure and not permission to
    * replay. A start uses an empty runId and revision zero; alchemy uses runType `crafting`.
    * `options` must be forwarded: it carries `interactive`, without which a checked craft waits
-   * forever (issue 1759).
+   * forever.
    */
   executeJournalRunCommand(command, options) {
     this._requireReady();
@@ -208,8 +208,8 @@ export const journalFacade = {
   },
 
   /**
-   * `data-models` requirement 13's precedence. The snapshot rung is load-bearing: an item-sourced
-   * Tool has a null `componentId`, so without it the raw id prints (issue 1119).
+   * A Journal Tool's name and image, by the shared Tool display precedence. The snapshot rung is
+   * load-bearing: an item-sourced Tool has a null `componentId`, so without it the raw id prints.
    */
   _resolveJournalTool(systemId, toolId) {
     const system = this.craftingSystemManager?.getSystem(systemId);

@@ -16,7 +16,7 @@ const BIOME_COLOUR_OPEN = [
   { selector: '[data-gathering-vocabulary-panel="biomes"] .manager-color-picker-trigger' },
 ];
 const BIOME_COLOUR_SOURCES = [/^src\/ui\/svelte\/apps\/manager\/EnvironmentsBrowserView\.svelte$/];
-// The tint popover's panel; the inline strip carries the first class alone (issue 2459).
+// The tint popover's panel; the inline strip carries the first class alone.
 const BIOME_COLOUR_PANEL = '.fabricate-color-picker-popover.fabricate-picker-popover';
 const biomeSwatch = (token) => `${BIOME_COLOUR_PANEL} [data-manager-color-token="${token}"]`;
 const biomeSwatchSelected = (token, value) => ({
@@ -36,7 +36,7 @@ const BIOME_COLOUR_ON_MIST = `${biomeSwatch('mist')}[data-active-option="true"]`
 
 export const CASES = Object.freeze([
   managerCase({
-    // World > Travel is ungated (issue 1282).
+    // World > Travel is ungated.
     id: 'manager-world-travel-ungated',
     label: 'Manager — World Travel present for a non-participating system',
     smokeLabels: ['manager-world-travel-ungated'],
@@ -71,7 +71,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '.manager-nav:has(.manager-nav-group #manager-gathering-submenu)' +
       ':has(.manager-world-travel-group #manager-travel-submenu)',
-    // Each open group is one box (issue 2257 E3).
+    // Each open group is one box.
     expectLayout: {
       controls: [
         '.manager-nav-group:has(#manager-gathering-submenu)',
@@ -109,8 +109,8 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringRealmsTab)\.svelte|headerBreadcrumbs\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
-      // Issue 1707 moved this column's markup out of the root; `world/` has no directory regex,
-      // so each travel case claims the leaf by name or it stops being photographed.
+      // `world/` has no directory regex, so each travel case claims the leaf by name or it stops
+      // being photographed.
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
       // And the rail that renders that leaf, since phase 3 moved it out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
@@ -120,7 +120,7 @@ export const CASES = Object.freeze([
     id: 'manager-world-travel-realm-open',
     label: 'Manager — World Travel realm row open',
     // A new case, `manager-world-travel-realms-normal` left as it was: that panel auto-selects its
-    // first realm, so only this one activates a repaired header from the keyboard (issue 1512).
+    // first realm, so only this one activates a repaired header from the keyboard.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-smithing' },
@@ -316,7 +316,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/EnvironmentsBrowserView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringConditionPanel|TimeOfDayBar)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/environment\/timeOfDayBandModel\.js$/,
-      // The only frame that draws the Gathering Rules rail, which issue 1707 moved out of the
+      // The only frame that draws the Gathering Rules rail, which lives outside the
       // root: this is the case that has to fire when its ten selects change.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringRulesInspector\.svelte$/,
       // And the rail that picks that arm, which phase 3 moved out of the root. On a maintainer
@@ -325,7 +325,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
-  // The time-of-day bar (issue 2431): the four default periods, the world clock at 14:34 and the
+  // The time-of-day bar: the four default periods, the world clock at 14:34 and the
   // current-time dot, from the `timeOfDayBar` lab flag.
   managerCase({
     id: 'manager-gathering-time-of-day-bar',
@@ -415,7 +415,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/timeOfDayBandModel\.js$/,
     ],
   }),
-  // The New-biome colour palette open (issues 2257 and 2459): the picker's grid form, its default
+  // The New-biome colour palette open: the picker's grid form, its default
   // tile selected.
   managerCase({
     id: 'manager-gathering-biome-colour-popover',
@@ -430,7 +430,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: BIOME_COLOUR_SOURCES,
   }),
-  // The picker's cursor on a tile (issues 2416 and 2459): two arrow keys in the query land it on Mist.
+  // The picker's cursor on a tile: two arrow keys in the query land it on Mist.
   managerCase({
     id: 'manager-gathering-biome-colour-popover-cursor',
     label: 'Manager — Gathering settings New-biome colour palette, keyboard cursor on Mist',
@@ -467,7 +467,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: BIOME_COLOUR_SOURCES,
   }),
-  // A biome's edit palette (issue 2459), opened from its icon by the ContextMenu key, as the
+  // A biome's edit palette, opened from its icon by the ContextMenu key, as the
   // right-click opens it: the panel stands against the icon with its query focused and the hex.
   managerCase({
     id: 'manager-gathering-biome-colour-edit-popover',
@@ -488,7 +488,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: BIOME_COLOUR_SOURCES,
   }),
-  // A Gathering Rules select open (issue 1777): the rewards rule, the card's first row, so the
+  // A Gathering Rules select open: the rewards rule, the card's first row, so the
   // ticked list drops below its trigger inside the inspector rail.
   managerCase({
     id: 'manager-gathering-rules-select-open',
@@ -514,7 +514,7 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // The conditions card's current-value list (issue 1510), pinned at a 1024 window: the settings
+  // The conditions card's current-value list, pinned at a 1024 window: the settings
   // grid restacks to one column there, so the trigger fills the card far past the `form` rung's
   // 340px panel ceiling and the frame shows the panel matching the trigger's width under the call
   // site's raised cap. At the default 1280 the trigger sits under the ceiling and proves nothing.
@@ -552,7 +552,7 @@ export const CASES = Object.freeze([
     // `beyond`: the smoke never walks the Gathering Settings tab, so there is no counterpart to fall short of.
     reaches: 'beyond',
     smokeLabels: [],
-    // The actor stamina table is the only surface no case reached (issue 1050).
+    // The actor stamina table is the only surface no case reached.
     query: { system: 'lab-herbalism' },
     // The state is driven rather than seeded.
     steps: [
@@ -620,7 +620,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-environment-edit-blind-weights-narrow',
     label: 'Manager — Environment edit blind task weights at the declared floor',
-    // The composition list's AFTER frame (issue 1512): the column strip's lead track is the shared
+    // The composition list's AFTER frame: the column strip's lead track is the shared
     // list's own cluster, so every label has to sit over the column it names at the narrow
     // container as well as at the default one.
     reaches: 'beyond',
@@ -649,7 +649,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Environment edit automatic Force add',
     reaches: 'beyond',
     smokeLabels: [],
-    // Issue 1315 moved Force add to automatic mode's Non-matching section, which no case reached.
+    // Force add in automatic mode's Non-matching section.
     query: { system: 'lab-herbalism' },
     steps: [
       'Gathering',
@@ -666,7 +666,7 @@ export const CASES = Object.freeze([
     expectView: 'environment-edit',
     // The open menu's Force add itself, not the section that holds it.
     expectSelector: '.fabricate-manager .fabricate-action-menu-panel [data-action="force-include"]',
-    // The panel at 11 and its items at 7, concentric with its 4px padding (issue 2257).
+    // The panel at 11 and its items at 7, concentric with its 4px padding.
     expectLayout: {
       controls: [
         { selector: '.fabricate-action-menu-panel', styles: 'border-radius: 11px' },
@@ -680,7 +680,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       ENVIRONMENT_DIR_EXCEPT_VALIDATION_TAB,
       /^src\/ui\/svelte\/apps\/manager\/EnvironmentEditView\.svelte$/,
-      // The positioning seam (issue 1500).
+      // The positioning seam.
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
@@ -690,7 +690,7 @@ export const CASES = Object.freeze([
     // Beyond, with an empty label array: `screenshotCaptureMap.js` carries no routine for this tab.
     reaches: 'beyond',
     smokeLabels: [],
-    // The first frame of this tab, registered before the re-skin (issue 1517) so the conversion has a before.
+    // The first frame of this tab, registered before the re-skin so the conversion has a before.
     query: { system: 'lab-herbalism' },
     steps: [
       'Gathering',

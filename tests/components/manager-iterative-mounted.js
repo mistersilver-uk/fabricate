@@ -1,6 +1,6 @@
 /**
  * The iterative library's shell: its rail entries and counts, its routes and redirects, its header
- * and its route-exit guard, mounted through the root against the store double (issue 3009).
+ * and its route-exit guard, mounted through the root against the store double.
  */
 import assert from 'node:assert/strict';
 import { afterEach, before, it } from 'node:test';
@@ -170,7 +170,7 @@ export function registerIterativeCases() {
     );
   });
 
-  it('counts the Modifiers on the Sessions row and never the recipe values (issue 3088)', async () => {
+  it('counts the Modifiers on the Sessions row and never the recipe values', async () => {
     const modifier = (id) => ({
       id,
       name: id,
@@ -221,7 +221,7 @@ export function registerIterativeCases() {
     assert.equal(craftingSubitem('Counters').getAttribute('aria-current'), 'page');
   });
 
-  it('opens Sessions full width with its header and trail, and no header buttons (issue 3081)', async () => {
+  it('opens Sessions full width with its header and trail, and no header buttons', async () => {
     useShippedLocalization();
     await openIterativeRoute('Sessions');
     assert.equal(managerView(), 'iterative-sessions');

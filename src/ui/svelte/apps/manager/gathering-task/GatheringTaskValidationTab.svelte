@@ -1,5 +1,5 @@
 <!--
-  The gathering task editor's Validation tab (issue 1522): the shared `EditorValidationSurface` over
+  The gathering task editor's Validation tab: the shared `EditorValidationSurface` over
   the task's readiness rows. `validation` is `gatheringTaskValidation()`'s reading, which the tab
   strip's marks and the Results notices also take; a gathering task is gated by Save, so the
   blocking pill says `Blocks save`.

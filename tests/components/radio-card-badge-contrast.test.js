@@ -1,5 +1,5 @@
 /**
- * Issue 2820: the six `RadioCardGroup` badge tones ink their text on the tone's soft ground over a
+ * The six `RadioCardGroup` badge tones ink their text on the tone's soft ground over a
  * card's rest ground and over a chosen card's, each clearing 4.5:1 in all seven themes; the tokens
  * are read off the Chip and sheet rules. The tones the badge refuses (`neutral`, `subtle`, `muted`)
  * fall short on those grounds, which is why the set is closed.

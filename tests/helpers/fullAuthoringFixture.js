@@ -1,7 +1,7 @@
 /**
  * ONE shared multi-feature authoring fixture + volatile-field normalizer, imported by every
  * import/export test file so the fixture cannot drift and the round-trip/report tests share a
- * single source of truth (Sonar duplication mitigation, Q6).
+ * single source of truth.
  */
 
 export const FIXTURE_SYSTEM_ID = 'sys-full-authoring';
@@ -52,7 +52,7 @@ export function buildFullAuthoringFixture() {
         difficulty: 1,
         essences: {},
         aliasItemUuids: [],
-        // An AUTHORED EMPTY salvage check-modifier pick (issue 1095): a real pick of ZERO, distinct
+        // An authored empty salvage check-modifier pick: a real pick of zero, distinct
         // from an absent one, which inherits.
         salvage: {
           enabled: true,
@@ -65,7 +65,7 @@ export function buildFullAuthoringFixture() {
     tools: [
       {
         id: 'sys-tool-hammer',
-        // A first-class tool (issue 561) carrying its own source refs + snapshot, so the
+        // A first-class tool carrying its own source refs + snapshot, so the
         // KEEP-mode round-trip is symmetric (the import-time upcast is a no-op).
         name: 'Smithing Hammer',
         componentId: 'comp-ore',
@@ -76,15 +76,15 @@ export function buildFullAuthoringFixture() {
         onBreak: { action: 'consume', replacementComponentId: 'comp-ore' },
       },
     ],
-    // Realms left the crafting system in issue 1282: the library is WORLD scope and lives in
-    // `travelConfig` (below), so all a system carries now is whether it PARTICIPATES.
+    // The realm library is world scope and lives in `travelConfig` (below), so all a system
+    // carries is whether it participates.
     gatheringRealmSettings: { enabled: true },
-    // The modifier library is NOT here: issue 1308 moved it to WORLD scope, so it lives in
+    // The modifier library is not here: it is world scope, so it lives in
     // `characterLibraries` below alongside the character prerequisites.
     craftingCheck: {
       enabled: true,
       simple: { rollFormula: '1d20 + @abilities.med.mod', dc: 14 },
-      // Issue 1098. NON-DEFAULT on every activity: the read-time default is `perRecord`, so a
+      // Non-default on every activity: the read-time default is `perRecord`, so a
       // fixture authoring it would be no oracle at all — a normalizer that dropped the key entirely
       // would round-trip identically.
       failureResultPolicy: 'always',
@@ -96,8 +96,7 @@ export function buildFullAuthoringFixture() {
       enabled: true,
       simple: { rollFormula: '1d20', dc: 12 },
       failureResultPolicy: 'never',
-      // Salvage's failure CONSUMPTION block, persisted since 1.7.0 and — until issue 1098 —
-      // reachable from no editor and projected nowhere.
+      // Salvage's failure consumption block.
       consumption: { consumeComponentOnFail: false, breakToolsOnFail: true },
       defaultModifierPolicy: 'highest',
       defaultModifierIds: ['mod-medicine', 'mod-alchemy'],
@@ -174,7 +173,7 @@ export function buildFullAuthoringFixture() {
       biomes: ['forest'],
       dangerTags: ['unsafe'],
       includedRealmIds: [FIXTURE_REALM_ID],
-      // `enabledTaskIds`, not `forcedTaskIds`: after issue 1315 manual composition IS this list,
+      // `enabledTaskIds`, not `forcedTaskIds`: manual composition is this list,
       // and there is no force add in manual mode to produce the other one.
       enabledTaskIds: [FIXTURE_TASK_ID],
       blindSelection: { weights: { [FIXTURE_TASK_ID]: 3 } },
@@ -259,7 +258,7 @@ export function buildFullAuthoringFixture() {
             timeOfDay: ['day'],
             staminaCost: 2,
             toolIds: [FIXTURE_TOOL_ID],
-            // A TWO-ID check-modifier pick (issue 1095).
+            // A two-ID check-modifier pick.
             checkModifierIds: ['mod-medicine', 'mod-alchemy'],
             dropRows: [
               {
@@ -307,7 +306,7 @@ export function buildFullAuthoringFixture() {
     },
   };
 
-  // The WORLD travel configuration (issue 1282).
+  // The world travel configuration.
   const travelConfig = {
     revealMode: 'alwaysVisible',
     modifierVisibility: 'visible',
@@ -327,7 +326,7 @@ export function buildFullAuthoringFixture() {
     ],
   };
 
-  // The WORLD character libraries (issue 1308).
+  // The world character libraries.
   const characterLibraries = {
     characterPrerequisites: [
       {
@@ -349,7 +348,7 @@ export function buildFullAuthoringFixture() {
   return { system, recipes, environments, gatheringConfig, travelConfig, characterLibraries };
 }
 
-/** The completeness contract the guard test (Q5) enforces. */
+/** The completeness contract the guard test enforces. */
 export const REQUIRED_FIXTURE_FEATURES = Object.freeze([
   ['recipe has a check', (f) => f.recipes.some((r) => r.check?.enabled)],
   [
@@ -417,7 +416,7 @@ export const REQUIRED_FIXTURE_FEATURES = Object.freeze([
     'a drop row targets a world item via itemUuid',
     (f) => (slice(f).tasks ?? []).some((t) => (t.dropRows ?? []).some((row) => row.itemUuid)),
   ],
-  // ── issues 1095/1117: the ONE system-level library and its three selections ───────
+  // ── the one system-level library and its three selections ─────────────────────────
   [
     'the world carries a modifier library with one BOUNDED and one UNBOUNDED entry',
     (f) => {
@@ -447,7 +446,7 @@ export const REQUIRED_FIXTURE_FEATURES = Object.freeze([
         );
       }),
   ],
-  // ── issue 1098: the failure-result policy and salvage's failure consumption ───────
+  // ── the failure-result policy and salvage's failure consumption ────────────────────
   [
     'all THREE activity checks carry a NON-DEFAULT failureResultPolicy',
     (f) =>
@@ -494,7 +493,7 @@ function slice(fixture) {
 /**
  * Volatile-field normalizer for round-trip deep-equal: strips the envelope provenance fields that
  * legitimately change between exports (`exportedAt`, `fabricateVersion`) so two exports of the same
- * authoring data compare equal (issue 775).
+ * authoring data compare equal.
  *
  * @returns {object} a clone without volatile fields
  */

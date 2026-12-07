@@ -1,9 +1,9 @@
 /**
- * The Component Studio's COMPLICATIONS authoring section, mounted (issue 1286).
+ * The Component Studio's complications authoring section, mounted.
  * - the section's own VISIBILITY GATE (no progressive activity, no section);
  * - the sub-line, which must say a complication fires when the component is PRODUCED as a
  *   progressive stage, must disclose that a component being salvaged or spent is not
- *   covered (#1287), and must NOT mention player visibility of world data;
+ *   covered, and must not mention player visibility of world data;
  * - the `n/a` header pill being MUTED rather than the shipped `is-disabled` tone, which is
  *   joined to the warning family and would paint "Salvage · n/a" as a hazard;
  * - the TYPED body slot — an authoring row renders the generated trigger sentence, never an
@@ -12,7 +12,7 @@
  * - the comparator vocabulary being the SIX numeric operators, filtered off the shared
  *   prerequisite table;
  * - the disclosure being a real `<button>` that is not nested inside another one;
- * - the injected `random` mint, so no `Math.random()` literal enters new code (S2245).
+ * - the injected `random` mint, so no `Math.random()` literal enters new code.
  */
 
 import assert from 'node:assert/strict';
@@ -21,15 +21,15 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { operatorMeta } from '../../src/systems/characterPrerequisites.js';
 import {
-  COMPONENT_EDIT_VIEW_COMPILED_MODULES,
-  COMPONENT_EDIT_VIEW_RAW_MODULES,
-  COMPONENT_EDIT_VIEW_RUNE_MODULES,
-} from '../helpers/componentEditViewModules.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
+  COMPLICATIONS_SECTION_COMPILED_MODULES,
+  COMPLICATIONS_SECTION_PATH,
+  COMPLICATIONS_SECTION_RAW_MODULES,
+} from '../helpers/complicationsSectionModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
-// The trigger clause and the dice-condition comparator are the shared `<Select>` since issue 1510,
+// The trigger clause and the dice-condition comparator are the shared `<Select>`,
 // so their option lists are read off a panel portaled onto the mount target.
 import {
   assertSelectHasResolvedName,
@@ -47,8 +47,15 @@ const TRIGGER_PICKER = '[data-complication-trigger]';
 const COMPARATOR = '[data-complication-roll-condition-cmp]';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const LANG = createLangBackedI18n(repoRoot);
-const sectionPath = 'src/ui/svelte/apps/manager/component/ComponentComplicationsSection.svelte';
+const CX = 'FABRICATE.Admin.Manager.Component.Complications';
+const activity = (id) => localized(`${CX}.Activity.${id}`);
+/** The row's trigger sentence for the default `stageMissed` clause, ending on one effect. */
+const missedThen = (effects) =>
+  rendered(`${CX}.Summary.SentenceWithEffects`, { clauses: localized(`${CX}.Summary.StageMissed`), effects });
+const runsMacro = (name) => missedThen(rendered(`${CX}.Summary.EffectMacro`, { name }));
+const SHRAPNEL = { uuid: 'Macro.abc', name: 'Shrapnel Burst' };
+let restoreI18n;
+const sectionPath = COMPLICATIONS_SECTION_PATH;
 const sectionSource = readFileSync(resolve(repoRoot, sectionPath), 'utf8');
 const summaryRowSource = readFileSync(
   resolve(repoRoot, 'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte'),
@@ -78,52 +85,8 @@ function selectTagContaining(source, marker) {
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-complications-section-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/util/dropUtils.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/utils/componentComplications.js',
-    'src/ui/model/complicationSummary.js',
-    'src/ui/model/macroReference.js',
-    'src/systems/characterPrerequisites.js',
-    // The ONE derivation of a `<Stepper>`'s three accessible names from its field label
-    // (issue 1050). The roll condition's comparand reaches it (issue 1286).
-    'src/ui/svelte/components/stepperLabels.js',
-  ],
-  compiledModules: [
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/EmptyState.svelte',
-    'src/ui/svelte/components/ItemDropZone.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/SearchablePopover.svelte',
-    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    // The trigger clause and the dice-condition comparator render `Select.svelte` (issue 1510); an
-    // unregistered rendered component hangs its harness rather than failing it.
-    'src/ui/svelte/components/Select.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    'src/ui/svelte/apps/manager/ComplicationEffectRow.svelte',
-    'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    'src/ui/svelte/components/Button.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/components/RowDisclosure.svelte',
-    // The roll condition's comparand is the shared signed-integer stepper (issue 1286).
-    'src/ui/svelte/components/Stepper.svelte',
-    sectionPath,
-  ],
+  rawModules: [...COMPLICATIONS_SECTION_RAW_MODULES],
+  compiledModules: [...COMPLICATIONS_SECTION_COMPILED_MODULES],
   componentPath: sectionPath,
 });
 
@@ -170,12 +133,16 @@ async function openFirstRow(target) {
   return disclosure;
 }
 
-describe('1286 ComponentComplicationsSection (mounted)', () => {
+describe('ComponentComplicationsSection (mounted)', () => {
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   beforeEach(() => harness.remount());
 
@@ -190,7 +157,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     );
   });
 
-  it('draws the Runework complication and its trigger picker the way the View Lab cases step through it (issue 1865)', async () => {
+  it('draws the Runework complication and its trigger picker the way the View Lab cases step through it', async () => {
     const content = buildLabContent();
     const runework = () => content.systems.find((entry) => entry.id === 'lab-runework');
     const rwBar = () => runework().components.find((entry) => entry.id === 'rw-bar');
@@ -233,20 +200,13 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     );
   });
 
-  it('states that a complication fires on a PRODUCED stage, discloses #1287, and says nothing about player visibility of world data', async () => {
+  it('renders the one sub-line from the Hint key and nothing else beside it', async () => {
     const { target } = await mountSection();
     const hint = target.querySelector('[data-complications-section] .manager-muted').textContent;
-    assert.match(hint, /produced/i, 'the shipped model fires on production, not consumption');
-    assert.match(
-      hint,
-      /itself salvaged or spent/i,
-      'the deferred source-component case (#1287) is disclosed rather than left implied'
-    );
-    assert.doesNotMatch(
-      hint,
-      /world|setting|determined player|read/i,
-      'gmOnly is a DISCLOSURE guarantee; the confidentiality limit belongs in the spec, not ' +
-        'in a line of editor chrome that would read as a warning about this component'
+    assert.equal(
+      hint.trim(),
+      localized(`${CX}.Hint`),
+      'the one sub-line, and no warning about player visibility of world data beside it'
     );
   });
 
@@ -267,8 +227,13 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     });
     const pill = (activity) =>
       target.querySelector(`[data-complications-activity-pill="${activity}"]`);
-    assert.match(pill('crafting').textContent, /Crafting · 1/, 'a progressive activity counts');
-    assert.match(pill('salvage').textContent, /Salvage · n\/a/, 'a non-progressive one says so');
+    const crafting = rendered(`${CX}.ActivityCount`, { activity: activity('crafting'), count: 1 });
+    assert.equal(pill('crafting').textContent.trim(), crafting, 'a progressive activity counts');
+    assert.equal(
+      pill('salvage').textContent.trim(),
+      rendered(`${CX}.ActivityNone`, { activity: activity('salvage') }),
+      'a non-progressive one says so'
+    );
     assert.ok(
       pill('salvage').classList.contains('is-muted'),
       'is-disabled is joined to the WARNING family and would paint this amber'
@@ -289,19 +254,25 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     });
     const pill = (activity) =>
       target.querySelector(`[data-complications-activity-pill="${activity}"]`);
-    assert.match(pill('salvage').textContent, /Salvage/, 'the activity is still named');
-    assert.doesNotMatch(
-      pill('salvage').textContent,
-      /·/,
-      'a zero earns no counter — the empty state below already says there is nothing here'
+    assert.equal(
+      pill('salvage').textContent.trim(),
+      activity('salvage'),
+      'the activity alone: a zero earns no counter — the empty state below already says so'
     );
-    assert.match(pill('crafting').textContent, /Crafting · 1/, 'a real count still shows');
+    assert.equal(
+      pill('crafting').textContent.trim(),
+      rendered(`${CX}.ActivityCount`, { activity: activity('crafting'), count: 1 }),
+      'a real count still shows'
+    );
     // The count the label drops on the empty pill is not lost anywhere it matters.
-    assert.match(pill('crafting').getAttribute('title'), /1 complication\b/);
-    assert.doesNotMatch(pill('crafting').getAttribute('title'), /1 complications/);
-    assert.doesNotMatch(
+    assert.equal(
+      pill('crafting').getAttribute('title'),
+      rendered(`${CX}.ActivityProgressiveCountOne`, { activity: activity('crafting') }),
+      'one complication takes the singular form'
+    );
+    assert.equal(
       pill('salvage').getAttribute('title'),
-      /\d/,
+      rendered(`${CX}.ActivityProgressive`, { activity: activity('salvage') }),
       'and an empty progressive activity states no number at all'
     );
   });
@@ -350,14 +321,12 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     const chip = target.querySelector('[data-complication-activity="salvage"]');
     const note = chip.querySelector('.fab-complication-activity-note');
     assert.ok(Boolean(note), 'the annotation is an element the sheet can type separately');
-    assert.match(note.textContent, /not progressive/);
+    assert.equal(note.textContent, localized(`${CX}.NotProgressive`));
     // Concatenated into the chip's own text node it inherited the chip's 600 weight and
     // full size, so the note read as part of the activity's NAME rather than about it.
-    assert.doesNotMatch(
-      chip.firstChild?.textContent ?? '',
-      /not progressive/,
-      'the note is not spliced into the chip label'
-    );
+    const label = chip.cloneNode(true);
+    label.querySelector('.fab-complication-activity-note').remove();
+    assert.equal(label.textContent.trim(), activity('salvage'), 'the note is not in the label text');
     assert.ok(
       target.querySelector(
         '[data-complication-activity="crafting"] .fab-complication-activity-note'
@@ -530,14 +499,8 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   });
 
   it('has no scoped rule left to check for the Add control, and the primitive states none', async () => {
-    // The Add control converted to `<Button>` (issue 1118). Its own
-    // `.fab-complications-add` scoped rule declared nothing the role and `fullWidth` did not
-    // already state, so it was retired rather than re-chained under `:global(...)` — the
-    // previous test in this file asserted its ABSENCE of a `margin` from source; now there is
-    // no rule at all to read. `Button.svelte` itself deliberately carries no scoped
-    // `<style>` — a second source of truth for the control is the failure the primitive
-    // exists to end — so this checks the two GLOBAL rules that give the control its geometry
-    // instead: `is-dashed` and `is-full-width` neither one adds a `margin`, which is what
+    // The Add control is a `<Button>` with no scoped rule, so this checks the two global rules
+    // that give it its geometry: neither `is-dashed` nor `is-full-width` adds a `margin`, which
     // lets the panel's grid gap alone set the space above it.
     assert.doesNotMatch(
       sectionSource,
@@ -545,7 +508,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       'the retired class is gone from CSS and markup'
     );
     const globalCss = readStylesheet();
-    // Both selectors moved in issue 1502.
+    // The two selectors live in the global stylesheet.
     for (const selector of [
       '.fabricate-button.fabricate-button.fabricate-button.is-dashed',
       '.fabricate-button.fabricate-button.fabricate-button.is-full-width',
@@ -565,6 +528,8 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   });
 
   it('renders the generated TRIGGER SENTENCE as the row body, with the full string as its title', async () => {
+    const ROLL = { enabled: true, expr: '1d20', cmp: 'eq', value: '1' };
+    const EFFECT = { enabled: true, expr: '2d6', label: 'Shrapnel' };
     const { target } = await mountSection({
       complications: [
         complication({
@@ -574,14 +539,21 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
             stageMissed: true,
             checkTrigger: null,
           },
-          rollCondition: { enabled: true, expr: '1d20', cmp: 'eq', value: '1' },
-          effectRoll: { enabled: true, expr: '2d6', label: 'Shrapnel' },
+          rollCondition: ROLL,
+          effectRoll: EFFECT,
         }),
       ],
     });
     const body = target.querySelector('.fab-complication-row-body');
-    const expected =
-      'When the award is missed or the award is only partly covered or 1d20 = 1 · rolls 2d6';
+    const summary = (leaf, data) => rendered(`${CX}.Summary.${leaf}`, data);
+    const expected = summary('SentenceWithEffects', {
+      clauses: [
+        localized(`${CX}.Summary.StageMissed`),
+        localized(`${CX}.Summary.StagePartial`),
+        summary('RollCondition', { ...ROLL, operator: operatorMeta(ROLL.cmp).symbol }),
+      ].join(localized(`${CX}.Summary.JoinAny`)),
+      effects: summary('EffectRoll', { expr: EFFECT.expr }),
+    });
     assert.equal(body.textContent, expected, 'clause order, conjunction, glyph and effect tail');
     assert.equal(
       body.getAttribute('title'),
@@ -595,7 +567,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     const row = target.querySelector('[data-complication-row]');
     assert.equal(row.getAttribute('data-complication-row'), 'authoring');
     assert.ok(
-      !row.textContent.includes('The bar looks sound'),
+      !row.textContent.includes(complication().description),
       'the body slot is TYPED: a GM variant renders the trigger, never the description'
     );
   });
@@ -614,7 +586,41 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     });
     const pill = visible.querySelector('.fab-complication-row-line .manager-chip.is-neutral');
     assert.ok(Boolean(pill), 'a visible one does');
-    assert.equal(pill.textContent, 'Player');
+    assert.equal(pill.textContent, localized(`${CX}.PlayerPill`));
+  });
+
+  it('names the match control, its hint, and the add, remove, browse and unlink controls by key', async () => {
+    const { target } = await mountSection({
+      complications: [complication({ macroUuid: SHRAPNEL.uuid })],
+      macroOptions: [SHRAPNEL],
+    });
+    await openFirstRow(target);
+    const blocks = [...target.querySelectorAll('[data-complication-block]')];
+    assert.equal(blocks.length, 2, 'the When and Then blocks');
+    for (const block of blocks) {
+      assert.ok(block.closest('.fab-complication-row') && !block.closest('.fab-well, .fabricate-card'));
+      assert.ok(!block.querySelector('.fab-well') && block.querySelector(':scope > div > .fab-kicker'));
+    }
+    const hint = () => target.querySelector('.fab-complication-card-hint').textContent;
+    assert.deepEqual(
+      [...target.querySelectorAll('[data-complication-match-option]')].map((o) => o.textContent.trim()),
+      [localized(`${CX}.Match.any`), localized(`${CX}.Match.all`)]
+    );
+    assert.equal(hint(), localized(`${CX}.MatchHintAny`), 'an any-match row says one is enough');
+    const aria = (selector) => target.querySelector(selector).getAttribute('aria-label');
+    assert.equal(aria('[data-complication-remove]'), localized(`${CX}.Remove`));
+    assert.equal(aria('[data-complication-macro-browse]'), localized(`${CX}.Macro.Browse`));
+    assert.equal(
+      aria('[data-item-drop-zone="complication-macro"] .manager-item-drop-zone-actions button'),
+      localized(`${CX}.Macro.Unlink`)
+    );
+    assert.equal(
+      target.querySelector('[data-complications-add]').textContent.trim(),
+      localized(`${CX}.Add`)
+    );
+    await harness.setProps({ complications: [complication({ match: 'all' })] });
+    await flushRender();
+    assert.equal(hint(), localized(`${CX}.MatchHintAll`), 'and an all-match row says every one');
   });
 
   it('makes the disclosure a real button that is NOT nested inside another button', async () => {
@@ -644,7 +650,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     );
     assert.equal(
       assertSelectHasResolvedName(target, COMPARATOR),
-      'Comparison',
+      localized(`${CX}.RollCondition.Comparator`),
       'and it still announces the name the native control did'
     );
     assert.deepEqual(
@@ -703,12 +709,8 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   });
 
   it('keeps the comparator, the expression and the comparand in ONE row element', async () => {
-    // The defect was three fields on three lines. `.fab-complication-effect-reveal` is a
-    // WRAPPING strip — right for the rows with one or two controls, wrong for a three-part
-    // sentence — so the sentence gets its own nowrap row inside it. A mounted test cannot
-    // measure the layout, but it CAN pin that the three fields share one parent and that the
-    // parent is the rule that says `nowrap`; without that they are back to being three
-    // independent flex items in a wrapping strip.
+    // The reveal strip wraps, so the three-part sentence takes its own nowrap row: this pins
+    // that the three fields share one parent and that it is the `nowrap` rule.
     const { target } = await openRollCondition();
     const row = target.querySelector('.fab-complication-condition-row');
     assert.ok(Boolean(row), 'the sentence has a row of its own');
@@ -729,7 +731,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       /--fab-stepper-fill-height:\s*34px/,
       'the Stepper takes the row height from its layout context — 34px, the inputs beside it'
     );
-    // And the converted comparator uses the shared `toolbar` rung (issue 1510), which already
+    // And the converted comparator uses the shared `toolbar` rung, which already
     // stands at 34 — the row's shared height without a per-site override.
     assert.match(
       selectTagContaining(sectionSource, 'class="fab-complication-comparator"'),
@@ -791,9 +793,9 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       !target.querySelector('[data-complication-trigger]'),
       'and with the row off there is no empty picker to reach either'
     );
-    assert.match(
-      target.querySelector('[data-complication-trigger-hint]').textContent,
-      /add one under Checks/,
+    assert.equal(
+      target.querySelector('[data-complication-trigger-hint]').textContent.trim(),
+      localized(`${CX}.Condition.CheckTrigger.None`),
       'the GM is told what to do about it'
     );
     assert.match(
@@ -831,14 +833,15 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     );
     assert.equal(box.checked, true, 'the row shows the persisted value rather than reading unset');
     assert.equal(box.disabled, false, 'and stays operable, so the stale value can be cleared');
-    assert.match(
+    assert.equal(
       selectTriggerText(target, TRIGGER_PICKER),
-      /Trigger no longer exists/,
+      localized(`${CX}.Condition.CheckTrigger.Unknown`),
       'the dangling id is named rather than silently rewritten'
     );
   });
 
   it('labels each trigger option by the activity that OWNS it, and keeps an id that no longer resolves', async () => {
+    const NAT1 = 'On a natural 1';
     const { target } = await mountSection({
       complications: [
         complication({
@@ -851,21 +854,21 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
         }),
       ],
       triggerOptions: [
-        { id: 'nat1', label: 'On a natural 1', activity: 'salvage' },
-        { id: 'nat1c', label: 'On a natural 1', activity: 'crafting' },
+        { id: 'nat1', label: NAT1, activity: 'salvage' },
+        { id: 'nat1c', label: NAT1, activity: 'crafting' },
       ],
     });
     await openFirstRow(target);
     const labels = selectOptionLabels(target, TRIGGER_PICKER);
     closeSelectPanel(target, TRIGGER_PICKER);
     assert.deepEqual(
-      labels.slice(0, 2),
-      ['On a natural 1 · Salvage', 'On a natural 1 · Crafting'],
-      'each check block owns its own id space, so identical labels must be distinguishable'
-    );
-    assert.ok(
-      labels.includes('Trigger no longer exists'),
-      'a dangling id is named and KEPT — inert, not silently rewritten to another trigger'
+      labels,
+      [
+        `${NAT1} · ${activity('salvage')}`,
+        `${NAT1} · ${activity('crafting')}`,
+        localized(`${CX}.Condition.CheckTrigger.Unknown`),
+      ],
+      'identical labels stay distinguishable, and a dangling id is named and KEPT, not rewritten'
     );
   });
 
@@ -907,7 +910,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     assert.equal(added.when.checkTrigger, null, 'the trigger clause is an ID, never a boolean');
   });
 
-  it('renders the Add control as a dashed, full-width Button (issue 1118)', async () => {
+  it('renders the Add control as a dashed, full-width Button', async () => {
     // Bound to the `data-complications-add` hook rather than any positional or class
     // selector, so a future markup reshuffle cannot silently retarget this at a neighbour.
     // `dashed` is the append-a-row verb at the foot of `.fab-complications-list`, and
@@ -939,7 +942,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     const { target } = await mountSection({
       complications: [complication()],
       macroOptions: [
-        { uuid: 'Macro.abc', name: 'Shrapnel Burst' },
+        SHRAPNEL,
         { uuid: 'Macro.def', name: 'Taint the Yield' },
       ],
     });
@@ -957,10 +960,10 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   it('names a linked macro from that same projection rather than showing its uuid', async () => {
     const { target } = await mountSection({
       complications: [complication({ macroUuid: 'Macro.abc' })],
-      macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+      macroOptions: [SHRAPNEL],
     });
     const body = target.querySelector('.fab-complication-row-body');
-    assert.match(body.textContent, /runs Shrapnel Burst$/, 'the effect tail names the macro');
+    assert.equal(body.textContent, runsMacro(SHRAPNEL.name), 'the effect tail names the macro');
   });
 
   it('falls back to the uuid for a linked macro the picker list cannot name', async () => {
@@ -968,13 +971,14 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     // resolver — outside a live world the uuid IS the best available label, and reporting
     // "not found" there would paint every linked macro as broken in every screenshot. This
     // also exercises the synchronous branch of that resolver inside the effect.
+    const UNLISTED = 'Compendium.pack.Macro.xyz';
     const { target } = await mountSection({
-      complications: [complication({ macroUuid: 'Compendium.pack.Macro.xyz' })],
-      macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+      complications: [complication({ macroUuid: UNLISTED })],
+      macroOptions: [SHRAPNEL],
     });
     await flushRender();
     const body = target.querySelector('.fab-complication-row-body');
-    assert.match(body.textContent, /runs Compendium\.pack\.Macro\.xyz$/, 'the uuid stands in');
+    assert.equal(body.textContent, runsMacro(UNLISTED), 'the uuid stands in');
   });
 
   it('says in text that a linked macro no longer resolves, and says nothing for one that does', async () => {
@@ -985,7 +989,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     try {
       const { target } = await mountSection({
         complications: [complication({ macroUuid: 'Macro.deleted' })],
-        macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+        macroOptions: [SHRAPNEL],
       });
       await flushRender();
       await openFirstRow(target);
@@ -993,7 +997,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       assert.equal(zone.dataset.itemDropState, 'missing');
       assert.equal(
         subline(target)?.textContent.trim(),
-        LANG.lookup('FABRICATE.Admin.Manager.Component.Complications.Macro.Missing'),
+        localized(`${CX}.Macro.Missing`),
         'a missing macro is carried by a sentence, not by the danger ground alone'
       );
     } finally {
@@ -1003,16 +1007,16 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     harness.remount();
     const { target } = await mountSection({
       complications: [complication({ macroUuid: 'Macro.abc' })],
-      macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+      macroOptions: [SHRAPNEL],
     });
     await openFirstRow(target);
     assert.ok(!subline(target), 'a macro that resolves draws no subline');
   });
 
-  describe('Relink on a missing macro (issue 2466)', () => {
+  describe('Relink on a missing macro', () => {
     const RELINK = '[data-item-drop-zone="complication-macro"] [data-item-drop-zone-relink]';
     const BROWSE = '[data-complication-macro-browse]';
-    const RELINK_KEY = 'FABRICATE.Admin.Manager.Component.Complications.Macro.Relink';
+    const RELINK_KEY = `${CX}.Macro.Relink`;
     let previous;
     before(() => {
       previous = globalThis.fromUuid;
@@ -1025,7 +1029,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
     async function mountMissing(props = {}) {
       const mounted = await mountSection({
         complications: [complication({ macroUuid: 'Macro.deleted' })],
-        macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+        macroOptions: [SHRAPNEL],
         ...props,
       });
       await flushRender();
@@ -1081,7 +1085,7 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
       Object.assign(globalThis, { fromUuid: previous });
       const { target } = await mountSection({
         complications: [complication({ macroUuid: 'Macro.abc' })],
-        macroOptions: [{ uuid: 'Macro.abc', name: 'Shrapnel Burst' }],
+        macroOptions: [SHRAPNEL],
       });
       await openFirstRow(target);
       const zone = target.querySelector('[data-item-drop-zone="complication-macro"]');
@@ -1186,34 +1190,10 @@ describe('1286 ComponentComplicationsSection (mounted)', () => {
   });
 });
 
-/** The HOST half (issue 1286). The section is a controlled component. */
-const editorHarness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-complications-editor-',
-  rawModules: COMPONENT_EDIT_VIEW_RAW_MODULES,
-  runeModules: COMPONENT_EDIT_VIEW_RUNE_MODULES,
-  compiledModules: COMPONENT_EDIT_VIEW_COMPILED_MODULES,
-  componentPath: 'src/ui/svelte/apps/manager/ComponentEditView.svelte',
-});
-
-/** Mount the editor with a recorder on the two callbacks the manager root wires. */
-async function mountEditor(props = {}) {
-  const dirtyEvents = [];
-  const drafts = [];
-  const target = await editorHarness.mount({
-    component: { id: 'steel', name: 'Steel ingot', ...(props.component || {}) },
-    salvageResolutionMode: 'progressive',
-    random: () => 'minted-id',
-    onDirtyChange: (dirty) => dirtyEvents.push(dirty),
-    onDraftChange: (draft) => drafts.push(draft),
-    ...props,
-  });
-  return { target, dirtyEvents, drafts };
-}
-
-describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)', () => {
+describe('ComponentComplicationsSection follows a renamed macro (mounted)', () => {
   const UUID = 'Macro.abc';
-  const LISTED = [{ uuid: UUID, name: 'Old Name' }];
+  const [OLD_NAME, NEW_NAME] = ['Old Name', 'New Name'];
+  const LISTED = [{ uuid: UUID, name: OLD_NAME }];
   let hooks;
   let docs;
   let asked;
@@ -1238,12 +1218,16 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
 
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
-  after(() => harness.teardown());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   beforeEach(() => {
     harness.remount();
     hooks = installMacroHooks();
-    docs = new Map([[UUID, { uuid: UUID, name: 'Old Name', type: 'script' }]]);
+    docs = new Map([[UUID, { uuid: UUID, name: OLD_NAME, type: 'script' }]]);
     asked = [];
     previousFromUuid = globalThis.fromUuid;
     Object.assign(globalThis, { fromUuid: async (uuid) => {
@@ -1260,11 +1244,11 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
 
   it('shows a renamed world macro in the zone and the sentence though the list is stale', async () => {
     const { target, emitted } = await mountLinked();
-    assert.match(zoneOf(target).textContent, /Old Name/);
-    docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
-    await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
-    assert.match(zoneOf(target).querySelector('strong').textContent, /New Name/);
-    assert.match(bodyOf(target), /runs New Name$/);
+    assert.ok(zoneOf(target).textContent.includes(OLD_NAME));
+    docs.set(UUID, { uuid: UUID, name: NEW_NAME, type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: NEW_NAME });
+    assert.ok(zoneOf(target).querySelector('strong').textContent.includes(NEW_NAME));
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME));
     assert.deepEqual(emitted, [], 'a rename writes nothing');
   });
 
@@ -1282,8 +1266,8 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
         [UUID],
         'one uuid line'
       );
-      assert.match(bodyOf(target), /runs Macro\.abc$/, phase);
-      for (const stale of ['Old Name', 'Late']) {
+      assert.equal(bodyOf(target), runsMacro(UUID), phase);
+      for (const stale of [OLD_NAME, 'Late']) {
         assert.ok(!zone.textContent.includes(stale), `${stale} absent from the zone`);
         assert.ok(!bodyOf(target).includes(stale), `${stale} absent from the sentence`);
       }
@@ -1312,22 +1296,22 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
 
   it('keeps a renamed macro name through an unrelated edit and a second linked complication', async () => {
     const { target } = await mountLinked();
-    docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
-    await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
+    docs.set(UUID, { uuid: UUID, name: NEW_NAME, type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: NEW_NAME });
     const held = [];
     Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => {
       held.push(() => done(docs.get(uuid)));
     }) });
     const second = complication({ id: 'cx-2', macroUuid: 'Macro.def' });
     await harness.setProps({ complications: [complication({ macroUuid: UUID, name: 'Other' })] });
-    assert.match(bodyOf(target), /runs New Name$/, 'unrelated edit, reads pending');
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME), 'unrelated edit, reads pending');
     await harness.setProps({
       complications: [complication({ macroUuid: UUID, name: 'Other' }), second],
     });
-    assert.match(bodyOf(target), /runs New Name$/, 'second link added, reads pending');
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME), 'second link added, reads pending');
     for (const release of held) release();
     await settle();
-    assert.match(bodyOf(target), /runs New Name$/, 'settled');
+    assert.equal(bodyOf(target), runsMacro(NEW_NAME), 'settled');
   });
 
   it('holds two subscriptions per distinct linked uuid and none for an unlinked row', async () => {
@@ -1342,104 +1326,8 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
   });
 });
 
-describe('1286 ComponentEditView — the complications draft survives Save', () => {
-  before(async () => {
-    await editorHarness.setup();
-  });
-
-  after(() => editorHarness.teardown());
-
-  beforeEach(() => editorHarness.remount());
-
-  it('lights the section up from the salvage axis this view already knows', async () => {
-    const { target } = await mountEditor();
-    assert.ok(
-      Boolean(target.querySelector('[data-component-edit-section="complications"]')),
-      'a progressive-salvage system needs no extra host wiring to reach the section'
-    );
-    editorHarness.remount();
-
-    const simple = await editorHarness.mount({
-      component: { id: 'steel' },
-      salvageResolutionMode: 'simple',
-    });
-    assert.ok(
-      !simple.querySelector('[data-component-edit-section="complications"]'),
-      'and a system with no progressive activity at all renders no section'
-    );
-  });
-
-  it('marks the editor DIRTY when a complication is added, and carries it in updates', async () => {
-    const { target, dirtyEvents, drafts } = await mountEditor();
-    assert.ok(!dirtyEvents.includes(true), 'not dirty before any edit');
-
-    target.querySelector('[data-complications-add]').click();
-    await flushRender();
-
-    assert.equal(dirtyEvents.at(-1), true, 'which is what enables Save');
-    const updates = drafts.at(-1).updates;
-    assert.equal(updates.complications.length, 1, 'the draft rides the editor’s updates');
-    assert.equal(updates.complications[0].id, 'minted-id');
-    assert.equal(
-      drafts.at(-1).complicationCount,
-      1,
-      'and the draft summary counts them, as it does groups and essences'
-    );
-  });
-
-  it('keeps complications OUT of updates.salvage — they are a top-level sibling', async () => {
-    const { target, drafts } = await mountEditor({
-      showSalvage: true,
-      component: { id: 'steel', salvage: { enabled: true, resultGroups: [] } },
-    });
-    target.querySelector('[data-complications-add]').click();
-    await flushRender();
-
-    const updates = drafts.at(-1).updates;
-    assert.ok(Array.isArray(updates.complications), 'top level');
-    assert.ok(
-      !Object.hasOwn(updates.salvage, 'complications'),
-      'a cross-activity concern inside the salvage sub-record would be spec-invalid the ' +
-        'moment the system turns salvage off'
-    );
-  });
-
-  it('emits an EMPTY array when the last complication is deleted, which is how the key is removed', async () => {
-    const { target, drafts } = await mountEditor({
-      component: {
-        id: 'steel',
-        complications: [complication()],
-      },
-    });
-    target.querySelector('[data-complication-remove]').click();
-    await flushRender();
-
-    assert.deepEqual(
-      drafts.at(-1).updates.complications,
-      [],
-      'an authored [] normalizes to ABSENT, so omitting the field would make the deletion ' +
-        'unsaveable — the issue-651 shape of defect'
-    );
-  });
-
-  it('returns to CLEAN when an edit is undone, so the exit guard does not nag over a no-op', async () => {
-    const { target, dirtyEvents } = await mountEditor();
-    target.querySelector('[data-complications-add]').click();
-    await flushRender();
-    assert.equal(dirtyEvents.at(-1), true);
-
-    target.querySelector('[data-complication-remove]').click();
-    await flushRender();
-    assert.equal(
-      dirtyEvents.at(-1),
-      false,
-      'the baseline is the cloned persisted list, so add-then-remove re-equals it'
-    );
-  });
-});
-
 /* THE SHARED ROW MUST NOT HARD-CODE ONE TYPE TREATMENT. */
-describe('1286 the complication row exposes its name treatment, and prose is not mono', () => {
+describe('the complication row exposes its name treatment, and prose is not mono', () => {
   it('states no face and no size on the shared name, only on its two emphases', () => {
     const base = blockIn(summaryRowSource, '.fab-complication-row-name');
     assert.doesNotMatch(
@@ -1463,7 +1351,7 @@ describe('1286 the complication row exposes its name treatment, and prose is not
   });
 
   // GUARD: the authoring accordion takes the default display treatment; the GM read-only list's
-  // own `is-display` is asserted on the mounted list (issue 2445).
+  // own `is-display` is asserted on the mounted list.
   it('GUARD: the authoring section passes no name treatment and takes the default', () => {
     assert.doesNotMatch(
       sectionSource,

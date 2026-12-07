@@ -1,5 +1,5 @@
 /**
- * The composed component membership verbs, over the REAL published write path (issue 1371). The
+ * The composed component membership verbs, over the REAL published write path. The
  * composed verb keeps the GENERIC KEY.
  */
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ import { recipeReferencesComponent } from '../../src/utils/recipeComponentRefere
 import { getItemMatchUuids } from '../../src/utils/sourceReferenceUnion.js';
 import { makeWorldScopeStoreFake } from '../helpers/worldScopeStoreFixture.js';
 
-/** THE STORE FAKE IS SHARED (issue 1371, round 3). */
+/** THE STORE FAKE IS SHARED. */
 const makeComponentScopeStore = makeWorldScopeStoreFake;
 
 /** The world component the seed is taken from: linked, with an alias, and fully identified. */
@@ -48,8 +48,7 @@ function componentsOf(harness) {
 }
 
 /**
- * Give the harness's crafting-system manager the SANCTIONED component delete — the shipped one
- * (issue 1371).
+ * Give the harness's crafting-system manager the SANCTIONED component delete — the shipped one.
  *
  * @param {object} harness the essence store harness.
  * @param {{failAt?: 'persist'|'reconcile'}} [options] which seam of the cascade should throw.
@@ -105,7 +104,7 @@ function installSanctionedComponentDelete(harness, { failAt } = {}) {
   return { calls, infos };
 }
 
-test('1371: adopting a world component writes BOTH halves, membership first', async () => {
+test('adopting a world component writes BOTH halves, membership first', async () => {
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store, scope } = await openStore(harness, [LINKED]);
   harness.writes.length = 0;
@@ -147,7 +146,7 @@ test('1371: adopting a world component writes BOTH halves, membership first', as
   );
 });
 
-test('1371: the seed carries identity AND all three source-link fields', async () => {
+test('the seed carries identity AND all three source-link fields', async () => {
   // A component that cannot be matched to an Item exists in no inventory.
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store } = await openStore(harness, [LINKED]);
@@ -167,7 +166,7 @@ test('1371: the seed carries identity AND all three source-link fields', async (
   );
 });
 
-test('1371: and it tolerates a world component carrying only one of the two uuids', async () => {
+test('and it tolerates a world component carrying only one of the two uuids', async () => {
   // The tool seed's own fallback, followed rather than copied straight through: a record with an
   // `originItemUuid` and no `registeredItemUuid` is a real state, and half-seeding it would leave
   // the in-system record matching on one field where the world record matches on two.
@@ -183,7 +182,7 @@ test('1371: and it tolerates a world component carrying only one of the two uuid
   assert.equal(seeded.registeredItemUuid, 'Item.coal', 'the registered uuid falls back to origin');
 });
 
-test('1371: the seed authors NO category, because the section inherits', async () => {
+test('the seed authors NO category, because the section inherits', async () => {
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store } = await openStore(harness, [LINKED]);
 
@@ -197,7 +196,7 @@ test('1371: the seed authors NO category, because the section inherits', async (
   );
 });
 
-test('1371: re-adding a component the system already holds rewrites nothing', async () => {
+test('re-adding a component the system already holds rewrites nothing', async () => {
   // Overwriting would be a DESTRUCTIVE read of "Add": the GM is re-adding a membership record to a
   // component this system already has, and its authored essences and salvage are not the world's
   // to replace.
@@ -219,7 +218,7 @@ test('1371: re-adding a component the system already holds rewrites nothing', as
   assert.deepEqual(kept.essences, { fire: 2 });
 });
 
-test('1371: removing a component deletes BOTH halves', async () => {
+test('removing a component deletes BOTH halves', async () => {
   // The mirror, and it has a reason of its own: deleting the membership record alone leaves the
   // in-system record standing, and the read union's "no world half for this row" branch pushes
   // such a record through UNCHANGED — so the component goes on resolving in a system the GM has
@@ -280,7 +279,7 @@ test('removing a component parts its membership in the sanctioned delete, so the
   );
 });
 
-test('1371: a component the world roster does not hold writes nothing', async () => {
+test('a component the world roster does not hold writes nothing', async () => {
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store, scope } = await openStore(harness, []);
   harness.writes.length = 0;
@@ -292,7 +291,7 @@ test('1371: a component the world roster does not hold writes nothing', async ()
   assert.deepEqual(scope.payload.membership, {});
 });
 
-test('1371: the component family publishes setWorldTags and setMutedTags, and its siblings do not', async () => {
+test('the component family publishes setWorldTags and setMutedTags, and its siblings do not', async () => {
   // THE POSITIVE HALF IS MANDATORY.
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store } = await openStore(harness, [LINKED]);
@@ -306,10 +305,9 @@ test('1371: the component family publishes setWorldTags and setMutedTags, and it
   assert.equal(typeof store.worldScope.tool.addToSystem, 'function');
 });
 
-// THE WORLD-SCOPE USAGE LEG (issue 1371, round 2). Round 1 shipped this leg with NO store unit at
-// all, and its gathering-production half read `task.resultGroups` — a key a STORED gathering task
-// never carries.
-test('1371: a gathering task contributes its DROPS to producedBy, off dropRows', async () => {
+// THE WORLD-SCOPE USAGE LEG. Its gathering-production half reads `dropRows`, because a STORED
+// gathering task never carries `task.resultGroups`.
+test('a gathering task contributes its DROPS to producedBy, off dropRows', async () => {
   const harness = makeEssenceStoreHarness({ components: [] });
   const shippedGetSetting = harness.services.getSetting;
   harness.services.getSetting = (key) =>
@@ -379,8 +377,7 @@ const NAILS_RECIPE = Object.freeze({
   resultGroups: [{ id: 'res-1', results: [{ componentId: 'nail', quantity: 10 }] }],
 });
 
-test('1371: removing a component from a system REPAIRS the recipes that name it', async () => {
-  // REVIEWER 2, ROUND 5 (blocking, data integrity).
+test('removing a component from a system REPAIRS the recipes that name it', async () => {
   const harness = makeEssenceStoreHarness({
     components: [],
     recipes: [structuredClone(NAILS_RECIPE)],
@@ -421,7 +418,7 @@ test('1371: removing a component from a system REPAIRS the recipes that name it'
   );
 });
 
-test('1371: the sanctioned delete seam is the one the store feature-detects', async () => {
+test('the sanctioned delete seam is the one the store feature-detects', async () => {
   // A MIRROR GUARD. `partComponentFromSystem` refuses the whole removal when the manager has no
   // `deleteComponents` — the shape `adoptWorldTool` uses for `upsertTool` — so a rename on the
   // manager would not fail here, it would make every `Remove from this system` control silently
@@ -430,7 +427,7 @@ test('1371: the sanctioned delete seam is the one the store feature-detects', as
   assert.equal(typeof CraftingSystemManager.prototype._deleteComponentSet, 'function');
 });
 
-test('1371: a manager that cannot delete refuses the WHOLE removal, not half of it', async () => {
+test('a manager that cannot delete refuses the WHOLE removal, not half of it', async () => {
   // The harness ships no `deleteComponents`, which is exactly the state the guard is written for.
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store, scope } = await openStore(harness, [LINKED]);
@@ -476,12 +473,12 @@ const CLAIMANT = Object.freeze({
   originItemUuid: 'Item.ingot-origin',
 });
 
-test('1371: a REFUSED seed rolls the membership record back and reports it', async () => {
-  // REVIEWER 3, ROUND 5 (high). The composition wrote membership and then awaited the seed
-  // uncaught, so a refusal left BOTH the ghost state the verb exists to prevent — a membership
-  // record with no in-system row, which the read union cannot draw — and an unhandled rejection
-  // escaping the catalogue's bulk loop, where it skipped every remaining component and never
-  // cleared the selection. `adoptWorldTool` had the rollback all along; this mirrors it.
+test('a REFUSED seed rolls the membership record back and reports it', async () => {
+  // The composition must catch a refused seed: an uncaught refusal would leave BOTH the ghost state
+  // the verb exists to prevent — a membership record with no in-system row, which the read union
+  // cannot draw — and an unhandled rejection escaping the catalogue's bulk loop, where it would
+  // skip every remaining component and never clear the selection. `adoptWorldTool` has the same
+  // rollback.
   const harness = makeEssenceStoreHarness({ components: [{ ...CLAIMANT }] });
   const { store, scope } = await openStore(harness, [LINKED]);
   refuseDuplicateSourceWrites(harness);
@@ -521,7 +518,7 @@ test('1371: a REFUSED seed rolls the membership record back and reports it', asy
   );
 });
 
-test('1371: but a membership record it did NOT write is left alone', async () => {
+test('but a membership record it did NOT write is left alone', async () => {
   // THE ROLLBACK IS GUARDED ON THIS CALL'S OWN WRITE, and the state is reachable: a record written
   // before this composition shipped, or one left by an earlier refusal, has no in-system row.
   const harness = makeEssenceStoreHarness({ components: [{ ...CLAIMANT }] });
@@ -543,14 +540,11 @@ test('1371: but a membership record it did NOT write is left alone', async () =>
   assert.equal(harness.notifications.error.length, 1, 'and the GM is still told the seed failed');
 });
 
-// THE REMOVAL'S FAILURE WINDOWS (issue 1371, round 11). Round 8 closed the MISSING-seam case (a
-// manager with no `deleteComponents` refuses the whole removal) and left the THROWING-seam case
-// open: the membership half was written first and awaited, so a rejection out of the delete cascade
-// escaped with the membership record already gone and the in-system row still standing — the ghost
-// this verb is composed to prevent, reached by failure instead of by design — and escaped the
-// catalogue's bulk loop as an unhandled rejection on the way.
+// THE REMOVAL'S FAILURE WINDOWS. A manager with no `deleteComponents` refuses the whole removal,
+// and a THROWING seam must not leave the membership record gone with the in-system row still
+// standing — the ghost this verb is composed to prevent, reached by failure instead of by design.
 
-test('1371: the removal deletes the IN-SYSTEM row first, while the membership record still stands', async () => {
+test('the removal deletes the IN-SYSTEM row first, while the membership record still stands', async () => {
   // THE ORDER IS THE COMPENSATION, so the order is what is pinned.
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store, scope } = await openStore(harness, [LINKED]);
@@ -618,7 +612,7 @@ async function driveRemovalFailure(failAt, { translations } = {}) {
   };
 }
 
-test('1371: a delete that throws BEFORE its persist leaves the membership record ALONE', async () => {
+test('a delete that throws BEFORE its persist leaves the membership record ALONE', async () => {
   // WINDOW ONE. `_deleteComponentSet` gets as far as `this.save()` and the settings write is
   // refused, so nothing durable landed and the saved `craftingSystems` value still holds the row.
   const outcome = await driveRemovalFailure('persist');
@@ -641,7 +635,7 @@ test('1371: a delete that throws BEFORE its persist leaves the membership record
   );
 });
 
-test('1371: one that throws AFTER it has already parted the membership — the store answers both windows alike', async () => {
+test('one that throws AFTER it has already parted the membership — the store answers both windows alike', async () => {
   // WINDOW TWO, and THE MEASUREMENT THAT SETTLES THE DESIGN.
   const before = await driveRemovalFailure('persist');
   const after = await driveRemovalFailure('reconcile');
@@ -679,12 +673,11 @@ test('1371: one that throws AFTER it has already parted the membership — the s
   );
 });
 
-test('1371: a membership write that throws leaves only the INERT half, and still moves the screen', async () => {
+test('a membership write that throws leaves only the INERT half, and still moves the screen', async () => {
   // THE SECOND HALF'S OWN WINDOW. The row is gone and the recipe cascade has already run, so there
   // is nothing to give back — re-seeding the row could not restore the rewritten recipes, and the
   // membership record standing over a missing row is the RECOVERABLE partial state: the read union
-  // iterates the IN-SYSTEM array, finds nothing, and draws nothing through this system (issue
-  // 1371).
+  // iterates the IN-SYSTEM array, finds nothing, and draws nothing through this system.
   const harness = makeEssenceStoreHarness({ components: [] });
   const { store, scope } = await openStore(harness, [LINKED]);
   installSanctionedComponentDelete(harness);
@@ -748,7 +741,7 @@ test('a refused membership setting write through the real scope store leaves the
   assert.equal(harness.notifications.error.length, 1, 'the GM is told, once');
 });
 
-test('1371: a removal that writes nothing at all answers false, and spends no re-projection', async () => {
+test('a removal that writes nothing at all answers false, and spends no re-projection', async () => {
   // THE NEGATIVE CONTROL FOR THE CATCH'S ANSWER. Every assertion above reads `true` out of a
   // failure, so an implementation that simply answered `true` from the catch would pass all of
   // them.
@@ -773,15 +766,14 @@ test('1371: a removal that writes nothing at all answers false, and spends no re
   assert.equal(harness.notifications.error.length, 1, 'and the GM is still told it did not happen');
 });
 
-// AND THE SENTENCE THE GM READS IS LOCALIZED (issue 1371, round 11 follow-up). The removal shipped
-// its message as plain English because no component `RemoveFromSystemFailed` key existed and
-// `localize` answers a MISSING key with the key itself — so naming one before it was in
-// `lang/en.json` would have put `FABRICATE.…` on a GM's screen.
+// AND THE SENTENCE THE GM READS IS LOCALIZED. `localize` answers a MISSING key with the key
+// itself, so a world without the component `RemoveFromSystemFailed` key must fall back to English
+// rather than put `FABRICATE.…` on a GM's screen.
 
 /** The key the removal's failure sentence is asked for under. */
 const REMOVE_FAILED_KEY = 'FABRICATE.Admin.Manager.Component.RemoveFromSystemFailed';
 
-test('1371: a world that HAS the key reads the translation, reason and all', async () => {
+test('a world that HAS the key reads the translation, reason and all', async () => {
   const outcome = await driveRemovalFailure('persist', {
     translations: { [REMOVE_FAILED_KEY]: 'Le retrait ne s’est pas terminé. {error}' },
   });
@@ -801,7 +793,7 @@ test('1371: a world that HAS the key reads the translation, reason and all', asy
   );
 });
 
-test('1371: and a world that does NOT reads the English floor, never the key', async () => {
+test('and a world that does NOT reads the English floor, never the key', async () => {
   // THE HARNESS ANSWERS EVERY KEY WITH THE KEY, which is Foundry's missing-key behaviour exactly.
   const outcome = await driveRemovalFailure('persist');
 
@@ -819,10 +811,9 @@ test('1371: and a world that does NOT reads the English floor, never the key', a
   );
 });
 
-// issue 1371 r17. THE M25 WRITE'S FAILURE SENTENCE IS LOCALIZED, NOT FOUNDRY'S TOAST TWICE (Foundry
-// 4, r13).
+// THE BULK-RULES WRITE'S FAILURE SENTENCE IS LOCALIZED, NOT FOUNDRY'S TOAST TWICE.
 
-/** The key the M25 write's failure sentence is asked for under. */
+/** The key the bulk-rules write's failure sentence is asked for under. */
 const BULK_EDIT_FAILED_KEY = 'FABRICATE.Admin.Manager.Component.BulkEditRulesFailed';
 
 /**
@@ -870,7 +861,7 @@ async function driveBulkEditFailure({ translations } = {}) {
   };
 }
 
-test('1371 r17: a refused M25 write reads the English floor with the system and the reason, never the key or the bare message', async () => {
+test('a refused bulk-rules write reads the English floor with the system and the reason, never the key or the bare message', async () => {
   const outcome = await driveBulkEditFailure();
 
   assert.equal(outcome.answer, false, 'nothing was written, so no re-projection is spent');
@@ -892,7 +883,7 @@ test('1371 r17: a refused M25 write reads the English floor with the system and 
   );
 });
 
-test('1371 r17: and a world that HAS the key reads the translation, system and reason interpolated', async () => {
+test('and a world that HAS the key reads the translation, system and reason interpolated', async () => {
   const outcome = await driveBulkEditFailure({
     translations: {
       [BULK_EDIT_FAILED_KEY]: 'L’écriture des règles vers {system} ne s’est pas terminée. {error}',
@@ -908,11 +899,10 @@ test('1371 r17: and a world that HAS the key reads the translation, system and r
   );
 });
 
-// THE WORLD `essences` SECTION REACHES THE STORE AND THE PROJECTION (r18-store, M31). The
-// maintainer's world essence edit "did not persist or show anywhere" because the world panel wrote
-// per-system rules that no world screen reads.
+// THE WORLD `essences` SECTION REACHES THE STORE AND THE PROJECTION. A world essence edit lands on
+// the world record that world screens read, not on per-system rules that no world screen reads.
 
-test('1371 r18: `updateWorldDefaultSection("essences")` lands on the world record and is published', async () => {
+test('`updateWorldDefaultSection("essences")` lands on the world record and is published', async () => {
   const harness = makeEssenceStoreHarness({
     components: [{ id: 'ingot', name: 'Iron Ingot', essences: { iron: 2 } }],
   });
@@ -928,7 +918,7 @@ test('1371 r18: `updateWorldDefaultSection("essences")` lands on the world recor
     fire: 3,
     water: 0,
   });
-  assert.equal(written, true, 'the section name is KNOWN to the component scope now');
+  assert.equal(written, true, 'the section name is KNOWN to the component scope');
   assert.deepEqual(
     scope.payload.defaults.ingot.essences,
     { fire: 3, water: 0 },
@@ -943,7 +933,7 @@ test('1371 r18: `updateWorldDefaultSection("essences")` lands on the world recor
   assert.deepEqual(entry.inheritCounts, { category: 1, essences: 1 });
 });
 
-test('1371 r18: flipping the essences switch OFF makes the system resolve its OWN rules, and the projection follows', async () => {
+test('flipping the essences switch OFF makes the system resolve its OWN rules, and the projection follows', async () => {
   const harness = makeEssenceStoreHarness({
     components: [{ id: 'ingot', name: 'Iron Ingot', essences: { iron: 2 } }],
   });
@@ -975,10 +965,9 @@ test('1371 r18: flipping the essences switch OFF makes the system resolve its OW
   assert.deepEqual(entry.inheritCounts, { category: 1, essences: 0 });
 });
 
-// THE SYSTEM RULES LIST READS WHAT THE SYSTEM RESOLVES (r19-store2). `getItems` is the AUTHORING
-// accessor and answers the persisted row by design, so the row projection was drawing each
-// component's OWN essence map while the rules editor and every engine reader answered the world map
-// the pair inherits.
+// THE SYSTEM RULES LIST READS WHAT THE SYSTEM RESOLVES. `getItems` is the AUTHORING accessor and
+// answers the persisted row by design, so the row projection must draw the RESOLVED map, as the
+// rules editor and every engine reader do for the world map the pair inherits.
 
 /** Give the harness's manager the read union, through the seam the shipped manager delegates to. */
 function installReadUnion(harness, scope) {
@@ -990,7 +979,7 @@ function installReadUnion(harness, scope) {
     );
 }
 
-test('1371 r19: an item card draws the RESOLVED essence map, so a world edit reaches the rules list', async () => {
+test('an item card draws the RESOLVED essence map, so a world edit reaches the rules list', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       { id: 'fire', name: 'Fire' },
@@ -1016,7 +1005,7 @@ test('1371 r19: an item card draws the RESOLVED essence map, so a world edit rea
   );
 });
 
-test('1371 r19: and an OVERRIDING pair still draws its own map', async () => {
+test('and an OVERRIDING pair still draws its own map', async () => {
   const harness = makeEssenceStoreHarness({
     essences: [
       { id: 'fire', name: 'Fire' },
@@ -1042,7 +1031,7 @@ test('1371 r19: and an OVERRIDING pair still draws its own map', async () => {
   );
 });
 
-test('1371 r19: a manager with no read union at all still draws the persisted row', async () => {
+test('a manager with no read union at all still draws the persisted row', async () => {
   // The union accessor is optional on this path: the direct-projection suites and every caller
   // that hands `buildItemCards` a bare `getItems` fake must keep working unchanged.
   const harness = makeEssenceStoreHarness({
@@ -1055,10 +1044,9 @@ test('1371 r19: a manager with no read union at all still draws the persisted ro
   assert.deepEqual(card.essences.map((essence) => [essence.id, essence.quantity]), [['iron', 2]]);
 });
 
-// A SYSTEM-SCOPE ESSENCE WRITE IS AN OVERRIDE (r19-store2). The driver's ruling on reviewer round 5
-// finding 3, under the M31 model: the world record owns the map and every system inherits it unless
-// it overrides, so a write made on a SYSTEM screen — the Component Studio's bulk `Essence values`
-// axis, or the component editor's own card — is an OVERRIDE.
+// A SYSTEM-SCOPE ESSENCE WRITE IS AN OVERRIDE. The world record owns the map and every system
+// inherits it unless it overrides, so a write made on a SYSTEM screen — the Component Studio's
+// bulk `Essence values` axis, or the component editor's own card — is an OVERRIDE.
 
 /**
  * A component-set write primitive over the harness's live system, recording the pair's switch state
@@ -1127,7 +1115,7 @@ function resolvedIngotEssences(harness, scope) {
   return rows.find((row) => row.id === 'ingot')?.essences;
 }
 
-test('1371 r19: a bulk essence write over an INHERITING pair flips the switch FIRST, then writes', async () => {
+test('a bulk essence write over an INHERITING pair flips the switch FIRST, then writes', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1150,7 +1138,7 @@ test('1371 r19: a bulk essence write over an INHERITING pair flips the switch FI
   );
 });
 
-test('1371 r19: a REFUSED flag write stops that pair, and the values are not written', async () => {
+test('a REFUSED flag write stops that pair, and the values are not written', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1173,7 +1161,7 @@ test('1371 r19: a REFUSED flag write stops that pair, and the values are not wri
   );
 });
 
-test('1371 r19: an OVERRIDING pair is written with no flag write at all', async () => {
+test('an OVERRIDING pair is written with no flag write at all', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1199,7 +1187,7 @@ test('1371 r19: an OVERRIDING pair is written with no flag write at all', async 
   assert.deepEqual(resolvedIngotEssences(harness, scope), { ash: 4 });
 });
 
-test('1371 r19: a component the world corpus does not hold is written unchanged', async () => {
+test('a component the world corpus does not hold is written unchanged', async () => {
   // Nothing shadows a pair with no membership record, so the override machinery must not touch it.
   const harness = makeEssenceStoreHarness({
     essences: [{ id: 'ash', name: 'Ash' }],
@@ -1237,8 +1225,8 @@ function installSingleComponentWrite(harness) {
   return calls;
 }
 
-test('1371 r19: an untouched save on an inheriting pair writes NO essence map, so the dormant row survives', async () => {
-  // The rules editor seeds its steppers from the item card, which now draws the RESOLVED map, and
+test('an untouched save on an inheriting pair writes NO essence map, so the dormant row survives', async () => {
+  // The rules editor seeds its steppers from the item card, which draws the RESOLVED map, and
   // `buildUpdates` sends `essences` on every save whether or not the GM touched the locked card.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
@@ -1262,7 +1250,7 @@ test('1371 r19: an untouched save on an inheriting pair writes NO essence map, s
   );
 });
 
-test('1371 r19: but an EDITED map on an inheriting pair flips the switch first, then writes', async () => {
+test('but an EDITED map on an inheriting pair flips the switch first, then writes', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1279,7 +1267,7 @@ test('1371 r19: but an EDITED map on an inheriting pair flips the switch first, 
   assert.deepEqual(resolvedIngotEssences(harness, scope), { fire: 3, ash: 1 });
 });
 
-test('1371 r19: and a refused flag write refuses the whole component save', async () => {
+test('and a refused flag write refuses the whole component save', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1295,13 +1283,12 @@ test('1371 r19: and a refused flag write refuses the whole component save', asyn
   assert.deepEqual(calls, [], 'and no value write was made');
 });
 
-// One accessor for "what does this system resolve", and the rest of round 6 (issue 1371 r20-store3,
-// reviewer round 6 findings 4, 5 and 6; quality R5)
+// One accessor for "what does this system resolve".
 
-test('1371 r20: the essence card and the delete dialog COUNT what the system resolves', async () => {
-  // Finding 4. `_itemUsesEssence` walked `item.essences` — the PERSISTED row — so an essence a
-  // component carries only through the world map reported `In use: 0` on the Essences tab, and the
-  // delete confirmation the GM decides on omitted it from the cascade it was asking consent for.
+test('the essence card and the delete dialog COUNT what the system resolves', async () => {
+  // `_itemUsesEssence` must read the RESOLVED map, not `item.essences` — the PERSISTED row — so an
+  // essence a component carries only through the world map counts as `In use` on the Essences tab
+  // and in the cascade the delete confirmation asks consent for.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1327,7 +1314,7 @@ test('1371 r20: the essence card and the delete dialog COUNT what the system res
   );
 });
 
-test('1371 r20: the world Essence Catalogue’s own `used by` figure resolves too', async () => {
+test('the world Essence Catalogue’s own `used by` figure resolves too', async () => {
   // The same read, in the leg that walks EVERY system rather than the selected one. It needs a
   // world essence corpus as well, because the figure is published per catalogue row.
   const harness = makeInheritingPair();
@@ -1341,10 +1328,9 @@ test('1371 r20: the world Essence Catalogue’s own `used by` figure resolves to
   assert.equal(row.componentCount, 1, '`used by` counts the component that INHERITS the essence');
 });
 
-test('1371 r20: a refused flag write costs a pair its ESSENCE axis and nothing else', async () => {
-  // Finding 6. The pair used to be dropped from the whole edit, so a cohort staging `category`
-  // alongside `essences` lost its category change to a setting refusal that had nothing to say
-  // about categories — and the reported `updated` said nothing about it either.
+test('a refused flag write costs a pair its ESSENCE axis and nothing else', async () => {
+  // A cohort staging `category` alongside `essences` keeps its category change, because the
+  // setting refusal has nothing to say about categories.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1373,10 +1359,10 @@ test('1371 r20: a refused flag write costs a pair its ESSENCE axis and nothing e
   );
 });
 
-test('1371 r20: a bulk value write that THROWS puts every switch it flipped back', async () => {
-  // Finding 5. The flip is a durable, replicated world-setting write that lands BEFORE the values,
-  // so a failed write used to leave the pair overriding with its dormant map — which no later
-  // world edit reaches — while the GM was told the write failed.
+test('a bulk value write that THROWS puts every switch it flipped back', async () => {
+  // The flip is a durable, replicated world-setting write that lands BEFORE the values, so a failed
+  // write must put it back: otherwise the pair stays overriding with its dormant map — which no
+  // later world edit reaches — while the GM was told the write failed.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1396,7 +1382,7 @@ test('1371 r20: a bulk value write that THROWS puts every switch it flipped back
   assert.deepEqual(resolvedIngotEssences(harness, scope), { fire: 3 });
 });
 
-test('1371 r20: a single value write that THROWS puts its switch back too', async () => {
+test('a single value write that THROWS puts its switch back too', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1411,9 +1397,9 @@ test('1371 r20: a single value write that THROWS puts its switch back too', asyn
   assert.equal(scope.payload.membership[membershipKey('ingot', 'sys1')].inherit.essences, true);
 });
 
-test('1371 r20: the rules-bulk verb applies the SAME override rule as the Studio’s own', async () => {
-  // Quality R5. `bulkEditRules` has no production caller — M31 superseded M25's route — so its
-  // override arm is defence for a route no screen currently drives.
+test('the rules-bulk verb applies the SAME override rule as the Studio’s own', async () => {
+  // No screen calls `bulkEditRules`, so its override arm is defence for a route nothing currently
+  // drives.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1433,7 +1419,7 @@ test('1371 r20: the rules-bulk verb applies the SAME override rule as the Studio
   assert.deepEqual(resolvedIngotEssences(harness, scope), { ash: 4 });
 });
 
-test('1371 r20: and it moves NO switch for a cohort that stages no essence axis', async () => {
+test('and it moves NO switch for a cohort that stages no essence axis', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1450,10 +1436,10 @@ test('1371 r20: and it moves NO switch for a cohort that stages no essence axis'
   );
 });
 
-test('1371 r20: an UNAUTHORED world essence section shadows nothing, so no switch moves', async () => {
-  // Finding 7, at the store. `applyInheritedSections` skips an `undefined` world value, so this
-  // pair already resolves its own row — and `ComponentEditView` withholds the inherit offer in
-  // exactly this state, so a flip here was one the GM could neither see nor reverse.
+test('an UNAUTHORED world essence section shadows nothing, so no switch moves', async () => {
+  // `applyInheritedSections` skips an `undefined` world value, so this pair already resolves its
+  // own row — and `ComponentEditView` withholds the inherit offer in exactly this state, so a flip
+  // here would be one the GM could neither see nor reverse.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1477,16 +1463,15 @@ test('1371 r20: an UNAUTHORED world essence section shadows nothing, so no switc
   );
 });
 
-// ROUND 7: THE WRITE HALF CATCHES UP WITH THE READ HALF (r21-store4). Round 6 made every GM READ of
-// a component's essences go through the resolved accessor.
+// THE WRITE HALF MATCHES THE READ HALF: every GM READ of a component's essences goes through the
+// resolved accessor.
 
 /** The membership record for `(ingot, sys1)` as the fake store holds it right now. */
 function membershipRecord(scope, componentId = 'ingot') {
   return scope.payload.membership[membershipKey(componentId, 'sys1')];
 }
 
-test('1371 r21: an essence delete is handed a seam that flips an inheriting pair to override', async () => {
-  // Reviewer finding 1, at the store.
+test('an essence delete is handed a seam that flips an inheriting pair to override', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1508,7 +1493,7 @@ test('1371 r21: an essence delete is handed a seam that flips an inheriting pair
   );
 });
 
-test('1371 r21: an essence delete that THROWS puts the switch it flipped back, block and all', async () => {
+test('an essence delete that THROWS puts the switch it flipped back, block and all', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1524,12 +1509,12 @@ test('1371 r21: an essence delete that THROWS puts the switch it flipped back, b
   assert.equal(
     membershipRecord(scope).essences,
     undefined,
-    'and so is the block the flip seeded, which a switch-only rollback used to leave standing'
+    'and so is the block the flip seeded, which a switch-only rollback would leave standing'
   );
   assert.deepEqual(resolvedIngotEssences(harness, scope), { fire: 3 }, 'so nothing durable moved');
 });
 
-test('1371 r21: the bulk essence delete supplies the same seam and rolls back the same way', async () => {
+test('the bulk essence delete supplies the same seam and rolls back the same way', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1546,11 +1531,11 @@ test('1371 r21: the bulk essence delete supplies the same seam and rolls back th
   assert.equal(membershipRecord(scope).essences, undefined);
 });
 
-test('1371 r21: a REPUBLISH that throws after a landed write does NOT roll the switch back', async () => {
-  // Foundry integrator finding 3. `refresh()` is a projection walk over Foundry documents, not a
-  // settings write, and it used to sit inside the compensated `try` — so a throw there produced
-  // the INVERSE of the intended repair: the authored map durably on the row, the switch put back
-  // to inheriting so the world map shadows it again, and a toast saying the update failed.
+test('a REPUBLISH that throws after a landed write does NOT roll the switch back', async () => {
+  // `refresh()` is a projection walk over Foundry documents, not a settings write, so it must sit
+  // outside the compensated `try`: a throw there would produce the INVERSE of the intended repair,
+  // with the authored map durably on the row, the switch put back to inheriting so the world map
+  // shadows it again, and a toast saying the update failed.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1572,7 +1557,7 @@ test('1371 r21: a REPUBLISH that throws after a landed write does NOT roll the s
   assert.deepEqual(harness.notifications.error, [], 'and nothing tells them it failed');
 });
 
-test('1371 r21: a bulk edit whose REPUBLISH throws keeps its flips too', async () => {
+test('a bulk edit whose REPUBLISH throws keeps its flips too', async () => {
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1588,10 +1573,10 @@ test('1371 r21: a bulk edit whose REPUBLISH throws keeps its flips too', async (
   assert.equal(membershipRecord(scope).inherit.essences, false);
 });
 
-test('1371 r21: the SECOND cohort pass cannot roll back a first pass that already landed', async () => {
-  // Reviewer finding 2. `flipped` is a subset of `writable`, so with the writable pass first a
-  // throw on the refused pass un-flipped pairs whose essence values were already persisted —
-  // silently putting them back under the world map while the GM was told the write failed.
+test('the SECOND cohort pass cannot roll back a first pass that already landed', async () => {
+  // `flipped` is a subset of `writable`, so with the writable pass first, a throw on the refused
+  // pass would un-flip pairs whose essence values were already persisted — silently putting them
+  // back under the world map while the GM was told the write failed.
   const harness = makeEssenceStoreHarness({
     essences: [
       { id: 'fire', name: 'Fire' },
@@ -1664,9 +1649,9 @@ test('1371 r21: the SECOND cohort pass cannot roll back a first pass that alread
   );
 });
 
-test('1371 r21: the rules-bulk verb rolls its flips back when the value write throws', async () => {
-  // Quality gap N6. `bulkEditComponentRules`' `cohortFor` arm was driven; its ROLLBACK arm was
-  // not, so a rollback deleted from that catch left every suite green.
+test('the rules-bulk verb rolls its flips back when the value write throws', async () => {
+  // The ROLLBACK arm of `bulkEditComponentRules` is pinned here, so a rollback deleted from that
+  // catch fails a test.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1685,9 +1670,9 @@ test('1371 r21: the rules-bulk verb rolls its flips back when the value write th
   assert.deepEqual(resolvedIngotEssences(harness, scope), { fire: 3 });
 });
 
-test('1371 r21: the store forwards a STATED baseline to the rule, and it decides the save', async () => {
-  // Quality gap N1, the store's half. Every earlier fixture's baseline EQUALLED the resolved map,
-  // so unwiring this argument changed nothing anywhere.
+test('the store forwards a STATED baseline to the rule, and it decides the save', async () => {
+  // Here the baseline DIFFERS from the resolved map, so unwiring this argument changes the
+  // outcome.
   const harness = makeInheritingPair();
   const { store, scope } = await openStore(harness, [LINKED]);
   installReadUnion(harness, scope);
@@ -1723,10 +1708,9 @@ test('1371 r21: the store forwards a STATED baseline to the rule, and it decides
   assert.equal(membershipRecord(scope).inherit.essences, false, 'and the switch moves for it');
 });
 
-test('1371 r21: a row’s essence chips are the WORLD catalogue’s order, not the map’s', async () => {
-  // UX designer round 7. The row projection hand-built its chip model by walking the map's own
-  // keys, while the rail beside it read the shared `componentEssenceChips` — so one component
-  // printed its essences in two different orders on two surfaces of the same screen.
+test('a row’s essence chips are the WORLD catalogue’s order, not the map’s', async () => {
+  // The row projection and the rail beside it read the shared `componentEssenceChips`, so one
+  // component prints its essences in the same order on both surfaces of the same screen.
   const harness = makeEssenceStoreHarness({
     essences: [
       { id: 'earth', name: 'Earth' },
@@ -1756,15 +1740,15 @@ test('1371 r21: a row’s essence chips are the WORLD catalogue’s order, not t
     card.essenceChips.every((essence) => essence.id !== 'ghost'),
     'and no chip for an id the roster does not list'
   );
-  // AND THE DRAWN RUN IS NOT THE SEED (issue 1371 r22-store4).
+  // AND THE DRAWN RUN IS NOT THE SEED.
   assert.ok(
     card.essences.some((essence) => essence.id === 'ghost'),
     'the seed run keeps the id the roster cannot name'
   );
 });
 
-// ROUND 8: THE CARD ANSWERS TWO QUESTIONS AND MUST NOT CONFLATE THEM (r22-store4). Revision 21
-// narrowed `card.essences` to the system roster for the row's chips.
+// THE CARD ANSWERS TWO QUESTIONS AND MUST NOT CONFLATE THEM. `card.essences` is narrowed to the
+// system roster for the row's chips.
 
 /**
  * The world after `1.32.0` with an OFF-ROSTER world essence: `ingot` resolves `{fire: 3, water: 4}`
@@ -1788,7 +1772,7 @@ async function openOffRosterPair() {
   return { store, scope, harness };
 }
 
-test('1371 r22: the card draws the roster’s chips while still SEEDING the editor with the whole map', async () => {
+test('the card draws the roster’s chips while still SEEDING the editor with the whole map', async () => {
   const { store } = await openOffRosterPair();
 
   const [card] = get(store.viewState).itemCards;
@@ -1807,8 +1791,8 @@ test('1371 r22: the card draws the roster’s chips while still SEEDING the edit
   );
 });
 
-test('1371 r22: the manager’s editor saves a tag change without dropping an off-roster essence', async () => {
-  // The Foundry integrator's round-8 finding 1, end to end over the shipped units: the card the
+test('the manager’s editor saves a tag change without dropping an off-roster essence', async () => {
+  // End to end over the shipped units: the card the
   // store publishes, `buildComponentEditorState` (which is what `CraftingSystemManagerRoot`'s
   // `componentEssenceOptionsFor` calls), and `essenceMapFromRows` (which
   // `ComponentEditView.buildUpdates` calls through `essenceMapFrom`).
@@ -1840,8 +1824,8 @@ test('1371 r22: the manager’s editor saves a tag change without dropping an of
     'the round trip restates the whole resolved map rather than the roster’s half of it'
   );
 
-  // NO BASELINE STATED — the state the round-8 report measured, and the fallback the rule uses is
-  // the UN-narrowed resolved map. The two agree again, so the essence key is dropped.
+  // NO BASELINE STATED — the fallback the rule uses is the UN-narrowed resolved map. The two
+  // agree, so the essence key is dropped.
   const saved = await store.updateComponent('ingot', updates);
 
   assert.equal(saved, true);
@@ -1862,9 +1846,9 @@ test('1371 r22: the manager’s editor saves a tag change without dropping an of
   );
 });
 
-test('1371 r22: and the render-time baseline the editor now states says the same thing', async () => {
-  // Fix (b). `saveComponentEdit` used to state no baseline, so the rule fell back to "this caller
-  // was seeded from the read union" — true of this editor only while the card's essence run WAS
+test('and the render-time baseline the editor states says the same thing', async () => {
+  // `saveComponentEdit` states a baseline; without one the rule falls back to "this caller was
+  // seeded from the read union", which is true of this editor only while the card's essence run IS
   // that union.
   const { store, scope, harness } = await openOffRosterPair();
   const calls = installSingleComponentWrite(harness);

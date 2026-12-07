@@ -1,4 +1,4 @@
-/** An immediate d100 gather's player check (issue 2398): its prompt, the GM's roll and its answer. */
+/** An immediate d100 gather's player check: its prompt, the GM's roll and its answer. */
 import { cloneJson, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 
 import { checkRollHandoff, postCheckRoll } from './checkRollOutput.js';

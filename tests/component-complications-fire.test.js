@@ -1,6 +1,6 @@
 /**
  * `src/systems/complicationRuntime.js` and `evaluateSideRoll` — the EFFECTFUL half of progressive
- * component complications (issue 1286). Three things are pinned here that nothing else can pin:
+ * component complications. Three things are pinned here that nothing else can pin:
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -96,7 +96,7 @@ function installChatMessage({ v14 = false } = {}) {
 
 // ── evaluateSideRoll: the option key and the vocabulary, chosen together ─────
 
-test('1286: evaluateSideRoll posts a LEGACY token under the legacy key on V13', async (t) => {
+test('evaluateSideRoll posts a LEGACY token under the legacy key on V13', async (t) => {
   t.after(uninstallRoll);
   const { constructed, messages } = installRoll({ totals: { '2d6': 7 } });
   installChatMessage({ v14: false });
@@ -112,7 +112,7 @@ test('1286: evaluateSideRoll posts a LEGACY token under the legacy key on V13', 
   assert.equal(messages[0].messageData.flavor, 'Shrapnel');
 });
 
-test('1286: evaluateSideRoll TRANSLATES the token when it switches to the V14 key', async (t) => {
+test('evaluateSideRoll TRANSLATES the token when it switches to the V14 key', async (t) => {
   t.after(uninstallRoll);
   const { messages } = installRoll({ totals: { '2d6': 7 } });
   installChatMessage({ v14: true });
@@ -128,7 +128,7 @@ test('1286: evaluateSideRoll TRANSLATES the token when it switches to the V14 ke
   assert.ok(!('rollMode' in messages[0].options));
 });
 
-test('1286: an unmapped token passes through rather than defaulting to public', async (t) => {
+test('an unmapped token passes through rather than defaulting to public', async (t) => {
   t.after(uninstallRoll);
   const { messages } = installRoll();
   installChatMessage({ v14: true });
@@ -142,7 +142,7 @@ test('1286: an unmapped token passes through rather than defaulting to public', 
   );
 });
 
-test('1286: evaluateSideRoll defaults to an EXPLICIT public token, never the client setting', async (t) => {
+test('evaluateSideRoll defaults to an EXPLICIT public token, never the client setting', async (t) => {
   t.after(uninstallRoll);
   const { messages } = installRoll();
   installChatMessage({ v14: false });
@@ -152,7 +152,7 @@ test('1286: evaluateSideRoll defaults to an EXPLICIT public token, never the cli
   assert.equal(messages[0].options.rollMode, 'publicroll');
 });
 
-test('1286: evaluateSideRoll reports no engine rather than throwing, and can skip the post', async (t) => {
+test('evaluateSideRoll reports no engine rather than throwing, and can skip the post', async (t) => {
   t.after(uninstallRoll);
   assert.deepEqual(await evaluateSideRoll('2d6', ACTOR, {}), {
     engine: false,
@@ -172,7 +172,7 @@ test('1286: evaluateSideRoll reports no engine rather than throwing, and can ski
   assert.deepEqual(messages, []);
 });
 
-test('1286: a chat failure is swallowed, because the outcome is already committed', async (t) => {
+test('a chat failure is swallowed, because the outcome is already committed', async (t) => {
   t.after(uninstallRoll);
   installRoll({ totals: { '2d6': 4 } });
   installChatMessage({ v14: false });
@@ -209,7 +209,7 @@ async function fireDiceGated(rollCondition, rollOptions = {}) {
   return { result, constructed };
 }
 
-test('1286: a condition roll that satisfies its comparand fires the complication', async (t) => {
+test('a condition roll that satisfies its comparand fires the complication', async (t) => {
   t.after(uninstallRoll);
   const { result } = await fireDiceGated(
     { expr: '1d20', cmp: 'lte', value: '1' },
@@ -225,7 +225,7 @@ test('1286: a condition roll that satisfies its comparand fires the complication
   assert.equal(result.fired[0].needsDice, false);
 });
 
-test('1286: a condition roll that misses its comparand fires nothing', async (t) => {
+test('a condition roll that misses its comparand fires nothing', async (t) => {
   t.after(uninstallRoll);
   const { result } = await fireDiceGated(
     { expr: '1d20', cmp: 'lte', value: '1' },
@@ -236,7 +236,7 @@ test('1286: a condition roll that misses its comparand fires nothing', async (t)
   assert.deepEqual(result.gmRequests, []);
 });
 
-test('1286: the comparand resolves roll data WITHOUT rolling', async (t) => {
+test('the comparand resolves roll data WITHOUT rolling', async (t) => {
   t.after(uninstallRoll);
   const { result, constructed } = await fireDiceGated(
     { expr: '1d20', cmp: 'gte', value: '@abilities.str.mod' },
@@ -247,7 +247,7 @@ test('1286: the comparand resolves roll data WITHOUT rolling', async (t) => {
   assert.deepEqual(constructed, ['1d20'], 'the comparand was substituted, never evaluated');
 });
 
-test('1286: a DICE comparand fails closed rather than being rolled', async (t) => {
+test('a DICE comparand fails closed rather than being rolled', async (t) => {
   t.after(uninstallRoll);
   const { result, constructed } = await fireDiceGated(
     { expr: '1d20', cmp: 'gte', value: '1d6' },
@@ -258,7 +258,7 @@ test('1286: a DICE comparand fails closed rather than being rolled', async (t) =
   assert.deepEqual(constructed, ['1d20'], 'and it is not rolled even once');
 });
 
-test('1286: the gate fails closed with no dice engine at all', async (t) => {
+test('the gate fails closed with no dice engine at all', async (t) => {
   t.after(uninstallRoll);
   delete globalThis.Roll;
   const plan = planOf([diceGated({ enabled: true, expr: '1d20', cmp: 'gte', value: '1' })]);
@@ -268,7 +268,7 @@ test('1286: the gate fails closed with no dice engine at all', async (t) => {
   assert.deepEqual(result.fired, []);
 });
 
-test('1286: the gate fails closed on an unparseable, empty or absent comparand', async (t) => {
+test('the gate fails closed on an unparseable, empty or absent comparand', async (t) => {
   t.after(uninstallRoll);
   for (const value of ['wobble', '', '   ']) {
     const { result } = await fireDiceGated(
@@ -279,7 +279,7 @@ test('1286: the gate fails closed on an unparseable, empty or absent comparand',
   }
 });
 
-test('1286: the gate fails closed on an empty expression and on a valueless operator', async (t) => {
+test('the gate fails closed on an empty expression and on a valueless operator', async (t) => {
   t.after(uninstallRoll);
   const empty = await fireDiceGated({ expr: '  ', cmp: 'gte', value: '1' });
   assert.deepEqual(empty.result.fired, []);
@@ -294,7 +294,7 @@ test('1286: the gate fails closed on an empty expression and on a valueless oper
   assert.deepEqual(valueless.result.fired, []);
 });
 
-test('1286: a throwing condition roll costs its own complication and nothing else', async (t) => {
+test('a throwing condition roll costs its own complication and nothing else', async (t) => {
   t.after(uninstallRoll);
   const errors = [];
   const original = console.error;
@@ -321,7 +321,7 @@ test('1286: a throwing condition roll costs its own complication and nothing els
 
 // ── effects ─────────────────────────────────────────────────────────────────
 
-test('1286: a VISIBLE effect roll is rolled and posted publicly on the acting client', async (t) => {
+test('a VISIBLE effect roll is rolled and posted publicly on the acting client', async (t) => {
   t.after(uninstallRoll);
   const { constructed, messages } = installRoll({ totals: { '2d6': 9 } });
   installChatMessage({ v14: false });
@@ -348,7 +348,7 @@ test('1286: a VISIBLE effect roll is rolled and posted publicly on the acting cl
   assert.deepEqual(messages[0].messageData.speaker, { actor: 'Actor.hero' });
 });
 
-test('1286: a gmOnly effect roll is NOT rolled here — the elected GM rolls it', async (t) => {
+test('a gmOnly effect roll is NOT rolled here — the elected GM rolls it', async (t) => {
   t.after(uninstallRoll);
   const { constructed, messages } = installRoll({ totals: { '2d6': 9 } });
   installChatMessage({ v14: false });
@@ -373,7 +373,7 @@ test('1286: a gmOnly effect roll is NOT rolled here — the elected GM rolls it'
   assert.equal(result.gmRequests[0].effectRollTotal, null);
 });
 
-test('1286: a failed effect roll still leaves the macro request intact', async (t) => {
+test('a failed effect roll still leaves the macro request intact', async (t) => {
   t.after(uninstallRoll);
   const errors = [];
   const original = console.error;
@@ -408,7 +408,7 @@ test('1286: a failed effect roll still leaves the macro request intact', async (
 
 // ── the GM request ──────────────────────────────────────────────────────────
 
-test('1286: the GM request carries ADDRESSING ONLY', async (t) => {
+test('the GM request carries ADDRESSING ONLY', async (t) => {
   t.after(uninstallRoll);
   installRoll({ totals: { '2d6': 9 } });
   installChatMessage({ v14: false });
@@ -458,7 +458,7 @@ test('1286: the GM request carries ADDRESSING ONLY', async (t) => {
   });
 });
 
-test('1286: a VISIBLE complication needs the GM only when it names a macro', async (t) => {
+test('a VISIBLE complication needs the GM only when it names a macro', async (t) => {
   t.after(uninstallRoll);
   installRoll({ totals: { '2d6': 4 } });
   installChatMessage({ v14: false });
@@ -483,7 +483,7 @@ test('1286: a VISIBLE complication needs the GM only when it names a macro', asy
   );
 });
 
-test('1286: fireComplications resolves rather than rejecting, whatever it is handed', async (t) => {
+test('fireComplications resolves rather than rejecting, whatever it is handed', async (t) => {
   t.after(uninstallRoll);
   for (const plan of [undefined, null, {}, { firings: 'nonsense' }, { firings: [null, 7] }]) {
     const result = await fireComplications({ plan });
@@ -500,7 +500,7 @@ test('1286: fireComplications resolves rather than rejecting, whatever it is han
 
 // ── the GM projection ───────────────────────────────────────────────────────
 
-test('1286: gmComplications projects the authored record but never the macro uuid', async (t) => {
+test('gmComplications projects the authored record but never the macro uuid', async (t) => {
   t.after(uninstallRoll);
   installRoll({ totals: { '2d6': 9 } });
   installChatMessage({ v14: false });
@@ -529,14 +529,14 @@ test('1286: gmComplications projects the authored record but never the macro uui
   assert.ok(!('complication' in projected), 'the raw record is not the projection');
 });
 
-test('1286: gmComplications tolerates an empty or absent fired list', () => {
+test('gmComplications tolerates an empty or absent fired list', () => {
   assert.deepEqual(gmComplications(undefined), []);
   assert.deepEqual(gmComplications([]), []);
 });
 
 // ── The GM side: the effect roll the acting client deliberately did not make ──
 
-test('1286: the elected GM ROLLS the gmOnly effect roll the acting client skipped', async (t) => {
+test('the elected GM ROLLS the gmOnly effect roll the acting client skipped', async (t) => {
   t.after(uninstallRoll);
   const { constructed, messages } = installRoll({ totals: { '2d6': 9 } });
   installChatMessage({ v14: false });
@@ -568,7 +568,7 @@ test('1286: the elected GM ROLLS the gmOnly effect roll the acting client skippe
   assert.equal(messages[0].messageData.flavor, 'Curse damage');
 });
 
-test('1286: the GM side refuses to roll a VISIBLE complication, the mirror of the acting client', async (t) => {
+test('the GM side refuses to roll a VISIBLE complication, the mirror of the acting client', async (t) => {
   t.after(uninstallRoll);
   const { constructed } = installRoll({ totals: { '2d6': 9 } });
   installChatMessage({ v14: false });
@@ -597,7 +597,7 @@ test('1286: the GM side refuses to roll a VISIBLE complication, the mirror of th
   assert.equal(rolled.posted, false);
 });
 
-test('1286: a GM-side effect roll that blows up is contained and reported as unrolled', async (t) => {
+test('a GM-side effect roll that blows up is contained and reported as unrolled', async (t) => {
   t.after(uninstallRoll);
   const original = console.error;
   console.error = () => {};
@@ -621,7 +621,7 @@ test('1286: a GM-side effect roll that blows up is contained and reported as unr
   assert.ok(rolled.error, 'the failure is reported on the return, never thrown at the delivery');
 });
 
-test('1286: a complication with no authored effect roll asks the GM for nothing', async (t) => {
+test('a complication with no authored effect roll asks the GM for nothing', async (t) => {
   t.after(uninstallRoll);
   const { constructed } = installRoll();
   installChatMessage({ v14: false });
@@ -680,13 +680,13 @@ function sectionText(html, section) {
     .filter(Boolean);
 }
 
-test('1286: an empty GM card builds NO content, so no empty message is created', () => {
+test('an empty GM card builds NO content, so no empty message is created', () => {
   assert.equal(buildGmComplicationCardContent({ entries: [] }), '');
   assert.equal(buildGmComplicationCardContent(), '');
   assert.equal(buildGmComplicationCardContent({ entries: null }), '');
 });
 
-test('1286: the GM card names the complication the GM authored, with its own actor', () => {
+test('the GM card names the complication the GM authored, with its own actor', () => {
   const content = buildGmComplicationCardContent({
     entries: [gmRow()],
     actorName: 'Aldric',
@@ -704,7 +704,7 @@ test('1286: the GM card names the complication the GM authored, with its own act
   );
 });
 
-test('1286: a hostile authored description cannot inject markup into the GM card', () => {
+test('a hostile authored description cannot inject markup into the GM card', () => {
   const content = buildGmComplicationCardContent({
     entries: [
       gmRow({
@@ -728,7 +728,7 @@ test('1286: a hostile authored description cannot inject markup into the GM card
   assert.ok(content.includes('&quot;'), 'the quote that would escape an attribute is escaped');
 });
 
-test('1286: the row is a STACK of labelled sections, not a run of columns', () => {
+test('the row is a STACK of labelled sections, not a run of columns', () => {
   // The live defect this replaced: the row's notes were siblings of `__label` inside a `display:
   // flex` grid cell, so a three-letter severity drew as `M o r` down three lines.
   const content = buildGmComplicationCardContent(
@@ -777,7 +777,7 @@ test('1286: the row is a STACK of labelled sections, not a run of columns', () =
   );
 });
 
-test('1286: the audience note joins the CONTEXT line, not the head line', () => {
+test('the audience note joins the CONTEXT line, not the head line', () => {
   // It rode the head beside the severity first.
   const seen = buildGmComplicationCardContent(
     { entries: [gmRow({ visibility: 'visible' })] },
@@ -795,7 +795,7 @@ test('1286: the audience note joins the CONTEXT line, not the head line', () => 
   );
 });
 
-test('1286: the claimed stage outcome is worded as a REPORT, never stated flat', () => {
+test('the claimed stage outcome is worded as a REPORT, never stated flat', () => {
   const reported = Object.entries({
     full: 'Their game reports this one awarded in full.',
     partial: 'Their game reports this one only partly awarded.',
@@ -822,7 +822,7 @@ test('1286: the claimed stage outcome is worded as a REPORT, never stated flat',
   }
 });
 
-test('1286: an authored condition the GM can confirm is stated FLAT, and one it cannot is not guessed at', () => {
+test('an authored condition the GM can confirm is stated FLAT, and one it cannot is not guessed at', () => {
   const cases = [
     [['checkTrigger'], 'The check hit the trigger you set for it.'],
     [['rollCondition'], 'Its own condition roll came up.'],
@@ -849,7 +849,7 @@ test('1286: an authored condition the GM can confirm is stated FLAT, and one it 
   ]);
 });
 
-test('1286: a reason token outside the vocabulary renders nothing, not a key and not a constructor', () => {
+test('a reason token outside the vocabulary renders nothing, not a key and not a constructor', () => {
   const content = buildGmComplicationCardContent(
     { entries: [gmRow({ reasons: ['constructor', 'toString'] })] },
     cardLocalize
@@ -862,7 +862,7 @@ test('1286: a reason token outside the vocabulary renders nothing, not a key and
   assert.equal(content.includes('native code'), false);
 });
 
-test('1286: a macro that did not resolve to a script macro is REPORTED, not only logged', () => {
+test('a macro that did not resolve to a script macro is REPORTED, not only logged', () => {
   const content = buildGmComplicationCardContent(
     { entries: [gmRow({ macro: { status: 'skipped', macroUuid: 'Compendium.pack.Macro.abc' } })] },
     cardLocalize
@@ -878,7 +878,7 @@ test('1286: a macro that did not resolve to a script macro is REPORTED, not only
   ]);
 });
 
-test('1286: a macro that threw is reported, and one that ran adds no noise', () => {
+test('a macro that threw is reported, and one that ran adds no noise', () => {
   const failed = buildGmComplicationCardContent(
     { entries: [gmRow({ macro: { status: 'failed', macroUuid: 'Macro.x' } })] },
     cardLocalize
@@ -895,7 +895,7 @@ test('1286: a macro that threw is reported, and one that ran adds no noise', () 
   assert.equal(ran.includes('Macro.x'), false, 'a macro that simply worked is not news');
 });
 
-test('1286: the consequence roll leads with its TOTAL, under the name the GM gave it', () => {
+test('the consequence roll leads with its TOTAL, under the name the GM gave it', () => {
   // `Effect roll: 2d6 = 10` read as though it were the check the complication fired on.
   const labelled = buildGmComplicationCardContent(
     {
@@ -945,7 +945,7 @@ test('1286: the consequence roll leads with its TOTAL, under the name the GM gav
   ]);
 });
 
-test('1286: a roll this side DECLINED by audience is not reported as a roll that failed', () => {
+test('a roll this side DECLINED by audience is not reported as a roll that failed', () => {
   // The reachable case, from three independent editor controls: a complication that is `visible`,
   // carries a macro, AND authors an effect roll.
   const declined = buildGmComplicationCardContent(
@@ -1004,7 +1004,7 @@ test('1286: a roll this side DECLINED by audience is not reported as a roll that
   ]);
 });
 
-test('1286: an absent claimed total is not a rolled zero, and adds no section at all', () => {
+test('an absent claimed total is not a rolled zero, and adds no section at all', () => {
   const content = buildGmComplicationCardContent(
     { entries: [gmRow({ claimed: { bucket: 'halted', effectRollTotal: null } })] },
     cardLocalize
@@ -1017,7 +1017,7 @@ test('1286: an absent claimed total is not a rolled zero, and adds no section at
   );
 });
 
-test('1286: a VISIBLE complication on the GM card says the player saw it too', () => {
+test('a VISIBLE complication on the GM card says the player saw it too', () => {
   const seen = buildGmComplicationCardContent(
     { entries: [gmRow({ visibility: 'visible' })] },
     (key) => (key === 'FABRICATE.Chat.GmComplication.PlayerVisible' ? 'Shown to the player' : key)
@@ -1031,7 +1031,7 @@ test('1286: a VISIBLE complication on the GM card says the player saw it too', (
   assert.equal(hidden.includes('Shown to the player'), false);
 });
 
-test('1286: a severity outside the vocabulary resolves no key rather than rendering one', () => {
+test('a severity outside the vocabulary resolves no key rather than rendering one', () => {
   const content = buildGmComplicationCardContent({
     entries: [gmRow({ severity: 'constructor' })],
   });
@@ -1061,7 +1061,7 @@ test('1286: a severity outside the vocabulary resolves no key rather than render
 
 // ── An id-less stage: unclassifiable, so it must fail toward silence ──────────
 
-test('1286: an AWARDED stage with no result id fires no stageMissed complication', async (t) => {
+test('an AWARDED stage with no result id fires no stageMissed complication', async (t) => {
   t.after(uninstallRoll);
   installRoll();
   installChatMessage({ v14: false });
@@ -1114,7 +1114,7 @@ function appliedRow(overrides = {}) {
   };
 }
 
-test('1286: every card row carries its OWN bucket, total and macro outcome', () => {
+test('every card row carries its OWN bucket, total and macro outcome', () => {
   // The whole reason this projection is a pure export rather than an inline map in `main.js`: the
   // augmentation used to pair a projected row with `applied[index]`, and `main.js` cannot be
   // imported under `node --test`, so a text pin could not tell `applied[index]` from `applied[0]` —
@@ -1151,7 +1151,7 @@ test('1286: every card row carries its OWN bucket, total and macro outcome', () 
   );
 });
 
-test('1286: the card row carries the GM-side effect roll, and never the macro uuid', () => {
+test('the card row carries the GM-side effect roll, and never the macro uuid', () => {
   const [row] = gmComplicationCardEntries([
     appliedRow({
       complication: complication({ name: 'Curse', macroUuid: 'Macro.secret' }),
@@ -1205,7 +1205,7 @@ const CLAUSE_OF_REASON = {
   rollCondition: 'rollCondition',
 };
 
-test('1286: every reason the GM card names really did fire the complication', () => {
+test('every reason the GM card names really did fire the complication', () => {
   // THE ORACLE. `complicationReasons` re-derives the firing's reasons on the GM client from the
   // GM's own authored record plus the claimed bucket, deliberately rather than reading a relayed
   // list — `resolution-modes/spec.md` § Progressive Awarding turns down a fourth client-supplied
@@ -1267,7 +1267,7 @@ test('1286: every reason the GM card names really did fire the complication', ()
   assert.ok(admitted > 0, `while admitting the ones it cannot name: ${admitted}`);
 });
 
-test('1286: the row model carries the reasons and the authored effect label', () => {
+test('the row model carries the reasons and the authored effect label', () => {
   const authored = complication({
     name: 'Curse',
     when: { stageMissed: true },
@@ -1300,7 +1300,7 @@ test('1286: the row model carries the reasons and the authored effect label', ()
   );
 });
 
-test('1286: a row the GM side could not augment still renders, and claims nothing', () => {
+test('a row the GM side could not augment still renders, and claims nothing', () => {
   const [row] = gmComplicationCardEntries([{ component: null, complication: null, entry: null }]);
   assert.deepEqual(row.claimed, { bucket: null, effectRollTotal: null });
   assert.equal(row.macro, null);
@@ -1309,7 +1309,7 @@ test('1286: a row the GM side could not augment still renders, and claims nothin
   assert.deepEqual(gmComplicationCardEntries([]), []);
 });
 
-test('1286: the card row falls back to the ADDRESSED component id when the re-read has none', () => {
+test('the card row falls back to the ADDRESSED component id when the re-read has none', () => {
   const [row] = gmComplicationCardEntries([
     appliedRow({
       component: {},

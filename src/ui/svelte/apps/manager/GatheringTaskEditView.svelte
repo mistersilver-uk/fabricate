@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The gathering task editor (issue 1522): a fixed tab strip over one scrolling tab panel — Overview,
+  The gathering task editor: a fixed tab strip over one scrolling tab panel — Overview,
   Requirements, Results and Validation, each in `gathering-task/`. The tab is the caller's
   (`activeTab`, `onTabChange`). The lists' searches, pages and tag picks live here, so they survive
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
@@ -29,7 +29,7 @@
     resolutionMode = null,
     routedOutcomeTiers = [],
     // The routed gathering check, whose evaluation picks the override field, and the Preview-as
-    // roster and lookup its Player sees line resolves with (issue 2005).
+    // roster and lookup its Player sees line resolves with.
     checkConfig = null,
     previewActors = [],
     resolvePreviewCharacter = () => null,
@@ -43,8 +43,8 @@
     selectedDropId = '',
     rewardRules = null,
     characterModifierLibrary = [],
-    // The SYSTEM's one CHECK-modifier catalogue and the GATHERING check's selection over it
-    // (issue 1095). DELIBERATELY NOT `characterModifierLibrary` above: that is the d100
+    // The system's one check-modifier catalogue and the gathering check's selection over it.
+    // Deliberately not `characterModifierLibrary` above: that is the d100
     // percentage-point library, a different concept with different arithmetic. The picker
     // renders only under `bySubject`.
     checkModifierOptions = [],

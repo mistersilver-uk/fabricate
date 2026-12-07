@@ -126,19 +126,19 @@
   </header>
 
   <!--
-    THE COLUMN'S FILL IS THE CALLER'S, THE PANEL IS THE PRIMITIVE'S (issue 1514). Both branches
-    stand in for the whole scrolling list, so each must GROW to the column the cards would have
-    filled — measured at 322.84x569 in the View Lab. `EmptyState` is padding-driven and declares
-    no height, and its documented fill escape is `contextClass`, "whose rules live in the global
-    sheet" (`EmptyState.svelte:53-55`) — which would put `styles/fabricate.css` on this change's
-    path. So `.gathering-env-empty` survives as a caller-owned WRAPPER declaring the grow and the
-    centring and nothing else, which is the same answer `PlayerViewState` takes for the same
-    reason.
+    The column's fill is the caller's, the panel is the primitive's. Both branches stand in
+    for the whole scrolling list, so each must grow to the column the cards would have filled.
+    `EmptyState` is padding-driven and declares no height; its `fill` prop stretches the
+    panel itself and `contextClass`, "whose rules live in the global sheet", would put a
+    player-view fill in `styles/fabricate.css`, and neither centres the panel in a growing
+    slot. So `.gathering-env-empty` is a caller-owned wrapper declaring
+    the grow and the centring and nothing else, which is the same answer `PlayerViewState`
+    takes for the same reason.
   -->
   {#if filtered.length === 0}
     <div class="gathering-env-empty">
       <!--
-        `note`, not `filtered`, although a zero-result SEARCH is a filtered empty: `filtered`
+        `note`, not `filtered`, although a zero-result search is a filtered empty: `filtered`
         keeps the dashed panel and this is one line. The distinction stays in the hook value,
         which is the reader `gathering-environment-list-hide.test.js` matches on exactly.
       -->
@@ -151,9 +151,9 @@
   {:else if visible.length === 0}
     <div class="gathering-env-empty">
       <!--
-        `filtered` here, because this branch is a multi-element PANEL rather than a line: the
+        `filtered` here, because this branch is a multi-element panel rather than a line: the
         sentence plus the way out of it. The recovery button is the primitive's `children`,
-        which is where `EmptyState.svelte:58-60` puts "the way out of the dead end".
+        which is where `EmptyState` puts "the way out of the dead end".
       -->
       <EmptyState
         filtered

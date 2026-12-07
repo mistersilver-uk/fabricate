@@ -18,7 +18,7 @@ export const foundryTooltips = Object.freeze({
   /**
    * Holds `element`'s `aria-describedby` at `read()` whenever it changes, after `tooltip` while the
    * open tooltip is `element`'s, because Foundry's tooltip writes `tooltip` alone on open and
-   * removes the attribute on close (issue 2895); returns the stop.
+   * removes the attribute on close; returns the stop.
    */
   holdDescribedBy(element, read) {
     const observer = new MutationObserver(() => {

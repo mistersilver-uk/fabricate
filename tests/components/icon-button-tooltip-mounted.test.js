@@ -1,7 +1,7 @@
 /**
- * Issue 2541 — `IconButton`'s name tooltip, role set, rungs and glyph. Foundry's `TooltipManager`
+ * `IconButton`'s name tooltip, role set, rungs and glyph. Foundry's `TooltipManager`
  * shows `data-tooltip-text` on pointer hover by itself; keyboard focus is the component's job,
- * through the `APP_TOOLTIPS` facade its root hands it (issue 2601), so these tests mount it with
+ * through the `APP_TOOLTIPS` facade its root hands it, so these tests mount it with
  * the bridge's facade, stub `game.tooltip` with the lab's call-recording manager and answer
  * `:focus-visible`.
  */

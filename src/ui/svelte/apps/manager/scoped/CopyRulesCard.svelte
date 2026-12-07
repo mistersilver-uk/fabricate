@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  THE `Reuse these rules` CARD (issue 1372, maintainer parity round 7).
+  The `Reuse these rules` card.
 
   The reference closes the system-scope rules editor with a card offering to copy what this
   system authored for the entity into another system's own rules, and the sentence beside it is
@@ -37,6 +37,7 @@
 <script>
   import Button from '../../../components/Button.svelte';
   import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
+  import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
 
   let {
@@ -121,7 +122,7 @@
   </div>
 
   {#if open}
-    <div class="manager-scoped-copy-picker" data-scoped-copy-rules-picker>
+    <Well class="manager-scoped-copy-picker" data-scoped-copy-rules-picker="">
       <ul class="manager-scoped-copy-list" role="list">
         {#each targets as system (system.id)}
           <li class="manager-scoped-copy-option">
@@ -155,7 +156,7 @@
           >
         </Button>
       </div>
-    </div>
+    </Well>
   {/if}
 
   {#if outcome}
@@ -226,15 +227,12 @@
     line-height: 1.5;
   }
 
-  .manager-scoped-copy-picker {
+  /* The destination picker is a well inside the card; `:global()` because `Well` writes it. */
+  .manager-edit-card > :global(.manager-scoped-copy-picker) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-scoped-copy-list {

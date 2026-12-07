@@ -1,6 +1,6 @@
 /**
- * The published component seam's `callback` kind (issue 2452): the functions one mount holds, a
- * value key's synthesised `on<Key>Change` among them (issue 2453), and what the host calls to
+ * The published component seam's `callback` kind: the functions one mount holds, a
+ * value key's synthesised `on<Key>Change` among them, and what the host calls to
  * reach them. Plain JS with no Svelte import, as the prop kinds are.
  * The contract is `openspec/specs/ui-extension-points/spec.md` § Published UI Components.
  */

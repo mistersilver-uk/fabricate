@@ -1,5 +1,5 @@
 /**
- * Issue 2315: the `<Card>` entry's `.k-card` kit declares the box `InspectorCard`'s family rule
+ * The `<Card>` entry's `.k-card` kit declares the box `InspectorCard`'s family rule
  * ships and its inline flush unit the `flush` rule's padding; no caller rule, at any specificity,
  * restates that box outside a status tone; a card never contains a card, in a template or a
  * mounted inspector; and the entry's Card chip, its status and the manifest agree. Declarations
@@ -41,7 +41,7 @@ const SHEET = 'styles/fabricate.css';
 const ROOT = 'fabricate-card';
 const BASE = `.${ROOT}.${ROOT}`;
 const FLUSH = `${BASE}.is-flush`;
-/** The published `tone`'s four rules (issue 2854), whose ramps take `accent` beside the status ramps. */
+/** The published `tone`'s four rules, whose ramps take `accent` beside the status ramps. */
 const TONED = ['warning', 'success', 'accent', 'info'].map((tone) => `${BASE}.is-tone-${tone}`);
 const BOX = /^(?:padding|background|border)(?:-|$)/u;
 const STATUS_RAMPS = new Set(['success', 'danger', 'warning', 'info']);

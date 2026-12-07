@@ -53,7 +53,7 @@
     return isTerminalRunStatus(status) ? status : 'unknown';
   }
 
-  /** The finish time, and after it an iterative record's session count (issue 3011). */
+  /** The finish time, and after it an iterative record's session count. */
   function whenOf(run) {
     const when = formatRelativeWorldTime(run?.finishedAt, now, {
       secondsPerDay,

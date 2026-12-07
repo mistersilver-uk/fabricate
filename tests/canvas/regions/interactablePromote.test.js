@@ -1,4 +1,4 @@
-/** Phase 2 (issue 335) — pure promote-region decision for the GM Manage Interactables panel. */
+/** Pure promote-region decision for the GM Manage Interactables panel. */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

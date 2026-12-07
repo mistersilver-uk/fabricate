@@ -2,7 +2,7 @@
 <!--
   ComponentInventoryColumn — the right column of the Alchemy workbench: the owned
   components the player can place on the bench. A name-search input filters the
-  list. Each row is a ListRow button (issue 1778) showing the component, "X of Y
+  list. Each row is a ListRow button showing the component, "X of Y
   available" with its essences on the same line (one chip, then a "+N"), an
   `aria-hidden` grip drag handle and an `aria-hidden` `+` glyph;
   unavailable rows carry the `disabled` attribute (not merely muted style). Rows are draggable so the
@@ -55,15 +55,14 @@
 
   {#if components.length === 0 && !hasComponents}
     <!--
-      THE COLUMN'S FILL IS THE CALLER'S, THE PANEL IS THE PRIMITIVE'S (issue 1514). Both
-      branches stand in for the whole scrolling list, so each has to GROW into the column
-      the rows would have filled — `.alchemy-inventory-empty` measured `flex: 1 1 auto` in
-      the View Lab. `EmptyState` is padding-driven and declares no height, and its own fill
-      escape is `contextClass`, "whose rules live in the global sheet"
-      (`EmptyState.svelte:53-55`), which would put `styles/fabricate.css` on this change's
-      path. So the class survives as a caller-owned WRAPPER declaring the grow and the
-      centring alone, which is the answer `PlayerViewState` and `.gathering-env-empty` both
-      take for the same reason.
+      The column's fill is the caller's, the panel is the primitive's. Both branches stand in
+      for the whole scrolling list, so each has to grow into the column the rows would have
+      filled (`.alchemy-inventory-empty` is `flex: 1 1 auto`). `EmptyState` is padding-driven
+      and declares no height; its `fill` prop stretches the panel itself and `contextClass`, "whose
+      rules live in the global sheet", would put a player-view fill in `styles/fabricate.css`,
+      and neither centres the panel in a growing slot. So the
+      class is a caller-owned wrapper declaring the grow and the centring alone, which is the
+      answer `PlayerViewState` and `.gathering-env-empty` both take for the same reason.
     -->
     <div class="alchemy-inventory-empty">
       <EmptyState
@@ -76,13 +75,9 @@
   {:else if components.length === 0}
     <div class="alchemy-inventory-empty">
       <!--
-        `filtered`, and it carries the HINT alone. Every shipped caller of this variant
-        passes one sentence and nothing else (`ComponentsBrowserView:918`,
-        `EssenceBrowserView:718`, `RecipesBrowserView:685`, `ToolsBrowserView:656`,
-        `GatheringPartiesTab:298`, `EntityListInspectorFrame:1221`), because the variant
-        "deliberately skips the icon/title apparatus" (`EmptyState.svelte:50-53`). The
-        dropped "No matches" title said nothing the retained sentence does not, and its key
-        is deleted from `lang/en.json` in the same commit so the orphan gate stays green.
+        `filtered`, and it carries the hint alone. One sentence is enough, because the variant
+        "deliberately skips the icon/title
+        apparatus". A "No matches" title would say nothing the sentence does not.
       -->
       <EmptyState
         filtered
@@ -202,7 +197,7 @@
     flex: 1 1 auto;
   }
 
-  /* The row, its button, its hover, its ring and its disabled fade are ListRow's (issue 1778). */
+  /* The row, its button, its hover, its ring and its disabled fade are ListRow's. */
   .alchemy-inventory-grip {
     flex: 0 0 auto;
     display: flex;

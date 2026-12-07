@@ -18,7 +18,7 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-env-hide-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -36,7 +36,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
-    // The list row each card draws through, and the mark it imports (issue 1778).
+    // The list row each card draws through, and the mark it imports.
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/gathering/EnvironmentCard.svelte',
@@ -44,7 +44,7 @@ const harness = createMountedComponentHarness({
   ],
   // `EmptyState` arrives through the `SEARCHABLE_POPOVER_COMPILED_MODULES` spread above.
 
-  // THE PRODUCTION HOST IS THE PLAYER WINDOW (issue 1504, decision YY). This tree renders a
+  // THE PRODUCTION HOST IS THE PLAYER WINDOW. This tree renders a
   // picker, which resolves its portal host by walking up to the nearest Fabricate application
   // root. `rootClass` IS that host: on the `fabricate-manager` default the panel would portal to
   // a root no production mount of this component can reach, and every `target.querySelector` for

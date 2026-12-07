@@ -372,7 +372,7 @@ function collectUnreachableGroupIssues(executionSteps, isMultiStep) {
   };
 }
 
-/** A set's awardable rows: each flat result, and each choice group's alternatives (issue 1773). */
+/** A set's awardable rows: each flat result, and each choice group's alternatives. */
 const awardRows = (group) =>
   asArray(group?.results).flatMap((result) =>
     isChoiceGroup(result) ? result.alternatives : [result]
@@ -380,7 +380,7 @@ const awardRows = (group) =>
 
 /**
  * A knowledge result naming a recipe its system does not hold, which every craft's pre-flight
- * refuses (issue 1773): one critical issue per offending set, and a check only on a recipe that
+ * refuses: one critical issue per offending set, and a check only on a recipe that
  * teaches. An unnamed knowledge row is the save path's to refuse, so it is not counted here.
  */
 function collectTaughtRecipeReadiness(executionSteps, isMultiStep, systemRecipes) {
@@ -456,7 +456,7 @@ const CHOICE_GROUP_ISSUES = Object.freeze({
 });
 
 /**
- * What blocks a result set's choice groups from saving (issue 1773): one critical issue per set and
+ * What blocks a result set's choice groups from saving: one critical issue per set and
  * problem, addressed to the set, and a check only on a recipe that holds a group.
  */
 function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {

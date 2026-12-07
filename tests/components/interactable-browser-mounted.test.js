@@ -1,4 +1,4 @@
-/** The GM interactable browser, mounted: its `EditorTabs` strip and its `EmptyState` notes (issue 1779). */
+/** The GM interactable browser, mounted: its `EditorTabs` strip and its `EmptyState` notes. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

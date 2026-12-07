@@ -1,9 +1,9 @@
 /**
- * Issue 2819: the label-first `StatBox` and its note ink only tokens the default form already
+ * The label-first `StatBox` and its note ink only tokens the default form already
  * uses, and each clears its floor in all seven themes on every ground the box can sit on: its own
  * `--fab-bg-1` fill, and the translucent danger fill over each page ground a companion draws on.
- * Issue 2847: the `success` figure inks `--fab-success-text` and clears 4.5:1 on that fill.
- * Issue 2841: the `danger` tone inks its `Kicker` label secondary, where the muted ink falls short.
+ * The `success` figure inks `--fab-success-text` and clears 4.5:1 on that fill.
+ * The `danger` tone inks its `Kicker` label secondary, where the muted ink falls short.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

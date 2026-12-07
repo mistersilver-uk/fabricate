@@ -1,5 +1,5 @@
 /**
- * The shared component-, tool- and essence-reference walk (issues 1363, 1654): ONE enumeration of
+ * The shared component-, tool- and essence-reference walk: one enumeration of
  * every position in the persisted corpus naming such an id, shared by the `1.30.0` migration and
  * copy-mode import. KEY-AWARE and IDEMPOTENT given the disjoint-image map
  * `worldScopeEntityGrouping.js` enforces; KEY-POSITION rewriting is for an essence id alone.
@@ -155,7 +155,7 @@ export const WORLD_SCOPE_DEFENSIVE_SITES = Object.freeze([
 ]);
 
 /**
- * Every position the walk rewrites given an essence remapper (issue 1654), in the same
+ * Every position the walk rewrites given an essence remapper, in the same
  * mechanically-guarded style. Two spellings, because an essence id is the one class rewritten in KEY
  * position: `…essences{}` names the CONTAINER, since naming a key would pin one world's authored id.
  */
@@ -261,7 +261,7 @@ export function rewriteEssenceQuantityMap(container, { remapEssence = identity }
   container.essences = Object.fromEntries(merged);
 }
 
-/** Rewrite one result reference in place, a choice group's members included (issue 1773). */
+/** Rewrite one result reference in place, a choice group's members included. */
 function rewriteResultRef(result, remapComponent) {
   if (!isPlainObject(result)) return;
   if ('componentId' in result) result.componentId = remapComponent(result.componentId);
@@ -284,8 +284,8 @@ function rewriteIngredientSet(
   for (const group of arrayOf(set.ingredientGroups)) {
     for (const option of arrayOf(group?.options)) rewriteIngredientRef(option, refRemappers);
   }
-  // Flat `ingredients[]` alias: dropped by `IngredientSet.toJSON` at issue 1135, but for an older
-  // export or a legacy flat-authored set it is the set's ONLY ingredient data.
+  // Flat `ingredients[]` alias: dropped by `IngredientSet.toJSON`, but for an older
+  // export or a legacy flat-authored set it is the set's only ingredient data.
   for (const ingredient of arrayOf(set.ingredients)) {
     rewriteIngredientRef(ingredient, refRemappers);
   }

@@ -2,18 +2,28 @@
  * The capture's world beyond Forgecraft, and the workpiece drives. The exported async functions and
  * `readRun` are `page.evaluate` bodies that run in a Foundry page and reach Fabricate only through
  * `game.fabricate`; `relativeCheck` is a Node-side builder the row table reads, and `PARITY_ROSTER`
- * Node-side data the capture passes to `seedRoster`.
+ * Node-side data the capture passes to `seedRoster`. Each seed creates its documents under the
+ * ids its Node-side `*Ids` builder pins and finds them by those ids, never by position.
  */
+
+import { parityId } from './determinism.mjs';
+
+/** The pinned ids of the player and the actor `seedCrafter` creates. */
+export function crafterIds({ actorName, userName }) {
+  return { user: parityId('user', userName), actor: parityId('actor', actorName) };
+}
 
 /**
  * Akra, a dnd5e character proficient with Smith's Tools, and the no-password player who owns her.
  * Her Strength score is pinned at 10, the score G16e/f roll under; dnd5e fills the other abilities.
  */
-export async function seedCrafter({ actorName, userName }) {
-  const [user] = await User.createDocuments([
-    { name: userName, role: CONST.USER_ROLES.PLAYER, password: '' },
-  ]);
-  const actor = await Actor.create({
+export async function seedCrafter({ actorName, userName, ids }) {
+  const [user] = await User.createDocuments(
+    [{ _id: ids.user, name: userName, role: CONST.USER_ROLES.PLAYER, password: '' }],
+    { keepId: true }
+  );
+  const data = {
+    _id: ids.actor,
     name: actorName,
     type: 'character',
     img: 'icons/svg/mystery-man.svg',
@@ -22,7 +32,8 @@ export async function seedCrafter({ actorName, userName }) {
       tools: { smith: { value: 1, ability: 'dex' } },
     },
     ownership: { default: 0, [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
-  });
+  };
+  const actor = await Actor.create(data, { keepId: true });
   await user.update({ character: actor.id });
   return { actorId: actor.id, userId: user.id };
 }
@@ -71,46 +82,62 @@ export const PARITY_ROSTER = Object.freeze(
   ].map(([name, player]) => Object.freeze({ name, player }))
 );
 
+/** `roster` with each entry's pinned `userId` and `actorId`, as `seedRoster` takes it. */
+export function pinRoster(roster) {
+  return roster.map((entry) => ({
+    ...entry,
+    userId: parityId('user', entry.player),
+    actorId: parityId('actor', entry.name),
+  }));
+}
+
 /**
- * Seed `roster` as never-joined, no-password players, each owning one Smith’s Tools-proficient
- * character, in one create call per document type and one call linking each user’s character.
+ * Seed a `pinRoster` roster as never-joined, no-password players, each owning one Smith’s
+ * Tools-proficient character, in one create call per document type and one call linking each
+ * user’s character, every document under its pinned id.
  */
 export async function seedRoster({ roster }) {
-  const created = await User.createDocuments(
-    roster.map(({ player }) => ({ name: player, role: CONST.USER_ROLES.PLAYER, password: '' }))
-  );
   // A partial failure leaves its documents behind in the disposable capture world.
-  const seeded = (made, what) => {
-    if (made.length !== roster.length) {
-      throw new Error(`seeded ${made.length} ${what} of ${roster.length}`);
-    }
+  const seeded = (made, what, key) => {
+    const found = new Set(made.map((document) => document.id));
+    const count = roster.filter((entry) => found.has(entry[key])).length;
+    if (count !== roster.length) throw new Error(`seeded ${count} ${what} of ${roster.length}`);
   };
-  seeded(created, 'users');
-  // `createDocuments` need not answer in input order, so each document is found by its name.
-  const userNamed = new Map(created.map((user) => [user.name, user]));
-  const users = roster.map(({ player }) => userNamed.get(player));
+  const created = await User.createDocuments(
+    roster.map(({ player, userId }) => ({
+      _id: userId,
+      name: player,
+      role: CONST.USER_ROLES.PLAYER,
+      password: '',
+    })),
+    { keepId: true }
+  );
+  seeded(created, 'users', 'userId');
   const { OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
   const made = await Actor.createDocuments(
-    roster.map(({ name }, index) => ({
+    roster.map(({ name, userId, actorId }) => ({
+      _id: actorId,
       name,
       type: 'character',
       img: 'icons/svg/mystery-man.svg',
       system: { tools: { smith: { value: 1, ability: 'dex' } } },
-      ownership: { default: 0, [users[index].id]: OWNER },
-    }))
+      ownership: { default: 0, [userId]: OWNER },
+    })),
+    { keepId: true }
   );
-  seeded(made, 'actors');
-  const actorNamed = new Map(made.map((actor) => [actor.name, actor]));
-  const actors = roster.map(({ name }) => actorNamed.get(name));
+  seeded(made, 'actors', 'actorId');
   await User.updateDocuments(
-    users.map((user, index) => ({ _id: user.id, character: actors[index].id }))
+    roster.map(({ userId, actorId }) => ({ _id: userId, character: actorId }))
   );
-  return { userIds: users.map((user) => user.id), actorIds: actors.map((actor) => actor.id) };
+  return {
+    userIds: roster.map((entry) => entry.userId),
+    actorIds: roster.map((entry) => entry.actorId),
+  };
 }
 
 /**
  * A relative routed check rolled as `formula` at DC 10, as the prototype's `sumOverTiered`: three
- * tiers offset from the DC, so the Action editor draws a difficulty (issue 3210).
+ * tiers offset from the DC, so the Action editor draws a difficulty.
  */
 function relativeCheck(formula, names) {
   return {
@@ -126,12 +153,21 @@ function relativeCheck(formula, names) {
   };
 }
 
+/** The pinned ids of the items `seedOtherSystems` creates and the stacks it gives the actor. */
+export function otherSystemIds() {
+  const item = (key) => parityId('item', `other:${key}`);
+  return {
+    items: { chalk: item('chalk'), candle: item('candle'), sigil: item('sigil'), rod: item('rod') },
+    stacks: { chalk: parityId('stack', 'chalk'), candle: parityId('stack', 'candle') },
+  };
+}
+
 /**
  * The Ritual Circle system and its one-step recipe Bind a Ward, the kit for it on `actorId`; a
  * routed-by-check system with two plain recipes for the switch-in rows; and an iterative system
- * with an empty library.
+ * with an empty library. Items and stacks are created under their `ids` (`otherSystemIds`).
  */
-export async function seedOtherSystems({ actorId }) {
+export async function seedOtherSystems({ actorId, ids }) {
   const csm = game.fabricate.getCraftingSystemManager();
   const rm = game.fabricate.getRecipeManager();
   const types = [...(game.documentTypes?.Item ?? [])];
@@ -167,23 +203,37 @@ export async function seedOtherSystems({ actorId }) {
     effects: [],
     ...extra,
   });
-  const makeItems = (names, img) =>
-    Item.createDocuments(names.map((name) => ({ name, type, img })));
+  /** The items `[_id, name]` of `entries`, in that order, each found by its pinned id. */
+  const makeItems = async (entries, img) => {
+    const made = await Item.createDocuments(
+      entries.map(([_id, name]) => ({ _id, name, type, img })),
+      { keepId: true }
+    );
+    const byId = new Map(made.map((item) => [item.id, item]));
+    return entries.map(([_id, name]) => {
+      if (!byId.has(_id)) throw new Error(`the item ${name} was not created`);
+      return byId.get(_id);
+    });
+  };
+  const componentOf = async (systemId, item) =>
+    (await csm.addItemFromUuid(systemId, item.uuid)).item.id;
 
   // Ritual Circle.
-  const ritualItems = await makeItems(
-    ['Silver chalk', 'Candle', 'Ward sigil'],
+  const [chalk, candle, sigil] = await makeItems(
+    [
+      [ids.items.chalk, 'Silver chalk'],
+      [ids.items.candle, 'Candle'],
+      [ids.items.sigil, 'Ward sigil'],
+    ],
     'icons/svg/book.svg'
   );
   const ritual = await csm.createSystem({
     name: 'Ritual Circle',
     description: 'Bind wards over several sittings, keeping the circle stable.',
   });
-  const ids = [];
-  for (const item of ritualItems) {
-    ids.push((await csm.addItemFromUuid(ritual.id, item.uuid)).item.id);
-  }
-  const [chalkId, candleId, sigilId] = ids;
+  const chalkId = await componentOf(ritual.id, chalk);
+  const candleId = await componentOf(ritual.id, candle);
+  const sigilId = await componentOf(ritual.id, sigil);
   const ritualNow = csm.getSystem(ritual.id);
   await csm.updateSystem(ritual.id, {
     resolutionMode: 'iterative',
@@ -276,26 +326,33 @@ export async function seedOtherSystems({ actorId }) {
     await rm.updateRecipe(wardRecipe.id, { enabled: true }, { notify: false });
   }
   const actor = game.actors.get(actorId);
-  const stack = (item, quantity) => {
+  const stack = (item, quantity, _id) => {
     const data = item.toObject();
-    delete data._id;
     delete data.folder;
     return {
       ...data,
+      _id,
       system: { ...data.system, quantity },
       flags: { core: { sourceId: item.uuid } },
       _stats: { compendiumSource: item.uuid },
     };
   };
-  await actor.createEmbeddedDocuments('Item', [stack(ritualItems[0], 3), stack(ritualItems[1], 6)]);
+  await actor.createEmbeddedDocuments(
+    'Item',
+    [stack(chalk, 3, ids.stacks.chalk), stack(candle, 6, ids.stacks.candle)],
+    { keepId: true }
+  );
 
   // The switch-in system: routed by check, two plain recipes, a library ready for Iterative.
-  const [rod] = await makeItems(['Bronze rod'], 'icons/commodities/metal/ingot-iron.webp');
+  const [rod] = await makeItems(
+    [[ids.items.rod, 'Bronze rod']],
+    'icons/commodities/metal/ingot-iron.webp'
+  );
   const switchIn = await csm.createSystem({
     name: 'Forgecraft (switch-in)',
     description: 'Routed by check, about to become iterative.',
   });
-  const rodId = (await csm.addItemFromUuid(switchIn.id, rod.uuid)).item.id;
+  const rodId = await componentOf(switchIn.id, rod);
   const switchNow = csm.getSystem(switchIn.id);
   await csm.updateSystem(switchIn.id, {
     resolutionMode: 'routedByCheck',

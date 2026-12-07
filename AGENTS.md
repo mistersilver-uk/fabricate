@@ -55,13 +55,16 @@ Resolve the roster with this procedure — it is mechanical, not a judgment call
 2. Match every path against every row's signal below; a path-signal row matches when any changed path matches any of its globs, and a content-signal row (Foundry identifiers, competitor questions, PR investigation) matches on the diff content or request text instead.
 3. Take the union of every matching row's agents — multi-select, never single-pick; the always row always applies.
 4. Record the union in the issue delta's `### Resolved Roster` section, split by stage (plan-review, post-implementation review, docs loop).
-5. **Prune a path-signal role whose row fired on prose alone** at post-implementation review and the docs loop.
-   The row does not spawn when the `git diff` limited to the paths that row matched:
-   - is at or below the post-implementation `SMALL_MAX`; and
-   - changes, in every hunk, only comments, JSDoc or docblocks, Markdown prose, a `file:line` cite or a count — no executable line, selector, assertion or requirement sentence.
+5. **Prune a role whose spawn adds nothing**, by these sub-rules; the driver records each pruned role and the hunks it measured in the handoff.
+   1. *Prose only*: at post-implementation review and the docs loop, a path-signal row does not spawn when the `git diff` limited to the paths that row matched is at or below the post-implementation `SMALL_MAX` and changes, in every hunk, only comments, JSDoc or docblocks, Markdown prose, a `file:line` cite or a count — no executable line, selector, assertion or requirement sentence.
+   2. *Copy-only `lang/**`*: no `fabricate_domain_expert` spawns when every hunk changes only string values, no key is added, removed or renamed, and no value adds, removes or redefines a term in `DOMAIN.md`'s Ubiquitous Language.
+      A request that renames or redefines domain language still fires the domain row's content signal.
+   3. *Visual polish*: no docs loop runs when the change only adjusts visual properties (CSS values, tokens, spacing) with no markup, behaviour, copy or spec sentence change.
+   4. *Single plan reviewer*: a delta with one task, or whose tasks are all mechanical (a rename, a cite or count update, a copy fix), gets only the always-row reviewer at plan review.
+      This rule does not apply when a task declares `public-api` or `persisted-shape` or the delta changes a requirement sentence.
+   5. *No lint re-check*: no reviewer raises a finding a required CI job lints (formatting, markdownlint, commitlint, ESLint, Stylelint, binding validation).
 
-   The driver records the pruned role and the hunks it measured in the handoff.
-   The always row, the paired docs-loop row (`fabricate_docs_writer` + `fabricate_domain_expert`), every plan-review spawn, and any hunk that adds or changes a requirement sentence under `openspec/specs/**` are never pruned.
+   The always row, any docs loop whose change alters behaviour, a plan-review spawn not removed by the copy-only `lang/**` or single-plan-reviewer rule, and any hunk that adds or changes a requirement sentence under `openspec/specs/**` are never pruned.
 
 | Signal                                                                                                                            | Agent(s)                                                                                         | Stage                                    |
 |-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|------------------------------------------|
@@ -107,10 +110,10 @@ The always-row `fabricate_reviewer` still scores and reads the **entire integrat
 - `npm run lint` + `npm run lint:svelte` + `npm run lint:svelte:warnings` + `npm run lint:css` + `npm run format:check` + `npm run lint:md` — required; together they are the `lint` CI job.
 - `npm run lint:md` (markdownlint, config in `.markdownlint-cli2.jsonc`) gates every authored Markdown file and enforces **one sentence per line** — run it before finalising any change that touches Markdown.
 Run `npm run lint:md:fix` to auto-split prose, re-running until the count stops dropping (a long paragraph splits one boundary per pass), and wrap a multi-sentence table cell's table in a `<!-- markdownlint-disable markdownlint-sentences-per-line -->` / `<!-- markdownlint-enable markdownlint-sentences-per-line -->` region, since a cell cannot break across lines.
-- UI-changing PRs (files under `src/ui/`, `styles/`, or any `*.svelte`/`*.css`) must include screenshot evidence for the relevant changed views before opening or updating the PR; a `lang/` change requires screenshots only when the same PR also changes one of those render files.
+- UI-changing PRs (files under `src/ui/`, `styles/`, or any `*.svelte`/`*.css`) must carry screenshot evidence for the relevant changed views before the PR is marked ready for review, normally published into the PR body by the CI `capture` job on each push; a `lang/` change requires screenshots only when the same PR also changes one of those render files.
   A Primitive Lab file (`tests/view-lab/primitives.html`, or anything under `tests/view-lab/primitives/`) is not a render file whatever its extension, because no application window draws it; a local `npm run lab:check` verifies it.
 If capture is genuinely impossible, only a maintainer may apply the `screenshots-exempt` label (agents must never apply it).
-- The prerequisites and the rest of each gate, with the release utilities, are in `CONTRIBUTING.md`: [Toolchain prerequisites](CONTRIBUTING.md#toolchain-prerequisites), [Linting & formatting](CONTRIBUTING.md#linting--formatting), [The View Lab](CONTRIBUTING.md#the-view-lab-foundry-free-window-captures), [Foundry integration (smoke) tests](CONTRIBUTING.md#foundry-integration-smoke-tests), [UI PR screenshot evidence](CONTRIBUTING.md#ui-pr-screenshot-evidence) and [Release Workflow](CONTRIBUTING.md#release-workflow).
+- The prerequisites and the rest of each gate, with the release utilities, are in `CONTRIBUTING.md`: [Toolchain prerequisites](CONTRIBUTING.md#toolchain-prerequisites), [Linting & formatting](CONTRIBUTING.md#linting--formatting), [The View Lab](CONTRIBUTING.md#the-view-lab-window-captures-without-a-foundry-container), [Foundry integration (smoke) tests](CONTRIBUTING.md#foundry-integration-smoke-tests), [UI PR screenshot evidence](CONTRIBUTING.md#ui-pr-screenshot-evidence) and [Release Workflow](CONTRIBUTING.md#release-workflow).
 
 ## Code Conventions
 
@@ -136,12 +139,20 @@ A region/document's *own* runtime colour is fine inline via `style=` (it isn't a
 Never use `globalThis.confirm()`, not even as a fallback.
 See [Manager confirm-discard guard](.agents/docs/foundry-and-architecture.md#manager-confirm-discard-guard).
 - **Comments state contracts, not history.**
-A comment survives only if it states an invariant, a non-obvious ordering or concurrency rule, a persisted-shape or public-API contract, or the test or spec line that pins one — in one to three lines.
-- Rejected alternatives, review rounds, and what the code used to do live in the issue and the pull request.
-A one-token `(issue 1234)` pointer back to that record is allowed; a paragraph retelling it is not.
+A comment survives only if it states an invariant, a non-obvious ordering or concurrency rule, a persisted-shape or public-API contract, or the test or spec requirement that pins one — in one to three lines.
+- History — rejected alternatives, review rounds, what the code used to do — lives in the issue and the pull request.
+Code, comments, tests and test titles never cite an issue or pull request, and never reference another source by line number (`file:line`, `proto:NNNN`, "line N").
+Name the symbol, test or spec requirement instead; a line number is stale the moment the file is edited.
 The exception is a comment another rule in this file, a canonical spec, or a test cites by name: that comment is part of a contract, and it is edited with its citation or not at all.
-- No ALL-CAPS emphasis, no Markdown headings inside a docblock, and no line-number code citations.
-Name the symbol or the test instead; a line number is stale the moment the file is edited.
+- No ALL-CAPS emphasis and no Markdown headings inside a docblock.
+- **Tests never assert exact text.**
+An exact-text assertion compares an output, document or source file against a literal holding words (prose, a heading, a code or CSS snippet) by equality, substring or pattern; identifiers, keys, codes, numbers, paths and URLs compared as whole values are not text.
+- Assert shipped copy by its localization key and arguments with `localized(key, data)` from `tests/helpers/localizedCopy.js`, never by its wording.
+- Assert an error or refusal by its code or type, never by its message.
+- Compare data the test supplied with the test's own input value, never a retyped literal.
+- Assert structural behaviour by structure, state or role.
+- Static-analysis gates that scan source for forbidden values, and key-existence checks, are not text assertions.
+Golden fixtures hold keys and structure, not wording.
 - A JSDoc tag earns its line by carrying a type a reader cannot infer, or a description that adds something the type and the name do not; a tag supplying neither is deleted.
 Nothing in this repository consumes JSDoc — no `jsdoc`, no `typedoc`, no `checkJs`, no JSDoc ESLint plugin — so a tag that restates the signature costs its lines and returns nothing.
 - Svelte component headers follow the template in [`.agents/component-header-template.md`](.agents/component-header-template.md).
@@ -163,13 +174,14 @@ The first three gates are ratchets, and every ratchet holds one rule: no new off
 A ratchet computes that baseline at test time, from `RATCHET_BASE` when it is set and otherwise from the merge base with `origin/main`, so no ledger, baseline or pinned total is checked in, and a shrink needs no edit: it passes and is reported as a `shrank` line.
 A legitimate exception carries a `ratchet-exempt(<family>): <reason>` marker at the site, in the file's own comment form, and a marker with an empty reason fails.
 Where a family's markers sit at single sites, a marker excuses only an offender new against the base, so marking one the base already had makes no room for another.
+The look-alike and token-role gates of the `design-system` family are the exception: a reasoned marker there also excuses a carried site, which then leaves the count.
 A PR whose stated purpose is condensation, extraction or pin conversion shows its reduction as `shrank` lines, and a reviewer treats one that reports none as `NEEDS_CHANGES`.
 The helper-duplicate gates are fixed rules with no exception, and the last two shapes have no gate and are caught in review.
 
 ## FoundryVTT Notes and Architecture Pointers
 
 See [`.agents/docs/foundry-and-architecture.md`](.agents/docs/foundry-and-architecture.md).
-Read it before writing code that calls a Foundry API, hooks into its lifecycle, or touches the manager shell, the gathering data model or the design system.
+Read it before writing code that calls a Foundry API, hooks into its lifecycle, or touches the manager shell, the gathering data model, or the design system's own internals (its tokens, the module sheet, a primitive component's source or a design-system gate); UI work that only consumes primitives starts at the [primitive index](.agents/skills/fabricate-ux-designer/references/primitive-index.md).
 
 - A new named member of the design-system library adds a catalogue row under `tests/view-lab/primitives/catalogue/`, or an `AWAITING_SPECIMEN` line with its reason in `tests/design-system-lab-coverage.test.js`.
 The coverage gate enforces this, and `AWAITING_SPECIMEN` only shrinks.
@@ -263,7 +275,8 @@ These are discoverable by Codex as repository skills and loaded on demand by rol
 
 ## What Agents Must Not Do
 
-- Merge to `main` without reviewer approval.
+- Merge a PR.
+Maintainers merge, never while a review round is open, through `scripts/merge-pr-safely.mjs`.
 - Post review verdicts or other workflow notes as GitHub issue or PR comments.
 Plan-review, implementation-review, and docs-loop reviewers return their verdicts to the driver, which acts on them and summarizes outcomes to the user.
 - Delete test files.

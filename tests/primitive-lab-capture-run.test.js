@@ -1,5 +1,5 @@
 /**
- * The browser half of `npm run lab:capture` (issue 2413), over fake pages whose in-page reads run
+ * The browser half of `npm run lab:capture`, over fake pages whose in-page reads run
  * against happy-dom: boot failure, the deadline, the incremental manifest, the cross-check, the
  * clip, the resolution of every real library unit, a deleted row's `removed` note, and the exit
  * code and log lines of a run.

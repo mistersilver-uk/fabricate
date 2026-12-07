@@ -1,5 +1,5 @@
 /**
- * The recipe editor's routing model (issues 2511, 2513): every `how` and `blockedReason`, the
+ * The recipe editor's routing model: every `how` and `blockedReason`, the
  * inbound, shared, unreachable and unassigned readings, the minimum, and a parity suite pinning each
  * offered source's `targets` to the groups the real `ResolutionModeService` awards.
  */

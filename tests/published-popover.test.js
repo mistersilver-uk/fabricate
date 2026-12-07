@@ -1,5 +1,5 @@
 /**
- * The published `Popover`'s layout and its place in the seam (issue 2861), with no Svelte: the
+ * The published `Popover`'s layout and its place in the seam, with no Svelte: the
  * placement it takes for an anchor in a host, the flip, the clamp and the height cap; the closed
  * placement set; and an older Fabricate, whose manifest has no `Popover`, refusing the entry by
  * name and describing nothing, where this one describes it.

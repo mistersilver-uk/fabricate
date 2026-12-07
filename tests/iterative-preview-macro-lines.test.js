@@ -1,4 +1,4 @@
-/** The Preview's result-macro lines (issue 3020): one per distinct macro, off and empty answer none. */
+/** The Preview's result-macro lines: one per distinct macro, off and empty answer none. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

@@ -1,7 +1,7 @@
 /**
- * The published `SegmentedControl` on Fabricate's real Svelte runtime (issue 2644), through a fresh
+ * The published `SegmentedControl` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, under a Fabricate window root and the standalone
- * style root it is drawn under in a companion's own shell (issue 2679): the named radiogroup and
+ * style root it is drawn under in a companion's own shell: the named radiogroup and
  * its native radios, each named by its option's `label` and sharing one name unique to the mount, a
  * press and a key with the one `value` its `onChange` takes, a declined change put back and an
  * accepted one drawn, numeric values, what an enclosing form reads, the disabled option, the
@@ -186,11 +186,11 @@ describe('the published SegmentedControl', () => {
   });
 
   it('draws one named radiogroup holding a native radio for each option, then leaves target empty on destroy', async () => {
-    const { target, handle, group, radios } = mountControl();
+    const { target, handle, group, radios, props } = mountControl();
     await settle();
     assert.equal(target.children.length, 1, 'the radiogroup is the only element in target');
     assert.ok(target.firstElementChild === group());
-    assert.equal(group().getAttribute('aria-label'), 'Ingredient filter');
+    assert.equal(group().getAttribute('aria-label'), props.ariaLabel);
     assert.deepEqual(
       radios().map((node) => node.value),
       OPTIONS.map(({ value }) => value)
@@ -210,7 +210,7 @@ describe('the published SegmentedControl', () => {
     assert.equal(handle.update(next), true);
     await settle();
     assert.ok(group() === root, 'the same radiogroup node');
-    assert.equal(root.getAttribute('aria-label'), 'Ingredient view');
+    assert.equal(root.getAttribute('aria-label'), next.ariaLabel);
     assert.ok(root.classList.contains('is-fill'));
     assert.deepEqual(checkedValues(radios()), ['missing']);
     assert.ok(drawnSelected(segment('missing')));
@@ -264,9 +264,9 @@ describe('the published SegmentedControl', () => {
   });
 
   it('draws the named radiogroup with no segment and no radio for an empty options', async () => {
-    const { target, handle, group, radios } = mountControl({ options: [], value: '' });
+    const { target, handle, group, radios, props } = mountControl({ options: [], value: '' });
     await settle();
-    assert.equal(group().getAttribute('aria-label'), 'Ingredient filter');
+    assert.equal(group().getAttribute('aria-label'), props.ariaLabel);
     assert.equal(radios().length, 0, 'no radio');
     assert.ok(!target.querySelector('label'), 'no segment');
     handle.destroy();
@@ -320,12 +320,13 @@ describe('the published SegmentedControl names', () => {
   });
 
   it('draws a label of markup as text, and its glyph hidden from assistive technology', async () => {
+    const option = { value: 'a', label: '<b>Bold</b>', icon: 'fas fa-bold' };
     const { target, handle, segment } = mountControl({
-      options: [{ value: 'a', label: '<b>Bold</b>', icon: 'fas fa-bold' }],
+      options: [option],
       value: 'a',
     });
     await settle();
-    assert.equal(segment('a').textContent.trim(), '<b>Bold</b>');
+    assert.equal(segment('a').textContent.trim(), option.label);
     assert.ok(!target.querySelector('b'), 'no markup is parsed');
     assert.equal(segment('a').querySelector('i').getAttribute('aria-hidden'), 'true');
     handle.destroy();

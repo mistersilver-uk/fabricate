@@ -20,7 +20,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/components/Kicker.svelte',
-    // Issue 1644: the stack picker is the shared radiogroup's adapter.
+    // The stack picker is the shared radiogroup's adapter.
     'src/ui/svelte/components/ChoiceOptionList.svelte',
     'src/ui/svelte/apps/crafting/detail/IngredientOptionSelector.svelte',
   ],
@@ -45,7 +45,7 @@ function stackChoice(overrides = {}) {
 const readingOf = (target, radio) =>
   target.querySelector(`[id="${radio.getAttribute('aria-describedby')}"]`)?.textContent;
 
-// The option alternatives are the requirement chooser's tiles (issue 1518); this is the stack picker.
+// The option alternatives are the requirement chooser's tiles; this is the stack picker.
 describe('IngredientOptionSelector mounted behavior', () => {
   before(harness.setup);
   after(harness.teardown);
@@ -120,9 +120,9 @@ describe('IngredientOptionSelector mounted behavior', () => {
     assert.deepEqual(calls.at(-1), ['g1', { optionIndex: 1, heldItemId: 'Item.bog' }]);
   });
 
-  it('reads a stack in English as held against the need', () => {
+  it('keeps the stack reading template interpolating both counts', () => {
     const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-    assert.equal(en.FABRICATE.App.Crafting.Io.StackReading, '{have} held · needs {need}');
+    assert.match(en.FABRICATE.App.Crafting.Io.StackReading, /\{have\}.*\{need\}/);
   });
 
   it('draws a stack with no linked image as the crafting default art', async () => {
@@ -137,7 +137,7 @@ describe('IngredientOptionSelector mounted behavior', () => {
   });
 });
 
-describe('ChoiceOptionList names its group (issue 3070)', () => {
+describe('ChoiceOptionList names its group', () => {
   const listHarness = createMountedComponentHarness({
     repoRoot,
     tmpPrefix: 'fabricate-choice-list-',

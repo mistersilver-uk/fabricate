@@ -2,7 +2,7 @@
   The product's ONE threshold band strip: N ordered, named bands over a value track, with a
   draggable, keyboard-operable handle on every INTERNAL boundary unless `readonly`, so N bands yield
   N−1 handles. It is a VISUALISATION, never the authority: the caller's numeric `Stepper`s edit the
-  same state through the same `onChange`. Markers and an add rail are opt-in (issue 2431).
+  same state through the same `onChange`. Markers and an add rail are opt-in.
 
   Props:
   | prop | values | default | contract |
@@ -68,7 +68,13 @@
     trackMaxOf,
     valueAtClientX,
   } from '../util/rangeBarGeometry.js';
-  import { LABEL_KEY, boundaryName, groupName, handleValueText } from '../util/rangeBarText.js';
+  import {
+    LABEL_KEY,
+    boundaryName,
+    describedLines,
+    groupName,
+    handleValueText,
+  } from '../util/rangeBarText.js';
 
   let {
     binding = 'relative',
@@ -123,7 +129,7 @@
   const railAt = $derived(Math.min(railStop, seeds.length - 1));
   const groupLabel = $derived(groupName(ariaLabel, previewLabel));
 
-  /** A gesture's last drag, re-emitted as its commit on release (issue 2431). */
+  /** A gesture's last drag, re-emitted as its commit on release. */
   let pendingCommit = null;
 
   function commit(index, rawValue, phase = 'commit') {
@@ -329,11 +335,8 @@
     {/if}
     {#if described}
       <ul class="visually-hidden" id={bandListId} data-band-strip-band-list>
-        {#each resolved as band, index (band.id || index)}
-          <li>{band.range ? `${band.name}: ${band.range}` : band.name}</li>
-        {/each}
-        {#each layout.fixed as { marker, value } (marker.id)}
-          <li>{`${marker.label}: ${marker.valueText ?? formatValue(value)}`}</li>
+        {#each describedLines(resolved, layout.fixed, formatValue) as line, index (index)}
+          <li>{line}</li>
         {/each}
       </ul>
     {/if}
@@ -383,6 +386,7 @@
   }
 
   .fab-band-strip-band + .fab-band-strip-band {
+    /* ratchet-exempt(design-system): the ground-coloured edge knocks a gap between adjacent bands; it is a cut, not a border */
     border-left: 1px solid var(--fab-bg-0);
   }
 
@@ -436,7 +440,7 @@
     outline-offset: 1px;
   }
 
-  /* The specimen's 2×16 seam, its r1 drawn as the pill a 2px width makes it, in `--fab-text-secondary` at full opacity: it clears 3:1 on every band fill in every palette (`time-of-day-bar-contrast.test.js`, issue 2435). */
+  /* The specimen's 2×16 seam, its r1 drawn as the pill a 2px width makes it, in `--fab-text-secondary` at full opacity: it clears 3:1 on every band fill in every palette (`time-of-day-bar-contrast.test.js`). */
   .fab-band-strip-grip {
     display: block;
     width: 2px;

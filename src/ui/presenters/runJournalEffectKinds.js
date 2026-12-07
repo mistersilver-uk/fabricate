@@ -1,7 +1,7 @@
 import { iterableToArray } from '../../utils/scalars.js';
 
 /** The execution-effect kinds a Journal projection may name to an entitled viewer; any other kind
- *  projects as `other`. `awardRewards`, `awardChoice` and `settleAwardChoice` are issue 1773's,
+ *  projects as `other`. `awardRewards`, `awardChoice` and `settleAwardChoice` are award effects,
  *  and `recordIterativeAttempt`, `holdIterativeRest` and `finalizeIterativeStep` an Iterative
  *  Attempt's. */
 export const SAFE_EXECUTION_EFFECT_KINDS = new Set([

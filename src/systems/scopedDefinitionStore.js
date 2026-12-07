@@ -10,7 +10,7 @@ import {
 
 /**
  * The persistence shell behind `fabricate.componentScope`, `fabricate.essenceScope` and
- * `fabricate.toolScope` (issue 1359). One factory, three keys, so each entity type's `isSeeded()`
+ * `fabricate.toolScope`. One factory, three keys, so each entity type's `isSeeded()`
  * stays honest: a shared key would persist its siblings as empty, and so prunable, on the first
  * write. The persisted shape is `{ entities: [], defaults: {id: record},
  * membership: {"entityId|systemId": record} }`; map keys are re-derived from the record on every
@@ -33,7 +33,7 @@ function plainObject(value) {
 
 /**
  * The entries of a raw sub-key, delivered as either a map or an array. The one shared reader of
- * that tolerance for the store, the export assembler and the drift detector (issue 1364).
+ * that tolerance for the store, the export assembler and the drift detector.
  */
 export function subKeyEntries(raw) {
   if (Array.isArray(raw)) return raw;
@@ -80,8 +80,8 @@ function membershipsForSystem(memberships, systemId) {
  * membership is a refusal, never a prune. Rows, their order and duplicate ids come from the
  * in-system array walked once; a row with a present membership and world entity merges
  * `{ ...entry, ...entity, ...resolved, ...entry }`, deletes every lifted identity field the
- * in-system record does not carry, then answers each inheriting section from the world default
- * (issues 1363, 1370, 1372). `enabled`, component `tags` and tool `repairRequirements` are not
+ * in-system record does not carry, then answers each inheriting section from the world default.
+ * `enabled`, component `tags` and tool `repairRequirements` are not
  * sections, so they answer from the in-system record.
  *
  * The memo guards the system half by `(revision, length)`, so a writer that edits `tools` or
@@ -170,7 +170,7 @@ const INHERITED_SECTION_WRITERS = Object.freeze({
     category(row, value) {
       row.category = value;
     },
-    // A copy, so a consumer cannot edit the world default through the row (issue 1371).
+    // A copy, so a consumer cannot edit the world default through the row.
     essences(row, value) {
       row.essences = value && typeof value === 'object' ? { ...value } : value;
     },
@@ -188,7 +188,7 @@ const INHERITED_SECTION_WRITERS = Object.freeze({
     onBreak(row, value) {
       row.onBreak = value;
     },
-    // Section and `Tool` field names coincide here (issue 1373).
+    // Section and `Tool` field names coincide here.
     prerequisites(row, value) {
       row.prerequisites = value;
     },
@@ -210,7 +210,7 @@ function declaredSections(resolve) {
 /**
  * The section writers for one entity type. Throws on an unknown type and on a declared section the
  * table does not write, which would otherwise answer from the in-system record with every suite
- * green (issue 1373). An empty `declared` checks nothing.
+ * green. An empty `declared` checks nothing.
  */
 function inheritedSectionWriters(entityType, declared = []) {
   const writers = INHERITED_SECTION_WRITERS[entityType];

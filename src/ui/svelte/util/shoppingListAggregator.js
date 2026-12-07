@@ -1,12 +1,12 @@
 // Sums ingredient needs across queued recipes, deduplicates by component, and computes have and
 // missing counts per material. No Foundry or DOM dependency.
-// Currency affordability is bound to the CRAFTING ACTOR and to no one else (issue 1493): the probe
+// Currency affordability is bound to the crafting actor and to no one else: the probe
 // `evaluateShoppingRequirement` builds is constant-`false` without it, so an aggregation that
 // supplies none reports every currency requirement as missing however much the player carries. It
 // is not one of the component-source actors' roles — a source actor lends items, the actor pays.
 
 // Priority: componentId, itemUuid, currency description, description. A CURRENCY requirement is
-// namespaced separately (issue 1493) even falling back to the same `description`, because the merge
+// namespaced separately even falling back to the same `description`, because the merge
 // sums `need` into one `totalNeed` and a price is not summable with an item quantity.
 function _buildIngredientKey(ingredientState) {
   if (ingredientState.componentId) return `cid:${ingredientState.componentId}`;
@@ -63,7 +63,7 @@ function isNonblankIcon(value) {
 
 // Settled by AFFORDABILITY, not by a shortfall count: `totalNeed - have` reads `100 - 0` for a
 // player carrying a thousand gold, and `missing` is pinned to 0 because there is no quantity to go
-// and acquire (issue 1493).
+// and acquire.
 // THE VERDICT'S SCOPE is one craft of one recipe, while `totalNeed` is multiplied by the queued
 // quantity and summed across recipes — so `satisfied = affordable` once claimed that 150 gp covers
 // five 100 gp crafts. The verdict is therefore reported only where it reaches: an aggregate that IS

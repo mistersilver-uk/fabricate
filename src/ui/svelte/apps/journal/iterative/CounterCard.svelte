@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the Well, Meter and Chip members, ruled out as a <CounterGauge> member and shared by the live workpiece and its closed record -->
-<!-- One counter of the workpiece (issue 3011): a `Well` named by the counter, its reading in
+<!-- One counter of the workpiece: a `Well` named by the counter, its reading in
      mono, a `Meter` with the route thresholds as marks, and its caption. A GM sees a hidden counter
      marked "Hidden from players"; a player is never handed one. -->
 <script>

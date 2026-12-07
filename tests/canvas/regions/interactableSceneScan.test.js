@@ -1,4 +1,4 @@
-/** Phase 1 (issue 335) — pure scene-scan → display rows for the GM Manage Interactables panel. */
+/** Pure scene-scan → display rows for the GM Manage Interactables panel. */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

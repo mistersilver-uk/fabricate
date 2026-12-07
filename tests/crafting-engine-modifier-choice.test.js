@@ -1,4 +1,4 @@
-// Engine gating for the interactive `playerPicks` modifier-choice descriptor (#855).
+// Engine gating for the interactive `playerPicks` modifier-choice descriptor.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
@@ -102,9 +102,8 @@ test('engine gating: the descriptor carries the system cap, clamped to the optio
   });
 });
 
-// THE B1 GATE, re-pointed rather than deleted (issue 1094). This test used to assert the OPPOSITE:
-// that a formula without the retired placeholder threads NO descriptor.
-test('engine gating: a PLACEHOLDER-FREE formula still offers the modifier fieldset (B1)', () => {
+// A formula without the retired placeholder still threads the modifier descriptor.
+test('engine gating: a PLACEHOLDER-FREE formula still offers the modifier fieldset', () => {
   withRoll({ med: 2, herb: 5 }, () => {
     const choice = build('1d20 + @abilities.int.mod', context(), true);
     assert.ok(choice, 'the migrated, placeholder-free formula still reaches the prompt');
@@ -125,7 +124,7 @@ test('engine gating: an unauthored formula threads no modifierChoice', () => {
   });
 });
 
-test('engine gating: an empty-formula count check still offers the playerPicks descriptor (issue 2004)', () => {
+test('engine gating: an empty-formula count check still offers the playerPicks descriptor', () => {
   withRoll({ med: 2, herb: 5 }, () => {
     const count = { product: 'count', direction: 'over', pool: {} };
     assert.notEqual(engine._buildInteractiveModifierChoice('', context(), ACTOR, true, count), null);
@@ -133,7 +132,7 @@ test('engine gating: an empty-formula count check still offers the playerPicks d
   });
 });
 
-// …and a formula whose only content was the retired placeholder is unauthored too, once the shim
+// …and a formula whose only content is the retired placeholder is unauthored too, once the shim
 // has stripped it.
 test('engine gating: a formula that strips to empty threads no modifierChoice', () => {
   const previousRoll = globalThis.Roll;
@@ -227,7 +226,7 @@ const PICK_RECIPE = { name: 'Healing Salve', craftingSystemId: 'sys-1' };
 
 /** A crafting system whose modifier catalogue is `playerPicks` over both entries. */
 function modifierSystem(checkSlot) {
-  // The catalogue is SYSTEM-level since issue 1095; only the selection triple stays on
+  // The catalogue is system-level; only the selection triple stays on
   // `craftingCheck`, and `buildCheckModifierContext` reads the two from those two places.
   return {
     modifiers: PICK_CATALOGUE,
@@ -417,8 +416,8 @@ test('engine craft: dismissing the playerPicks prompt cancels with zero Item mut
   }
 });
 
-// the four rules, as the engine actually ROLLS them (issue 1055). Every case here asserts the
-// ROLLED FORMULA STRING produced by a real check runner.
+// The four rules, as the engine actually rolls them. Every case here asserts the
+// rolled formula string produced by a real check runner.
 
 const RULE_SLOT = { simple: { rollFormula: PICK_FORMULA, dc: 10, thresholdMode: 'meet' } };
 
@@ -559,7 +558,7 @@ test('engine rules: non-interactive playerPicks at cap 1 rolls the historical hi
       PICK_ACTOR,
       { interactive: false }
     );
-    assert.equal(stub.rolled.at(-1), '1d20 + 5[Modifiers]', 'max(2,5) — the pre-1055 behaviour');
+    assert.equal(stub.rolled.at(-1), '1d20 + 5[Modifiers]', 'max(2,5) rolls the larger modifier');
     assert.equal(result.data.resolvedFormula, '1d20 + 5[Modifiers]');
   } finally {
     stub.restore();

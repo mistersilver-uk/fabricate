@@ -1,5 +1,5 @@
 /**
- * Shared Select, picker popover, browser toolbar control and pager layout, measured in a real browser (issue 1670).
+ * Shared Select, picker popover, browser toolbar control and pager layout, measured in Chromium.
  */
 
 import test from 'node:test';
@@ -9,7 +9,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { computeIconPickerPopoverLayout } from '../../src/ui/svelte/util/iconPickerPopover.js';
-import { scopedComponentCss, withScopeHash } from '../helpers/scoped-component-css.js';
+import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { openLayoutContext } from '../helpers/layout-harness.js';
 
 import {
@@ -68,10 +68,10 @@ test('manager pagination footer uses scoped chrome with stable summary, nav, and
 });
 
 /*
-  The manager's NATIVE-select theme went with its last native select (issue 1777).
+  The manager's native-select theme has no native select left to style.
 
   `.fabricate-manager select`, its option rows and the `@supports (appearance: base-select)`
-  picker themed a popup the browser draws (issue 772), and stood as a source assertion because no
+  picker themed a popup the browser draws, and stood as a source assertion because no
   frame can photograph one. Every manager select is the shared `<Select>` now, whose list is drawn
   in the page, so those rules painted nothing and are deleted, and
   `tests/select-element-typed-legs.test.js` holds their absence. The root's dark UA scheme
@@ -91,7 +91,7 @@ test('the manager keeps its dark UA scheme once the native-select theme is gone'
 });
 
 /*
-  Every manager `<select>` must carry an OPAQUE background (issue 772).
+  Every manager `<select>` must carry an opaque background.
 
   A native select's option popup is painted by the browser, which derives its surface from
   the control's own computed background. A translucent background looks correct on the
@@ -248,9 +248,7 @@ test('all three browser sort-direction toggles render as one control', async () 
       'so the bare probe still discriminates — an equality that held for every property would mean the rule was reaching nothing'
     );
 
-    // M12a, measured: the converted control is on the 34-38px band's 9px corner. The unconverted
-    // hand-written probe beside it retired with the primitive token (issue 2540), which left it
-    // writing the same class list as the converted one.
+    // Measured: the converted control is on the 34-38px band's 9px corner.
     assert.equal(measured.bare.borderRadius, '9px', 'a converted manager button paints the band corner');
 
     for (const property of ['gap', 'fontSize', 'fontWeight', 'padding', 'height', 'borderRadius']) {
@@ -737,8 +735,7 @@ test('the composed picker cascade resolves to the shared panel and the callers o
     // ── THE z-index BAND, MEASURED RATHER THAN ASSERTED EMPTY IN PROSE ─────────────────
     // The panel's stacking rung moved 120 → 4000, so every rule in this sheet declaring a
     // z-index in [120, 4000) is one whose relationship to the panel changed. The set is empty:
-    // the tint popover, the one other panel that stayed on the old rung, is the picker panel
-    // itself since issue 2459.
+    // the tint popover, the only other panel on the old rung, is the picker panel itself.
     assert.deepEqual(
       report.band,
       [],
@@ -837,8 +834,8 @@ test('the source picker`s trigger fills its column, and only one of its two site
     );
 
     // ── AND THE GRID FLOORS TO WHOLE TILES ────────────────────────────────────────────
-    // `EssenceSourceSelector` registers `measureListMetrics` as of issue 1503. Before it, the
-    // list simply filled the panel and the last row of BORDERED tiles was cut partway through —
+    // `EssenceSourceSelector` registers `measureListMetrics`. Without it, the
+    // list simply fills the panel and the last row of bordered tiles is cut partway through —
     // which the published `manager-essences-source-picker` frame shows.
     const { rowHeight, rowGap, chromeHeight } = measured.metrics;
     const rowPitch = rowHeight + rowGap;
@@ -876,9 +873,6 @@ test('the shared Select paints identically in both areas, and beats the paint it
   const frameScoped = scopedComponentCss(framePath);
 
   // `Select.svelte` has NO scoped block to compile.
-  const stamp = (markup) =>
-    withScopeHash(markup, 'manager-scoped-list-direction', frameScoped.hashClass);
-
   const areaBody = (area, panels) =>
     `${`<button type="button" data-probe="${area}-anchor">anchor</button>`}
      ${SELECT_RUNGS.map(({ rung }) => selectTriggerFixture(area, rung)).join('\n')}
@@ -922,7 +916,6 @@ test('the shared Select paints identically in both areas, and beats the paint it
           </style>
         </head>
         <body>
-          ${stamp(`
           <div class="${PLAYER_FRAME_CLASSES}" data-area="player">
             ${areaBody(
               'player',
@@ -948,12 +941,12 @@ test('the shared Select paints identically in both areas, and beats the paint it
                 <div class="fabricate-filter-bar manager-scoped-list-toolbar">
                   <div class="fabricate-search"><input type="text" data-probe="shipped-search"></div>
                   <div class="fabricate-picker manager-travel-picker fabricate-select"><button type="button" class="fabricate-select-trigger fabricate-select-trigger-toolbar" data-probe="shipped-select" data-select-size="toolbar"><span class="manager-travel-picker-value fabricate-select-value">Name</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></div>
-                  <button type="button" class="manager-scoped-list-direction" data-probe="shipped-direction"
+                  <button type="button" class="fabricate-button manager-scoped-list-direction" data-probe="shipped-direction"
                     ><i class="fas fa-arrow-up" aria-hidden="true"></i><span>Asc</span></button>
                 </div>
               </div>
             </main>
-          </div>`)}
+          </div>
           <div class="probe" data-probe="surface-soft" style="background: var(--fab-surface-soft)"></div>
           <div class="probe" data-probe="bg-2" style="background: var(--fab-bg-2)"></div>
           <div class="probe" data-probe="bg-1" style="background: var(--fab-bg-1)"></div>
@@ -1134,14 +1127,14 @@ test('the shared Select paints identically in both areas, and beats the paint it
 
     // ── THE WEIGHT SPLIT ON THE SHIPPED TOOLBAR ROW.
     assert.equal(report.shipped.select.size, '11.5px', 'the converted sort trigger`s type size');
-    // The search field is the library's `<Search>` at 500 12.5px since issue 1782.
+    // The search field is the library's `<Search>` at 500 12.5px.
     assert.equal(report.shipped.search.size, '12.5px', 'and its search field states its own');
     assert.equal(report.shipped.direction.size, '11.52px', 'and its direction toggle`s');
     assert.deepEqual(
       [report.shipped.select.weight, report.shipped.search.weight, report.shipped.direction.weight],
-      ['600', '500', '400'],
-      'the sort takes the rung`s 600 and the search the ramp`s 500, while the bare direction ' +
-        'toggle declares no weight and computes `normal`, which is off the published ramp'
+      ['600', '500', '700'],
+      'the sort takes the rung`s 600, the search the ramp`s 500 and the direction toggle the ' +
+        'shared button`s own weight'
     );
     assert.equal(
       report.triggers['manager:toolbar'].fontWeight,
@@ -1158,7 +1151,7 @@ test('the shared Select replaces Foundry`s focus ring rather than joining it, in
   // and `.fabricate button:focus` must have stripped core's orange outline AND its 4px glow;
   // `:focus-visible` is what a keyboard leaves, and there the component's own rule has to beat
   // `.fabricate button:focus-visible`'s 2px accent OUTSET outline with its own identical ring,
-  // beside the border moving to accent-border, and draw no glow (issue 2893).
+  // beside the border moving to accent-border, and draw no glow.
   const context = await openLayoutContext({
     viewport: { width: 900, height: 400 },
     deviceScaleFactor: 1,
@@ -1260,7 +1253,7 @@ test('the shared Select replaces Foundry`s focus ring rather than joining it, in
       assert.deepEqual(
         [tabbed.outlineStyle, tabbed.outlineWidth, tabbed.outlineColour],
         ['solid', '2px', tokens.accent],
-        `${area}: the 2px accent ring marks keyboard focus beside the border (issue 2893)`
+        `${area}: the 2px accent ring marks keyboard focus beside the border`
       );
       assert.equal(
         tabbed.boxShadow,
@@ -1273,7 +1266,7 @@ test('the shared Select replaces Foundry`s focus ring rather than joining it, in
   }
 });
 
-// THE ONE LIFTED CONTEST THAT ONLY A HOVER CAN SETTLE (issue 1504).
+// The one lifted contest that only a hover can settle.
 test('a hovered SELECTED option row keeps the shared Select`s own fill', async () => {
   const context = await openLayoutContext({
     viewport: { width: 640, height: 320 },
@@ -1579,7 +1572,7 @@ test('no scoped-list-toolbar rule reaches a native select, since none renders th
   );
 });
 
-// THE OTHER TWO CONVERTED SITE CLASSES OWN THEIR POINTER TARGETS (issue 1504)
+// The other two converted site classes own their pointer targets.
 test('the bulk-panel and toolbar triggers own their own pointer targets', async () => {
   const context = await openLayoutContext({
     viewport: { width: 1100, height: 600 },
@@ -1640,7 +1633,7 @@ test('the bulk-panel and toolbar triggers own their own pointer targets', async 
                   ><span class="manager-travel-picker-value fabricate-select-value">Name</span><i
                     class="fas fa-chevron-down" aria-hidden="true"></i></button>
                 </div>
-                <button type="button" class="manager-scoped-list-direction"
+                <button type="button" class="fabricate-button manager-scoped-list-direction"
                   ><i class="fas fa-arrow-up" aria-hidden="true"></i><span>Asc</span></button>
               </div>
             </main>

@@ -1,5 +1,5 @@
 /**
- * Issue 539: crafted OUTPUT items must carry a durable per-system component identity so the
+ * Crafted OUTPUT items must carry a durable per-system component identity so the
  * inventory matcher attributes them to their OWN component instead of a sibling reached through
  * Foundry's transitive `_stats.duplicateSource` chain.
  */
@@ -122,7 +122,7 @@ function asOwnedItem(itemData) {
   };
 }
 
-test('539: crafted output carries its own durable component identity in the roles map', async () => {
+test('crafted output carries its own durable component identity in the roles map', async () => {
   setupGame();
   const engine = makeEngine();
   const actor = makeCapturingActor();
@@ -147,7 +147,7 @@ test('539: crafted output carries its own durable component identity in the role
   );
 });
 
-test('539: inventory matcher attributes the crafted output to its OWN component despite a sibling duplicateSource', async () => {
+test('inventory matcher attributes the crafted output to its OWN component despite a sibling duplicateSource', async () => {
   setupGame();
   const engine = makeEngine();
   const actor = makeCapturingActor();
@@ -178,7 +178,7 @@ test('539: inventory matcher attributes the crafted output to its OWN component 
   );
 });
 
-test('539: a DOTTED craftingSystemId leaves the output unstamped (no mis-nested roles path)', async () => {
+test('a DOTTED craftingSystemId leaves the output unstamped (no mis-nested roles path)', async () => {
   // A dotted system id fails isSafeFlagKeySegment, so it can never be a roles map key.
   const dottedSystemId = 'sys.with.dots';
   const system = { id: dottedSystemId, components: COMPONENTS, features: {} };
@@ -227,7 +227,7 @@ test('539: a DOTTED craftingSystemId leaves the output unstamped (no mis-nested 
   assert.equal(getProperty(itemData, 'flags.fabricate.fabricate.roles.sys'), undefined);
 });
 
-test('539: a componentId that resolves to NO managed component writes no null identity leaf', async () => {
+test('a componentId that resolves to NO managed component writes no null identity leaf', async () => {
   // Result names a componentId absent from the system's component set ⇒ managedItem is null ⇒ the
   // `!componentId` guard skips the stamp (the sibling case to the bare itemUuid).
   const system = { id: SYSTEM_ID, components: COMPONENTS, features: {} };
@@ -269,7 +269,7 @@ test('539: a componentId that resolves to NO managed component writes no null id
   );
 });
 
-test('539: a componentId whose component IS found but has no source item stamps by fallback', async () => {
+test('a componentId whose component IS found but has no source item stamps by fallback', async () => {
   // managedItem found (so componentId is truthy) but its source item cannot be resolved:
   // the deterministic loot fallback item still carries the durable identity, and no
   // null/undefined leaf is ever written.
@@ -301,7 +301,7 @@ test('539: a componentId whose component IS found but has no source item stamps 
   );
 });
 
-test('539: a bare itemUuid output with no managed component is left unstamped', async () => {
+test('a bare itemUuid output with no managed component is left unstamped', async () => {
   setupGame();
   globalThis.fromUuid = async () => ({
     uuid: 'Item.freeform',

@@ -1,5 +1,5 @@
 /**
- * The iterative smoke's circumstance probe (issue 3090): its fixture walked through the shipped
+ * The iterative smoke's circumstance probe: its fixture walked through the shipped
  * resolver gives the circumstance the walk expects, the judges fail on each wrong read, and the
  * probe seeds its forge into the cleanup, counts the GM's actor writes around the checked take and
  * always disarms that counter.

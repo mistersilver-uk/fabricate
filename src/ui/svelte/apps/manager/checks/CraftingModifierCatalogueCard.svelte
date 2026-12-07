@@ -26,6 +26,7 @@
   import { localizeOptions } from '../../../util/localizeOr.js';
   import { latestRequestHold } from '../../../util/latestRequestHold.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import Well from '../../../components/Well.svelte';
   import ModifierLibraryRow from '../ModifierLibraryRow.svelte';
   import {
     normalizeModifierPolicy,
@@ -363,36 +364,40 @@
     {/if}
 
     {#if dormant}
-      <p class="manager-modifier-inert is-info" role="note" data-check-modifier-dormant>
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        <span>
-          <strong
-            >{text(
-              'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
-              'Applies to Check gathering'
-            )}</strong
-          >
-          {text(
-            'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
-            'Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.'
-          )}
-        </span>
-      </p>
+      <Well tone="info" role="note" data-check-modifier-dormant="">
+        <p class="manager-modifier-inert is-info">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>
+            <strong
+              >{text(
+                'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
+                'Applies to Check gathering'
+              )}</strong
+            >
+            {text(
+              'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
+              'Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.'
+            )}
+          </span>
+        </p>
+      </Well>
     {/if}
 
     {#if inert}
-      <p class="manager-modifier-inert" role="note" data-crafting-modifier-inert={inertCause}>
-        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-        <span>
-          <strong
-            >{text(
-              'FABRICATE.Admin.Manager.Checks.Crafting.ModifierInertHeading',
-              'These modifiers reach no roll'
-            )}</strong
-          >
-          {text(inert.key, inert.fallback)}
-        </span>
-      </p>
+      <Well tone="warning" role="note" data-crafting-modifier-inert={inertCause}>
+        <p class="manager-modifier-inert">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          <span>
+            <strong
+              >{text(
+                'FABRICATE.Admin.Manager.Checks.Crafting.ModifierInertHeading',
+                'These modifiers reach no roll'
+              )}</strong
+            >
+            {text(inert.key, inert.fallback)}
+          </span>
+        </p>
+      </Well>
     {/if}
 
     {#if library.length === 0}
@@ -598,26 +603,21 @@
     line-height: 1.4;
   }
 
-  /* Top-of-list notices: warning for a selection that reaches no roll, `is-info` for a live fact. */
+  /* Top-of-list notices, each in a toned well: warning for a selection that reaches no roll,
+     `is-info` for a live fact. */
   .manager-modifier-inert {
     display: flex;
     /* Not `stretch`, which floats the icon halfway down a three-line note. */
     align-items: flex-start;
     gap: var(--fab-space-2);
     margin-block: 0;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-warning-border);
-    border-radius: 9px;
     color: var(--fab-warning-text);
-    background: var(--fab-warning-soft);
     font-size: 0.7rem;
     line-height: 1.45;
   }
 
   .manager-modifier-inert.is-info {
-    border-color: var(--fab-info-border);
     color: var(--fab-info-text);
-    background: var(--fab-info-soft);
   }
 
   .manager-modifier-inert > i {

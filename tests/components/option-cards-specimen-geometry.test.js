@@ -1,6 +1,6 @@
 /**
- * Issue 2467 — `RadioCardGroup` against the library's `<OptionCards>` specimen, measured in
- * Chromium in the three hosts that used to repaint it: a Checks Studio card, the `tool-edit` view
+ * `RadioCardGroup` against the library's `<OptionCards>` specimen, measured in
+ * Chromium in the three hosts that draw it: a Checks Studio card, the `tool-edit` view
  * and a bare manager. Every host must draw the one face.
  */
 import assert from 'node:assert/strict';
@@ -280,7 +280,7 @@ const tokenColour = (tab, token) =>
   }, token);
 
 for (const hostId of Object.keys(HOSTS)) {
-  describe(`<OptionCards> in the ${hostId} host (issue 2467)`, () => {
+  describe(`<OptionCards> in the ${hostId} host`, () => {
     it('draws the 30px chip, the 16px radio, the type and the 8px rhythm', () =>
       inHost(hostId, async (tab) => {
         const row = await readCase(tab, 'row');
@@ -584,7 +584,7 @@ for (const hostId of Object.keys(HOSTS)) {
   });
 }
 
-describe('<OptionCards> geometry cases carry the mounted radios’ own state (issue 2467)', () => {
+describe('<OptionCards> geometry cases carry the mounted radios’ own state', () => {
   it('records `disabled` from the mounted DOM, not from a class', () => {
     assert.deepEqual(
       radios.disabled.map((radio) => radio.disabled),

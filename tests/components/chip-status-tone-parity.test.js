@@ -1,4 +1,4 @@
-/* THE CONVERTED STATUS TONES, ARBITRATED IN A REAL BROWSER, ONCE PER THEME (issue 1506). */
+/* The converted status tones, arbitrated in a real browser, once per theme. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -76,7 +76,7 @@ const MAPPED_FACES = Object.freeze([
   }),
 ]);
 
-/** The recessive ink ladder, strongest first (issue 1506). */
+/** The recessive ink ladder, strongest first. */
 const INK_LADDER = [
   '--fab-text-secondary',
   '--fab-text-muted',
@@ -84,7 +84,7 @@ const INK_LADDER = [
   '--fab-text-disabled',
 ];
 
-/** The solid face of every tone family a caller draws over artwork (issue 1518). */
+/** The solid face of every tone family a caller draws over artwork. */
 const SOLID_TONES = ['', 'positive', 'danger', 'warning', 'info', 'accent', 'neutral', 'muted'];
 
 /** The two roots where `--fab-surface-raised` and `--fab-overlay-light-06` are byte-identical. */
@@ -196,7 +196,7 @@ function contrastOver(ink, ground) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe('1506 Chip — the converted status faces, per theme', () => {
+describe('Chip — the converted status faces, per theme', () => {
   it('sweeps the seven theme roots the sheet declares, and no others', () => {
     assert.equal(
       THEMES.length,

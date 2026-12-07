@@ -1,10 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Tools Catalogue (issue 1373, epic 1357). IT COMPOSES `EntityCatalogueShell` AND
-  BUILDS NO SECOND LIST; what this file owns is the tool-shaped configuration around it. THE
-  WORLD BREAKAGE DEFAULT is neither a row nor an entity — one value for every Tool in the world —
-  so it is the frame's `columnLead`, chrome above the toolbar inside the list's own column. THE
-  OVERRIDE COUNT IS CONDITIONAL, a reported gap rather than a choice: the roster carries no
+  The world Tools Catalogue. It composes `EntityCatalogueShell` and
+  builds no second list; what this file owns is the tool-shaped configuration around it. The
+  world breakage default is neither a row nor an entity — one value for every Tool in the world —
+  so it is the frame's `columnLead`, chrome above the toolbar inside the list's own column. The
+  override count is conditional, a reported gap rather than a choice: the roster carries no
   per-system `toolBreakage`, and an absent field answers `0`, which is a WRONG number. THE
   INSPECTOR SAYS NOTHING ABOUT REPAIR MATERIALS, since `repairRequirements` is SEEDED and a bare
   group count is not a fact a GM can check anything against.
@@ -21,6 +21,7 @@
     toolSourceSnapshot,
   } from '../tools/toolStudio.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
   import ToolCatalogueBulkPanel from './ToolCatalogueBulkPanel.svelte';
   import {
@@ -279,8 +280,7 @@
       : {}
   );
 
-  // NO EXTRA CARD: `repairRequirements` went with the entry editor's section (issue 1373), for
-  // the reason that removal gives — a repair group names quantities over the OWNING SYSTEM's
+  // No extra card: a repair group names quantities over the owning system's
   // components, which world scope cannot address. `extraCards` stays the shell's slot.
 
   /**
@@ -363,7 +363,7 @@
   />
 </main>
 
-<!-- THE INSPECTOR'S BULK FACE (issue 1373): the frame swaps it in for the identity panel the moment
+<!-- The inspector's bulk face: the frame swaps it in for the identity panel the moment
      a row is ticked. `ctx.clearSelection` is the FRAME's own. -->
 {#snippet toolBulkEdit(selectedIds, ctx)}
   <ToolCatalogueBulkPanel
@@ -398,30 +398,20 @@
         </span>
       {/if}
     </div>
-    <div
-      class="manager-world-tool-break-segments"
-      role="radiogroup"
-      aria-label={text(
+    <SegmentedControl
+      options={breakModeOptions}
+      value={breakModeOptions.find((option) => option.selected)?.value ?? ''}
+      groupName="world-tool-breakage-authority"
+      ariaLabel={text(
         'FABRICATE.Admin.Manager.Tools.WorldAuthorityTitle',
         'World breakage default'
       )}
-    >
-      {#each breakModeOptions as option (option.value)}
-        <label class:is-selected={option.selected} data-world-tool-break-segment={option.value}>
-          <input
-            type="radio"
-            name="world-tool-breakage-authority"
-            value={option.value}
-            checked={option.selected}
-            onchange={() => actions?.setWorldToolBreakage?.(option.value)}
-          />
-          <span class="manager-world-tool-break-option">
-            <i class={option.icon} aria-hidden="true"></i>
-            <span>{option.label}</span>
-          </span>
-        </label>
-      {/each}
-    </div>
+      optionDataAttr="data-world-tool-break-segment"
+      fill
+      tone="accent"
+      surface="panel"
+      onChange={(value) => actions?.setWorldToolBreakage?.(value)}
+    />
     <!-- WHAT THE SELECTED MODE MEANS, not a sentence naming the segment already highlighted two
        lines above it and the override count on either side of it. -->
     <p class="manager-muted manager-world-tool-break-note">
@@ -443,9 +433,9 @@
   world record. The resolution is the SHELL's, since `resolveToolSource` reads a Foundry global.
 -->
 {#snippet toolCreateZone()}
-  <!-- `data-tool-create-card` IS A STYLING HOOK, not a test hook (issue 1509): the host sheet
+  <!-- `data-tool-create-card` is a styling hook, not a test hook: the host sheet
        widens this prompt to the list's full width through it. That rule is application-rooted,
-       which leaves `fabricate-link-field` host-dependent for THIS caller alone — issue 1507. -->
+       which leaves `fabricate-link-field` host-dependent for this caller alone. -->
   <ItemDropZone
     kind="tool-create"
     hookAttrs={{
@@ -569,55 +559,6 @@
     font-size: 0.6rem;
     font-weight: 600;
     text-align: right;
-  }
-
-  /* The shipped segmented-control treatment, matched to `.manager-tools-authority-segments`, and
-     WRAPPING rather than shrinking as a floor under a narrow card. THE TRACK'S FILL IS STATED
-     RATHER THAN INHERITED: `proto:1965` paints it `--bg1` inside a `--bg2` card, and removing the
-     declaration shows not the pane but the card's own lightening overlay — the one value the
-     design says the track is not. */
-  .manager-world-tool-break-segments {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    gap: var(--fab-space-2xs);
-    padding: var(--fab-space-2xs);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-0);
-    min-width: 0;
-  }
-
-  .manager-world-tool-break-segments label {
-    display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    padding: var(--fab-space-chip) var(--fab-space-2);
-    border-radius: 7px;
-    cursor: pointer;
-  }
-
-  .manager-world-tool-break-segments label.is-selected {
-    background: var(--fab-accent);
-    color: var(--fab-on-accent);
-  }
-
-  .manager-world-tool-break-segments input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-  }
-
-  .manager-world-tool-break-option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    font-size: 0.72rem;
-    font-weight: 600;
-    line-height: 1.2;
   }
 
   .manager-world-tool-break-note {

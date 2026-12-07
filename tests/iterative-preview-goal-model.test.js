@@ -1,5 +1,7 @@
 /**
- * The Preview goal model's slice (issue 3013, D-4): the title, status, step chips, goal facts, route strip, used-up strip, counter rows and active statuses, read over `previewReads` from dry runs over the forge library.
+ * The Preview goal model's slice: the title, status, step chips, goal facts, route strip, used-up
+ * strip, counter rows and active statuses, read over `previewReads` from dry runs over the forge
+ * library.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -321,7 +323,7 @@ describe('the route strip', () => {
   const marks = ({ rows }) =>
     rows.filter((row) => row.reached).map((row) => [row.id, row.fail, row.reachedName]);
 
-  it('reads C7 tiers labelled Produces, with Now on the tier the state selects', () => {
+  it('reads tiers labelled Produces, with Now on the tier the state selects', () => {
     const { dryRun, goalModel } = preview(twoSteps());
     const produces = goalModel(dryRun).produces;
     assert.equal(produces.label, 'Produces');

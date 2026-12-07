@@ -452,6 +452,33 @@ test('a site marker excuses only a finding new to base, so marking an old one bu
   );
 });
 
+test('newFileMarkers false refuses a marker in a file new to base, and only there', () => {
+  const marker = '// ratchet-exempt(toy): the reason';
+  const marked = lines(marker, 'alpha x');
+  const sites = { siteMarkers: true, headMarkers: false };
+  const repo = repoWith({ 'corpus/old.js': lines(...TEN), 'corpus/moved.js': lines(...TEN, 'k') });
+  repo.git('mv', 'corpus/moved.js', 'corpus/renamed.js');
+  repo.write({
+    'corpus/old.js': lines(...TEN, marker, 'alpha x'),
+    'corpus/added.js': marked,
+    'corpus/renamed.js': lines(...TEN, marker, 'alpha x'),
+  });
+  const strict = compareToy(repo, { ...sites, newFileMarkers: false });
+  assert.deepEqual(strict.failures, ['corpus/added.js: alpha x is new (1)']);
+  assert.deepEqual(
+    strict.exempted.map((text) => text.split(':', 1)[0]).sort(byCodePoint),
+    ['corpus/old.js', 'corpus/renamed.js'],
+    'a base file and a renamed one keep their marker'
+  );
+  for (const overrides of [sites, { ...sites, newFileMarkers: true }]) {
+    assert.deepEqual(
+      compareToy(repo, overrides).failures,
+      [],
+      'the default accepts a new file marker'
+    );
+  }
+});
+
 test('lines align past their markers, and files too far apart do not align at all', () => {
   assert.equal(siteText('  x(); // ratchet-exempt(toy): why'), 'x();');
   assert.equal(siteText('<a> <!-- ratchet-exempt(toy): why --> <b>'), '<a>  <b>');

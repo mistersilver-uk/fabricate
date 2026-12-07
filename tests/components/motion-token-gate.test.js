@@ -1,5 +1,5 @@
 /**
- * Motion is one token on a control's state change (issue 1523). `design-system/spec.md`'s "Every
+ * Motion is one token on a control's state change. `design-system/spec.md`'s "Every
  * interactive primitive declares its full state set" names `--fab-motion-control` as the only
  * motion and the sheet's one `prefers-reduced-motion` block as the only way it is removed. This
  * gate reads the global sheet and every Svelte `<style>` under `src/`, player apps included.
@@ -7,8 +7,8 @@
  * Svelte `<style>` blocks are component-scoped and mount inside the roots, so they need no root
  * of their own; the sheet's own transitions must each sit under one of the block's roots. Three
  * Fabricate surfaces draw outside every root and carry no motion today: the environment dialog
- * (`environmentDialog.js:46`), the player character types menu (`playerCharacterTypesMenu.js:119`)
- * and the compendium directory context menu (`compendiumDirectoryContext.js:103`). Giving one a
+ * (`environmentDialog.js`), the player character types menu (`playerCharacterTypesMenu.js`)
+ * and the compendium directory context menu (`compendiumDirectoryContext.js`). Giving one a
  * transition means rooting it first. The 150ms tooltip grace the tab strips keep
  * (`editor-tabs-capabilities`, `world-downtime-tabs-a11y`) is a pointer timer, not motion.
  *

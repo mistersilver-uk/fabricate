@@ -1,4 +1,4 @@
-/** `BulkDeleteCard` mounted, in isolation (issue 1132). */
+/** `BulkDeleteCard` mounted, in isolation. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -13,12 +13,12 @@ const CARD_PATH = 'src/ui/svelte/apps/manager/BulkDeleteCard.svelte';
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-card-',
-  // The card's ONE shared leaf (issue 1157).
+  // The card's one shared leaf.
   rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
-    // The shared card shell (issue 1427). The card's root element is an `<InspectorCard>`
+    // The shared card shell. The card's root element is an `<InspectorCard>`
     // now, so omitting it makes the harness's own closure validator throw in `before()`.
     'src/ui/svelte/components/InspectorCard.svelte',
     CARD_PATH,
@@ -52,8 +52,8 @@ function props(overrides = {}) {
 }
 
 /**
- * Wait past the delay the outcome sentence spends queued behind the focus utterance
- * (issue 1157), then flush the render that state write schedules.
+ * Wait past the delay the outcome sentence spends queued behind the focus utterance,
+ * then flush the render that state write schedules.
  */
 async function settleAnnouncement() {
   await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_AFTER_FOCUS_MS + 40));
@@ -71,7 +71,7 @@ before(async () => {
 
 after(() => harness.teardown());
 
-describe('1132 BulkDeleteCard — the impact statement', () => {
+describe('BulkDeleteCard — the impact statement', () => {
   it('renders every row it is given, with its key as the hook VALUE', async () => {
     // The per-row hook is VALUED, not bare.
     const root = await harness.mount(props());
@@ -156,7 +156,7 @@ describe('1132 BulkDeleteCard — the impact statement', () => {
   });
 });
 
-describe('1132 BulkDeleteCard — the accessibility wiring', () => {
+describe('BulkDeleteCard — the accessibility wiring', () => {
   it('associates the impact list with the control, by an id DERIVED from the token', async () => {
     // Proximity is not association. And the id cannot be a literal.
     const root = await harness.mount(props());
@@ -259,7 +259,7 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
       props({ armed: false, busy: false, outcomeAnnouncement: 'Failed to delete the selected recipes.' })
     );
 
-    // ── AND IN THAT ORDER (issue 1157, review round) ────────────────────────────────
+    // ── And in that order ────────────────────────────────
     // The focus move comes FIRST and the sentence is queued BEHIND it. A `polite` region is
     // queued speech and NVDA and JAWS both cancel queued speech on a focus change, so the
     // original order — write the sentence, then move focus — is an announcement the GM may
@@ -281,7 +281,7 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
     harness.remount();
   });
 
-  // ── …BUT ONLY FROM `<body>` (issue 1157) ─────────────────────────────────────────
+  // ── …but only from `<body>` ─────────────────────────────────────────
   it('leaves focus alone when the GM moved it somewhere else during the write', async () => {
     const root = await harness.mount(props({ armed: true }));
     button(root).focus();
@@ -377,7 +377,7 @@ describe('1132 BulkDeleteCard — the accessibility wiring', () => {
   });
 });
 
-describe('1132 BulkDeleteCard — the two-step arm', () => {
+describe('BulkDeleteCard — the two-step arm', () => {
   it('takes TWO clicks, and the first writes nothing', async () => {
     const armed = [];
     const confirmed = [];
@@ -413,7 +413,7 @@ describe('1132 BulkDeleteCard — the two-step arm', () => {
   });
 });
 
-describe('1132 BulkDeleteCard — the busy face', () => {
+describe('BulkDeleteCard — the busy face', () => {
   it('shows the in-progress label, aria-disabled and focusable, while the caller is writing', async () => {
     const root = await harness.mount(props({ armed: true, busy: true }));
 

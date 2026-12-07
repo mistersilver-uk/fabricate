@@ -1,4 +1,4 @@
-/* THE TWO THINGS A MOUNTED SUITE CANNOT SEE ABOUT THE PLAYER SELECT CONVERSION (issue 1511). */
+/* THE TWO THINGS A MOUNTED SUITE CANNOT SEE ABOUT THE PLAYER SELECT CONVERSION. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -115,7 +115,7 @@ async function captionClickLegs(subject, captionSelector) {
   }
 }
 
-describe('a caption click cannot close a list it is wrapped in a <label> with (issue 1511)', () => {
+describe('a caption click cannot close a list it is wrapped in a <label> with', () => {
   it('forwards a caption press into the trigger from CLOSED only while the wrapper is a label', async () => {
     // MEASURED, AND IT CORRECTS THE EXPECTATION THIS SUITE WAS PLANNED WITH. The plan predicted
     // leg 1 would pass in BOTH shapes and that only leg 2 would discriminate. It does not: the
@@ -166,7 +166,7 @@ describe('a caption click cannot close a list it is wrapped in a <label> with (i
     );
   });
 
-  it('names the trigger by containment in the label shape, which the retired claim denied', async () => {
+  it('names the trigger by containment in the label shape', async () => {
     // THE CORRECTION, measured rather than argued. Three shipped sentences said a `<label>` does
     // not name a `<button>` by containment; the primitive's OWN labelled form relies on exactly
     // that containment and ships. The conclusion those sentences drew is kept — the caption is
@@ -176,15 +176,15 @@ describe('a caption click cannot close a list it is wrapped in a <label> with (i
     assert.match(surviving.accessibleName, /Sort/, 'the wrapped trigger IS named by its caption');
   });
 
-  it('closes from open on the primitive’s own labelled form, which issue 1510 repaired', async () => {
+  it('closes from open on the primitive’s own labelled form', async () => {
     // THIS CLAUSE WAS REPORT-ONLY WHEN IT LANDED.
     const field = await captionClickLegs('field', '.fabricate-select-caption');
     assert.equal(
       field.closedFromOpen,
       true,
-      'the repaired labelled form closes when its own caption is pressed. Before issue 1510 it ' +
-        'did not: the caption’s mousedown dismissed the panel and the `<label>` forwarded a ' +
-        'click that re-opened it, at all twelve `Select label=` call sites.'
+      'the labelled form closes when its own caption is pressed: the caption’s mousedown would ' +
+        'otherwise dismiss the panel and the `<label>` forward a click that re-opened it, at ' +
+        'all twelve `Select label=` call sites.'
     );
     assert.equal(
       field.openedFromClosed,
@@ -256,7 +256,7 @@ async function measureTrigger(subject, state) {
   }
 }
 
-describe('a converted trigger stops resizing with its value where a floor says so (issue 1511)', () => {
+describe('a converted trigger stops resizing with its value where a floor says so', () => {
   it('renders in the face the fixture declares, so every width below is reproducible', async () => {
     const { face } = await measureTrigger('filters', { value: 'name' });
     assert.match(
@@ -291,8 +291,7 @@ describe('a converted trigger stops resizing with its value where a floor says s
       );
       // AND NOT MUCH ABOVE IT EITHER. Every one of these floors is declared as its own
       // measurement taken at the next whole pixel; a floor that drifts above the control it
-      // floors renders nothing wrong and stops being that sentence, which is exactly what all
-      // three of them had done by the time review round 1 measured them.
+      // floors renders nothing wrong and stops being that sentence.
       assert.ok(
         floor - longest.unfloored < FLOOR_HEADROOM,
         `${name}'s floor is ${floor}px and its widest value measures ${longest.unfloored}px, ` +
@@ -419,7 +418,7 @@ async function openPanelAndReadLabels(page) {
 function neutraliseCallerBand(page) {
   return page.evaluate(() => {
     const RUNG_RULE = '.fabricate-picker-popover.fabricate-select-popover-inline';
-    // The module sheet's rules sit in the partials it imports (issue 1711).
+    // The module sheet's rules sit in the partials it imports.
     const rulesOf = (sheet) => {
       try {
         return [...sheet.cssRules].flatMap((rule) => (rule.styleSheet ? rulesOf(rule.styleSheet) : [rule]));
@@ -449,8 +448,8 @@ function neutraliseCallerBand(page) {
   });
 }
 
-describe('an open option list draws every one of its labels in full (issue 1511)', () => {
-  // WHY THIS EXISTS, and it is the finding review round 1 opened with. The conversion floored
+describe('an open option list draws every one of its labels in full', () => {
+  // Why this exists: the conversion floored
   // three TRIGGERS at their widest value and shipped. The panel is a different box: its labels
   // are a fixed 12px where the `inline` trigger reads at 11.5px, and a ticked row spends 52px on
   // chrome — panel border, panel padding, row border, row padding, tick gutter, row gap — before

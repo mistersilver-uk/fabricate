@@ -2,24 +2,23 @@
 <!--
   GatheringTaskDrops renders the right-column "What you might find" section for
   the selected task: the reward-selection and event hints, the drops as one shared
-  `YieldScale` in authored row order (issue 1644), and one `RowDisclosure` beneath
+  `YieldScale` in authored row order, and one `RowDisclosure` beneath
   the scale that opens every drop's modifier breakdown, each headed by its drop.
 
   Reward selection takes rows by authored rank, so the list never re-sorts by chance. Each row
-  states the engine's own `threshold`, the effective roll its find needs (issue 2257 D20).
+  states the engine's own `threshold`, the effective roll its find needs.
 
   Data comes from `services.getGatheringDropBreakdown` (resolved lazily by the
   parent for the selected task); `breakdown` is
   `{ drops, awardMode, awardLimit, eventPolicy }`. The section renders nothing
   when there are no drops, not loading and not in error.
 
-  THE FOURTH STATE IS THE FETCH FAILING (issue 1514). The parent's `.catch` used to
-  clear the breakdown and lower the loading flag, which renders exactly what "this
-  task has no drops" renders — so a broken services call and an empty drop table were
-  the same picture, and a player had no way to tell that anything had gone wrong. The
-  parent now passes `error` and this section says so, at `data-gathering-drops-state="error"`.
+  The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
+  task has no drops" renders, so the parent passes `error` and this section says so, at
+  `data-gathering-drops-state="error"`.
 -->
 <script>
+  import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Notice from '../../components/Notice.svelte';
   import RowDisclosure from '../../components/RowDisclosure.svelte';
@@ -87,20 +86,28 @@
 </script>
 
 {#if loading}
-  <div class="gathering-task-drops" data-gathering-drops data-gathering-drops-state="loading">
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="loading"
+  >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
     <p class="gathering-task-drops-loading">
       <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
       {localize('FABRICATE.App.Gathering.Detail.DropsLoading')}
     </p>
-  </div>
+  </InspectorCard>
 {:else if error}
-  <div class="gathering-task-drops" data-gathering-drops data-gathering-drops-state="error">
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="error"
+  >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
-    <!-- TITLE AND DETAIL, not one string in `title` (issue 1514). `Notice`'s title is
-         12px/600 in the tone's ink with no declared `line-height`, which is a HEADING slot;
-         the whole 120-character two-sentence string handed to it rendered as a three-line
-         shouty heading. The sentences already split at the seam the primitive draws — what
+    <!-- Title and detail, not one string in `title`. `Notice`'s title is 12px/600 in the
+         tone's ink with no declared `line-height`, which is a heading slot; a whole
+         120-character two-sentence string handed to it would render as a three-line heading.
+         The sentences already split at the seam the primitive draws — what
          went wrong, then what to do next — which is exactly `detail`'s stated job, and
          `FabricateAppRoot`'s companion fault strip splits its own copy the same way. -->
     <Notice
@@ -109,9 +116,13 @@
       detail={localize('FABRICATE.App.Gathering.Detail.DropsErrorDetail')}
       data-gathering-drops-error=""
     />
-  </div>
+  </InspectorCard>
 {:else if hasDrops}
-  <div class="gathering-task-drops" data-gathering-drops data-gathering-drops-state="ready">
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="ready"
+  >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
 
     {#if awardHint !== '' || eventHint !== ''}
@@ -154,20 +165,10 @@
         {/each}
       </div>
     {/if}
-  </div>
+  </InspectorCard>
 {/if}
 
 <style>
-  .gathering-task-drops {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-surface);
-  }
-
   .gathering-task-drops-loading {
     margin: 0;
     display: flex;

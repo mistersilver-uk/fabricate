@@ -1,6 +1,6 @@
 /**
  * What recovery reconstruction does to a versioned crafting run's interrupted journals: the
- * stage's `executionJournal` and the award choice's `awardChoiceJournal` (issue 1773).
+ * stage's `executionJournal` and the award choice's `awardChoiceJournal`.
  */
 import { observeExecutionJournal } from './runExecutionJournal.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';

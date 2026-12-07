@@ -1,5 +1,5 @@
 /**
- * `adminStore.applyComponentBulkEdit(componentIds, edit)` (issue 772) — the store-public surface
+ * `adminStore.applyComponentBulkEdit(componentIds, edit)` — the store-public surface
  * over `CraftingSystemManager.applyBulkEditToComponents`.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -53,7 +53,7 @@ function buildStore({ applyImpl, worldHasSystems = true } = {}) {
   return { store: createAdminStore(services), calls, errors, system };
 }
 
-describe('adminStore.applyComponentBulkEdit (issue 772)', () => {
+describe('adminStore.applyComponentBulkEdit', () => {
   it('calls the set-apply primitive with the selected system id and the staged edit', async () => {
     const { store, calls } = buildStore();
     await store.selectSystem('sys1');
@@ -64,7 +64,7 @@ describe('adminStore.applyComponentBulkEdit (issue 772)', () => {
       removeTags: ['herb'],
     });
 
-    // `refused` joined the result at issue 1371 r20-store3: how many pairs had their `essences`
+    // `refused` is how many pairs had their `essences`
     // axis withheld because the world-setting write that would have flipped their switch was
     // refused. Nothing here stages essences, so it is 0.
     assert.deepEqual(result, { updated: 2, componentIds: ['c1', 'c2'], refused: 0 });

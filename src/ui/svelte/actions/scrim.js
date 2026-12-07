@@ -1,4 +1,4 @@
-// The actions a `Modal` dialog's scrim takes (issue 2859), and what counts as inside a dialog.
+// The actions a `Modal` dialog's scrim takes, and what counts as inside a dialog.
 import { heldBy, overlaysOpenedFrom } from '../util/overlayHost.js';
 
 const SCRIM = '[data-manager-modal-scrim]';

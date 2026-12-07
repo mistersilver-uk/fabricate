@@ -1,5 +1,5 @@
 /**
- * Issue 2893: the published `Select` trigger marks keyboard focus with the accent ring every
+ * The published `Select` trigger marks keyboard focus with the accent ring every
  * published control draws, 2px wide and 2px clear in the accent, beside the accent edge it already
  * took, at all three sizes and in the read-only and invalid shapes, in all seven palettes. The ring
  * reaches 4px past the trigger, so a container with 4px of padding shows it whole and one with

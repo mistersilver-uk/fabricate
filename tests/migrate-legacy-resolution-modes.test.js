@@ -123,7 +123,7 @@ test('fan-in (multiple outcomes → one group) splits into per-outcome clones wi
   assert.deepEqual(byName.success.results, [{ id: 'shared-r' }], 'clone awards the same results');
 });
 
-test('a fan-in clone takes a fresh id on an insecure origin (issue 3032)', async () => {
+test('a fan-in clone takes a fresh id on an insecure origin', async () => {
   const recipes = [recipe('sys-tiered', { outcomeRouting: { success: 'g1', critical: 'g1' } })];
   const out = await withInsecureOriginCrypto(() => migrate([tieredSystem()], recipes));
   const byName = groupsByName(out.recipes[0].resultGroups);

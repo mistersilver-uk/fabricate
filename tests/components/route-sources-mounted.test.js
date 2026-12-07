@@ -1,5 +1,5 @@
 /**
- * `RouteSources` (issue 2512): the chips naming what routes into a set, the struck sources that do
+ * `RouteSources`: the chips naming what routes into a set, the struck sources that do
  * not route, the unreachable badge, the implicit reserved line, and Assign over every source.
  */
 import assert from 'node:assert/strict';

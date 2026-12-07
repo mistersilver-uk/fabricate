@@ -9,7 +9,7 @@ import {
 } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
 
-/** A Core Downtime frame whose last step clicks one strip tab, so the pointer leaves that tab's description showing (issue 1779). */
+/** A Core Downtime frame whose last step clicks one strip tab, so the pointer leaves that tab's description showing. */
 function downtimeStripPointerCase({ tabId, tooltip, attributes = [], ...entry }) {
   const tab = `[data-downtime-tab="${tabId}"]`;
   return managerCase({
@@ -253,7 +253,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-world-parties-pane-alert',
     label: 'Manager — World Parties refused enable',
-    // The pane alert, which no case reached (issue 1515).
+    // The pane alert, which no case reached.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-smithing' },
@@ -261,7 +261,7 @@ export const CASES = Object.freeze([
     steps: [
       { selector: '#manager-world-nav-parties', press: 'Enter' },
       { selector: '[data-manager-party-enable="lab-party-emberwatch"]' },
-      // And scroll back to the alert, which is the whole subject of the frame (issue 1515).
+      // And scroll back to the alert, which is the whole subject of the frame.
       { selector: '[data-manager-party-summary-error]', scroll: true },
     ],
     expectView: 'world',
@@ -338,7 +338,7 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // The tooltip column is the shipped `Tabs.<Tab>.Tooltip` string verbatim, so a lang edit fails the case (issue 1185).
+  // The tooltip column is the shipped `Tabs.<Tab>.Tooltip` string verbatim, so a lang edit fails the case.
   ...[
     [
       'tracking',
@@ -410,7 +410,7 @@ export const CASES = Object.freeze([
           name: 'aria-controls',
           value: `world-downtime-panel-${id}`,
         })),
-        // The rail child and the studio-card button are two triggers for one navigation, so the rail followed the card (issue 1185).
+        // The rail child and the studio-card button are two triggers for one navigation, so the rail followed the card.
         {
           selector: `[data-world-downtime-item="${tabId}"]`,
           name: 'aria-current',
@@ -454,7 +454,7 @@ export const CASES = Object.freeze([
       {
         selector: '[data-downtime-tab="tracking"]',
         name: 'aria-label',
-        value: 'Open campaign-wide tracking and pending decisions',
+        value: 'Open Campaign-wide tracking and pending decisions',
       },
       {
         selector: '[data-downtime-tab="tracking"]',
@@ -558,14 +558,14 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/downtime\//,
     ],
   }),
-  // Issue 1185 — the premium-installed chrome.
+  // The premium-installed chrome.
   managerCase({
     id: 'manager-world-downtime-test-companion-installed',
     label: 'Manager — premium-installed chrome, driven by a TEST companion',
     smokeLabels: [],
     reaches: 'beyond',
     query: { system: 'lab-smithing', downtimeProvider: '1' },
-    // Collapse the rail first, and the order is the whole point (issue 1213).
+    // Collapse the rail first, and the order is the whole point.
     steps: [
       { selector: '[data-manager-rail-toggle]', press: 'Enter' },
       { selector: '#manager-world-nav-downtime', press: 'Enter' },
@@ -575,7 +575,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '.manager-body:not(.is-rail-collapsed) [data-manager-rail-toggle][disabled][aria-pressed="false"]',
     expectAttributes: [
-      // The badge is named by visually hidden text and carries no `aria-label` (issue 2257 D4).
+      // The badge is named by visually hidden text and carries no `aria-label`.
       { selector: '[data-manager-titlebar-premium]', name: 'aria-label', value: null },
       {
         selector:
@@ -623,7 +623,7 @@ export const CASES = Object.freeze([
     expectContained: [
       { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
       { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
-      // Issue 1302 — keyed on the tab id on both sides, because `expectContained` is first-match rather than strict.
+      // Keyed on the tab id on both sides, because `expectContained` is first-match rather than strict.
       {
         container: '[data-world-downtime-item="ledger"]',
         target: '[data-world-downtime-badge="ledger"]',
@@ -643,7 +643,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'world', 'downtime'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
-      // The one frame that draws the title bar's PREMIUM mark (issue 1777).
+      // The one frame that draws the title bar's Premium mark.
       /^src\/ui\/svelte\/apps\/manager\/ManagerTitleBar\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
@@ -668,7 +668,7 @@ export const CASES = Object.freeze([
     // The identity block Core's editors render, now over a companion's screen, with a real image rather than the glyph.
     expectSelector: '[data-downtime-chrome-heading] [data-medallion="image"] img',
     expectAttributes: [
-      // The trail grows by one crumb rather than changing its last word (issue 1322), so the tab crumb stays pressable.
+      // The trail grows by one crumb rather than changing its last word, so the tab crumb stays pressable.
       {
         selector: '[data-breadcrumb-downtime-tab]',
         name: 'data-breadcrumb-downtime-tab',
@@ -680,7 +680,7 @@ export const CASES = Object.freeze([
         value: '',
       },
       { selector: '.manager-header-actions', name: 'aria-label', value: 'Crew member actions' },
-      // Core's three treatments, reached through the seam's `tone`, on the header's 38 size (issue 2257 D10).
+      // Core's three treatments, reached through the seam's `tone`, on the header's 38 size.
       {
         selector: '[data-manager-header-action="lab-back"]',
         name: 'class',
@@ -720,7 +720,7 @@ export const CASES = Object.freeze([
       /^styles\/fabricate\.css$/,
     ],
   }),
-  // Issue 1302 — the Downtime parent rollup as Core reaches it on a fresh Manager open: closed and never visited.
+  // The Downtime parent rollup as Core reaches it on a fresh Manager open: closed and never visited.
   managerCase({
     id: 'manager-world-downtime-test-companion-rollup',
     label: 'Manager — Downtime rollup on a closed disclosure, with a TEST companion',
@@ -758,7 +758,7 @@ export const CASES = Object.freeze([
       /^styles\/fabricate\.css$/,
     ],
   }),
-  // Issue 1332 — the companion navigating, where every other Downtime frame is reached by pressing core's own control.
+  // The companion navigating, where every other Downtime frame is reached by pressing core's own control.
   managerCase({
     id: 'manager-world-downtime-test-companion-tab-navigation',
     label: 'Manager — a TEST companion sending the GM to another of its own tabs',
@@ -807,7 +807,7 @@ export const CASES = Object.freeze([
       /^styles\/fabricate\.css$/,
     ],
   }),
-  // The wrapped strip's last tab, reached by a pointer, so the frame shows its description at the card's end (issue 1779).
+  // The wrapped strip's last tab, reached by a pointer, so the frame shows its description at the card's end.
   downtimeStripPointerCase({
     id: 'manager-world-downtime-narrow-settings',
     label: 'Manager — World Downtime narrow strip, Settings by pointer',
@@ -817,7 +817,7 @@ export const CASES = Object.freeze([
       {
         selector: '[data-downtime-tab="settings"]',
         name: 'aria-label',
-        value: 'Open campaign calendar, permissions and resolution settings',
+        value: 'Open Campaign calendar, permissions and resolution settings',
       },
     ],
     query: { system: 'lab-smithing', longDowntimeLabels: '1' },
@@ -830,7 +830,7 @@ export const CASES = Object.freeze([
     position: { width: 960, height: 900 },
     kinds: ['manager', 'world', 'downtime', 'responsive'],
   }),
-  // The wide strip's first tab under the pointer, with no CTA step to take focus, so the frame shows its description (issue 1779).
+  // The wide strip's first tab under the pointer, with no CTA step to take focus, so the frame shows its description.
   downtimeStripPointerCase({
     id: 'manager-world-downtime-tracking-described',
     label: 'Manager — World Downtime Tracking described by pointer',

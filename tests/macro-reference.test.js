@@ -1,5 +1,5 @@
 /**
- * Issue 1036 — `src/ui/model/macroReference.js`: resolving a linked Macro for an authoring surface,
+ * `src/ui/model/macroReference.js`: resolving a linked Macro for an authoring surface,
  * and deciding whether a dropped one may be linked at all.
  */
 
@@ -35,9 +35,9 @@ function withoutResolver() {
   };
 }
 
-// evaluateMacroDrop — criterion 7, the `type !== 'script'` half
+// evaluateMacroDrop — the `type !== 'script'` half
 
-test('1036/7: a dropped Macro whose type is not `script` is REJECTED, with a reason', async () => {
+test('a dropped Macro whose type is not `script` is REJECTED, with a reason', async () => {
   const restore = withDocuments({
     'Macro.chat': { name: 'Shout', type: 'chat' },
     'Macro.script': { name: 'Scaling DC', type: 'script' },
@@ -61,7 +61,7 @@ test('1036/7: a dropped Macro whose type is not `script` is REJECTED, with a rea
   }
 });
 
-test('1036/7: every non-script macro type is rejected, not just `chat`', async () => {
+test('every non-script macro type is rejected, not just `chat`', async () => {
   const restore = withDocuments({
     'Macro.chat': { name: 'A', type: 'chat' },
     'Macro.blank': { name: 'B', type: '' },
@@ -78,7 +78,7 @@ test('1036/7: every non-script macro type is rejected, not just `chat`', async (
   }
 });
 
-test('1036/7: a uuid that resolves to nothing, or throws, is rejected as MISSING', async () => {
+test('a uuid that resolves to nothing, or throws, is rejected as MISSING', async () => {
   const restore = withDocuments({});
   try {
     const unresolved = await evaluateMacroDrop('Macro.deleted');
@@ -96,7 +96,7 @@ test('1036/7: a uuid that resolves to nothing, or throws, is rejected as MISSING
   }
 });
 
-test('1036/7: an empty uuid is rejected without consulting the resolver at all', async () => {
+test('an empty uuid is rejected without consulting the resolver at all', async () => {
   let calls = 0;
   const previous = globalThis.fromUuid;
   globalThis.fromUuid = async () => {
@@ -115,7 +115,7 @@ test('1036/7: an empty uuid is rejected without consulting the resolver at all',
   }
 });
 
-test('1036/7: with NO resolver installed the check fails OPEN', async () => {
+test('with NO resolver installed the check fails OPEN', async () => {
   const restore = withoutResolver();
   try {
     const result = await evaluateMacroDrop('Macro.unknowable');
@@ -130,7 +130,7 @@ test('1036/7: with NO resolver installed the check fails OPEN', async () => {
 
 // resolveMacroName — the two behaviours lifted out of SimpleCraftingCheckEditor
 
-test('1036: resolveMacroName reports the document NAME once it resolves', async () => {
+test('resolveMacroName reports the document NAME once it resolves', async () => {
   const restore = withDocuments({ 'Macro.dc': { name: 'Scaling DC', type: 'script' } });
   try {
     const seen = [];
@@ -142,7 +142,7 @@ test('1036: resolveMacroName reports the document NAME once it resolves', async 
   }
 });
 
-test('1036: resolveMacroName reports MISSING only on a proven miss', async () => {
+test('resolveMacroName reports MISSING only on a proven miss', async () => {
   const restore = withDocuments({});
   try {
     const seen = [];
@@ -154,7 +154,7 @@ test('1036: resolveMacroName reports MISSING only on a proven miss', async () =>
   }
 });
 
-test('1036: resolveMacroName falls back to the RAW uuid when no resolver exists', async () => {
+test('resolveMacroName falls back to the RAW uuid when no resolver exists', async () => {
   const restore = withoutResolver();
   try {
     const seen = [];
@@ -167,7 +167,7 @@ test('1036: resolveMacroName falls back to the RAW uuid when no resolver exists'
   }
 });
 
-test('1036: resolveMacroName reports an EMPTY state for no link, synchronously', async () => {
+test('resolveMacroName reports an EMPTY state for no link, synchronously', async () => {
   const restore = withDocuments({ 'Macro.dc': { name: 'Scaling DC', type: 'script' } });
   try {
     const seen = [];
@@ -178,7 +178,7 @@ test('1036: resolveMacroName reports an EMPTY state for no link, synchronously',
   }
 });
 
-test('1036: a CANCELLED resolution never reports, so a stale lookup cannot win', async () => {
+test('a CANCELLED resolution never reports, so a stale lookup cannot win', async () => {
   let release = null;
   const previous = globalThis.fromUuid;
   globalThis.fromUuid = () =>
@@ -200,7 +200,7 @@ test('1036: a CANCELLED resolution never reports, so a stale lookup cannot win',
   }
 });
 
-test('1036: a cancelled resolution stays silent even when the lookup REJECTS', async () => {
+test('a cancelled resolution stays silent even when the lookup REJECTS', async () => {
   let fail = null;
   const previous = globalThis.fromUuid;
   globalThis.fromUuid = () =>
@@ -223,7 +223,7 @@ test('1036: a cancelled resolution stays silent even when the lookup REJECTS', a
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
-test('3147: resolveMacroDoc answers name, img and missing, and stays silent once cancelled', async () => {
+test('resolveMacroDoc answers name, img and missing, and stays silent once cancelled', async () => {
   const restore = withDocuments({ 'Macro.a': { name: 'A', img: 'a.png' } });
   try {
     const seen = [];
@@ -250,7 +250,7 @@ test('3147: resolveMacroDoc answers name, img and missing, and stays silent once
   }
 });
 
-test('3147: watchMacroDoc re-reads on a name or img change and ignores other changes', async () => {
+test('watchMacroDoc re-reads on a name or img change and ignores other changes', async () => {
   const hooks = installMacroHooks();
   const docs = { 'Macro.a': { uuid: 'Macro.a', name: 'A', img: 'a.png' } };
   const restore = withDocuments(docs);
@@ -280,7 +280,7 @@ test('3147: watchMacroDoc re-reads on a name or img change and ignores other cha
   }
 });
 
-test('3147: watchMacroName still ignores an img-only change', async () => {
+test('watchMacroName still ignores an img-only change', async () => {
   const hooks = installMacroHooks();
   const restore = withDocuments({ 'Macro.a': { uuid: 'Macro.a', name: 'A', img: 'a.png' } });
   try {
@@ -298,7 +298,7 @@ test('3147: watchMacroName still ignores an img-only change', async () => {
   }
 });
 
-test('3147: a stale watchMacroDoc read is ignored after a newer one starts or after cancel', async () => {
+test('a stale watchMacroDoc read is ignored after a newer one starts or after cancel', async () => {
   const hooks = installMacroHooks();
   const pending = [];
   const previous = globalThis.fromUuid;
@@ -329,7 +329,7 @@ test('3147: a stale watchMacroDoc read is ignored after a newer one starts or af
   }
 });
 
-test('3147: cancel drops both hook ids, and a null or rejected read answers missing', async () => {
+test('cancel drops both hook ids, and a null or rejected read answers missing', async () => {
   const hooks = installMacroHooks();
   const restore = withDocuments({});
   try {

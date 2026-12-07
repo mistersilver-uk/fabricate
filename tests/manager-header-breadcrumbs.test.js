@@ -1,5 +1,5 @@
 /**
- * The manager page header's breadcrumb trail, one route family per test (issue 1777). The
+ * The manager page header's breadcrumb trail, one route family per test. The
  * localizer answers with the key, so a crumb wearing its sibling's key is visible here; the
  * rendered copy is pinned by the 41-state census in `tests/components/manager-header-mounted.js`.
  */

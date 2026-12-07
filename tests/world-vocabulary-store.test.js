@@ -1,6 +1,5 @@
 /**
- * The World Vocabulary store, its projection and the numbers both publish (issue 1392, epic 1357,
- * PR 7a).
+ * The World Vocabulary store, its projection and the numbers both publish.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

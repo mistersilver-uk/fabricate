@@ -1,5 +1,5 @@
 <!--
-  A d100 gathering task's Drop Rules card (issues 1522, 1782): a searchable, paged `DataTable` of
+  A d100 gathering task's Drop Rules card: a searchable, paged `DataTable` of
   drop rules, with a rank column under ranked rewards. The search and page are bound from the view,
   so they survive a tab switch. `selectedRowId` is the row the rail edits; a component drop on a row
   assigns and selects it, and any other drop goes to `onImportDrop(rowId, data)`.
@@ -144,8 +144,8 @@
       )}
       ariaLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.SearchDrops', 'Search drop rules')}
     />
-    <!-- Primary (issue 1118, row 35): the section's create action, the same verb as the empty
-         state's, which was already primary. -->
+    <!-- Primary: the section's create action, the same verb as the empty state's, which is
+         also primary. -->
     <Button role="primary" onclick={onAddDrop} data-gathering-add-drop="toolbar">
       <i class="fas fa-plus" aria-hidden="true"></i>
       <span>{text('FABRICATE.Admin.Manager.Environment.Tasks.AddDrop', 'Add drop rule')}</span>

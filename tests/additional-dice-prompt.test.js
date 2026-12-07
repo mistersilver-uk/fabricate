@@ -1,5 +1,5 @@
 /**
- * The single roll prompt's additional-dice control (issue 2008): the presenter's lines, message,
+ * The single roll prompt's additional-dice control: the presenter's lines, message,
  * per-action blocking and block note, the answer bound, the settled pool and the offer allowlist.
  */
 import assert from 'node:assert/strict';
@@ -66,13 +66,7 @@ const LABELS = { roll: 'Roll', advantage: 'Advantage', disadvantage: 'Disadvanta
 const THREE = actionDeltas(promptActions(COUNT_ADVANTAGE, LABELS), COUNT_ADVANTAGE);
 const SINGLE = actionDeltas(promptActions(null, LABELS), null);
 
-function describe2008({
-  offer = offerOf(),
-  at = pool(2),
-  deltas = SINGLE,
-  chosen = 0,
-  pending,
-} = {}) {
+function promptOf({ offer = offerOf(), at = pool(2), deltas = SINGLE, chosen = 0, pending } = {}) {
   return describeAdditionalDice({
     offer,
     pool: at,
@@ -86,9 +80,9 @@ function describe2008({
 
 const NONE = { disadvantage: false, normal: false, advantage: false };
 
-describe('the additional-dice prompt presenter (issue 2008)', () => {
-  it('states the resource and the spend, and no message when the pool already reaches (frame 30)', () => {
-    const view = describe2008();
+describe('the additional-dice prompt presenter', () => {
+  it('states the resource and the spend, and no message when the pool already reaches', () => {
+    const view = promptOf();
     assert.equal(
       `${view.resourceLine} · ${view.spendLine}`,
       'Momentum 2 available · Spends 0 Momentum'
@@ -97,27 +91,27 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     assert.deepEqual([view.disabled, view.blocked, view.blockNote], [false, NONE, '']);
   });
 
-  it('warns of a shortfall it never pre-selects, then says it is enough (frame 31)', () => {
-    const short = describe2008({ offer: offerOf({ reach: reach({ needed: 3 }) }) });
+  it('warns of a shortfall it never pre-selects, then says it is enough', () => {
+    const short = promptOf({ offer: offerOf({ reach: reach({ needed: 3 }) }) });
     assert.deepEqual(short.message, {
       tone: 'warning',
       text: 'At least 1 additional die needed to be able to succeed.',
     });
-    const enough = describe2008({ offer: offerOf({ reach: reach({ needed: 3 }) }), chosen: 1 });
+    const enough = promptOf({ offer: offerOf({ reach: reach({ needed: 3 }) }), chosen: 1 });
     assert.deepEqual(enough.message, {
       tone: 'success',
       text: 'At least 1 additional die is needed. You have enough.',
     });
     assert.equal(enough.spendLine, 'Spends 1 Momentum');
-    const two = describe2008({
+    const two = promptOf({
       offer: offerOf({ max: 2, limit: 2, reach: reach({ needed: 4 }) }),
       chosen: 1,
     });
     assert.equal(two.message.text, 'At least 2 additional dice needed to be able to succeed.');
   });
 
-  it('disables only the actions that cannot reach, keeping Advantage when it can (R1, frame 32)', () => {
-    const view = describe2008({
+  it('disables only the actions that cannot reach, keeping Advantage when it can', () => {
+    const view = promptOf({
       offer: offerOf({ available: 0, limit: 0, reach: reach({ needed: 3 }) }),
       deltas: THREE,
     });
@@ -128,11 +122,11 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
       text: 'Without Advantage, these dice cannot reach 3 successes. 2 dice need at least 1 more, and you can afford 0.',
     });
     assert.equal(view.disabled, true, 'nothing to buy');
-    const single = describe2008({
+    const single = promptOf({
       offer: offerOf({ available: 0, limit: 0, reach: reach({ needed: 3 }) }),
     });
     assert.ok(single.message.text.startsWith('Cannot reach 3 successes.'), 'no Advantage to name');
-    const disadvantageOnly = describe2008({
+    const disadvantageOnly = promptOf({
       offer: offerOf({ available: 0, limit: 0 }),
       deltas: THREE,
     });
@@ -148,9 +142,9 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     });
   });
 
-  it('disables every action when none can reach, and names the most that can ever be added (frame 33)', () => {
+  it('disables every action when none can reach, and names the most that can ever be added', () => {
     const impossible = offerOf({ reach: reach({ needed: 4 }) });
-    const single = describe2008({ offer: impossible });
+    const single = promptOf({ offer: impossible });
     assert.deepEqual(single.blocked, { disadvantage: false, normal: true, advantage: false });
     assert.equal(
       single.blockNote,
@@ -160,23 +154,28 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
       single.message.text,
       'Cannot reach 4 successes. 2 dice need at least 2 more, and at most 1 can ever be added.'
     );
-    const three = describe2008({ offer: offerOf({ reach: reach({ needed: 5 }) }), deltas: THREE });
+    const three = promptOf({
+      offer: offerOf({ reach: reach({ needed: 5 }) }),
+      deltas: THREE,
+    });
     assert.deepEqual(three.blocked, { disadvantage: true, normal: true, advantage: true });
     assert.equal(
       three.blockNote,
       'Rolling is disabled: this attempt cannot reach the successes it needs.'
     );
-    const lone = describe2008({ offer: impossible, at: pool(1) });
+    const lone = promptOf({ offer: impossible, at: pool(1) });
     assert.equal(
       lone.message.text,
       'Cannot reach 4 successes. 1 die needs at least 3 more, and at most 1 can ever be added.'
     );
-    const faces = describe2008({ offer: offerOf({ reach: reach({ needed: 1, perDieMost: 0 }) }) });
+    const faces = promptOf({
+      offer: offerOf({ reach: reach({ needed: 1, perDieMost: 0 }) }),
+    });
     assert.equal(faces.message.text, 'Cannot reach 1 success with these dice.');
   });
 
-  it('keeps every action enabled under a rescuing trigger, with the danger message (decision 16)', () => {
-    const view = describe2008({
+  it('keeps every action enabled under a rescuing trigger, with the danger message', () => {
+    const view = promptOf({
       offer: offerOf({ reach: reach({ needed: 5, rescued: true }) }),
       deltas: THREE,
     });
@@ -188,7 +187,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
   });
 
   it('never says an exploding pool cannot reach, and warns without exploding dice', () => {
-    const view = describe2008({
+    const view = promptOf({
       offer: offerOf({ reach: reach({ needed: 4, perDieMost: null, explode: 'recursive' }) }),
     });
     assert.deepEqual([view.blocked, view.blockNote], [NONE, '']);
@@ -198,9 +197,9 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     });
   });
 
-  it('blocks an unliftable zero pool even when the needed count may not be judged (R4)', () => {
+  it('blocks an unliftable zero pool even when the needed count may not be judged', () => {
     for (const needed of [2, null]) {
-      const view = describe2008({
+      const view = promptOf({
         offer: offerOf({ reach: reach({ needed }) }),
         at: pool(1, -3),
         deltas: THREE,
@@ -215,7 +214,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
         'Rolling is disabled: the pool is reduced to zero, and the dice you can add cannot lift it.'
       );
     }
-    const hidden = describe2008({
+    const hidden = promptOf({
       offer: offerOf({ reach: reach({ needed: null }) }),
       at: pool(1, -3),
     });
@@ -224,12 +223,15 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
       null,
       'a progressive or prepared routed prompt states no needed count'
     );
-    const zero = describe2008({ offer: offerOf({ reach: reach({ needed: 2 }) }), at: pool(1, -3) });
+    const zero = promptOf({
+      offer: offerOf({ reach: reach({ needed: 2 }) }),
+      at: pool(1, -3),
+    });
     assert.deepEqual(zero.message, {
       tone: 'danger',
       text: 'Cannot reach 2 successes. Modifiers reduce the pool below zero, so at least 4 dice are needed, and at most 1 can ever be added.',
     });
-    const broke = describe2008({
+    const broke = promptOf({
       offer: offerOf({ limit: 0, available: 0, max: 2, reach: reach({ needed: 1 }) }),
       at: pool(1, -2),
     });
@@ -237,7 +239,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
       broke.message.text,
       'Cannot reach 1 success. Modifiers reduce the pool below zero, so at least 2 dice are needed, and you can afford 0.'
     );
-    const liftable = describe2008({
+    const liftable = promptOf({
       offer: offerOf({ reach: reach({ needed: 1 }) }),
       at: pool(1, -1),
       deltas: THREE,
@@ -249,19 +251,19 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     const offer = offerOf({ reach: reach({ needed: 3 }) });
     for (const at of [pool(0), pool(1, -1)]) {
       assert.equal(
-        describe2008({ offer, at }).message.text,
+        promptOf({ offer, at }).message.text,
         'Cannot reach 3 successes. 0 dice need at least 3 more, and at most 1 can ever be added.'
       );
     }
     assert.equal(
-      describe2008({ offer, at: pool(1, -2) }).message.text,
+      promptOf({ offer, at: pool(1, -2) }).message.text,
       'Cannot reach 3 successes. Modifiers reduce the pool below zero, so at least 4 dice are needed, and at most 1 can ever be added.'
     );
   });
 
-  it('never blocks a secret or unentitled prompt, nor states its needed count (R3)', () => {
+  it('never blocks a secret or unentitled prompt, nor states its needed count', () => {
     for (const limit of [1, 0]) {
-      const view = describe2008({
+      const view = promptOf({
         offer: offerOf({ limit, reach: null }),
         at: pool(2),
         deltas: THREE,
@@ -269,14 +271,11 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
       assert.deepEqual([view.blocked, view.blockNote], [NONE, '']);
       assert.ok(!/reach|needed/.test(view.message?.text ?? ''), String(limit));
     }
-    assert.deepEqual(
-      describe2008({ offer: offerOf({ reach: null }), at: pool(1, -2) }).blocked,
-      NONE
-    );
+    assert.deepEqual(promptOf({ offer: offerOf({ reach: null }), at: pool(1, -2) }).blocked, NONE);
   });
 
   it('shows an unavailable reason, never an amount, with the stepper disabled', () => {
-    const view = describe2008({
+    const view = promptOf({
       offer: offerOf({ available: 0, limit: 0, unavailable: 'resourceUnreadable' }),
       chosen: 1,
     });
@@ -290,7 +289,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     });
     assert.ok(!/available ·|\d available/.test(view.resourceLine));
     assert.equal(view.disabled, true);
-    const unreadable = describe2008({
+    const unreadable = promptOf({
       offer: offerOf({
         resourceLabel: '',
         available: 0,
@@ -298,12 +297,12 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
         unavailable: 'resourceUnreadable',
       }),
     });
-    assert.equal(unreadable.resourceLine, 'Brenna has no value to spend', 'frame 34, unlabelled');
-    const notWritable = describe2008({
+    assert.equal(unreadable.resourceLine, 'Brenna has no value to spend', 'unlabelled resource');
+    const notWritable = promptOf({
       offer: offerOf({ limit: 0, unavailable: 'resourceNotWritable' }),
     });
     assert.equal(notWritable.resourceLine, 'Momentum unavailable', 'every other reason');
-    const unlabelled = describe2008({
+    const unlabelled = promptOf({
       offer: offerOf({ resourceLabel: '', unavailable: 'resourceOverridden', limit: 0 }),
     });
     assert.equal(`${unlabelled.resourceLine} · ${unlabelled.spendLine}`, 'Unavailable · Spends 0');
@@ -313,11 +312,11 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     );
   });
 
-  it('names the resource when labelled and no noun at all when not (R2)', () => {
-    const unlabelled = describe2008({ offer: offerOf({ resourceLabel: '', limit: 0 }) });
+  it('names the resource when labelled and no noun at all when not', () => {
+    const unlabelled = promptOf({ offer: offerOf({ resourceLabel: '', limit: 0 }) });
     assert.equal(`${unlabelled.resourceLine} · ${unlabelled.spendLine}`, '2 available · Spends 0');
     assert.equal(unlabelled.message.text, 'Not enough to buy a die.');
-    const labelled = describe2008({ offer: offerOf({ limit: 0 }) });
+    const labelled = promptOf({ offer: offerOf({ limit: 0 }) });
     assert.equal(labelled.message.text, 'Not enough Momentum to buy a die.');
     for (const text of [unlabelled.resourceLine, unlabelled.spendLine, unlabelled.message.text]) {
       assert.ok(!/undefined|null| {2}|\s$|\{/.test(text), text);
@@ -330,7 +329,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
     for (const formula of ['1d4 - 1', '@skill', 'max(1d4, 2)', '1d6x']) {
       assert.deepEqual(pendingDiceRange(formula), { least: null, most: null }, formula);
     }
-    const reachable = describe2008({
+    const reachable = promptOf({
       offer: offerOf({ reach: reach({ needed: 4 }) }),
       pending: ['1d4'],
     });
@@ -338,7 +337,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
       [reachable.blocked.normal, reachable.message.text],
       [false, 'At least 1 additional die needed to be able to succeed.']
     );
-    const unknown = describe2008({
+    const unknown = promptOf({
       offer: offerOf({ reach: reach({ needed: 9 }) }),
       pending: ['@skill'],
     });
@@ -353,7 +352,7 @@ describe('the additional-dice prompt presenter (issue 2008)', () => {
   });
 });
 
-describe('the additional-dice answer and view (issue 2008)', () => {
+describe('the additional-dice answer and view', () => {
   const plan = { options: [], maxPicks: 1, defaultSelectedIds: [] };
   const translate = (additionalDice, additionalDiceOffer = offerOf()) =>
     translatePromptAnswer(
@@ -538,7 +537,7 @@ describe('the additional-dice answer and view (issue 2008)', () => {
   });
 });
 
-describe('the attempt notices an immediate surface raises (issue 2008)', () => {
+describe('the attempt notices an immediate surface raises', () => {
   const localize = (key) => shipped(key, undefined);
   const notice = (result) => additionalDiceNoticeText(result, { actorName: 'Brenna', localize });
   const refused = (additionalDiceRefusal, facts = {}) => ({

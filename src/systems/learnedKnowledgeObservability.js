@@ -1,9 +1,9 @@
-/** A system's resolved visibility mode, and whether a learned entry can become visible (issue 1289);
- *  import-free, so the recipe editor reads what `RecipeVisibilityService` delegates to (1773). */
+/** A system's resolved visibility mode, and whether a learned entry can become visible;
+ *  import-free, so the recipe editor reads what `RecipeVisibilityService` delegates to. */
 
 export const VISIBILITY_MODES = Object.freeze(['global', 'restricted', 'item', 'knowledge']);
 
-/** The flat mode (issue 511), else one derived from legacy `recipeVisibility`; legacy teaser wins. */
+/** The flat mode, else one derived from legacy `recipeVisibility`; legacy teaser wins. */
 export function resolveVisibilityMode(system) {
   if (system?.recipeVisibility?.listMode === 'teaser') return 'teaser';
 

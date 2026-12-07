@@ -1,6 +1,5 @@
 /**
- * The Foundry perf profile's scenarios: the walk that produces one number per declared measurement
- * (issue 1073).
+ * The Foundry perf profile's scenarios: the walk that produces one number per declared measurement.
  */
 
 import { PERF_BRIDGE_KEY } from './foundryPerfCapture.js';
@@ -20,7 +19,7 @@ export const PERF_SELECTORS = Object.freeze({
   playerNavItem: '.fabricate-app-nav-item',
   actorBarReady: '[data-actor-bar-state="ready"]',
   actorBarTrigger: '.fabricate-app-actor-bar button[aria-haspopup]',
-  // The picker is `SearchablePopover` now (issue 1475), so its rows are the primitive's
+  // The picker is `SearchablePopover` now, so its rows are the primitive's
   // `.manager-travel-option` and the panel is portaled out of the bar onto the player window's
   // frame.
   actorBarOption: '.actor-bar-popover .manager-travel-option',
@@ -221,7 +220,7 @@ export const PERF_SCENARIOS = Object.freeze([
         invariant: {
           ...invariant,
           // Stated in the artefact so a reader is not left wondering why paging is absent here.
-          gmPaging: 'not implemented in the GM browser today; issue 1081 owns it',
+          gmPaging: 'not implemented in the GM browser today',
         },
       };
     },
@@ -412,7 +411,7 @@ export const PERF_SCENARIOS = Object.freeze([
       const result = await page.evaluate(
         async ({ id, limit }) => {
           const exported = game.fabricate.exportSystem(id);
-          // Bounded on purpose. Import is quadratic today (issue 1086: one whole-corpus save per
+          // Bounded on purpose. Import is quadratic today (one whole-corpus save per
           // imported item), so an unbounded import of a 10,000-recipe corpus would not finish.
           const trimmed = {
             ...exported,
@@ -436,7 +435,7 @@ export const PERF_SCENARIOS = Object.freeze([
         invariant: {
           recipesImported: result.recipesImported,
           componentsImported: result.componentsImported,
-          bound: `capped at ${importRecipeLimit} recipes; import is quadratic (issue 1086)`,
+          bound: `capped at ${importRecipeLimit} recipes; import is quadratic`,
         },
       };
     },
@@ -503,7 +502,7 @@ export const PERF_SCENARIOS = Object.freeze([
           hookDeliveries: received.hits.length,
           hookSources: [...new Set(received.hits.map((hit) => hit.source))],
           receiverHydration:
-            'not applicable on the settings backend — issue 1088 Q4 confirmed every world ' +
+            'not applicable on the settings backend — every world ' +
             'setting replicates in full to every client at connect, so there is no un-hydrated ' +
             'receiver to distinguish',
         },

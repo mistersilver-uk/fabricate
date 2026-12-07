@@ -1,5 +1,5 @@
 /**
- * The decision core of the `1.34.0` world-essence merge (issue 1654); spec § Equivalent World
+ * The decision core of the `1.34.0` world-essence merge; spec § Equivalent World
  * Essence Merge owns every rule, the canonical triple and three refusal invariants included. Total,
  * non-throwing and pure.
  */
@@ -63,7 +63,7 @@ function canonicalEssenceMacro(value) {
   return value.trim() || null;
 }
 
-/** In fixed key order, each trimmed or `null` (requirement 2). */
+/** In fixed key order, each trimmed or `null`. */
 function canonicalEssenceEffectSource(value) {
   if (value === null || value === undefined) return blankEffectSource();
   if (!isPlainObject(value)) return UNCANONICALISABLE;
@@ -306,7 +306,7 @@ function classifyCandidates(scope, corpus) {
   return { candidates, declined, orphaned };
 }
 
-/** Requirement 5: live corpus position; `essenceScope.entities` order only breaks ties. */
+/** Live corpus position; `essenceScope.entities` order only breaks ties. */
 function byElectionOrder(left, right) {
   if (left.slugRank !== right.slugRank) return left.slugRank - right.slugRank;
   const leftPosition = left.corpusPosition;
@@ -359,7 +359,7 @@ function buildMergeMap(groups, corpus) {
 }
 
 /**
- * Requirement 3's false-merge trap, over `sourceComponentId` alone: a document UUID is globally
+ * The false-merge trap, over `sourceComponentId` alone: a document UUID is globally
  * addressable and carries no system scope to mis-compare.
  */
 function unresolvedEffectSourceSystems(group, worldComponents, corpus) {
@@ -391,7 +391,7 @@ function namesWorldComponentIn(reference, systemId, worldComponents) {
   return worldComponents.memberships.has(membershipKey(reference, systemId));
 }
 
-/** Requirement 6's disjointness: vacuous while groups partition the roster, which may change. */
+/** Disjointness: vacuous while groups partition the roster, which may change. */
 function findNonDisjointGroups(mergeMap, groups) {
   const findings = new Map();
   for (const [systemId, legs] of Object.entries(mergeMap)) {
@@ -414,7 +414,7 @@ function findNonDisjointGroups(mergeMap, groups) {
 }
 
 /**
- * Requirement 6's output uniqueness, read as `1.30.0`'s `findRefusals` reads it. Names are not
+ * Output uniqueness, read as `1.30.0`'s `findRefusals` reads it. Names are not
  * uniquified, so one system can hold two equivalent same-name essences whose merge collides.
  */
 function findOutputCollisionGroups(mergeMap, groups, corpus) {

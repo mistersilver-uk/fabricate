@@ -38,7 +38,7 @@ function resolveRegionBehavior({ sceneId, regionId, behaviorId } = {}) {
   return region?.behaviors?.get?.(String(behaviorId ?? '')) ?? null;
 }
 
-/** Public resolver for the gathering service's `resolveRegionBehavior` seam (issue 302). */
+/** Public resolver for the gathering service's `resolveRegionBehavior` seam. */
 export function resolveInteractableBehaviorByRef(ref) {
   try {
     return resolveRegionBehavior(ref);
@@ -47,7 +47,7 @@ export function resolveInteractableBehaviorByRef(ref) {
   }
 }
 
-/** GM-routed writer for an interactable's scoped `{ system: { node } }` by ref (issue 302). */
+/** GM-routed writer for an interactable's scoped `{ system: { node } }` by ref. */
 export function writeInteractableBehaviorNode(ref, { node } = {}) {
   if (!ref) return;
   const writer = createInteractableBehaviorWriter({
@@ -221,10 +221,10 @@ export function emitInteractableBehaviorWrite(behavior) {
 /**
  * Route an inbound `module.fabricate` payload, called from main.js's shared handler so this module
  * owns its branches without a second listener.
- * SENDER AUTHENTICATION (issue 593): the server attaches a trusted, non-forgeable sender id as the
- * SECOND callback argument of a custom module broadcast, from the authenticated session rather
+ * Sender authentication: the server attaches a trusted, non-forgeable sender id as the
+ * second callback argument of a custom module broadcast, from the authenticated session rather
  * than the payload. VISUAL_UPDATE and VISUAL_DELETE are GM-only, a non-GM BEHAVIOR_UPDATE is held
- * to `system.node`, ACTIVATE asserts the requester IS the sender, GRANTED and DENIED need a GM.
+ * to `system.node`, ACTIVATE asserts the requester is the sender, GRANTED and DENIED need a GM.
  */
 export function handleInteractableSocketMessage(payload, deps = {}) {
   const action = payload?.action;

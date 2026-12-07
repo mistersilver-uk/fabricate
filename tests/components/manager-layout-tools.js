@@ -1,5 +1,5 @@
 /**
- * Tool Studio, Checks Studio, modifier and outcome-band layout, measured in a real browser (issue 1670).
+ * Tool Studio, Checks Studio, modifier and outcome-band layout, measured in a real browser.
  */
 
 import test from 'node:test';
@@ -68,10 +68,10 @@ test('Tool library renders 210px and 340px fixed columns through the 832px produ
   assert.equal(stacked.overflow, false);
 });
 
-// The rail track is 340, not 320 (issue 1373). The Tool Rules list holds its inspector at 340
-// against `proto:2496`'s 326, and that deviation justifies itself on the figure being shared
-// with the collapsed variant AND the editor route — which it was not, because this route was
-// 320, so the rail jumped 20px every time a GM opened a Tool from the list and came back.
+// The rail track is 340, not 320. The Tool Rules list holds its inspector at 340 against the
+// prototype's 326, and that deviation justifies itself on the figure being shared with the
+// collapsed variant and the editor route; a 320 track on this route would make the rail jump
+// 20px every time a GM opens a Tool from the list and comes back.
 test('Tool editor header spans the 210px/editor/340px triptych and stacks only below 832px', async () => {
   for (const width of [1212, 832]) {
     const report = await readRenderedToolGeometry(width, 'tool-edit');
@@ -126,7 +126,7 @@ test('Tool Breakage keeps three shared radio cards wide and stacks them inside t
 });
 
 test('manager character modifier search suggestions keep icons in row flow', () => {
-  // The compact typeahead keeps the absolute glyph; the default shell draws it in flow (issue 1782).
+  // The compact typeahead keeps the absolute glyph; the default shell draws it in flow.
   const searchIconBlock = blockFor('.fabricate-search.fabricate-search:where(.is-compact) > i');
   const characterModifierSuggestionBlock = blockFor(
     '.fabricate-manager .fabricate-typeahead-option.manager-character-modifier-add-suggestion'
@@ -195,12 +195,11 @@ test('manager character modifier search suggestions render with availability-sty
           <main class="fabricate-manager">
             <div class="harness-grid">
               <section>
-                <!-- The availability menu’s own root rides this anchor since issue 1515: the
-                     trigger’s rule is rooted at .fabricate-pill-select now, so a copy without
-                     the namespace root would measure an unstyled button. The two classes are the
-                     primitive’s own; the option rows below keep theirs, which stay
-                     application-rooted under issue 1480. (No backticks in here — this whole
-                     block is a JS template literal.) -->
+                <!-- The availability menu’s own root rides this anchor: the trigger’s rule is
+                     rooted at .fabricate-pill-select, so a copy without the namespace root would
+                     measure an unstyled button. The two classes are the primitive’s own; the option
+                     rows below keep theirs, which stay application-rooted. (No backticks in here —
+                     this whole block is a JS template literal.) -->
                 <div class="harness-availability-anchor fabricate-pill-select manager-availability-multi">
                   <button type="button" class="manager-availability-menu-button">
                     <span>Biomes</span>
@@ -330,7 +329,7 @@ test('manager character modifier search suggestions render with availability-sty
   }
 });
 
-// Issue 883: the Checks rail was the last manager inspector still building its own cards.
+// The Checks rail follows the shared inspector card convention.
 test("the checks rail follows the Tool Studio's inspector convention", () => {
   const rightMenu = withoutComments(
     readFileSync(resolve(managerComponentDir, 'checks/ChecksRightMenu.svelte'), 'utf8')
@@ -349,7 +348,7 @@ test("the checks rail follows the Tool Studio's inspector convention", () => {
     );
   }
 
-  // ── The heading convention INVERTED (issue 1096) ────────────────────────────────────
+  // ── The heading convention inverted ────────────────────────────────────
   assert.match(
     rightMenu,
     /<InspectorCard\s+class=\{`manager-checks-active-card /,
@@ -365,10 +364,10 @@ test("the checks rail follows the Tool Studio's inspector convention", () => {
     'a card-title inside a rail card is the convention the Tool Studio replaced'
   );
 
-  // …and the ACTIVATION section is named by nothing at all (issue 1096, maintainer inspector
-  // comparison). The prototype gives that card no heading: the switch and the words beside it
-  // are the statement, and an `ACTIVE` kicker over a card reading `On` said it twice. The
-  // convention above is unchanged for the five sections that DO carry a heading.
+  // …and the activation section is named by nothing at all. The prototype gives that card no
+  // heading: the switch and the words beside it are the statement, and an `ACTIVE` kicker over a
+  // card reading `On` said it twice. The convention above is unchanged for the five sections
+  // that DO carry a heading.
   assert.equal(
     rightMenu.includes('{activeTitle}'),
     false,
@@ -390,7 +389,7 @@ test("the checks rail follows the Tool Studio's inspector convention", () => {
     assert.equal(
       rightMenu.includes(dead),
       false,
-      `${dead} was removed from the checks rail (issue 1096); it must not come back`
+      `${dead} is absent from the checks rail; it must not come back`
     );
   }
 
@@ -439,7 +438,7 @@ test('Tool library pins a full-width pagination footer outside its scrolling res
   assert.ok(mainBlock.includes('overflow: hidden;'));
   assert.ok(mainContentBlock.includes('flex: 1 1 auto;'));
   assert.ok(mainContentBlock.includes('overflow: hidden;'));
-  // Every library card is chrome; only the list card, the last child, gives up height (issue 1977).
+  // Every library card is chrome; only the list card, the last child, gives up height.
   assert.ok(libraryBlock.includes('flex: 0 0 auto;'));
   assert.ok(!libraryBlock.includes('min-height'));
   assert.ok(listCardBlock.includes('flex: 1 1 auto;'));
@@ -522,7 +521,7 @@ test('the recipe difficulty tier row shares the Difficulty card radio-card edges
       `the dashed Add control's right (${edges.addTierRight}) must equal the radio-card right (${edges.radioRight})`
     );
 
-    // The rows are the shared ordered list's now (issue 1512), and that list is a `<ul>`: the two
+    // The rows are the shared ordered list's, and that list is a `<ul>`: the two
     // edges above are measured against the card's content box, so a UA list inset would move them
     // without any rule in the sheet changing.
     assert.equal(edges.listPaddingLeft, '0px', 'the list contributes no inline padding of its own');
@@ -596,7 +595,7 @@ test('CraftingCheckEditor really wraps the routed tier list in the checks-card c
     resolve(__dirname, '../../src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte'),
     'utf8'
   );
-  // RETARGETED at the primitive (issue 1427). The shell is `<InspectorCard>`.
+  // The shell is `<InspectorCard>`, so the assertion targets the primitive.
   assert.match(
     withoutComments(craftingCheckEditor),
     /<InspectorCard flush class="manager-checks-card" data-routed-tiers="">/,
@@ -648,7 +647,7 @@ test('CraftingModifierCatalogueCard really wraps its card in the checks-card con
     ),
     'utf8'
   );
-  // RETARGETED at the primitive (issue 1427), same reasoning as the routed-tier join above.
+  // The shell is the primitive here too, same reasoning as the routed-tier join above.
   assert.match(
     withoutComments(modifierCatalogueSource),
     /<InspectorCard\s+flush\s+class="manager-checks-card"\s+data-crafting-modifier-catalogue=/,
@@ -657,16 +656,16 @@ test('CraftingModifierCatalogueCard really wraps its card in the checks-card con
   );
 });
 
-// ── ONE MODIFIER ROW, REACHING BOTH SCREENS THAT DRAW THE LIBRARY (issue 1373, round 4) ────
+// ── One modifier row, reaching both screens that draw the library ────
 // The markup is shared as a component (`ModifierLibraryRow.svelte`, asserted in
 // `manager-contract.test.js`). What CANNOT be shared that way is the geometry: it lives in this
 // sheet, anchored on `.manager-checks-card`, so the row rendered on any other route would have
 // had NO metrics at all — a silent failure, since every class selector would still resolve. So
 // the two anchors JOIN one block per cell rather than the Tool route authoring a second copy.
 test('the modifier library row is one block per cell, reaching both screens that draw it', () => {
-  // THE GLYPH LEFT THIS LIST AT ROUND 6, and deliberately. `proto:2332` draws the prerequisite
+  // The glyph is not in this list, deliberately. The prototype draws the prerequisite
   // row's glyph BARE - `font-size:11px; color:var(--accent); flex:0 0 auto` and no box at all -
-  // where `proto:2363` gives the bonus row the 26px tile this block states. The tile is not
+  // where it gives the bonus row the 26px tile this block states. The tile is not
   // suppressed by a rule resetting five properties; the block simply stops naming the one route
   // that does not draw one, and the bare face is stated once, on the ROW's own variant class, in
   // `the leading-control variant carries the reference bare glyph` below.
@@ -676,9 +675,9 @@ test('the modifier library row is one block per cell, reaching both screens that
     'manager-modifier-readonly-expression',
   ];
   for (const cell of CELLS) {
-    // THREE ANCHORS SINCE ISSUE 1373's ROUND 5. The Tool tab's PREREQUISITE list joined the
-    // bonus list on this row: `proto:4741` and `proto:4752` state the two lists' rows byte for
-    // byte identically, so the reference draws ONE row where our tab drew two.
+    // Three anchors. The Tool tab's prerequisite list joins the
+    // bonus list on this row: the prototype states the two lists' rows byte for
+    // byte identically, so the reference draws one row where the tab would otherwise draw two.
     assert.ok(
       css.includes(
         `.fabricate-manager .manager-checks-card .${cell},\n` +
@@ -729,7 +728,7 @@ test('the leading-control variant carries the reference bare glyph', () => {
   assert.equal(
     css.includes('.manager-tool-prerequisite-list .manager-modifier-readonly-glyph'),
     false,
-    'and `proto:2332` draws that row bare, so the tile block does not reach it at all'
+    'and the prototype draws that row bare, so the tile block does not reach it at all'
   );
 
   const bare =
@@ -740,7 +739,7 @@ test('the leading-control variant carries the reference bare glyph', () => {
     "the bare glyph is stated once, on the row's own variant class, so it travels with the row"
   );
   const bareDeclarations = css.slice(css.indexOf(bare) + bare.length).split('}')[0];
-  assert.match(bareDeclarations, /font-size: 11px/, '`proto:2332`');
+  assert.match(bareDeclarations, /font-size: 11px/, 'the prototype sizes the bare glyph at 11px');
   assert.match(bareDeclarations, /color: var\(--fab-accent\)/, 'and its accent ink');
   // The non-vacuity half. A bare glyph reached by RESETTING the tile is the same five properties
   // written twice in opposite directions, and the next property added to the tile would leak
@@ -760,7 +759,7 @@ test('the stacked-text variant is the row own, not the Tool tab', () => {
     '.manager-modifier-readonly-text {';
   assert.ok(css.includes(stack), "the text block is stated on the row's own variant class");
   const stackDeclarations = css.slice(css.indexOf(stack) + stack.length).split('}')[0];
-  assert.match(stackDeclarations, /flex-direction: column/, '`proto:2333` sets name over value');
+  assert.match(stackDeclarations, /flex-direction: column/, 'the prototype sets name over value');
   assert.match(stackDeclarations, /min-width: 0/, 'so a long expression ellipses inside the row');
 
   // The expression cell is `flex: 1 1 auto` in the INLINE row.
@@ -775,7 +774,7 @@ test('the stacked-text variant is the row own, not the Tool tab', () => {
   assert.match(
     expressionDeclarations,
     /margin-top: var\(--fab-space-2xs\)/,
-    "`proto:2333`'s 2px, taken from the published scale rather than written as a literal"
+    "the prototype's 2px, taken from the published scale rather than written as a literal"
   );
 
   // AND NEITHER VARIANT IS GATED ON A ROUTE. This is the assertion that keeps them the row's.
@@ -805,7 +804,7 @@ test('the Tool pick rows share one selected face, at the reference tokens', () =
   assert.match(
     declarations,
     /background: var\(--fab-surface-active\)/,
-    '`proto:4741` fills a selected row with `--surface-active`'
+    'the prototype fills a selected row with `--surface-active`'
   );
   assert.match(
     declarations,
@@ -828,8 +827,8 @@ test('the Tool pick rows share one selected face, at the reference tokens', () =
   );
 });
 
-// ── THE SELECTION BOX IS THE REFERENCE'S.
-// `proto:4740` states the prerequisite box exactly: `width:16px; height:16px; border-radius:5px;
+// ── The selection box is the reference's.
+// The prototype states the prerequisite box exactly: `width:16px; height:16px; border-radius:5px;
 // font-size:8px; color:var(--on-accent)`, over `background: transparent | var(--accent)` and
 // `border: 1px solid (--border-strong | --accent)`, with `fa-solid fa-check` drawn only when
 // checked. The shipped `sm` size declared NO font-size at all, so its tick inherited the row's
@@ -842,7 +841,7 @@ test('the small selection box is the reference box', () => {
   const start = flat.indexOf('.fab-selection-check.is-sm {');
   assert.ok(start >= 0, 'the small size keeps a block of its own');
   const smDeclarations = flat.slice(start, flat.indexOf('}', start));
-  assert.match(smDeclarations, /width: 16px/, '`proto:4740` sizes the box at 16px');
+  assert.match(smDeclarations, /width: 16px/, 'the prototype sizes the box at 16px');
   assert.match(smDeclarations, /height: 16px/);
   assert.match(smDeclarations, /border-radius: 6px/, 'the reference draws 5px; the chip rung is 6');
   assert.match(
@@ -865,14 +864,14 @@ test('the Tool rule card eyebrow carries the reference type, not the shared kick
   const start = css.indexOf('.fabricate-manager .manager-kicker {');
   assert.ok(start >= 0, 'the shared eyebrow keeps a block of its own');
   const declarations = css.slice(start, css.indexOf('}', start));
-  assert.match(declarations, /font-size: 8\.5px/, '`proto:2324` sets the eyebrow at 8.5px');
+  assert.match(declarations, /font-size: 8\.5px/, 'the prototype sets the eyebrow at 8.5px');
   assert.match(declarations, /letter-spacing: 0\.11em/, 'and tracks it at .11em');
   assert.match(declarations, /font-weight: 700/, 'at the reference weight');
   assert.match(declarations, /text-transform: uppercase/, 'and the reference casing');
   assert.match(
     declarations,
     /color: var\(--fab-text-muted\)/,
-    'and inks it muted, the one ink every manager kicker shares (issue 2298)'
+    'and inks it muted, the one ink every manager kicker shares'
   );
 
   // AND NOTHING RESTATES A SECOND SIZE FOR IT. The eyebrow was 35% oversized for as long as it
@@ -906,8 +905,8 @@ test('the Tool rule card eyebrow carries the reference type, not the shared kick
 
   // The sheet's own two restatements answer to the same rule. `.manager-tool-rule-card-title h3`
   // out-specifies the shared class at (0,2,1), so the world entry's card head HAS to repeat the
-  // size; the Tool Studio rail does not, and its retired 0.66rem was a third figure with no
-  // reference behind it (`proto:2404`, `:2409`, `:2418`, `:2436`, `:2466` are all 8.5px).
+  // size; the Tool Studio rail does not, and a 0.66rem there would be a third figure with no
+  // reference behind it (the prototype draws all of those at 8.5px).
   for (const selector of [
     '.fabricate-manager .manager-tool-rule-card-title h3.manager-kicker {',
     '.fabricate-manager .manager-tool-preview > .manager-kicker {',
@@ -923,7 +922,7 @@ test('the Tool rule card eyebrow carries the reference type, not the shared kick
   }
 });
 
-// ── THE VALIDATION SUMMARY'S CLASSES AND THE SHEET'S RULES ARE ONE SET (issue 1373) ────────
+// ── The validation summary's classes and the sheet's rules are one set ────────
 test('the validation summary paints every status class it can emit, and only those', () => {
   const surface = readFileSync(
     resolve(__dirname, '../../src/ui/svelte/components/EditorValidationSurface.svelte'),
@@ -1090,12 +1089,12 @@ test('the band fill is painted by rules that still match', async () => {
   // The positive control: the name really is wider than its box.
   assert.ok(painted.longName.overflowed, 'the fixture name is long enough to need truncating');
 
-  // The band's INK is per-band and inline (issue 1096).
+  // The band's ink is per-band and inline.
   assert.equal(painted.inkedName, 'rgb(250, 200, 10)', 'a band name takes its own inline ink');
   assert.notEqual(painted.plainName, painted.inkedName, 'and falls back when the band omits one');
 });
 
-// The band-strip hint's separation from the first tier row (maintainer parity round 4). The
+// The band-strip hint's separation from the first tier row. The
 // REAL defect two attempts at this fix both missed was never the pixel value: `.fabricate-
 // manager .manager-muted` (this sheet, below) states `margin: var(--fab-space-2xs) 0 0` — a
 // SHORTHAND that zeroes `margin-bottom` — at the SAME (0,2,0) specificity as an unscoped
@@ -1135,14 +1134,12 @@ test('the band-strip hint keeps its 20px separation from the first tier row', as
   );
 });
 
-// The outcome row's box (issue 1512 regression). `SortableList` took the recipe tier list and
-// its conversion deleted the `.manager-checks-tier-row` layout rule with it, but the OUTCOME
-// list in `CraftingCheckEditor.svelte` never converted and still draws these rows itself, so
-// every child (swatch, name, stepper, toggle, remove) stacked unboxed at content width and the
-// capture published it that way. This fixture renders one row of each host against the real
-// sheet: the outcome row must lay its children on ONE line inside one bordered box, and the
-// SortableList-hosted recipe tier row — which carries the same class on a
-// `.fabricate-sortable-list-row` whose line already owns the box — must NOT gain a second one.
+// The outcome row's box. The outcome list in `CraftingCheckEditor.svelte` draws its own rows, so
+// the sheet must box every child (swatch, name, stepper, toggle, remove) on one line. This
+// fixture renders one row of each host against the real sheet: the outcome row must lay its
+// children on ONE line inside one bordered box, and the SortableList-hosted recipe tier row —
+// which carries the same class on a `.fabricate-sortable-list-row` whose line already owns the
+// box — must NOT gain a second one.
 test('an outcome tier row lays its controls on one line inside its own box', async () => {
   const measured = await withBandStripPage(async (page) => {
     await page.setContent(
@@ -1440,7 +1437,7 @@ test('a Modifiers card button renders like the tool studio button of the same ro
         `<button type="button" class="${managerButtonClassesFor(role)}" data-probe="card-${role}"><i class="fa-solid fa-plus"></i><span>Delete modifier</span></button>`
     ).join('');
     // The NEGATIVE CONTROL: the same button without the family root. Its pre-conversion class
-    // string is the converted one since issue 2540 retired the primitive token, so the root is
+    // string is the converted one, so the root is
     // what is withheld. If it measured the same, every assertion below would pass vacuously.
     const unconverted =
       '<button type="button" class="is-danger" data-probe="card-unconverted"><i class="fa-solid fa-plus"></i><span>Delete modifier</span></button>';
@@ -1497,7 +1494,7 @@ test('a Modifiers card button renders like the tool studio button of the same ro
 
     // The gate would be vacuous if the sheet styled nothing.
     assert.equal(measured['tool-primary'].fontSize, '11.52px', 'the tool studio label is 0.72rem');
-    // The page header's actions stand at 38 (issue 2257 D10); the card keeps the 34 rung.
+    // The page header's actions stand at 38; the card keeps the 34 rung.
     assert.equal(measured['tool-primary'].height, '38px', 'at the page header action height');
     assert.equal(measured['card-primary'].height, '34px', 'and the card one rung below it');
 
@@ -1526,7 +1523,7 @@ test('a Modifiers card button renders like the tool studio button of the same ro
 });
 
 /**
- * The rail's previewed-record control as the shared `<Select>` renders it (issue 1510): the picker
+ * The rail's previewed-record control as the shared `<Select>` renders it: the picker
  * root under `rootClass`, the `toolbar` trigger carrying the call site's hook and `probe`, and the
  * value span.
  */
@@ -1551,7 +1548,7 @@ function previewRecordControl(
 test('previewRecordControl spells classes the primitives still emit, not dead markup', () => {
   // BOTH sources, because the fixture's ROOT is `SearchablePopover`'s namespace pair — `Select`
   // hands its own class through `pickerClass` and never spells those two — so renaming one there
-  // rotted the fixture while a guard reading `Select.svelte` alone stayed green (issue 1510, r1).
+  // rotted the fixture while a guard reading `Select.svelte` alone stayed green.
   const source = ['Select.svelte', 'SearchablePopover.svelte']
     .map((file) =>
       readFileSync(resolve(__dirname, `../../src/ui/svelte/components/${file}`), 'utf8')
@@ -1795,7 +1792,7 @@ test('the Checks rail states its own control type scale instead of inheriting on
     // (`font: 500 11.5px var(--sans)`), read off the artefact rather than chosen. The
     // sandbox input is joined to them because it stands in the same card, in the same slot.
     // The record control left this loop when it converted: the `toolbar` rung draws the same
-    // 11.5px at its own 600 (issue 2257 D8).
+    // 11.5px at its own 600.
     for (const probe of ['preview-actor', 'preview-difficulties']) {
       assert.equal(measured[probe].fontSize, '11.5px', `${probe} reads at the prototype's size`);
       assert.equal(measured[probe].fontWeight, '500', `${probe} reads at the prototype's weight`);

@@ -1,5 +1,5 @@
 /**
- * The pure leaf behind BOTH Tags & Categories screens (issue 1915). It imports nothing from
+ * The pure leaf behind both Tags & Categories screens. It imports nothing from
  * `src/ui/`, so neither screen's mounted closure grows a store. The panel descriptor is the one
  * shape both scopes build, through {@link defineVocabularyPanel}: a scope supplies only the fields
  * that genuinely differ, and the facts that belong to the VOCABULARY rather than to the scope —

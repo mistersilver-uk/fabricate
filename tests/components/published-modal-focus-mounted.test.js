@@ -1,5 +1,5 @@
 /**
- * The published `Modal`'s `trapFocus`, `initialFocus` and `footerLayout` (issue 2776) on
+ * The published `Modal`'s `trapFocus`, `initialFocus` and `footerLayout` on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table:
  * the trap's focus, `aria-modal`, Tab wrap and keyboard ownership, the opener focus returns to a
  * frame after the close, the marked element focus enters on, the equal footer, what a value outside

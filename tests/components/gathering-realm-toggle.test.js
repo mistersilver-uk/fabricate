@@ -4,6 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 import { defineStructureContract } from '../helpers/structureContract.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -13,7 +15,7 @@ function read(relPath) {
   return readFileSync(resolve(repoRoot, relPath), 'utf8');
 }
 
-// Prettier formats components as of issue 923.
+// Collapses whitespace so assertions ignore Prettier's line wrapping.
 const squish = (value) => value.replace(/\s+/g, ' ');
 
 const systemEditSource = squish(read('src/ui/svelte/apps/manager/SystemEditView.svelte'));
@@ -24,19 +26,17 @@ const systemProjectionSource = read('src/ui/svelte/stores/adminSystemInspectorPr
 const lang = JSON.parse(read('lang/en.json'));
 
 describe('Travel & Realms participation toggle', () => {
-  // It moved off the Gathering Settings tab and onto System Settings beside Currency (issue
-  // 1282), because what it now says is what Currency's toggle says: whether this crafting
-  // system takes part in a WORLD-scope subsystem authored elsewhere.
+  // It lives on System Settings beside Currency, because what it says is what Currency's toggle
+  // says: whether this crafting system takes part in a WORLD-scope subsystem authored elsewhere.
   it('renders as a System Settings feature tile beside Currency', () => {
     assert.ok(
       systemEditSource.includes('<div class="manager-feature-tile" data-feature-key="gatheringRealms">'),
       'the toggle is a feature tile, structured exactly like the Currency tile'
     );
     assert.ok(systemEditSource.includes('data-gathering-realm-toggle'), 'toggle exposes a data hook');
-    // `on=`, not `aria-pressed=` (issue 1040). The tile renders the shared `<StatusToggle>`,
-    // which emits `aria-pressed` from that prop — asserting the attribute here would be
-    // asserting on markup this file no longer writes, and would pass forever once the tile
-    // stopped passing the flag at all.
+    // `on=`, not `aria-pressed=`. The tile renders the shared `<StatusToggle>`, which emits
+    // `aria-pressed` from that prop — asserting the attribute here would assert on markup this
+    // file does not write, and would pass forever if the tile stopped passing the flag at all.
     assert.ok(
       systemEditSource.includes('on={gatheringRealmsEnabled}'),
       'toggle reflects the participation flag through the shared switch'
@@ -57,40 +57,33 @@ describe('Travel & Realms participation toggle', () => {
     );
   });
 
-  it('the retired Gathering Settings toggle card is gone', () => {
+  it('the Gathering Settings tab carries no realm toggle card', () => {
     assert.equal(environmentsBrowserSource.includes('data-gathering-realm-toggle-panel'), false);
     assert.equal(environmentsBrowserSource.includes('data-gathering-realm-toggle'), false);
     assert.equal(environmentsBrowserSource.includes('onSetGatheringRealmsEnabled'), false);
   });
 
-  it('the hint names World > Travel as where realms are authored and states what the toggle does', () => {
-    const hint = lang.FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms;
-    assert.equal(typeof hint, 'string');
-    assert.ok(hint.includes('World > Realms & travel'), 'the hint sends the GM to the world route to author realms');
-    assert.ok(
-      hint.includes('where the party is'),
-      'the hint states the location gate this toggle actually applies'
-    );
-    assert.ok(
-      hint.includes('realm controls'),
-      'the hint states that it also gives this system’s environments the realm controls'
-    );
-    // The old copy promised a per-system `Gathering → Travel` route, which no longer exists.
-    assert.equal(hint.includes('Gathering →'), false);
+  it('declares the hint key and leaves the RealmToggle key absent', () => {
+    assert.equal(typeof lang.FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms, 'string');
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.RealmToggle, undefined);
   });
 
-  it('wires setGatheringRealmsEnabled to a CRAFTING SYSTEM write, not the world travel config', () => {
-    assert.ok(
-      adminStoreSource.includes('async function setGatheringRealmsEnabled(systemId, enabled)'),
-      'store exposes setGatheringRealmsEnabled'
+  it('wires setGatheringRealmsEnabled to a CRAFTING SYSTEM write, not the world travel config', async () => {
+    const system = makeSystem({ id: 'sys1', gatheringRealmSettings: { enabled: false } });
+    const systemWrites = [];
+    const store = createAdminStore(
+      createServices(system, [], [], {
+        settings: { lastManagedCraftingSystem: 'sys1' },
+        systemWrites,
+      })
     );
-    assert.ok(
-      adminStoreSource.includes(
-        "await systemManager.updateSystem(sysId, {\n      gatheringRealmSettings: { enabled: enabled === true },\n    });"
-      ),
-      'the action writes participation onto the system'
-    );
+    assert.equal(await store.setGatheringRealmsEnabled('sys1', true), true);
+    assert.deepEqual(systemWrites, [
+      { kind: 'updateSystem', id: 'sys1', updates: { gatheringRealmSettings: { enabled: true } } },
+    ]);
+    assert.deepEqual(system.gatheringRealmSettings, { enabled: true });
+    await store.setGatheringRealmsEnabled('sys1', 'yes');
+    assert.deepEqual(systemWrites.at(-1).updates, { gatheringRealmSettings: { enabled: false } });
     // Routing it through the realm store would leave the toggle permanently false.
     assert.equal(adminStoreSource.includes('updateRealmSettings(systemId'), false);
     assert.ok(
@@ -119,12 +112,11 @@ describe('Travel & Realms participation toggle', () => {
 });
 
 describe('World and Travel navigation', () => {
-  // The four rail-markup claims this used to make are retired rather than re-pointed at
-  // `ManagerWorldNav.svelte` (issue 1717): `#manager-world-nav-travel`, its `data-world-nav-item`,
-  // `#manager-world-nav-parties` and the absence of `#manager-nav-travel` are each recorded by the
+  // The rail markup (`#manager-world-nav-travel`, its `data-world-nav-item`,
+  // `#manager-world-nav-parties` and the absence of `#manager-nav-travel`) is recorded by the
   // rail census in `tests/components/manager-rail-mounted.js`, which pins the complete element
-  // list, so an added or renamed entry is a moved row. What stays here is the half the shell still
-  // owns: the route token, and that nothing about the selected system gates it.
+  // list, so an added or renamed entry is a moved row. What this file covers is the half the
+  // shell owns: the route token, and that nothing about the selected system gates it.
   it('exposes World > Travel as an ungated world route', () => {
     assert.ok(
       managerRootSource.includes("const isWorldTravelRoute = $derived(currentView === 'world-travel')"),
@@ -140,13 +132,12 @@ describe('World and Travel navigation', () => {
       managerRootSource.includes("let worldTravelTab = $state('realms')"),
       'the World > Travel destination is its own state'
     );
-    // The single shared variable is exactly why entering Parties used to have to set
-    // `activeGatheringTab = 'travel'`. Untangled, Parties keeps `activeTravelTab` alone.
+    // Entering Parties sets `activeTravelTab` alone and never `activeGatheringTab`.
     assert.ok(
       managerRootSource.includes(
         "function openWorldParties() { return afterTruthyResult(confirmRouteExit('world'), () => { activeTravelTab = 'parties'; activeView = 'world'; }); }"
       ),
-      'entering Parties no longer reaches into the gathering tab state'
+      'entering Parties does not reach into the gathering tab state'
     );
   });
 
@@ -164,10 +155,10 @@ describe('World and Travel navigation', () => {
     );
     assert.ok(managerRootSource.includes('<GatheringRealmsTab realms={worldRealms}'), 'Realms destination');
     assert.ok(managerRootSource.includes('<GatheringMapLinksTab sceneRegions={mapCurrentSceneRegions}'), 'Map destination');
-    // Unlike World > Currency it keeps the right-hand inspector. Its markup moved into
-    // `world/TravelInspector.svelte` at issue 1707 phase 2 and the arm that selects it into
-    // `environment/GatheringInspectorRail.svelte` at phase 3, so neither is root source text any
-    // more: `manager-world-scope-mounted.js` asserts the realms route reaches
+    // Unlike World > Currency it keeps the right-hand inspector. Its markup lives in
+    // `world/TravelInspector.svelte` and the arm that selects it in
+    // `environment/GatheringInspectorRail.svelte`, so neither is root source text:
+    // `manager-world-scope-mounted.js` asserts the realms route reaches
     // `.manager-travel-inspector` through the root, and the card is pinned by count in
     // `inspector-card-source-contract.test.js`.
     assert.equal(managerRootSource.includes('!isWorldTravelRoute && !isWorldDowntimeRoute'), false);

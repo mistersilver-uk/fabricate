@@ -364,7 +364,7 @@ test('the channel refuses a non-function navigation guard', () => {
   assert.throws(() => channel.onBeforeNavigate(context, 'nope'), /requires a function/);
 });
 
-/** WHAT THIS CHANNEL OWNS OF `navigateToTab`, and what it deliberately does not (issue 1332). */
+/** What this channel owns of `navigateToTab`, and what it deliberately does not. */
 function navigatingChannel(answer = true) {
   const asked = [];
   const channel = createRouteChromeChannel({
@@ -450,7 +450,7 @@ test('a channel created without a host refuses to navigate rather than pretendin
   assert.equal(channel.navigate(ledger, 'crew'), false);
 });
 
-/** RE-ENTRANCY FROM INSIDE THE GUARD'S OWN BODY (issue 1332 review). */
+/** Re-entrancy from inside the guard's own body. */
 test('a navigation asked for from inside the guard’s own body is refused, never nested', () => {
   const reached = [];
   const channel = createRouteChromeChannel({

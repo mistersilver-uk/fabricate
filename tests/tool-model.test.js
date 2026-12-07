@@ -330,8 +330,8 @@ test('Tool.validate requires selected prerequisites, enabled bonus expression, a
 test('Tool.toJSON / fromJSON round-trip preserves shape including snapshot + source refs + label', () => {
   const original = new Tool({
     componentId: 'comp-axe',
-    // Distinct user-authored label + the name/img display snapshot + own source refs
-    // (issue 561) — so a toJSON that DROPS any of them fails this round-trip (R2-N1).
+    // Distinct user-authored label + the name/img display snapshot + own source refs,
+    // so a toJSON that DROPS any of them fails this round-trip.
     label: 'GM Custom Axe',
     name: 'Woodsman Axe',
     img: 'icons/tools/axe.webp',
@@ -353,7 +353,7 @@ test('Tool.toJSON / fromJSON round-trip preserves shape including snapshot + sou
   assert.equal(round.originItemUuid, 'Compendium.pack.axe');
 });
 
-test('Tool.validate accepts a source-refs-only tool with componentId null (issue 561, R2-N2)', () => {
+test('Tool.validate accepts a source-refs-only tool with componentId null', () => {
   // POSITIVE case: an un-relaxed validate() still requiring componentId would reject this.
   const itemSourced = new Tool({
     componentId: null,
@@ -624,7 +624,7 @@ test('applyBreakage replaceWith - a failed creation preserves the original', asy
   assert.deepEqual(result, { action: 'none' });
 });
 
-// immune breakage mode (issue 419)
+// immune breakage mode
 
 test('legacy immune: reads forward to unlimited limitedUses plus check-driven immunity', () => {
   const tool = new Tool({ componentId: 'c', breakage: { mode: 'immune', maxUses: 5, breakageChance: 9 } });

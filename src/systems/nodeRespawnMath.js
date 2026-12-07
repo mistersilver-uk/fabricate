@@ -14,7 +14,7 @@ export function isNodeDepleted(node) {
 /**
  * Whether the accrual anchor `respawn.lastEvaluatedWorldTime` is absent, so it is seeded at `now`
  * rather than read. Nullish because `Number(null)` is a finite 0, non-finite so garbage never
- * yields `NaN`; every site doing anchor arithmetic uses it (issues 403, 896).
+ * yields `NaN`; every site doing anchor arithmetic uses it.
  * `commitAcceptedAttempt` only seeds the anchor, so its `== null` test is benign. An empty string
  * still reads as epoch 0.
  */
@@ -45,7 +45,7 @@ export function respawnIntervalSeconds(respawn, secondsPerUnit) {
  * One `overTime` respawn step, answering `{ changed, node }`. Per elapsed interval, `guaranteed`
  * adds 1, `chance` hits on a raw 1..100 `rollChance` at most `chance*100` (rolls persisted in
  * `lastRoll`), and `expression` adds `rollExpression`'s integer, clamped to `max`. The anchor is a
- * monotonic accrual high-water mark (issue 403): absent seeds at `now`, and time running backwards
+ * monotonic accrual high-water mark: absent seeds at `now`, and time running backwards
  * freezes with no write, so the anchor may sit ahead of `now`.
  */
 export function respawnNodeOnce(node, { now, secondsPerUnit, rollChance, rollExpression } = {}) {
@@ -134,7 +134,7 @@ export function nextRespawnEta(node, secondsPerUnit, now) {
   if (!(interval > 0)) return null;
   const nowTime = Number(now);
   if (!Number.isFinite(nowTime)) return null;
-  // An absent anchor is `now` (issue 896); the clamps allow an anchor ahead of `now` after a
+  // An absent anchor is `now`; the clamps allow an anchor ahead of `now` after a
   // rewind, which is what the frozen pool does.
   const last = resolveAccrualAnchor(respawn.lastEvaluatedWorldTime, nowTime);
   // Next anchor strictly after `now`.

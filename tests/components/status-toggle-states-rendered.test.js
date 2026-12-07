@@ -1,5 +1,5 @@
 /**
- * The switch's states as Chromium draws them (issues 2525, 2492): disabled on all three hosts,
+ * The switch's states as Chromium draws them: disabled on all three hosts,
  * hover by state, forced colours, and the reading inside the two capped status cells. The sheet
  * sits in `@layer modules`, as Foundry loads it, and every switch is `StatusToggle`'s own markup.
  */

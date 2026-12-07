@@ -16,11 +16,11 @@ import {
  * begun is the normal state of every timed stage, and it already has its own control, so
  * raising a warning notice for it would put a banner on routine play. `choiceRequired` is the
  * same shape: the unmade pick already has its own `awaitingChoice` guidance notice below, so
- * this code must not also raise the warning-toned blocker banner for it (issue 1648, M15).
- * `routeRequired` is the SAME unmade pick, reported in its own words because a route decision
- * and an option or allocation decision are not the same act (issue 1648, F5), so it is
- * non-blocking for the same reason. `awardChoicePending` is the reward the run's own notice asks
- * for (issue 1773), so it raises no second banner either.
+ * this code must not also raise the warning-toned blocker banner for it.
+ * `routeRequired` is the same unmade pick, reported in its own words because a route decision
+ * and an option or allocation decision are not the same act, so it is non-blocking for the same
+ * reason. `awardChoicePending` is the reward the run's own notice asks for, so it raises no
+ * second banner either.
  */
 const NON_BLOCKING_REASONS = new Set([
   'stageNotStarted',
@@ -47,7 +47,7 @@ function rewardNoticeKeys(run) {
 const WITHHELD_PICKS = Object.freeze(['routeRequired', 'choiceRequired']);
 
 /**
- * A redacted run's stage that owes a route or option pick (issue 3033). No pick is offered to a
+ * A redacted run's stage that owes a route or option pick. No pick is offered to a
  * viewer the recipe is hidden from and its code raises no banner, while a disabled control's
  * title is not reliably announced, so the notice says what waits and who resolves it.
  */
@@ -69,11 +69,10 @@ function withheldChoiceNotice(run, text, pausedHook) {
 }
 
 /**
- * The choice tier: a pick withheld from a redacted viewer, else the player's OWN choice. It reads
+ * The choice tier: a pick withheld from a redacted viewer, else the player's own choice. It reads
  * as guidance rather than as a refusal, because a stage that has not been given its materials yet
  * is ordinary play — the same reason `stageNotStarted` raises no banner. Ranked under the
- * blockers: a run that is also refused has a cause the player cannot choose their way out of
- * (issue 1648, M10).
+ * blockers: a run that is also refused has a cause the player cannot choose their way out of.
  */
 function choiceNotice(run, text, pausedHook) {
   const withheld = withheldChoiceNotice(run, text, pausedHook);
@@ -166,8 +165,8 @@ export function runStateNotice(run, localize, iterativeNotice = null) {
   // may happen until a person has looked at the receipts it publishes beneath this notice.
   //
   // It still carries the retained claim when the projection offers one. This is the run a GM
-  // opens FIRST when the world is stuck, and answering `null` here is what left them with no
-  // release control anywhere and a console call as the only way out (issue 1648, M27). The
+  // opens first when the world is stuck, and answering `null` here would leave them no
+  // release control anywhere and a console call as the only way out. The
   // receipts stay the thing they read before deciding; the control is simply on the same screen.
   if (run?.recoveryEvidence?.required === true) {
     return {
@@ -211,7 +210,7 @@ export function runStateNotice(run, localize, iterativeNotice = null) {
 
   if (iterativeNotice) return iterativeState(iterativeNotice, pausedHook);
 
-  // A reward waiting for a pick, worded for whether this viewer can make it (issue 1773).
+  // A reward waiting for a pick, worded for whether this viewer can make it.
   if (run?.awardChoicePending === true) {
     const [title, detail] = rewardNoticeKeys(run);
     return {

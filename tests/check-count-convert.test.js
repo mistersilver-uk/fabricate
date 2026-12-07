@@ -1,4 +1,4 @@
-/** Free-text counting formulas and their staged Convert (issue 2006, N17–N23). */
+/** Free-text counting formulas and their staged Convert. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -84,7 +84,7 @@ describe('the formulas that only warn', () => {
   });
 });
 
-describe('the comparator decides direction and strictness (N17)', () => {
+describe('the comparator decides direction and strictness', () => {
   const side = (formula) => {
     const parsed = parseCountingFormula(formula);
     return parsed && [parsed.direction, parsed.thresholdMode];
@@ -108,7 +108,7 @@ describe('the comparator decides direction and strictness (N17)', () => {
   });
 });
 
-describe('explode and cancel convert only on their own side (N18, N19)', () => {
+describe('explode and cancel convert only on their own side', () => {
   const faces = (formula) => {
     const parsed = parseCountingFormula(formula);
     return parsed && { explode: parsed.explode, cancel: parsed.cancel };
@@ -155,13 +155,13 @@ describe('explode and cancel convert only on their own side (N18, N19)', () => {
     assert.ok(parseCountingFormula('6d10cs>8df<=8'), 'an exceed threshold of 8 leaves the 8 to cancel');
   });
 
-  it('needs the i flag: the grammar is case-insensitive (N23)', () => {
+  it('needs the i flag: the grammar is case-insensitive', () => {
     assert.ok(parseCountingFormula('2D20CS<=10'));
     assert.deepEqual(faces('6D10X10CS>=8DF1'), { explode: best(), cancel: worst });
   });
 });
 
-describe('Convert stages the count and keeps the summing record (N20, N22)', () => {
+describe('Convert stages the count and keeps the summing record', () => {
   const tiers = [
     { id: 'plain', name: 'Plain', dc: 10, successes: null },
     { id: 'kept', name: 'Kept', dc: 14, successes: 3 },
@@ -185,7 +185,7 @@ describe('Convert stages the count and keeps the summing record (N20, N22)', () 
     assert.equal(check.evaluation.product, 'sum', 'the input is not mutated');
   });
 
-  it('adds one to every copied DC for an exceed check (ruling R1)', () => {
+  it('adds one to every copied DC for an exceed check', () => {
     const next = convertCountingFormula(summed('6d10cs>=8', { thresholdMode: 'exceed', tiers }));
     assert.equal(next.evaluation.pool.required, 13);
     assert.deepEqual(next.tiers.map((tier) => tier.successes), [11, 3, 17]);

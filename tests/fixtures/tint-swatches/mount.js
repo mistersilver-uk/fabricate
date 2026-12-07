@@ -2,7 +2,7 @@
  * Mounts published `TintSwatches` strips through the page-session seam, as a companion does, in a
  * frame with no Fabricate root, each holding its own `value` and passing the new one back through
  * `update` from `onChange`, and the View Lab fixture a case drives; exposes `__swatches` to the
- * suite: each strip's `onChange` calls and its `update` (issue 2901).
+ * suite: each strip's `onChange` calls and its `update`.
  */
 import { mount } from 'svelte';
 

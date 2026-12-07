@@ -1,5 +1,5 @@
 /**
- * The shared `Modal`'s `scrim` (issue 2859) in a real browser under the real sheet in
+ * The shared `Modal`'s `scrim` in a real browser under the real sheet in
  * `layer(modules)`: `'dim'` draws a fixed scrim just before the dialog in its host, covering the
  * box the dialog is centred in, the viewport for the Manager root, a player-app root, a plain
  * region and the standalone layer, and a `contain: layout` region's own box; it lies over the
@@ -7,7 +7,7 @@
  * stacked above, takes the pointer from the window behind, and leaves the dialog's own pixels
  * unchanged. A primary click or a tap on it closes only with `closeOnOutsideClick`, another button
  * or a drag across the dialog's edge never does, and where `onClose` closes the dialog the press's
- * `mouseup` and `click` still land on it (issue 2879); a wheel over it does not scroll a
+ * `mouseup` and `click` still land on it; a wheel over it does not scroll a
  * scrolling host, whose content the scrim and the dialog scroll with. It is outside the accessibility tree and takes no focus; Tab reaches the dimmed controls
  * without a trap and not with one. It never fades, and under forced colours it is `Canvas` at its
  * own opacity under the dialog's 1px system-text edge.
@@ -520,7 +520,7 @@ describe('a press on the Modal scrim', () => {
   });
 
   for (const button of ['right', 'middle']) {
-    it(`calls nothing for a ${button}-button press on it, which keeps focus (issue 2879)`, async () => {
+    it(`calls nothing for a ${button}-button press on it, which keeps focus`, async () => {
       const result = await inFixture('&scrim=dim&busy=1&trap=1', async (page) =>
         pressed(page, await centreOf(page, '[data-behind="Recipes"]'), undefined, button)
       );
@@ -532,7 +532,7 @@ describe('a press on the Modal scrim', () => {
     });
   }
 
-  it('calls nothing for a drag that starts on the scrim and ends inside the dialog (issue 2879)', async () => {
+  it('calls nothing for a drag that starts on the scrim and ends inside the dialog', async () => {
     const result = await inFixture('&scrim=dim&busy=1&trap=1', async (page) =>
       pressed(page, [6, 6], await centreOf(page, '[data-modal-text]'))
     );
@@ -540,7 +540,7 @@ describe('a press on the Modal scrim', () => {
     assert.equal(result.dialogs, 2);
   });
 
-  it('calls onClose once for a touch tap on it, which keeps focus (issue 2879)', async () => {
+  it('calls onClose once for a touch tap on it, which keeps focus', async () => {
     const result = await inFixture(
       '&scrim=dim&busy=1&trap=1',
       async (page) => {
@@ -558,7 +558,7 @@ describe('a press on the Modal scrim', () => {
     );
   });
 
-  it('calls onClose once for Escape in the dialog, as before (issue 2879)', async () => {
+  it('calls onClose once for Escape in the dialog, as before', async () => {
     const closes = await inFixture('&scrim=dim&busy=1&trap=1', async (page) => {
       await page.keyboard.press('Escape');
       return page.evaluate(() => document.body.dataset.modalCloses);

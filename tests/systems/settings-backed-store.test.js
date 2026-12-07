@@ -1,4 +1,4 @@
-/** `SettingsBackedStore` (issue 1689): each primitive proved directly against a recording seam. */
+/** `SettingsBackedStore`: each primitive proved directly against a recording seam. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

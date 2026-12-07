@@ -1,5 +1,5 @@
 /**
- * Alchemy simple-mode tool breakage (issue 2100): verify that a failed simple-mode alchemy
+ * Alchemy simple-mode tool breakage: verify that a failed simple-mode alchemy
  * check breaks tools only when `breakToolsOnFail` is enabled, the same as crafting.
  * Tests spy on _applyToolBreakage to verify the engine reaches the correct code path.
  */
@@ -511,7 +511,7 @@ test('Crafting control: check FAIL with breakToolsOnFail ON and a FIRED trigger:
 
 // Versioned/Journal path (`executeVersionedStage` -> `_buildVersionedStageOperation`): the
 // `apply-tools` effect is only PLANNED when `shouldUseTools` is true, so its presence in the
-// committed journal is itself the assertion (module docblock at CraftingEngine.js:1941).
+// committed journal is itself the assertion.
 
 class VersionedRunActor {
   constructor(id, items = []) {

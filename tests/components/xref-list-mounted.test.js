@@ -1,5 +1,5 @@
 /**
- * Issue 2321 — `<XrefList>`: a list named by its own kicker, whose rows are ListRow's dense row or,
+ * `<XrefList>`: a list named by its own kicker, whose rows are ListRow's dense row or,
  * for a row that opens, its selectable dense form.
  */
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ const ITEMS = Object.freeze([
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
 
-describe('XrefList (issue 2321)', () => {
+describe('XrefList', () => {
   before(() => harness.setup());
   afterEach(() => harness.remount());
   after(() => harness.teardown());

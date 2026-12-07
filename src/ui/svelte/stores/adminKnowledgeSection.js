@@ -1,5 +1,5 @@
 /**
- * The GM Knowledge surface (issue 785), a section of `createAdminStore` (issue 1708). It owns its
+ * The GM Knowledge surface, a section of `createAdminStore`. It owns its
  * snapshot cache and publishes out of band: a whole-world scan must never join `refresh()`.
  */
 import { get } from 'svelte/store';
@@ -56,7 +56,7 @@ async function confirmKnowledgeReset(
 }
 
 /**
- * The supersession rule for snapshot reads (issue 1969). Every read begins a generation, and
+ * The supersession rule for snapshot reads. Every read begins a generation, and
  * entering, leaving or switching advances it, so only the latest read may settle the surface.
  */
 export function createKnowledgeReadTracker() {

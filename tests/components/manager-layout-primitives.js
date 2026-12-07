@@ -1,5 +1,5 @@
 /**
- * App shell, rail, titlebar, empty state, callout, card and chip layout, measured in a real browser (issue 1670).
+ * App shell, rail, titlebar, empty state, callout, card and chip layout, measured in a browser.
  */
 
 import test from 'node:test';
@@ -56,8 +56,8 @@ test('manager root defines a scoped responsive app container', () => {
 });
 
 test('Fabricate app shells suppress host click focus outlines while preserving keyboard focus', () => {
-  // ONE PAIR, at the module root (issue 1501). The `.fabricate-app` pair and the byte-identical
-  // `.fabricate-manager` pair this test used to read separately are collapsed onto `.fabricate`,
+  // One pair, at the module root. The `.fabricate-app` pair and the byte-identical
+  // `.fabricate-manager` pair are collapsed onto `.fabricate`,
   // the class every Fabricate application root emits, at the same (0,2,1) rank and at the app
   // pair's earlier position. Both areas are covered by this one block because `.fabricate` is
   // the player app's own root and the manager `<div>`'s ancestor.
@@ -84,10 +84,10 @@ test('Fabricate app shells suppress host click focus outlines while preserving k
   assert.equal(
     css.includes('.fabricate-manager a:focus,'),
     false,
-    'and so is the manager copy — two roots restating one pair is the duplication 1501 ends'
+    'and so is the manager copy — two roots restating one pair is the duplication to avoid'
   );
 
-  // THE TWO HALVES ARE A PAIR AND MUST NAME THE SAME ELEMENTS (issue 1118). The suppressing
+  // The two halves are a pair and must name the same elements. The suppressing
   // half strips whatever ring Foundry's core or the browser draws; the supplying half puts
   // Fabricate's own back on keyboard focus. An element in the first list and not the second gets
   // NO ring at all, which is what a focused manager `textarea` did, and an element in neither
@@ -110,7 +110,7 @@ test('Fabricate app shells suppress host click focus outlines while preserving k
       suppressed,
       ['[tabindex]', 'a', 'button', 'input', 'textarea'],
       `the ${area}'s :focus list must name the five element targets the pair is written for — ` +
-        '`select` left with the last native select a template rendered (issue 1777) — or the ' +
+        '`select` left with the last native select a template rendered — or the ' +
         'comparison below is between two empty lists'
     );
     assert.deepEqual(
@@ -171,10 +171,8 @@ test('manager body starts as a three-region grid and stacks at narrow width', ()
   );
 });
 
-// The rail's crafting-system card SELECTS (issue 643). It used to be a fixed 64px box
-// holding the system's name and an icon-only button, with no way to switch system from
-// the rail at all — so the card is now a micro-label, the shared `<Select>` over every
-// system (issue 1777), and a text back link out to the system library.
+// The rail's crafting-system card selects. It is a micro-label, the shared `<Select>` over every
+// system, and a text back link out to the system library.
 test('the rail crafting-system card selects a system and links back to the library', () => {
   const scopeBlock = blockFor('.fabricate-manager .manager-scope-card');
   const selectBlock = blockFor(
@@ -184,7 +182,7 @@ test('the rail crafting-system card selects a system and links back to the libra
   const returnFocusBlock = blockFor(
     '.fabricate-manager .manager-scope-return:hover,\n.fabricate-manager .manager-scope-return:focus-visible'
   );
-  // The manager's keyboard ring is the module-rooted pair's supplying half (issue 1501).
+  // The manager's keyboard ring is the module-rooted pair's supplying half.
   const focusBlock = blockFor(
     '.fabricate a:focus-visible,\n.fabricate button:focus-visible,\n.fabricate input:focus-visible,\n.fabricate textarea:focus-visible,\n.fabricate [tabindex]:focus-visible'
   );
@@ -390,7 +388,7 @@ test('manager inspector count labels wrap without truncation', () => {
 });
 
 test('manager empty states use refined heading and setup-panel styling', () => {
-  // Read from the PRIMITIVE, not the global sheet (issue 785).
+  // Read from the PRIMITIVE, not the global sheet.
   const emptyPanelBlock = blockIn(emptyStateStyles, '.manager-empty');
   const emptyIconBlock = blockIn(emptyStateStyles, '.manager-empty > div > i');
   const emptyHeadingBlock = blockIn(emptyStateStyles, '.manager-empty h3');
@@ -441,7 +439,7 @@ test('manager empty states use refined heading and setup-panel styling', () => {
   // primitive exists to remove, so every empty state shares one tile and type scale. The
   // global sheet is checked too: it may only carry LAYOUT-CONTEXT rules for the panel, and
   // a `font-size` reaching it through an ancestor is how the Tool Studio inspector once
-  // grew a 2rem glyph and a 1.2rem title of its own (issue 785).
+  // grew a 2rem glyph and a 1.2rem title of its own.
   assert.equal(
     css.includes('.manager-empty > div > i.fa-layer-group'),
     false,
@@ -503,8 +501,8 @@ test('manager empty states use refined heading and setup-panel styling', () => {
   );
 });
 
-// Issue 785: the two Knowledge tabs rendered the same standing statement at two sizes —
-// a compact 0.66rem info banner on one tab and a taller 0.7rem warning band on the other.
+// The two Knowledge tabs must not render the same standing statement at two sizes — a compact
+// 0.66rem info banner on one and a taller 0.7rem warning band on the other.
 test('the shared callout keeps one shape and lets tone change only its colours', () => {
   const calloutBlock = blockIn(calloutStyles, '.manager-callout');
   const calloutIconBlock = blockIn(
@@ -555,7 +553,7 @@ test('the shared callout keeps one shape and lets tone change only its colours',
   );
 });
 
-// Issue 1505: the widened `Callout` takes an `actions` snippet.
+// The widened `Callout` takes an `actions` snippet.
 test('the controls nested inside a callout and a notice own their own pointer targets', async () => {
   const calloutScoped = scopedComponentCss(calloutPath);
   const noticeScoped = scopedComponentCss(
@@ -692,7 +690,7 @@ One line</div>
   }
 });
 
-// Issue 3013: the recipe Preview's step chips are `Chip tag="li"` in a flex `ul`, under Foundry's
+// The recipe Preview's step chips are `Chip tag="li"` in a flex `ul`, under Foundry's
 // `ul li` margin, which spares only the last item and so stretched it taller than the rest.
 test('a row of list-item chips keeps one height under the host list margin', async () => {
   const chip = scopedComponentCss(
@@ -734,7 +732,7 @@ test('a row of list-item chips keeps one height under the host list margin', asy
   }
 });
 
-// Each item glyph shares the leading glyph's box and, at every tone, its ink (issue 1521).
+// Each item glyph shares the leading glyph's box and, at every tone, its ink.
 test('the callout items reuse the leading glyph, and no explainer re-derivation survives', () => {
   const calloutValue = (selector, property) => {
     const block = blockIn(calloutStyles, selector);
@@ -838,23 +836,18 @@ test('every explainer and fact-row site renders through the primitive, not by ha
 
   // And the converted sites really do import it.
   for (const [componentPath, imports] of [
-    // The Tool preview renders through the shared scoped-entity shell since issue 1362.
+    // The Tool preview renders through the shared scoped-entity shell.
     ['tools/ToolBehaviorPreview.svelte', ['ScopedEntityPreview']],
     ['scoped/ScopedEntityPreview.svelte', ['IconFactRow']],
-    // The world catalogue's default cards and the essence primer (issue 1521).
+    // The world catalogue's default cards and the essence primer.
     ['scoped/EntityCatalogueShell.svelte', ['IconFactRow']],
     ['essences/EssenceOnCraftTab.svelte', ['Callout']],
     ['tools/ToolBrowserInspector.svelte', ['IconFactRow']],
-    // `CraftingSystemManagerRoot.svelte` is NOT on this list any more (issue 1915). Its two
-    // explainer cards belonged to the Tags & Categories inspector rail, and that rail is
-    // retired rather than converted, so the root imports the primitive nowhere.
-    // `checks/ChecksRightMenu.svelte` is NOT on this list any more (issue 1096). The
-    // maintainer removed the `ABOUT CRAFTING CHECKS` explainer outright: the prototype's
-    // rail has no such card, and it pushed every panel with a subject below the fold. This
-    // row asserted the card was rendered through the primitive rather than by hand, which
-    // is a different question from whether it should be rendered at all — the rail now
-    // renders no explainer, and `the checks rail follows the Tool Studio's inspector
-    // convention` below is what holds that.
+    // `CraftingSystemManagerRoot.svelte` is not on this list: the root renders no Tags & Categories
+    // inspector rail, so it imports the primitive nowhere.
+    // `checks/ChecksRightMenu.svelte` is not on this list: the checks rail renders no explainer
+    // card, and `the checks rail follows the Tool Studio's inspector convention` below is what
+    // holds that.
   ]) {
     const source = readFileSync(resolve(managerComponentDir, componentPath), 'utf8');
     for (const primitive of imports) {
@@ -981,7 +974,7 @@ test('manager icon buttons normalize host button defaults and keep pointer targe
   );
   assert.ok(
     css.includes(".fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover"),
-    'manager hover styles should not target disabled or busy buttons (issue 2540)'
+    'manager hover styles should not target disabled or busy buttons'
   );
 });
 
@@ -1012,7 +1005,7 @@ test('collapsed manager rail reclaims content width and keeps section nav as an 
     collapsedRailBlock.includes('padding:'),
     'collapsed rail should tighten its padding for the icon strip'
   );
-  // The hide rule lists each trailing marker by name as of issue 1515.
+  // The hide rule lists each trailing marker by name.
   assert.ok(
     css.includes(
       '.fabricate-manager .manager-body.is-rail-collapsed .manager-nav-label,\n' +
@@ -1032,7 +1025,7 @@ test('collapsed manager rail reclaims content width and keeps section nav as an 
   );
 });
 
-// Issue 643 — the bug that made the recipe library render ZERO visible rows at 900px.
+// The stacked body sizes each region to its content, so the recipe library keeps its rows.
 test('the stacked manager body sizes its regions to content instead of sharing its height', () => {
   const bodyRule = stackedBodyRule();
   assert.ok(bodyRule, 'the 1120px query must still carry a stacked-body rule');
@@ -1149,7 +1142,7 @@ test('the rail nav declares the scroller and the stacked breakpoint hands it bac
   );
 });
 
-// Issue 643: the Studio rail adds a section label.
+// The Studio rail adds a section label.
 test('collapsed manager rail hides scope content but keeps its expand control and nav icons', () => {
   const collapsedRailTitleBlock = blockFor(
     '.fabricate-manager .manager-body.is-rail-collapsed .manager-rail-title'
@@ -1219,10 +1212,9 @@ test('collapsed manager rail hides scope content but keeps its expand control an
     'the rail count should own its rule rather than borrowing (and undoing) the content chip'
   );
 
-  // The collapsed rail's hide rule NAMES every trailing marker it hides (issue 1515). The
-  // planned-view word and the premium chip used to inherit this hide by wearing
-  // `.manager-nav-count`, which is how a tier gate and a placeholder word came to be drawn
-  // through the record-count vehicle. Each has its own vehicle now, so the rule lists them.
+  // The collapsed rail's hide rule names every trailing marker it hides. The planned-view
+  // word and the premium chip have their own vehicles rather than the record-count
+  // `.manager-nav-count`, so the rule lists them.
   const collapsedHideSelectors = [
     '.fabricate-manager .manager-body.is-rail-collapsed .manager-nav-label',
     '.fabricate-manager .manager-body.is-rail-collapsed .manager-nav-count',
@@ -1261,8 +1253,8 @@ test('the manager titlebar caps the premium badge and keeps the status line on o
     titlebarBlock.includes('min-width: 0;'),
     'the titlebar must be allowed to shrink inside the manager grid'
   );
-  // The badge carries the localized PREMIUM mark (issue 1185; it used to carry the selected
-  // system's name, which the rail's crafting-system card already shows).
+  // The badge carries the localized PREMIUM mark, not the selected
+  // system's name, which the rail's crafting-system card already shows.
   const goldChipBlock =
     /\.fabricate-manager \.manager-titlebar-badge,\s*\.fabricate-nav \.manager-nav-premium,\s*\.fabricate-manager \.manager-premium-icons-ad-badge \{[\s\S]*?\}/.exec(
       withoutComments(css)
@@ -1308,7 +1300,7 @@ test('the manager titlebar caps the premium badge and keeps the status line on o
 });
 
 // The strip's shipped box is the AppTitleBar specimen's: 8/16 padding, an 8px gap, and a bottom
-// rule with no radius across the window edge (issue 2257 D4).
+// rule with no radius across the window edge.
 test('the manager titlebar draws the AppTitleBar specimen box', async () => {
   const strip = await readTitleBarGeometry();
   assert.deepEqual(strip.padding, ['8px', '16px', '8px', '16px']);
@@ -1334,7 +1326,7 @@ test('every view-specific manager-body grid override narrows the rail column whe
   // Find each top-level view-specific `.manager-body` grid override (those that keep a
   // distinct fixed rail column). Each must ship a matching `.is-rail-collapsed` override that
   // narrows column one to 56px, otherwise the later view rule wins on equal specificity and the
-  // collapse no-ops (issue #331 regression: a wide, mostly-empty icon strip).
+  // collapse no-ops: a wide, mostly-empty icon strip.
   const rules = topLevelRules(css).flatMap(({ prelude, declarations }) =>
     splitTopLevel(prelude, ',').map((selector) => ({
       selector: selector.replace(/\s+/g, ' '),
@@ -1361,10 +1353,8 @@ test('every view-specific manager-body grid override narrows the rail column whe
   }
 });
 
-// Issue 883: the chip had two scales. The base `.manager-chip` rule in the global sheet was
-// 24px/`0.75rem`/700, and the Tool Studio and Knowledge surfaces opted OUT of it through a
-// three-selector join restating a compact 20px/`0.62rem`/1 scale — so chips out-sized the
-// Tool Studio's everywhere else, and fixing a screen meant lengthening that join.
+// The base `.manager-chip` rule carries the one chip scale, and no surface restates a second
+// one through a selector join.
 test('the shared chip owns ONE scale, and no surface can opt into a second', () => {
   const chipBlock = blockIn(chipStyles, '.manager-chip');
 
@@ -1374,7 +1364,7 @@ test('the shared chip owns ONE scale, and no surface can opt into a second', () 
     // below a single line was only the gap between the 20px min-height and a 9.92px line
     // box; a wrapped label spent it and sat flush against the border. 4px keeps a
     // single-line chip at 17.92px — under the min-height, so unchanged — while a wrapped
-    // one keeps its padding (issue 883).
+    // one keeps its padding.
     'padding: var(--fab-space-1) var(--fab-space-chip);',
     'font-size: 0.62rem;',
     'line-height: 1;',
@@ -1693,7 +1683,7 @@ test('a disabled manager button paints from the disabled rule in every role and 
   }
 });
 
-// ── The `warning` role paints, and the spelling it replaces never did (issue 1118) ────────
+// ── The `warning` role paints, and the spelling it replaces never did ────────
 test('the warning role paints amber, and the is-warning spelling it replaces paints nothing', async () => {
   const context = await openLayoutContext({
     viewport: { width: 1280, height: 720 },
@@ -1770,17 +1760,16 @@ test('the warning role paints amber, and the is-warning spelling it replaces pai
       measured.neutral,
       'and the role must differ from neutral, or the amber assertion above proves nothing'
     );
-    // The pair this repair originally reunited no longer exists. Issue 1315 moved Force add to
-    // automatic composition mode, where it renders as the labelled button alone; the icon twin
-    // lived in the manual-mode Available-to-add list, which is now plain add/remove, and it was
-    // deleted along with `.fabricate-icon-button.is-warning-action`. Asserting the two paint alike
-    // would compare the live control against a class nothing writes — green, and about nothing.
+    // There is no icon twin of Force add to compare: it renders as the labelled button alone in
+    // automatic composition mode, and the manual-mode Available-to-add list is plain add/remove.
+    // Asserting the two paint alike would compare the live control against a class nothing
+    // writes — green, and about nothing.
   } finally {
     await context.close();
   }
 });
 
-test('the manager root clips rather than hides, so focus cannot scroll the app away (issue 1286)', () => {
+test('the manager root clips rather than hides, so focus cannot scroll the app away', () => {
   // `.fabricate-manager {` opens more than one block in this sheet, so the LAYOUT one is found
   // by the declaration only it carries rather than by taking the first match.
   const blocks = css
@@ -1799,6 +1788,6 @@ test('the manager root clips rather than hides, so focus cannot scroll the app a
     /overflow:\s*hidden;/,
     // `hidden` looks equivalent — no scrollbar either way.
     'the manager root must not use `overflow: hidden`: it still creates a scroll container that ' +
-      'focus can drive, which is the issue-1286 blank-window defect'
+      'focus can drive, which is the blank-window defect'
   );
 });

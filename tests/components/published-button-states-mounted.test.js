@@ -1,11 +1,11 @@
 /**
- * The published `Button`'s `ariaLabel`, `tooltip`, `pressed` and `info` role (issue 2852) on
+ * The published `Button`'s `ariaLabel`, `tooltip`, `pressed` and `info` role on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * under a Fabricate window root: the name that replaces the label and the refusal of one that does
  * not hold it (M22), the hint written as Foundry's plain tooltip text and opened under keyboard
  * focus through the runtime's facade, the `aria-pressed` each value writes and the face `true`
- * draws, and the role's class; and the `accent` and `urgent` roles' classes (issue 2841) and the
- * `confirm` role's (issue 2890).
+ * draws, and the role's class; and the `accent` and `urgent` roles' classes and the
+ * `confirm` role's.
  * Limit: happy-dom does not tell a keyboard focus from a pointer one, so each focus clause answers
  * `:focus-visible` on the button.
  */
@@ -100,10 +100,11 @@ describe('the published Button, ariaLabel', () => {
     await settle();
     const node = button();
     assert.deepEqual([node.getAttribute('aria-label'), node.textContent], [NAME, LABEL]);
-    assert.equal(update({ ariaLabel: 'Credit +7 days to Ash' }), true);
+    const ariaLabel = 'Credit +7 days to Ash';
+    assert.equal(update({ ariaLabel }), true);
     await settle();
     assert.ok(button() === node, 'the same button');
-    assert.equal(node.getAttribute('aria-label'), 'Credit +7 days to Ash');
+    assert.equal(node.getAttribute('aria-label'), ariaLabel);
     assert.equal(update({}), true);
     await settle();
     assert.ok(!node.hasAttribute('aria-label'), 'omitted, the label is the name again');
@@ -120,12 +121,13 @@ describe('the published Button, ariaLabel', () => {
   }
 
   it('takes a name holding the label in another case or spacing', async () => {
+    const ariaLabel = 'roll wits for Mira';
     const { handle, button } = mountButton({
       children: 'Roll  Wits',
-      ariaLabel: 'roll wits for Mira',
+      ariaLabel,
     });
     await settle();
-    assert.equal(button().getAttribute('aria-label'), 'roll wits for Mira');
+    assert.equal(button().getAttribute('aria-label'), ariaLabel);
     handle.destroy();
   });
 

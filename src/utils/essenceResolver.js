@@ -9,15 +9,15 @@ export function findMatchingComponent(item, components = [], systemId) {
 
   // Deterministic precedence: the list-aware, system-scoped identity/source-ref resolver is
   // authoritative; name is a compatibility fallback for components created before source refs
-  // existed (its closure is deferred to issue 557).
+  // existed.
   const resolved = resolveComponentForItem(item, components, systemId);
   if (resolved) return resolved;
 
-  // Suppress the cross-system NAME fallback for an item that already carries a durable component
-  // identity (issue 538).
+  // Suppress the cross-system name fallback for an item that already carries a durable component
+  // identity.
   if (itemHasComponentIdentityFlag(item)) return null;
 
-  // Case-INSENSITIVE name fallback via the shared helper (warn-once telemetry, issue 540).
+  // Case-insensitive name fallback via the shared helper (warn-once telemetry).
   return findComponentByName(item, components, { caseSensitive: false, systemId });
 }
 
@@ -55,8 +55,8 @@ export function accumulateItemEssences(
 }
 
 /**
- * Accumulate essences from PRE-BUCKETED alchemy submission records — the true bucket-once essence
- * path (issue 578).
+ * Accumulate essences from pre-bucketed alchemy submission records — the true bucket-once essence
+ * path.
  */
 export function accumulateSubmissionEssences(records = [], { components = [] } = {}) {
   const accumulated = {};

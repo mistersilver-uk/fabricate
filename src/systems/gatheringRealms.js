@@ -1,7 +1,7 @@
 /**
  * Pure normalization and validation for gathering realms, realm modifiers, scene mappings and the
  * world travel config, shared by the system normalizer, the realm store, import and export, and the
- * location resolver. Realms are world geography (issue 1282), kept in the `travelConfig` world
+ * location resolver. Realms are world geography, kept in the `travelConfig` world
  * setting with no owning system. Unknown enum values coerce to defaults on read, so stored data
  * never throws, and the `validate*` helpers reject them at save and import boundaries.
  */
@@ -98,7 +98,7 @@ function normalizeModifierList(value, collaborators) {
   return records.map((record) => normalizeGatheringRealmModifier(record, collaborators));
 }
 
-/** One realm's persisted shape; the retired `craftingSystemId` is dropped on read (issue 1282). */
+/** One realm's persisted shape; the retired `craftingSystemId` is dropped on read. */
 export function normalizeGatheringRealm(data = {}, { randomID = randomId } = {}) {
   const realm = {
     id: data?.id ? String(data.id) : randomID(),
@@ -198,7 +198,7 @@ export function validateGatheringRealmList(realms) {
 }
 
 /**
- * A system's realm settings, participation only (issue 1282): only a boolean `true` opts in. The
+ * A system's realm settings, participation only: only a boolean `true` opts in. The
  * world-level `revealMode` and `modifierVisibility` are dropped here; read them through
  * `getRealmRevealMode` and `getRealmModifierVisibility`.
  */
@@ -219,7 +219,7 @@ export function validateGatheringRealmSettings(data = {}) {
 }
 
 /**
- * The world travel config (issue 1282): the realms plus their `revealMode` and
+ * The world travel config: the realms plus their `revealMode` and
  * `modifierVisibility`, coerced on read; a system keeps only `gatheringRealmSettings.enabled`.
  */
 export function normalizeTravelConfig(data = {}, collaborators = {}) {

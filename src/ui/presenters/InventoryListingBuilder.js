@@ -20,7 +20,7 @@
  * projected as their own synthetic rows in addition to being listed on each
  * component's detail.
  *
- * ONE CARD PER UNIFIED PHYSICAL STACK (issue 766). A physical document can back a
+ * One card per unified physical stack. A physical document can back a
  * component in several crafting systems at once; rather than render one card per system
  * (double-counting the same stack), the component projection is AGGREGATE-THEN-COLLAPSE:
  *
@@ -127,9 +127,9 @@ function finiteOrNull(value) {
 
 /**
  * The per-document identity token used to de-duplicate and cross-system-join owned
- * documents (issue 766). It is `item.uuid` ALONE — never a `getItemSourceReferences`
+ * documents. It is `item.uuid` alone — never a `getItemSourceReferences`
  * union: `_stats.compendiumSource` and the transitive `_stats.duplicateSource` are
- * shared across DISTINCT physical documents (Foundry stamps a fresh `duplicateSource`
+ * shared across distinct physical documents (Foundry stamps a fresh `duplicateSource`
  * on every drag-to-actor), so keying on them would merge two genuinely-owned stacks and
  * UNDERcount real holdings. `getItemIdentityReferences` is the codebase's own precedent
  * for excluding `duplicateSource` from identity; `uuid` is the only per-document-unique
@@ -259,10 +259,10 @@ export class InventoryListingBuilder {
     // quantity union: participations span systems but always the same source actors.
     const orderedSourceIds = sources.map(actorKey);
 
-    // Cross-system component projection is AGGREGATE-THEN-COLLAPSE (issue 766). Each
-    // system contributes per-component PARTICIPATIONS (today's within-system aggregation
+    // Cross-system component projection is aggregate-then-collapse. Each
+    // system contributes per-component participations (the within-system aggregation
     // of multiple documents/actors), then participations whose contributing-document sets
-    // intersect collapse into ONE card per unified physical stack — quantity counted once.
+    // intersect collapse into one card per unified physical stack — quantity counted once.
     // Essence rows (synthetic per-system aggregates) and recipe-item book rows are NOT
     // collapsed and remain per-system.
     const participations = [];
@@ -292,7 +292,7 @@ export class InventoryListingBuilder {
       rows,
       counts: {
         // Tool-only cards are their own pill, so they are excluded from the component
-        // count rather than double-counted under both (issue 1119). A whetstone is a
+        // count rather than double-counted under both. A whetstone is a
         // component that is also a tool, so it counts in both.
         components: componentRows.filter((row) => row.isToolOnly !== true).length,
         tools: componentRows.filter((row) => row.isTool === true).length,
@@ -338,11 +338,11 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Project one crafting system's owned components into per-component PARTICIPATIONS
-   * (issue 766) plus its per-system essence rows. A participation is today's
+   * Project one crafting system's owned components into per-component participations
+   * plus its per-system essence rows. A participation is the
    * within-system aggregate of one component across every owned document and source
    * actor, carrying the per-participation affordances (salvage/used-by/produced-by/
-   * essences/tool) AND the contributing-document set the cross-system collapse joins on.
+   * essences/tool) and the contributing-document set the cross-system collapse joins on.
    * Returns empty arrays when nothing in this system is owned.
    *
    * @param {object} system The owning crafting system.
@@ -356,8 +356,8 @@ export class InventoryListingBuilder {
   _buildSystemParticipations(system, sources, allowedRecipeIds = null, isGM = true, order = 0) {
     const components = resolvedComponentsFor(system);
     const tools = resolvedToolsFor(system);
-    // A system with tools and ZERO components must still project its owned tools (issue
-    // 1119), so the cheap bail-out is the union of both libraries, not components alone.
+    // A system with tools and zero components must still project its owned tools, so the
+    // cheap bail-out is the union of both libraries, not components alone.
     if (components.length === 0 && tools.length === 0) {
       return { participations: [], essenceRows: [] };
     }
@@ -399,7 +399,7 @@ export class InventoryListingBuilder {
 
     const participations = [];
     // docKey → the component participation that already backs that physical document, so a
-    // tool match on the same stack folds rather than duplicating (issue 1119).
+    // tool match on the same stack folds rather than duplicating.
     const claimedByDoc = new Map();
     // essenceTotals: essenceId → Map<actorId, {name, img, qty}>
     const essenceTotals = new Map();
@@ -432,7 +432,7 @@ export class InventoryListingBuilder {
       });
       participations.push(participation);
       // Claim this participation's documents so a tool match on the same physical stack
-      // folds into it instead of emitting a second row (issue 1119).
+      // folds into it instead of emitting a second row.
       for (const docKey of participation.docKeys) claimedByDoc.set(docKey, participation);
 
       // Fold this component's essence content into the per-essence source totals
@@ -460,7 +460,7 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Project this system's owned first-class Tools (issue 1119).
+   * Project this system's owned first-class Tools.
    *
    * Each owned tool's contributing documents are partitioned against `claimedByDoc`:
    *
@@ -595,8 +595,8 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Collapse per-system component participations into one card per unified physical stack
-   * (issue 766): participations whose contributing-document identity sets intersect belong
+   * Collapse per-system component participations into one card per unified physical stack.
+   * Participations whose contributing-document identity sets intersect belong
    * to one card. Distinct documents resolving to DIFFERENT components (disjoint sets) stay
    * distinct cards; same-component documents across stacks/actors still aggregate.
    * @private
@@ -679,7 +679,7 @@ export class InventoryListingBuilder {
     const primary = this._selectPrimaryParticipation(group);
     return {
       // A tool-only card has no componentId, so `${systemId}:${componentId}` would collide
-      // across every item-sourced tool in one system at `null` (issue 1119).
+      // across every item-sourced tool in one system at `null`.
       key:
         primary.kind === 'tool'
           ? `tool:${primary.systemId}:${primary.toolId}`
@@ -728,7 +728,7 @@ export class InventoryListingBuilder {
   _selectPrimaryParticipation(group) {
     return [...group].sort(
       (left, right) =>
-        // A COMPONENT participation outranks a tool one (issue 1119): a whetstone's card
+        // A component participation outranks a tool one: a whetstone's card
         // must keep its component identity, key, salvage tab, essences and produced-by, and
         // be merely badged as a tool. Without this the two tie on every later key and the
         // primary falls out of array order.
@@ -794,7 +794,7 @@ export class InventoryListingBuilder {
    * representative document whose tool-usage / use-learn counters the row reports. Each
    * entry also carries `documents[]` — every contributing document's identity token
    * (`documentIdentity`), owning actor, and stack quantity — which the cross-system
-   * component collapse (issue 766) joins on and dedup-sums; recipe-item callers ignore it.
+   * component collapse joins on and dedup-sums; recipe-item callers ignore it.
    * @private
    */
   _collectOwnedEntities(sources, match, entityKey) {
@@ -814,7 +814,7 @@ export class InventoryListingBuilder {
           owned.set(entity.id, entry);
         }
         this._addSourceQuantity(entry.sources, key, actorName, actorImg, qty);
-        // The contributing document, tracked for the cross-system collapse (issue 766):
+        // The contributing document, tracked for the cross-system collapse:
         // its identity token (uuid alone, else per-object), owning actor, and stack qty.
         entry.documents.push({
           docKey: documentIdentity(item),
@@ -823,7 +823,7 @@ export class InventoryListingBuilder {
           actorImg,
           quantity: qty,
           // The document itself, so a caller partitioning these records can read per-document
-          // state (issue 1119's tool fold reads the broken flag off the document it folds
+          // state (the tool fold reads the broken flag off the document it folds
           // into). Component and recipe-item callers ignore it.
           item,
         });
@@ -882,7 +882,7 @@ export class InventoryListingBuilder {
     // Component ids registered as a Tool in the system library — a tool reads as a
     // tool even when no recipe references it.
     //
-    // Retained deliberately (issue 1119) alongside the first-class tool resolution below:
+    // Retained deliberately alongside the first-class tool resolution below:
     // it is additive and never wrong, and it still badges a component-linked tool whose
     // owned document resolves to the component but not to the tool.
     const toolComponentIds = new Set(
@@ -913,8 +913,8 @@ export class InventoryListingBuilder {
     const componentById = new Map(components.filter((entry) => entry?.id).map((c) => [c.id, c]));
 
     // Source actor objects by id — the salvage projection scopes its required-tool
-    // availability to the TARGET salvage actor's items only (issue 777, the single actor
-    // the engine validates and the store salvages), NOT the party aggregate the crafting
+    // availability to the target salvage actor's items only (the single actor
+    // the engine validates and the store salvages), not the party aggregate the crafting
     // recipe surface uses.
     const sourceActorsById = new Map(sources.map((actor) => [actorKey(actor), actor]));
 
@@ -941,7 +941,7 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * The per-system Tools lookup the ownership matcher needs (issue 1119): the library
+   * The per-system Tools lookup the ownership matcher needs: the library
    * itself, a lower-cased display-name index for the O(1) name-rung candidate, and the
    * synthetic recipe the shared presence matcher is called through.
    *
@@ -972,7 +972,7 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Resolve the first-class library Tool an owned item IS, or null (issue 1119).
+   * Resolve the first-class library Tool an owned item IS, or null.
    *
    * Deliberately mirrors the WIDE presence gate `RecipeManager.toolMatchesItem` rather than
    * the narrow `itemIsToolByDurableIdentity` used for usage/breakage: if the crafting tool
@@ -981,8 +981,8 @@ export class InventoryListingBuilder {
    *
    *   1. `resolveToolForItem` — durable `roles[systemId].toolId`, then source-ref
    *      intersection. Pure, and the only rung that runs for most items.
-   *   2. The snapshot-name fallback, taken as an O(1) index hit and then CONFIRMED through
-   *      the injected `toolMatchesItem` so issue-540's name-only telemetry still fires and
+   *   2. The snapshot-name fallback, taken as an O(1) index hit and then confirmed through
+   *      the injected `toolMatchesItem` so the name-only telemetry still fires and
    *      the inventory can never disagree with the gate.
    *
    * Fails OPEN when no matcher is injected (unit fixtures): nothing on this read-only path
@@ -1006,7 +1006,7 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Build one owned-component PARTICIPATION (issue 766) — the per-system half of a card.
+   * Build one owned-component participation — the per-system half of a card.
    * A component is "used by" a recipe when it is a direct ingredient/tool AND when the
    * recipe requires an essence the component carries (e.g. Ham, which carries Bacon
    * essence, is used by a recipe that needs Bacon essence) — deduped by recipe so a
@@ -1083,7 +1083,7 @@ export class InventoryListingBuilder {
       usedBy,
       requiredFor: componentRequiredFor.get(component.id) ?? [],
       producedBy: componentProducedBy.get(component.id) ?? [],
-      // A derived, read-only runtime verdict (issue 675) OR-ed at card level into the
+      // A derived, read-only runtime verdict OR-ed at card level into the
       // singular top-level `broken`. It drives the card overlay/pip/banner — and it does
       // NOT gate salvage.
       broken: this._isToolBroken(
@@ -1234,7 +1234,7 @@ export class InventoryListingBuilder {
     const visibility = system?.recipeVisibility ?? {};
     const knowledge = visibility?.knowledge ?? {};
     // Resolve the effective book access mode from the flat `visibilityMode` enum when
-    // present (issue 511) — `item` → item-access, `knowledge` → item + learning —
+    // present — `item` → item-access, `knowledge` → item + learning —
     // falling back to the legacy `recipeVisibility.listMode`/`knowledge.mode` pair.
     // `learnable` gates the Learn affordance (learned / itemOrLearned); `grantsByItem`
     // gates the held-book craft affordance + its craft-use limit. A flat `item` book
@@ -1261,7 +1261,7 @@ export class InventoryListingBuilder {
     const recipeList = Array.isArray(recipes) ? recipes : [];
     // System-wide recipe index (by id) — used for book membership below AND to
     // resolve Required Knowledge (`caps.learn.prerequisiteIds`) recipe names for the
-    // per-book requirement readouts (issue 544).
+    // per-book requirement readouts.
     const recipeById = new Map(recipeList.map((recipe) => [stringOrNull(recipe?.id), recipe]));
     const eligible = (recipe) => {
       if (recipe?.enabled === false) return false;
@@ -1269,10 +1269,10 @@ export class InventoryListingBuilder {
       return !(allowedRecipeIds && !allowedRecipeIds.has(recipe?.id));
     };
     const recipesByDef = new Map();
-    // Player-facing basis read (issue 1011): the marker is READ from the system, never
-    // re-derived from the arrays. The retired inference flipped both ways, so the first
-    // membership write to a legacy system dropped every scalar-only recipe out of its
-    // book's listing, and emptying the last array put phantom members back into it.
+    // Player-facing basis read: the marker is read from the system, never
+    // re-derived from the arrays. Inferring it flips both ways: the first membership write to
+    // a legacy system would drop every scalar-only recipe out of its book's listing, and
+    // emptying the last array would put phantom members back into it.
     if (system?.membershipResolvesByRecipeIds === true) {
       for (const def of definitions) {
         if (!def?.id) continue;
@@ -1313,7 +1313,7 @@ export class InventoryListingBuilder {
 
     const learnedMap = this._getLearnedMapFor(craftingActor);
     // Resolve the reader's roll data + the system's prerequisite library once so
-    // each book's character-prerequisite learning gate (issue 544) can annotate
+    // each book's character-prerequisite learning gate can annotate
     // its recipes with a `learnBlocked` flag the Learn affordance disables on.
     const rollData = craftingActor?.getRollData?.() ?? {};
     const prerequisiteById = new Map(
@@ -1385,12 +1385,12 @@ export class InventoryListingBuilder {
         producedBy: [],
         contributors: [],
         recipes: linkedRecipes,
-        // Per-book learning requirements (issue 544): read-only "Needs: <name>"
+        // Per-book learning requirements: read-only "Needs: <name>"
         // chips (Required Knowledge + Learning prerequisites) with per-requirement
         // met/unmet, surfaced in the book detail. Empty unless the book is learnable
         // AND Limited learning is on (parity with the runtime toggle-gating).
         requirements: bookGate.requirements,
-        // Per-item access caps (issue 511) for the book-detail access badge + the
+        // Per-item access caps for the book-detail access badge + the
         // learn-all convenience CTA, read from the canonical per-item `def.caps` and
         // suppressed by applicability: the use cap only for a held (item) book, the
         // learn cap only for a teachable book.
@@ -1443,7 +1443,7 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * The player-facing salvage view-model for ONE component row (issue 675), or null
+   * The player-facing salvage view-model for one component row, or null
    * when the component is not salvageable. Essence and recipe-item rows are never
    * salvageable and always carry null.
    *
@@ -1457,7 +1457,7 @@ export class InventoryListingBuilder {
    *
    * The panel is presentational: mode, usability, DC, thresholds and stage ordering
    * are all decided here, against the same fields the engine dispatches on. Progressive
-   * component complications (issue 1286) join that list: which of a stage's complications
+   * component complications join that list: which of a stage's complications
    * a player may be told about is decided HERE, through the pure player projection, and a
    * panel filtering an authored list in Svelte would reintroduce exactly the disclosure
    * this builder-side filter exists to prevent.
@@ -1468,7 +1468,7 @@ export class InventoryListingBuilder {
    * @param {Map<string, object>} args.componentById  System components by id.
    * @param {Array<{actorId: string|null}>} args.rowSources  Owned sources, crafting-actor first.
    * @param {Map<string, object>} [args.sourceActorsById]  Source actor objects by id, for
-   *   scoping required-tool availability to the target salvage actor (issue 777).
+   *   scoping required-tool availability to the target salvage actor.
    * @returns {object|null}
    * @private
    */
@@ -1488,9 +1488,9 @@ export class InventoryListingBuilder {
     // untouched — this is a viewer projection, not a config mutation.
     if (hiddenEntityIds.has(component?.id)) return null;
 
-    // The mode the ENGINE dispatches on, and whether its check is usable, from the ONE
-    // shared derivation both sides now read (issue 859). `_runSalvageCraftingCheck`
-    // resolves the same pair from the same helper, so the panel can no longer disagree
+    // The mode the engine dispatches on, and whether its check is usable, from the one
+    // shared derivation both sides read. `_runSalvageCraftingCheck`
+    // resolves the same pair from the same helper, so the panel cannot disagree
     // with the engine about whether a check will roll. `salvageCraftingCheck.enabled` is
     // never consulted anywhere on the salvage path.
     //
@@ -1501,11 +1501,11 @@ export class InventoryListingBuilder {
     // projection has nothing better to render); only the MUTATING engine path treats it
     // as misconfigured.
     const { mode, config, checkUsable } = resolveSalvageCheck(system);
-    // Simple mode admits exactly one SUCCESS group (issue 764). A stored-but-not-yet-
+    // Simple mode admits exactly one success group. A stored-but-not-yet-
     // re-normalized legacy config with more than one success group is misconfigured: the
-    // engine's SUCCESS award is `slice(0, 1)`, so the surplus is silently ignored. (The
-    // failure award added by issue 1098 selects the reserved `role: 'failure'` group BY
-    // ROLE, so it is not counted here and cannot be the surplus.) The GM sees this
+    // engine's success award is `slice(0, 1)`, so the surplus is silently ignored. (The
+    // failure award selects the reserved `role: 'failure'` group by
+    // role, so it is not counted here and cannot be the surplus.) The GM sees this
     // cue on the GM inventory path (the non-GM path hard-hides via `hiddenEntityIds`),
     // and the config self-heals on the next system save.
     const salvageGroups = Array.isArray(salvage?.resultGroups) ? salvage.resultGroups : [];
@@ -1517,7 +1517,7 @@ export class InventoryListingBuilder {
     const routedNoFormula = mode === 'routed' && !checkUsable;
     const progressiveNoFormula = mode === 'progressive' && !checkUsable;
     const misconfigured = simpleMultiGroup || routedNoFormula || progressiveNoFormula;
-    // A DISCRIMINATOR, not a binary mode dispatch (issue 764): the body renders
+    // A discriminator, not a binary mode dispatch: the body renders
     // mode-specific copy, so a Simple misconfig must not fall through to the routed copy.
     let misconfiguredReason = null;
     if (simpleMultiGroup) misconfiguredReason = 'simpleMultiGroup';
@@ -1525,7 +1525,7 @@ export class InventoryListingBuilder {
     else if (progressiveNoFormula) misconfiguredReason = 'progressiveNoFormula';
     const routedType = mode === 'routed' ? (config?.type === 'fixed' ? 'fixed' : 'relative') : null;
 
-    // Required-tool disclosure (issue 777): resolve `salvage.toolIds` to library Tools and
+    // Required-tool disclosure: resolve `salvage.toolIds` to library Tools and
     // classify their availability against the TARGET salvage actor's items only — the same
     // single actor `CraftingEngine.salvageComponent` validates and the store salvages
     // (`rowSources[0]`), NOT the party aggregate the crafting recipe surface uses. When the
@@ -1557,7 +1557,7 @@ export class InventoryListingBuilder {
       misconfiguredReason,
       routedType,
       // Required tools + a derived convenience so the panel disables its action without
-      // re-deriving tool matching (issue 777).
+      // re-deriving tool matching.
       toolStates,
       toolsAvailable,
       // simple / routed+relative sum/over/fixed: the base DC, per-component override applied.
@@ -1587,8 +1587,8 @@ export class InventoryListingBuilder {
           : [],
       // Each row's player-visible complication FORECAST rides on the row itself (see
       // `attachStageComplications`), so the store's reorder carries it and a panel never
-      // has to rejoin it. Identity-preserving: a component authoring none — which is every
-      // component predating issue 1286 — gets the array and the rows it got before.
+      // has to rejoin it. Identity-preserving: a component authoring none gets the array and
+      // its rows unchanged.
       stages: attachStageComplications(stages, {
         componentById,
         activity: 'salvage',
@@ -1607,7 +1607,7 @@ export class InventoryListingBuilder {
         mode === 'progressive'
           ? system?.salvageCraftingCheck?.progressive?.awardMode || 'equal'
           : null,
-      // Decision 8: the first OWNED actor holding it. Every listed source is already
+      // The first owned actor holding it. Every listed source is already
       // owned (non-owned actors are filtered out before the listing is built).
       targetActorId,
     };
@@ -1615,18 +1615,18 @@ export class InventoryListingBuilder {
 
   /**
    * Project a salvage component's required tools into per-tool availability states for
-   * the player salvage panel (issue 777), mirroring the crafting `toolStates` DATA shape
+   * the player salvage panel, mirroring the crafting `toolStates` data shape
    * (`RecipeManager._buildToolStates`) and additionally carrying an explicit `componentId`
    * for stable keying. Resolution of `salvage.toolIds` mirrors
    * `CraftingEngine._resolveSalvageTools` (dedupe, skip unknown ids), and availability is
    * classified with the SAME shared matchers the crafting surface uses
    * (`matchGatheringTools` + `classifyGatheringToolStates`), scoped to the target salvage
-   * actor's items only (Decision 3) with `presentTools: null` (the salvage path never
+   * actor's items only with `presentTools: null` (the salvage path never
    * injects canvas present-tools — parity with `salvageComponent`).
    *
    * A present-but-broken tool yields `{ available: false, needsRepair: true }`. The
    * display name prefers the tool's user-authored `label`, then its display snapshot
-   * `name`, then the linked component's name, then the id (Decision 4); `img` prefers the
+   * `name`, then the linked component's name, then the id; `img` prefers the
    * tool's snapshot then the linked component's image.
    *
    * @param {object} args
@@ -1645,7 +1645,7 @@ export class InventoryListingBuilder {
     const systemId = stringOrNull(system?.id);
     const matchArgs = {
       // A null target actor yields an empty item bag, so every tool reads unavailable —
-      // the defensive "cannot resolve the salvage actor" case (Decision 3).
+      // the defensive "cannot resolve the salvage actor" case.
       actor: { items: targetActor?.items ?? [] },
       system: { id: systemId },
       task: { id: null, craftingSystemId: systemId },
@@ -1680,8 +1680,8 @@ export class InventoryListingBuilder {
    * Project a salvage result group's results for display. Mirrors
    * `CraftingEngine._resolveSalvageResultGroups`'s `allGroups.slice(0, 1)` for simple
    * mode UNDER `disposition: 'success'`, so the list shown is the list the engine awards
-   * on a passed check. This projection is deliberately the SUCCESS award only: issue
-   * 1098 gave the failure branch its own role-keyed selection of the reserved
+   * on a passed check. This projection is deliberately the success award only: the
+   * failure branch has its own role-keyed selection of the reserved
    * `role: 'failure'` group, and what a player is shown before salvaging is what
    * salvaging successfully yields.
    * @private
@@ -1776,7 +1776,7 @@ export class InventoryListingBuilder {
    * not an omission: a progressive stage is awarded ONCE for its difficulty and grants a
    * single item (`CraftingEngine._resolveSalvageResultGroups` forces `quantity: 1`), so
    * repetition — the same component listed twice — is how a GM asks for more. Projecting
-   * the stored, inert count let the row print "×2" beside a one-item award (issue 675).
+   * the stored, inert count would let the row print "×2" beside a one-item award.
    * @private
    */
   _salvageStages({ system, salvage, componentById }) {
@@ -1853,14 +1853,14 @@ export class InventoryListingBuilder {
 
     // The projection. Never under checkDriven: usage still accrues there, but it
     // decides nothing.
-    // Routed through the world scope at issue 1363: with an absence-preserving crafting-system
+    // Routed through the world scope: with an absence-preserving crafting-system
     // normalizer, re-defaulting locally would render the row "Broken" under an authored world
     // `checkDriven` authority, which is the exact projection this gate exists to withhold.
     if (effectiveToolBreakageAuthority(system) === 'checkDriven') return false;
-    // The caller supplies the Tool. It used to be found here by `componentId`, which made
-    // the exhaustion projection unreachable for an item-sourced Tool (issue 1119) — and
+    // The caller supplies the Tool rather than it being found by `componentId`, which would
+    // make the exhaustion projection unreachable for an item-sourced Tool — and
     // reachable for a component-linked one only by luck, since two tools may link one
-    // component. Both call sites already know exactly which Tool they mean.
+    // component. Both call sites know exactly which Tool they mean.
     if (tool?.breakage?.mode !== 'limitedUses') return false;
     const maxUses = Number(tool.breakage.maxUses);
     if (!Number.isFinite(maxUses) || maxUses <= 0) return false;
@@ -1889,7 +1889,7 @@ export class InventoryListingBuilder {
    * `RecipeVisibilityService` also consumes — the durable per-system
    * `roles[systemId].recipeItemDefinitionId` leaf (then the legacy scalar) first, then own
    * uuid, then compendium source, then `_stats.duplicateSource`. `systemId` scopes the
-   * durable-identity tier (issue 567); the caller passes the current system's id. Routing
+   * durable-identity tier; the caller passes the current system's id. Routing
    * both consumers through the single matcher keeps them from drifting.
    * @private
    */
@@ -1908,7 +1908,7 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Evaluate a book's learning requirements (issue 544) for the inventory listing,
+   * Evaluate a book's learning requirements for the inventory listing,
    * mirroring `RecipeVisibilityService` exactly but Foundry-free (the builder never
    * touches runtime globals). Covers BOTH gates:
    *
@@ -2050,14 +2050,10 @@ export class InventoryListingBuilder {
   /**
    * Resolve a recipe's display image: its OWN `img`, and nothing else.
    *
-   * The canonical rule is `data-models/spec.md` `## Recipe` requirement 16. This method
+   * The canonical rule is the `data-models/spec.md` `## Recipe` image requirement. This method
    * is one of that requirement's two mirrored chokepoints (the other is
    * `resolveRecipeImage` in `src/ui/svelte/util/craftingImageDefaults.js`), so every
    * player-surface recipe image resolves here rather than re-deriving the rule.
-   *
-   * The JSDoc previously claimed this preferred "the linked recipe-item image when
-   * present", contradicting its own body, which has always resolved the recipe's own
-   * image. Corrected with issue 887 rather than left as ubiquitous-language drift.
    *
    * @private
    */
@@ -2086,7 +2082,7 @@ export class InventoryListingBuilder {
         id: stringOrNull(essenceId),
         name: stringOrEmpty(def.name) || stringOrEmpty(essenceId),
         icon: essenceIconOrNull(def.icon),
-        // Issue 1036: the essence's own colour token, shaped exactly like the synthetic
+        // The essence's own colour token, shaped exactly like the synthetic
         // essence-source row's `colorToken`, so a carrying component's pip tints to it
         // instead of the fixed `--fab-text` glyph.
         colorToken: stringOrNull(def?.colorToken),
@@ -2139,8 +2135,8 @@ export class InventoryListingBuilder {
   _buildRecipeIndexes(system, allowedRecipeIds = null, systemRecipes = null) {
     const componentUsedBy = new Map();
     const componentRequiredFor = new Map();
-    // Required-for keyed by TOOL id, in PARALLEL with the componentId-keyed map above
-    // (issue 1119). Deliberately additive rather than a retarget: an item-sourced tool has
+    // Required-for keyed by tool id, in parallel with the componentId-keyed map above.
+    // Deliberately additive rather than a retarget: an item-sourced tool has
     // no componentId to key on, but retargeting would strip required-for from every legacy
     // component-linked tool's component card.
     const toolRequiredFor = new Map();
@@ -2222,9 +2218,8 @@ export class InventoryListingBuilder {
       addRequiredForTool,
     }
   ) {
-    // ONE recipe-image resolver for this class (issue 887). The used-by/produced-by index
-    // previously had its own, which borrowed the containing book's artwork ahead of an
-    // authored `recipe.img`; a recipe's icon is its own and never a containing book's.
+    // One recipe-image resolver for this class, so the used-by/produced-by index shows a
+    // recipe's own icon and never a containing book's artwork.
     const recipeImg = stringOrNull(this._resolveRecipeImg(recipe));
     const recipeEntry = {
       recipeId: stringOrNull(recipe?.id),
@@ -2273,7 +2268,7 @@ export class InventoryListingBuilder {
   _indexRecipeTools(toolIds, ctx) {
     for (const toolId of Array.isArray(toolIds) ? toolIds : []) {
       // Key by the tool's OWN id as well as its linked component's, so the disclosure
-      // survives `componentId: null` on an item-sourced tool (issue 1119).
+      // survives `componentId: null` on an item-sourced tool.
       ctx.addRequiredForTool(toolId, ctx.recipeSourceKey, ctx.recipeSourceValue);
       const componentId = ctx.toolComponentById.get(toolId);
       if (componentId) {
@@ -2326,7 +2321,7 @@ export class InventoryListingBuilder {
    * Essence-type options are deliberately excluded: an essence match feeds the separate
    * `essenceUsedBy` channel (set-level essence requirements), and expanding it here would
    * list every essence-bearing component as a consumed ingredient of the recipe — a
-   * distinct product question (issue 726 out-of-scope), not this index's contract.
+   * distinct product question outside this index's contract.
    * @private
    */
   _optionConsumedComponentIds(option, systemComponents) {
@@ -2417,7 +2412,7 @@ export class InventoryListingBuilder {
    */
   _indexGatheringTools(task, key, value, toolComponentById, addRequiredFor, addRequiredForTool) {
     for (const toolId of Array.isArray(task?.toolIds) ? task.toolIds : []) {
-      // Keyed by tool id too, so an item-sourced tool's card lists the task (issue 1119).
+      // Keyed by tool id too, so an item-sourced tool's card lists the task.
       addRequiredForTool(toolId, key, value);
       const componentId = toolComponentById.get(toolId);
       if (componentId) addRequiredFor(componentId, key, value);

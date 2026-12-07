@@ -305,7 +305,7 @@ const ISSUE_PHRASES = Object.freeze({
 });
 
 /** Every issue's short title, drawn over its sentence in the Validation row and the section
- *  notice alike (issue 2082). */
+ *  notice alike. */
 const TITLE_FALLBACKS = {
   noRollFormula: 'The check has no roll formula',
   retiredPlaceholderInFormula: 'The formula still uses @craftingmod',
@@ -438,7 +438,7 @@ function quotedName(name, text) {
 }
 
 /**
- * What a `freeTextCountingFormula` row adds about its Convert (issue 2006): a kept macro read as
+ * What a `freeTextCountingFormula` row adds about its Convert: a kept macro read as
  * the successes needed, the records overriding only the DC, or the count that falls outside 0–20.
  */
 function conversionNotes(data, text) {
@@ -562,8 +562,8 @@ export function countComparisonPhrase(direction, thresholdMode, text) {
 }
 
 /**
- * A counting check's Two outcomes subtitles, `{ success, failure }`, in the successes `required`
- * (issue 2006): the prototype's `Reaches {T} successes` and `Fewer than {T}` for the `record`.
+ * A counting check's Two outcomes subtitles, `{ success, failure }`, in the successes `required`:
+ * the prototype's `Reaches {T} successes` and `Fewer than {T}` for the `record`.
  */
 export function countOutcomeCopy(required, record, text) {
   const success =

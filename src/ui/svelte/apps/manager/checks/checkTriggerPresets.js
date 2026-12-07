@@ -171,7 +171,7 @@ export function buildPresetTrigger({
 }
 
 /**
- * The one die group a counting check's triggers read (issue 2006): its pool, as group 0, never the
+ * The one die group a counting check's triggers read: its pool, as group 0, never the
  * retained formula's groups. `null` for a summing check.
  */
 export function countPoolDiceGroup(evaluation) {

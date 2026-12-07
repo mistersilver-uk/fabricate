@@ -57,7 +57,7 @@ test('a paginated gh api call buffered through execSync states its own maxBuffer
 
 // Foundry compares a version part numerically only when BOTH parts are numeric, so a `v` in the
 // registry identifier string-compares against a bare one and can rank an older release above a
-// newer one (issue #1945). The `v` belongs to the tag and the URLs, never the payload's version.
+// newer one. The `v` belongs to the tag and the URLs, never the payload's version.
 test('the registry payload publishes the bare version, checked before the un-draft', () => {
   const source = readFileSync(WORKFLOW, 'utf8');
   const job = parseJobs(source)['readback-preflight-undraft-register'];
@@ -73,7 +73,7 @@ test('the registry payload publishes the bare version, checked before the un-dra
   );
   assert.ok(
     !/--arg version "\$BUILT_VERSION"/.test(source),
-    'reading the artefact couples the advertised version to the manifest, which is what broke every publish after #1407'
+    'reading the artefact couples the advertised version to the manifest'
   );
 
   const check = build.indexOf(`jq -e --arg v "$VERSION" '.release.version == $v' /tmp/promote/payload.json`);
@@ -114,8 +114,8 @@ test('the registry payload publishes the bare version, checked before the un-dra
 });
 
 // Tester-group identity is deployment configuration, and early-access is published only from
-// `release` — so a promotion dispatched from `main` can evaluate a prefix no publish has written
-// (issue #1872). The guard diagnoses that, and hangs the remedy on the refusal it explains.
+// `release` — so a promotion dispatched from `main` can evaluate a prefix no publish has written.
+// The guard diagnoses that, and hangs the remedy on the refusal it explains.
 test('the guard reads the publisher ref config and extends the absent-head refusal with the drift remedy', () => {
   const guard = parseJobs(readFileSync(WORKFLOW, 'utf8')).guard;
 

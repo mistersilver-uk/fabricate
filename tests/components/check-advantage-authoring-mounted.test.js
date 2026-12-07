@@ -1,10 +1,9 @@
 /**
- * Issue 2007 — the Formula card's "In the roll prompt" group authors the check's advantage rule.
+ * The Formula card's "In the roll prompt" group authors the check's advantage rule.
  * Every control is driven through its real element in the simple, routed and progressive editors,
  * and each write is asserted on that editor's own sub-object with the other five keys kept.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -13,11 +12,11 @@ import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-const lookup = (key) => key.split('.').reduce((node, part) => node?.[part], en);
+const ADV = 'FABRICATE.Admin.Manager.Checks.Advantage';
 
 const editorHarness = (name, file) =>
   createMountedComponentHarness({
@@ -134,14 +133,15 @@ const stepperButton = (state, hook, which) =>
 
 for (const editor of EDITORS) {
   describe(`the ${editor.name} editor authors the advantage rule on its own sub-object`, () => {
+    let restoreI18n;
     before(async () => {
       await editor.harness.setup();
-      globalThis.game.i18n.localize = (key) => {
-        const value = lookup(key);
-        return typeof value === 'string' ? value : key;
-      };
+      restoreI18n = installKeyedI18n({ fillSlots: true });
     });
-    after(() => editor.harness.teardown());
+    after(() => {
+      restoreI18n();
+      editor.harness.teardown();
+    });
     afterEach(() => editor.harness.remount());
 
     it('reads the stored rule and writes each summing control, one key at a time', async () => {
@@ -208,7 +208,27 @@ for (const editor of EDITORS) {
       assert.deepEqual(written(), { ...STORED, countEnabled: true, countDice: 3 });
       assert.equal(
         state.text('[data-check-advantage-count-hint]'),
-        'Advantage adds 3 dice to the pool; disadvantage removes 3.'
+        rendered(`${ADV}.CountHintMany`, { n: 3 })
+      );
+
+      await state.act(() =>
+        stepperButton(state, '[data-check-advantage-count-dice]', 'decrement').click()
+      );
+      await state.act(() =>
+        stepperButton(state, '[data-check-advantage-count-dice]', 'decrement').click()
+      );
+      assert.equal(state.value.advantage.countDice, 1);
+      assert.equal(
+        state.text('[data-check-advantage-count-hint]'),
+        rendered(`${ADV}.CountHintOne`, { n: 1 }),
+        'one die reads in the singular'
+      );
+
+      await state.act((root) => root.querySelector('[data-check-advantage-count]').click());
+      assert.equal(
+        state.text('[data-check-advantage-count-hint]'),
+        localized(`${ADV}.SingleRoll`),
+        'turned off, the prompt has a single Roll'
       );
     });
   });
@@ -216,14 +236,15 @@ for (const editor of EDITORS) {
 
 describe('the advantage block states the rule it authors', () => {
   const [simple] = EDITORS;
+  let restoreI18n;
   before(async () => {
     await simple.harness.setup();
-    globalThis.game.i18n.localize = (key) => {
-      const value = lookup(key);
-      return typeof value === 'string' ? value : key;
-    };
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
-  after(() => simple.harness.teardown());
+  after(() => {
+    restoreI18n();
+    simple.harness.teardown();
+  });
   afterEach(() => simple.harness.remount());
 
   const DEFAULT_RULE = { ...STORED, mode: 'keep', extraDice: 1, bonusExpression: '1d6' };
@@ -234,19 +255,18 @@ describe('the advantage block states the rule it authors', () => {
     const state = await mount();
     assert.equal(
       state.text('[data-check-advantage-note]'),
-      'Advantage rolls 2d20 and keeps the highest. Applies to the first dice group, 1d20.'
+      rendered(`${ADV}.KeepNoteOver`, { total: 2, die: 'd20', count: '', group: '1d20' })
     );
     const input = state.query('[data-check-advantage-extra]');
     assert.equal(input.value, '2d20');
     assert.equal(input.getAttribute('aria-valuetext'), '2d20');
-    assert.equal(input.getAttribute('aria-label'), 'Dice rolled for d20');
-    assert.equal(
-      stepperButton(state, '[data-check-advantage-extra]', 'increment').getAttribute('aria-label'),
-      'Increase dice rolled with advantage'
-    );
+    assert.equal(input.getAttribute('aria-label'), rendered(`${ADV}.KeepLabel`, { die: 'd20' }));
+    const stepper = (which) => stepperButton(state, '[data-check-advantage-extra]', which);
+    assert.equal(stepper('increment').getAttribute('aria-label'), localized(`${ADV}.KeepIncrease`));
+    assert.equal(stepper('decrement').getAttribute('aria-label'), localized(`${ADV}.KeepDecrease`));
     assert.equal(
       state.text('[data-check-advantage-disadvantage-hint]'),
-      'Disadvantage rolls the same dice and keeps the lowest.'
+      rendered(`${ADV}.DisadvantageKeepOver`, { count: '' })
     );
 
     await state.act(() => typeFormatted(state.query('[data-check-advantage-extra]'), '4d20'));
@@ -255,7 +275,7 @@ describe('the advantage block states the rule it authors', () => {
     assert.equal(state.value.advantage.extraDice, 4, 'a typed total past the range clamps to 4');
     assert.equal(
       state.text('[data-check-advantage-note]'),
-      'Advantage rolls 5d20 and keeps the highest. Applies to the first dice group, 1d20.'
+      rendered(`${ADV}.KeepNoteOver`, { total: 5, die: 'd20', count: '', group: '1d20' })
     );
   });
 
@@ -268,11 +288,11 @@ describe('the advantage block states the rule it authors', () => {
     assert.equal(state.query('[data-check-advantage-extra]').value, '4d6');
     assert.equal(
       state.text('[data-check-advantage-note]'),
-      'Advantage rolls 4d6 and keeps the 2 lowest. Applies to the first dice group, 2d6.'
+      rendered(`${ADV}.KeepNoteUnder`, { total: 4, die: 'd6', count: '2 ', group: '2d6' })
     );
     assert.equal(
       state.text('[data-check-advantage-disadvantage-hint]'),
-      'Disadvantage rolls the same dice and keeps the 2 highest.'
+      rendered(`${ADV}.DisadvantageKeepUnder`, { count: '2 ' })
     );
   });
 
@@ -286,10 +306,7 @@ describe('the advantage block states the rule it authors', () => {
       !state.query('[data-check-advantage-disadvantage]'),
       'no disadvantage row: the prompt offers only a single Roll'
     );
-    assert.equal(
-      state.text('[data-check-advantage-note]'),
-      "The formula's first dice group is not a plain die, so the prompt has a single Roll button. Choose Bonus die, or start the formula with a plain die."
-    );
+    assert.equal(state.text('[data-check-advantage-note]'), localized(`${ADV}.KeepNoGroup`));
     assert.equal(state.value.advantage.extraDice, 3, 'the hidden extra dice are kept');
     assert.equal(
       state.value.advantage.offerDisadvantage,
@@ -307,27 +324,26 @@ describe('the advantage block states the rule it authors', () => {
     assert.equal(input().getAttribute('aria-invalid'), 'false');
     assert.equal(input().getAttribute('aria-describedby'), help().id);
     assert.equal(input().getAttribute('data-validation-target'), 'checks-advantage-bonus');
-    assert.equal(help().textContent.trim(), 'Any dice expression: 1d6, 2d4, 1d8 + 1.');
+    assert.equal(help().textContent.trim(), localized(`${ADV}.BonusHelp`));
     assert.equal(
       state.text('[data-check-advantage-note]'),
-      'Advantage adds to the total by (1d8 + 1). Use this when the formula has several dice groups or the system grants a fixed bonus.'
+      rendered(`${ADV}.BonusNoteOver`, { expr: '(1d8 + 1)' })
     );
     assert.equal(
       state.text('[data-check-advantage-disadvantage-hint]'),
-      'Disadvantage subtracts from the total by (1d8 + 1).'
+      rendered(`${ADV}.DisadvantageBonusOver`, { expr: '(1d8 + 1)' })
     );
 
     await state.act(() => type(input(), '1d6x'));
     assert.equal(input().getAttribute('aria-invalid'), 'true');
     assert.ok(help().classList.contains('is-danger'));
-    assert.equal(
-      help().textContent.trim(),
-      'Not a dice expression. Use dice and numbers joined by + or −, such as 1d8 + 1.'
-    );
+    assert.equal(help().textContent.trim(), localized(`${ADV}.BonusInvalid`));
     await state.act(() => type(input(), ''));
+    assert.equal(help().textContent.trim(), localized(`${ADV}.BonusEmpty`));
     assert.equal(
-      help().textContent.trim(),
-      'Enter a dice expression, such as 1d6, 2d4 or 1d8 + 1.'
+      state.text('[data-check-advantage-note]'),
+      rendered(`${ADV}.BonusNoteOver`, { expr: localized(`${ADV}.ExpressionFallback`) }),
+      'an empty expression is named generically'
     );
   });
 
@@ -338,17 +354,17 @@ describe('the advantage block states the rule it authors', () => {
     });
     assert.equal(
       state.text('[data-check-advantage-note]'),
-      'Advantage raises the target by 1d6. Use this when the formula has several dice groups or the system grants a fixed bonus.'
+      rendered(`${ADV}.BonusNoteUnder`, { expr: '1d6' })
     );
     assert.equal(
       state.text('[data-check-advantage-disadvantage-hint]'),
-      'Disadvantage lowers the target by 1d6.'
+      rendered(`${ADV}.DisadvantageBonusUnder`, { expr: '1d6' })
     );
   });
 
   it('offers a single Roll when off, and advantage only without disadvantage', async () => {
     const off = await mount({ advantage: { ...DEFAULT_RULE, mode: 'off' } });
-    assert.equal(off.text('[data-check-advantage-note]'), 'The prompt has a single Roll button.');
+    assert.equal(off.text('[data-check-advantage-note]'), localized(`${ADV}.SingleRoll`));
     assert.ok(!off.query('[data-check-advantage-disadvantage]'), 'no disadvantage row when off');
     assert.equal(
       off
@@ -364,7 +380,7 @@ describe('the advantage block states the rule it authors', () => {
     );
     assert.equal(
       only.text('[data-check-advantage-disadvantage-hint]'),
-      'The prompt offers advantage only.'
+      localized(`${ADV}.DisadvantageOff`)
     );
   });
 });

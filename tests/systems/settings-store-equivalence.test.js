@@ -1,5 +1,5 @@
 /**
- * The observable persistence behaviour of the six one-key world-setting stores (issue 1689): write
+ * The observable persistence behaviour of the six one-key world-setting stores: write
  * order, payload, load guardedness, rejected-write state, seededness and corpus identity.
  */
 import assert from 'node:assert/strict';

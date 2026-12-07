@@ -1,4 +1,4 @@
-/** Issue 1777 — `<NavSidebar>`'s two variants, the ARIA each owes, and the group box (issue 2257). */
+/** `<NavSidebar>`'s two variants, the ARIA each owes, and the group box. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -295,7 +295,7 @@ describe('NavSidebar, labelled variant', () => {
         list.getAttribute('aria-label'),
       ]),
       [['group', 'Crafting sections']],
-      'an open sub-list is a group, which is what lets its name be announced (issue 2257 D12)'
+      'an open sub-list is a group, which is what lets its name be announced'
     );
   });
 
@@ -722,7 +722,7 @@ describe('NavSidebar, labelled variant, the expanded group box in Chromium', () 
   });
 });
 
-// A guard, not a mutation-sensitive test: the `icon` variant's rail ground (issue 3206) is
+// A guard, not a mutation-sensitive test: the `icon` variant's rail ground is
 // component-scoped, so the manager's `labelled` rail keeps its own paint and renders no pip.
 describe('NavSidebar, labelled variant, is untouched by the icon rail ground', () => {
   before(() => labelledHarness.setup());

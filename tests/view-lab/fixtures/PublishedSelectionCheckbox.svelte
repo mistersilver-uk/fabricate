@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2836). It mounts `SelectionCheckbox`es
+  A View Lab specimen, not a Fabricate surface. It mounts `SelectionCheckbox`es
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a
   caption of the companion's own: every state at the default density, the empty, ticked and mixed
   compact and comfortable boxes, the disabled faces, the box the case's step ticks from the

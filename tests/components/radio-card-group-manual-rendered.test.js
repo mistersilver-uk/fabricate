@@ -1,5 +1,5 @@
 /**
- * Issue 2889 — the published `RadioCardGroup`'s `activation: 'manual'` on Fabricate's real runtime
+ * The published `RadioCardGroup`'s `activation: 'manual'` on Fabricate's real runtime
  * in Chromium, mounted through the page-session seam by `tests/fixtures/radio-card-manual/mount.js`
  * under a Vite dev server: the arrow keys, Home and End move focus and choose nothing, Space, Enter
  * and a press choose once, Enter submits no form, right-to-left swaps left and right, the one Tab

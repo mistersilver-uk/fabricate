@@ -1,5 +1,5 @@
 /**
- * The published `RadioCardGroup`'s `activation` (issue 2889) on Fabricate's real Svelte runtime,
+ * The published `RadioCardGroup`'s `activation` on Fabricate's real Svelte runtime,
  * through a fresh seam under a Fabricate window root: under `'manual'` the arrow keys, Home and End
  * move focus among the enabled radios and choose nothing, Space (the platform's check), Enter and a
  * press choose once, a modified key is the platform's, and every value but the exact `'manual'`

@@ -155,14 +155,14 @@ export class GatheringRichStateService {
     hooks = globalThis.Hooks ?? null,
     evaluateExpression = null,
     secondsPerUnit = null,
-    // Interactable-scoped node seams (issue 302); absent, every node uses the environment scope.
+    // Interactable-scoped node seams; absent, every node uses the environment scope.
     resolveRegionBehavior = null,
     writeInteractableBehavior = null,
     // GM-routed environment node depletion: the pool lives in the `gatheringEnvironments` world
     // setting only a GM may update, so a player's decrement goes to the active GM
     // (`gatheringNodeSocket.js`). Absent, the write applies in place, as on a GM client.
     depleteEnvironmentNode = null,
-    // Extracted collaborators (issue 376), default-constructed from this service's seams.
+    // Extracted collaborators, default-constructed from this service's seams.
     staminaService = null,
     nodeService = null,
   } = {}) {
@@ -186,7 +186,7 @@ export class GatheringRichStateService {
     this.writeInteractableBehavior =
       typeof writeInteractableBehavior === 'function' ? writeInteractableBehavior : null;
 
-    // Stamina and node services (issue 376) are wired from this service's own seams, so there is
+    // Stamina and node services are wired from this service's own seams, so there is
     // one economy, config, clock and hook path: stamina reads `_systemEconomy`, nodes `_config`,
     // and both use `_callHook`/`_historyEvent`/`_now`.
     this.staminaService =
@@ -322,7 +322,7 @@ export class GatheringRichStateService {
       environment?.eventOrder
     ).map((event) => applyEventDropRateAdjustment(normalizeEvent(event), environment));
 
-    // Modifiers are world-owned (issue 1308): one library in the `characterLibraries` setting
+    // Modifiers are world-owned: one library in the `characterLibraries` setting
     // serves check modifiers and these d100 references. The gathering config's old
     // `characterModifiers` copy is retired by the 1.23.0 migration, with no read alias.
     const libraryCharacterModifiers = new Map();
@@ -1007,7 +1007,7 @@ export class GatheringRichStateService {
     return environment ? cloneJson(environment) : null;
   }
 
-  /** The node service's per-row interactable scope (issue 2048). */
+  /** The node service's per-row interactable scope. */
   interactableRefFor(payload) {
     return this.nodeService.interactableRefFor(payload);
   }
@@ -1062,7 +1062,7 @@ export class GatheringRichStateService {
     };
   }
 
-  // Stamina surface, delegated to GatheringStaminaService (issue 376).
+  // Stamina surface, delegated to GatheringStaminaService.
 
   getActorStamina(actor, systemId = null) {
     return this.staminaService.getActorStamina(actor, systemId);
@@ -1080,7 +1080,7 @@ export class GatheringRichStateService {
     return this.staminaService.adjustActorStamina(actor, payload);
   }
 
-  // Node public surface — delegated to GatheringNodeService (issue 376).
+  // Node public surface — delegated to GatheringNodeService.
 
   async restockNode(payload = {}) {
     return this.nodeService.restockNode(payload);
@@ -1096,20 +1096,20 @@ export class GatheringRichStateService {
     return this.nodeService.applyEnvironmentNodeDepletion(payload);
   }
 
-  /** Regenerate one actor's stamina over world time (GatheringStaminaService, issue 376). */
+  /** Regenerate one actor's stamina over world time (GatheringStaminaService). */
   async regenerateActorStamina(payload = {}) {
     return this.staminaService.regenerateActorStamina(payload);
   }
 
   /** Respawn one environment's finite nodes over world time. The `nodes.enabled` gate stays here;
-   * the arithmetic is GatheringNodeService's (issue 376). */
+   * the arithmetic is GatheringNodeService's. */
   async respawnNodes({ environment, worldTime } = {}) {
     if (!environment) return null;
     if (!this.nodesEnabled(environment.craftingSystemId)) return null;
     return this.nodeService.respawnNodes({ environment, worldTime });
   }
 
-  /** Respawn one interactable-scoped node pool over world time (issues 302, 376).
+  /** Respawn one interactable-scoped node pool over world time.
    * @returns {Promise<{ changed: boolean, node: object }>} */
   async respawnInteractableNode(payload = {}) {
     return this.nodeService.respawnInteractableNode(payload);
@@ -1378,14 +1378,14 @@ export class GatheringRichStateService {
         : [],
       gatheringModifier: normalized.gatheringModifier,
       resultGroups: cloneJson(normalized.resultGroups),
-      // The task's own check-modifier pick (issue 1095) must survive this third whitelist rebuild,
+      // The task's own check-modifier pick must survive this third whitelist rebuild,
       // the one the engine reads via `buildCheckModifierContext`; without it `bySubject` never
       // works on gathering. An authored empty array is a real pick and must not inherit.
       ...authoredCheckModifierIds(normalized.checkModifierIds),
-      // The failure outcome must reach the engine (issue 1098): `_applyFailureFeedback` reads
+      // The failure outcome must reach the engine: `_applyFailureFeedback` reads
       // `task.failureOutcome` off this object.
       ...authoredFailureOutcome(normalized.failureOutcome),
-      // Per-task routed-check DC override (issue 904).
+      // Per-task routed-check DC override.
       dcOverride: normalized.dcOverride,
       adjustmentOverride: normalized.adjustmentOverride,
       successesOverride: normalized.successesOverride,
@@ -1497,7 +1497,7 @@ export class GatheringRichStateService {
 
   /**
    * The modifier library for an attempt: the per-environment map from composition, else the world
-   * library (stamina regen has no environment). No system id since issue 1318, as the library is
+   * library (stamina regen has no environment). It takes no system id, as the library is
    * world scope.
    *
    * @returns {Map<string, object>}
@@ -1513,9 +1513,9 @@ export class GatheringRichStateService {
     return new Map(entries.map((entry) => [String(entry.id), entry]));
   }
 
-  /** The one authored modifier library (issues 1117, 1308), now world scope. */
+  /** The one authored modifier library, at world scope. */
   _worldModifierLibrary(system) {
-    // One read of the world library; nothing system-specific remains to look up (issue 1318).
+    // One read of the world library; nothing system-specific remains to look up.
     return resolveModifierLibrary(system);
   }
 
@@ -1685,7 +1685,7 @@ function normalizeGatheringConfig(raw = {}) {
       tasks: arrayOrEmpty(config?.tasks).map(normalizeLibraryTask),
       tools: arrayOrEmpty(config?.tools).map(normalizeLibraryTool).filter(Boolean), // ratchet-exempt(world-scope): not-a-system
       events: arrayOrEmpty(config?.events).map(normalizeEvent),
-      // `characterModifiers` is not emitted (issue 1117): this allowlist rebuild retires it.
+      // `characterModifiers` is not emitted: this allowlist rebuild retires it.
       economy: normalizeGatheringEconomy(config?.economy),
     };
   }
@@ -1796,14 +1796,14 @@ function normalizeLibraryTask(task = {}) {
       ? task.toolIds.map((id) => String(id ?? '').trim()).filter(Boolean)
       : [],
     nodes: normalizeNodeConfig(task.nodes),
-    // The task's check-modifier pick (issue 1095), used under `bySubject`, attached only when
+    // The task's check-modifier pick, used under `bySubject`, attached only when
     // authored: an empty array is a pick of zero, absence inherits `defaultModifierIds`. This
     // mirrors `_normalizeGatheringTask` in adminStore.js; both are whitelist rebuilds, so a key
     // missing from either is dropped on save.
     ...authoredCheckModifierIds(task.checkModifierIds),
-    // Failure feedback (issue 1098), which `_libraryTaskToRuntimeTask` must emit too.
+    // Failure feedback, which `_libraryTaskToRuntimeTask` must emit too.
     ...authoredFailureOutcome(task.failureOutcome),
-    // Per-task routed DC override (issue 904). Null and '' stay null, since `Number(null)` is 0,
+    // Per-task routed DC override. Null and '' stay null, since `Number(null)` is 0,
     // mirroring `_normalizeGatheringTask` in adminStore.js.
     dcOverride: (() => {
       const raw = task.dcOverride;
@@ -2328,7 +2328,7 @@ function normalizeGatheringRules(rules = {}) {
       ? rules.eventVisibility
       : DEFAULT_GATHERING_RULES.eventVisibility,
     // Read `dropModifierMode`, then the unreleased legacy `characterModifierMode` (a read-time
-    // shim, issue 324), then the default; the legacy key is never emitted.
+    // shim), then the default; the legacy key is never emitted.
     dropModifierMode: DROP_MODIFIER_MODES.has(rules?.dropModifierMode)
       ? rules.dropModifierMode
       : DROP_MODIFIER_MODES.has(rules?.characterModifierMode)

@@ -14,24 +14,29 @@
   import CheckEvidenceRows from './CheckEvidenceRows.svelte';
   import AwardPill from './AwardPill.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { readStackQuantity } from '../../../../../systems/itemStackQuantity.js';
 
   let { result = null } = $props();
 
+  /** One created Item document as an award row: its name, its art and its stack quantity. */
+  function awardRow(document) {
+    return {
+      name: String(document?.name ?? ''),
+      img: typeof document?.img === 'string' ? document.img : null,
+      qty: readStackQuantity(document),
+    };
+  }
+
   const success = $derived(result?.success !== false);
   const outcome = $derived(result?.outcome ?? result?.checkResult?.outcome ?? null);
-  // A pool reduced to zero rolled nothing, so it states no total rather than 0 (issue 2006).
+  // A pool reduced to zero rolled nothing, so it states no total rather than 0.
   const zeroPool = $derived(
     result?.check?.count?.zeroPool === true || result?.checkResult?.data?.zeroPool === true
   );
   const total = $derived(zeroPool ? null : (result?.total ?? result?.checkResult?.total ?? null));
   const message = $derived(typeof result?.message === 'string' ? result.message : '');
-  const items = $derived(
-    Array.isArray(result?.items)
-      ? result.items
-      : Array.isArray(result?.awardedResults)
-        ? result.awardedResults
-        : []
-  );
+  // The engine's `results` are the created Item documents, each read as one award row.
+  const items = $derived(Array.isArray(result?.results) ? result.results.map(awardRow) : []);
   // What the outcome means for the award, beside the check's evidence; a failure that still
   // awarded items says nothing rather than claim nothing was produced.
   const summary = $derived.by(() => {
@@ -127,7 +132,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* The outcome sentence is set as frame 38's player result box sets it. */
+  /* The outcome sentence is set as the prototype's player result box sets it. */
   .crafting-roll-summary {
     font-size: 11px;
     line-height: 1.5;

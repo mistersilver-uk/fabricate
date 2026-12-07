@@ -1,4 +1,4 @@
-/** THE CLIPPING BOUNDARIES ARE VALUES NOW, SO THEY NEED VALUE PINS (issue 1500). */
+/** The clipping boundaries are values, so they need value pins. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,7 +47,7 @@ const BOUNDARIES = [
       '.admin-main, .manager-main, .manager-table-scroll, ' +
       '.manager-travel-parties-content, .manager-travel-parties',
     callers: [['src/ui/svelte/components/SearchablePopover.svelte', 'bounds = pickerScrollerBounds']],
-    // THE SCROLLER LIST PLUS THE PARTIES PANE'S OWN SCROLLER (issue 1182).
+    // The scroller list plus the parties pane's own scroller.
     why: 'every SearchablePopover picker, including the party card pickers in World > Parties',
   },
 ];

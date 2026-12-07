@@ -1,5 +1,5 @@
 /**
- * The Journal's award face (issue 1773): a finished craft that owes the player a pick of up to two
+ * The Journal's award face: a finished craft that owes the player a pick of up to two
  * rewards, one already known and so disabled with its reason, at both widths, at the ceiling, under
  * another palette, with nothing claimable, on the Active list, and once settled.
  */

@@ -1,5 +1,5 @@
 /**
- * The solver's unindexed fallbacks (issue 1812): `createIngredientSolver` always mints a pass
+ * The solver's unindexed fallbacks: `createIngredientSolver` always mints a pass
  * index, so `scannedEssenceCarriers` and the matcher-filter branch of `candidateStacksForOption`
  * are reachable only by calling the modules directly. Each must answer exactly what the indexed
  * branch answers, while consulting the probe or matcher the index would have made unnecessary.

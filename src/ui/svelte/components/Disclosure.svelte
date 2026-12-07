@@ -1,5 +1,5 @@
 <!--
-  The disclosure card (`<Disclosure>` in the library, issue 2862): one heading holding one
+  The disclosure card (`<Disclosure>` in the library): one heading holding one
   `aria-expanded` button, its head, over a body that stays in the DOM while hidden, so what it
   holds keeps its state. The module sheet draws it, rooted at `fabricate-disclosure`.
 

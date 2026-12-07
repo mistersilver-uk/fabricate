@@ -8,7 +8,7 @@
   creates carries an id and its kind's empty subject (`KindAdder`), and focus moves to its
   name field; on a gathering task it names the picked component. An empty group or an unnamed item
   is gated at the save path (`Recipe.validate`), not here, and on a non-terminal step an empty group
-  is a finished state rather than a draft (issue 1907).
+  is a finished state rather than a draft.
 
   Invariants:
   - Rows, flat and staged, are keyed by `uniqueRowKeys`: an id's first occurrence by the id, a
@@ -75,7 +75,7 @@
     // budget down the list — so each row grows a reorder affordance. Other modes render as-is.
     progressive = false,
     // Whether this card's scope is the recipe, or the terminal step of a multi-step recipe. Only
-    // a terminal scope must produce, so an empty group elsewhere is authored intent (issue 1907).
+    // a terminal scope must produce, so an empty group elsewhere is authored intent.
     isTerminalStep = true,
     onChange = () => {},
     onRemove = () => {},
@@ -98,7 +98,7 @@
   const results = $derived(Array.isArray(group?.results) ? group.results : []);
   const rowKeys = $derived(uniqueRowKeys(results));
 
-  // A splice emits the reordered group; the drag and keyboard halves are the list's (issue 1512).
+  // A splice emits the reordered group; the drag and keyboard halves are the list's.
   function reorderItem(from, to) {
     if (from === to || from < 0 || to < 0 || from >= results.length || to >= results.length) return;
     const next = results.slice();
@@ -107,8 +107,8 @@
     onChange({ ...group, results: next });
   }
 
-  // Both halves of reorder are the list's now (issue 1512), and so are the read-the-name-first
-  // rule this file established, the focus move and the polite live region.
+  // Both halves of reorder belong to the list, and so do the read-the-name-first
+  // rule, the focus move and the polite live region.
   const componentOf = (item) =>
     (componentOptions || []).find((option) => option.id === item?.componentId);
 
@@ -301,7 +301,7 @@
       </p>
     </div>
   {:else if progressive}
-    <!-- Progressive is the shared ordered stage list (issues 1512, 2511). `removeData` keeps
+    <!-- Progressive is the shared ordered stage list. `removeData` keeps
          `data-recipe-remove="result-item"`, the hook the mounted suites and the smoke harness
          address a stage's delete by. -->
     <ProgressiveStageList
@@ -351,7 +351,7 @@
   {/if}
 {/snippet}
 
-<!-- The adder follows the empty message (issue 1512): a footer of a list that is not rendered
+<!-- The adder follows the empty message: a footer of a list that is not rendered
      cannot render, so at zero results and on every non-progressive set it is the card's adder. -->
 {#snippet adderSlot()}{@render resultAdder()}{/snippet}
 

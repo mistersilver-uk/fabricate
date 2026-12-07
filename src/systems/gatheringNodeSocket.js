@@ -1,7 +1,7 @@
 /**
  * The GM-routed environment node depletion: `environment.nodeRuntime` lives in the
  * `fabricate.gatheringEnvironments` world setting, which a player cannot update, so the active GM
- * applies the decrement, as issue 302 does for interactable pools. The payload is addressing only;
+ * applies the decrement. The payload is addressing only;
  * `GatheringNodeService#applyEnvironmentNodeDepletion` recomputes one unit from GM state, so a
  * forged message can only take one unit and concurrent depletions add up. In aggregate the applier
  * re-checks only the economy toggle, not reachability, leaving a recoverable denial of resource,

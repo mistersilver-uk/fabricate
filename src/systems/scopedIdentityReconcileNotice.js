@@ -1,4 +1,4 @@
-/** The GM notice for the `1.36.0` scoped identity reconciliation (issue 2554): counts in the toast,
+/** The GM notice for the `1.36.0` scoped identity reconciliation: counts in the toast,
  * names in the console detail. Silent when every list is empty, informational when the pass only
  * created, adopted or found links to a deleted system, a permanent warning otherwise. Pure. */
 import { composeFindingsNotice } from '../migration/migrationNoticeDetail.js';

@@ -1,5 +1,5 @@
 /**
- * The ordered row, mounted (issue 1512): the obligations only a rendered tree can show — state
+ * The ordered row, mounted: the obligations only a rendered tree can show — state
  * keyed by record id across a reordered round-trip, a retained `hidden`/`inert` body that keeps
  * what was typed, a move that follows the row with focus before it announces, both affordances in
  * every mode disabled at the ends, the dragging row, and always-open drawing no opened row.
@@ -251,7 +251,7 @@ describe('SortableList — disclosure state is keyed by record id', () => {
   });
 });
 
-describe('SortableList — a collapsed body is retained and inert (maintainer ruling)', () => {
+describe('SortableList — a collapsed body is retained and inert', () => {
   it('keeps the body in the DOM, hidden and inert, with its controls out of the tab order', async () => {
     const target = await harness.mount({
       items: ITEMS,
@@ -281,7 +281,7 @@ describe('SortableList — a collapsed body is retained and inert (maintainer ru
   });
 
   it('holds what was typed into it across a collapse and re-expand', async () => {
-    // The whole reason the ruling went this way: unmounting discards uncommitted field state.
+    // Unmounting a collapsed body would discard uncommitted field state.
     const target = await harness.mount({
       items: ITEMS,
       itemLabel,
@@ -662,7 +662,7 @@ describe('SortableList — the rocker and the delete are the list`s own trailing
     const remove = row.querySelector('[data-sortable-remove]');
     assert.ok(Boolean(remove), 'the list draws the delete itself');
     assert.equal(remove.getAttribute('data-caller-remove'), 'b', 'carrying the caller`s own hook');
-    assert.ok(!remove.hasAttribute('title'), 'a caller `title` is retired (issue 2541)');
+    assert.ok(!remove.hasAttribute('title'), 'a caller `title` does not reach the remove button');
     assert.equal(
       remove.getAttribute('data-tooltip-text'),
       remove.getAttribute('aria-label'),
@@ -721,7 +721,7 @@ describe('SortableList — the list names itself and its drag source is the grip
   });
 });
 
-describe('SortableList — the caller speaks through the list, and only the grip drags (issue 2381)', () => {
+describe('SortableList — the caller speaks through the list, and only the grip drags', () => {
   const regionOf = (target) => target.querySelector('[data-sortable-list-status]');
   const spokenIn = (target) => regionOf(target).textContent.trim();
 
@@ -905,7 +905,7 @@ describe('SortableList — the caller speaks through the list, and only the grip
   });
 
   it('keeps one present, empty region on a list that does not order', async () => {
-    // Characterization pin: already true before issue 2381.
+    // Characterization pin.
     const target = await harness.mount({
       items: ITEMS,
       itemLabel,

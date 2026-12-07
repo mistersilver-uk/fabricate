@@ -1,5 +1,5 @@
 /**
- * `1.30.0`, the world-scope entity migration (issue 1363). Pure, non-mutating and idempotent: an
+ * `1.30.0`, the world-scope entity migration. Pure, non-mutating and idempotent: an
  * unchanged key answers its original object. `destructive-changes-and-migrations/spec.md`
  * § World-Scope Entity Migration owns every rule, the rewrite-before-payload order included.
  */
@@ -397,7 +397,7 @@ export function migrateWorldScopeEntities(data) {
   }
 
   // 3b. The donor-elected world defaults, after the loop whose records the `repairRequirements`
-  // constraint reads (requirement 6's stated exception).
+  // constraint reads; the spec's stated exception to every section starting overridden.
   const worldComponentIds = new Set(payloads.components.entities.map((entity) => entity.id));
   const isMemberOf = (componentId, systemId) =>
     Boolean(payloads.components.membership[membershipKeyOf(componentId, systemId)]);
@@ -435,7 +435,7 @@ export function migrateWorldScopeEntities(data) {
         refusedDefaultSections.push({ entityType, entityId: entity.id, section });
       }
       // `essences` inherits where a member's map equals the elected one, the `1.32.0` rule, so
-      // one run of both passes and an old `1.30.0` run converge on one corpus (issue 1371).
+      // one run of both passes and an old `1.30.0` run converge on one corpus.
       if (entityType === 'components') {
         for (const member of liveMembers) {
           markComponentEssenceInheritance(

@@ -1,6 +1,6 @@
 /**
- * Issue 2007's roll prompt footers on the horseshoe's simple crafting check, one per advantage
- * rule the prototype draws (frames 27 to 30 and 35), and the results an Advantage roll leaves.
+ * The roll prompt footers on the horseshoe's simple crafting check, one per advantage rule, and
+ * the results an Advantage roll leaves.
  * Each state is seeded by `tests/view-lab/rollPromptFixtures.js`.
  */
 
@@ -74,7 +74,7 @@ export function playerAdvantagePromptCases() {
     }),
     promptCase({
       id: 'player-crafting-roll-prompt-advantage-under',
-      label: 'keep one on 3d6 under a target (prototype frame 29)',
+      label: 'keep one on 3d6 under a target',
       state: 'advantage-under',
       expectSelector:
         KEEP_FOOTER +
@@ -89,7 +89,7 @@ export function playerAdvantagePromptCases() {
     }),
     promptCase({
       id: 'player-crafting-roll-prompt-advantage-only',
-      label: 'a bonus die with no disadvantage (prototype frame 28)',
+      label: 'a bonus die with no disadvantage',
       state: 'advantage-only',
       expectSelector:
         ':not(:has(button[data-action="disadvantage"]))' +
@@ -117,10 +117,10 @@ export function playerAdvantagePromptCases() {
         },
       ],
     }),
-    // The singular footer, one die either way (prototype frame 35, `pCntOff`).
+    // The singular footer, one die either way.
     promptCase({
       id: 'player-crafting-roll-prompt-count-advantage-one',
-      label: 'a counting pool offering one die either way (prototype frame 35)',
+      label: 'a counting pool offering one die either way',
       state: 'count-advantage-one',
       expectSelector:
         THREE('−1 die', '+1 die') +
@@ -174,7 +174,7 @@ export function playerAdvantagePromptCases() {
         chatLog: '1',
       },
       steps: [...CRAFT_HORSESHOE, ADVANTAGE],
-      // The bonus die's own roll is annotated after its closing bracket (issue 2141), `(1d6) (`;
+      // The bonus die's own roll is annotated after its closing bracket, `(1d6) (`;
       // the digit is not asserted since the bonus die is really rolled, not fixture-pinned.
       expectSelector:
         '.fabricate-craft-chat .fabricate-craft-chat__dice:has-text("+ 20 + (1d6) (")',

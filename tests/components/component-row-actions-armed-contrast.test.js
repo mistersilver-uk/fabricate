@@ -1,5 +1,5 @@
 /**
- * Issue 2619: the component entry row actions' armed control hovers onto the solid `--fab-danger`
+ * The component entry row actions' armed control hovers onto the solid `--fab-danger`
  * fill, so its hover ink is `--fab-on-danger` and clears 4.5:1 there in all seven themes.
  */
 import assert from 'node:assert/strict';

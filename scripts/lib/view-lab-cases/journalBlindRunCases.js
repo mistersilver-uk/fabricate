@@ -5,7 +5,7 @@
 import { JOURNAL_SOURCES } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
-/** The Journal's in-flight blind gathering run, from both sides of the redaction (issue 901). */
+/** The Journal's in-flight blind gathering run, from both sides of the redaction. */
 export function journalBlindRunCases() {
   // The in-flight blind run seeded by `tests/view-lab/world/labRunStates.js`.
   const card = '.journal-run-card[data-run-id="lab-gathering-blind-waiting"]';

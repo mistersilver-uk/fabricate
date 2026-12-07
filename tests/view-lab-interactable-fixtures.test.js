@@ -1,6 +1,5 @@
 /**
- * What the lab's seeded interactables can actually SHOW, measured through the production scan
- * (issue 1520).
+ * What the lab's seeded interactables can actually SHOW, measured through the production scan.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -104,7 +103,7 @@ test('the lab world seeds a row for every state badge the manager list can draw'
   );
   assert.ok(
     rows.every((row) => row.state.consumed === false),
-    'a seeded interactable is now consumed — the `Consumed` badge is reachable, so add it to the ' +
+    'a seeded interactable is consumed — the `Consumed` badge is reachable, so add it to the ' +
       'assertions above and stop recording it as the one badge the lab does not cover'
   );
 });
@@ -119,7 +118,7 @@ test('the lab world seeds each source chip the manager list can draw', () => {
   const orphaned = rows.filter((row) => row.sourceConfigured && !row.sourceResolved);
   assert.ok(
     orphaned.length > 0,
-    'no seeded interactable is a configured Tool or Task that no longer resolves, so the ' +
+    'no seeded interactable is a configured Tool or Task that does not resolve, so the ' +
       '`Unresolved` chip is unphotographed'
   );
   for (const row of orphaned) {

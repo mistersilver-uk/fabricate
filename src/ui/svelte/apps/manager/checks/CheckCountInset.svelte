@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  `What actually gets rolled` for a counting check (issue 2006): the authored pool and threshold
+  `What actually gets rolled` for a counting check: the authored pool and threshold
   with each modifier chip on the term it moves, the face clauses, the Preview-as actor's composed
   pool and threshold, and the expected successes beside the kicker. The sum inset's markup and
   chip styling; the text comes from `countInsetModel.js`.

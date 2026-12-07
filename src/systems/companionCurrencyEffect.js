@@ -1,5 +1,5 @@
 /**
- * The `currencyCredit` companion effect kind (issue 1954): one subwrite `r<i>` per recipient,
+ * The `currencyCredit` companion effect kind: one subwrite `r<i>` per recipient,
  * written through the world strategy's own spender. `actorProperty` is proven by the marker and
  * the post-value on the returned `_source`, `actorInventory` only by the delta measured around
  * the write, and a `macro` credit by nothing, so an interrupted one is uncertain.

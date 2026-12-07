@@ -1,6 +1,6 @@
 <!--
   The selected composition record's rail leaf: its hero, its live node count and its matching
-  evidence, all read-only (issue 1522). The record's per-environment overrides are edited in place
+  evidence, all read-only. The record's per-environment overrides are edited in place
   in its composition row, through `CompositionOverrideBody`.
 -->
 <script>

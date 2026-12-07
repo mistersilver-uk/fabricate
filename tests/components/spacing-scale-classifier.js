@@ -1,5 +1,5 @@
 /**
- * The absolute spacing classifier (issue 1523): whether one spacing value is on the published
+ * The absolute spacing classifier: whether one spacing value is on the published
  * scale, and the Svelte files held to it. `spacing-scale-ratchet.test.js` runs it over `<style>`
  * blocks and `spacing-scale-markup.test.js` over styles set in markup.
  */

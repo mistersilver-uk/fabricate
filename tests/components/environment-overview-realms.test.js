@@ -7,7 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { createClassComponent } from '../../node_modules/svelte/src/legacy/legacy-client.js';
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
+import { assertPageCard } from '../helpers/containerLevels.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, localizedIn } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   createSvelteCompiler,
@@ -31,8 +33,21 @@ const ADD_TRIGGER = '.fabricate-select-trigger[data-chip-remove-fallback]';
 const DANGER_TRIGGER = '.fabricate-select-trigger[data-environment-field="dangerLevel"]';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const OVERVIEW = 'FABRICATE.Admin.Manager.EnvironmentEditor.Overview';
+const REALMS = Object.freeze([
+  { id: 'r1', name: 'Verdant' },
+  { id: 'r2', name: 'Dunes' },
+]);
+
+/** The items of the one `formatList` token `text` carries. */
+function listedItems(text) {
+  const tokens = localizedIn(text);
+  assert.deepEqual(tokens.map(({ key }) => key), ['#list'], `one list token in ${text}`);
+  return tokens[0].data.items;
+}
 
 let tempRoot;
+let restoreCopy;
 let EnvironmentOverviewTab;
 let mounted;
 let target;
@@ -82,20 +97,21 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   before(async () => {
     setupDOM();
     installComponentTestGlobals();
+    restoreCopy = installKeyedI18n();
 
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-env-overview-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // The popover closure rides in because all three pickers are `<Select>`s as of issue 1510.
+    // The popover closure rides in because all three pickers are `<Select>`s.
     for (const modulePath of SEARCHABLE_POPOVER_RAW_MODULES) writeRawModule(modulePath);
     writeRawModule('src/gatheringImageDefaults.js');
     writeRawModule('src/ui/svelte/util/gatheringFormat.js');
     writeRawModule('src/ui/svelte/apps/manager/environment/environmentSelectOptions.js');
     writeCompiledSvelte('src/ui/svelte/components/StatusToggle.svelte');
-    // The identity art (issue 1522).
+    // The identity art.
     writeCompiledSvelte('src/ui/svelte/components/ArtPicker.svelte');
-    // The realm and biome rows render the shared chip as of issue 1515, and their add controls plus
-    // the danger picker render the shared `<Select>` as of issue 1510. A `.svelte` this tree
+    // The realm and biome rows render the shared chip, and their add controls plus
+    // the danger picker render the shared `<Select>`. A `.svelte` this tree
     // renders but this list omits does not FAIL this suite - the temp tree dies on
     // ERR_MODULE_NOT_FOUND and node reports every test here as `# cancelled`.
     // Spelled out, not spread: `mounted-harness-primitive-allowlist.test.js` reads the literals.
@@ -105,6 +121,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     writeCompiledSvelte('src/ui/svelte/components/Button.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Chip.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Field.svelte');
+    writeCompiledSvelte('src/ui/svelte/components/InspectorCard.svelte');
     writeCompiledSvelte('src/ui/svelte/components/EmptyState.svelte');
     for (const modulePath of LOCALIZE_OR_RAW_MODULES) writeRawModule(modulePath);
     writeCompiledSvelte('src/ui/svelte/components/SegmentedControl.svelte');
@@ -115,6 +132,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   });
 
   after(() => {
+    restoreCopy();
     if (mounted) mounted.$destroy();
     target?.remove();
     teardownDOM();
@@ -139,6 +157,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     await mountTab(baseProps({ realmsEnabled: true, realmRecords: [] }));
     const field = target.querySelector('[data-environment-field="includedRealmIds"]');
     assert.ok(field, 'realm field renders when enabled');
+    assertPageCard(target.querySelector('[data-overview-section="identity"]'), 'the identity card');
     assert.ok(target.querySelector('[data-environment-realm-empty]'), 'empty-state hint renders');
     assert.ok(
       !field.querySelector('.fabricate-select-trigger'),
@@ -147,17 +166,14 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     remount();
   });
 
-  for (const [kind, property, fieldSelector, options] of [
-    ['realm', 'includedRealmIds', '[data-environment-field="includedRealmIds"]', ['r1', 'r2']],
-    ['biome', 'biomes', '.manager-environment-context-biomes', ['forest', 'desert']]
+  for (const [kind, property, fieldSelector, options, noneKey, addKey] of [
+    ['realm', 'includedRealmIds', '[data-environment-field="includedRealmIds"]', ['r1', 'r2'], 'NoRealms', 'AddRealm'],
+    ['biome', 'biomes', '.manager-environment-context-biomes', ['forest', 'desert'], 'NoBiomes', 'AddBiome']
   ]) it(`reflects ${kind} additions and removals from empty to chips and back`, async () => {
     const updates = [];
     await mountTab(baseProps({
       realmsEnabled: true,
-      realmRecords: [
-        { id: 'r1', name: 'Verdant' },
-        { id: 'r2', name: 'Dunes' }
-      ],
+      realmRecords: REALMS,
       biomeOptions: [{ id: 'forest', label: 'Forest' }, { id: 'desert', label: 'Desert' }],
       onUpdate: (patch) => updates.push(patch)
     }));
@@ -173,10 +189,12 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       return values;
     };
     assert.ok(empty(), 'starts with a field-sized empty state');
-    assert.equal(empty().textContent.trim(), `No ${kind}s selected`);
+    const none = localized(`${OVERVIEW}.${noneKey}`);
+    const add = localized(`${OVERVIEW}.${addKey}`);
+    assert.equal(empty().textContent.trim(), none);
     assert.equal(
       assertSelectHasResolvedName(target, trigger),
-      `Add ${kind}`,
+      add,
       'the add control keeps the name its native select announced'
     );
     assert.deepEqual(available(), options);
@@ -200,7 +218,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
         // reads its own name again - the resting face the native select had.
         assert.equal(
           selectTriggerText(target, trigger),
-          `Add ${kind}`,
+          add,
           'the picker resets to its sentinel'
         );
         assert.deepEqual(available(), options.slice(index + 1));
@@ -218,7 +236,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       assert.equal(pills().length, options.length - index - 1);
       assert.equal(Boolean(empty()), index === options.length - 1);
       if (index === options.length - 1) {
-        // The fallback ladder's OTHER end (issue 1515). The exhausted end - no chip, no add control,
+        // The fallback ladder's OTHER end. The exhausted end - no chip, no add control,
         // focus held by the row - is gated below; this is the end where the add control is back on
         // screen because a member is free again, so the hook `Chip` resolves outward is the TRIGGER.
         // Without this the outward search could stop resolving to the button and nothing would fail.
@@ -229,17 +247,18 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       }
     }
     assert.deepEqual(available(), options);
-    assert.equal(empty().textContent.trim(), `No ${kind}s selected`);
-    assert.equal(field.querySelector(`[data-environment-${kind}-status]`).textContent.trim(), `No ${kind}s selected`);
+    assert.equal(empty().textContent.trim(), none);
+    assert.equal(field.querySelector(`[data-environment-${kind}-status]`).textContent.trim(), none);
     remount();
   });
 
   it('writes the danger ceiling the GM picks, under the key the editor persists', async () => {
-    // The one site whose wrapper demoted (issue 1510): a `<Field as="label">` named its trigger
+    // The one site whose wrapper demotes: a `<Field as="label">` names its trigger
     // by containment, with the caption and the hint sentence after it.
     const updates = [];
+    const dangerOptions = [{ id: 'safe', label: 'Camp safe' }, { id: 'hazardous', label: 'Rough going' }];
     await mountTab(baseProps({
-      dangerOptions: [{ id: 'safe', label: 'Camp safe' }, { id: 'hazardous', label: 'Rough going' }],
+      dangerOptions,
       environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: [], dangerLevel: 'safe' },
       onUpdate: (patch) => updates.push(patch)
     }));
@@ -248,7 +267,7 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     assert.ok(Boolean(trigger), 'the danger ceiling renders the shared picker');
     assert.equal(
       assertSelectHasResolvedName(target, DANGER_TRIGGER),
-      'Danger level',
+      localized(`${OVERVIEW}.Danger`),
       'the caption names the trigger by id, and the hint paragraph is no longer part of the name'
     );
     assert.ok(
@@ -264,12 +283,15 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
       Boolean(hint),
       `the danger trigger points \`aria-describedby\` at "${described}", which names no element`
     );
-    assert.match(
-      hint.textContent.replaceAll(/\s+/gu, ' ').trim(),
-      /up to and including this level/u,
+    assert.equal(
+      hint.textContent.trim(),
+      localized(`${OVERVIEW}.DangerHint`),
       'and the element it names is the ceiling hint, not the caption'
     );
-    assert.equal(trigger.querySelector('.fabricate-select-value').textContent.trim(), 'Camp safe');
+    assert.equal(
+      trigger.querySelector('.fabricate-select-value').textContent.trim(),
+      dangerOptions[0].label
+    );
 
     chooseSelectOption(target, DANGER_TRIGGER, 'hazardous');
     await tick();
@@ -282,31 +304,35 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
     // THE LIVE REGION IS THE CALLER'S.
     await mountTab(baseProps({
       realmsEnabled: true,
-      realmRecords: [{ id: 'r1', name: 'Verdant' }, { id: 'r2', name: 'Dunes' }],
-      environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: ['r1', 'r2'] }
+      realmRecords: REALMS,
+      environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: ['r2', 'r1'] }
     }));
     const both = target.querySelector('[data-environment-realm-status]');
     assert.ok(Boolean(both), 'the realm row books a live region');
     assert.equal(both.getAttribute('aria-live'), 'polite');
     assert.ok(both.classList.contains('visually-hidden'), 'the summary is for the screen reader, not the screen');
-    assert.equal(both.textContent.trim(), 'Verdant and Dunes');
+    assert.deepEqual(
+      listedItems(both.textContent),
+      [REALMS[1].name, REALMS[0].name],
+      'every held realm, by name, in the order the environment holds them'
+    );
     remount();
 
     // The same row with one member taken out: the region names what SURVIVES.
     await mountTab(baseProps({
       realmsEnabled: true,
-      realmRecords: [{ id: 'r1', name: 'Verdant' }, { id: 'r2', name: 'Dunes' }],
+      realmRecords: REALMS,
       environment: { id: 'env-1', name: 'Moonlit Forest', enabled: true, biomes: [], includedRealmIds: ['r1'] }
     }));
-    assert.equal(
-      target.querySelector('[data-environment-realm-status]').textContent.trim(),
-      'Verdant'
+    assert.deepEqual(
+      listedItems(target.querySelector('[data-environment-realm-status]').textContent),
+      [REALMS[0].name]
     );
     remount();
   });
 
   it('draws a biome chip in the colour the biome was AUTHORED in, not the one its token names', async () => {
-    // THE ONE CLAIM IN THIS ROUTE THAT A READER CANNOT CHECK BY EYE (issue 1515). The chip
+    // THE ONE CLAIM IN THIS ROUTE THAT A READER CANNOT CHECK BY EYE. The chip
     // primitive's `tint` is what arms its tinted face, and it validates BARE `--fab-tag-*` palette
     // keys only — a biome carrying an authored hex has no key to pass. So the view passes both:
     await mountTab(baseProps({
@@ -337,12 +363,12 @@ describe('EnvironmentOverviewTab multi-realm selector', () => {
   });
 
   it('keeps focus in the row when the LAST chip is removed and no add control is left', async () => {
-    // THE LADDER RAN OUT (issue 1515). `Chip` resolves its focus destination BEFORE it removes
+    // The ladder runs out. `Chip` resolves its focus destination BEFORE it removes
     // the chip: the next chip's remove control, else the previous chip's, else the nearest
-    // enclosing `[data-chip-remove-fallback]`. This row hung that hook on its add control, which
-    // renders only while an UNSELECTED realm remains — so with one realm in the world and that
-    // realm selected there was no next chip, no previous chip and no add control, and removing
-    // the last chip dropped focus to `<body>`. That is the unfocused-window state (Space pauses
+    // enclosing `[data-chip-remove-fallback]`. A hook hung on this row's add control, which
+    // renders only while an UNSELECTED realm remains, would fail: with one realm in the world and
+    // that realm selected there is no next chip, no previous chip and no add control, and removing
+    // the last chip would drop focus to `<body>`. That is the unfocused-window state (Space pauses
     // the game, the arrows pan the canvas) with the keyboard user stranded at the top of the
     // document. The row itself is the rung that cannot disappear.
     await mountTab(baseProps({

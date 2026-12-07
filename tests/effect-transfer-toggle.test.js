@@ -1,5 +1,5 @@
 /**
- * Unit tests for T-005: Add features.effectTransfer Toggle. Group 1: _normalizeFeatures includes
+ * Unit tests for the features.effectTransfer toggle. Group 1: _normalizeFeatures includes
  * effectTransfer (3 tests) Group 2: CraftingEngine gates effect transfer on system feature (4
  * tests)
  */
@@ -52,22 +52,22 @@ test('effectTransfer is false when set to a non-boolean truthy value', () => {
   assert.equal(result.effectTransfer, false);
 });
 
-// 102: complexRecipes is removed as a normalized feature, but survives as a legacy compatibility
+// complexRecipes is removed as a normalized feature, but survives as a legacy compatibility
 // input that seeds multiStepRecipes.
 
-test('#102: complexRecipes is no longer emitted as a normalized feature', () => {
+test('complexRecipes is not emitted as a normalized feature', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   assert.equal('complexRecipes' in manager._normalizeFeatures({}), false);
   assert.equal('complexRecipes' in manager._normalizeFeatures({ features: { complexRecipes: true } }), false);
 });
 
-test('#102: legacy features.complexRecipes still seeds multiStepRecipes when multiStepRecipes is absent', () => {
+test('legacy features.complexRecipes still seeds multiStepRecipes when multiStepRecipes is absent', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   assert.equal(manager._normalizeFeatures({ features: { complexRecipes: true } }).multiStepRecipes, true);
   assert.equal(manager._normalizeFeatures({ features: { complexRecipes: false } }).multiStepRecipes, false);
 });
 
-test('#102: an explicit multiStepRecipes wins over the legacy complexRecipes seed', () => {
+test('an explicit multiStepRecipes wins over the legacy complexRecipes seed', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   assert.equal(
     manager._normalizeFeatures({ features: { multiStepRecipes: false, complexRecipes: true } }).multiStepRecipes,

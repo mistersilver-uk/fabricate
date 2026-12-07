@@ -1,6 +1,6 @@
 /**
  * `checkAffordability`'s behaviour — the world-scoped affordability answer the companion contract
- * publishes, and the macro discriminator it needed (issue 1289). 1. **The ladder still converts.**
+ * publishes, and the macro discriminator it needed. 1. **The ladder still converts.**
  * 10 sp affords a 1 gp cost on a 10-sp-per-gp ladder.
  */
 import assert from 'node:assert/strict';
@@ -72,7 +72,7 @@ function seamsFor({ units = SINGLE_TERMINAL_CURRENCY_UNITS, spendStrategy, macro
   };
 }
 
-describe('the #1278 sentinel: a cost is priced against the WORLD ladder', () => {
+describe('a cost is priced against the WORLD ladder', () => {
   it('affords a 1 gp cost from 10 sp, because gp resolves to 10 sp', async () => {
     const { seams, spender } = seamsFor();
 
@@ -246,7 +246,7 @@ describe('the unit and the amount are resolved before any spender runs', () => {
 describe('the macro arm', () => {
   const MACROS = { canAfford: 'Macro.afford', decrement: 'Macro.dec', increment: '' };
 
-  /** A resolver answering a runnable SCRIPT macro for every uuid (issue 1301). */
+  /** A resolver answering a runnable script macro for every uuid. */
   const resolveRunnableMacro = async () => ({ type: 'script', command: 'return true;' });
 
   function macroSeams(runMacro) {

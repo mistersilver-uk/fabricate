@@ -1,5 +1,5 @@
 /**
- * Cohort-scoped counting for the two GM libraries (issue 1081). So the fixtures below are built so
+ * Cohort-scoped counting for the two GM libraries. So the fixtures below are built so
  * the two answers DIFFER, and each assertion is paired with the page-scoped number it must not be.
  */
 import { describe, it } from 'node:test';

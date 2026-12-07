@@ -78,7 +78,7 @@ describe('the system report carries every iterative issue in full', () => {
   it('gives each issue the full shape and English that is not its code', () => {
     for (const issue of issues) {
       const address = issue.kind === 'recipe' ? ['stepId', 'stepIndex'] : [];
-      // A recipe issue may name its counter or action (issue 3038), always as an id and name pair.
+      // A recipe issue may name its counter or action, always as an id and name pair.
       const named = [];
       if (issue.kind === 'recipe' && Object.hasOwn(issue, 'counterId'))
         named.push('counterId', 'counterName');

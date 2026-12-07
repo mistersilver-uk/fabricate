@@ -1,6 +1,6 @@
 // Recipe and salvage resolution-mode options; each is { value, icon, labelKey, fallback,
 // descKey, descFallback }. A caller drawing it with RadioCardGroup resolves it with
-// `localizeOptions` (issue 2601), and the mode callouts and labels read the keys themselves.
+// `localizeOptions`, and the mode callouts and labels read the keys themselves.
 
 export const resolutionModeOptions = [
   {

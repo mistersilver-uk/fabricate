@@ -1,4 +1,4 @@
-/** Check modifiers ACCEPT DICE (issue 1118), on every combination rule. */
+/** Check modifiers accept dice, on every combination rule. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -306,7 +306,7 @@ test('bySubject appends what the subject picked, dice included', () => {
 
 test('a fragment real Foundry refuses is dropped, and takes NOTHING else with it', () => {
   // `1d4[fire` is authorable free text that REDUCES cleanly, so nothing before the engine can
-  // refuse it (issue 1118).
+  // refuse it.
   assert.deepEqual(
     RECORDED_FRAGMENT_VALIDITY.find(([fragment]) => fragment === '(1d4[fire)'),
     ['(1d4[fire)', false, 'throws'],
@@ -439,7 +439,7 @@ test('the interactive descriptor carries the fragment and a chip the roll can ke
   );
 });
 
-// the engine guard is an EVALUATE oracle, not a parse one (issue 1118 review). `Roll.validate` is
+// the engine guard is an evaluate oracle, not a parse one. `Roll.validate` is
 // `evaluateSync({strict: false})`, and `_evaluateASTSync` skips every non-deterministic node — so
 // on a fragment that rolls it exercises no evaluate-time error class at all.
 
@@ -454,7 +454,7 @@ test('the recorded oracle carries fragments Roll.validate accepts and the engine
   }
 });
 
-test('the oracle is the 14.365 recording, row for row (issue 2043)', () => {
+test('the oracle is the 14.365 recording, row for row', () => {
   const { fragments } = RECORDED_ROLL_TERMS['14.365'];
   assert.deepEqual(
     RECORDED_FRAGMENT_VALIDITY.map(([fragment]) => fragment),

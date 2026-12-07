@@ -1,7 +1,7 @@
 /**
- * Regression guard for issue #699: the PUBLIC import surface (`game.fabricate.importSystemFromFile`
- * / `importFromPack` / `getCompendiumImporter`) silently dropped the gathering authoring bundle
- * because `src/main.js` built the SHARED `CompendiumImporter` with no persistence seams —
+ * Regression guard: the public import surface (`game.fabricate.importSystemFromFile`
+ * / `importFromPack` / `getCompendiumImporter`) persists the gathering authoring bundle
+ * because the shared `CompendiumImporter` is built with persistence seams —
  * `_persistEnvironments` and `_persistGatheringConfig` early-return without them, yet
  * `_importGatheringAuthoring` still pushed the gathering reference dispositions into the report,
  * implying the bundle was processed while both persists no-op.
@@ -27,7 +27,7 @@ function makeLazyEnvironmentStoreSeam(holder) {
   };
 }
 
-test('#699 API-path import persists gatheringEnvironments + gatheringConfig through the shared importer', async () => {
+test('API-path import persists gatheringEnvironments + gatheringConfig through the shared importer', async () => {
   const fixture = buildFullAuthoringFixture();
   const sourceTask = fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0];
   sourceTask.resolutionMode = 'straight';
@@ -64,7 +64,7 @@ test('#699 API-path import persists gatheringEnvironments + gatheringConfig thro
   const packData = prepareForImport(exported, 'keep');
   const summary = await importer.importFromPackData(packData, { overwriteExisting: true });
 
-  // Environments persisted (replace-by-system-id) — spec.md:87.
+  // Environments persisted (replace-by-system-id).
   const persistedEnvironments = target.environmentStore.list();
   assert.equal(
     persistedEnvironments.length,
@@ -92,7 +92,7 @@ test('#699 API-path import persists gatheringEnvironments + gatheringConfig thro
   assert.ok(Array.isArray(summary.unresolvedReferences), 'summary carries a reference report');
 });
 
-test('#699 replace-by-system-id keeps other systems’ environments on an API-path import', async () => {
+test('replace-by-system-id keeps other systems’ environments on an API-path import', async () => {
   const fixture = buildFullAuthoringFixture();
   const h = makeHarness(fixture);
   await h.systemManager.createSystem({ id: 'other-system', name: 'Other', gatheringRealms: [] });
@@ -123,11 +123,11 @@ test('#699 replace-by-system-id keeps other systems’ environments on an API-pa
 
   assert.ok(
     h.environmentStore.list().some((env) => env.id === 'env-foreign'),
-    'the other system’s environment survives the API-path import (spec.md:87)'
+    'the other system’s environment survives the API-path import'
   );
 });
 
-test('#699 defect reproduction: a seamless importer drops the gathering bundle', async () => {
+test('a seamless importer drops the gathering bundle', async () => {
   const fixture = buildFullAuthoringFixture();
   const source = makeHarness(fixture);
   const exported = exportCurrent(source, FIXTURE_SYSTEM_ID);
@@ -155,7 +155,7 @@ test('#699 defect reproduction: a seamless importer drops the gathering bundle',
   );
 });
 
-test('#699 keep-mode API-path round-trip preserves the gathering authoring bundle', async () => {
+test('keep-mode API-path round-trip preserves the gathering authoring bundle', async () => {
   const fixture = buildFullAuthoringFixture();
   const h = makeHarness(fixture);
 
@@ -172,12 +172,12 @@ test('#699 keep-mode API-path round-trip preserves the gathering authoring bundl
 
   const second = exportCurrent(h, FIXTURE_SYSTEM_ID);
 
-  // Equivalence modulo the volatile envelope fields (spec.md:92).
+  // Equivalence modulo the volatile envelope fields.
   assert.deepEqual(second.gatheringEnvironments, first.gatheringEnvironments);
   assert.deepEqual(second.gatheringConfig, first.gatheringConfig);
 });
 
-// Issue 2431: a start hour is authored data, so the bundle carries it while `current` resets.
+// A start hour is authored data, so the bundle carries it while `current` resets.
 test('time-of-day start hours survive export and import while the current time resets', async () => {
   const fixture = buildFullAuthoringFixture();
   const timeOfDay = fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].conditions.timeOfDay;

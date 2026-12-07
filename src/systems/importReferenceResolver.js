@@ -33,16 +33,16 @@ export const REFERENCE_KINDS = Object.freeze({
   EVENT_LINK: 'eventLink',
   COMPONENT_LINK: 'componentLink',
   RECIPE_ITEM: 'recipeItem',
-  // A `knowledge` result's taught recipe and a `currency` result's unit (issue 1773).
+  // A `knowledge` result's taught recipe and a `currency` result's unit.
   RECIPE_LINK: 'recipeLink',
   CURRENCY_UNIT: 'currencyUnit',
-  // The world-scope kinds (issue 1364) reuse the entity owner types; `worldToolBreakageDropped`,
+  // The world-scope kinds reuse the entity owner types; `worldToolBreakageDropped`,
   // whose subject is a setting, takes `unknown`; a generic `worldEntity` would be unsearchable.
   WORLD_ENTITY_COLLISION: 'worldEntityCollision',
   WORLD_ENTITY_MISSING: 'worldEntityMissing',
   WORLD_DEFAULT_DECLINED: 'worldDefaultDeclined',
   WORLD_TOOL_BREAKAGE_DROPPED: 'worldToolBreakageDropped',
-  // A `1.34.0` essence-merge refusal changes no slice, so only this kind reports it (issue 1654).
+  // A `1.34.0` essence-merge refusal changes no slice, so only this kind reports it.
   WORLD_ESSENCE_MERGE_REFUSED: 'worldEssenceMergeRefused',
 });
 
@@ -115,7 +115,7 @@ export function reportEntry(kind, ownerType, owner, referenceValue) {
 
 /**
  * Report each incoming entity whose id equals a destination world entity's while both carry source
- * references and share none (issue 1364, `worldEntityCollision`): it resolves to the wrong thing,
+ * references and share none (`worldEntityCollision`): it resolves to the wrong thing,
  * and keep mode may not re-key. Keep mode checks all three types and copy mode tools and essences;
  * copy-mode components bind by match-or-mint in the later `rebindCopyComponentIds`. The essence
  * arm is vacuous in practice, since world essences carry no source link (see the spec).
@@ -154,7 +154,7 @@ export function reportWorldEntityCollisions(prepared, worldEntityIndex, mode) {
 /**
  * Copy mode: regenerate environment record ids, preserving task, event and characterModifier ids
  * so library linkages survive; the importer rebinds `craftingSystemId` and the `gatheringConfig`
- * key once the new system exists. Realms are world scope since issue 1282 and keep their ids, as
+ * key once the new system exists. Realms are world scope and keep their ids, as
  * do `includedRealmIds`/`excludedRealmIds`, so the destination-wins merge recognises the world's
  * places instead of duplicating them.
  */
@@ -173,8 +173,8 @@ export function rebindCopyContainerIds(prepared, { generateId = () => randomBase
 
 /**
  * Copy mode: bind each incoming component to the destination world entity its source references
- * match, else mint, and remap every within-payload reference to an old component id (issue 1364;
- * `import-export/spec.md` § Copy-mode identifier rebinding owns the rules). Matching runs over
+ * match, else mint, and remap every within-payload reference to an old component id
+ * (`import-export/spec.md` § Copy-mode identifier rebinding owns the rules). Matching runs over
  * `prepared.system.components`, never the derived slice, whose spellings are already canonical. A
  * multi-match binds to the largest intersection (first in roster order wins) and reports the
  * rest; the binding is INJECTIVE through the id-claim ladder in `bindToDestination`. The map
@@ -318,7 +318,7 @@ function dropMatchedWorldEntities(prepared, matched, idMap) {
  * TARGETS 2 to 4: component references inside the three slices, plus each `defaults` record's
  * `id` and `membership` record's `entityId`. `defaults` shares the membership section shape, so
  * the same rewrite applies. Only component ids move; the `1.34.0` essence merge re-keys essences
- * earlier, in the export upcast (issue 1654).
+ * earlier, in the export upcast.
  */
 function rewriteScopeSliceReferences(prepared, remappers, remapId) {
   for (const entityType of WORLD_SCOPE_ENTITY_TYPES) {
@@ -353,7 +353,7 @@ function recipeResults(recipe) {
 
 /**
  * Copy mode: regenerate every recipe id and remap each `recipeItemDefinitions[].recipeIds` entry
- * and each `knowledge` result's `recipeId` to it (issues 701, 1773), or every copied book renders
+ * and each `knowledge` result's `recipeId` to it, or every copied book renders
  * empty and every taught recipe is lost; an id absent from the payload stays verbatim and still
  * reports. The component remap never touches either.
  */
@@ -458,7 +458,7 @@ function collectExternalDescriptors(payload) {
     }
   }
 
-  // Realm scene mappings, read from the envelope's travel config since issue 1282.
+  // Realm scene mappings, read from the envelope's travel config.
   for (const realm of arrayOf(payload.travelConfig?.realms)) {
     for (const mapping of arrayOf(realm?.sceneMappings)) {
       if (mapping?.sceneUuid) {
@@ -511,7 +511,7 @@ function collectExternalDescriptors(payload) {
   collectMacroDescriptors(payload.recipes, 'recipe', descriptors);
   collectMacroDescriptors(slice.tasks, 'task', descriptors);
   collectMacroDescriptors(slice.events, 'event', descriptors);
-  // Essence property macros (issue 1036) sit on a differently named field.
+  // Essence property macros sit on a differently named field.
   collectMacroDescriptors(system.essenceDefinitions, 'essence', descriptors, 'propertyMacroUuid'); // ratchet-exempt(world-scope): import
   collectComplicationMacroDescriptors(system.components, descriptors); // ratchet-exempt(world-scope): import
   collectResultMacroDescriptors(payload, descriptors);
@@ -520,7 +520,7 @@ function collectExternalDescriptors(payload) {
 }
 
 /**
- * Component complication macros (issue 1286), walked separately so the report names the owning
+ * Component complication macros, walked separately so the report names the owning
  * component, which the GM can open, rather than the complication; unregistered, the uuid would
  * run the wrong macro in the importing world.
  */
@@ -604,7 +604,7 @@ function collectBrokenInternalReferences(payload, out) {
     }
   }
 
-  // Tool component refs across BOTH `system.tools` and the gathering-library tools (issue 570).
+  // Tool component refs across BOTH `system.tools` and the gathering-library tools.
   const reportToolComponentRefs = (tool) => {
     if (!tool || typeof tool !== 'object') return;
     if (tool.componentId && !componentIds.has(tool.componentId)) {
@@ -619,8 +619,8 @@ function collectBrokenInternalReferences(payload, out) {
   for (const tool of arrayOf(slice.tools)) reportToolComponentRefs(tool); // ratchet-exempt(world-scope): import
 
   // Recipe ingredient, result and catalyst refs, recursive `alternatives[]` and flat aliases
-  // included, top level and per step (issue 570). `ownerType` travels with the owner because a
-  // COMPONENT's salvage refs share these walkers (issue 877).
+  // included, top level and per step. `ownerType` travels with the owner because a
+  // COMPONENT's salvage refs share these walkers.
   const reportIngredientRef = (ref, owner, ownerType) => {
     if (!ref || typeof ref !== 'object') return;
     const componentId =
@@ -668,8 +668,8 @@ function collectBrokenInternalReferences(payload, out) {
     }
   }
 
-  // Component salvage result refs + legacy salvage catalysts (issue 570 D2). The owner
-  // here is a COMPONENT, so the report says "Component: <name>" (issue 877).
+  // Component salvage result refs + legacy salvage catalysts. The owner
+  // here is a COMPONENT, so the report says "Component: <name>".
   // ratchet-exempt(world-scope): import
   for (const component of arrayOf(system.components)) {
     const salvage = component?.salvage;
@@ -705,7 +705,7 @@ function reportRecipeItemLinks(payload, { recipeIds, recipeItemIds }, push) {
     }
   }
 
-  // Book membership: each definition's recipeIds → recipes (issue 511 many-to-many).
+  // Book membership: each definition's recipeIds → recipes (many-to-many).
   for (const def of arrayOf(payload.system?.recipeItemDefinitions)) {
     for (const rid of arrayOf(def?.recipeIds)) {
       if (rid && !recipeIds.has(rid)) {

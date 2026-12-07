@@ -12,12 +12,12 @@ import { supplyIsEmpty } from '../../../presenters/iterative/iterativeSupply.js'
 // co-occurs with Succeeded (Ready only appears on ACTIVE runs, Succeeded only in
 // HISTORY), so the shared success tone is disambiguated by icon + column context.
 //
-// `waiting` AND `inProgress` PRESENT AS ONE BADGE (issue 1648, D-029/M19). An unpaused active
-// craft reads `In progress` whether it is counting the world clock down or sitting between
-// stages: the two badges were interchangeable to read, and one of them named a state no filter
-// tab selected. `derivedStatus` keeps both values because the projection still distinguishes
-// where the clock is; the PLAYER is shown one word, and the difference they can act on is
-// carried beside it by the attention vocabulary below and beneath it by the progress rail.
+// `waiting` and `inProgress` present as one badge. An unpaused active craft reads
+// `In progress` whether it is counting the world clock down or sitting between stages, since
+// no filter tab selects a separate waiting state. `derivedStatus` keeps both values because
+// the projection distinguishes where the clock is; the player is shown one word, and the
+// difference they can act on is carried beside it by the attention vocabulary below and
+// beneath it by the progress rail.
 
 /**
  * Presentation descriptor for a run status pill.
@@ -25,7 +25,7 @@ import { supplyIsEmpty } from '../../../presenters/iterative/iterativeSupply.js'
  * @typedef {{tone: 'success'|'warning'|'danger'|'info'|'neutral', icon: string, labelKey: string}} RunStatusPresentation
  */
 
-/** The one badge an unpaused active run wears, whatever the clock is doing (D-029). */
+/** The one badge an unpaused active run wears, whatever the clock is doing. */
 const IN_PROGRESS_PRESENTATION = Object.freeze({
   tone: 'info',
   icon: 'fa-gear',
@@ -93,7 +93,7 @@ export function runStatusPresentation(status) {
   return STATUS_PRESENTATION[status] ?? NEUTRAL_PRESENTATION;
 }
 
-// WHAT THE RUN IS WAITING ON, WHEN THAT IS THE PLAYER (issue 1648, M10).
+// What the run is waiting on, when that is the player.
 //
 // `derivedStatus` answers where the clock is, and an unstarted stage has no clock: it reads
 // `inProgress` whether the run needs nothing or cannot move until the player picks its
@@ -103,7 +103,7 @@ export function runStatusPresentation(status) {
 // The two are deliberately separate: one is fixed by choosing and the other by acquiring, and
 // telling a player to choose when nothing they can choose will help is the worse of the two
 // failures. `accent` is the neutral "your move" family; `warning` is the blocked one.
-// A reward an earlier stage left to pick (issue 1773). It outranks every other member: until it
+// A reward an earlier stage left to pick. It outranks every other member: until it
 // is settled the run can neither go on nor be dismissed. A viewer who cannot pick is not asked to.
 const REWARD_ATTENTION = Object.freeze({
   kind: 'reward',
@@ -122,7 +122,7 @@ const CHOICE_ATTENTION = Object.freeze({
   icon: 'fa-hand-pointer',
   labelKey: 'FABRICATE.App.Journal.Status.awaitingChoice',
 });
-// The third member (issue 1648, U2): a timed stage with every requirement met and its start
+// The third member: a timed stage with every requirement met and its start
 // not yet taken. It needs an irreversible click and nothing else, so under the merged badge it
 // is otherwise indistinguishable from a run counting the world clock down. `accent` is the same
 // "your move" family as a choice, because both are the player's to make rather than a refusal.
@@ -132,7 +132,7 @@ const START_ATTENTION = Object.freeze({
   icon: 'fa-circle-play',
   labelKey: 'FABRICATE.App.Journal.Status.readyToBegin',
 });
-// An iterative step that has just succeeded, with the next one still to begin (issue 3011). It
+// An iterative step that has just succeeded, with the next one still to begin. It
 // takes the start member's place: the begin control is the same click, but what the player sees
 // is that the step is done, beside `In progress` because the workpiece itself is not.
 const STEP_DONE_ATTENTION = Object.freeze({
@@ -168,7 +168,7 @@ const MATERIALS_ATTENTION = Object.freeze({
   labelKey: 'FABRICATE.App.Journal.Status.needsMaterials',
 });
 // An essence gap, a price and a missing tool are different problems with different fixes, so
-// each says so in its own words rather than collapsing into "materials" (issue 1648).
+// each says so in its own words rather than collapsing into "materials".
 const ACQUISITION_ATTENTION = Object.freeze({
   selectionRequired: MATERIALS_ATTENTION,
   essenceRequired: Object.freeze({

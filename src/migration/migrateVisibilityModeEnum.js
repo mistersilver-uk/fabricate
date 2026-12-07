@@ -1,7 +1,7 @@
 /**
  * `1.12.0` — seed the flat system-level `visibilityMode` enum from the legacy
  * `recipeVisibility.listMode` plus `knowledge.mode` pair, so existing systems keep their prior
- * behaviour (issue 511). Pure and idempotent: a system already carrying the enum is untouched.
+ * behaviour. Pure and idempotent: a system already carrying the enum is untouched.
  * The legacy `recipeVisibility` block is intentionally NOT removed — its residual
  * `knowledge.learn.dragDropEnabled` is still normalized on read.
  */

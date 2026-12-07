@@ -52,7 +52,7 @@ describe('createIterativeRecipeReads', () => {
     }
   });
 
-  /** The Requirements names the reads resolve for a recipe holding `prerequisiteIds` (issue 3205). */
+  /** The Requirements names the reads resolve for a recipe holding `prerequisiteIds`. */
   function namesFor(prerequisiteIds) {
     const reads = createIterativeRecipeReads({
       section: () => null,

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The per-`(entity, system)` membership action cluster shared by all six scoped-entity editors
-  (issue 1362, epic 1357): add, remove, copy-from, and — for an enableable entity only — the
+  The per-`(entity, system)` membership action cluster shared by all six scoped-entity editors:
+  add, remove, copy-from, and — for an enableable entity only — the
   enabled switch. `enableable` and whether removal CASCADES are both READ FROM THE DESCRIPTOR,
   never from a caller's flag, so the COMPONENT path cannot render a switch over a field its
   record does not carry. Removal is ARMED through `ArmedDangerButton`, whose token is keyed on

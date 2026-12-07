@@ -55,10 +55,10 @@ export function createIngredientSolver({
       ctx.index = buildPassIndex(availableItems, matcher, ctx, deps);
       const essenceCeiling = essenceCeilingFrom(ctx.index?.essence);
 
-      // Bounded item-level backtracking (issue 663): find a satisfying assignment if one exists.
+      // Bounded item-level backtracking: find a satisfying assignment if one exists.
       const search = searchAssignment(availableItems, matcher, ctx, deps);
 
-      // The solver's own cost, surfaced rather than discarded (issue 1072).
+      // The solver's own cost, surfaced rather than discarded.
       const searchStats = Object.freeze({ nodes: search.nodes, capHit: search.capHit });
       if (search.selection) return { ...search.selection, searchStats, essenceCeiling };
 
@@ -76,7 +76,7 @@ export function createIngredientSolver({
   };
 }
 
-/** What both resolution paths would otherwise re-derive per search node (issue 1083). */
+/** What both resolution paths would otherwise re-derive per search node. */
 export function buildPassIndexDefault(
   availableItems,
   matcher,
@@ -202,7 +202,7 @@ function joinBlockContention(index, blockVertex, claimedBy, union) {
   }
 }
 
-/** Bounded item-level backtracking (issue 663), staged by contention (issue 1083). */
+/** Bounded item-level backtracking, staged by contention. */
 function searchAssignment(
   availableItems,
   matcher,
@@ -449,7 +449,7 @@ function resolveGreedy(availableItems, matcher, ctx, { ingredientGroups, seedRem
 /** Mutates the pass accumulators. */
 function resolveGroupGreedy(group, pass) {
   const options = group.options || [];
-  // A player override (issue 552) replaces the first-satisfiable default.
+  // A player override replaces the first-satisfiable default.
   const override = resolveGroupOverride(pass.ctx.optionOverrides, group, options);
   if (override) {
     return resolveOverriddenGroupGreedy(group, options[override.optionIndex], override, pass);

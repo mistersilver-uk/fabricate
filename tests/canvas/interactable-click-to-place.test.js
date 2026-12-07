@@ -1,5 +1,5 @@
 /**
- * Phase 7 — the click-to-place a11y fallback. Drag-and-drop is a keyboard/no-pointer dead-end, so
+ * The click-to-place a11y fallback. Drag-and-drop is a keyboard/no-pointer dead-end, so
  * the browser also offers a "Place on current scene" button per row.
  */
 

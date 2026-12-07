@@ -1,5 +1,5 @@
 /**
- * Pins the Iterative Attempt resolver's outputs (#3165): every case asserts a whole result against a
+ * Pins the Iterative Attempt resolver's outputs: every case asserts a whole result against a
  * literal, the die draws as `requested` faces, and that no frozen input was mutated.
  */
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 /**
- * The manager's route-exit guards as one ordered table and its driver (issue 1705). A row answers
+ * The manager's route-exit guards as one ordered table and its driver. A row answers
  * `true`, `false` or a promise of either, the cascade stops at the first refusal, and it creates no
  * promise while every row is inactive or skipped, because callers read that answer as a boolean.
  */
@@ -20,7 +20,7 @@ export const ROUTE_EXIT_GUARDS = Object.freeze(
     { view: 'iterative-action-edit', skip: 'same-view', missing: false, finish: 'own' },
     // A scope switch keeps the `iterative-sessions` token, so the unsaved rows waive nothing.
     { view: 'iterative-sessions', skip: 'none', missing: false, finish: 'own' },
-    // Issue 676: the component editor waives no navigation, not even a same-view one.
+    // The component editor waives no navigation, not even a same-view one.
     { view: 'component-edit', skip: 'none', missing: false, finish: 'own' },
     { view: 'gathering-task-edit', skip: 'none', missing: false, finish: 'own' },
     { view: 'gathering-event-edit', skip: 'none', missing: false, finish: 'own' },

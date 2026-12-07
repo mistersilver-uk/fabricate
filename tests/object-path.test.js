@@ -1,7 +1,6 @@
 /**
- * The shared dotted-path walker (issue 1024). Five hand-rolled walkers collapsed into this one
- * module, so the behaviours each consumer relied on are pinned here rather than rediscovered from a
- * regression:
+ * The shared dotted-path walker: the behaviours each consumer relies on are pinned here rather
+ * than rediscovered from a regression.
  */
 
 import { describe, it } from 'node:test';

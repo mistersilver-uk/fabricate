@@ -1,8 +1,8 @@
 /**
  * Document-coherent reconciliation for actor-scoped run containers (crafting, salvage,
  * gathering). A manager's in-memory container can predate another client's write or the
- * primary-GM world-time resume, so persisting it blindly clobbers out-of-band terminal runs (issue
- * 733) and drops other writers' active runs (issue 739). Each persist therefore reconciles against
+ * primary-GM world-time resume, so persisting it blindly clobbers out-of-band terminal runs
+ * and drops other writers' active runs. Each persist therefore reconciles against
  * the CURRENT document, removing only what this writer intentionally dropped since its baseline.
  */
 
@@ -19,7 +19,7 @@ function isRunMap(value) {
 
 /**
  * Newest-first union of two histories by run `id`, capped at `historyLimit` (`<= 0` uncaps) save a
- * run still owing an award choice (issue 1773). The writer's entries win shared ids and
+ * run still owing an award choice. The writer's entries win shared ids and
  * document-only ones are kept; the sort is stable, so an already-ordered single writer's history
  * is unchanged.
  */

@@ -79,7 +79,7 @@ export function expandObject(changes) {
 
 /**
  * Apply an expanded change set the way V13's `_updateDiff` does: deep merge, `-=key` DELETES, and
- * `==key` replaces wholesale (the companion-effect marker a currency credit writes, issue 1773).
+ * `==key` replaces wholesale (the companion-effect marker a currency credit writes).
  *
  * @param {object} target Object to mutate.
  * @param {object} changes Expanded change set.
@@ -123,7 +123,7 @@ export function installUpdateSemantics(document) {
 }
 
 /**
- * Core's stored-data members on a lab Actor (issue 2008): `_source` reads the same live data
+ * Core's stored-data members on a lab Actor: `_source` reads the same live data
  * `update` writes, never a copy, `overrides` stores an effect's change nested as core does, and
  * `canUserModify` answers core's OWNER test, which every lab viewer passes.
  *

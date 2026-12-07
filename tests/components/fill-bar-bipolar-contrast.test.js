@@ -1,5 +1,5 @@
 /**
- * Issue 2821: the bipolar `FillBar` paints its positive half `--fab-success-text` and its negative
+ * The bipolar `FillBar` paints its positive half `--fab-success-text` and its negative
  * half `--fab-danger-text`, the pale text inks, and each reads at least 3:1 against the track it
  * sits on in all seven palettes: the thin track, and the default track on the grounds a published
  * component sits on.

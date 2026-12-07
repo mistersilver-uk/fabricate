@@ -1,5 +1,5 @@
 /**
- * The Counters screen, mounted over the real library section (issue 3009): live-applied edits, the
+ * The Counters screen, mounted over the real library section: live-applied edits, the
  * name rule, limits, search-gated reorder, and the delete confirmation.
  */
 import assert from 'node:assert/strict';
@@ -10,21 +10,32 @@ import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
-import { confirmCounterDelete } from '../../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
+import { esc } from '../../src/ui/presenters/htmlEscape.js';
+import {
+  confirmActionDelete,
+  confirmCounterDelete,
+} from '../../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
+import { actionUses } from '../../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/iterative/CountersView.svelte';
+
+const IT = 'FABRICATE.Admin.Manager.Iterative';
+const itText = (name, data = {}) => rendered(`${IT}.${name}`, data);
+const SLAG = 'Slag';
+const HEAT = 'Heat';
 
 const counter = (id, label, extra = {}) => ({ id, label, limit: 'none', ...extra });
 const LIBRARY = Object.freeze({
   version: 2,
   counters: [
     counter('iron', 'Iron', { limit: 'global', min: 0, max: 9, description: 'Raw ore.' }),
-    counter('heat', 'Heat', { limit: 'perRecipe', min: 1, max: 5 }),
-    counter('slag', 'Slag'),
+    counter('heat', HEAT, { limit: 'perRecipe', min: 1, max: 5 }),
+    counter('slag', SLAG),
   ],
   actions: [
     action('stoke', 'Stoke <b>hot</b>', {
@@ -73,7 +84,7 @@ function makeHarness({ iterative = LIBRARY, confirmed = true, ...extra } = {}) {
     refresh: async () => live.set('counters', structuredClone(system.iterative.counters)),
     confirmDiscardDirty: () => 'discard',
   });
-  const text = (_key, fallback) => fallback;
+  const text = (key) => game.i18n.localize(key);
   const confirmDialog = async (options) => {
     calls.dialogs.push(options);
     return confirmed ? options.yes.callback() : options.no.callback();
@@ -142,8 +153,10 @@ async function type(input, value, { commit = true } = {}) {
 }
 
 describe('the Counters screen', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -154,32 +167,55 @@ describe('the Counters screen', () => {
     await new Promise((resolve) => setImmediate(resolve));
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('lists the counters in persisted order with their limit and usage, and has no Save', async () => {
     await mountView();
     assert.deepEqual(rowIds(), ['iron', 'heat', 'slag']);
     assert.equal(
       rowOf('iron').querySelector('[data-iterative-counter-limit]').textContent.trim(),
-      'Global 0 to 9'
+      itText('LimitGlobalRow', { min: 0, max: 9 })
     );
     assert.equal(
       rowOf('heat').querySelector('[data-iterative-counter-limit]').textContent.trim(),
-      'Per recipe · default 1 to 5'
+      itText('LimitPerRecipeRow', { min: 1, max: 5 })
     );
     assert.equal(
       rowOf('heat').querySelector('[data-iterative-counter-usage]').textContent.trim(),
-      '1 action · 1 step'
+      `${itText('UsageActionOne')} · ${itText('UsageStepOne')}`
     );
     assert.equal(
       rowOf('slag').querySelector('[data-iterative-counter-usage]').textContent.trim(),
-      'Not used yet'
+      itText('UsageNone')
     );
     assert.equal(
       target.querySelector('[data-iterative-counters-count]').textContent.trim(),
-      '3 of 3'
+      itText('CountersCount', { shown: 3, total: 3 })
     );
-    assert.ok(!/save/i.test(target.textContent), 'edits apply as they are made');
+    const GENERIC = new Set(['data-keyboard-focus', 'data-tooltip-text']);
+    const hooks = new Set(
+      [...target.querySelectorAll('button')].flatMap((button) =>
+        button.getAttributeNames().filter((name) => name.startsWith('data-') && !GENERIC.has(name))
+      )
+    );
+    assert.deepEqual(
+      [...hooks].toSorted((a, b) => a.localeCompare(b)),
+      [
+        'data-iterative-add-counter',
+        'data-iterative-counter-clear',
+        'data-iterative-counter-delete',
+        'data-sortable-disclosure',
+        'data-sortable-grip',
+        'data-sortable-move',
+        'data-sortable-remove',
+        'data-stepper-decrement',
+        'data-stepper-increment',
+      ],
+      'only the add, row, bound and delete controls: edits apply as they are made, with no save'
+    );
   });
 
   it('shows a typed duplicate or empty name as a described Field error and writes nothing', async () => {
@@ -305,12 +341,12 @@ describe('the Counters screen', () => {
     const { calls } = await mountView({ confirmed: false, library });
     assert.equal(
       rowOf('slag').querySelector('[data-iterative-counter-usage]').textContent.trim(),
-      '1 other use'
+      itText('UsageOtherOne')
     );
     rowOf('slag').querySelector('[data-iterative-counter-delete]').click();
     await settle();
     const { content } = calls.dialogs[0];
-    assert.ok(content.includes('Slag is used in 1 place:'), content);
+    assert.ok(content.includes(esc(itText('DeleteCounterUsedOne', { name: SLAG }))), content);
     assert.equal(content.split('<li>').length - 1, 1, 'one use is listed');
   });
 
@@ -358,7 +394,7 @@ describe('the Counters screen', () => {
     await type(min, '20', { commit: false });
     assert.equal(calls.updates[0][1].iterative.counters[0].min, 20);
     const error = target.querySelector('[data-iterative-bounds-error]');
-    assert.equal(error.textContent.trim(), 'Min 20 is above max 9.');
+    assert.equal(error.textContent.trim(), itText('BoundsInverted', { min: 20, max: 9 }));
     for (const stepper of boundsOf('iron')) {
       assert.equal(stepper.getAttribute('aria-invalid'), 'true');
       assert.equal(stepper.getAttribute('aria-describedby'), error.querySelector('[id]').id);
@@ -390,7 +426,7 @@ describe('the Counters screen', () => {
     assert.equal(target.querySelectorAll('[data-sortable-move]').length, 0);
     assert.equal(
       target.querySelector('[data-iterative-counters-count]').textContent.trim(),
-      '1 of 3'
+      itText('CountersCount', { shown: 1, total: 3 })
     );
   });
 
@@ -427,17 +463,25 @@ describe('the Counters screen', () => {
     await settle();
     assert.equal(calls.dialogs.length, 1);
     const { title, content } = calls.dialogs[0];
-    assert.equal(title, 'Delete Heat?');
-    assert.ok(content.includes('Heat is used in 2 places:'), content);
+    assert.equal(title, itText('DeleteCounterTitle', { name: HEAT }));
     assert.ok(
-      content.includes('<li>Stoke &lt;b&gt;hot&lt;/b&gt; · cost</li>'),
+      content.includes(esc(itText('DeleteCounterUsed', { name: HEAT, count: 2 }))),
+      content
+    );
+    assert.ok(
+      content.includes(`<li>${esc(itText('UseCost', { name: 'Stoke <b>hot</b>' }))}</li>`),
       'the action name is escaped, with how it uses the counter'
     );
     assert.deepEqual(
       [calls.dialogs[0].yes.label, calls.dialogs[0].no.label],
-      ['Delete counter', 'Cancel']
+      [itText('DeleteCounterConfirm'), rendered('FABRICATE.Admin.Manager.Cancel')]
     );
-    assert.ok(content.includes('<li>Shield &amp; Rim › Frame</li>'), 'the step is named');
+    assert.ok(
+      content.includes(
+        `<li>${esc(itText('UseStep', { recipe: 'Shield & Rim', step: 'Frame' }))}</li>`
+      ),
+      'the step is named'
+    );
     assert.ok(!content.includes('<b>hot</b>'));
     assert.equal(calls.updates.length, 0);
     assert.deepEqual(rowIds(), ['iron', 'heat', 'slag']);
@@ -469,14 +513,23 @@ describe('the Counters screen', () => {
     });
     assert.equal(
       rowOf('slag').querySelector('[data-iterative-counter-usage]').textContent.trim(),
-      '2 other uses'
+      itText('UsageOthers', { count: 2 })
     );
     rowOf('slag').querySelector('[data-iterative-counter-delete]').click();
     await settle();
     const { content } = calls.dialogs[0];
-    assert.ok(content.includes('Slag is used in 2 places:'), content);
-    assert.ok(content.includes('<li>Thrift &lt;i&gt; · adjustment</li>'), content);
-    assert.ok(content.includes('<li>Iron ore · starting counters</li>'), content);
+    assert.ok(
+      content.includes(esc(itText('DeleteCounterUsed', { name: SLAG, count: 2 }))),
+      content
+    );
+    assert.ok(
+      content.includes(`<li>${esc(itText('UseAdjustment', { name: 'Thrift <i>' }))}</li>`),
+      content
+    );
+    assert.ok(
+      content.includes(`<li>${esc(itText('UseStartRule', { name: 'Iron ore' }))}</li>`),
+      content
+    );
     assert.equal(calls.updates.length, 0);
   });
 
@@ -486,7 +539,7 @@ describe('the Counters screen', () => {
     await settle();
     const { content } = calls.dialogs[0];
     assert.ok(!content.includes('<ul>'), content);
-    assert.ok(content.includes('Slag is not used'));
+    assert.ok(content.includes(esc(itText('DeleteCounterUnused', { name: SLAG }))));
     assert.deepEqual(
       calls.updates[0][1].iterative.counters.map((entry) => entry.id),
       ['iron', 'heat']
@@ -494,7 +547,7 @@ describe('the Counters screen', () => {
     assert.ok(
       target
         .querySelector('[data-iterative-counters-status]')
-        .textContent.includes('Slag deleted.'),
+        .textContent.includes(itText('CounterDeleted', { name: SLAG })),
       'announced through the screen’s live region'
     );
     assert.ok(
@@ -520,7 +573,7 @@ describe('the Counters screen', () => {
     assert.ok(
       target
         .querySelector('[data-iterative-counters-status]')
-        .textContent.includes('Slag deleted.'),
+        .textContent.includes(itText('CounterDeleted', { name: SLAG })),
       'the announcement outlives the list'
     );
     assert.ok(document.activeElement === target.querySelector('[data-iterative-add-counter]'));
@@ -531,8 +584,10 @@ describe('the Counters screen', () => {
     target = document.createElement('div');
     target.className = 'fabricate-manager';
     document.body.appendChild(target);
-    const text = (key, fallback) =>
-      key === 'FABRICATE.Admin.Manager.Iterative.ExplainerExample' ? 'Hitze' : fallback;
+    const text = (key) =>
+      key === 'FABRICATE.Admin.Manager.Iterative.ExplainerExample'
+        ? 'Hitze'
+        : game.i18n.localize(key);
     mounted = mount(View, { target, props: { ...harness.props, text } });
     await settle();
     assert.ok(target.querySelector('[data-iterative-explainer]').textContent.includes('Hitze'));
@@ -542,5 +597,36 @@ describe('the Counters screen', () => {
     await mountView({ unsupported: true, counters: [] });
     assert.ok(Boolean(target.querySelector('[data-iterative-unsupported-notice][role="alert"]')));
     assert.ok(!target.querySelector('[data-iterative-counter-list]'));
+  });
+
+  it('counts a recipe override as a use of the action, with no other use', async () => {
+    const HAMMER = 'Hammer';
+    const RECIPE_NAME = 'Blade recipe';
+    const library = { actions: [{ id: 'hammer', label: HAMMER }] };
+    const recipes = [
+      {
+        id: 'r-blade',
+        name: RECIPE_NAME,
+        iterative: { counters: [], actionDifficulty: [{ actionId: 'hammer', difficulty: {} }] },
+      },
+    ];
+    const uses = actionUses(library, recipes, 'hammer');
+    assert.deepEqual([uses.actions.length, uses.steps.length, uses.others.length], [0, 0, 0]);
+    let content = '';
+    await confirmActionDelete({
+      confirmDialog: async (options) => {
+        content = options.content;
+        return true;
+      },
+      text: (key) => game.i18n.localize(key),
+      action: library.actions[0],
+      uses,
+    });
+    assert.ok(content.includes(esc(itText('DeleteActionUsedOne', { name: HAMMER }))), content);
+    assert.ok(
+      content.includes(`<li>${esc(itText('UseDifficultyOverride', { recipe: RECIPE_NAME }))}</li>`),
+      content
+    );
+    assert.ok(!content.includes(esc(itText('DeleteActionUnused', { name: HAMMER }))));
   });
 });

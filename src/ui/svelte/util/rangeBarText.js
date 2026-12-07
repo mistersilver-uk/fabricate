@@ -1,5 +1,5 @@
 /**
- * The range bar's own words (issue 2435): its default group name, the name qualified by the
+ * The range bar's own words: its default group name, the name qualified by the
  * previewed record, the default boundary name and every handle's value text. Each reads its own
  * `Common.RangeBar` lang key through `localizeOr` with its English as the fallback: with no lang
  * loaded it reads the English that `tests/fixtures/threshold-band-strip/checkCallerStrips.js` pins.
@@ -51,4 +51,22 @@ export function handleValueText({ binding, value, offset, record }) {
         value,
         offset: signed,
       });
+}
+
+/** One hidden-list line: a band or marker `label` stated with its `value`, through its format key. */
+function describedLine(label, value) {
+  return localizeOr('FABRICATE.Common.RangeBar.DescribedLine', '{label}: {value}', {
+    label,
+    value,
+  });
+}
+
+/** The hidden list's lines: each band (with its `range` when it has one), then each fixed marker's reading. */
+export function describedLines(bands, fixed, formatValue) {
+  return [
+    ...bands.map((band) => (band.range ? describedLine(band.name, band.range) : band.name)),
+    ...fixed.map(({ marker, value }) =>
+      describedLine(marker.label, marker.valueText ?? formatValue(value))
+    ),
+  ];
 }

@@ -1,5 +1,5 @@
 /**
- * The smoke's second Foundry client (issue 2192): it joins over HTTP with the canvas off, and its
+ * The smoke's second Foundry client: it joins over HTTP with the canvas off, and its
  * browser context never outlives a failed join to starve the GM page for the rest of the walk.
  */
 import assert from 'node:assert/strict';

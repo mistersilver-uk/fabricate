@@ -1,7 +1,6 @@
-/** Issue 2005 — the salvage check override follows the salvage check's evaluation (Q16). */
+/** The salvage check override follows the salvage check's evaluation. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -10,6 +9,7 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   chooseSelectOption,
   closeSelectPanel,
@@ -48,7 +48,7 @@ const CHARACTERS = { 'actor-sera': SERA, 'actor-idrin': IDRIN };
 const evaluation = ({ direction = 'under', source = 'attribute', kind = 'add' } = {}) => ({
   product: 'sum',
   direction,
-  target: { source, expression: '@skills.smith.level', adjustmentKind: kind },
+  target: { source, expression: EXPRESSION, adjustmentKind: kind },
 });
 
 function mountOverride({ salvage = {}, config = {}, ...rest } = {}) {
@@ -77,6 +77,30 @@ function mountOverride({ salvage = {}, config = {}, ...rest } = {}) {
   return harness.mount(props).then((target) => ({ target, drafts, dirty }));
 }
 
+let restoreI18n;
+const SE = 'FABRICATE.Admin.Manager.Component.SalvageEditor';
+const PS = 'FABRICATE.Admin.Manager.Checks.PlayerSees';
+const EV = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+const CNT = 'FABRICATE.Admin.Manager.Checks.Count.Overrides';
+const EXPRESSION = '@skills.smith.level';
+const subject = () => localized(`${PS}.SalvageSubject`);
+const meet = () => localized(`${EV}.CmpMeet`);
+const exceed = () => localized(`${EV}.CmpExceed`);
+const fixedUnder = (cmp, dc) => rendered(`${PS}.FixedUnder`, { cmp, dc, subject: subject() });
+const fixedOver = (dc) => rendered(`${PS}.FixedOver`, { dc, subject: subject() });
+/** The character's resolved value, as the line writes it, plus any adjustment after a comma. */
+const resolved = (actor, adjustment = '') => {
+  const value = rendered(`${EV}.ScaleSourceValue`, {
+    actor: actor.name,
+    expression: EXPRESSION,
+    value: actor.rollData.skills.smith.level,
+  });
+  return adjustment === '' ? value : `${value}, ${adjustment}`;
+};
+const adjustmentTier = (tier, adjustment) =>
+  rendered(`${SE}.AdjustmentTier`, { name: tier.name, adjustment });
+const keptDc = (dc) => rendered(`${SE}.OverrideKeptDc`, { dc });
+const keptAdjustment = (adjustment) => rendered(`${SE}.OverrideKeptAdjustment`, { adjustment });
 const flush = () => new Promise((done) => setTimeout(done, 0));
 const card = (target) => target.querySelector('[data-salvage-dc-override]');
 const title = (target) => card(target).querySelector('.manager-salvage-dc-title').textContent.trim();
@@ -131,9 +155,15 @@ async function clearInput(input) {
   await flush();
 }
 
-describe('ComponentEditView — the salvage override follows the evaluation (issue 2005)', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+describe('ComponentEditView — the salvage override follows the evaluation', () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('a roll-under fixed target edits the DC override as a Target, and names what players see', async () => {
@@ -142,28 +172,20 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       config: { evaluation: evaluation({ source: 'fixed' }) },
     });
     assert.equal(card(target).dataset.salvageOverrideField, 'dcOverride');
-    assert.equal(title(target), 'Target override');
-    assert.equal(
-      hint(target),
-      'Replaces the system target for this component. The total must stay at or under it.'
-    );
+    assert.equal(title(target), localized(`${SE}.OverrideTarget`));
+    assert.equal(hint(target), rendered(`${SE}.OverrideTargetHint`, { cmp: meet() }));
     assert.deepEqual(presetLabels(target), [
-      'System default — Target 15',
-      'Easy — Target 10',
-      'Standard — Target 15',
-      'Hard — Target 20',
-      'Custom…',
+      rendered(`${SE}.DcSystemDefaultTarget`, { dc: 15 }),
+      ...TIERS.map((tier) => rendered(`${SE}.DcTierTarget`, { name: tier.name, dc: tier.dc })),
+      localized(`${SE}.DcCustom`),
     ]);
-    assert.equal(playerSees(target), 'Salvage check · stay at or under 15');
-    assert.equal(
-      kept(target),
-      'A difficulty adjustment override of −2 is kept on this component. This system does not read it, so it is not shown for editing.'
-    );
+    assert.equal(playerSees(target), fixedUnder(meet(), 15));
+    assert.equal(kept(target), keptAdjustment('−2'));
 
     await choose(target, 'dc:10');
     assert.equal(lastSalvage(drafts).dcOverride, 10, 'the preset writes the DC');
     assert.equal(lastSalvage(drafts).adjustmentOverride, -2, 'and never the dormant adjustment');
-    assert.equal(playerSees(target), 'Salvage check · stay at or under 10');
+    assert.equal(playerSees(target), fixedUnder(meet(), 10));
   });
 
   it('a strict comparison reads `under` in the hint and the Player sees line', async () => {
@@ -171,8 +193,8 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       salvage: { dcOverride: 12 },
       config: { thresholdMode: 'exceed', evaluation: evaluation({ source: 'fixed' }) },
     });
-    assert.match(hint(target), /The total must stay under it\.$/);
-    assert.equal(playerSees(target), 'Salvage check · stay under 12');
+    assert.equal(hint(target), rendered(`${SE}.OverrideTargetHint`, { cmp: exceed() }));
+    assert.equal(playerSees(target), fixedUnder(exceed(), 12));
   });
 
   it('a character value edits the adjustment override with the tiers as adjustment presets', async () => {
@@ -180,31 +202,28 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       salvage: { dcOverride: 15, adjustmentOverride: null },
     });
     assert.equal(card(target).dataset.salvageOverrideField, 'adjustmentOverride');
-    assert.equal(title(target), 'Difficulty adjustment override');
-    assert.equal(
-      hint(target),
-      'Adjusts the character value this component is salvaged against. Added to the value.'
-    );
+    assert.equal(title(target), localized(`${SE}.OverrideAdjustment`));
+    assert.equal(hint(target), localized(`${SE}.OverrideAddHint`));
     assert.deepEqual(presetLabels(target), [
-      'System default — base adjustment',
-      'Easy — +2',
-      'Standard — 0',
-      'Hard — −2',
-      'Custom…',
+      localized(`${SE}.AdjustmentSystemDefault`),
+      adjustmentTier(TIERS[0], '+2'),
+      adjustmentTier(TIERS[1], '0'),
+      adjustmentTier(TIERS[2], '−2'),
+      localized(`${SE}.DcCustom`),
     ]);
-    assert.equal(selectTriggerText(target, PRESET), 'System default — base adjustment');
-    assert.equal(
-      kept(target),
-      'A DC override of 15 is kept on this component. This system does not read it, so it is not shown for editing.'
-    );
+    assert.equal(selectTriggerText(target, PRESET), localized(`${SE}.AdjustmentSystemDefault`));
+    assert.equal(kept(target), keptDc(15));
     assert.equal(
       playerSees(target),
-      'Salvage check · stay at or under the character value (@skills.smith.level)',
+      rendered(`${PS}.UnderNoCharacter`, { cmp: meet(), source: EXPRESSION, subject: subject() }),
       'with no character chosen the line names the formula'
     );
-    assert.equal(note(target), 'Choose a character in Preview as to see what this resolves to.');
+    assert.equal(note(target), localized(`${EV}.ValueNoActor`));
     await previewAs(target, 'actor-sera');
-    assert.equal(playerSees(target), 'Salvage check · stay at or under 12 (Sera Vane @skills.smith.level 12)');
+    assert.equal(
+      playerSees(target),
+      rendered(`${PS}.Under`, { cmp: meet(), target: 12, source: resolved(SERA), subject: subject() })
+    );
     assert.equal(note(target), '', 'a chosen character needs no note');
     assert.ok(!dirty.includes(true), 'rendering a dormant override, or previewing it, is not an edit');
 
@@ -213,7 +232,12 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     assert.equal(lastSalvage(drafts).dcOverride, 15, 'the dormant DC survives the preset');
     assert.equal(
       playerSees(target),
-      'Salvage check · stay at or under 10 (Sera Vane @skills.smith.level 12, −2)'
+      rendered(`${PS}.Under`, {
+        cmp: meet(),
+        target: 10,
+        source: resolved(SERA, '−2'),
+        subject: subject(),
+      })
     );
   });
 
@@ -221,7 +245,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     const { target, drafts } = await mountOverride({
       salvage: { dcOverride: 15, adjustmentOverride: -2 },
     });
-    assert.equal(selectTriggerText(target, PRESET), 'Hard — −2');
+    assert.equal(selectTriggerText(target, PRESET), adjustmentTier(TIERS[2], '−2'));
     await choose(target, 'system');
     assert.equal(lastSalvage(drafts).adjustmentOverride, null, 'the adjustment is cleared');
     assert.equal(lastSalvage(drafts).dcOverride, 15, 'and the DC override is kept');
@@ -232,17 +256,19 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       salvage: { dcOverride: null, adjustmentOverride: 0.7 },
       config: { evaluation: evaluation({ kind: 'multiply' }) },
     });
-    assert.equal(
-      hint(target),
-      'Adjusts the character value this component is salvaged against. Multiplied, rounded down.'
-    );
-    assert.equal(selectTriggerText(target, PRESET), 'Custom…');
+    assert.equal(hint(target), localized(`${SE}.OverrideMultiplyHint`));
+    assert.equal(selectTriggerText(target, PRESET), localized(`${SE}.DcCustom`));
     const input = target.querySelector('[data-salvage-adjustment-custom]');
     assert.equal(input.value, '×0.7', 'never snapped or truncated');
     await previewAs(target, 'actor-sera');
     assert.equal(
       playerSees(target),
-      'Salvage check · stay at or under 8 (Sera Vane @skills.smith.level 12, ×0.7)'
+      rendered(`${PS}.Under`, {
+        cmp: meet(),
+        target: 8,
+        source: resolved(SERA, '×0.7'),
+        subject: subject(),
+      })
     );
 
     await typeCommit(input, '×½');
@@ -260,7 +286,11 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     await typeCommit(input, '-3');
     assert.equal(lastSalvage(drafts).adjustmentOverride, -3);
     assert.equal(lastSalvage(drafts).dcOverride, 15);
-    assert.equal(selectTriggerText(target, PRESET), 'Custom…', 'the control stays on Custom…');
+    assert.equal(
+      selectTriggerText(target, PRESET),
+      localized(`${SE}.DcCustom`),
+      'the control stays on Custom…'
+    );
   });
 
   it('a roll-high character value reads `reach` in the Player sees line', async () => {
@@ -268,26 +298,36 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       salvage: { adjustmentOverride: 2 },
       config: { evaluation: evaluation({ direction: 'over' }) },
     });
-    assert.equal(title(target), 'Difficulty adjustment override');
+    assert.equal(title(target), localized(`${SE}.OverrideAdjustment`));
     await previewAs(target, 'actor-sera');
-    assert.equal(playerSees(target), 'Salvage check · reach 14 (Sera Vane @skills.smith.level 12, +2)');
+    assert.equal(
+      playerSees(target),
+      rendered(`${PS}.Over`, { target: 14, source: resolved(SERA, '+2'), subject: subject() })
+    );
   });
 
   it('without a character the Player sees line names the formula and says none is chosen', async () => {
     const { target } = await mountOverride({ salvage: { adjustmentOverride: -2 } });
     assert.equal(
       target.querySelector('[data-override-preview-actor]').textContent.trim(),
-      'No actor',
+      localized('FABRICATE.Admin.Manager.Checks.PreviewAs.NoActor'),
       'the picker starts on No actor'
     );
     assert.equal(
       playerSees(target),
-      'Salvage check · stay at or under the character value (@skills.smith.level, −2)'
+      rendered(`${PS}.UnderNoCharacter`, {
+        cmp: meet(),
+        source: `${EXPRESSION}, −2`,
+        subject: subject(),
+      })
     );
-    assert.equal(note(target), 'Choose a character in Preview as to see what this resolves to.');
+    assert.equal(note(target), localized(`${EV}.ValueNoActor`));
     await previewAs(target, 'actor-sera');
     await previewAs(target, 'no-actor');
-    assert.match(playerSees(target), /the character value/, 'choosing No actor returns to the formula');
+    assert.ok(
+      mentions(playerSees(target), `${PS}.UnderNoCharacter`),
+      'choosing No actor returns to the formula'
+    );
   });
 
   it('a character missing the value is named rather than read as zero', async () => {
@@ -295,7 +335,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     await previewAs(target, 'actor-idrin');
     assert.equal(
       playerSees(target),
-      'Idrin Ashfall has no value at @skills.smith.level. The check cannot resolve for them.'
+      rendered(`${EV}.ValueUnresolved`, { actor: IDRIN.name, path: EXPRESSION })
     );
   });
 
@@ -307,7 +347,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       salvageCheckConfig: { dc: 15, evaluation: evaluation({ source: 'fixed' }) },
     });
     assert.equal(card(target).dataset.salvageOverrideField, 'dcOverride');
-    assert.equal(selectTriggerText(target, PRESET), 'Custom…');
+    assert.equal(selectTriggerText(target, PRESET), localized(`${SE}.DcCustom`));
     assert.equal(target.querySelector('[data-salvage-dc-custom]').value, '12');
     assert.ok(drafts.length > 0, 'the editor reported its draft');
     assert.ok(
@@ -326,11 +366,11 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     );
     harness.remount();
     const reopened = await mountOverride({ salvage: saved });
-    assert.equal(selectTriggerText(reopened.target, PRESET), 'Easy — +2');
+    assert.equal(selectTriggerText(reopened.target, PRESET), adjustmentTier(TIERS[0], '+2'));
     assert.ok(!reopened.dirty.includes(true), 'reopening the saved record is clean');
   });
 
-  it('stacks frames 23-24: a kicker, the controls, the hint, then a standing callout', async () => {
+  it('stacks a kicker, the controls, the hint, then a standing callout', async () => {
     const { target } = await mountOverride({ salvage: { dcOverride: 15, adjustmentOverride: -2 } });
     const root = card(target);
     const order = ['.manager-salvage-dc-title', PRESET, '[data-salvage-override-hint]'].map((selector) =>
@@ -341,48 +381,60 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       const follows = order[i - 1].compareDocumentPosition(order[i]);
       assert.ok(follows & globalThis.Node.DOCUMENT_POSITION_FOLLOWING, `part ${i} follows part ${i - 1}`);
     }
-    const kept = root.querySelector('[data-salvage-override-kept]');
-    assert.ok(kept.classList.contains('manager-callout'), 'the kept value is a Callout, not a Notice');
-    assert.equal(kept.dataset.calloutTone, 'neutral');
-    assert.ok(root.querySelector('[data-override-player-sees] .fab-kicker'), 'Player sees is the Kicker');
+    const keptCallout = root.querySelector('[data-salvage-override-kept]');
+    assert.ok(keptCallout.classList.contains('manager-callout'), 'the kept value is a Callout, not a Notice');
+    assert.equal(keptCallout.dataset.calloutTone, 'neutral');
+    assert.equal(
+      root.querySelector(':scope [data-override-player-sees] .fab-kicker').textContent.trim(),
+      localized(`${PS}.Title`)
+    );
+    assert.equal(
+      root.querySelector(':scope [data-salvage-manage-presets]').textContent.trim(),
+      localized(`${SE}.ManagePresets`)
+    );
+    assert.ok(root.querySelector(':scope [data-override-player-sees] .fab-kicker'), 'Player sees is the Kicker');
   });
 
-  it('a roll-high fixed DC reads as frame 23, names a kept adjustment and shows what the player sees', async () => {
+  it('a roll-high fixed DC names a kept adjustment and shows what the player sees', async () => {
     const { target, drafts } = await mountOverride({
       salvage: { dcOverride: null, adjustmentOverride: -2 },
       config: { evaluation: evaluation({ direction: 'over', source: 'fixed' }) },
     });
-    assert.equal(title(target), 'Salvage DC override');
-    assert.equal(hint(target), 'Replaces the system DC for this component.');
-    assert.equal(playerSees(target), 'Salvage check · DC 15', 'frame 23: every check shows it');
+    assert.equal(title(target), localized(`${SE}.DcOverride`));
+    assert.equal(hint(target), localized(`${SE}.DcOverrideHint`));
+    assert.equal(playerSees(target), fixedOver(15), 'every check shows it');
     assert.ok(
       !target.querySelector('[data-override-preview-actor]'),
       'a fixed DC reads no character, so it offers no Preview-as picker'
     );
     assert.equal(
       kept(target),
-      'A difficulty adjustment override of −2 is kept on this component. This system does not read it, so it is not shown for editing.',
+      keptAdjustment('−2'),
       'the kept adjustment is named here as the task editor names it'
     );
     await choose(target, 'custom');
     await typeCommit(target.querySelector('[data-salvage-dc-custom]'), '12');
     assert.equal(lastSalvage(drafts).dcOverride, 12);
-    assert.equal(playerSees(target), 'Salvage check · DC 12', 'the line follows the override');
+    assert.equal(playerSees(target), fixedOver(12), 'the line follows the override');
   });
 
-  it('ships frame 23 wording for the roll-high fixed DC in the language file', () => {
-    const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-    const keys = lang.FABRICATE.Admin.Manager.Component.SalvageEditor;
-    assert.equal(keys.DcOverride, 'Salvage DC override');
-    assert.equal(keys.DcOverrideHint, 'Replaces the system DC for this component.');
+  it('labels each DC tier plainly when the check reads a fixed DC rather than a target', async () => {
+    const { target } = await mountOverride({
+      config: { evaluation: evaluation({ direction: 'over', source: 'fixed' }) },
+    });
+    assert.deepEqual(presetLabels(target), [
+      rendered(`${SE}.DcSystemDefault`, { dc: 15 }),
+      ...TIERS.map((tier) => rendered(`${SE}.DcTier`, { name: tier.name, dc: tier.dc })),
+      localized(`${SE}.DcCustom`),
+    ]);
   });
 
   it('names the static system DC in the preset and the line, since salvage never runs the DC macro', async () => {
     const { target } = await mountOverride({
       config: { evaluation: evaluation({ direction: 'over', source: 'fixed' }) },
     });
-    assert.equal(presetLabels(target)[0], 'System default — DC 15');
-    assert.equal(playerSees(target), 'Salvage check · DC 15');
+    assert.equal(presetLabels(target)[0], rendered(`${SE}.DcSystemDefault`, { dc: 15 }));
+    assert.equal(playerSees(target), fixedOver(15));
   });
 
   it('the system default and the line both read the DC of the sub-object salvage rolls', async () => {
@@ -391,8 +443,8 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
       salvageCheckDc: 15,
       config: { dc: 18, type: 'relative', evaluation: evaluation({ direction: 'over', source: 'fixed' }) },
     });
-    assert.equal(presetLabels(target)[0], 'System default — DC 18');
-    assert.equal(playerSees(target), 'Salvage check · DC 18');
+    assert.equal(presetLabels(target)[0], rendered(`${SE}.DcSystemDefault`, { dc: 18 }));
+    assert.equal(playerSees(target), fixedOver(18));
   });
 
   it('an invalid adjustment is named as invalid, not as a missing value', async () => {
@@ -403,7 +455,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     await previewAs(target, 'actor-sera');
     assert.equal(
       playerSees(target),
-      'Salvage check cannot resolve: the difficulty adjustment ×−2 is invalid; a multiplier must be above zero.'
+      rendered(`${PS}.AdjustmentInvalid`, { adjustment: '×−2', subject: subject() })
     );
     assert.equal(
       card(target).querySelector('[data-override-player-sees]').dataset.overridePlayerSees,
@@ -422,7 +474,7 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
     assert.ok(Boolean(message), 'the field names the invalid override');
     assert.equal(
       message.textContent.trim(),
-      'This override does not suit its kind: an added adjustment must be a finite number and a multiplier must be above zero.'
+      localized(`${SE}.OverrideInvalidForKind`)
     );
     assert.equal(input.getAttribute('aria-describedby'), message.id);
   });
@@ -466,9 +518,15 @@ describe('ComponentEditView — the salvage override follows the evaluation (iss
 
 });
 
-describe('ComponentEditView — the successes needed override of a count check (issue 2006)', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+describe('ComponentEditView — the successes needed override of a count check', () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   const COUNT_TIERS = [
@@ -494,6 +552,8 @@ describe('ComponentEditView — the successes needed override of a count check (
     });
   const keptNotices = (target) =>
     [...target.querySelectorAll('[data-salvage-override-kept]')].map((node) => node.textContent.trim());
+  const pool = (count) =>
+    rendered(`${CNT}.PlayerSeesPool`, { count, die: 10, symbol: '≥', threshold: '8', subject: subject() });
   const customInput = (target) => target.querySelector('[data-salvage-successes-custom]');
 
   it('edits the successes override from the tiers\' successes, naming both dormant overrides', async () => {
@@ -501,29 +561,24 @@ describe('ComponentEditView — the successes needed override of a count check (
       salvage: { dcOverride: 15, adjustmentOverride: -2 },
     });
     assert.equal(card(target).dataset.salvageOverrideField, 'successesOverride');
-    assert.equal(title(target), 'Successes needed override');
-    assert.equal(
-      hint(target),
-      'Replaces the successes needed for this component. The pool and threshold still come from the check.'
-    );
+    assert.equal(title(target), localized(`${CNT}.Title`));
+    assert.equal(hint(target), localized(`${CNT}.HintComponent`));
+    const systemDefault = rendered(`${CNT}.SystemDefault`, { count: 3 });
     assert.deepEqual(presetLabels(target), [
-      'System default — 3 successes needed',
-      'One — 1 success needed',
-      'Two — 2 successes needed',
-      'Custom…',
+      systemDefault,
+      rendered(`${CNT}.PresetOne`, { name: COUNT_TIERS[0].name }),
+      rendered(`${CNT}.Preset`, { name: COUNT_TIERS[1].name, count: COUNT_TIERS[1].successes }),
+      localized(`${SE}.DcCustom`),
     ]);
-    assert.equal(selectTriggerText(target, PRESET), 'System default — 3 successes needed');
-    assert.deepEqual(keptNotices(target), [
-      'A DC override of 15 is kept on this component. This system does not read it, so it is not shown for editing.',
-      'A difficulty adjustment override of −2 is kept on this component. This system does not read it, so it is not shown for editing.',
-    ]);
-    assert.equal(playerSees(target), 'Salvage check · 3 successes needed · d10s, success on ≥ 8');
+    assert.equal(selectTriggerText(target, PRESET), systemDefault);
+    assert.deepEqual(keptNotices(target), [keptDc(15), keptAdjustment('−2')]);
+    assert.equal(playerSees(target), pool(3));
     assert.ok(!target.querySelector('[data-override-preview-actor]'), 'the line reads no character');
     assert.ok(!dirty.includes(true), 'rendering the dormant overrides is not an edit');
 
     await choose(target, 'req:2');
     assert.equal(lastSalvage(drafts).successesOverride, 2, 'the preset writes the successes needed');
-    assert.equal(playerSees(target), 'Salvage check · 2 successes needed · d10s, success on ≥ 8');
+    assert.equal(playerSees(target), pool(2));
     assert.equal(dirty.at(-1), true, 'a successes override is an edit');
 
     await choose(target, 'system');
@@ -537,14 +592,23 @@ describe('ComponentEditView — the successes needed override of a count check (
     );
   });
 
+  it('words a required count of one in the singular, in the preset and the line', async () => {
+    const { target } = await mountCount({ pool: { required: 1 } });
+    assert.equal(selectTriggerText(target, PRESET), localized(`${CNT}.SystemDefaultOne`));
+    assert.equal(
+      playerSees(target),
+      rendered(`${CNT}.PlayerSeesPoolOne`, { die: 10, symbol: '≥', threshold: '8', subject: subject() })
+    );
+  });
+
   it('types a custom count, and an off-list override shows under Custom… verbatim', async () => {
     const { target, drafts } = await mountCount({ salvage: { successesOverride: 7 } });
-    assert.equal(selectTriggerText(target, PRESET), 'Custom…');
+    assert.equal(selectTriggerText(target, PRESET), localized(`${SE}.DcCustom`));
     assert.equal(customInput(target).value, '7', 'never snapped to a tier');
-    assert.equal(customInput(target).getAttribute('aria-label'), 'Custom successes needed');
+    assert.equal(customInput(target).getAttribute('aria-label'), localized(`${CNT}.CustomLabel`));
     await typeCommit(customInput(target), '4');
     assert.equal(lastSalvage(drafts).successesOverride, 4);
-    assert.equal(playerSees(target), 'Salvage check · 4 successes needed · d10s, success on ≥ 8');
+    assert.equal(playerSees(target), pool(4));
     await typeCommit(customInput(target), '25');
     assert.equal(lastSalvage(drafts).successesOverride, 20, 'editing stops at 20');
     await clearInput(customInput(target));
@@ -565,7 +629,12 @@ describe('ComponentEditView — the successes needed override of a count check (
     });
     assert.equal(
       playerSees(target),
-      'Salvage check · 1 success needed · d20s, success on < @skills.smith.level'
+      rendered(`${CNT}.PlayerSeesPoolOne`, {
+        die: 20,
+        symbol: '<',
+        threshold: EXPRESSION,
+        subject: subject(),
+      })
     );
   });
 
@@ -576,7 +645,10 @@ describe('ComponentEditView — the successes needed override of a count check (
     assert.equal(saved.successesOverride, 1);
     harness.remount();
     const reopened = await mountCount({ salvage: saved });
-    assert.equal(selectTriggerText(reopened.target, PRESET), 'One — 1 success needed');
+    assert.equal(
+      selectTriggerText(reopened.target, PRESET),
+      rendered(`${CNT}.PresetOne`, { name: COUNT_TIERS[0].name })
+    );
     assert.ok(!reopened.dirty.includes(true), 'reopening the saved record is clean');
   });
 

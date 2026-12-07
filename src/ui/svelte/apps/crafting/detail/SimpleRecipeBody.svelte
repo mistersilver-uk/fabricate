@@ -17,11 +17,11 @@
     rollResult = null,
     onChoose = null,
     onChooseOption = null,
-    // Per-step requirement projection (issue 765). Present only for an explicit
+    // Per-step requirement projection. Present only for an explicit
     // multi-step `simple` recipe; [] otherwise. Forwarded from RecipeDetail's BODIES
     // dispatcher — a prop that skips it silently drops to [] and no step blocks render.
     steps = [],
-    // The requirement rail's interaction state (issue 917), spread straight onto
+    // The requirement rail's interaction state, spread straight onto
     // IoTable: which chooser is open, whether the rail is inert, and the callbacks
     // back to the store. One cohesive value rather than eight props threaded through
     // four bodies. `{}` renders a read-only rail with no chooser.

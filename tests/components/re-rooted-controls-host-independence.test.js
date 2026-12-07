@@ -1,8 +1,8 @@
 /*
- * THE RE-ROOTED CONTROLS, RENDERED IN THREE HOSTS (issues 1502, 1508 and 1509).
+ * THE RE-ROOTED CONTROLS, RENDERED IN THREE HOSTS.
  * ── THE MARKUP IS THE PRIMITIVE'S OWN CLASS LIST, READ OUT OF THE PRIMITIVE ─────────────────
  * The controls are rendered as markup rather than by compiling and mounting three Svelte
- * components into a browser page, on `manager-layout.test.js`'s precedent (`:8790`) and for its
+ * components into a browser page, on `manager-layout.test.js`'s precedent and for its
  * reason: what is under measurement is which rules in the sheet reach the classes the primitive
  * EMITS, and mounting adds a compile step that changes none of it. What keeps that honest is that
  * no class string is restated here — each is read from the component's own source, so a primitive
@@ -100,7 +100,7 @@ const SLIDER_CLASSES = (() => {
 
 /**
  * `EditorTabs` writes its root as a LITERAL at the head of an interpolated template and its
- * container class as a frozen PROP DEFAULT, so its contract is read out of both (issue 1509).
+ * container class as a frozen PROP DEFAULT, so its contract is read out of both.
  */
 const TABS_ROOT = (() => {
   const source = read('src/ui/svelte/components/EditorTabs.svelte');
@@ -123,8 +123,8 @@ const TABS_BUTTON_CLASS = (() => {
 const TABS_CLASSES = `${TABS_ROOT} ${TABS_CONTAINER_CLASS}`;
 
 /**
- * `EditorValidationSurface` composes FOUR unconditional literals and the root is the first
- * (issue 1509), which is what `composedClassRegion` in the area-scope gate reads.
+ * `EditorValidationSurface` composes FOUR unconditional literals and the root is the first,
+ * which is what `composedClassRegion` in the area-scope gate reads.
  */
 const VALIDATION_CLASSES = composedClasses(
   read('src/ui/svelte/components/EditorValidationSurface.svelte'),
@@ -164,7 +164,7 @@ const LINK_FIELD_CLASSES = (() => {
   return match[1];
 })();
 
-/** The class list `ModifierPillSelect` hands `Field`, read out of its own markup (issue 1515). */
+/** The class list `ModifierPillSelect` hands `Field`, read out of its own markup. */
 const PILL_SELECT_OWN_CLASSES = (() => {
   const source = read('src/ui/svelte/components/ModifierPillSelect.svelte');
   const match = source.match(/class=\{`(fabricate-pill-select[^`$]*)\$\{/u);
@@ -316,7 +316,7 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<section class="fabricate-pagination" data-probe="${host}-pagination"><span class="manager-pagination-summary">Showing 1-4 of 8</span><nav class="manager-pagination-nav"><button type="button" class="fabricate-icon-button" data-probe="${host}-pagination-arrow" aria-label="Previous"><i class="fas fa-chevron-left"></i></button><span class="manager-pagination-page">1 of 2</span></nav></section>`,
   }),
-  // THE PROBE IS THE CONTROL, NOT THE ROOT (issue 1508). `Field`'s root is a `<label>` and the
+  // The probe is the control, not the root. `Field`'s root is a `<label>` and the
   // thing the family's chrome reaches is the `<input type="text">` inside it, so that is what
   // carries the `data-probe`. The root element still writes the family's class string, which is
   // what the pinning test above reads and what the sheet's own rules are anchored on.
@@ -365,7 +365,7 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<span class="fabricate-slider manager-chance-slider manager-drop-rate-value" data-probe="${host}-slider-root" data-chance-slider><span class="manager-chance-slider-number manager-drop-rate-percent" data-probe="${host}-slider-percent"><input type="number" min="0" max="100" step="1" value="40" data-probe="${host}-slider-number"><span aria-hidden="true">%</span></span><span class="manager-chance-slider-control manager-drop-rate-control is-common" data-probe="${host}-slider" style="width: 240px; --fab-drop-rate-value: 40%;"><span class="manager-drop-rate-track" data-probe="${host}-slider-track"><span class="manager-drop-rate-fill" data-probe="${host}-slider-fill"></span></span><input type="range" min="0" max="100" step="1" value="40" data-probe="${host}-slider-range"></span></span>`,
   }),
-  // AND THE PROBE IS NOT THE ROOT FOR THE TAB STRIP EITHER (issue 1509). Its root is a
+  // And the probe is not the root for the tab strip either. Its root is a
   // `<div role="tablist">`, and the control it owns is the `<button role="tab">` inside it — two
   // of them here, because the RESTING and the ACTIVE tab are painted by two different rules and
   // the active underline is the thing this strip is recognisable by. The root carries the class
@@ -378,11 +378,11 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<div class="fabricate-tabs manager-editor-tabs" role="tablist" data-probe="${host}-tabs"><button type="button" role="tab" class="manager-editor-tab-button is-active" data-probe="${host}-tabs-active" aria-selected="true" data-keyboard-focus="true"><span>Overview</span></button><button type="button" role="tab" class="manager-editor-tab-button" data-probe="${host}-tabs-button" aria-selected="false" data-keyboard-focus="true"><span>Results</span></button></div>`,
   }),
-  // AND THE PROBE IS NOT THE ROOT FOR THE VALIDATION SURFACE EITHER (issue 1509). This family
+  // And the probe is not the root for the validation surface either. This family
   // owns no CONTROL at all — its root is a `<section>` and everything under it is sections,
   // lists and spans — so what is measured is the four things the surface draws: the summary card
   // with its medallion, the count rail, and the grouped row stack. Eighteen probes, because
-  // every one of them is painted by a rule this change re-rooted and none of them may depend on
+  // every one of them is painted by a rule the re-rooting touches and none of them may depend on
   // the host.
   Object.freeze({
     id: 'validation',
@@ -392,7 +392,7 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<section class="fabricate-validation manager-recipe-tab manager-recipe-validation manager-editor-validation-surface" data-probe="${host}-validation"><section class="manager-recipe-validation-summary-row" data-probe="${host}-validation-summary-row"><div class="manager-recipe-rail-summary is-block" data-probe="${host}-validation-summary"><span class="manager-recipe-rail-summary-medallion" data-probe="${host}-validation-medallion"><i class="fas fa-circle-xmark"></i></span><span class="manager-recipe-rail-summary-copy" data-probe="${host}-validation-copy"><span class="manager-recipe-rail-summary-title" data-probe="${host}-validation-title">Cannot be enabled</span><span class="manager-recipe-rail-summary-sub manager-muted" data-probe="${host}-validation-sub">Clear every blocking issue first.</span></span></div><ul class="manager-recipe-rail-counts" data-probe="${host}-validation-counts"><li class="manager-recipe-rail-count is-passing" data-probe="${host}-validation-count"><i class="fas fa-circle-check"></i><span class="manager-recipe-rail-count-label" data-probe="${host}-validation-count-label">Passing</span><span class="manager-recipe-rail-count-value" data-probe="${host}-validation-count-value">7</span></li></ul></section><div class="manager-recipe-val-group" data-probe="${host}-validation-group"><p class="manager-recipe-val-group-label" data-probe="${host}-validation-group-label">Requirements</p><ul class="manager-recipe-val-rows" data-probe="${host}-validation-rows"><li class="manager-recipe-val-row is-block" data-probe="${host}-validation-row"><i class="manager-recipe-val-status fas fa-circle-xmark" data-probe="${host}-validation-status"></i><div class="manager-recipe-val-copy" data-probe="${host}-validation-row-copy"><span class="manager-recipe-val-title" data-probe="${host}-validation-row-title">A game-world Item is linked</span></div></li></ul></div></section>`,
   }),
-  // AND THE PROBE IS NOT THE ROOT FOR THE OPTION CARDS EITHER (issue 1509 phase 3).
+  // And the probe is not the root for the option cards either.
   Object.freeze({
     id: 'option-cards',
     classes: OPTION_CARDS_CLASSES,
@@ -401,7 +401,7 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<fieldset class="fabricate-field fabricate-option-cards is-wide manager-resolution-mode-card manager-radio-card-group" data-probe="${host}-option-cards"><legend class="manager-resolution-mode-legend" data-probe="${host}-option-cards-legend">Resolution</legend><div class="manager-resolution-mode-options" data-probe="${host}-option-cards-options"><label class="manager-resolution-option is-active" data-probe="${host}-option-cards-row-active"><span class="manager-resolution-option-head" data-probe="${host}-option-cards-head"><span class="manager-resolution-option-icon" data-probe="${host}-option-cards-icon"><span class="fab-medallion is-glyph-chip is-corner-7 is-tone-accent" style="width:30px;height:30px"><i class="fas fa-wand-magic-sparkles"></i></span></span><span class="manager-resolution-option-text" data-probe="${host}-option-cards-text"><span class="manager-resolution-option-name" data-probe="${host}-option-cards-name">Simple</span><span class="manager-resolution-option-desc" data-probe="${host}-option-cards-desc">One ingredient set and one result group.</span></span><input type="radio" name="${host}-option-cards" checked data-probe="${host}-option-cards-radio-checked"></span></label><label class="manager-resolution-option" data-probe="${host}-option-cards-row"><span class="manager-resolution-option-head"><span class="manager-resolution-option-icon"><span class="fab-medallion is-glyph-chip is-corner-7 is-ink-neutral" style="width:30px;height:30px"><i class="fas fa-layer-group"></i></span></span><span class="manager-resolution-option-text"><span class="manager-resolution-option-name">Routed by ingredients</span></span><input type="radio" name="${host}-option-cards" data-probe="${host}-option-cards-radio"></span></label></div></fieldset>`,
   }),
-  // AND THE PROBE IS NOT THE ROOT FOR THE STATUS CARD EITHER (issue 1509 phase 4). This family
+  // And the probe is not the root for the status card either. This family
   // owns NO CONTROL: the switch inside it is `StatusToggle`'s, composed rather than written, and
   // it is rendered here exactly as the card renders it — with its own namespace root on it — so
   // the fixture is the card the product draws rather than a card-shaped approximation. It carries
@@ -428,7 +428,7 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<div class="fabricate-toggle-card manager-recipe-status-card is-info is-on" data-probe="${host}-toggle-card-info"><span class="manager-recipe-status-icon" aria-hidden="true" data-probe="${host}-toggle-card-info-icon"><i class="fas fa-circle-info"></i></span><div class="manager-recipe-status-copy"><p class="manager-recipe-status-title">Policy</p><p class="manager-recipe-status-sub manager-muted">Set by the world</p></div></div>`,
   }),
-  // AND THE PROBE IS NOT THE ROOT FOR THE LINK FIELD EITHER (issue 1509 phase 4).
+  // And the probe is not the root for the link field either.
   Object.freeze({
     id: 'link-field',
     classes: `${LINK_FIELD_CLASSES} is-linked`,
@@ -441,7 +441,7 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<div class="fabricate-link-field manager-item-drop-zone is-compact" data-manager-item-drop-zone="" data-probe="${host}-link-field-compact"><span class="manager-item-drop-zone-icon" aria-hidden="true" data-probe="${host}-link-field-compact-icon"><i class="fas fa-right-left"></i></span><span class="manager-item-drop-zone-copy" data-probe="${host}-link-field-compact-copy"><strong data-probe="${host}-link-field-compact-name">Drop an item to replace the source</strong><small data-probe="${host}-link-field-compact-hint">World item or compendium entry</small></span></div>`,
   }),
-  // AND THE PROBE IS NOT THE ROOT FOR THE PILL SELECT EITHER (issue 1515). Its root is the
+  // And the probe is not the root for the pill select either. Its root is the
   // `<Field as="div">` it renders, so that element carries `fabricate-field` and
   // `fabricate-pill-select` together — the second and last co-rooted family here — and the
   // controls this family owns are the add TRIGGER and the removable pill inside the row.
@@ -517,8 +517,8 @@ const EXTRA_PROBES = Object.freeze([
   'link-field-compact-copy',
   'link-field-compact-name',
   'link-field-compact-hint',
-  // AND THE PILL SELECT'S SIX (issue 1515). Every one of them is painted by a rule this change
-  // re-roots: the add trigger, the row, the pill, the pill's leading glyph, its truncating label
+  // And the pill select's six. Every one of them is painted by a rule the re-rooting
+  // touches: the add trigger, the row, the pill, the pill's leading glyph, its truncating label
   // span and its remove button, plus the placeholder line the empty face renders instead.
   'pill-select-menu',
   'pill-select-row',
@@ -530,17 +530,17 @@ const EXTRA_PROBES = Object.freeze([
   'pill-select-any',
 ]);
 
-/** The family RAIL whose rendered border box follows the host's `box-sizing`; the switch's track declares its own (issue 2525). */
+/** The family RAIL whose rendered border box follows the host's `box-sizing`; the switch's track declares its own. */
 const BORDERED_TRACK_PROBES = Object.freeze(['slider-track']);
 
 /** That rail, plus the fill INSIDE it, which inherits the same dependence. */
 const HOST_BOX_DEPENDENT_PROBES = Object.freeze([
   ...BORDERED_TRACK_PROBES,
   'slider-fill',
-  // THE TWO TAB BUTTONS, for the bordered rails' reason (issue 1509).
+  // The two tab buttons, for the bordered rails' reason.
   'tabs-active',
   'tabs-button',
-  // AND SEVEN OF THE OPTION CARD'S PROBES (issue 1509 phase 3), for ONE cause rather than seven.
+  // And seven of the option card's probes, for one cause rather than seven.
   // The two RADIO probes are deliberately NOT here: the radio declares `box-sizing: border-box`
   // in its own rule, so it lays out 16x16 in every host and its box is compared.
   'option-cards-options',
@@ -551,11 +551,11 @@ const HOST_BOX_DEPENDENT_PROBES = Object.freeze([
   'option-cards-text',
   'option-cards-name',
   'option-cards-desc',
-  // AND THE STATUS CARD'S COPY COLUMN AND ITS TWO LINES (issue 1509 phase 4).
+  // And the status card's copy column and its two lines.
   'toggle-card-copy',
   'toggle-card-title',
   'toggle-card-sub',
-  // AND THREE OF THE PILL SELECT'S (issue 1515).
+  // And three of the pill select's.
   'pill-select-menu',
   'pill-select-pill',
   'pill-select-row',
@@ -563,12 +563,12 @@ const HOST_BOX_DEPENDENT_PROBES = Object.freeze([
 
 /**
  * The two validation-surface probes whose laid-out BOX follows a MANAGER class rather than a
- * family one (issue 1509).
+ * family one.
  */
 const HOST_LEADING_PROBES = Object.freeze([
   'validation-copy',
   'validation-sub',
-  // AND THE PILL SELECT'S PLACEHOLDER LINE (issue 1515), for the identical reason a third time:
+  // And the pill select's placeholder line, for the identical reason a third time:
   'pill-select-any',
   // AND THE ROW THAT HOLDS IT, whose own box follows the line's. `.fabricate-manager
   // .manager-muted` declares a `--fab-space-2xs` TOP MARGIN as well as the size, and the row is
@@ -576,19 +576,19 @@ const HOST_LEADING_PROBES = Object.freeze([
   // against the 28 the family's floor gives it everywhere else — measured, not predicted. The
   // row's own declarations are compared in all three hosts; only its solved box is excluded.
   'pill-select-empty-row',
-  // AND THE STATUS CARD'S TWO, for the identical reason one family later (issue 1509 phase 4):
+  // And the status card's two, for the identical reason one family later:
   'toggle-card-sub',
 ]);
 
-/** The one probe that is a Font Awesome GLYPH and nothing else (issue 1509). */
+/** The one probe that is a Font Awesome GLYPH and nothing else. */
 const GLYPH_ONLY_PROBES = Object.freeze([
   'validation-status',
-  // AND THE PILL'S LEADING GLYPH (issue 1515). It is an empty `<i>` whose whole rendered content
+  // And the pill's leading glyph. It is an empty `<i>` whose whole rendered content
   // is a Font Awesome ligature this core-less harness does not load, so it lays out at 0x0 in
   // every host; what the family declares about it — the warning tone and the centring inside the
   // pill's icon slot — is compared instead, in all three.
   'pill-select-glyph',
-  // AND THE LINK FIELD'S COMPACT GLYPH TILE (issue 1509 phase 4). The compact face's whole point
+  // And the link field's compact glyph tile. The compact face's whole point
   // is that it does NOT show the art, so the family draws no plate and lets the glyph size
   // itself — and the glyph is a Font Awesome ligature this core-less harness does not load, so
   // the tile lays out at 0x0 in every host. Its DECLARED values are compared instead, in all
@@ -603,12 +603,12 @@ const BASE_RULE_SELECTOR =
 /** The family's bare-element type baseline, as the browser serialises its prelude. */
 const FLOOR_RULE_SELECTOR = '.fabricate-button, .fabricate-icon-button';
 
-/** The issue-1508 families' font floor, as the browser serialises its prelude. */
+/** The re-rooted families' font floor, as the browser serialises its prelude. */
 const FAMILY_FONT_FLOOR_MEMBERS = Object.freeze([
   '.fabricate-field :is(input, textarea)',
   '.fabricate-search input',
   '.fabricate-slider input',
-  // AND THE TAB STRIP'S (issue 1509). Its root is a `<div role="tablist">` and the control it
+  // And the tab strip's. Its root is a `<div role="tablist">` and the control it
   // owns is the `<button role="tab">` inside it, so it takes the (0,1,1) shape the other three
   // members take rather than `StatusToggle`'s (0,1,0). It is this group's first `button` member;
   // the two BUTTON FAMILIES floor at their own root instead, because there the root IS the
@@ -648,7 +648,7 @@ function specificity(selectorText) {
   return new Set(each).size === 1 ? each[0] : each.join(' | ');
 }
 
-/** What acceptance 2 compares on `Field`'s control, measured on an `<input type="text">`. */
+/** What the comparison reads on `Field`'s control, measured on an `<input type="text">`. */
 const FIELD_COMPARED = Object.freeze([
   'appearance',
   '-webkit-appearance',
@@ -679,7 +679,7 @@ const SEARCH_COMPARED = Object.freeze([
   'line-height',
 ]);
 
-/** What acceptance 2 compares on the filter bar's own `<section>`. */
+/** What the comparison reads on the filter bar's own `<section>`. */
 const TOOLBAR_COMPARED = Object.freeze([
   'padding-top',
   'padding-right',
@@ -706,7 +706,7 @@ const TOOLBAR_COMPARED = Object.freeze([
   'line-height',
 ]);
 
-/** What acceptance 2 compares on the slider's two INPUTS, which are the controls it owns. */
+/** What the comparison reads on the slider's two INPUTS, which are the controls it owns. */
 const SLIDER_NUMBER_COMPARED = Object.freeze([
   'height',
   'box-sizing',
@@ -751,7 +751,7 @@ const SLIDER_ROOT_COMPARED = Object.freeze([
   'gap',
 ]);
 
-/** What acceptance 2 compares on the tab strip's own `<div role="tablist">`. */
+/** What the comparison reads on the tab strip's own `<div role="tablist">`. */
 const TABS_COMPARED = Object.freeze([
   'display',
   'align-items',
@@ -787,7 +787,7 @@ const TABS_BUTTON_COMPARED = Object.freeze([
   'line-height',
 ]);
 
-/** What acceptance 2 compares on the validation surface's own root `<section>`. */
+/** What the comparison reads on the validation surface's own root `<section>`. */
 const VALIDATION_COMPARED = Object.freeze(['display', 'flex-direction']);
 
 /** The two-column header row: a flex row that wraps, at the surface's own gap. */
@@ -913,7 +913,7 @@ const VALIDATION_ROW_COPY_COMPARED = Object.freeze([
 const VALIDATION_ROW_TITLE_COMPARED = Object.freeze(['font-weight']);
 
 /** The compared set per control, for the entries that do not take the button families' default. */
-/** What this acceptance compares on the radio-card group, probe by probe (issue 1509 phase 3). */
+/** What the comparison reads on the radio-card group, probe by probe. */
 const OPTION_CARDS_ROOT_COMPARED = Object.freeze([
   'display',
   'flex-direction',
@@ -1007,7 +1007,7 @@ const OPTION_CARDS_RADIO_COMPARED = Object.freeze([
 ]);
 
 
-/** ── THE TWO FAMILIES THAT OWN NO CONTROL AT ALL (issue 1509 phase 4) ──────────────────── */
+/** ── THE TWO FAMILIES THAT OWN NO CONTROL AT ALL ──────────────────── */
 
 /** The status card's own box: a centred row of glyph, copy and switch on a toned surface. */
 const TOGGLE_CARD_COMPARED = Object.freeze([
@@ -1155,7 +1155,7 @@ const LINK_FIELD_UUID_COMPARED = Object.freeze(['display', 'font-family', 'font-
 /** The action cluster, which is a gap and nothing else — the buttons are `IconButton`'s. */
 const LINK_FIELD_ACTIONS_COMPARED = Object.freeze(['display', 'gap']);
 
-/** What acceptance 2 compares on the pill select (issue 1515). */
+/** What the comparison reads on the pill select. */
 const PILL_SELECT_ROOT_COMPARED = Object.freeze([
   'display',
   'flex-direction',
@@ -1453,7 +1453,7 @@ test('each re-rooted control computes the same geometry and type in all three ho
       );
     }
 
-    // AND THE LAID-OUT BOX AGREES, which is the promise the issue actually makes.
+    // And the laid-out box agrees, which is the promise the comparison exists to keep.
     if (!comparesBox) continue;
     const boxes = HOSTS.map((host) => measured[control][host.id]['rendered-size']);
     assert.ok(
@@ -1484,7 +1484,7 @@ test('the values the comparison holds over are the ones the family declares, not
   const measured = await measure(sheet);
   const bare = (control) => measured[control].bare;
 
-  // The four properties acceptance 2 says DO resolve.
+  // What resolves in the bare host:
   assert.equal(bare('button')['box-sizing'], 'border-box');
   // 9px, not the shared base block's 6: the tripled root reaches the probe.
   assert.equal(bare('button')['border-radius'], '9px');
@@ -1534,7 +1534,7 @@ test('the values the comparison holds over are the ones the family declares, not
 function readRules(tab) {
   return tab.evaluate(() => {
     const out = [];
-    // THE AT-CONTEXT IS CARRIED (issue 1508), so a clause can name a TOP-LEVEL rule: a prelude
+    // The at-context is carried, so a clause can name a top-level rule: a prelude
     // repeated inside a conditional block is a different rule that a `selectorText` filter alone
     // cannot tell apart from it.
     const walk = (rules, at) => {
@@ -1607,8 +1607,8 @@ test('the `font: inherit` rule is above the `line-height: 1` rule, and the latte
         `\`line-height: 1\`; found floor at ${floorIndex} and base at ${baseIndex}`
     );
 
-    // AND SPECIFICITY, which is the half that actually decides it and the half issue 1502's r2
-    // pass got wrong. The baseline is rooted at the family root ALONE at (0,1,0); the base block
+    // And specificity, which is the half that actually decides it.
+    // The baseline is rooted at the family root ALONE at (0,1,0); the base block
     // chains a per-app class onto it at (0,2,0). That gap is the FLOOR: it is why the base
     // block's `line-height: 1` survives the shorthand, and — the same fact, measured on real
     // controls in the test below — why a caller's own per-site `font-size` at (0,2,0) still
@@ -1804,9 +1804,9 @@ test('each re-rooted family declares its own focus ring, and none of them reache
       ],
       ['.fabricate-search input:focus', '.fabricate-search:where(.is-compact) input:focus-visible'],
       ['.fabricate-slider input:focus', '.fabricate-slider input[type="range"]:focus-visible'],
-      // THE TAB STRIP'S PAIR (issue 1509).
+      // The tab strip's pair.
       ['.fabricate-tabs button:focus', '.fabricate-tabs button:focus-visible'],
-      // THE TOGGLE'S TWO PAIRS. The first is the one this change CONVERTED rather than added.
+      // The toggle's two pairs.
       [
         '.fabricate-toggle.fabricate-toggle:focus',
         '.fabricate-toggle.fabricate-toggle:focus-visible',
@@ -1916,10 +1916,10 @@ test('each re-rooted family declares its own focus ring, and none of them reache
   }
 });
 
-/* ── THE ISSUE-1508 FAMILIES: WHAT THEY DECLARE. */
+/* ── THE RE-ROOTED FAMILIES: WHAT THEY DECLARE. */
 
 /** The two new families' own controls, in a bare host, at the values their own rules declare. */
-test('the issue-1508 families declare their own control chrome rather than inheriting it', async () => {
+test('the re-rooted families declare their own control chrome rather than inheriting it', async () => {
   const measured = await measure(sheet);
   const field = measured.field.bare;
   const search = measured.search.bare;
@@ -1955,7 +1955,7 @@ test('the issue-1508 families declare their own control chrome rather than inher
       'inherit` floor is not reaching it'
   );
 
-  // SEARCH (issue 1782). The shell draws the box, so the input inside it is borderless, unpadded and
+  // Search. The shell draws the box, so the input inside it is borderless, unpadded and
   // square, and stretches to the 38px shell's 36px content height.
   assert.equal(search.height, '36px');
   assert.equal(search['border-radius'], '0px');
@@ -2065,7 +2065,7 @@ test('the toggle and the slider declare their own control chrome rather than inh
   assert.equal(bare('slider-track').height, '6px');
 });
 
-test('the issue-1508 controls depend on host chrome for box-sizing, and nothing lets that render', async () => {
+test('the re-rooted controls depend on host chrome for box-sizing, and nothing lets that render', async () => {
   // THE OPT-OUT FROM THE BOX COMPARISON, STATED AS ITS OWN MEASUREMENT.
   const measured = await measure(sheet);
   assert.equal(
@@ -2164,7 +2164,7 @@ test('the issue-1508 controls depend on host chrome for box-sizing, and nothing 
 });
 
 /*
- * ── THE TWO FAMILIES THAT OWN NO CONTROL (issue 1508, phase 2) ──────────────────────────────
+ * ── THE TWO FAMILIES THAT OWN NO CONTROL ──────────────────────────────
  * `FilterBar` and `InspectorCard` are the first re-rooted families whose root is not a
  * control and does not CONTAIN one of their own: the bar renders `{@render children?.()}` and the
  * card renders its caller's children. So they declare no font floor and no focus pair, and the
@@ -2244,7 +2244,7 @@ test('neither the filter bar nor the card declares a font floor or a focus pair'
     const rules = await readRules(tab);
     assert.ok(rules.length > 2000, `only ${rules.length} rules parsed; the sheet did not load`);
 
-    // ROOTED at a family, not merely naming it: since issue 1507 a caller's own rule keyed on its
+    // ROOTED at a family, not merely naming it: a caller's own rule keyed on its
     // bar, card or search field spells the root further down its chain, and that rule is the
     // caller's.
     const rootedAt = (named) => (rule) =>
@@ -2279,7 +2279,7 @@ test('neither the filter bar nor the card declares a font floor or a focus pair'
           (property) => property.startsWith('font') || property === 'line-height'
         )
       );
-      // The card head's title and note (issue 2854) are text the card draws, no control's floor.
+      // The card head's title and note are text the card draws, no control's floor.
       const ownText = (rule) => /\.fab-card-(?:title|note)$/u.test(rule.selectorText);
       assert.deepEqual(
         typed.filter(ownText).map((rule) => rule.selectorText),
@@ -2368,7 +2368,7 @@ const NEGATIVE_CONTROLS =
   // would make the comparison below answer a question about `Field` rather than about the toggle.
   '<button type="button" class="fabricate-toggle" data-probe="neg-toggle"><span class="manager-status-toggle-track"><span class="manager-status-toggle-knob"></span></span></button>' +
   '<label class="fabricate-toggle manager-tool-setting-toggle" data-probe="neg-toggle-host"><input type="checkbox" class="manager-tool-setting-toggle-input" data-probe="neg-toggle-input"><span class="manager-status-toggle-track"><span class="manager-status-toggle-knob"></span></span></label>' +
-  // AND A TAB STRIP (issue 1509), for the toggle's reason and the floor group's. Its
+  // And a tab strip, for the toggle's reason and the floor group's. Its
   // `.fabricate-tabs button` member is a (0,1,1) TIE with the area's own bare-element baseline,
   // declared later and so winning on source order with the identical declaration — which means
   // that inside the manager it must be a no-op, and this is the element that says so with a
@@ -2376,7 +2376,7 @@ const NEGATIVE_CONTROLS =
   // and its (0,3,0) current-tab rule the 600 weight, and the floor must not disturb either.
   '<div class="fabricate-tabs manager-editor-tabs" role="tablist" data-probe="neg-tabs"><button type="button" role="tab" class="manager-editor-tab-button is-active" data-probe="neg-tab"><span>Overview</span></button></div>';
 
-test('both option-card fixtures carry only classes RadioCardGroup writes (issue 2467)', () => {
+test('both option-card fixtures carry only classes RadioCardGroup writes', () => {
   const card = CONTROLS.find((control) => control.id === 'option-cards').markup('bare');
   const start = NEGATIVE_CONTROLS.lastIndexOf('<label', NEGATIVE_CONTROLS.indexOf('manager-resolution-option'));
   const negative = NEGATIVE_CONTROLS.slice(start, NEGATIVE_CONTROLS.indexOf('</label>', start));
@@ -2425,7 +2425,7 @@ async function measureNegativeControls(css) {
   }
 }
 
-/** The blocks issues 1508 and 1509 ADD that can move a resting measurement. */
+/** The blocks the re-rooted families add that can move a resting measurement. */
 const ADDED_BLOCKS = Object.freeze([
   '.fabricate-field :is(input, textarea),\n.fabricate-search input,\n' +
     '.fabricate-slider input,\n.fabricate-tabs button {\n  font: inherit;\n}',
@@ -2468,7 +2468,7 @@ test('the validation surface`s sub-line takes its LEADING from a manager class, 
     sheet,
     /\.fabricate-manager \.manager-muted \{[^}]*line-height: 1\.35;/u,
     'the leading must still come from `.fabricate-manager .manager-muted`, which is the manager`s ' +
-      'own vocabulary rather than this family`s — the residue issue 1507 owns'
+      'own vocabulary rather than this family`s'
   );
   assert.ok(
     !/\.fabricate-validation [^{]*summary-sub[^{]*\{[^}]*line-height/u.test(sheet),
@@ -2478,7 +2478,7 @@ test('the validation surface`s sub-line takes its LEADING from a manager class, 
   );
 });
 
-/* ── THE FAMILY THAT OWNS NO CONTROL AT ALL (issue 1509) ─────────────────────────────── */
+/* ── THE FAMILY THAT OWNS NO CONTROL AT ALL ─────────────────────────────── */
 
 test('the validation surface declares no font floor and no focus pair', async () => {
   const tab = await browser.newPage();
@@ -2539,7 +2539,7 @@ test('the validation surface declares no font floor and no focus pair', async ()
   }
 });
 
-/* ── THE FAMILY WHOSE ROOT ELEMENT IS ANOTHER FAMILY'S (issue 1509 phase 3) ──────────── */
+/* ── THE FAMILY WHOSE ROOT ELEMENT IS ANOTHER FAMILY'S ──────────── */
 
 test('the option-card family declares no font floor of its own', async () => {
   const tab = await browser.newPage();
@@ -2644,7 +2644,7 @@ test('the option-card radio takes its type from the field floor it shares a root
 });
 
 /*
- * ── THE TWO FAMILIES THAT OWN NO CONTROL AT ALL (issue 1509 phase 4) ─────────────────
+ * ── THE TWO FAMILIES THAT OWN NO CONTROL AT ALL ─────────────────
  * THE STATUS CARD TYPES NONE AT ALL: all ten of its rules name a class in every compound, so the
  * floor predicate is quantifying over an empty domain and its zero would hold whatever the
  * predicate said. What carries that clause is therefore not the zero but the two guards around it
@@ -2866,7 +2866,7 @@ test('the chrome these families declare reaches the control they own and nothing
     assert.equal(
       base.split(block).length - 1,
       1,
-      'an issue-1508 block is not spelled as this control expects, so removing it would perturb ' +
+      'a re-rooted block is not spelled as this control expects, so removing it would perturb ' +
         `nothing and the comparison below would pass vacuously. Re-derive it from the sheet:\n${block}`
     );
     base = base.replace(block, '');
@@ -2908,7 +2908,7 @@ test('the chrome these families declare reaches the control they own and nothing
   assert.equal(shipped['neg-textarea']['min-height'], '92px', 'the field textarea keeps its 92');
 
   // THE AREA RULE THE FLOOR TIES. Its `@supports (appearance: base-select)` select twin went with
-  // the last native select (issue 1777); `neg-select` stays, as the floor's element-typed control.
+  // the last native select; `neg-select` stays, as the floor's element-typed control.
   assert.equal(
     shipped['neg-textarea']['line-height'],
     `${Number.parseFloat(shipped['neg-textarea']['font-size']) * 1.4}px`,
@@ -2917,7 +2917,7 @@ test('the chrome these families declare reaches the control they own and nothing
 });
 
 test('the font floor is declared between the area baseline and the rule that restates a font longhand', async () => {
-  // N1's INTERVAL, STATED AS AN ASSERTION. The floor ties `.fabricate-manager button, … textarea`
+  // The interval, stated as an assertion. The floor ties `.fabricate-manager button, … textarea`
   // at (0,1,1) and beats it on source order with that rule's own declaration, which is a no-op.
   const tab = await browser.newPage();
   try {
@@ -2939,7 +2939,7 @@ test('the font floor is declared between the area baseline and the rule that res
     );
     const floorIndex = only(
       (rule) => rule.selectorText === FAMILY_FONT_FLOOR_SELECTOR,
-      'the issue-1508 family font floor'
+      'the re-rooted family font floor'
     );
     const textareaIndex = only(
       (rule) => rule.selectorText === '.fabricate-manager textarea' && rule.at === '',

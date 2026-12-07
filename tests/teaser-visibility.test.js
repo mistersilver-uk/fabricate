@@ -87,8 +87,8 @@ const playerViewer = { id: 'player-1', isGM: false };
 
 describe('Teaser visibility - existing modes unaffected', () => {
   it('global mode returns visible:true for player', () => {
-    // Under the PR-B model the flat visibilityMode is authoritative; a legacy
-    // listMode 'global' migrates to visibilityMode 'global' (issue 511).
+    // The flat visibilityMode is authoritative; a legacy
+    // listMode 'global' migrates to visibilityMode 'global'.
     const system = makeSystem({ visibilityMode: 'global', recipeVisibility: { listMode: 'global' } });
     const service = makeService(system);
     const recipe = makeRecipe({ teaser: { enabled: true } });

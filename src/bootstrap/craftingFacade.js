@@ -32,7 +32,7 @@ function createCraftingListingBuilder(facade, recipeManager) {
     recipeVisibility: facade.recipeVisibilityService,
     resolutionModeService: facade.resolutionModeService,
     craftingSystemManager: facade.craftingSystemManager,
-    // Read only to name the step a run is parked on (issue 917); the field is never reassigned.
+    // Read only to name the step a run is parked on; the field is never reassigned.
     craftingRunManager: facade.craftingRunManager,
     localize: (key, data) =>
       data === undefined
@@ -42,7 +42,7 @@ function createCraftingListingBuilder(facade, recipeManager) {
     resolveCheckFormula: (formula, actor, craftingModifier, evaluation) =>
       resolveCheckFormulaDisplay(formula, actor, craftingModifier, undefined, evaluation),
     // The resolver `InventoryListingBuilder` uses, so "looks makeable" and the owned count
-    // cannot disagree (issue 1075).
+    // cannot disagree.
     resolveComponentForItem: findMatchingComponent,
   });
 }
@@ -98,7 +98,7 @@ export const craftingFacade = {
   },
 
   /**
-   * The rich model for one recipe beside `listCraftingForActor`'s summary rows (issue 1075).
+   * The rich model for one recipe beside `listCraftingForActor`'s summary rows.
    * `recipeId` is untrusted: sources and visibility are re-evaluated; a hidden id answers `null`.
    * `presentTools` is the Active Canvas Tool's payload, or null.
    */
@@ -205,7 +205,7 @@ export const craftingFacade = {
       componentSourceActors: sources,
       lifecycleVersion: 1,
       ingredientSetId,
-      // Null keeps default resolution (issue 552) and the allocator's suggestion (issue 917).
+      // Null keeps default resolution and the allocator's suggestion.
       ingredientOptionOverrides,
       ingredientEssenceAllocation,
       interactive,
@@ -214,7 +214,7 @@ export const craftingFacade = {
   },
 
   /**
-   * Takes an `actorId`, never a uuid (issue 675): `CraftingEngine.salvage` checks no ownership, so
+   * Takes an `actorId`, never a uuid: `CraftingEngine.salvage` checks no ownership, so
    * `_resolveCraftingActor` is the only gate, and a uuid would reach `fromUuid()` and throw.
    */
   async salvageComponent({ actorId = null, systemId, componentId, interactive = false } = {}) {
@@ -229,7 +229,7 @@ export const craftingFacade = {
   },
 
   /**
-   * One ingredient set's craftability under in-session overrides (issue 552), through the engine's
+   * One ingredient set's craftability under in-session overrides, through the engine's
    * `evaluateCraftability` seam. Synchronous, for a `$derived`.
    */
   evaluateSelectedSet({
@@ -294,7 +294,7 @@ export const craftingFacade = {
         data === undefined
           ? (game.i18n?.localize?.(key) ?? key)
           : (game.i18n?.format?.(key, data) ?? key),
-      // Unread by the workbench, but its snapshot must match every other pass's (issue 1228).
+      // Unread by the workbench, but its snapshot must match every other pass's.
       resolveComponentForItem: findMatchingComponent,
     });
     return this._alchemyListingBuilder;
@@ -410,7 +410,7 @@ export const craftingFacade = {
 
   /**
    * The one player-triggerable advance boundary. A non-owner gets a "needs owner" message, not a
-   * throw. The recipe comes from the resolved run, never the caller (issue 966).
+   * throw. The recipe comes from the resolved run, never the caller.
    */
   async advanceCraftingRun({ actorId, runId, interactive = false, presentTools = null } = {}) {
     this._requireReady();
@@ -502,7 +502,7 @@ export const craftingFacade = {
     return this.sessionAdjustments.submit({ systemId, requestId, adjustments });
   },
 
-  /** `advanceCraftingRun`'s ownership guard (issue 848): the refund writes to the source actors. */
+  /** `advanceCraftingRun`'s ownership guard: the refund writes to the source actors. */
   async cancelCraftingRun({ actorId, runId } = {}) {
     this._requireReady();
     const actor = game.actors?.get(actorId);
@@ -571,7 +571,7 @@ export const craftingFacade = {
     });
   },
 
-  /** Through `deleteRecipes` (issue 1132), so this API and the GM studio reach the same things. */
+  /** Through `deleteRecipes`, so this API and the GM studio reach the same things. */
   async deleteRecipe(recipeId) {
     if (!this.ready) {
       throw new Error('Fabricate not initialized');

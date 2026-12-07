@@ -1,6 +1,5 @@
 /**
- * THE `toolBreakage` ABSENCE-PRESERVATION FLIP AND ITS FOUR ROUTED READERS (issue 1363, criterion
- * 12).
+ * THE `toolBreakage` ABSENCE-PRESERVATION FLIP AND ITS FOUR ROUTED READERS.
  */
 
 import assert from 'node:assert/strict';
@@ -13,7 +12,7 @@ import { installFoundryStubs, makeScopeStore } from './helpers/worldScopeCorpus.
 
 installFoundryStubs();
 
-/** The three files holding the FOUR non-Svelte readers Phase 7 routes. */
+/** The three files holding the FOUR non-Svelte readers routed to the authority. */
 const ROUTED_READERS = Object.freeze([
   'src/toolBreakageRuntime.js',
   'src/systems/CraftingEngine.js',
@@ -107,9 +106,9 @@ describe('all FOUR non-Svelte readers route through the resolver, and NONE re-de
   }
 });
 
-describe('the UI readers are routed at ONE point: the selected-system projection (issue 1374)', () => {
-  // Issue 1363 routed the four non-Svelte readers and deferred the five UI ones; the projection
-  // resolves once for all of them and publishes the AUTHORING SCOPE a resolved token cannot carry.
+describe('the UI readers are routed at ONE point: the selected-system projection', () => {
+  // The projection resolves once for all the UI readers and publishes the AUTHORING SCOPE a
+  // resolved token cannot carry.
   it('resolves the world authority for a system that authored none, and says whence', () => {
     const project = (toolBreakage, world) =>
       buildSelectedSystemViewData({ id: 'sys', toolBreakage }, [], [], [], [], [], world)
@@ -128,15 +127,15 @@ describe('the UI readers are routed at ONE point: the selected-system projection
     { propertyReads: [['toolBreakage', [['selectedSystem.toolBreakage', 2]]]] }
   );
 
-  // EVERY `toolBreakage` READ IN THE SHELL, NOT JUST TODAY'S SPELLING OF ONE: three re-default
+  // EVERY `toolBreakage` READ IN THE SHELL, NOT JUST ONE SPELLING OF IT: three re-default
   // spellings walked past a literal match of `toolBreakage?.authority`. FOUR surfaces read the
   // resolved authority off `selectedSystem` — `ChecksView` (which fans out to crafting, salvage and
   // gathering), `ToolsBrowserView`, `ToolEditView` and `tools/ToolBrowserInspector` — and the
-  // authoring scope reaches the rules list and the rules EDITOR (issue 1373). A LEGITIMATE further
+  // authoring scope reaches the rules list and the rules EDITOR. A LEGITIMATE further
   // read off `selectedSystem` is no verdict: bump the count and say so. A read rooted anywhere
   // ELSE, a bracket spelling or an alias bound to the block is a screen re-defaulting on a raw
   // crafting system, and a destructure has no member read to tally, so no record may name the key.
-  // The shell is the root and the world-scope model it composes (issue 1721).
+  // The shell is the root and the world-scope model it composes.
   const SHELL = [
     'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
     'src/ui/svelte/apps/manager/worldScopeModel.svelte.js',
@@ -181,7 +180,7 @@ test('the normalizer flip is absence-preserving and keeps a recognised token', a
 });
 
 test('the source pill names all three layers, including the one no frame can reach', async () => {
-  // THE UNPHOTOGRAPHABLE BRANCH (issue 1373).
+  // THE UNPHOTOGRAPHABLE BRANCH.
   const { breakModeSourcePill } = await import(
     '../src/ui/svelte/apps/manager/scoped/worldToolStudio.js'
   );

@@ -1,5 +1,5 @@
 /**
- * The side-rail routes below the 1120px rung, measured in a real browser (issue 1976): none of
+ * The side-rail routes below the 1120px rung, measured in a real browser: none of
  * the fourteen restacks, so each keeps a full-height rail and its own content-column scroller
  * instead of the shared stacked-rail cap and a page-scrolling body.
  */
@@ -48,7 +48,7 @@ function assertSideRailLayout(route, report, label, { width }) {
     `${tag} ${report.ownerSelector} owns the overflow (${report.ownerScroll.scrollHeight} <= ${report.ownerScroll.clientHeight})`
   );
   if (width <= 1120) {
-    // The nav is the rail's scroller (issue 3030), so the pinned title and scope card above it
+    // The nav is the rail's scroller, so the pinned title and scope card above it
     // never slide under one another.
     assert.match(
       report.navScroll.overflowY,
@@ -108,7 +108,7 @@ for (const route of SIDE_RAIL_ROUTES) {
       '880px collapsed',
       { width: 880 }
     );
-    // A 640px window is a 606px Manager, #1972's floor.
+    // A 640px window is a 606px Manager.
     assertSideRailLayout(
       route,
       await readSideRailGeometry(route, { width: 1024, height: 606 }),
@@ -118,7 +118,7 @@ for (const route of SIDE_RAIL_ROUTES) {
   });
 }
 
-// A tab switch never moves the gathering task editor's tab bar (issue 1522): on a d100 task's
+// A tab switch never moves the gathering task editor's tab bar: on a d100 task's
 // Results tab the drop rail stacks beneath the editor rather than restacking the whole manager.
 test('the gathering task editor`s tab bar holds still between Overview and a d100 task`s Results', async () => {
   const TAB_BAR = '[role="tablist"]';
@@ -214,7 +214,7 @@ const compound = (route) => `.fabricate-manager[data-manager-view="${route}"]`;
 const OWN_ROW_MODEL = Object.freeze({
   // Its own 1120px body rule already bounds the row and restates its columns.
   [compound('world-downtime')]: 'Downtime',
-  // The Tool Rules library declares its own three-row template (out of scope for issue 1976).
+  // The Tool Rules library declares its own three-row template.
   [compound('tools')]: 'Tool Rules library',
   // The Tool editor declares its own `max-content max-content minmax(0, 1fr)` rows.
   [compound('tool-edit')]: 'Tool editor',

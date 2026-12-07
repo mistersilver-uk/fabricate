@@ -1,5 +1,5 @@
 /**
- * Issue 2008 — the Journal crafting describe names a rolled pool Tool as pending on its count
+ * The Journal crafting describe names a rolled pool Tool as pending on its count
  * prompt, so the player's pool line and reach judging see it; a stage with no such Tool names none.
  */
 import assert from 'node:assert/strict';

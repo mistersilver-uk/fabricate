@@ -1,5 +1,5 @@
 /**
- * The persistence shell behind the six one-key world-setting stores (issue 1689). It imports
+ * The persistence shell behind the six one-key world-setting stores. It imports
  * nothing and reads no global, so a subclass taking its seams by injection stays out of
  * `src/config/settings.js`'s import closure. `load()` and `_setCache(value)` throw rather than
  * default, so a subclass supplying neither fails at first use instead of silently doing nothing.

@@ -1,4 +1,4 @@
-/** Pure validation and offer-list model for the GM Essence Studio (issue 1036). */
+/** Pure validation and offer-list model for the GM Essence Studio. */
 
 import { stringOrEmpty as trimmed } from '../../utils/scalars.js';
 

@@ -1,4 +1,4 @@
-/** The manager's ONE no-state primitive, pinned at the PRIMITIVE level (issue 1286). */
+/** The manager's ONE no-state primitive, pinned at the PRIMITIVE level. */
 
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,7 +49,7 @@ function ruleBody(selector) {
   return styles.slice(open + 1, close);
 }
 
-describe('1286 EmptyState — variant contract', () => {
+describe('EmptyState — variant contract', () => {
   before(async () => {
     await harness.setup();
   });
@@ -152,15 +152,19 @@ describe('1286 EmptyState — variant contract', () => {
   });
 
   it('the NOTE variant releases the panel itself — no edge, no corner, no tile', () => {
-    // The popover empty (issue 1373). `proto:2262` is one line and nothing else —
-    // `padding:7px; font:500 10px var(--sans); color:var(--subtle)` — where every other
-    // variant here keeps the dashed panel. That is the distinction: `is-inline` puts the
-    // sentence on one LINE and keeps the box, `is-note` removes the BOX. A note that merely
+    // The popover empty is one line and nothing else — `padding:7px; font:500 10px
+    // var(--sans); color:var(--subtle)` — where every other variant here keeps the dashed
+    // panel. That is the distinction: `is-inline` puts the sentence on one
+    // LINE and keeps the box, `is-note` removes the BOX. A note that merely
     // shrank the panel would still draw a bordered card inside a 240px popover, which is the
     // shape the maintainer photographed beside the design.
     const panel = ruleBody('.manager-empty.is-note');
     assert.match(panel, /border:\s*0/, 'the dashed edge is released, not merely thinned');
-    assert.match(panel, /padding:\s*var\(--fab-space-chip\)/, 'proto:2262`s 7px, nearest step 6');
+    assert.match(
+      panel,
+      /padding:\s*var\(--fab-space-chip\)/,
+      'the reference`s 7px, nearest step 6'
+    );
     assert.match(panel, /text-align:\s*left/, 'a note reads from the left, not centred');
 
     // The tile is released the way `is-inline` releases it rather than resized.
@@ -214,11 +218,11 @@ describe('1286 EmptyState — variant contract', () => {
 });
 
 /**
- * Issue 2178: every variant's small-text line inks a token that clears 4.5:1 in all seven palettes
+ * Every variant's small-text line inks a token that clears 4.5:1 in all seven palettes
  * on each ground a panel sits on. The panel paints no ground of its own, so its host's is the
  * ground; `--fab-text-subtle` fails it in six palettes.
  */
-describe('2178 EmptyState — small-text ink clears 4.5:1 on its host grounds', () => {
+describe('EmptyState — small-text ink clears 4.5:1 on its host grounds', () => {
   const FILE = 'src/ui/svelte/components/EmptyState.svelte';
   const corpus = collectStyleCorpus();
   const rules = rulesIn(corpus[FILE]);

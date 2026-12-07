@@ -1,7 +1,6 @@
 /**
- * Acceptance criterion 6 (issue 1024): under a CONFIGURED stack-quantity path, every consume and
- * award path reads and writes ONLY the configured field. It proves the payload **shape**, not that
- * the write lands.
+ * Under a CONFIGURED stack-quantity path, every consume and award path reads and writes ONLY the
+ * configured field. It proves the payload **shape**, not that the write lands.
  */
 
 import assert from 'node:assert/strict';

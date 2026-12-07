@@ -1,5 +1,5 @@
 <!--
-  Fabricate's anchored popover (issue 2861): a small non-modal dialog holding a caller's controls,
+  Fabricate's anchored popover: a small non-modal dialog holding a caller's controls,
   portaled to the overlay host and placed under or over an anchor element the caller owns, flipping
   to the side with room. It owns the placement, the panel surface, dismissal and the focus model.
 

@@ -1,4 +1,4 @@
-/* THE WORLD COMPONENT CATALOGUE, RENDERED IN A REAL BROWSER (issue 1371). */
+/* THE WORLD COMPONENT CATALOGUE, RENDERED IN A REAL BROWSER. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -120,7 +120,6 @@ const TARGETS = [
     probe: '[data-world-component-bulk-danger] [data-armed="true"]',
     target: '[data-world-component-bulk-danger] [data-armed="true"]',
   },
-  // ── issue 1371 r17-b ──────────────────────────────────────────────────────────────────────
   {
     label: 'system inset row, aimed at its name',
     probe: '[data-bulk-inset="systems"] [data-world-component-bulk-option] .fab-bulk-inset-name',
@@ -148,7 +147,6 @@ const TARGETS = [
     probe: '[data-world-component-bulk-tag-chip="fuel"]',
     target: '[data-world-component-bulk-tag-chip="fuel"]',
   },
-  // ── issue 1371 r18-cat (M30) ─────────────────────────────────────────────────────────────
   {
     label: 'essence filter select',
     probe: '[data-scoped-list-filter="essence"]',
@@ -156,7 +154,7 @@ const TARGETS = [
   },
 ];
 
-/** SEVEN systems for the honest mount (issue 1371 r17-b): five more than the shared roster. */
+/** SEVEN systems for the honest mount: five more than the shared roster. */
 const SEVEN_SYSTEMS = [
   ...COMPONENT_SYSTEMS,
   ...['Glass', 'Herb', 'Jewel', 'Loom', 'Mint'].map((name) => ({
@@ -164,7 +162,7 @@ const SEVEN_SYSTEMS = [
     name,
   })),
 ].map((system) =>
-  // ONE SYSTEM'S RULES CARRY AN ESSENCE FOR `resin` (issue 1371 r18-cat, M30).
+  // ONE SYSTEM'S RULES CARRY AN ESSENCE FOR `resin`.
   system.id === 'sys-glass'
     ? { ...system, components: [{ id: 'resin', essences: { flame: 2 } }] }
     : system
@@ -211,42 +209,25 @@ function measureToolbarType() {
       fontWeight: style.fontWeight,
       letterSpacing: style.letterSpacing,
       color: style.color,
+      classes: [...element.classList],
+      height: element.getBoundingClientRect().height,
+      pressed: element.getAttribute('aria-pressed'),
+      order: element.dataset.scopedListDirection,
     };
   };
   return {
-    membershipLabel: read('[data-scoped-list-filter-label="membership"]'),
-    sortLabel: read('.manager-scoped-list-sort-label'),
+    membershipLabel: read('[data-scoped-list-filter-label="membership"] > .fab-kicker'),
+    sortLabel: read('.manager-scoped-list-sort-label > .fab-kicker'),
     direction: read('[data-scoped-list-direction]'),
-    // The ink the reference gives the direction toggle.
-    secondaryInk: readTokenAsColor('--fab-text-secondary'),
   };
-
-  /**
-   * One theme token, in the same computed notation `getComputedStyle().color` answers in.
-   *
-   * @param {string} token
-   * @returns {string}
-   */
-  function readTokenAsColor(token) {
-    const root = document.querySelector('.fabricate-manager');
-    const probe = document.createElement('span');
-    probe.style.color = `var(${token})`;
-    root.append(probe);
-    const value = getComputedStyle(probe).color;
-    probe.remove();
-    return value;
-  }
 }
 
 /**
- * The list column's LEAD and FOOT, measured against the column itself (issue 1371 r13-cat).
- * M21 (issue 1371 r16-cat, superseding r13's M19): the whole list column runs edge to edge in its
- * pane — toolbar, rows scroller and pager all start and end at the column's own edges, the toolbar
- * sits at the pane's top and the pager flush at its bottom, the way the system Component Rules
- * list's `.manager-main` draws them. Measured in the lab before the change: a 321→1159 column
- * carrying a 16px inset on every side, so the toolbar and rows ran 337→1143 and the pager alone
- * bled through it (M19's negative margins). The rows keep their own inline inset INSIDE the
- * scroller, so they still sit inside the pager band exactly as the rules list's rows do.
+ * The list column's LEAD and FOOT, measured against the column itself. The whole list column runs
+ * edge to edge in its pane — toolbar, rows scroller and pager all start and end at the column's
+ * own edges, the toolbar sits at the pane's top and the pager flush at its bottom, the way the
+ * system Component Rules list's `.manager-main` draws them. The rows keep their own inline inset
+ * INSIDE the scroller, so they sit inside the pager band exactly as the rules list's rows do.
  */
 function measureListFrame() {
   const box = (selector) => {
@@ -270,10 +251,9 @@ function measureListFrame() {
 }
 
 /**
- * The bulk panel's geometry against the inspector column (issue 1371 r16-cat, maintainer ruling
- * M24), read off the honest mount, which has the panel on screen with a direction, a system and a
- * tag staged. Every number here is the prototype's (`proto:590-697`, `proto:5271-5340`,
- * `proto:791-796`) or the design-system rung it snaps to.
+ * The bulk panel's geometry against the inspector column, read off the honest mount, which has
+ * the panel on screen with a direction, a system and a tag staged. Every number here is the
+ * design's or the design-system rung it snaps to.
  */
 function measureBulkGeometry() {
   const box = (selector) => {
@@ -325,20 +305,20 @@ function measureBulkGeometry() {
   };
 }
 
-/** The row's leading edge order, which is the other half of the delta's own criterion. */
+/** The row's leading edge order. */
 function measureRowOrder() {
   const row = document.querySelector('[data-scoped-list-row="resin"]');
   const box = row.getBoundingClientRect();
   const checkbox = row.querySelector('.fab-selection-checkbox').getBoundingClientRect();
   const medallion = row.querySelector('.fab-medallion').getBoundingClientRect();
   const pen = row.querySelector('[data-scoped-list-action="open-entry"]').getBoundingClientRect();
-  // THE ESSENCE CHIP RUN AND THE STAT COLUMNS (issue 1371 r18-cat, M30).
+  // The essence chip run and the stat columns.
   const run = row.querySelector('[data-world-component-row-essences="resin"]');
   const chip = row.querySelector('[data-world-component-row-essence="flame"]');
   const stats = row.querySelector('[data-world-component-row-meta="resin"]');
   const chipless = document.querySelector('[data-scoped-list-row="coal"]');
   const rect = (element) => (element ? element.getBoundingClientRect() : null);
-  // THE TOKENS RESOLVED IN THIS PAGE'S OWN CASCADE (issue 1371 r19-entry2). A hex literal
+  // The tokens resolved in this page's own cascade. A hex literal
   // compared against a computed `rgb()` is a conversion this file would have to do by hand and
   // could get wrong in one direction only; a bare probe inside the same themed root asks the
   // browser instead, and it is what makes the tint assertion a comparison of two measurements.
@@ -370,7 +350,7 @@ function measureRowOrder() {
   };
 }
 
-/** The lead toolbar row's two selects (issue 1371 r18-cat, M30). */
+/** The lead toolbar row's two selects. */
 function measureLeadRow() {
   const read = (selector) => {
     const element = document.querySelector(selector);
@@ -413,11 +393,11 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     await harness.setup();
     try {
       const target = await harness.mount({
-        // ONE VOCABULARY TAG, so the tag inset draws a row and a staged chip can be measured
-        // (M24). `buildWorldScopeState` attaches this leg; the projection helper alone does not.
+        // ONE VOCABULARY TAG, so the tag inset draws a row and a staged chip can be measured.
+        // `buildWorldScopeState` attaches this leg; the projection helper alone does not.
         scope: { ...componentScopeFor(), worldVocabulary: { categories: [], tags: ['fuel'] } },
         systems: SEVEN_SYSTEMS,
-        // ONE WORLD ESSENCE, so the essence group draws a row whose geometry can be measured (M25).
+        // ONE WORLD ESSENCE, so the essence group draws a row whose geometry can be measured.
         worldEssences: [{ id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' }],
         // `resin` is the one record NO system holds.
         actions: { deleteEntity: async () => true },
@@ -528,17 +508,16 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
   });
 
   it('puts the selection box at the row’s LEADING edge, before the medallion', () => {
-    // The delta's own criterion still says the box sits at the row's TRAILING edge. `proto:604`
-    // puts `<span style="{{ r.box }}">` first, before the chip, and so does the shipped row —
-    // so the criterion is what is wrong, and this is the measurement that says so.
+    // The selection box is the row's FIRST child, before the chip, so it sits at the LEADING
+    // edge rather than the trailing one; this is the measurement that says so.
     assert.ok(
       rowOrder.checkboxLeft < rowOrder.medallionLeft,
       `the selection box (${rowOrder.checkboxLeft}) is not left of the medallion ` +
-        `(${rowOrder.medallionLeft}) — the reference draws it as the row's FIRST child`
+        `(${rowOrder.medallionLeft}) — it is the row's FIRST child`
     );
     assert.ok(
       rowOrder.penLeft > rowOrder.medallionLeft,
-      'and the open-entry pen is at the trailing edge, which is where the box used to be'
+      'and the open-entry pen is at the trailing edge'
     );
   });
 
@@ -558,49 +537,37 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     });
   }
 
-  it('draws `SORT BY` exactly as it draws `MEMBERSHIP`, which is what the reference does', () => {
-    // UX round-2 finding F-K. `proto:582` and `proto:585` are the same declaration.
-    assert.ok(toolbarType.membershipLabel.found, 'the membership micro-label renders');
-    assert.ok(toolbarType.sortLabel.found, 'and so does the sort one');
+  it('draws `SORT BY` exactly as it draws `MEMBERSHIP`: one default kicker treatment', () => {
+    assert.ok(toolbarType.membershipLabel.found, 'the membership kicker renders');
+    assert.ok(toolbarType.sortLabel.found, 'and so does the sort kicker');
+    const type = ({ fontSize, fontWeight, letterSpacing }) => ({ fontSize, fontWeight, letterSpacing });
     assert.deepEqual(
-      {
-        fontSize: toolbarType.sortLabel.fontSize,
-        fontWeight: toolbarType.sortLabel.fontWeight,
-        letterSpacing: toolbarType.sortLabel.letterSpacing,
-      },
-      {
-        fontSize: toolbarType.membershipLabel.fontSize,
-        fontWeight: toolbarType.membershipLabel.fontWeight,
-        letterSpacing: toolbarType.membershipLabel.letterSpacing,
-      },
+      type(toolbarType.sortLabel),
+      type(toolbarType.membershipLabel),
       'the two micro-labels on one toolbar row resolve to ONE treatment'
     );
+    const { classes } = toolbarType.sortLabel;
+    assert.ok(classes.includes('fab-kicker') && classes.every((name) => !name.startsWith('is-size-')));
     // NON-VACUITY: two labels that both resolved to nothing would satisfy the equality above.
     assert.equal(toolbarType.sortLabel.fontWeight, '700');
     assert.match(toolbarType.sortLabel.fontSize, /^8\.\d+px$/);
   });
 
-  it('inks the direction toggle at the reference’s weight and secondary ink', () => {
-    // `proto:587` is `font:600 11px var(--sans);color:var(--text2)`.
-    assert.ok(toolbarType.direction.found, 'the direction toggle renders');
-    assert.equal(toolbarType.direction.fontWeight, '600');
-    assert.equal(toolbarType.direction.fontSize, '11px');
-    assert.equal(
-      toolbarType.direction.color,
-      toolbarType.secondaryInk,
-      'and takes the secondary ink the reference gives it — compared against the TOKEN the ' +
-        'theme resolves, so a theme change moves both sides together'
-    );
+  it('draws the direction toggle as the library button at its default rung, pressed when ascending', () => {
+    const { direction } = toolbarType;
+    assert.ok(direction.found, 'the direction toggle renders');
+    assert.ok(direction.classes.includes('fabricate-button'), 'the shared Button');
+    assert.ok(direction.classes.every((name) => !name.startsWith('is-size-')), 'the default rung');
+    assert.ok(Math.abs(direction.height - 34) <= 1, `the 34px rung (measured ${direction.height})`);
+    assert.equal(direction.pressed, String(direction.order === 'asc'));
   });
 
-  // ── issue 1371 r18-cat (M30) ───────────────────────────────────────────────────────────────
-  it('draws the essence select as the source select’s twin: same rung, corner, type and paint, to its right (M30)', () => {
-    // The prototype's catalogue lead row is a search field and ONE select (`proto:577`-`579`);
-    // the essence select is the maintainer's extra, so its reference is the control it stands
-    // beside — the one `cat-toolbar-source-filter` measures against `proto:579` — and the
-    // rules list's own essence select, which the fixture records at the same 38px / 9px / 12px
-    // / 500 (`sys-toolbar-essence-filter`). Asserted AGAINST THE SIBLING rather than against
-    // literals, then pinned to the rung so two selects that both resolved to nothing cannot pass.
+  it('draws the essence select as the source select’s twin: same rung, corner, type and paint, to its right', () => {
+    // The essence select's reference is the control it stands beside — the one
+    // `cat-toolbar-source-filter` measures — and the rules list's own essence select, which the
+    // fixture records at the same 38px / 9px / 12px / 500 (`sys-toolbar-essence-filter`). Asserted
+    // AGAINST THE SIBLING rather than against literals, then pinned to the rung so two selects
+    // that both resolved to nothing cannot pass.
     assert.ok(leadRow.source.found, 'NON-VACUITY: the source select renders');
     assert.ok(leadRow.essence.found, 'and so does the essence select');
     const face = ({ height, borderTopLeftRadius, fontSize, fontWeight, backgroundColor, borderTopColor }) => ({
@@ -624,7 +591,7 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     );
   });
 
-  it('draws the row’s essence chips in the trailing column before the stat columns, without growing the row (M30)', () => {
+  it('draws the row’s essence chips in the trailing column before the stat columns, without growing the row', () => {
     assert.ok(Boolean(rowOrder.essenceRun), 'NON-VACUITY: the resin row draws its chip run');
     assert.ok(Boolean(rowOrder.essenceChip), 'and the flame chip inside it');
     assert.ok(Boolean(rowOrder.stats), 'and its stat columns');
@@ -653,11 +620,10 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     );
   });
 
-  it('inks the row’s essence chip in the colour the world Essence Catalogue gave it (M29)', () => {
-    // THE ONE SITE M29's own words name (`the component catalogue`) that shipped untinted. The run
-    // was a hand-rolled `Chip` restating the glyph, the count and the accessible name, and dropping
-    // the colour — while requirement 21 states the rule as a universal ("wherever it is drawn as a
-    // chip"). It is `EssenceChip` now, and the fixture's `flame` carries `colorToken: 'ember'`.
+  it('inks the row’s essence chip in the colour the world Essence Catalogue gave it', () => {
+    // The run is the shared `EssenceChip`, which keeps the roster's colour: requirement 21 states
+    // the rule as a universal ("wherever it is drawn as a chip"), and the fixture's `flame`
+    // carries `colorToken: 'ember'`.
     assert.equal(rowOrder.essenceChipTint, 'ember', 'the chip declares the roster’s own token');
     assert.notEqual(
       rowOrder.emberInk,
@@ -672,18 +638,14 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     assert.equal(
       rowOrder.essenceChipGlyphInk,
       rowOrder.emberInk,
-      'and so does the glyph — the reference draws the whole chip in the essence’s colour'
+      'and so does the glyph — the whole chip is drawn in the essence’s colour'
     );
   });
 
-  it('gives the drop zone the WHOLE lead row, with no action beside it (M13)', () => {
+  it('gives the drop zone the WHOLE lead row, with no action beside it', () => {
     const { lead, dropZone, registerAction } = listFrame;
     assert.ok(Boolean(lead) && Boolean(dropZone), 'the lead and its zone render');
-    assert.ok(
-      !registerAction,
-      'the `+ Register item` action is gone — before M13 it stood at 1011→1155 in the lab, ' +
-        'past the lead`s own right edge at 1131'
-    );
+    assert.ok(!registerAction, 'the `+ Register item` action is not drawn beside the zone');
     assert.ok(dropZone.width > 400, 'NON-VACUITY: the zone is a real width, not a collapsed box');
     assert.equal(
       Math.round(dropZone.left),
@@ -697,13 +659,12 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     );
   });
 
-  it('runs the list column edge to edge in its pane, with the rows and the pager at the column`s own edges and the filter bar inset 12px (M21, issue 2546)', () => {
+  it('runs the list column edge to edge in its pane, with the rows and the pager at the column`s own edges and the filter bar inset 12px', () => {
     const { frame, column, toolbar, rows, pager, firstRow, pagerSummary } = listFrame;
     assert.ok(Boolean(pager), 'the two-row window puts a foot pager in the markup');
     assert.ok(column.width > 400, 'NON-VACUITY: the column is a real width');
-    // THE COLUMN IS THE PANE'S WHOLE LEFT TRACK. Before M21 the column itself was already the
-    // track; what the maintainer saw was the inset INSIDE it, so the pane edge is the reference
-    // every child is measured against below, not the column's padding edge.
+    // The column is the pane's whole left track, so the pane edge is the reference every child
+    // is measured against below, not the column's padding edge.
     assert.equal(Math.round(column.left), Math.round(frame.left), 'the column starts at the pane`s left edge');
     assert.equal(Math.round(column.top), Math.round(frame.top), 'and at its top');
     assert.equal(Math.round(column.bottom), Math.round(frame.bottom), 'and reaches its bottom');
@@ -760,7 +721,7 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     );
   });
 
-  it('spans the bulk dock across the inspector column, with Apply and the delete the width of the panel (M24)', () => {
+  it('spans the bulk dock across the inspector column, with Apply and the delete the width of the panel', () => {
     const { aside, scroller, dock, apply, danger } = bulkGeometry;
     assert.ok(Boolean(dock) && Boolean(aside), 'NON-VACUITY: the panel and its dock render');
     assert.ok(dock.width > 250, 'NON-VACUITY: the dock is a real width');
@@ -794,7 +755,7 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     }
   });
 
-  it('draws the rows, the chips, the direction track and the buttons at the reference`s dimensions (M24)', () => {
+  it('draws the rows, the chips, the direction track and the buttons at the reference`s dimensions', () => {
     const {
       systemRow,
       systemBox,
@@ -808,19 +769,19 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
       insetPager,
       pagerButton,
     } = bulkGeometry;
-    // SYSTEM ROWS: `proto:5273` pads `7px 9px` around a 15px box, a 33px row — the 30 rung.
+    // SYSTEM ROWS: a 15px box in a row on the 30 rung.
     assert.equal(Math.round(systemRow.height), 30, 'a system row is on the 30px rung');
     assert.ok(Boolean(systemBox), 'and carries the reference`s box');
     assert.equal(Math.round(systemBox.width), 16, 'the box is 16px wide');
     assert.equal(Math.round(systemBox.height), 16, 'and 16px tall');
-    // CATEGORY AND TAG ROWS: `proto:5296` / `proto:5330` pad `6px 9px` around 10.5px type.
+    // CATEGORY AND TAG ROWS: `6px 9px` padding around 10.5px type.
     assert.equal(Math.round(categoryRow.height), 28, 'a category row is on the 28px rung');
     assert.equal(Math.round(tagRow.height), 28, 'and so is a tag row');
-    // THE STAGED CHIP: `proto:5313` pads `4px 9px` on a 999 corner — Chip's inspector density.
+    // THE STAGED CHIP: `4px 9px` padding on a 999 corner — Chip's inspector density.
     assert.ok(Boolean(tagChip), 'NON-VACUITY: a chip is staged');
     assert.equal(tagChip.paddingLeft, '8px', 'the chip takes the 8px inset (9 on the 4px scale)');
     assert.equal(tagChip.radius, '999px', 'on the stadium corner');
-    // THE DIRECTION TRACK: `proto:5155` draws 28px segments on a 7px corner.
+    // THE DIRECTION TRACK: 28px segments on a 7px corner.
     assert.ok(
       segmentActive.height >= 26 && segmentActive.height <= 29,
       `a segment sits in the 26-32px band (measured ${segmentActive.height})`
@@ -836,23 +797,23 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
       'rgba(0, 0, 0, 0)',
       'the idle direction paints nothing, as `modeStyle(false)` does'
     );
-    // THE DOCK'S TWO BUTTONS: `proto:791` foot 36px → the 38 rung the shared Apply already takes;
-    // `proto:5340` delete `height:34px; border-radius:8px; font:700 11px` → 34, radius 9, 11px.
+    // THE DOCK'S TWO BUTTONS: a 36px foot → the 38 rung the shared Apply already takes;
+    // delete `height:34px; border-radius:8px; font:700 11px` → 34, radius 9, 11px.
     assert.equal(Math.round(apply.height), 38, 'Apply is on the 38px rung');
     assert.equal(Math.round(danger.height), 34, 'the delete is on the 34px rung');
     assert.equal(danger.radius, '9px', 'on the 34-38px band`s corner, not the host button`s 6');
     assert.equal(danger.fontSize, '11px', 'at the reference`s 11px…');
     assert.equal(danger.fontWeight, '700', '…and weight 700');
-    // THE INSET PAGER: `proto:5200` pads `6px 8px` around 22px buttons — 36px.
+    // THE INSET PAGER: `6px 8px` padding around 22px buttons — 36px.
     assert.equal(Math.round(pagerButton.width), 22, 'a pager button is 22px');
     assert.equal(Math.round(insetPager.height), 36, 'so the pager is the reference`s 36px');
   });
 
-  it('makes the whole 28px search well the control, not a strip inside it (issue 1371 r17-b)', () => {
+  it('makes the whole 28px search well the control, not a strip inside it', () => {
     // FOUND BY THE HIT-TEST, not by a geometry read.
     const { searchWell, searchInput } = bulkGeometry;
     assert.ok(Boolean(searchWell) && Boolean(searchInput), 'NON-VACUITY: the well and its input render');
-    assert.equal(Math.round(searchWell.height), 28, '`proto:1139`: the well is 28px');
+    assert.equal(Math.round(searchWell.height), 28, 'the well is 28px');
     assert.ok(
       searchInput.height >= 24,
       `the input fills the well (measured ${searchInput.height}px) — a click anywhere in the ` +
@@ -860,21 +821,21 @@ describe('the catalogue’s rendered pointer targets and toolbar micro-type', ()
     );
   });
 
-  it('draws the essence rows at the reference`s dimensions: a 34px row, a 22px tile, 22px steppers (M25)', () => {
+  it('draws the essence rows at the reference`s dimensions: a 34px row, a 22px tile, 22px steppers', () => {
     const { essenceRow, essenceTile, essenceStep, essenceValue, essenceChip } = bulkGeometry;
     assert.ok(Boolean(essenceRow), 'NON-VACUITY: the essence group drew its row');
-    // `proto:5627` pads `5px 9px` around a 22px tile — a 34px row, which is a rung.
+    // `5px 9px` padding around a 22px tile — a 34px row, which is a rung.
     assert.equal(Math.round(essenceRow.height), 34, 'an essence row is on the 34px rung');
     assert.equal(essenceRow.radius, '9px', 'on the 34-38px band`s corner');
-    assert.equal(Math.round(essenceTile.width), 22, '`proto:5628` chip: a 22px tile…');
+    assert.equal(Math.round(essenceTile.width), 22, 'the chip is a 22px tile…');
     assert.equal(Math.round(essenceTile.height), 22);
-    // The adjunct draws `proto:1207`'s 22px square on a 6px corner; its box is 24px, the extra pixel on
-    // each side being the hit-area padding (issue 1523), and the 7px corner is what leaves the
+    // The adjunct draws a 22px square on a 6px corner; its box is 24px, the extra pixel on
+    // each side being the hit-area padding, and the 7px corner is what leaves the
     // content-box background its 6. `hit-areas-rendered.test.js` pins the painted 22.
-    assert.equal(Math.round(essenceStep.width), 24, '`proto:1207`: the shared Stepper`s 22px adjunct, plus its hit padding…');
+    assert.equal(Math.round(essenceStep.width), 24, 'the shared Stepper`s 22px adjunct, plus its hit padding…');
     assert.equal(Math.round(essenceStep.height), 24);
     assert.equal(essenceStep.radius, '7px', '…on a 6px drawn corner, 7 outset by that padding');
-    // `proto:5628`'s value column is a 26px LABEL; the shared `Stepper`'s is a typeable input.
+    // The design's value column is a 26px LABEL; the shared `Stepper`'s is a typeable input.
     assert.equal(Math.round(essenceValue.width), 30, 'the stepper`s input is capped at 30px');
     assert.ok(Boolean(essenceChip), 'and the staged chip is drawn above the inset');
     assert.equal(essenceChip.paddingLeft, '8px', 'at the inspector density the tag chips take');

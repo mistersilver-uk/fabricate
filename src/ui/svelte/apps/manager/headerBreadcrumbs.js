@@ -1,5 +1,5 @@
 /**
- * The manager page header's breadcrumb trail as `PageHeader` crumbs (issue 1777): the world root or
+ * The manager page header's breadcrumb trail as `PageHeader` crumbs: the world root or
  * the crafting-system root, then one chain per route. A crumb is `{ label, onSelect? }` plus its
  * `data-*` hooks and `title`, and is a control only when pressing it leaves the screen the GM is
  * on: the Gathering group is a span on `environments` and a button in its editors.

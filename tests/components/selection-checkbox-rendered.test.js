@@ -1,5 +1,5 @@
 /**
- * Issue 2836 — the published `SelectionCheckbox`, measured in Chromium on the markup the seam
+ * The published `SelectionCheckbox`, measured in Chromium on the markup the seam
  * draws, under the component's scoped styles: the 16, 20 and 22px boxes, a 16px label line whose
  * first line the box centres on, a label that keeps its words in a min-content cell, the 24px
  * pointer target and the label inside it, the hover edge, the dimmed disabled box, the keyboard
@@ -330,7 +330,7 @@ describe('the published SelectionCheckbox in Chromium', () => {
     assert.equal((await read('renamed')).name, 'Ember salt spent when this stage begins');
   });
 
-  it('inks a compact box that is checked and mixed as a mixed one, not in the on-accent ink (issue 2926)', async () => {
+  it('inks a compact box that is checked and mixed as a mixed one, not in the on-accent ink', async () => {
     const ink = (id) => tab.$eval(boxOf(id), (box) => getComputedStyle(box).color);
     assert.equal(await ink('compact-mixed-checked'), await ink('compact-mixed'));
     assert.notEqual(await ink('compact-mixed-checked'), await ink('compact'));

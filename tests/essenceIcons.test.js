@@ -53,7 +53,7 @@ function assertNotCurated(iconNames, description) {
   }
 }
 
-describe('essence colour tokens (issue 917)', () => {
+describe('essence colour tokens', () => {
   it('offers exactly the shared --fab-tag-* palette', () => {
     assert.deepEqual(
       [...ESSENCE_COLOR_TOKENS],

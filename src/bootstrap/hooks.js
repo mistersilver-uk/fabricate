@@ -52,7 +52,7 @@ import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 import { installSocketRouter } from './socketRouter.js';
 
 /**
- * Configure the stack-quantity accessor, then optionally probe it (issue 1024). Re-configure before
+ * Configure the stack-quantity accessor, then optionally probe it. Re-configure before
  * the probe; the re-configure is ungated, since the engine path must be live everywhere, while the
  * notification is GM-only.
  */
@@ -272,7 +272,7 @@ function addModuleButtonsToItemsDirectory(io, itemsDir = ui.items) {
         'fas fa-book',
         'manage',
         () => {
-          // Nothing awaits a click handler, so the wrapper reports a failure (issue 1565).
+          // Nothing awaits a click handler, so the wrapper reports a failure.
           void openDeferredApp(io.showCraftingSystemManagerApp, io.reportManagerLoadFailure);
         }
       );
@@ -354,7 +354,7 @@ function handleCraftChatCommand(fabricate, message) {
 
 /** The `ready` startup sequence, ahead of every `ready`-time registration. */
 async function runReadyStartupSequence(io) {
-  // First (issue 1565): it depends on nothing built, and a stale client may fail below. Here, not
+  // First: it depends on nothing built, and a stale client may fail below. Here, not
   // in `initialize()`, which the View Lab calls.
   io.reportStaleEntryScript();
   // Backstop for the `init` a late module evaluation can miss; both helpers are idempotent.
@@ -366,18 +366,18 @@ async function runReadyStartupSequence(io) {
   await io.runComponentFlagAutoStamp();
   // After the component stamp and `initialize()`'s `1.15.0` migration, whose tool refs it reads.
   await io.runToolFlagAutoStamp();
-  // After the source-side stamp, so a fresh drag inherits the flag first (issue 600).
+  // After the source-side stamp, so a fresh drag inherits the flag first.
   await io.runOwnedItemComponentIdentityRestamp();
-  // After the stamps and the restamp, neither of which reaches this population (issue 1363).
+  // After the stamps and the restamp, neither of which reaches this population.
   await io.runWorldScopeIdentityFlagRemap();
   // After the `1.30.0` remap: both rewrite the same run containers, this one by forced replacement.
   await io.runWorldEssenceMergeFlagRemap();
 
-  // A GM-only detector for descriptions that predate write-time resolution (issue 800); it
+  // A GM-only detector for descriptions that predate write-time resolution; it
   // rewrites nothing and self-clears once the GM runs Repair Item Data.
   notifyUnresolvedItemDescriptions();
 
-  // The world scan needs `game.items`, so it waits for `ready` (issue 1024).
+  // The world scan needs `game.items`, so it waits for `ready`.
   applyItemStackQuantityPathSetting({ notify: true });
 
   // Drop interception, the region-enter prompt and the controlToken re-trigger; idempotent.
@@ -407,7 +407,7 @@ function registerSettingChangeBridge(io) {
     currencyConfigStore: fabricate.currencyConfigStore,
     travelStore: fabricate.gatheringRealmStore,
     characterLibrariesStore: fabricate.characterLibrariesStore,
-    // Issues 1359 and 1392: an omitted store no-ops silently, its key still counted as handled, so
+    // An omitted store no-ops silently, its key still counted as handled, so
     // the client's corpus stays at its boot value all session.
     componentScopeStore: fabricate.componentScopeStore,
     essenceScopeStore: fabricate.essenceScopeStore,
@@ -443,7 +443,7 @@ function registerSettingChangeBridge(io) {
     }
   };
   Hooks.on('updateSetting', handleFabricateSettingDocumentChange);
-  // The first write to a world setting is a create, not an update (issue 1024).
+  // The first write to a world setting is a create, not an update.
   Hooks.on('createSetting', handleFabricateSettingDocumentChange);
 }
 
@@ -492,7 +492,7 @@ export function registerModuleHooks(io) {
     console.log('Fabricate | Init Hook');
     registerFabricateConfig();
     io.bindFabricateGlobal();
-    // Core refuses a keybinding registered after `init` (issues 1835, 1881).
+    // Core refuses a keybinding registered after `init`.
     InteractableManager.instance.registerKeybinding();
   });
 
@@ -522,7 +522,7 @@ export function registerModuleHooks(io) {
     void io.processFabricateWorldTime(worldTime);
   });
 
-  // Drop a run cache when another client's write lands (issues 733, 739). The key filter is
+  // Drop a run cache when another client's write lands. The key filter is
   // load-bearing: `updateActor` also fires on every HP tick.
   Hooks.on('updateActor', (actor, changes) => {
     // A run write can leave a rest due, which the active GM's scan then requests.
@@ -538,7 +538,7 @@ export function registerModuleHooks(io) {
     addInteractableSceneControl(controls, {
       isGM: game.user?.isGM === true,
       onClick: () => getInteractableBrowserAppClass().show(),
-      // Manage Interactables (issue 335).
+      // Manage Interactables.
       onManageClick: () => getInteractablesManagerAppClass().show(),
       localize: (key, fallback) => {
         const out = game.i18n?.localize?.(key);
@@ -559,7 +559,7 @@ export function registerModuleHooks(io) {
     });
   });
 
-  // An empty `system` is valid but unconfigured (issues 334, 342), so the behaviour is born inert.
+  // An empty `system` is valid but unconfigured, so the behaviour is born inert.
   // An inherited marker link is neutralised, since region duplication clones `linkedVisual`.
   Hooks.on('preCreateRegionBehavior', (document) => {
     try {

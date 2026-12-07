@@ -1,9 +1,9 @@
 /**
- * The published `Field` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `Field` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the column root and its
  * content slot, a companion's caption and text input inside it, an `update` that keeps focus on
  * that input, the host element `as` draws, every refusal the entry adds, and the standalone style
- * root it is drawn under in a companion's own shell (issue 2679).
+ * root it is drawn under in a companion's own shell.
  * Limit: happy-dom computes no accessible name and shows no focus ring, so a name is read off
  * `aria-labelledby` and a rule's reach off `matches`.
  */
@@ -203,15 +203,13 @@ describe("a companion's caption and input in the published Field", () => {
     const field = seam.mount('Field', { target, props: COLUMN });
     await settle();
     const { caption, input } = drawCaptionAndInput(field.slot('children'));
-    const kicker = seam.mount('Kicker', {
-      target: caption,
-      props: { as: 'span', children: 'Display name' },
-    });
+    const props = { as: 'span', children: 'Display name' };
+    const kicker = seam.mount('Kicker', { target: caption, props });
     await settle();
     const drawn = caption.querySelector('.fab-kicker');
     assert.equal(drawn.localName, 'span', 'phrasing content in the caption span');
     assert.equal(getComputedStyle(drawn).fontSize, '8.5px', 'the kicker type');
-    assert.equal(caption.textContent, 'Display name', 'the text aria-labelledby reads');
+    assert.equal(caption.textContent, props.children, 'the text aria-labelledby reads');
     assert.equal(input.getAttribute('aria-labelledby'), caption.id);
     kicker.destroy();
     field.destroy();

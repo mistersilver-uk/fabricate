@@ -1,5 +1,5 @@
 /**
- * The module sheet is one logical file to every gate (issue 1711): the merge-base ratchets on both
+ * The module sheet is one logical file to every gate: the merge-base ratchets on both
  * sides of a split, the working-tree walk, the integrity check, and View Lab case selection.
  */
 import assert from 'node:assert/strict';

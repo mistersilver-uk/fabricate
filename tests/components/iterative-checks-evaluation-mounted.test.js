@@ -1,5 +1,5 @@
 /**
- * Checks › Crafting for an iterative system in each evaluation the lab registers (issue 3096): the
+ * Checks › Crafting for an iterative system in each evaluation the lab registers: the
  * lab's own routed checks are mounted, each new case's expectSelector must resolve in the mount,
  * and the unset path of each (a tier with a null Difficulty Adjustment, which is identity, and a tier with no successes) is acted on.
  */

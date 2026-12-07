@@ -1,6 +1,6 @@
 /**
- * A routed result set's source rows (issue 2512): the chips its card names, read off the routing
- * model, and the candidates its Assign panel offers with where each routes today.
+ * A routed result set's source rows: the chips its card names, read off the routing
+ * model, and the candidates its Assign panel offers with where each routes.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

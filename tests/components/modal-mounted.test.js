@@ -1,5 +1,5 @@
 /**
- * Issue 2658 — `Modal` mounted on its own: Escape stops inside the dialog in every mode, the host
+ * `Modal` mounted on its own: Escape stops inside the dialog in every mode, the host
  * is acquired through the overlay chain, and body and footer are drawn once.
  */
 import assert from 'node:assert/strict';
@@ -271,7 +271,7 @@ for (const closeOnOutsideClick of [true, false]) {
     });
 
     describe('a panel opened from inside the dialog', () => {
-      it('calls nothing for a drag between it and the page, either way (issue 2879)', async () => {
+      it('calls nothing for a drag between it and the page, either way', async () => {
         const calls = await open();
         await withPanel(q('[data-plain]'), (panel) => {
           pressPointer(panel, document.body);
@@ -451,7 +451,7 @@ for (const closeOnOutsideClick of [true, false]) {
 }
 
 for (const trapFocus of [false, true]) {
-  describe(`the Modal dialog as a focus target with trapFocus ${trapFocus} (issues 2661, 2662)`, () => {
+  describe(`the Modal dialog as a focus target with trapFocus ${trapFocus}`, () => {
     /** Mounts an open Modal, focuses its dialog element and returns it with the onClose calls. */
     async function focusedDialog(props = {}) {
       const calls = [];
@@ -528,7 +528,7 @@ for (const trapFocus of [false, true]) {
 
     it(
       trapFocus
-        ? 'wraps a Tab a panel opened inside moved onto the last control (issue 2699)'
+        ? 'wraps a Tab a panel opened inside moved onto the last control'
         : 'leaves a Tab a panel opened inside moved onto the last control to the browser',
       async () => {
         await focusedDialog();
@@ -547,7 +547,7 @@ for (const trapFocus of [false, true]) {
 
     it(
       trapFocus
-        ? 'takes a Tab back in once the focused control is removed and focus has fallen to the page (issue 2682)'
+        ? 'takes a Tab back in once the focused control is removed and focus has fallen to the page'
         : 'leaves a Tab with focus fallen to the page to the browser',
       async () => {
         await focusedDialog();
@@ -615,7 +615,7 @@ describe('the Modal dialog inline style', () => {
   });
 });
 
-describe('Modal focus restore after a trapped dialog closes (issue 2759)', () => {
+describe('Modal focus restore after a trapped dialog closes', () => {
   const frame = () => new Promise((settle) => document.defaultView.requestAnimationFrame(settle));
 
   async function openerAndClosedDialog() {

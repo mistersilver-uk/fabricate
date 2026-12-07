@@ -1,5 +1,5 @@
 /**
- * Whether the world clock may finish a crafting stage with no player act (D-010). The engine refuses
+ * Whether the world clock may finish a crafting stage with no player act. The engine refuses
  * an automatic execute on this answer and the Journal draws its bolt on it, so the two cannot drift.
  */
 import { resolveActiveCraftingCheckFormula } from './checkModifierResolver.js';

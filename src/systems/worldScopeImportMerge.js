@@ -1,5 +1,5 @@
 /**
- * The pure half of an import's world-scope entity merge (issue 1364): the corpus readers and the
+ * The pure half of an import's world-scope entity merge: the corpus readers and the
  * destination re-check of every world default the import would add. The merge loops live in
  * `CompendiumImporter.js`. The merge is three per-layer merges (`entities` and `defaults` by
  * `id`, `membership` by `(entityId, systemId)`), the destination winning every collision, so
@@ -195,7 +195,7 @@ export function membershipKeySet(membershipUnion) {
 
 /**
  * The incoming essence and tool membership records as `createSystem`/`updateSystem` registration
- * seeds, `{ essences, tools }` each keyed by entity id, first record per entity (issue 2554); the
+ * seeds, `{ essences, tools }` each keyed by entity id, first record per entity; the
  * manager rewrites each `systemId`, so the later membership merge finds them already written.
  */
 export function scopeMembershipSeeds(packData) {

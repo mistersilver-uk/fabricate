@@ -1,4 +1,4 @@
-/** `SetPicker`: a bounded, staged set-membership picker over the searchable popover (issue 1782). */
+/** `SetPicker`: a bounded, staged set-membership picker over the searchable popover. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -7,6 +7,8 @@ import { Window } from 'happy-dom';
 import { flushSync, tick } from 'svelte';
 
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { rendered } from '../helpers/localizedCopy.js';
+import { withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import {
   SEARCHABLE_POPOVER_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -14,6 +16,8 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+
+const copy = (name, data = {}) => rendered(`FABRICATE.Common.SetPicker.${name}`, data);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -33,6 +37,7 @@ const TAGS = ['Refined', 'Metal', 'Smithing', 'Raw', 'Smithy', 'Blacksmith'].map
   label,
 }));
 
+withKeyedI18n(harness);
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
@@ -141,8 +146,8 @@ describe('SetPicker (mounted)', () => {
       assert.equal(more.getAttribute('type'), 'button');
       assert.ok(more.classList.contains('manager-chip'), 'it is the shared Chip');
       assert.ok(more.classList.contains('is-row'), 'at the token run’s own row density');
-      assert.equal(more.textContent.trim(), '+2 more');
-      assert.equal(more.getAttribute('aria-label'), 'and 2 more');
+      assert.equal(more.textContent.trim(), copy('More', { count: 2 }));
+      assert.equal(more.getAttribute('aria-label'), copy('MoreName', { count: 2 }));
       assert.equal(more.getAttribute('data-keyboard-focus'), 'true');
       assert.equal(more.getAttribute('aria-haspopup'), 'dialog');
       assert.equal(more.getAttribute('aria-expanded'), 'false');
@@ -156,12 +161,12 @@ describe('SetPicker (mounted)', () => {
     it('takes its own token bound, zero included, and draws no overflow while the set fits', async () => {
       const bounded = await mountPicker({ value: ['refined', 'metal'], maxTokens: 1 });
       assert.equal(bounded.tokens().length, 1);
-      assert.equal(bounded.more().getAttribute('aria-label'), 'and 1 more');
+      assert.equal(bounded.more().getAttribute('aria-label'), copy('MoreName', { count: 1 }));
       harness.remount();
 
       const none = await mountPicker({ value: ['refined', 'metal'], maxTokens: 0 });
       assert.deepEqual(none.tokens(), [], 'a bound of zero draws no token');
-      assert.equal(none.more().getAttribute('aria-label'), 'and 2 more');
+      assert.equal(none.more().getAttribute('aria-label'), copy('MoreName', { count: 2 }));
       harness.remount();
 
       const fits = await mountPicker({ value: ['refined'] });
@@ -187,7 +192,7 @@ describe('SetPicker (mounted)', () => {
 
     it('names the dashed Add by `addLabel` and stamps `addProps` on that button', async () => {
       const plain = await mountPicker();
-      assert.equal(plain.trigger().textContent.trim(), 'Add');
+      assert.equal(plain.trigger().textContent.trim(), copy('Add'));
       harness.remount();
 
       const picker = await mountPicker({ addLabel: 'Edit tags', addProps: { 'data-tag-add': '' } });
@@ -262,7 +267,7 @@ describe('SetPicker (mounted)', () => {
       return event;
     }
 
-    it('closes on Tab from Apply, the last stop, discarding the buffer and moving on from the Add (issue 2676)', async () => {
+    it('closes on Tab from Apply, the last stop, discarding the buffer and moving on from the Add', async () => {
       const picker = await mountPicker(overflowing);
       picker.more().click();
       await settle();
@@ -348,13 +353,14 @@ describe('SetPicker (mounted)', () => {
       const picker = await mountPicker({ value: ['metal'] });
       await picker.open();
       const clean = picker.footerStatus().textContent.trim();
-      assert.equal(clean, '1 selected');
+      assert.equal(clean, copy('Selected', { count: 1 }));
       assert.ok(!picker.footerStatus().hasAttribute('data-set-picker-pending'));
       await picker.choose('Raw');
+      await picker.choose('Smithing');
       await picker.choose('Metal');
       const staged = picker.footerStatus().textContent.trim();
-      assert.equal(staged, '1 to add · 1 to remove');
-      assert.notEqual(staged, clean, 'one add and one remove keep the size and change the line');
+      assert.equal(staged, copy('Pending', { added: 2, removed: 1 }));
+      assert.notEqual(staged, clean, 'the staged line replaces the size line');
       assert.ok(picker.footerStatus().hasAttribute('data-set-picker-pending'));
     });
 
@@ -409,7 +415,7 @@ describe('SetPicker (mounted)', () => {
       const empty = await mountPicker({ value: [] });
       await empty.open();
       assert.ok(Boolean(empty.clear()), 'Clear is in the footer at zero members');
-      assert.equal(empty.clear().textContent.trim(), 'Clear all');
+      assert.equal(empty.clear().textContent.trim(), copy('Clear'));
       assert.equal(empty.clear().disabled, false);
       assert.equal(empty.clear().getAttribute('data-keyboard-focus'), 'true');
       await empty.choose('Raw');
@@ -439,7 +445,10 @@ describe('SetPicker (mounted)', () => {
       const picker = await mountPicker({ value: ['metal'] });
       await picker.open();
       await picker.choose('Raw');
-      assert.equal(picker.panel().querySelector('[role="status"]').textContent.trim(), '6 of 6');
+      assert.equal(
+        picker.panel().querySelector('[role="status"]').textContent.trim(),
+        copy('Count', { matched: 6, total: 6 })
+      );
     });
   });
 
@@ -504,7 +513,7 @@ describe('SetPicker (mounted)', () => {
       assert.equal(picker.panel().querySelector('[data-popover-live]').textContent, '');
       assert.equal(
         picker.panel().querySelector('[data-popover-filtered-count]').textContent,
-        '6 of 412'
+        copy('Count', { matched: 6, total: 412 })
       );
 
       pending.get('sm').resolveAnswer([TAGS[2], TAGS[4]]);
@@ -532,7 +541,7 @@ describe('SetPicker (mounted)', () => {
       );
       assert.equal(
         picker.panel().querySelector('[data-popover-filtered-count]').textContent,
-        '2 of 412'
+        copy('Count', { matched: 2, total: 412 })
       );
     });
 

@@ -1,4 +1,4 @@
-/** The bulk panel's "What could go wrong" block (issue 1286, PR 2). */
+/** The bulk panel's "What could go wrong" block. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -18,7 +18,7 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-bulk-complications-',
   // The panel's FULL static import closure.
   rawModules: [
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/ui/svelte/util/craftingArtResolution.js',
@@ -29,7 +29,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
-    // The player window's own shared roster (issue 1514).
+    // The player window's own shared roster.
     ...PLAYER_APP_COMPILED_MODULES,
     'src/ui/svelte/components/RowDisclosure.svelte',
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
@@ -97,7 +97,7 @@ const groupsIn = (root) => [...root.querySelectorAll('[data-inventory-bulk-compl
 const rowsIn = (node) => [...node.querySelectorAll('[data-inventory-bulk-complication]')];
 const eyebrowOf = (row) => row.querySelector('.fab-complication-row-eyebrow').textContent.trim();
 
-describe('the bulk panel’s "What could go wrong" block (issue 1286)', () => {
+describe('the bulk panel’s "What could go wrong" block', () => {
   // ── When it exists at all ────────────────────────────────────────────────────────
 
   it('draws nothing when no queued entry carries a forecast', async () => {
@@ -181,11 +181,11 @@ describe('the bulk panel’s "What could go wrong" block (issue 1286)', () => {
 
   it('pins the count into the section eyebrow rather than a line of its own', async () => {
     const root = await mount();
-    const title = blockIn(root).querySelector('.inventory-detail-section-title');
+    const title = blockIn(root).querySelector('[data-inventory-bulk-section-title]');
     assert.equal(title.textContent.trim().startsWith('FABRICATE.App.Complications.Title'), true);
     assert.ok(
       title.querySelector('[data-inventory-bulk-complication-count]'),
-      'the count is the eyebrow’s trailing slot — the shipped `.salvage-body-hint` shape',
+      'the count is the eyebrow’s trailing slot — the shipped salvage body hint shape',
     );
   });
 

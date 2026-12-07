@@ -1,4 +1,4 @@
-/** Issue 3011 (P7) — the iterative recipe's two faces on the player Crafting tab, mounted. */
+/** The iterative recipe's two faces on the player Crafting tab, mounted. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -104,7 +104,7 @@ describe('IterativeRecipeBody — the Crafting tab faces', () => {
     const target = await harness.mount({
       recipe: iterative(),
       craftability: craftability(),
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     assert.equal(
       primaryButtons(target)[0].textContent.trim(),
@@ -169,7 +169,7 @@ describe('IterativeRecipeBody — the Crafting tab faces', () => {
       recipe: iterative(WORKPIECE, missing),
       craftability: craftability({ canCraft: false }),
       authorityRefusal: 'No GM is connected.',
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     for (const selector of [
       '.crafting-detail-thumb-scrim',
@@ -240,7 +240,7 @@ describe('IterativeRecipeBody — the Crafting tab faces', () => {
           },
         ],
       }),
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     assert.match(read(target.querySelector('[data-recipe-section="io"]')), /Qzx Bar/u);
     assert.ok(

@@ -1,4 +1,4 @@
-/** The GM Essence Studio's PROTOTYPE-FIDELITY contract (issue 1036). */
+/** The GM Essence Studio's PROTOTYPE-FIDELITY contract. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -29,8 +29,8 @@ const rowSource = read('src/ui/svelte/apps/manager/essences/EssenceRow.svelte');
 // The GRID card's anatomy and look now live in the shared studio-library primitive.
 const cardSource = read('src/ui/svelte/apps/manager/library/LibraryCard.svelte');
 const bulkPanelSource = read('src/ui/svelte/apps/manager/essences/EssenceBulkEditPanel.svelte');
-// The delete CARD's anatomy and look now live in the shared bulk-delete primitive (issue
-// 1132); the essence panel supplies the sentences and renders it. Assertions about the CARD
+// The delete CARD's anatomy and look now live in the shared bulk-delete primitive;
+// the essence panel supplies the sentences and renders it. Assertions about the CARD
 // read here, assertions about the panel's own axes still read `bulkPanelSource`. Same retarget
 // as `LibraryCard` above, and for the same reason: Svelte scoping is per component, so the
 // rule moved with the markup it styles and a pin left on the panel would assert on a selector
@@ -54,9 +54,9 @@ function styleBlock(source) {
   return source.slice(start);
 }
 
-describe('essence studio prototype fidelity (issue 1036)', () => {
+describe('essence studio prototype fidelity', () => {
   it('sizes the INLINE colour palette instead of letting its container size it', () => {
-    // The strip is `TintSwatches` (issue 2901), which sizes its own cells.
+    // The strip is `TintSwatches`, which sizes its own cells.
     const styles = styleBlock(swatchesSource);
     assert.ok(
       /\.fabricate-tint-swatch \{[^}]*height: 28px;/s.test(styles),
@@ -73,7 +73,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
       'with no square constraint to make a cell as tall as the column is wide'
     );
 
-    // The popover is the picker's grid form at four columns (issue 2459), read from its call site.
+    // The popover is the picker's grid form at four columns, read from its call site.
     const [grid] = renderedNodes(componentAstOf(TINT_PICKER), 'SearchablePopover');
     assert.ok(Boolean(grid), 'the popover renders the search popover');
     assert.equal(attributeValue(grid, 'as'), 'grid', 'as its grid form');
@@ -144,8 +144,6 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     );
   });
 
-  // ── The five items from the maintainer's SECOND review round ────────────────────
-
   it('removes the colour-name chip everywhere it merely restated a tinted tile', () => {
     // The rendered symptom: "Lavender", "Sage", "Peach", "Aqua", "Butter" chips beside every
     // essence name in the row, the grid card and the inspector hero, plus a colour-name
@@ -176,8 +174,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     );
   });
 
-  it('drops the editor and bulk-panel colour-name caption too (later maintainer feedback)', () => {
-    // The maintainer's follow-up round.
+  it('drops the editor and bulk-panel colour-name caption too', () => {
     for (const [label, source] of [
       ['editor identity caption', identityTabSource],
       ['bulk edit panel', bulkPanelSource],
@@ -231,7 +228,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     );
   });
 
-  it('renders every inspector action through the Button primitive at full width (issue 1521)', () => {
+  it('renders every inspector action through the Button primitive at full width', () => {
     // Each verb takes the role its verb names; a manager primary is the success family
     // (library.html section 16).
     const inspector = componentAstOf(INSPECTOR);
@@ -251,7 +248,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
       'copy-source': 'ghost',
       'unlink-source': 'warning',
     });
-    // TOKEN-AWARE, not a prefix (issue 1502), and bounded to one `<tag …>` span so that a message
+    // TOKEN-AWARE, not a prefix, and bounded to one `<tag …>` span so that a message
     // literal mentioning the class cannot pose as fixture markup.
     const handRolled = [...inspectorSource.matchAll(/<[a-zA-Z][\w-]*\b[^<>]*>/g)]
       .flatMap((tag) => [...tag[0].matchAll(/class="([^"]*)"/g)].map(([, value]) => value))
@@ -269,7 +266,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
       /\.fabricate-button\.fabricate-button\.is-primary:not\(:disabled, \.is-unavailable\) \{[^}]*background: var\(--fab-success\);/,
       'with the primary in the SUCCESS family'
     );
-    // The quiet verb stays unfilled (issue 1372, maintainer parity round 6): Copy is `ghost`,
+    // The quiet verb stays unfilled: Copy is `ghost`,
     // whose manager rule sits on the pane. Delete is `danger`, whose rule states only its ink and
     // edge, so it wears the family's resting fill like every other manager danger verb.
     assert.match(
@@ -292,7 +289,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
   });
 
   it('matches the bulk-delete armed danger button to the inspector-action label size', () => {
-    // The rendered symptom (maintainer feedback).
+    // An armed delete button set in a different label size from the inspector actions looks mismatched.
     const styles = styleBlock(bulkDeleteCardSource);
     assert.ok(
       /:global\(\.fabricate-card\.fab-bulk-delete-card \.fabricate-button\) \{[^}]*font-size: 0\.72rem;/s.test(
@@ -326,7 +323,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
   });
 
   it('gives the editor icon control a SQUARE tile its column is sized to', () => {
-    // The rendered symptom (maintainer round 3).
+    // A block (fill-width) tile would stretch the icon control instead of sizing to its column.
     const medallionTag = identityTabSource.match(/<Medallion[^>]*\/>/)?.[0] ?? '';
     assert.ok(medallionTag, 'the identity tab renders a Medallion tile');
     assert.equal(
@@ -375,9 +372,9 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
       false,
       'and so is the hand-rolled summary card it sat in'
     );
-    // The second zone renders ONLY in the unlinked branch. An earlier round called the
-    // duplicate "ItemDropZone's shipped behaviour"; the Tool Studio proves otherwise, so the
-    // branch is what this pins.
+    // The second zone renders ONLY in the unlinked branch. The duplicate is not
+    // "ItemDropZone's shipped behaviour": the Tool Studio shows otherwise, so the branch is what
+    // this pins.
     const linkedBranch = onCraftSource.indexOf('{#if sourceLinked}');
     const elseBranch = onCraftSource.indexOf('{:else}', linkedBranch);
     const zone = onCraftSource.indexOf('manager-essence-source-drop-zone');
@@ -448,11 +445,11 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
   });
 
   it('composes the editor icon control as a picker row under a tile whose own reset overlays it', () => {
-    // The rendered symptom, round 1: a full-width picker trigger that reads as a bare
-    // dropdown, with a second full-width `Clear icon` button stacked under it. Round 2
-    // (this maintainer round): even the icon-only reset beside the picker was a second
-    // control — the prototype has a tile and ONE affordance, so the reset now overlays the
-    // tile itself rather than sharing the row below it with the picker.
+    // The rendered symptoms to avoid: a full-width picker trigger that reads as a bare
+    // dropdown, with a second full-width `Clear icon` button stacked under it, or an icon-only
+    // reset beside the picker as a second control — the prototype has a tile and ONE affordance,
+    // so the reset overlays the tile itself rather than sharing the row below it with the
+    // picker.
     const identityStyles = styleBlock(identityTabSource);
     assert.ok(
       /<div class="manager-essence-icon-tile">/.test(identityTabSource),
@@ -463,7 +460,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
       'the tile wrapper is the positioning context for the overlay'
     );
     assert.ok(
-      // The reset became an `<IconButton>` at issue 1422.
+      // The reset is an `<IconButton>`.
       /<IconButton\s+class="manager-essence-icon-reset"\s+data-essence-icon-reset=""/.test(
         identityTabSource
       ),
@@ -523,7 +520,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     );
   });
 
-  it('puts the inspector record verbs last, in the foot, after the delete note (issue 2498)', () => {
+  it('puts the inspector record verbs last, in the foot, after the delete note', () => {
     // The verbs are pinned to the rail's foot, so they close the panel in source order too.
     const actions = inspectorSource.indexOf('data-essence-section="actions"');
     const source = inspectorSource.indexOf('data-essence-section="source"');
@@ -552,12 +549,12 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
   });
 
   it('gives the inspector ON CRAFT section the system name and the layer per card', () => {
-    // ── B2 (issue 1372, maintainer parity round 8) ──────────────────────────────────────────
+    // ── Provenance per card ─────────────────────────────────────────────────────────────────
     // The reference titles this section `ON CRAFT IN <system>` and each card after the VALUE
     // that section resolves to, with `· overridden here` or `· world default` under it
-    // (`tmp/proto/essence-rules.png`). The shipped section was titled `On craft` and rendered
-    // the generic behaviour preview with no provenance at all, on the one screen whose whole
-    // subject is inherit-versus-override.
+    // (`tmp/proto/essence-rules.png`). A section titled `On craft` that renders the generic
+    // behaviour preview with no provenance would fail the one screen whose whole subject is
+    // inherit-versus-override.
     assert.ok(
       !inspectorSource.includes('<EssenceBehaviorPreview'),
       'the inspector no longer answers a different question with the preview component'
@@ -577,7 +574,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     );
   });
 
-  // ── The two defects the maintainer read off the published frames ────────────────
+  // ── Two defects visible in the published frames ─────────────────────────────────
 
   it('compacts the presentation toggle to glyph tiles without losing its name', () => {
     // The rendered symptom: the prototype draws list/grid as two compact glyph tiles
@@ -622,8 +619,8 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
   it('joins the essence row to the selected-row bar opt-out it now qualifies for', () => {
     // The rendered symptom: a 3px accent bar inset into the LEFT edge of a selected essence
     // row, biting into the 40px Medallion this redesign gave it — the exact defect the
-    // recipe and component rows opted out of in issue 676, on a row that only acquired the
-    // medallion here. On a GRID CARD it is not even the right axis.
+    // recipe and component rows opt out of, on a row that carries
+    // the medallion. On a GRID CARD it is not even the right axis.
     assert.ok(
       globalCss.includes(
         '.fabricate-manager .manager-recipe-row.is-selected,\n.fabricate-manager .manager-component-row.is-selected,\n.fabricate-manager .manager-essence-row.is-selected {\n  box-shadow: none;\n}'

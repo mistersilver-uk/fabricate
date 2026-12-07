@@ -1,5 +1,5 @@
 /**
- * The published `SelectionCheckbox` on Fabricate's real Svelte runtime (issue 2836), through a
+ * The published `SelectionCheckbox` on Fabricate's real Svelte runtime, through a
  * fresh seam registered with the adapter's own table, under a Fabricate window root: the label
  * wrapper, input, box and visible label it draws, the name `label` and `ariaLabel` give it, its
  * three states and `density`, a press and its `onChange`, the input held on `checked` until an
@@ -146,7 +146,7 @@ describe('the published SelectionCheckbox draws', () => {
     });
   }
 
-  it('writes no aria-label for a name that is blank or no string (issue 2882)', async () => {
+  it('writes no aria-label for a name that is blank or no string', async () => {
     for (const ariaLabel of [true, {}, ' ']) {
       const { handle, input, text } = mountBox({ ariaLabel });
       await settle();
@@ -267,21 +267,23 @@ describe('the published SelectionCheckbox draws', () => {
 describe('the published SelectionCheckbox names', () => {
   it('names the input by ariaLabel beside the visible label, which still draws', async () => {
     const ariaLabel = `Spent: spend Ember salt when this stage begins`;
-    const { handle, input, text } = mountBox({ label: 'Spent', ariaLabel });
+    const label = 'Spent';
+    const { handle, input, text } = mountBox({ label, ariaLabel });
     await settle();
     assert.equal(input().getAttribute('aria-label'), ariaLabel);
-    assert.equal(text().textContent, 'Spent');
+    assert.equal(text().textContent, label);
     handle.destroy();
   });
 
+  const NAME_ALONE = 'Select Iron ore';
   for (const label of [undefined, '', ' '.repeat(3)]) {
     it(`draws the box alone, named by ariaLabel, for the label ${JSON.stringify(label)}`, async () => {
       const { target, handle, wrapper, input, text } = mountBox({
         label,
-        ariaLabel: 'Select Iron ore',
+        ariaLabel: NAME_ALONE,
       });
       await settle();
-      assert.equal(input().getAttribute('aria-label'), 'Select Iron ore');
+      assert.equal(input().getAttribute('aria-label'), NAME_ALONE);
       assert.ok(!text(), 'no label span');
       assert.deepEqual(authoredClasses(wrapper()), ['fab-selection-checkbox']);
       assert.equal(target.querySelectorAll('input').length, 1);
@@ -438,7 +440,7 @@ function mountDecorative(props = {}, under = 'fabricate') {
   return { target, handle, box: () => target.querySelector('.fab-selection-check') };
 }
 
-describe('the published SelectionCheckbox’s decorative form (issue 2881)', () => {
+describe('the published SelectionCheckbox’s decorative form', () => {
   it('draws the box alone, hidden, with no label, input or focusable element, and needs no name or onChange', async () => {
     const { target, handle, box } = mountDecorative({ checked: true });
     await settle();
@@ -543,7 +545,7 @@ describe('the published SelectionCheckbox’s decorative form (issue 2881)', () 
   });
 });
 
-describe('the published SelectionCheckbox’s tone (issue 2881)', () => {
+describe('the published SelectionCheckbox’s tone', () => {
   it('marks a ticked success box, on the labelled and the decorative form, at every density', async () => {
     const held = ['compact', 'default', 'comfortable'].flatMap((density) => [
       mountBox({ checked: true, tone: 'success', density }),

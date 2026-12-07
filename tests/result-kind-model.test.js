@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR1: the `Result` kinds (`component`, `currency`, `knowledge`) as persisted, validated,
+ * The `Result` kinds (`component`, `currency`, `knowledge`) as persisted, validated,
  * imported and refused at the gathering, salvage and progressive boundaries.
  */
 import assert from 'node:assert/strict';
@@ -51,7 +51,7 @@ const currency = (extra = {}) => ({
 });
 const knowledge = (extra = {}) => ({ id: 'k1', kind: 'knowledge', recipeId: 'taught', ...extra });
 
-test('1773 V&A 1: a pre-change Result re-serialises byte-identically and gains no new key', () => {
+test('a component-kind Result re-serialises byte-identically and gains no new key', () => {
   for (const [input, base] of BASE_RESULTS) {
     assert.equal(JSON.stringify(new Result(input).toJSON()), base);
     assert.equal(JSON.stringify(Result.fromJSON(JSON.parse(base)).toJSON()), base, 'round-trips');
@@ -60,7 +60,7 @@ test('1773 V&A 1: a pre-change Result re-serialises byte-identically and gains n
   assert.equal(JSON.stringify(explicit.toJSON()), BASE_RESULTS[0][1], 'component is the absence');
 });
 
-test('1773 V&A 1: a pre-change Recipe, step record and award plan are byte-identical', () => {
+test('a component-only Recipe, step record and award plan are byte-identical', () => {
   const recipe = new Recipe({
     id: 'recipe',
     name: 'Tonic',
@@ -85,7 +85,7 @@ test('1773 V&A 1: a pre-change Recipe, step record and award plan are byte-ident
   );
 });
 
-test('1773: every kind round-trips its own fields and omits the rest', () => {
+test('every kind round-trips its own fields and omits the rest', () => {
   for (const payload of [
     currency(),
     currency({ label: 'Guild bounty', reason: 'For the commission', quantityFormula: '2d6' }),
@@ -99,7 +99,7 @@ test('1773: every kind round-trips its own fields and omits the rest', () => {
   assert.ok(!('unit' in new Result(knowledge()).toJSON()), 'an absent unit is omitted');
 });
 
-test('1773: Result.validate requires each kind its own subject and refuses misplaced fields', () => {
+test('Result.validate requires each kind its own subject and refuses misplaced fields', () => {
   const errors = (payload) => new Result(payload).validate().errors;
   assert.deepEqual(errors(currency()), []);
   assert.deepEqual(errors(knowledge()), []);
@@ -112,7 +112,7 @@ test('1773: Result.validate requires each kind its own subject and refuses mispl
   assert.match(errors({ id: 'a', quantity: 1 }).join(','), /componentId or itemUuid/);
 });
 
-test('1773 V&A 2: replace mode keeps every kind, copy mode remaps a taught recipe', async () => {
+test('replace mode keeps every kind, copy mode remaps a taught recipe', async () => {
   const payload = () => ({
     system: { components: [], recipeItemDefinitions: [] },
     currencyConfig: { units: [{ id: 'gp' }] },
@@ -151,7 +151,7 @@ test('1773 V&A 2: replace mode keeps every kind, copy mode remaps a taught recip
   );
 });
 
-test('1773 V&A 6: a raw gathering or salvage payload carrying another kind is refused', () => {
+test('a raw gathering or salvage payload carrying another kind is refused', () => {
   const groups = (result) => [{ id: 'g', results: [result] }];
   assert.deepEqual(gatheringResultAmountErrors(groups({ id: 'r', componentId: 'ore' }), null), []);
   assert.deepEqual(gatheringResultAmountErrors(groups(currency()), null), [
@@ -167,7 +167,7 @@ test('1773 V&A 6: a raw gathering or salvage payload carrying another kind is re
   assert.equal(normalizeSalvageResult({ id: 'r', componentId: 'ore', alternatives: [] }), null);
 });
 
-test('1773 V&A 8: a progressive result group refuses a non-component kind', () => {
+test('a progressive result group refuses a non-component kind', () => {
   const system = {
     id: 'sys',
     resolutionMode: 'progressive',
@@ -192,13 +192,13 @@ test('1773 V&A 8: a progressive result group refuses a non-component kind', () =
   }
 });
 
-test('1773 V&A 1: a blank currency label or reason is trimmed away rather than written empty', () => {
+test('a blank currency label or reason is trimmed away rather than written empty', () => {
   const json = new Result(currency({ label: '  ', reason: '' })).toJSON();
   assert.ok(!('label' in json), 'a whitespace label is absent');
   assert.ok(!('reason' in json), 'an empty reason is absent');
 });
 
-test('3175 F1: a recipe and salvage result store the property macro uuid trimmed, blank as null', () => {
+test('a recipe and salvage result store the property macro uuid trimmed, blank as null', () => {
   const stored = (propertyMacroUuid) => [
     new Result({ id: 'r', componentId: 'ore', propertyMacroUuid }).propertyMacroUuid,
     normalizeSalvageResult({ id: 'r', componentId: 'ore', propertyMacroUuid }).propertyMacroUuid,

@@ -1,10 +1,10 @@
 <!--
-  The executed check's evidence rows in a player result box (issue 2005), read from the result's
+  The executed check's evidence rows in a player result box, read from the result's
   display projection and never from later actor or config state. Each row is the shared fact row
   in its keyed form; a box narrower than 360px sets the chat card's 88px key column. A count check
-  states its die tiles with their legend above its count rows (issue 2006), on the rows' own
+  states its die tiles with their legend above its count rows, on the rows' own
   neutral ground so a toned tile stands apart from a toned box; its sentence rows set as prose,
-  its figure rows as figures (issue 2134).
+  its figure rows as figures.
 
   Props:
   | prop | values | default | contract |

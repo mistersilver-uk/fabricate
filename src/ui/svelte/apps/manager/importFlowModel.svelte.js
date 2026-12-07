@@ -8,7 +8,7 @@ function reportDropImportFailure(error) {
 
 /**
  * The system import report and the folder-aware component drop that opens the mapping modal
- * before anything is imported (issues 771 and 877). `store`, `services` and `selectedSystemId`
+ * before anything is imported. `store`, `services` and `selectedSystemId`
  * are thunks, so each call reads the shell's live prop or `$derived` rather than the value it
  * held at construction.
  */

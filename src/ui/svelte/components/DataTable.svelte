@@ -152,7 +152,7 @@
           {#each rows as row, index (rowKey(row, index))}
             {@const selected = selectedKey !== '' && rowKey(row, index) === selectedKey}
             {@const tone = toneOf(row)}
-            <!-- Never focusable (issue 1512): a focusable row is invisible to Foundry's
+            <!-- Never focusable: a focusable row is invisible to Foundry's
                  `KeyboardManager#hasFocus`, so focus entering a cell's control selects it instead. -->
             <tr
               {...rowData(row)}
@@ -258,6 +258,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: 3px;
+    /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-info-border);
   }
 
@@ -266,6 +267,7 @@
       .fabricate-data-table-row.is-tone-danger:not(.is-selected)
       > .fabricate-data-table-cell:first-child::before
   ) {
+    /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-danger-border);
   }
 

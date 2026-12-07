@@ -287,7 +287,7 @@ function groupShapeRefusal(bare) {
 }
 
 /**
- * The authored formula's FIRST top-level dice group, the one advantage keeps from (issue 2007):
+ * The authored formula's first top-level dice group, the one advantage keeps from:
  * `{ ok: true, number, faces, prefix, referenceFirst }` when it is a plain literal `NdS` in an
  * additive position, else `{ ok: false, reason }`. A refused first group is never skipped for a
  * later one. `prefix` is the authored text before the group's connecting operator.

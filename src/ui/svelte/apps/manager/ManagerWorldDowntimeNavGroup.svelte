@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The world rail's Downtime group: the parent row with its premium chip and rollup badge, the
-  disclosure, and one sub-item per preview tab (issue 1717, extracted from the root), built by
-  `managerDowntimeNavGroup` and drawn by `NavSidebar`'s `rows` (issue 1777).
+  disclosure, and one sub-item per preview tab, built by
+  `managerDowntimeNavGroup` and drawn by `NavSidebar`'s `rows`.
 
   Props:
   | prop | values | default | contract |

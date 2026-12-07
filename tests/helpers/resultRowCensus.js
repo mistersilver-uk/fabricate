@@ -1,5 +1,5 @@
 /**
- * The hooks the result rows carried before they became `PickerRow` (issue 1516), by row face: the
+ * The recorded hooks of the result rows, by row face: the
  * recipe and gathering task rows at `3342471700b0`, and the salvage rows at `74502ace8`. Every
  * selector must still match the row or a node inside it on each surface that renders that face.
  */

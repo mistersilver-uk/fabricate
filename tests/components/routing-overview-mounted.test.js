@@ -1,7 +1,7 @@
 /**
- * `RoutingOverview` (issue 2513): the marker column, drawn only while a row holds marker text, the value-based select tone held off
- * read-only and disabled triggers, blocked and gap rows, the badge, the select's name and
- * description, and `onChange(key, value)`.
+ * `RoutingOverview`: the marker column, drawn only while a row holds marker text, the
+ * value-based select tone held off read-only and disabled triggers, blocked and gap rows,
+ * the badge, the select's name and description, and `onChange(key, value)`.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

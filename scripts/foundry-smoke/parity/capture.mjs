@@ -1,5 +1,5 @@
 /**
- * The Foundry parity capture (issue 3187): boots the running Foundry, seeds the Forgecraft world,
+ * The Foundry parity capture: boots the running Foundry, seeds the Forgecraft world,
  * walks every matrix row in `rows.mjs` and records each under `test-results/parity/`. It needs no
  * prototype; the comparison runs where the prototypes live. Run between `foundry-test-up.mjs` and
  * `foundry-test-down.mjs`. Exits non-zero unless `manifestProblems` finds nothing.
@@ -29,6 +29,7 @@ import {
 import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/pageLifecycle.mjs';
 
 import { brokenRecipeSpecs, seedBrokenRecipes } from './brokenRecipes.mjs';
+import { PIN_RUN_IDS, releaseRunIds, seedDice } from './determinism.mjs';
 import { captureProblems, recordRowFailure } from './manifest.mjs';
 import { openManager, sizeApp, tallShot } from './nav.mjs';
 import { recordRow } from './record.mjs';
@@ -42,10 +43,13 @@ import {
   THEMED_ROWS,
   restoreSeed,
 } from './rows.mjs';
-import { buildForgecraft } from './seed.mjs';
+import { buildForgecraft, forgecraftIds } from './seed.mjs';
 import { walkRow } from './walk.mjs';
 import {
   PARITY_ROSTER,
+  crafterIds,
+  otherSystemIds,
+  pinRoster,
   seedCrafter,
   seedOtherSystems,
   seedRoster,
@@ -109,8 +113,17 @@ async function boot(page) {
   });
 }
 
-/** Akra's workpieces at the states the Journal rows read. */
+/** Akra's workpieces at the states the Journal rows read, their run ids pinned. */
 async function seedRuns(page, ids, extra) {
+  await page.evaluate(PIN_RUN_IDS);
+  try {
+    return await driveSeedRuns(page, ids, extra);
+  } finally {
+    await page.evaluate(releaseRunIds);
+  }
+}
+
+async function driveSeedRuns(page, ids, extra) {
   const start = (recipeId) => page.evaluate(startRun, { actorId: ids.actorId, recipeId });
   const take = async (runId, steps, systemId = ids.systemId, untilRefused = false) => {
     const result = await page.evaluate(takeSteps, {
@@ -291,15 +304,24 @@ async function main() {
   try {
     await boot(page);
     log('booted');
-    const crafter = await page.evaluate(seedCrafter, { actorName: ACTOR, userName: PLAYER });
-    const forge = await page.evaluate(buildForgecraft, { actorId: crafter.actorId, kit: KIT });
+    await seedDice(page, 'seed');
+    const names = { actorName: ACTOR, userName: PLAYER };
+    const crafter = await page.evaluate(seedCrafter, { ...names, ids: crafterIds(names) });
+    const forge = await page.evaluate(buildForgecraft, {
+      actorId: crafter.actorId,
+      kit: KIT,
+      ids: forgecraftIds(KIT),
+    });
     const ids = { ...forge, ...crafter };
-    const extra = await page.evaluate(seedOtherSystems, { actorId: crafter.actorId });
+    const extra = await page.evaluate(seedOtherSystems, {
+      actorId: crafter.actorId,
+      ids: otherSystemIds(),
+    });
     const broken = await page.evaluate(seedBrokenRecipes, {
       systemId: ids.systemId,
       specs: brokenRecipeSpecs(ids.componentIds),
     });
-    await page.evaluate(seedRoster, { roster: PARITY_ROSTER });
+    await page.evaluate(seedRoster, { roster: pinRoster(PARITY_ROSTER) });
     const seeded = await page.evaluate((id) => {
       const system = game.fabricate.getCraftingSystemManager().getSystem(id);
       return { library: system.iterative, check: system.craftingCheck };
@@ -310,6 +332,7 @@ async function main() {
       prepareContext: (playerContext) => suppressFoundryTours(playerContext),
     });
     await installNotificationHidingCss(player.clientPage);
+    await seedDice(player.clientPage, 'seed');
     await openManager(page);
     const c = {
       gm: page,
@@ -347,6 +370,8 @@ async function main() {
         continue;
       }
       log(`row ${row.id}`);
+      await seedDice(page, row.id);
+      await seedDice(c.player, row.id);
       try {
         await clearDialogs(page);
         await clearDialogs(c.player);
@@ -385,7 +410,7 @@ async function main() {
   });
   await writeFile(
     join(OUT, 'manifest.json'),
-    `${JSON.stringify({ foundryUrlPath: '/game', entries, problems }, null, 2)}\n`
+    `${JSON.stringify({ foundryUrlPath: '/game', structureVersion: 1, entries, problems }, null, 2)}\n`
   );
   if (problems.length > 0) {
     log(`PARITY CAPTURE FAILED (${problems.length})\n  ${problems.join('\n  ')}`);

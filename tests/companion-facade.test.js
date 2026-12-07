@@ -1,5 +1,5 @@
 /**
- * The `game.fabricate` half of the companion contract (issue 1289, T5) — the two `stable`
+ * The `game.fabricate` half of the companion contract — the two `stable`
  * delegators, the shared authorization preamble they sit on, and the member table that says where
  * every member is read from.
  */
@@ -196,7 +196,7 @@ function standUpFacade({
   return { facade, resolveRecipeCalls, checkCalls: checkSeams.calls, checkSeams: checkSeams.seams };
 }
 
-// Criterion 6 — the shared preamble, PRE-`ready`, as an order
+// The shared preamble, pre-`ready`, as an order
 
 /** The two `stable` members, each with the member-specific strings its refusals must carry. */
 const STABLE_MEMBERS = [
@@ -268,7 +268,7 @@ function assertStableAnswerShape(member, result) {
   }
 }
 
-describe('criterion 6 — the gate order is GM -> actor -> readiness, not a set', () => {
+describe('the gate order is GM -> actor -> readiness, not a set', () => {
   for (const member of STABLE_MEMBERS) {
     describe(member.name, () => {
       it('refuses a non-GM with gmOnly, in its OWN words, before readiness is even tested', async () => {
@@ -350,20 +350,20 @@ describe('criterion 6 — the gate order is GM -> actor -> readiness, not a set'
   });
 });
 
-// AC-4 / AC-13 — the gate table over (isGM, callSite, isElectedExecutor)
+// The gate table over (isGM, callSite, isElectedExecutor)
 
 /** A GM-owned actor the check members can roll for. */
 function rollableActor() {
   return makeGrantTargetActor('actor-1');
 }
 
-describe('AC-4 — all eight cells of (isGM, callSite, elected), each with its prompt count', () => {
+describe('all eight cells of (isGM, callSite, elected), each with its prompt count', () => {
   for (const [isGM, callSite, elected, outcome, prompts] of [
     [true, 'gmAction', true, COMPANION_OUTCOMES.checkPassed, 1],
     // A single-client GM action does not consult the election at all, so an unelected GM
     // still rolls. Without this cell an implementation that elected EVERY call would pass.
     [true, 'gmAction', false, COMPANION_OUTCOMES.checkPassed, 1],
-    // The cell the first draft of this criterion omitted. Without it, an implementation that
+    // The cell the first draft of this table omitted. Without it, an implementation that
     // answered `notElected` for EVERY broadcast call satisfies the table in full.
     [true, 'broadcast', true, COMPANION_OUTCOMES.checkPassed, 1],
     [true, 'broadcast', false, COMPANION_OUTCOMES.notElected, 0],
@@ -432,7 +432,7 @@ describe('AC-4 — all eight cells of (isGM, callSite, elected), each with its p
   });
 });
 
-describe('AC-14 (facade half) — the delegator forwards NAMED KEYS, never the request', () => {
+describe('the delegator forwards NAMED KEYS, never the request', () => {
   it('keeps GM, actor and readiness refusals ahead of evaluation validation', async () => {
     const actor = makeGrantTargetActor('actor-1');
     for (const evaluation of [
@@ -648,7 +648,7 @@ describe('AC-14 (facade half) — the delegator forwards NAMED KEYS, never the r
   });
 });
 
-describe('AC-13 — resolveBulkCheckDecision refuses gmOnly and notReady, but NEVER noActor', () => {
+describe('resolveBulkCheckDecision refuses gmOnly and notReady, but NEVER noActor', () => {
   it('answers gmOnly for a non-GM, pre-ready, and opens no dialog', async () => {
     const { facade, checkCalls } = standUpFacade({ user: PLAYER, ready: false });
 
@@ -710,9 +710,9 @@ describe('AC-13 — resolveBulkCheckDecision refuses gmOnly and notReady, but NE
   });
 });
 
-// Criterion 13 — the answer shapes, and one value
+// The answer shapes, and one value
 
-describe('criterion 13 — every stable answer keeps its key set, its types, and its value', () => {
+describe('every stable answer keeps its key set, its types, and its value', () => {
   it('grantRecipeKnowledge answers the granted shape, and persists what it reports', async () => {
     const actor = makeGrantTargetActor('actor-1');
     const { facade } = standUpFacade({ actors: [actor] });
@@ -753,7 +753,7 @@ describe('criterion 13 — every stable answer keeps its key set, its types, and
   });
 
   it('checkAffordability answers a SHORTFALL by value: 1 sp cannot buy 1 gp', async () => {
-    // The value half of this criterion.
+    // The value half of the contract.
     const purse = new CurrencyCraftingActorFake('Idrin', { currency: { sp: 1 } });
     const { facade } = standUpFacade({ actors: [purse] });
 
@@ -812,7 +812,7 @@ describe('criterion 13 — every stable answer keeps its key set, its types, and
   });
 });
 
-// Criterion 6 (pooled half) — the SET-valued preamble, as an ORDER and a SPLIT
+// The set-valued preamble, as an order and a split
 
 const POOLED_COMPONENT = { id: 'component-iron', name: 'Iron Ore' };
 const POOLED_SYSTEM = { id: 'system-1', components: [POOLED_COMPONENT], tools: [] };
@@ -904,11 +904,11 @@ function makePooledActor(id, uuid, quantity = 3) {
   return actor;
 }
 
-describe('criterion 6 (pooled half) — GM -> actors -> readiness, and the split on WHAT resolved', () => {
+describe('GM -> actors -> readiness, and the split on WHAT resolved', () => {
   for (const member of POOLED_MEMBERS) {
     describe(member.name, () => {
       it('refuses a non-GM with gmOnly, in its OWN words, before any address is even read', async () => {
-        // `ready: false` throughout, exactly as the singular half of this criterion runs: if
+        // `ready: false` throughout, exactly as the singular half of the contract runs: if
         // readiness were tested first this would answer `notReady`, and a `_requireReady()`
         // preamble would have thrown besides.
         const actor = makePooledActor('actor-1', 'Actor.actor-1');
@@ -1059,7 +1059,7 @@ describe('criterion 6 (pooled half) — GM -> actors -> readiness, and the split
   });
 });
 
-// Criterion 14 — every member resolves through its declared host and path
+// Every member resolves through its declared host and path
 
 const DOCS_API_INDEX = readFileSync(resolve(import.meta.dirname, '../docs/api/index.md'), 'utf8');
 
@@ -1098,7 +1098,7 @@ function resolveHost(member, facade) {
   throw new Error(`no host is modelled for ${member.host}`);
 }
 
-describe('criterion 14 — the member table resolves, and says where', () => {
+describe('the member table resolves, and says where', () => {
   it('is a frozen descriptor whose members are frozen rows', () => {
     assert.ok(Object.isFrozen(COMPANION_CONTRACT), 'the published descriptor is frozen');
     assert.ok(Object.isFrozen(COMPANION_CONTRACT.members));
@@ -1180,7 +1180,7 @@ describe('criterion 14 — the member table resolves, and says where', () => {
   });
 });
 
-// The production seam bags, read off the REAL facade (issue 1933)
+// The production seam bags, read off the real facade
 
 // `ACTIVE_GM` is `game.users.activeGM`, standing in for the role-4 GAMEMASTER.
 const ACTIVE_GM = { id: 'user-gm', isGM: true };
@@ -1377,7 +1377,7 @@ describe('the production facade binds every seam bag to the collaborator it ship
   }
 });
 
-/** The two delegators the singular criterion-6 table does not walk, with their OWN tables. */
+/** The two delegators the singular gate-order table does not walk, with their OWN tables. */
 const AWARD_AND_CREDIT = [
   [
     'awardComponents',
@@ -1423,9 +1423,9 @@ describe('each actor-targeted delegator refuses in its OWN words, GM -> actor ->
   });
 });
 
-// Additional dice (issue 2008) — the facade forwards the key, and the member spends it as the GM
+// Additional dice — the facade forwards the key, and the member spends it as the GM
 
-describe('additionalDice through the facade (issue 2008)', () => {
+describe('additionalDice through the facade', () => {
   const PATH = 'system.resources.momentum.value';
 
   /** The rollable actor, holding 2 Momentum in `_source` that its `update` writes. */

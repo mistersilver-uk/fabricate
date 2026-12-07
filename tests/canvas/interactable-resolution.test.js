@@ -36,7 +36,7 @@ test('parse rejects malformed identities', () => {
   assert.equal(parseInteractableSourceUuid(42), null);
 });
 
-// --- activeCanvasTool payload (Phase 4) ---
+// --- activeCanvasTool payload ---
 
 test('buildActiveCanvasTool produces the normalized { componentId, systemId, toolId, label } shape', () => {
   assert.deepEqual(
@@ -45,7 +45,7 @@ test('buildActiveCanvasTool produces the normalized { componentId, systemId, too
   );
 });
 
-// Issue 1119: the station's identity is its LIBRARY TOOL ID, not the linked component.
+// The station's identity is its library tool ID, not the linked component.
 test('buildActiveCanvasTool builds a payload for an item-sourced tool (no componentId)', () => {
   assert.deepEqual(
     buildActiveCanvasTool({ systemId: 'sysA', toolId: 'tool-1', tool: { componentId: null } }),
@@ -77,7 +77,7 @@ test('buildActiveCanvasTool defaults a missing label to an empty string', () => 
   );
 });
 
-test('buildActiveCanvasTool labels the chip by the Tool display-name precedence (issue 2265)', () => {
+test('buildActiveCanvasTool labels the chip by the Tool display-name precedence', () => {
   const components = [{ id: 'comp-anvil', name: 'Linked Anvil' }];
   const label = (tool) =>
     buildActiveCanvasTool({ systemId: 'sysA', toolId: 'tool-1', tool, components }).label;

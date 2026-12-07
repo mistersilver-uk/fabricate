@@ -1,4 +1,4 @@
-// How a crafting quantity is written on a chip (issue 1506). Every reading here is TOTAL: an
+// How a crafting quantity is written on a chip. Every reading here is total: an
 // unreadable count reads as 0 rather than printing the gap in the model, while a fractional or
 // negative count is kept, because rounding one would misreport a holding.
 

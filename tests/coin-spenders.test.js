@@ -139,7 +139,7 @@ test('interpretMacroSpendResult interprets the macro return contract', () => {
 
 /**
  * A resolver answering a runnable SCRIPT macro for every uuid. Injected because `MacroCoinSpender`
- * now RESOLVES the uuid and gates on the document before it delegates (issue 1301), and this suite
+ * now resolves the uuid and gates on the document before it delegates, and this suite
  * defines no `globalThis.fromUuid`.
  */
 const resolveRunnableMacro = async () => ({ type: 'script', command: 'return true;' });
@@ -197,11 +197,11 @@ test('MacroCoinSpender surfaces failure objects and thrown errors as invalid', a
   assert.equal(noConfig.valid, false);
 });
 
-// The probe's BOOLEAN contract (issue 1493)
+// The probe's boolean contract
 
 /**
- * `buildAffordCurrencyProbe` must return `false` — the primitive — for every refusal, and this file
- * did not import it at all before issue 1493. The hazard is specific and silent.
+ * `buildAffordCurrencyProbe` must return `false` — the primitive — for every refusal.
+ * The hazard is specific and silent.
  */
 test('buildAffordCurrencyProbe returns the primitive false on every refusal branch', () => {
   globalThis.foundry = undefined;
@@ -249,7 +249,7 @@ test('buildAffordCurrencyProbe returns false — not a message object — when n
   assert.strictEqual(probe({ unit: 'gp', amount: 1 }), false);
 });
 
-// ActorInventoryCoinSpender.describeUnavailable (issue 1493)
+// ActorInventoryCoinSpender.describeUnavailable
 
 test('ActorInventoryCoinSpender.describeUnavailable names the SYSTEM, and is null when usable', () => {
   const usable = new ActorInventoryCoinSpender({
@@ -265,7 +265,7 @@ test('ActorInventoryCoinSpender.describeUnavailable names the SYSTEM, and is nul
   assert.ok(
     !/actor/i.test(reason),
     'the cause is the world + system, never an actor: `_resolveAdapter` takes no actor, so sending ' +
-      'a GM to a character sheet to fix a world setting is the conflation issue 1493 exists to end'
+      'a GM to a character sheet to fix a world setting is a conflation to avoid'
   );
 
   const nameless = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => '' });

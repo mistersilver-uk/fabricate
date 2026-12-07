@@ -143,7 +143,7 @@ export function withPromptActivity(operations, activity) {
 
 /**
  * A check that cannot roll refuses at describe as it does at evaluate, `roll-unavailable` with its
- * sentence (issue 2139), so the client clears a stale result as for any misconfigured check. Any
+ * sentence, so the client clears a stale result as for any misconfigured check. Any
  * other describe failure still throws.
  */
 export function withUnrollableCheckRefusal(operations) {
@@ -421,7 +421,7 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
 
 /**
  * The stage legs: execute, begin and cancel, each re-resolving its own source actors. A crafting
- * command's `payload.presentTools` reaches Tool presence for that command only (issue 2265).
+ * command's `payload.presentTools` reaches Tool presence for that command only.
  */
 function buildStageOperations(fabricate) {
   return {
@@ -493,7 +493,7 @@ function buildStageOperations(fabricate) {
 }
 
 /** The award-choice leg: settle a pending reward pick under its own `chooseAward` grant, on an
- *  active or terminal run (issue 1773). */
+ *  active or terminal run. */
 function buildAwardChoiceOperations(fabricate) {
   return {
     chooseAward: async ({ actor, run, payload, executionGrant, requestId, expectedRevision }) => {
@@ -667,7 +667,7 @@ export function createJournalAuthorityForFabricate(fabricate) {
       getGatheringRunManager: () => fabricate.gatheringRunManager,
     }),
     // A refusal that has LIFTED invalidates every surface that captured it, the Journal having read
-    // availability when it built its listing (issue 1648, M25). Broadcast the LIFT, never the
+    // availability when it built its listing. Broadcast the lift, never the
     // refusal: a refusal is true while it holds, and announcing it repaints mid-command.
     onAvailabilityRestored: () => Hooks.callAll('fabricate.journalRunAuthorityRestored'),
     // The command service hangs on the facade after the authority is built, so look it up late.

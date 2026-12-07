@@ -1,5 +1,5 @@
 /**
- * Integration tests for T-026: End-to-End Crafting Flow. Tests the full crafting pipeline:
+ * End-to-end crafting flow. Tests the full crafting pipeline:
  * validate, consume, create result.
  */
 import test from 'node:test';
@@ -908,7 +908,7 @@ test('check-failure breakTools: a forced-failure engine crit breaks the owned to
     id: 'sys-break',
     resolutionMode: 'simple',
     // The routed/tier `data.breakTools` legacy bridge only force-breaks under checkDriven authority
-    // (issue 419 either-or rule): a check never breaks tools under toolSpecific.
+    // (either-or rule): a check never breaks tools under toolSpecific.
     toolBreakage: { authority: 'checkDriven' },
     craftingCheck: {
       enabled: true,
@@ -1045,10 +1045,9 @@ test('check-failure breakTools: a macro data.breakTools does NOT force-break the
   );
 });
 
-// Group N (issue 1098): the CRAFTING failure award. Until this issue `craft()` returned inside `if
-// (!checkResult.success)` before any resolution ran, so a failed craft produced nothing whatever a
-// recipe authored — the reserved `role: 'failure'` result set was reachable only through the
-// alchemy-Simple path, and a routed recipe could not bind a result set to a failure tier at all.
+// The crafting failure award: `craft()` runs resolution for a failed check, so a failed craft
+// awards the recipe's reserved `role: 'failure'` result set, and a routed recipe can bind a
+// result set to a failure tier.
 
 /** The markup root only a CRAFTING/SALVAGE card carries — never a dice post. */
 const CRAFT_CARD_MARKUP = 'fabricate-craft-chat';
@@ -1223,18 +1222,18 @@ test('craft(): the failure award is reported on the return value, the run record
   assert.match(String(card.content), /Sludge/, 'the failure card renders the produced item');
 });
 
-test('craft(): a failed check under never produces nothing, byte-for-byte as before', async (t) => {
+test('craft(): a failed check under never produces nothing and returns no results', async (t) => {
   const created = captureCraftChat(t);
   const { engine, craftingActor, sourceActor, recipe, runManager } =
     makeCraftingFailureSetup('never');
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
-  assert.equal(result.results, null, 'the return value is the pre-1098 one');
+  assert.equal(result.results, null, 'the return value carries no results');
   assert.equal(
     Object.hasOwn(result, 'disposition'),
     false,
-    'and carries no discriminator, so nothing about the old shape changed'
+    'and carries no discriminator'
   );
   assert.equal(craftingActor.createdItems.length, 0, 'nothing was created on the actor');
   assert.deepEqual(runManager.failurePayloads[0].createdResults, []);

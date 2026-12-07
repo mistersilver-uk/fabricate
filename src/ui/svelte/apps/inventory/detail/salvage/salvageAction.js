@@ -1,7 +1,7 @@
 /**
  * The single-item salvage action's state, read by the inspector header that draws the button and
  * by the salvage panel whose footer note explains it. Every input is decided builder-side; a
- * salvage in flight is the button's `busy`, not its `disabled` (issue 2540).
+ * salvage in flight is the button's `busy`, not its `disabled`.
  *
  * @param {{salvage: object|null, depleted: boolean, result: object|null}} state
  * @returns {{shown: boolean, labelKey: string, disabled: boolean, toolBlocked: boolean}}

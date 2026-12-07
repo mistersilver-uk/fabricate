@@ -1,5 +1,5 @@
-// The one map from the retired pill and badge status vocabularies onto `Chip`'s tones (issue
-// 1506). It decides the NAME, never the paint, and is TOTAL over that domain: anything outside it
+// The one map from the pill and badge status vocabularies onto `Chip`'s tones.
+// It decides the name, never the paint, and is total over that domain: anything outside it
 // resolves to `subtle`, which is what the retired pill rendered, because `Chip` drops an unknown
 // tone silently — no class, no throw, no failing test. Membership is `Object.hasOwn`, so a
 // prototype key (`constructor`, `toString`) is a miss like any other rather than a function.

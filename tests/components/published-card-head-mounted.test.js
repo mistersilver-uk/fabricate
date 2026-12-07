@@ -1,6 +1,6 @@
 /**
  * The published `InspectorCard`'s `tone`, `title`, `note`, `leading` and `trailing`, and the
- * published `Well`'s `tone` (issue 2854): each tone writes its one class and any other value
+ * published `Well`'s `tone`: each tone writes its one class and any other value
  * none; the head is drawn only for a `title`, as a level-3 heading over the note, between the two
  * span slots and before the content slot; an update that drops and restores the title keeps the
  * slot elements and what a companion drew in them; and the keys refuse what they do not take.
@@ -120,8 +120,9 @@ describe('the published InspectorCard head', () => {
   });
 
   it('draws the title as text, never markup, and drops the note for an empty one', async () => {
-    const { handle, card } = await mountCard({ title: '<b>Limits</b>', note: '' });
-    assert.equal(card().querySelector('h3').textContent, '<b>Limits</b>');
+    const title = '<b>Limits</b>';
+    const { handle, card } = await mountCard({ title, note: '' });
+    assert.equal(card().querySelector('h3').textContent, title);
     assert.ok(!card().querySelector('b, .fab-card-note'));
     handle.destroy();
   });
@@ -166,11 +167,12 @@ describe('the published InspectorCard head across a title change', () => {
     const control = document.createElement('button');
     handle.slot('trailing').append(control);
     control.focus();
-    assert.equal(handle.update({ ...HEAD, title: 'Activity limits for the party' }), true);
+    const title = 'Activity limits for the party';
+    assert.equal(handle.update({ ...HEAD, title }), true);
     await settle();
     assert.ok(card().querySelector('.fab-card-head') === head, 'the same head');
     assert.ok(head.querySelector('h3') === heading, 'the same heading');
-    assert.equal(heading.textContent, 'Activity limits for the party');
+    assert.equal(heading.textContent, title);
     assert.ok(head.contains(handle.slot('trailing')) && head.contains(control), 'slot in place');
     assert.ok(document.activeElement === control, 'focus stays on the control');
     assert.ok(target.contains(control));

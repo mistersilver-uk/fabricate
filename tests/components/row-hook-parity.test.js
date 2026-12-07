@@ -1,5 +1,5 @@
 /**
- * The three fact and complication rows' caller hooks (issue 1521): every site keeps the attribute
+ * The three fact and complication rows' caller hooks: every site keeps the attribute
  * and the rendered value it had while the rows took `dataAttr`/`dataValue`, and each row lands a
  * caller's hook on its root.
  */
@@ -20,7 +20,7 @@ const ICON_FACT_ROW = `${MANAGER}/IconFactRow.svelte`;
 const EFFECT_ROW = `${MANAGER}/ComplicationEffectRow.svelte`;
 const SUMMARY_ROW = `${MANAGER}/ComplicationSummaryRow.svelte`;
 
-/** The rows whose `dataAttr`/`dataValue` retired: all three, the summary row after issue 1516. */
+/** The rows that take caller hooks in place of `dataAttr`/`dataValue`: all three. */
 const CONVERTED_ROWS = new Set(['IconFactRow', 'ComplicationEffectRow', 'ComplicationSummaryRow']);
 
 /**
@@ -160,7 +160,7 @@ function hookOf({ row, attributes }, source) {
 }
 
 describe('row hook parity', () => {
-  // RED: the two GM read-only lists' rows are one shared row with one hook (issue 2445).
+  // RED: the two GM read-only lists' rows are one shared row with one hook.
   it('RED: keeps every frozen site at its attribute name and rendered value', () => {
     for (const file of new Set(SITES.map(([path]) => path))) {
       const source = readFileSync(resolve(repoRoot, file), 'utf8');

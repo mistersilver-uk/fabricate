@@ -1,5 +1,5 @@
 /**
- * The smoke's stall report (issue 2192): what a GM page that renders no frames spent its time on,
+ * The smoke's stall report: what a GM page that renders no frames spent its time on,
  * summarised from the DevTools Protocol's profile, metrics and process reads.
  */
 import assert from 'node:assert/strict';

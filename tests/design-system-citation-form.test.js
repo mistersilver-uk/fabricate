@@ -1,4 +1,4 @@
-/** The design-system manifest and library cite by selector, symbol or block, never by line (issue 1482). */
+/** The design-system manifest and library cite by selector, symbol or block, never by line. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -50,7 +50,10 @@ for (const file of CITING_FILES) {
 /** The two files whose line numbers shift with every edit: the shared sheet and the library. */
 const SHIFTING_CITATION = /\b(?:fabricate[\w-]*\.css|library\.html):\d+/g;
 
-/** Where prose cites them: source, tests, scripts, the specifications, the stylesheets and the docs theme (issue 1604). */
+/**
+ * Where prose cites them: source, tests, scripts, the specifications, the stylesheets and the
+ * docs theme.
+ */
 const CITING_ROOTS = ['src/', 'tests/', 'scripts/', 'openspec/specs/', 'styles/', 'docs/_sass/'];
 
 /** The built Jekyll site under `docs/_site` is generated output and quotes sources verbatim. */

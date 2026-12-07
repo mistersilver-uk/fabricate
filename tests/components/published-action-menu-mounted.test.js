@@ -1,13 +1,13 @@
 /**
- * The published `ActionMenu` on Fabricate's real Svelte runtime (issue 2652), through a fresh seam
+ * The published `ActionMenu` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the trigger,
  * menu and items named by the companion's strings, an item's `data` dropped, the menu opening with
  * focus on an item, the keys among the items, Escape and Tab closing it, the held Enter it cancels,
  * a choice reaching `onSelect` with the item's `id`, the keys and presses that stop at the trigger
  * and the menu, the menu hosted by the `overlayHost` option, the nearest `.fabricate-app` and the
  * standalone layer, `destroy` and `update` while open, a second window, every refusal the entry
- * adds, the standalone style root and layer it is drawn under in a companion's own shell (issue
- * 2680), both View Lab specimens, and the marker on each focus the menu moves.
+ * adds, the standalone style root and layer it is drawn under in a companion's own shell,
+ * both View Lab specimens, and the marker on each focus the menu moves.
  * Limit: happy-dom has no `:focus-visible` heuristic and paints nothing, so the marker clauses
  * prove where the stamp lands, not that a pointer-opened menu needs it or that it draws a ring.
  * Limit: happy-dom activates no button on a key, so a choice by key is its click.
@@ -22,6 +22,7 @@ import { Window } from 'happy-dom';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
+import { i18nKeysAsked } from '../helpers/i18nKeysAsked.js';
 import { fixtureLiteral } from '../helpers/labFixtureLiterals.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
@@ -44,6 +45,7 @@ const REPOSITORY = resolve(import.meta.dirname, '../..');
 const REFUSAL = 'Fabricate | published components: ';
 const LAYER = '.fabricate.fabricate-standalone-overlay';
 const NAME = 'Reagent actions for Flask';
+const RENAMED = 'Reagent actions for Salt';
 /** Three commands, the second disabled and the third a danger. */
 const ACTIONS = Object.freeze([
   Object.freeze({ id: 'duplicate', label: 'Duplicate reagent', icon: 'fas fa-copy' }),
@@ -235,10 +237,10 @@ describe('the published ActionMenu mounts, updates on its root and destroys', ()
     assert.ok(root.classList.contains('fabricate-action-menu'), "the menu's own root class");
     assert.equal(target.querySelectorAll('button, a, input, select, [tabindex]').length, 1);
     assert.ok(target.querySelector('button') === trigger(), 'the return-focus selector');
-    assert.equal(update({ ariaLabel: 'Reagent actions for Salt' }), true);
+    assert.equal(update({ ariaLabel: RENAMED }), true);
     await settle();
     assert.ok(target.firstElementChild === root, 'the same root, so nothing remounted');
-    assert.equal(trigger().getAttribute('aria-label'), 'Reagent actions for Salt');
+    assert.equal(trigger().getAttribute('aria-label'), RENAMED);
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
     assert.deepEqual(reports, []);
@@ -283,21 +285,11 @@ describe('the published ActionMenu names', () => {
   });
 
   it('calls no game.i18n while it mounts, opens and closes', async () => {
-    const { game } = globalThis;
-    const saved = game.i18n;
-    const asked = [];
-    const record = (key) => {
-      asked.push(key);
-      return key;
-    };
-    game.i18n = { localize: record, format: record, has: () => true };
-    try {
+    const asked = await i18nKeysAsked(async () => {
       const { trigger } = mountMenu();
       await open(trigger());
       await pressAndSettle(focused(trigger()), 'Escape');
-    } finally {
-      game.i18n = saved;
-    }
+    });
     assert.deepEqual(asked, []);
   });
 });
@@ -368,14 +360,12 @@ describe('the keyboard in the published ActionMenu', () => {
       assert.equal(press(at(), key).defaultPrevented, true, key);
       steps.push(at().textContent.trim());
     }
-    assert.deepEqual(steps, [
-      'Delete reagent',
-      'Duplicate reagent',
-      'Delete reagent',
-      'Duplicate reagent',
-      'Delete reagent',
-      'Duplicate reagent',
-    ]);
+    const [first, , last] = ACTIONS.map(({ label }) => label);
+    assert.deepEqual(
+      steps,
+      [last, first, last, first, last, first],
+      'the disabled item is skipped'
+    );
   });
 
   it('closes on Escape and returns focus to the trigger', async () => {
@@ -456,7 +446,7 @@ describe('a choice in the published ActionMenu', () => {
 
   it('calls nothing on mount, update, open, close, the arrows, Escape, Tab or an outside press', async () => {
     const { update, calls, trigger } = mountMenu();
-    assert.equal(update({ ariaLabel: 'Reagent actions for Salt' }), true);
+    assert.equal(update({ ariaLabel: RENAMED }), true);
     await open(trigger());
     for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) press(focused(trigger()), key);
     await pressAndSettle(focused(trigger()), 'Escape');
@@ -642,7 +632,7 @@ describe('the published ActionMenu hosts its menu', () => {
     await settle();
     assert.ok(menuIn() === menu, 'the menu is the same node');
     assert.ok(itemsIn()[0] === item, 'the item is the same node');
-    assert.equal(item.textContent.trim(), 'Duplicate reagent now');
+    assert.equal(item.textContent.trim(), relabelled[0].label);
     assert.ok(focused(trigger()) === item, 'focus stays on it');
   });
 });

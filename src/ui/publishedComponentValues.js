@@ -1,5 +1,5 @@
 /**
- * The published component seam's `value` kind (issue 2453): the change callback each value key
+ * The published component seam's `value` kind: the change callback each value key
  * synthesises, the registration checks on an entry's value keys, and what one mount or update
  * hands the host. Plain JS with no import, as the prop kinds are.
  * The contract is `openspec/specs/ui-extension-points/spec.md` § Published UI Components.

@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A test-only caller for `SetCard` (issue 2512): a `data-set-card-scope` list whose Remove takes the
+  A test-only caller for `SetCard`: a `data-set-card-scope` list whose Remove takes the
   card out unless `refuse` is set, closed by an adder stamped `data-set-card-remove-fallback`, with
   each card's bound root reported on the host. Under `collapse` a lone set re-renders bare, as a
   recipe's single set does, closed by a stamped Add (`'fallback'`) or only its own adder (`'adder'`).

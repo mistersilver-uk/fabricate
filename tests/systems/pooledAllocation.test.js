@@ -1,6 +1,5 @@
 /**
- * The two POOLED ALLOCATION policies, and the proof that crafting still runs on one of them (issue
- * 1342, phase 1).
+ * The two POOLED ALLOCATION policies, and the proof that crafting still runs on one of them.
  */
 
 import assert from 'node:assert/strict';
@@ -413,10 +412,10 @@ describe('_consumeComponentItems equivalence', () => {
         quantity
       );
 
-      // A drain the pool cannot satisfy applies the same writes as the pre-extraction
-      // loop, but is no longer REPORTED as a consumption: the deltas that did apply come
-      // back as receipts on an uncertain-history error rather than as a short success,
-      // so nothing downstream can settle a partial drain as the full one (issue 1648).
+      // A drain the pool cannot satisfy applies the same writes as the extraction's source loop,
+      // but is reported as an uncertain-history error, not a consumption: the deltas that did
+      // apply come back as receipts rather than as a short success, so nothing downstream can
+      // settle a partial drain as the full one.
       if (short) {
         assert.equal(drained.error?.code, 'HISTORY_EFFECT_UNCERTAIN');
         assert.deepEqual(

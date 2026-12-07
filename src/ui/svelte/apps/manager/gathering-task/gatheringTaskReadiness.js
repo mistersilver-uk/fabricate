@@ -1,5 +1,5 @@
 /**
- * The gathering task editor's readiness (issue 1522): the rows its Validation tab draws, which its
+ * The gathering task editor's readiness: the rows its Validation tab draws, which its
  * tab badge and its Results notices also read. The blocking rows are exactly `validation.errors`,
  * the evaluation the header Save reads; the warnings are evaluated over the draft. `text(key,
  * fallback)` is the editor's localizer, and this file is the one copy map the rows and notices share.

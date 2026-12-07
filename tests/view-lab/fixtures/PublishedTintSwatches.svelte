@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2901). It mounts four `TintSwatches` strips
+  A View Lab specimen, not a Fabricate surface. It mounts four `TintSwatches` strips
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does, each holding its
   own `value` and passing the new one back through `update` from `onChange`, so a key or a press in
   the lab moves the check as a companion's own state would. `tests/view-lab/mount.js` mounts it for

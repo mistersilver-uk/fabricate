@@ -1,17 +1,15 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  SalvageToolRequirements discloses a salvageable component's REQUIRED tools before the
-  player commits the one-shot roll (issue 777). Prior art let the requirement surface only
-  at attempt time, as a notification — so the player could spend the irreversible roll on
-  an attempt the engine would reject for a missing tool.
+  SalvageToolRequirements discloses a salvageable component's required tools before the
+  player commits the one-shot roll, so the player cannot spend the irreversible roll on an
+  attempt the engine would reject for a missing tool.
 
   Each row is a thumb + the tool's display name + a `Chip` availability treatment,
   on the chip's DEFAULT density: `tone="positive"`/`fa-screwdriver-wrench`/"Available"
   or `tone="danger"`/`fa-triangle-exclamation`/"Unavailable". Two signals — icon +
   label — never colour alone. The scale is stated because the crafting have/need
-  readings beside it take `density="list"`, and this row is not one of those: the
-  quantity tag those readings used to be retired into the same chip at issue 1506,
-  so the two are now one component distinguished by a prop rather than by a file.
+  readings beside it take `density="list"`, and this row is not one of those: the two
+  are one component distinguished by a prop rather than by a file.
 
   Availability is decided builder-side (`InventoryListingBuilder._salvageToolStates`),
   scoped to the TARGET salvage actor's items only, so what this shows is exactly what the
@@ -20,9 +18,10 @@
   datum lives in the view-model but drives no rendering here).
 -->
 <script>
-  import Medallion from '../../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
+  import ListRow from '../../../../components/ListRow.svelte';
+  import Kicker from '../../../../components/Kicker.svelte';
   import Chip from '../../../../components/Chip.svelte';
 
   let { toolStates = [] } = $props();
@@ -32,28 +31,31 @@
 
 <section class="salvage-tools" data-inventory-salvage-tools aria-labelledby="salvage-tools-title">
   <h4 class="salvage-tools-title" id="salvage-tools-title">
-    <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i>
-    <span>{localize('FABRICATE.App.Inventory.Salvage.RequiredTools')}</span>
+    <Kicker as="span" size="9">
+      <i class="fas fa-screwdriver-wrench salvage-tools-icon" aria-hidden="true"></i>
+      {localize('FABRICATE.App.Inventory.Salvage.RequiredTools')}
+    </Kicker>
   </h4>
 
   <ul class="salvage-tools-list">
     {#each tools as tool, index (tool.componentId ?? tool.name ?? index)}
       <li
-        class="salvage-tools-row"
         data-inventory-salvage-tool={tool.componentId ?? tool.name ?? ''}
         data-io-satisfied={tool.available ? 'true' : 'false'}
       >
-        <Medallion {...resolveCraftingArt(tool.img ?? '')} alt="" size={22} />
-        <span class="salvage-tools-name">{tool.name}</span>
-        {#if tool.available}
-          <Chip tone="positive" icon="fas fa-screwdriver-wrench"
-            >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsAvailable')}</Chip
-          >
-        {:else}
-          <Chip tone="danger" icon="fas fa-triangle-exclamation"
-            >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsUnavailable')}</Chip
-          >
-        {/if}
+        <ListRow {...resolveCraftingArt(tool.img ?? '')} name={tool.name}>
+          {#snippet trailing()}
+            {#if tool.available}
+              <Chip tone="positive" icon="fas fa-screwdriver-wrench"
+                >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsAvailable')}</Chip
+              >
+            {:else}
+              <Chip tone="danger" icon="fas fa-triangle-exclamation"
+                >{localize('FABRICATE.App.Inventory.Salvage.RequiredToolsUnavailable')}</Chip
+              >
+            {/if}
+          {/snippet}
+        </ListRow>
       </li>
     {/each}
   </ul>
@@ -66,27 +68,14 @@
     gap: var(--fab-space-2);
   }
 
-  /* HAND-ROLLED, AND REFUSED (issue 1514), where its three sibling bodies' eyebrows converted.
-     Two independent blockers, either of which alone would be enough:
-
-       - the host is an `<h4>`, and `Kicker`'s measured host set is `{p, span, h3}` with a SILENT
-         `p` fallback (`Kicker.svelte:93-99`) — so converting would drop this section heading out
-         of the document outline without a word;
-       - the element carries `id="salvage-tools-title"` and the `<section>` above names it in
-         `aria-labelledby`, and `Kicker`'s rest spread exists for a hook, not for an `id`.
-
-     An `h4` host and an `id` passthrough are what would close it. Both belong on the primitive. */
+  /* The heading keeps its level and its `id` (the section names itself by it); the eyebrow
+     inside is the shared `Kicker`. */
   .salvage-tools-title {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
     margin: 0;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--fab-text-muted);
+  }
+
+  .salvage-tools-icon {
+    margin-inline-end: var(--fab-space-chip);
   }
 
   .salvage-tools-list {
@@ -96,25 +85,5 @@
     gap: var(--fab-space-chip);
     margin: 0;
     padding: 0;
-  }
-
-  .salvage-tools-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
-  }
-
-  .salvage-tools-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
   }
 </style>

@@ -1,4 +1,4 @@
-/** `Callout`'s `items` mounted (issue 1521): the folded explainer's glyph-led points. */
+/** `Callout`'s `items` mounted: the folded explainer's glyph-led points. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

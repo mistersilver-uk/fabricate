@@ -1,6 +1,6 @@
 // Modules a component needs that no suite's list repeats, so the harness adds them beside it: the
-// one shared focus-tooltip lifecycle for its users (issue 2868; `ListRow`'s, issue 3013, with the
-// tooltip context's key) and `Chip`'s root frame (issue 2317).
+// one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
+// tooltip context's key) and `Chip`'s root frame.
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;

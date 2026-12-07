@@ -24,7 +24,7 @@ class FakeActor {
     this.name = name;
     this.uuid = `Actor.${name.replace(/\s+/g, '-')}`;
     this._flags = {};
-    // A real Foundry actor always answers this (issue 970).
+    // A real Foundry actor always answers this.
     this.isOwner = isOwner;
   }
 
@@ -773,7 +773,7 @@ class MergeActor {
   }
 }
 
-// The V13 write list for one create-then-complete (issue 1842 characterisation).
+// The V13 write list for one create-then-complete.
 function persistWriteGolden(run) {
   const terminal = { ...run, status: 'succeeded', finishedAt: 1000, currentStepIndex: null };
   const write = (value) => ({ scope: 'fabricate', key: 'fabricate.craftingRuns', value });
@@ -1271,7 +1271,7 @@ test('CraftingRunManager: cleanupInvalidRuns keeps a fizzle on a valid system, p
   );
 });
 
-// Issue 970: both startup cleanup passes run on EVERY client and write directly to actor documents
+// Both startup cleanup passes run on EVERY client and write directly to actor documents
 // (there is no GM relay).
 test('CraftingRunManager: the startup cleanup passes skip actors this client cannot write', async () => {
   setupGlobals();
@@ -1438,7 +1438,7 @@ test('startup phantom pruning preserves pending and paused v1 runs after authore
   assert.deepEqual(actor._flags, before, 'persisted gates, pause state and revisions remain exact');
 });
 
-test('createRun snapshots each step\'s component ingredient requirements (issue 738)', async () => {
+test('createRun snapshots each step\'s component ingredient requirements', async () => {
   setupGlobals();
   const manager = new CraftingRunManager();
   const actor = new FakeActor('Snapshotter');

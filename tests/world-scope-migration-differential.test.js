@@ -1,4 +1,4 @@
-/** THE CRITERION NO UNIT TEST CAN ANSWER (issue 1363, epic 1357, PR 3). */
+/** THE DIFFERENTIAL NO UNIT TEST CAN ANSWER. */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -59,7 +59,7 @@ function migrateAndSave(before) {
   };
 }
 
-/** The three fields Ruling 2 UNIONS across a group rather than taking from the donor. */
+/** The three fields UNIONED across a group rather than taken from the donor. */
 const SOURCE_LINK_FIELDS = Object.freeze([
   'originItemUuid',
   'registeredItemUuid',
@@ -132,7 +132,7 @@ function assertDifferential(label, before, after, report) {
         `${label}: ${afterKey}.${field} changed with NO matching rename-report entry`
       );
       if (SOURCE_LINK_FIELDS.includes(field)) {
-        // Reaching here means the record's reference SET actually SHRANK, and ruling 2 forbids that
+        // Reaching here means the record's reference SET actually SHRANK, which is forbidden
         // OUTRIGHT rather than conditionally: a source reference is a claim the resolvers
         // intersect, so losing one narrows what the entity can ever match.
         assert.fail(
@@ -157,7 +157,7 @@ function assertDifferential(label, before, after, report) {
   for (const [path, beforeValue] of Object.entries(beforeRefs)) {
     if (!(path in afterRefs)) {
       // A path that disappeared is permitted ONLY when it resolved to nothing beforehand —
-      // that is `#### D10`'s prune of a reference that was already dangling.
+      // that is the prune of a reference that was already dangling.
       assert.ok(
         typeof beforeValue === 'string' && beforeValue.startsWith('UNRESOLVED:'),
         `${label}: reference site ${path} was PRUNED although it resolved before the migration`
@@ -251,7 +251,7 @@ function assertFlaggedForReviewIsComplete(label, before, result, report) {
     `${label}: flaggedForReview must name EVERY newly-prunable reference and nothing else`
   );
 
-  // ANTI-VACUITY, tied to the projection that motivates the criterion: the corpora carrying
+  // ANTI-VACUITY, tied to the projection that motivates this differential: the corpora carrying
   // dangling references must actually produce some, and projection (b) must have seen them.
   const unresolved = Object.values(closure).filter(
     (value) => typeof value === 'string' && value.startsWith('UNRESOLVED:')
@@ -325,8 +325,8 @@ test('every crafting-system export fixture in tests/fixtures survives the differ
 });
 
 test('the essence-source spelling the normalizer re-derives, and the one it only CONDITIONALLY does', () => {
-  // A MEASURED FINDING, recorded rather than asserted away — and CORRECTED, because an earlier form
-  // of this note called BOTH re-derived spellings defence-in-depth.
+  // A MEASURED FINDING, recorded rather than asserted away: only ONE of the two re-derived
+  // spellings is unconditional, so they are not both defence-in-depth.
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   const normalized = manager._normalizeSystem({
     id: 'sys-a',
@@ -425,7 +425,6 @@ test('an essence whose ONLY source spelling is `sourceItemUuid` survives the re-
 });
 
 test('the ONE basis-gated prune the round-trip seam performs, and why the prune branch is a GUARD', async () => {
-  // THIS IS A CORRECTION TO THE ACCEPTANCE RECORD, not a new claim.
   const { makeManagerWithScope } = await import('./helpers/worldScopeCorpus.js');
   const raw = {
     id: 'sys-a',
@@ -446,8 +445,8 @@ test('the ONE basis-gated prune the round-trip seam performs, and why the prune 
     'an unknown basis is a licence to KEEP: the id may name a component this client cannot see'
   );
 
-  // KNOWN basis — the world roster is seeded — DROPS it. That is the prune `#### D10` warns about
-  // and the GM notice reports under `flaggedForReview`.
+  // KNOWN basis — the world roster is seeded — DROPS it. That is the prune the GM
+  // notice reports under `flaggedForReview`.
   const seeded = makeManagerWithScope(CraftingSystemManager, {
     componentScope: { entities: [{ id: 'other' }], defaults: {}, membership: {} },
     essenceScope: { entities: [], defaults: {}, membership: {} },
@@ -460,7 +459,7 @@ test('the ONE basis-gated prune the round-trip seam performs, and why the prune 
   );
 });
 
-// Permutation invariance (`#### D3`'s declared corpus-order exception)
+// Permutation invariance, with the identity donor as the declared corpus-order exception
 
 test('the entity PARTITION is set-equal under a shuffled corpus; only the identity donor differs', () => {
   const raw = scenarioSpecs()[0].raw;
@@ -495,7 +494,7 @@ test('the entity PARTITION is set-equal under a shuffled corpus; only the identi
   }
 });
 
-// Criterion 10 — post-condition invariants, on every corpus in the Inputs set
+// Post-condition invariants, on every corpus in the Inputs set
 
 test('post-conditions: ids are unique per (system, entityType), references resolve or are flagged, a refused pair is byte-identical', () => {
   for (const scenario of [...scenarioSpecs(), { name: 'malformed', raw: malformedCorpus() }]) {
@@ -546,7 +545,7 @@ test('post-conditions: ids are unique per (system, entityType), references resol
   }
 });
 
-// Criterion 8 — `reportWorldIdentityDrift`, the ZERO case
+// `reportWorldIdentityDrift`, the ZERO case
 
 test('the drift detector is EMPTY on the migration own output, for every corpus in the Inputs set', () => {
   for (const scenario of scenarioSpecs()) {
@@ -588,7 +587,7 @@ test('the drift detector is EMPTY on the migration own output, for every corpus 
 });
 
 test('the FOURTH-target walk over the three scope payloads is INERT, and that is COUNTED', async () => {
-  // `#### D6` requires the belt-and-braces arm to find nothing on a correctly ordered pass.
+  // The belt-and-braces arm must find nothing on a correctly ordered pass.
   const { keyedRemapper, rewriteMembershipReferences } =
     await import('../src/systems/worldScopeReferenceRewrite.js');
   for (const scenario of scenarioSpecs()) {
@@ -757,9 +756,9 @@ test('every membership record OVERRIDES every section, with the system own value
   );
 });
 
-// Criterion 4 — idempotence as THREE isolated mechanisms
+// Idempotence as THREE isolated mechanisms
 
-test('idempotence (a) the guard: re-running the pure function on its own output is byte-identical', () => {
+test('idempotence of the guard: re-running the pure function on its own output is byte-identical', () => {
   for (const scenario of scenarioSpecs()) {
     const before = normalizeCorpus(CraftingSystemManager, scenario.raw);
     const first = migrateWorldScopeEntities({
@@ -803,7 +802,7 @@ test('idempotence (a) the guard: re-running the pure function on its own output 
   }
 });
 
-test('idempotence (b) the map image: applying the UNGUARDED rewrite half twice is byte-identical', async () => {
+test('idempotence of the map image: applying the UNGUARDED rewrite half twice is byte-identical', async () => {
   // MECHANISM 2 IN ISOLATION, and it is the mechanism tear recovery rests on.
   const {
     keyedRemapper,
@@ -845,7 +844,7 @@ test('idempotence (b) the map image: applying the UNGUARDED rewrite half twice i
   assert.deepEqual(twice, once, 'a second application of the rewrite half must change nothing');
 });
 
-test('idempotence (c) the refusal: an image that overlaps its key set REFUSES the pair', () => {
+test('idempotence of the refusal: an image that overlaps its key set REFUSES the pair', () => {
   // `A -> B` and `B -> C` in one pair.
   const raw = {
     systems: [
@@ -900,7 +899,7 @@ test('idempotence (c) the refusal: an image that overlaps its key set REFUSES th
   );
 });
 
-// The `1.30.0` -> `1.34.0` corpus differential (issue 1654)
+// The `1.30.0` -> `1.34.0` corpus differential
 
 /**
  * The world-wide loser-to-survivor lookup a produced `1.34.0` merge map carries.
@@ -941,9 +940,9 @@ function foldEssenceQuantities(projection, ids) {
 }
 
 test('the `1.30.0` -> `1.34.0` differential: per-system resolved behaviour is unchanged but for the merge', () => {
-  // The same criterion one migration later, over the corpus issue 1654 reports: two systems whose
-  // "Iron" arrived under unrelated ids, because the retired system-side essence create minted a
-  // `crypto.randomUUID()` and `1.30.0` groups essences by trimmed `id`.
+  // The same differential one migration later, over a corpus of two systems whose "Iron" arrived
+  // under unrelated ids: the system-side essence create minted a `crypto.randomUUID()` and
+  // `1.30.0` groups essences by trimmed `id`.
   const raw = buildRawCorpus({
     seed: 1654,
     systems: [
@@ -1027,7 +1026,7 @@ test('the `1.30.0` -> `1.34.0` differential: per-system resolved behaviour is un
   assert.deepEqual(
     report.mergedGroups.map((group) => [group.survivorId, group.loserIds]),
     [['iron', [...ids.keys()]]],
-    'and the surviving id is the one every re-keyed reference now names'
+    'and the surviving id is the one every re-keyed reference names'
   );
 });
 

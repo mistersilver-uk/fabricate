@@ -1,18 +1,15 @@
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-
-const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-function lookup(key) {
-  return key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), en);
-}
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -22,7 +19,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/components/stepperLabels.js',
-    // The tier's adjustment labels (issue 2005).
+    // The tier's adjustment labels.
     'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
     'src/utils/checkAdjustmentFormat.js',
@@ -32,7 +29,7 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/components/Button.svelte',
-    // The tier row is the shared ordered list's row as of issue 1512, and the list renders the
+    // The tier row is the shared ordered list's row and the list renders the
     // icon button and the row disclosure behind it.
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -44,12 +41,12 @@ const harness = createMountedComponentHarness({
 
 before(async () => {
   await harness.setup();
-  globalThis.game.i18n.localize = (key) => {
-    const value = lookup(key);
-    return typeof value === 'string' ? value : key;
-  };
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 const TIERS = [
@@ -63,9 +60,9 @@ function names(emitted) {
 }
 
 /**
- * The grip's hook is the shared list's now (issue 1512), not this surface's `[data-tier-grip]`. The
- * five this surface still owns — `data-tier-row`, `data-tier-name`, `data-tier-dc`,
- * `data-remove-tier`, `data-add-tier` — are unchanged.
+ * The grip's hook belongs to the shared list, not to this surface's `[data-tier-grip]`. The
+ * five this surface owns — `data-tier-row`, `data-tier-name`, `data-tier-dc`,
+ * `data-remove-tier`, `data-add-tier` — are its own.
  */
 function gripFor(target, tierId) {
   return target.querySelector(`[data-sortable-grip="${tierId}"]`);
@@ -75,11 +72,13 @@ function gripFor(target, tierId) {
 function pressGrip(target, tierId, key) {
   const grip = gripFor(target, tierId);
   assert.ok(grip, `a grip exists for ${tierId}`);
-  grip.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  grip.dispatchEvent(
+    new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  );
   return grip;
 }
 
-describe('the recipe difficulty tier list (issue 1096)', () => {
+describe('the recipe difficulty tier list', () => {
   it('gives every row a grip, and the grip is a real focusable control', async () => {
     const target = await harness.mount({ tiers: TIERS });
     const grips = [...target.querySelectorAll('[data-sortable-grip]')];
@@ -88,9 +87,9 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
       assert.equal(grip.tagName, 'BUTTON', 'the handle is a real button, not a bare glyph');
       assert.ok(grip.querySelector('.fa-grip-vertical'), 'it draws the prototype grip glyph');
     }
-    assert.match(
+    assert.equal(
       grips[0].getAttribute('aria-label'),
-      /Apprentice work/,
+      rendered('FABRICATE.Common.SortableList.Reorder', { name: TIERS[0].name }),
       'the handle names the row it moves'
     );
   });
@@ -137,11 +136,15 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
       'the row being dragged paints itself as travelling'
     );
     rows[0].dispatchEvent(new globalThis.Event('drop', { bubbles: true, cancelable: true }));
-    assert.deepEqual(names(emitted), ['t-hard', 't-easy', 't-mid'], 'the row lands where it was dropped');
+    assert.deepEqual(
+      names(emitted),
+      ['t-hard', 't-easy', 't-mid'],
+      'the row lands where it was dropped'
+    );
   });
 
   it('draws the chevron rocker as well as the grip, disabled at the ends', async () => {
-    // This is the row that refused the rocker (issue 1096, overturned), so its new controls are
+    // This row draws the rocker, so its controls are
     // asserted here rather than assumed from the primitive's own suite.
     const emitted = [];
     const target = await harness.mount({ tiers: TIERS, onChange: (next) => emitted.push(next) });
@@ -181,14 +184,18 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
     const region = target.querySelector('[data-sortable-list-status]');
     assert.ok(Boolean(region), 'the list renders a polite live region');
     assert.equal(region.getAttribute('aria-live'), 'polite');
-    assert.match(
-      region.textContent,
-      /Masterwork/u,
+    assert.equal(
+      region.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement', {
+        name: TIERS[2].name,
+        position: '2',
+        total: '3',
+      }),
       'it names the row that moved, read BEFORE the array was round-tripped'
     );
   });
 
-  // The adder is the list's own footer AND reachable at zero (issue 1512): satisfying only the
+  // The adder is the list's own footer and reachable at zero: satisfying only the
   // first ships an empty state that says "add one" with nothing to press.
   it('renders the adder as the list footer, and after the empty message at zero', async () => {
     const populated = await harness.mount({ tiers: TIERS });
@@ -204,7 +211,11 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
 
     harness.remount();
     const emitted = [];
-    const empty = await harness.mount({ tiers: [], defaultDc: 9, onChange: (next) => emitted.push(next) });
+    const empty = await harness.mount({
+      tiers: [],
+      defaultDc: 9,
+      onChange: (next) => emitted.push(next),
+    });
     assert.ok(Boolean(empty.querySelector('[data-tiers-empty]')), 'the empty message renders');
     const emptyAdd = empty.querySelector('[data-add-tier]');
     assert.ok(Boolean(emptyAdd), 'and the adder is still reachable with no tiers at all');
@@ -221,18 +232,18 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
     const banded = await harness.mount({ tiers: TIERS, anchorsBands: true });
     assert.equal(
       banded.querySelector('.manager-checks-card-title').textContent.trim(),
-      lookup('FABRICATE.Admin.Manager.Checks.Crafting.TiersTitle')
+      localized('FABRICATE.Admin.Manager.Checks.Crafting.TiersTitle')
     );
     assert.equal(
       banded.querySelector('.manager-checks-card-description').textContent.trim(),
-      lookup('FABRICATE.Admin.Manager.Checks.Crafting.TiersLeadBands')
+      localized('FABRICATE.Admin.Manager.Checks.Crafting.TiersLeadBands')
     );
 
     harness.remount();
     const plain = await harness.mount({ tiers: TIERS });
     assert.equal(
       plain.querySelector('.manager-checks-card-description').textContent.trim(),
-      lookup('FABRICATE.Admin.Manager.Checks.Crafting.TiersLead'),
+      localized('FABRICATE.Admin.Manager.Checks.Crafting.TiersLead'),
       'a simple check has no outcome bands, so it must not claim its tiers anchor any'
     );
   });
@@ -248,7 +259,7 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
     assert.ok(add.classList.contains('is-dashed'), 'it is the dashed add role');
     assert.equal(
       add.textContent.trim(),
-      lookup('FABRICATE.Admin.Manager.Checks.Crafting.AddTier')
+      localized('FABRICATE.Admin.Manager.Checks.Crafting.AddTier')
     );
     add.click();
     assert.equal(emitted.at(-1).length, 4);
@@ -256,15 +267,16 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
   });
 });
 
-describe("a counting check's tiers name the successes they need (issue 2006)", () => {
+describe("a counting check's tiers name the successes they need", () => {
   const COUNTING = Object.freeze({ product: 'count', pool: { required: 3 } });
   const COUNT_TIERS = [
     { id: 't-plain', name: 'Plain work', dc: 12 },
     { id: 't-fine', name: 'Fine work', dc: 16, successes: 2 },
   ];
-  const stepperOf = (input) => input.closest('.fab-stepper').querySelectorAll('.fab-stepper-adjunct');
+  const stepperOf = (input) =>
+    input.closest('.fab-stepper').querySelectorAll('.fab-stepper-adjunct');
 
-  it('N9: never reads a tier DC as its successes, and names a tier that sets none', async () => {
+  it('never reads a tier DC as its successes, and names a tier that sets none', async () => {
     const target = await harness.mount({ tiers: COUNT_TIERS, evaluation: COUNTING });
     const inputs = [...target.querySelectorAll('[data-tier-successes]')];
     assert.deepEqual(
@@ -276,14 +288,20 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
     assert.equal(inputs[0].getAttribute('placeholder'), '—');
     const missing = target.querySelectorAll('[data-tier-successes-missing]');
     assert.equal(missing.length, 1, 'only the tier without successes is flagged');
-    assert.equal(missing[0].textContent.trim(), 'Set successes needed');
+    assert.equal(missing[0].textContent.trim(), localized(`${CHECKS}.Count.Tiers.Missing`));
     assert.equal(inputs[0].getAttribute('aria-describedby'), missing[0].id);
     assert.ok(target.querySelector('[data-tier-row="t-plain"]').classList.contains('is-invalid'));
     assert.ok(!target.querySelector('[data-tier-row="t-fine"]').classList.contains('is-invalid'));
-    assert.equal(inputs[0].getAttribute('aria-label'), 'Successes');
+    assert.equal(inputs[0].getAttribute('aria-label'), localized(`${CHECKS}.Count.Tiers.Unit`));
     assert.equal(inputs[0].getAttribute('data-validation-target'), 'checks-count-tier-successes');
-    assert.ok(!inputs[1].hasAttribute('data-validation-target'), 'Validation focuses the first unset tier');
-    assert.match(target.textContent, /it sets how many successes the roll needs/);
+    assert.ok(
+      !inputs[1].hasAttribute('data-validation-target'),
+      'Validation focuses the first unset tier'
+    );
+    assert.equal(
+      target.querySelector('.manager-checks-card-description').textContent.trim(),
+      localized(`${CHECKS}.Count.Tiers.Lead`)
+    );
   });
 
   it('stepping writes the tier successes and keeps its DC for a switch back', async () => {
@@ -327,18 +345,21 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
     const counting = await harness.mount({ tiers: [], evaluation: COUNTING });
     assert.equal(
       counting.querySelector('[data-tiers-empty]').textContent.trim(),
-      'No tiers yet. Add named tiers a recipe can select to set how many successes it needs.'
+      localized(`${CHECKS}.Crafting.NoTiersCount`)
     );
     harness.remount();
     const summing = await harness.mount({ tiers: [], evaluation: { ...COUNTING, product: 'sum' } });
     assert.equal(
       summing.querySelector('[data-tiers-empty]').textContent.trim(),
-      'No tiers yet. Add named tiers a recipe can select to override the DC.'
+      localized(`${CHECKS}.Crafting.NoTiers`)
     );
   });
 
   it('a summing check keeps the DC column and no successes', async () => {
-    const target = await harness.mount({ tiers: COUNT_TIERS, evaluation: { ...COUNTING, product: 'sum' } });
+    const target = await harness.mount({
+      tiers: COUNT_TIERS,
+      evaluation: { ...COUNTING, product: 'sum' },
+    });
     assert.deepEqual(
       [...target.querySelectorAll('[data-tier-dc]')].map((input) => input.value),
       ['12', '16']
@@ -347,7 +368,7 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
   });
 });
 
-describe('an iterative check’s own tier copy (issue 3087)', () => {
+describe('an iterative check’s own tier copy', () => {
   const COPY = {
     title: 'Action difficulty tiers',
     lead: 'An action picks one of these.',
@@ -360,6 +381,7 @@ describe('an iterative check’s own tier copy (issue 3087)', () => {
       ...COPY,
       usage: (tier) => `Used by ${tier.name}`,
     });
+    const used = `Used by ${TIERS[1].name}`;
     assert.equal(target.querySelector('h3').textContent.trim(), COPY.title);
     assert.equal(target.querySelector('[role="list"], ul')?.getAttribute('aria-label'), COPY.title);
     assert.equal(
@@ -368,8 +390,8 @@ describe('an iterative check’s own tier copy (issue 3087)', () => {
     );
     const row = target.querySelector('[data-tier-row="t-mid"]');
     const usage = row.querySelector('[data-tier-usage]');
-    assert.equal(usage.textContent.trim(), 'Used by Journeyman work');
-    assert.equal(usage.getAttribute('title'), 'Used by Journeyman work');
+    assert.equal(usage.textContent.trim(), used);
+    assert.equal(usage.getAttribute('title'), used);
     assert.ok(
       usage.compareDocumentPosition(row.querySelector('.manager-checks-tier-unit')) &
         globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
@@ -382,7 +404,10 @@ describe('an iterative check’s own tier copy (issue 3087)', () => {
     assert.equal(empty.querySelector('[data-tiers-empty]').textContent.trim(), COPY.emptyText);
     harness.remount();
     const plain = await harness.mount({ tiers: TIERS });
-    assert.equal(plain.querySelector('h3').textContent.trim(), 'Recipe difficulty tiers');
+    assert.equal(
+      plain.querySelector('h3').textContent.trim(),
+      localized(`${CHECKS}.Crafting.TiersTitle`)
+    );
     assert.ok(!plain.querySelector('[data-tier-usage]'), 'a routed check draws no usage');
   });
 });

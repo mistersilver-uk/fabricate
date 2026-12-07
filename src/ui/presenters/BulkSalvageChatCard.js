@@ -1,8 +1,7 @@
 /**
- * Pure presentation helper for the AGGREGATED bulk-salvage result chat card (issue
- * 859).
+ * Pure presentation helper for the aggregated bulk-salvage result chat card.
  *
- * A bulk run posts ONE card for N subjects instead of N cards.
+ * A bulk run posts one card for N subjects instead of N cards.
  * {@link module:src/ui/presenters/CraftingChatCard}'s `buildResultCard` cannot express that
  * — it carries one `subjectName`, one `rollValue` and one `status` — so this module
  * composes its own layout out of that module's exported markup ATOMS (`esc`,
@@ -163,7 +162,7 @@ function renderSubject(subject, loc) {
   // has to say in its outcome copy and its recovered items, so the message would only
   // repeat them.
   if (subject?.outcome !== 'succeeded' && subject?.message) parts.push(esc(subject.message));
-  // The subject's own executed evidence, gated on its own visibility (issue 2005).
+  // The subject's own executed evidence, gated on its own visibility.
   const evidence = renderCheckEvidenceRows(subject?.check, loc);
 
   return [
@@ -172,7 +171,7 @@ function renderSubject(subject, loc) {
       : '<li class="fabricate-craft-chat__item">',
     `<img class="fabricate-craft-chat__icon" src="${esc(subject?.img || ITEM_FALLBACK_IMG)}" alt="" />`,
     `<span class="fabricate-craft-chat__label">${parts.join(' — ')}</span>`,
-    // A public count subject states its dice as a summary line, never a bare net (issue 2006).
+    // A public count subject states its dice as a summary line, never a bare net.
     renderCountSummary(subject?.check, loc) ||
       renderCheckTotal(subject?.check, subject?.rollValue, loc(SALVAGE_CHAT_KEYS.roll)),
     evidence,
@@ -206,7 +205,7 @@ function renderSubject(subject, loc) {
  * @param {Array<{name:string,img:string}>} [model.tools] Tools that broke, deduped.
  * @param {Array<{name:string,description:string,severity:string,componentName:string}>}
  *   [model.complications] Every ROW's fired complications, collected onto this card and
- *   already redacted to the player-visible set by the caller (issue 1286). They ride the
+ *   already redacted to the player-visible set by the caller. They ride the
  *   aggregate card because a bulk salvage is not one resolution — each row has its own run
  *   record — so there is no single run to hang them on, and because the GM-side emit is
  *   batched into ONE socket message beside this card rather than one per row.

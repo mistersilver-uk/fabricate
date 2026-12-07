@@ -1,5 +1,5 @@
 /**
- * The two allocation policies pooled holdings share with crafting, named once (issue 1342).
+ * The two allocation policies pooled holdings share with crafting, named once.
  * `pooledItemOrder`: the caller's actor order, then each actor's item order, unsorted; the drain
  * is first-fit, so the order decides which documents are destroyed.
  * `planFirstFitDrain`: takes `min(available, remaining)` per item until met, planning only; the

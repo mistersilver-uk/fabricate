@@ -7,7 +7,7 @@ import {
 import { unionScopedDefinitions } from './scopedDefinitionStore.js';
 
 /**
- * The essence half of Scoped Entity Definitions (issue 1358): two independent switches over
+ * The essence half of Scoped Entity Definitions: two independent switches over
  * `effectSource` and `macro`. `enabled` gates only what an essence carries onto a result, never
  * matching, accumulation or consumption; a disabled essence is a member that is off, keeping its
  * overrides. Contract: `data-models/spec.md` § Scoped Entity Definitions, Essence scope, and

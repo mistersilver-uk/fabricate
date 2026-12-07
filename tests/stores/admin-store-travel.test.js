@@ -41,7 +41,7 @@ function makeSystem(overrides = {}) {
     essenceDefinitions: [],
     items: [],
     components: [],
-    // Participation ONLY since issue 1282: the realm library, the reveal mode and the modifier
+    // Participation ONLY: the realm library, the reveal mode and the modifier
     // visibility are the WORLD's, held by `travelConfig` and reached through GatheringRealmStore.
     gatheringRealmSettings: overrides.gatheringRealmSettings || { enabled: true },
     requirements: { time: { enabled: false }, currency: { enabled: false, units: [] } },
@@ -76,7 +76,7 @@ function createServices({
   const system = makeSystem();
   // The WORLD realm library, standing in for the `travelConfig` setting.
   const realmRecords = clone(realms);
-  // The world environment list, mutable so a realm delete can cascade into it (issue 1848).
+  // The world environment list, mutable so a realm delete can cascade into it.
   const environmentRecords = clone(environments);
   const systemManager = {
     getSystems: () => (hasSystems ? [system] : []),
@@ -158,8 +158,8 @@ function createServices({
       if (party) party.enabled = enabled === true;
       return clone(party);
     },
-    // One override per party since issue 1282: a party is one set of tokens standing in one
-    // place, so the per-system map collapsed to a single `currentRealmOverride`.
+    // One override per party: a party is one set of tokens standing in one place, so there is a
+    // single `currentRealmOverride` rather than a per-system map.
     setCurrentRealmOverride: async (id, ids) => {
       calls.setOverride.push({ id, ids: clone(ids) });
       maybeThrow();
@@ -176,7 +176,7 @@ function createServices({
   };
 
   // Backed by the mutable world list so a write is observable by the next read, which is what
-  // the realm-delete cascade and the membership toggle are measured against (issue 1848).
+  // the realm-delete cascade and the membership toggle are measured against.
   const environmentStore = {
     listBySystem: async () => clone(environmentRecords),
     list: () => clone(environmentRecords),
@@ -189,7 +189,7 @@ function createServices({
     }
   };
 
-  // World-scope surface (issue 1282): not one method takes a crafting system id, and a map link
+  // World-scope surface: not one method takes a crafting system id, and a map link
   // move is ONE `setSceneRegionLink` write rather than an `update()` per realm.
   const realmBehaviour = { revealMode: 'manual', modifierVisibility: 'visible' };
   const realmStore = {
@@ -209,7 +209,7 @@ function createServices({
       return clone(realmRecords);
     },
     // GatheringRealmStore.delete cascades: every citing environment loses the realm from its
-    // membership BEFORE the realm leaves the library, and the delete never blocks (issue 1848).
+    // membership BEFORE the realm leaves the library, and the delete never blocks.
     // This fake deliberately models the per-environment `update` fallback seam; the real store
     // takes the single `save(list)` path, which tests/gathering-realm-store.test.js pins.
     delete: async (id, collaborators) => {
@@ -230,7 +230,7 @@ function createServices({
     updateRealmSettings: async (patch) => { calls.realmSettings.push(clone(patch)); Object.assign(realmBehaviour, patch); return clone(realmBehaviour); }
   };
 
-  // A party is somewhere, and that is not a property of a crafting system (issue 1282), so the
+  // A party is somewhere, and that is not a property of a crafting system, so the
   // resolver takes a party id alone and reads the party's single `currentRealmOverride`.
   const locationService = {
     resolveCurrentRealms: ({ partyId }) => {
@@ -320,7 +320,7 @@ describe('adminStore travel section', () => {
       parties: []
     });
     assert.equal(state.actorOptions.length, 2);
-    // Issue 1024: the projected `isPlayerCharacter` flag must SURVIVE `_clonePlain`.
+    // The projected `isPlayerCharacter` flag must SURVIVE `_clonePlain`.
     assert.deepEqual(
       state.actorOptions.map((actor) => [actor.uuid, actor.isPlayerCharacter]),
       [['Actor.a', true], ['Actor.n', false]]
@@ -552,7 +552,7 @@ describe('adminStore travel section', () => {
     store.destroy();
   });
 
-  // Same regression as deleteParty's title case (issue 1154 review), but this one's actor
+  // Same contract as deleteParty's title case, but this one's actor
   // name feeds BOTH the title and the content, so the title must use the raw name while
   // the content keeps the escaped one for the same name.
   it('addOrMovePartyMember puts a raw, unescaped actor name in the confirm title', async () => {
@@ -609,7 +609,7 @@ describe('adminStore travel section', () => {
 
   // `ApplicationV2` assigns the window title through `innerText`, so an already-escaped string
   // surfaces its entity literally: a party named `Dragon's Lair` would open a window titled `Delete
-  // Dragon&#39;s Lair?` (issue 1154 review).
+  // Dragon&#39;s Lair?`.
   it('deleteParty puts a raw, unescaped party name in the confirm title', async () => {
     const { services, confirmCalls } = createServices({
       parties: [{ id: 'p1', name: "Dragon's Lair", enabled: false, memberActorUuids: [], travelActorUuid: null, currentRealmOverride: { mode: 'none', realmIds: [] } }]
@@ -668,7 +668,7 @@ describe('adminStore travel section', () => {
     store.destroy();
   });
 
-  // Participation is a CRAFTING SYSTEM flag since issue 1282, so this writes the system through
+  // Participation is a CRAFTING SYSTEM flag, so this writes the system through
   // `updateSystem` — never the world travel config, which carries no `enabled` at all.
   it('setGatheringRealmsEnabled writes the participation flag onto the crafting system', async () => {
     const { services, calls, system } = createServices();
@@ -700,7 +700,7 @@ describe('adminStore travel section', () => {
     store.destroy();
   });
 
-  // Same regression as deleteParty's title case (issue 1154 review).
+  // Same contract as deleteParty's title case.
   it('deleteRealm puts a raw, unescaped realm name in the confirm title', async () => {
     const { services, confirmCalls } = createServices({
       realms: [{ id: 'r1', name: "Traveler's Rest", enabled: true, secret: false, biomes: [] }]
@@ -721,10 +721,10 @@ describe('adminStore travel section', () => {
     store.destroy();
   });
 
-  // Issue 1848: deleting a realm used to leave the manager holding the pre-delete environment
-  // list, so the Realms tab, the environments browser and any open draft went on citing an id
-  // that named no realm — and the next environment save re-sent it, which the environment
-  // store rejected for the WHOLE world list. The delete must re-read and strip.
+  // Deleting a realm must re-read and strip: otherwise the manager keeps the pre-delete
+  // environment list, so the Realms tab, the environments browser and any open draft keep citing
+  // an id that names no realm — and the next environment save re-sends it, which the environment
+  // store rejects for the WHOLE world list.
   it('deleteRealm re-reads environments and strips the deleted realm from an open draft', async () => {
     const { services, calls } = createServices({
       realms: [
@@ -766,7 +766,7 @@ describe('adminStore travel section', () => {
   });
 
   // The confirm copy is the only place the GM learns what the delete does to their environments,
-  // so both the localized string and the hard-coded fallback must say it (issue 1848).
+  // so both the localized string and the hard-coded fallback must say it.
   it('deleteRealm confirm copy states the environment cascade, localized and in fallback', async () => {
     const lang = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8'));
     const expected =
@@ -804,7 +804,7 @@ describe('adminStore travel section', () => {
   });
 
   // The delete has already succeeded by the time the post-delete re-read runs, so a failing
-  // re-read is logged and not reported as a failed delete (issue 1848). Armed as a ONE-SHOT on
+  // re-read is logged and not reported as a failed delete. Armed as a ONE-SHOT on
   // the next `getSystems()` after the delete resolves, so the refresh is the only thing that
   // rejects: arming the whole run would prove nothing about WHERE the rejection is tolerated.
   it('deleteRealm reports success when the post-delete refresh rejects, and warns', async () => {
@@ -938,8 +938,8 @@ describe('adminStore Map Region Links', () => {
     const ok = await store.setMapRegionLink('Scene.s1.Region.a', 'r1');
     await flush();
     assert.equal(ok, true);
-    // ONE store call, not one `update()` per realm: against a setting-backed store the old loop
-    // was a guaranteed lost update (issue 1282).
+    // ONE store call, not one `update()` per realm: against a setting-backed store a per-realm
+    // loop is a guaranteed lost update.
     assert.equal(calls.realmUpdate.length, 0);
     assert.deepEqual(calls.realmSceneLink, [
       { sceneRegionUuid: 'Scene.s1.Region.a', realmId: 'r1', sceneUuid: 'Scene.s1' }

@@ -21,11 +21,11 @@ export function hasActiveCheck(config, rollFormula = config?.rollFormula) {
 }
 
 /**
- * The single derivation of the active salvage check (issue 859), read from
+ * The single derivation of the active salvage check, read from
  * `system.salvageCraftingCheck`, never the recipe `craftingCheck`. An absent or unsupported mode
  * reports `simple`, but a caller that mutates must test `unsupportedMode` before `mode`.
  * `rollFormula` is trimmed with the retired placeholder stripped before the emptiness test that
- * sets `checkUsable`, "has an active check" (issue 1094); `requiresCheck` marks `routed` and
+ * sets `checkUsable`, "has an active check"; `requiresCheck` marks `routed` and
  * `progressive`, which abort with zero mutation when `!checkUsable`.
  */
 export function resolveSalvageCheck(system) {

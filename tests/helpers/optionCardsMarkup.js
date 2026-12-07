@@ -1,4 +1,7 @@
-/** The classes `RadioCardGroup` writes, read from its template's AST, so a static copy of its DOM can be held to them (issue 2467). */
+/**
+ * The classes `RadioCardGroup` writes, read from its template's AST, so a static copy of its DOM
+ * can be held to them.
+ */
 import { componentAstOf } from './parsedSource.js';
 
 /** Every string a template subtree spells: text, string literals and template quasis. */

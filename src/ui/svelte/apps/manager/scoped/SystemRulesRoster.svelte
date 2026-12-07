@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   THE `SYSTEM RULES n / m` PANEL: which crafting systems have rules for one entity, and the way
-  into each one's (issue 1372). A component rather than a second copy, and every rule it needs
+  into each one's. A component rather than a second copy, and every rule it needs
   travels with it — Svelte stamps its scope hash only on elements this file writes, so a rule
   left behind would compile to a selector matching nothing, silently. A MEMBER ROW IS A LINK and
   a NON-MEMBER ROW IS AN ADD, unless `systemRowAction: 'navigate'`, which the three world
@@ -118,11 +118,11 @@
   </div>
 
   <!--
-    THE CARD (`proto:2022`): one bordered inset holding the search field, the roster and the
+    The card: one bordered inset holding the search field, the roster and the
     pager, where three bare siblings shipped. Its recess is opt-in, for the head comment's reason.
   -->
   <div class="manager-scoped-roster-card" class:is-recessed={recessed}>
-    <!-- NO ELLIPSIS ON THE PLACEHOLDER: the design's field reads `Search systems` (`proto:2025`). -->
+    <!-- No ellipsis on the placeholder: the design's field reads `Search systems`. -->
     <SearchField
       class="manager-scoped-roster-search"
       value={systemQuery}
@@ -200,7 +200,7 @@
 </section>
 
 <style>
-  /* The zero-member sentence, in place of a roster of dead links (issue 1371, round 2). */
+  /* The zero-member sentence, in place of a roster of dead links. */
   .manager-scoped-roster-empty {
     margin: 0;
     font-size: 0.68rem;
@@ -226,7 +226,7 @@
     min-width: 0;
   }
 
-  /* The head's `13 / 24`, `tabular-nums` and ONE STOP BRIGHTER than the kicker (`proto:2021`). */
+  /* The head's `13 / 24`, `tabular-nums` and one stop brighter than the kicker. */
   .manager-scoped-roster-count {
     flex: 0 0 auto;
     color: var(--fab-text-secondary);
@@ -236,7 +236,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* THE CARD (`proto:2022`); its rhythm is stated because it is TIGHTER than the inspector's. */
+  /* The card; its rhythm is stated because it is tighter than the inspector's. */
   .manager-scoped-roster-card {
     display: flex;
     flex-direction: column;
@@ -261,7 +261,7 @@
     margin-bottom: var(--fab-space-2);
   }
 
-  /* THE ROSTER HOLDS ITS HEIGHT AT FIVE ROWS (`proto:2027`), so the pager cannot walk the column. */
+  /* The roster holds its height at five rows, so the pager cannot walk the column. */
   .manager-scoped-roster-systems {
     display: flex;
     flex-direction: column;
@@ -279,19 +279,19 @@
     gap: var(--fab-space-2);
     align-items: center;
     justify-content: space-between;
-    /* THE DESIGN'S ROW BOX (`proto:2029`); its 9px inline value SNAPS TO 8, because the published
+    /* The design's row box; its 9px inline value snaps to 8, because the published
        spacing scale is mandatory for padding. A recorded rung rather than a parity defect. */
     padding: var(--fab-space-chip) var(--fab-space-2);
     border: 1px solid var(--fab-border);
     border-radius: 7px;
-    /* AND ITS FILL: this row is inside the inspector ASIDE, so `proto:2029`'s `--bg1` recess is
-       reachable as `--fab-bg-0`. The card around it stays unfilled — `proto:2021` draws it a
+    /* Its fill: this row is inside the inspector aside, so the prototype's `--bg1` recess is
+       reachable as `--fab-bg-0`. The card around it stays unfilled — the prototype draws it a
        rung below the row, which this ramp cannot reach. */
     background: var(--fab-bg-0);
     min-width: 0;
   }
 
-  /* A BARE ACCENT LINK, NOT A BORDERED PILL (`proto:2031`); the `<button>` reset stays. */
+  /* A bare accent link, not a bordered pill; the `<button>` reset stays. */
   .manager-scoped-roster-system-link {
     display: inline-flex;
     flex: 0 0 auto;
@@ -334,7 +334,7 @@
     padding: 0 var(--fab-space-2);
   }
 
-  /* THE SYSTEM NAME IS A SERIF (`proto:2030`), as every other printed entity NAME in this app. */
+  /* The system name is a serif, as every other printed entity name in this app. */
   .manager-scoped-roster-system-name {
     flex: 1 1 0;
     color: var(--fab-text);

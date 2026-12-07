@@ -1,8 +1,8 @@
 /**
- * Issue 2054 — every client receives a ChatMessage's `content` and `flags` whatever its whisper, so
- * a result card for a check that is not public (a gmroll, blindroll or selfroll, or a secret
- * prepared check) states no roll total and no check evidence on the crafting, salvage, bulk salvage
- * and gathering cards. A public roll is the positive control that the detector sees the total.
+ * Every client receives a ChatMessage's `content` and `flags` whatever its whisper, so a result
+ * card for a check that is not public (a gmroll, blindroll or selfroll, or a secret prepared
+ * check) states no roll total and no check evidence on the crafting, salvage, bulk salvage and
+ * gathering cards. A public roll is the positive control that the detector sees the total.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

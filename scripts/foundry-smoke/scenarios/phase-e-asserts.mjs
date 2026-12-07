@@ -1,5 +1,5 @@
 /**
- * The issue-#489 craft-execution and full-profile gather assertions phase E runs after the craft.
+ * The craft-execution and full-profile gather assertions phase E runs after the craft.
  */
 
 export async function runCraftExecutionAsserts(page, fixtures, crafterId) {
@@ -243,7 +243,7 @@ export async function runCraftExecutionAsserts(page, fixtures, crafterId) {
 }
 
 /**
- * Full-profile-only gather assertions for issue #489: the seeded 0%-drop ("empty") gather, the
+ * Full-profile-only gather assertions: the seeded 0%-drop ("empty") gather, the
  * scene-blocked gather, and the hazardous "Bramble Snare" event firing.
  */
 export async function runFullProfileGatherAsserts(page, craftingSetup, gatherFixture, crafterId) {

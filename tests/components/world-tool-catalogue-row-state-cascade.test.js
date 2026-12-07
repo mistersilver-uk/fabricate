@@ -1,5 +1,5 @@
 /*
- * THE FLATTENED LIST ROUTES' ROW STATES, ARBITRATED IN A REAL BROWSER (issue 1373).
+ * THE FLATTENED LIST ROUTES' ROW STATES, ARBITRATED IN A REAL BROWSER.
  * ── THE GAP THIS CLOSES IS AN ASSERTION GAP, NOT A COVERAGE GAP ─────────────────────────────
  * `world-tool-catalogue-bulk` already photographs four ticked rows. What it cannot do is say
  * which of them is right: the capture driver clicks its last row and leaves the pointer on it, so
@@ -38,12 +38,10 @@ const ROUTES = [
     component: ESSENCE_ROW,
     subject: 'system Essence',
   },
-  // ── THE FOURTH ROUTE (issue 1371) ────────────────────────────────────────────────────────
+  // ── THE FOURTH ROUTE ────────────────────────────────────────────────────────
   // The world Component catalogue renders the SAME shared frame row as the two world routes
-  // above it, so its block is the twin of theirs — and it was the one flattened list route that
-  // had no such block at all until this lane appended one. It is added HERE rather than in a
-  // copy of this file: a second copy is a SonarCloud duplication failure, and consolidating two
-  // copies later makes the per-diff density worse rather than better.
+  // above it, so its block is the twin of theirs. It is declared HERE rather than in a copy of
+  // this file, because a second copy is a SonarCloud duplication failure.
   {
     view: 'world-components',
     rowClass: 'manager-scoped-list-row',
@@ -141,7 +139,7 @@ test('the fixture layers the sheet the way Foundry does, or it proves nothing', 
   }
 });
 
-/* THE NON-VACUITY CLAUSE FOR THE PARAMETERISATION ITSELF (issue 1371). */
+/* THE NON-VACUITY CLAUSE FOR THE PARAMETERISATION ITSELF. */
 test('every parameterised route DECLARES its own row rules, or it measures nothing', () => {
   const declarations = [...sheet.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((match) => match[1]);
   assert.ok(declarations.length > 2000, 'the selector scan found nothing; it is broken');

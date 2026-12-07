@@ -1,5 +1,5 @@
 /**
- * Issue 2257 D16 and task 10b: SlotRow's tiles and its open slot's candidates, measured in
+ * SlotRow's tiles and its open slot's candidates, measured in
  * Chromium. The met, short and partial faces draw their 1px edge as a ring outside the 56px tile
  * that focusing a tile leaves in place; the open face keeps its dashed border; every pip is 16.4px
  * tall; a short candidate dims only its chip and name.
@@ -124,7 +124,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('SlotTile faces, rendered (issue 2257 D16)', () => {
+describe('SlotTile faces, rendered', () => {
   const RINGS = {
     charcoal: '--fab-border',
     silver: '--fab-danger-border',
@@ -201,7 +201,7 @@ describe('SlotTile faces, rendered (issue 2257 D16)', () => {
     }
   });
 
-  // Issue 2345: the module ring repeats the pressed outline, so keyboard focus thickens it.
+  // The module ring repeats the pressed outline, so keyboard focus thickens it.
   describe('a pressed tile under keyboard focus', () => {
     const OUTLINE = ['outline-style', 'outline-width', 'outline-offset', 'outline-color'];
     const keyFocus = async (id) => {
@@ -283,7 +283,7 @@ describe('SlotTile faces, rendered (issue 2257 D16)', () => {
   });
 });
 
-describe('ChoiceOptionList candidates, rendered (issue 2257 task 10b)', () => {
+describe('ChoiceOptionList candidates, rendered', () => {
   const option = (id) => `[data-choice-id="${id}"]`;
 
   it('marks each candidate with a borderless radius-7 chip and an 11px glyph', async () => {

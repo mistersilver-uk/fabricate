@@ -9,12 +9,12 @@ import {
 /**
  * Actor-flag helpers for realm discovery, which follows the character across parties. The flag
  * `discoveredGatheringRealms` is `{ [realmId]: { discoveredAt, source, partyId?, sceneUuid?,
- * sceneRegionUuid? } }`, world-wide since issue 1282 dropped the old `[systemId]` nesting. The
+ * sceneRegionUuid? } }`, world-wide, the old `[systemId]` nesting having been dropped. The
  * migration runner has no actor access, so the re-key is lazy on read. A numeric `discoveredAt`
  * marks a realm entry, anything else object-shaped is a legacy bucket, and a stored map may mix
  * both; on a collision the earliest `discoveredAt` wins. Reads never throw, keeping entries with a
  * stale `partyId`. Every Document write force-replaces the whole flat map, so no legacy bucket or
- * pre-rename key survives core's merge (issue 2050).
+ * pre-rename key survives core's merge.
  */
 
 const DISCOVERY_FLAG_KEY = 'discoveredGatheringRealms';

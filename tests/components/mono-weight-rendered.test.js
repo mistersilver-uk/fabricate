@@ -1,5 +1,5 @@
 /**
- * Issue 1523 — text computes a weight on the 400-700 ramp, and the mono face, which ships 400 and
+ * Text computes a weight on the 400-700 ramp, and the mono face, which ships 400 and
  * 500 only, nothing above 500. The debt gate joins a weight to its family by selector, so it cannot
  * see a weight reaching text from another rule, a host or the user agent's `bolder`; these are the
  * cases the rendered audit found, measured in Chromium.

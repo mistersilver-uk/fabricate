@@ -1,8 +1,8 @@
 /**
- * Issue 1773 PR3: a choice group through the real engine, run manager and serialized actor flags.
+ * A choice group through the real engine, run manager and serialized actor flags.
  * A rolled group awards its draws through each member's own kind path; a group whose chooser is the
  * player persists a pending choice that the award-choice lane settles once, on an active or
- * terminal run. Since PR4 the versioned stages award it, and only the unversioned paths refuse it.
+ * terminal run. The versioned stages award it, and only the unversioned paths refuse it.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ import {
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
 import { hasJournalStep } from './helpers/journal-transitions.js';
 
-test('1773 V&A 1: a component-only run persists byte-identically to the base commit', async () => {
+test('a component-only run persists byte-identically to the base commit', async () => {
   const base = JSON.parse(
     readFileSync(new URL('fixtures/choiceGroupBaseShapes.golden.json', import.meta.url), 'utf8')
   );
@@ -49,7 +49,7 @@ const receiptOf = (journal, id) =>
   journal.effects.find((effect) => effect.effectId === id)?.receipt;
 const awarded = (step) => step.createdResults.reduce((sum, entry) => sum + entry.quantity, 0);
 
-test('1773 V&A 8: a rolled group awards each draw through its own kind and records the draw', async () => {
+test('a rolled group awards each draw through its own kind and records the draw', async () => {
   const group = {
     id: 'loot',
     chooser: 'rolled',
@@ -87,7 +87,7 @@ test('1773 V&A 8: a rolled group awards each draw through its own kind and recor
   assert.deepEqual(planned.planned, ['loot'], 'a group is planned whatever it draws');
 });
 
-test('1773 V&A 12: execute persists a player choice and awards nothing from the group', async () => {
+test('execute persists a player choice and awards nothing from the group', async () => {
   const { record, gp, learned } = await craftWithGroup(pickGroup());
   const [step] = record.steps;
   assert.equal(record.status, 'succeeded', 'the stage completes as today');
@@ -105,8 +105,9 @@ test('1773 V&A 12: execute persists a player choice and awards nothing from the 
       ],
     },
   ]);
-  // V&A 15 holds because a versioned step never carries `historySettlement`, so nothing can read
-  // the owed step's awards as complete; only a legacy step has the key, and it never owes a choice.
+  // The history trim keeps the run because a versioned step never carries
+  // `historySettlement`, so nothing can read the owed step's awards as complete; only a legacy step has
+  // the key, and it never owes a choice.
   assert.ok(!('historySettlement' in step));
   assert.equal(gp, 1, 'no currency was credited');
   assert.deepEqual(learned, [], 'no recipe was taught');
@@ -118,7 +119,7 @@ test('1773 V&A 12: execute persists a player choice and awards nothing from the 
   );
 });
 
-test('1773 V&A 12: a settle on a terminal run awards once and keeps the stage history', async () => {
+test('a settle on a terminal run awards once and keeps the stage history', async () => {
   const { record, gp, learned, settled, again, fresh, beforeJournal, marker } =
     await craftWithGroup(pickGroup(), {
       act: async ({ execute, settle, run }) => {
@@ -169,7 +170,7 @@ test('1773 V&A 12: a settle on a terminal run awards once and keeps the stage hi
   ]);
 });
 
-test('1773 V&A 12: a picked rolled amount is rolled once and written under the stage row id', async () => {
+test('a picked rolled amount is rolled once and written under the stage row id', async () => {
   const group = pickGroup({ alternatives: [gem({ quantityFormula: '1d4' }), coin(), lore] });
   const { record, settled, counts } = await craftWithGroup(group, {
     script: { '1d4': [3] },
@@ -185,7 +186,7 @@ test('1773 V&A 12: a picked rolled amount is rolled once and written under the s
   assert.equal(created.resultRowId, 'outputs-0:pick:1:gem', 'the shape a stage draw writes');
 });
 
-test('1773 V&A 12: a grant issued for execute is refused for the award choice', async () => {
+test('a grant issued for execute is refused for the award choice', async () => {
   const { refused, gp, record } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle }) => {
       await execute();
@@ -198,7 +199,7 @@ test('1773 V&A 12: a grant issued for execute is refused for the award choice', 
   assert.ok(!record.awardChoiceJournal, 'nothing was planned');
 });
 
-test('1773 V&A 12: a crash between the award and the settle never awards twice', async () => {
+test('a crash between the award and the settle never awards twice', async () => {
   const { gp, record, fresh, retried, cards } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle, manager, system, cards: posted }) => {
       await execute();
@@ -230,7 +231,7 @@ test('1773 V&A 12: a crash between the award and the settle never awards twice',
   assert.deepEqual(cards[0].createdResults.rewardAwards.currencyCredits, step.currencyCredits);
 });
 
-test('1773 V&A 12: a count of zero persists no choice', async () => {
+test('a count of zero persists no choice', async () => {
   const group = pickGroup({ awardCount: undefined, awardCountFormula: '1d2-2' });
   const { record } = await craftWithGroup(group, { script: { '1d2-2': [0] } });
   const [step] = record.steps;
@@ -247,7 +248,7 @@ test('1773 V&A 12: a count of zero persists no choice', async () => {
   ]);
 });
 
-test('1773 V&A 12: a choice with no claimable member settles forfeited, posting no card', async () => {
+test('a choice with no claimable member settles forfeited, posting no card', async () => {
   const { settled, record, gp, cards } = await craftWithGroup(unclaimableGroup(), {
     midRun: true,
     act: async ({ execute, settle, cards: posted }) => {
@@ -264,7 +265,7 @@ test('1773 V&A 12: a choice with no claimable member settles forfeited, posting 
   assert.equal(cards.length, 0, 'a forfeit posts no card');
 });
 
-test('1773 V&A 12: a later stage waits on the choice, and a cancelled run keeps it settleable', async () => {
+test('a later stage waits on the choice, and a cancelled run keeps it settleable', async () => {
   const { record, gp, refused, cancelled, settled } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     act: async ({ engine, execute, begin, settle, run, actor }) => {
@@ -289,7 +290,7 @@ test('1773 V&A 12: a later stage waits on the choice, and a cancelled run keeps 
   assert.equal(gp, 4);
 });
 
-test('1773 V&A 12: execute on a stage that needs no start waits on the choice too', async () => {
+test('execute on a stage that needs no start waits on the choice too', async () => {
   const { refused, record } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     timed: false,
@@ -304,7 +305,7 @@ test('1773 V&A 12: execute on a stage that needs no start waits on the choice to
   assert.ok(!record.steps[1].createdResults?.length, 'and awarded nothing');
 });
 
-test('1773 V&A 12: a choice with no claimable member does not hold the next stage', async () => {
+test('a choice with no claimable member does not hold the next stage', async () => {
   const { begun } = await craftWithGroup(unclaimableGroup(), {
     midRun: true,
     stageCount: 2,
@@ -316,7 +317,7 @@ test('1773 V&A 12: a choice with no claimable member does not hold the next stag
   assert.equal(begun.success, true, begun.message);
 });
 
-test('1773 V&A 12: once settled, the later stage may begin', async () => {
+test('once settled, the later stage may begin', async () => {
   const { begun } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     act: async ({ execute, begin, settle }) => {
@@ -328,7 +329,7 @@ test('1773 V&A 12: once settled, the later stage may begin', async () => {
   assert.equal(begun.success, true, begun.message);
 });
 
-test('1773 V&A 14: a resume after award-results persists the choice and awards nothing twice', async () => {
+test('a resume after award-results persists the choice and awards nothing twice', async () => {
   const { record, gp } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, manager }) => {
       const release = interrupt(manager, (transition) =>
@@ -345,7 +346,7 @@ test('1773 V&A 14: a resume after award-results persists the choice and awards n
   assert.equal(gp, 1);
 });
 
-test('1773 V&A 18: a later stage begins with a player choice added mid-run', async () => {
+test('a later stage begins with a player choice added mid-run', async () => {
   const { begun, record } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     onSteps: [1],
@@ -359,14 +360,14 @@ test('1773 V&A 18: a later stage begins with a player choice added mid-run', asy
   assert.ok(record.steps[1].preparedConsumption, 'the stage started');
 });
 
-test('1773 V&A 18: a started stage awards a player choice added mid-run as a pending choice', async () => {
+test('a started stage awards a player choice added mid-run as a pending choice', async () => {
   const { executed, record } = await craftWithGroup(pickGroup(), { midRun: true });
   assert.equal(executed.success, true, executed.message);
   assert.equal(record.status, 'succeeded', 'the stage resolved');
   assert.equal(record.steps[0].pendingAwardChoices.length, 1, 'and owes the pick');
 });
 
-test('1773 V&A 5: a started stage refuses a group formula that cannot total for the crafter', async () => {
+test('a started stage refuses a group formula that cannot total for the crafter', async () => {
   const group = {
     id: 'loot',
     chooser: 'rolled',
@@ -385,7 +386,7 @@ test('1773 V&A 5: a started stage refuses a group formula that cannot total for 
   assert.ok(!record.steps[0].groupAwards, 'nothing was drawn');
 });
 
-test('1773: the settle lane refuses while a stage is mid-plan, and writes nothing', async () => {
+test('the settle lane refuses while a stage is mid-plan, and writes nothing', async () => {
   const { refused, gp, record, settled } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle, manager, run }) => {
       const release = interrupt(manager, (transition) =>
@@ -408,7 +409,7 @@ test('1773: the settle lane refuses while a stage is mid-plan, and writes nothin
   assert.equal(record.awardChoiceJournal.status, 'committed');
 });
 
-test('1773: a stage refuses while a settle is mid-plan', async () => {
+test('a stage refuses while a settle is mid-plan', async () => {
   const { refused, begun } = await craftWithGroup(unclaimableGroup(), {
     midRun: true,
     stageCount: 2,
@@ -428,7 +429,7 @@ test('1773: a stage refuses while a settle is mid-plan', async () => {
   assert.equal(begun.success, true, begun.message);
 });
 
-test('1773: a settle refuses before it writes when the world writer would refuse the credit', async () => {
+test('a settle refuses before it writes when the world writer would refuse the credit', async () => {
   const { refused, record, picked } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle, actor, run }) => {
       await execute();
@@ -444,7 +445,7 @@ test('1773: a settle refuses before it writes when the world writer would refuse
   assert.deepEqual(record.steps[0].pendingAwardChoices[0].picks, ['gem']);
 });
 
-test('1773: a settle refuses before it writes when a picked amount cannot be rolled', async () => {
+test('a settle refuses before it writes when a picked amount cannot be rolled', async () => {
   const group = pickGroup({ alternatives: [gem({ quantityFormula: '1d6' }), coin(), lore] });
   const { refused, settled, gp } = await craftWithGroup(group, {
     script: { '1d6': [NaN] },
@@ -461,7 +462,7 @@ test('1773: a settle refuses before it writes when a picked amount cannot be rol
   assert.equal(gp, 4);
 });
 
-test('1773: a settle runs the craft-time formula pre-flight over its picks', async () => {
+test('a settle runs the craft-time formula pre-flight over its picks', async () => {
   const group = pickGroup({ alternatives: [gem({ quantityFormula: '1d6' }), coin(), lore] });
   const extremes = {};
   const { refused, counts } = await craftWithGroup(group, {
@@ -479,7 +480,7 @@ test('1773: a settle runs the craft-time formula pre-flight over its picks', asy
   assert.equal(counts['1d6'], undefined, 'refused before anything was rolled');
 });
 
-test('1773: a reload during the award leaves the award choice for recovery, not a mismatch', async () => {
+test('a reload during the award leaves the award choice for recovery, not a mismatch', async () => {
   const { reconstructed, record, refused } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle, manager }) => {
       await execute();
@@ -504,7 +505,7 @@ test('1773: a reload during the award leaves the award choice for recovery, not 
   assert.equal(refused, 'RECOVERY_REQUIRED', 'a new request meets recovery');
 });
 
-test('1773: a settle finds the first choice still owed when two stages share its id', async () => {
+test('a settle finds the first choice still owed when two stages share its id', async () => {
   const { settled, record } = await craftWithGroup(pickGroup(), {
     stageCount: 2,
     onSteps: [0, 1],
@@ -522,7 +523,7 @@ test('1773: a settle finds the first choice still owed when two stages share its
   assert.deepEqual(record.steps[0].pendingAwardChoices[0].picks, ['gem']);
 });
 
-test('1773 Decision 10: a run whose recipe was deleted settles against its recorded ids', async () => {
+test('a run whose recipe was deleted settles against its recorded ids', async () => {
   const { settled, gp } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle, engine }) => {
       await execute();
@@ -547,7 +548,7 @@ function sweepVia({ engine, request }) {
   return () => engine.processVersionedWorldTime({ worldTime: game.time.worldTime });
 }
 
-test('1773 V&A 15: the world-time sweep completes a stage an unclaimable choice does not hold', async () => {
+test('the world-time sweep completes a stage an unclaimable choice does not hold', async () => {
   const { record } = await craftWithGroup(unclaimableGroup(), {
     midRun: true,
     stageCount: 2,
@@ -566,7 +567,7 @@ test('1773 V&A 15: the world-time sweep completes a stage an unclaimable choice 
   assert.equal(record.status, 'succeeded', 'the sweep resolved the second stage');
 });
 
-test('1773 V&A 15: the world-time sweep skips a stage a claimable choice holds', async () => {
+test('the world-time sweep skips a stage a claimable choice holds', async () => {
   const group = pickGroup({ alternatives: [lore, coin({ id: 'mark', unit: 'mark' })] });
   const { record, swept } = await craftWithGroup(group, {
     midRun: true,

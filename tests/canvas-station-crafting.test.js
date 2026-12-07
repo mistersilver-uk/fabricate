@@ -1,6 +1,6 @@
 /**
  * An activated canvas Tool station through the production app, facades, presenters, engine and lab
- * Journal authority (issue 2265): it counts as present for its own crafting system on every player
+ * Journal authority: it counts as present for its own crafting system on every player
  * crafting path, per call, and is never persisted.
  */
 import assert from 'node:assert/strict';

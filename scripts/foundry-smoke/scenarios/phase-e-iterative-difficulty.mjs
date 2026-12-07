@@ -1,5 +1,5 @@
 /**
- * Phase E's Action Difficulty and landed-take probe on the Iterative Attempts forge (issue 3087),
+ * Phase E's Action Difficulty and landed-take probe on the Iterative Attempts forge,
  * taken from the player's client. Under a relative check, a default take rolls a success tier and
  * an `impossible` take the failure tier; with the iterative check off, a fresh run's take lands on
  * the least demanding success tier with no value and no message, while the run begun with the

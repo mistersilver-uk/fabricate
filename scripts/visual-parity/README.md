@@ -3,8 +3,8 @@
 A development-time instrument for asking a question no other gate in this repository can ask:
 **does this screen RENDER like its design prototype?**
 
-It is deliberately **not** part of `npm test` and never runs in CI.
-A prototype is a design artefact rather than a repository asset, so the region map, the selectors, the measured values and the screen names all live outside the tree.
+It is deliberately **not** part of `npm test` and never gates CI.
+A prototype lives on the maintainer's Claude Design canvas rather than in the repository (`.agents/skills/fabricate-ux-designer/references/design-canvas.md`), so the region map, the selectors, the measured values and the screen names all live outside the tree.
 What is committed is the screen-agnostic machinery here, so the next prototype costs a spec rather than a rewrite.
 
 ## Why it exists
@@ -31,21 +31,37 @@ Run **both** halves.
 They answer different questions, and neither can answer the other's.
 Both boot ONE live subject through the same machinery (`lib/subject.js`, `lib/view-lab.js`), so there is no second implementation of "render the app and drive it to a screen" for one of them to fall behind.
 
-Put the spec and the fixture under `tmp/` (gitignored), beside the prototype.
+Put the spec, the fixture and the canvas pages in the prototype directory `design-canvas.md` names: the session scratchpad in a cloud session, the gitignored root `tmp/` in a local one.
+Never commit them.
 
 ## Measuring Fabricate inside Foundry
 
 The View Lab cannot see Foundry's core CSS, the game system's sheet, window chrome, font loading or a real world's data, so a screen can pass against the lab and still render wrong in Foundry.
-The Foundry parity capture closes that gap without putting a prototype in CI.
+The Foundry parity capture closes that gap without putting a prototype in CI, and it is the default subject.
+It runs in a cloud or a local session, so check which one you are in first (`CLAUDE_CODE_REMOTE=true` marks a Claude Code cloud session).
+A cloud session runs the whole protocol with the Artifact tool, `gh api` and Node, and needs neither Docker nor Foundry credentials.
+A local session can run the same steps, or replace steps 2 and 3 with its own capture, described after the list.
+Dispatching needs a token with Actions write access; where the session's token is refused, the driver dispatches the run.
 
-1. Dispatch `.github/workflows/foundry-parity-capture.yml` on the branch.
+1. Read the canvas page into the prototype directory with the Artifact tool's `read` action, with every script and stylesheet it loads, as `design-canvas.md` describes, and record the canvas version the result reports.
+2. Dispatch `.github/workflows/foundry-parity-capture.yml` on the branch with `gh api -X POST repos/{owner}/{repo}/actions/workflows/foundry-parity-capture.yml/dispatches -f ref=<branch>`.
+   The workflow takes no inputs.
    It boots Foundry V14 with dnd5e, seeds a world (`scripts/foundry-smoke/parity/seed.mjs`), walks every row of `scripts/foundry-smoke/parity/rows.mjs`, and uploads one PNG, one tall PNG and one static page bundle per row (`scripts/foundry-smoke/parity/bundle.mjs`) with a `manifest.json`.
    The run fails when a row throws, a row is unreachable without being on the expected list, or the manifest misses a row.
-2. Download the artifact into `tmp/`.
-3. Give the spec `subject: snapshotSubject({ dir, rowOf })` from `lib/snapshot-subject.js`.
+3. Find the run with `gh api "repos/{owner}/{repo}/actions/workflows/foundry-parity-capture.yml/runs?branch=<branch>&event=workflow_dispatch"`, take the run whose `head_sha` is the branch head, and wait for it to complete.
+   List its artifacts with `gh api repos/{owner}/{repo}/actions/runs/<run_id>/artifacts`, download the `foundry-parity-capture-<run number>` archive with `gh api repos/{owner}/{repo}/actions/artifacts/<artifact_id>/zip > <prototype directory>/capture.zip`, and unzip it into a new, empty directory there.
+4. Give the spec `subject: snapshotSubject({ dir, rowOf })` from `lib/snapshot-subject.js`, with `dir` that directory.
    Each screen replays its row's page on the origin it was taken from, with JavaScript off, at the recorded viewport, and the replay fails when the window is not where Foundry drew it.
-4. Serve a Design Canvas prototype with `prototype: { serveDir, entry, readySelector, readyState: 'attached' }`, since a `.dc.html` page fetches itself and cannot load from `file://`.
-5. Run `extract`, `compare --json <file>` and `inventory --json <file>` as usual.
+5. Serve the canvas page from the prototype directory with `prototype: { serveDir, entry, readySelector, readyState: 'attached' }`, since a `.dc.html` page fetches itself and cannot load from `file://`.
+6. Run `extract`, `compare --json <file>` and `inventory --json <file>` as usual.
+7. Put both outputs and the canvas version in the PR body.
+
+The PR body's View Lab frames come from the CI `capture` job and are the visual evidence beside the harness, not a harness input.
+A local View Lab subject stays available where Foundry chrome is harvested, as an option for fast iteration.
+
+A local session with Docker and Foundry credentials can capture the rows itself instead of dispatching the workflow.
+Run `node scripts/foundry-test-up.mjs`, then `node scripts/foundry-smoke/parity/capture.mjs`, then `node scripts/foundry-test-down.mjs --clean`.
+The capture writes the same bundle and `manifest.json` under the gitignored `test-results/parity/`, which is the `dir` step 4 takes.
 
 A page bundle is the document's markup with every stylesheet inlined in cascade order (imported, layered and constructed sheets included) and the fonts and images they reference saved once under `assets/`.
 Foundry adds its own font definitions by script rather than by sheet, so the bundle writes them as `@font-face` rules after the sheets, where the live page's font set has them too.
@@ -195,7 +211,7 @@ A spec is an ES module exporting:
 | `tolerances` | Optional; property → `{ px, reason }`, the ONE place exact equality is relaxed. |
 
 A spec's own `waitForSelector` on a prototype screen root must pass `{ state: 'attached' }`: those roots are `display: contents`, so Playwright's default visible wait never resolves.
-That code lives in the gitignored `tmp/` spec, so nothing here can gate it.
+That code lives in the spec in the prototype directory, so nothing here can gate it.
 
 A region declares property **groups** rather than properties, so adding a region cannot quietly record a narrower set than its siblings.
 The groups are in `lib/schema.js`; a spec may extend or replace them.

@@ -1,4 +1,4 @@
-/** The Checks Studio's draft clones (issue 1721): defaults, detachment and the read aliases. */
+/** The Checks Studio's draft clones: defaults, detachment and the read aliases. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -163,7 +163,7 @@ describe('cloneProgressiveCheck', () => {
     assert.deepEqual(draft.preview, { difficulties: [5, 2, 9] });
   });
 
-  it('carries the per-die comparison a counting check reads (issue 2067)', () => {
+  it('carries the per-die comparison a counting check reads', () => {
     assert.equal(cloneProgressiveCheck({ thresholdMode: 'exceed' }).thresholdMode, 'exceed');
     assert.equal(cloneProgressiveCheck({ thresholdMode: 'sideways' }).thresholdMode, 'meet');
   });
@@ -196,7 +196,7 @@ describe('the authored evaluation record', () => {
   });
 });
 
-describe('count data through update, save and reseed (issue 2004)', () => {
+describe('count data through update, save and reseed', () => {
   const COUNT = normalizeCheckEvaluation({
     product: 'count',
     pool: {
@@ -248,7 +248,7 @@ describe('count data through update, save and reseed (issue 2004)', () => {
   });
 });
 
-describe('the additional-dice resource name (issue 2008)', () => {
+describe('the additional-dice resource name', () => {
   for (const [name, clone] of [
     ['cloneRoutedCheck', cloneRoutedCheck],
     ['cloneSimpleCheck', cloneSimpleCheck],
@@ -268,7 +268,7 @@ describe('the additional-dice resource name (issue 2008)', () => {
   }
 });
 
-describe('the situational-bonus offer (issue 2005)', () => {
+describe('the situational-bonus offer', () => {
   for (const [name, clone] of [
     ['cloneRoutedCheck', cloneRoutedCheck],
     ['cloneSimpleCheck', cloneSimpleCheck],
@@ -288,7 +288,7 @@ describe('the situational-bonus offer (issue 2005)', () => {
   }
 });
 
-describe('the advantage record (issue 2007)', () => {
+describe('the advantage record', () => {
   const AUTHORED = Object.freeze({
     mode: 'bonus',
     extraDice: 3,

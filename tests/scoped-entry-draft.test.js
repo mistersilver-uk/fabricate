@@ -1,5 +1,5 @@
 /**
- * The world scoped-entry editor's BUFFERED DRAFT (issue 1372, epic 1357). `scopedEntryDraft.js` is
+ * The world scoped-entry editor's BUFFERED DRAFT. `scopedEntryDraft.js` is
  * the shared seam behind the world essence entry editor's explicit Save, and behind the world tool
  * entry editor's next.
  */
@@ -72,7 +72,7 @@ describe('the persisted snapshot a draft is seeded from and measured against', (
     assert.deepEqual(baseline.defaults, { effectSource: null, macro: null });
   });
 
-  it('lets a shape name a READER per section, for a buffered field that is not under `defaults` (M34)', () => {
+  it('lets a shape name a READER per section, for a buffered field that is not under `defaults`', () => {
     // The entry's aliases live on the ENTITY record, so the baseline reads them through a reader;
     // a section with no reader keeps the `defaults[section] ?? null` snapshot.
     const entry = { entity: { name: 'Coal', aliasItemUuids: ['Item.a'] }, defaults: { category: 'Raw' } };
@@ -239,7 +239,7 @@ describe('flushing a draft through the world-scope write family', () => {
     );
   });
 
-  // ── issue 1371 r18-entry, maintainer ruling M34 ──────────────────────────────────────────────
+  // ── a WRITER per section ──────────────────────────────────────────────
   it('lets a shape name a WRITER per section, so a buffered field that is not a world default lands through its own action, in the declared order', async () => {
     // The world Component entry buffers its tags (`setWorldTags`) and its aliases (`updateEntity`'s
     // `aliasItemUuids`) beside its two real sections; without a writer map the flush would hand
@@ -287,7 +287,7 @@ describe('flushing a draft through the world-scope write family', () => {
     assert.deepEqual(actions.calls, [], 'the essence write after the refused tag write never ran');
   });
 
-  // A FOUNDRY-REFUSED WRITE REJECTS; IT DOES NOT ANSWER `false` (issue 1371 r19-entry2) ──────
+  // A FOUNDRY-REFUSED WRITE REJECTS; IT DOES NOT ANSWER `false` ──────
   // These verbs end in `game.settings.set` on a WORLD setting, and Foundry's socket layer posts its
   // own error toast and then REJECTS.
   it('a REJECTING write answers false, stops the sequence, and reports the step and what had landed', async () => {
@@ -368,7 +368,7 @@ describe('flushing a draft through the world-scope write family', () => {
     assert.deepEqual(refusals, []);
   });
 
-  // ── A REPORT MAY NOT RE-REJECT THE FLUSH (issue 1371 r20-entry3, Foundry review round 6 F5) ──
+  // ── A REPORT MAY NOT RE-REJECT THE FLUSH ──
   it('survives an `onRefused` that THROWS, and still answers false rather than rejecting', async () => {
     const actions = actionsOf({
       updateWorldDefaultSection: async () => {
@@ -445,10 +445,9 @@ describe('the exit finisher the three world-entry rows share', () => {
   });
 });
 
-// THE REFUSED-SAVE SENTENCE, WHICH ALL THREE ENTRY EDITORS NOW COMPOSE FROM ONE TABLE ────────
-// (issue 1371 r20-entry3; Foundry review round 6 findings 4 and 6.) The component entry carried its
-// own four-name map while its two siblings read the shared section table and reported nothing at
-// all, so a rejection on either sibling left the GM with Foundry's raw message.
+// THE REFUSED-SAVE SENTENCE, WHICH ALL THREE ENTRY EDITORS COMPOSE FROM ONE TABLE ────────
+// All three entry editors read the shared section table, so a rejection on any of them reports
+// the composed sentence rather than Foundry's raw message.
 describe('the refused-save sentence', () => {
   /** A localizer with NO translations, so every assertion reads the English floor. */
   const format = (key, fallback, data) => {
@@ -519,7 +518,7 @@ describe('the refused-save sentence', () => {
   });
 
   it('joins SEVERAL landed steps as a list, not with a bare comma', () => {
-    // UX round 7. Three landed steps read "a, b, c had already been saved", which is a run-on the
+    // Three landed steps read "a, b, c had already been saved", which is a run-on the
     // moment any fragment carries a comma — and reads as a list of clauses rather than of things
     // even when none does. `Intl.ListFormat` says what the GM's own language says.
     assert.deepEqual(

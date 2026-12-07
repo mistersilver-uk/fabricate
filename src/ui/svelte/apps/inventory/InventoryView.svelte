@@ -11,7 +11,7 @@
   mirroring the Crafting tab, with which it shares the selected character and
   component-source actors.
 
-  BULK SALVAGE (issue 859) renders as a SIBLING of `InventoryDetail`, not through
+  Bulk salvage renders as a sibling of `InventoryDetail`, not through
   it. `InventoryDetail` is a documented public entry point — `RecipeItemEditor`
   renders it for the GM's preview — so routing bulk through it would buy a
   permanent prop-forwarding surface for a feature preview can never use, AND a
@@ -110,7 +110,7 @@
   function onLearnAll(recipeIds) {
     return store?.learnAll?.(recipeIds);
   }
-  // The acting participation of the selected card (issue 766): the store resolves it from
+  // The acting participation of the selected card: the store resolves it from
   // the selected system, defaulting to the primary. The whole detail body scopes to it.
   const activeSystem = $derived(store?.selectedParticipation ?? null);
   function onSelectSystem(systemId) {
@@ -140,9 +140,9 @@
     // the run on a successful flush.
     return store?.flushSalvageOrder?.();
   }
-  // The salvage panel only ever sees the outcome of the participation it belongs to (issue
-  // 766): the result is keyed by the acting `(systemId, componentId)`, so the gate compares
-  // on the SELECTED participation — a system-B outcome must not surface under a system-A view.
+  // The salvage panel only ever sees the outcome of the participation it belongs to: the
+  // result is keyed by the acting `(systemId, componentId)`, so the gate compares
+  // on the selected participation — a system-B outcome must not surface under a system-A view.
   const salvageResult = $derived(
     store?.salvageResult &&
       store.salvageResult.systemId === activeSystem?.systemId &&
@@ -151,7 +151,7 @@
       : null
   );
 
-  // --- Bulk salvage / destroy (issue 859) ---------------------------------------
+  // --- Bulk salvage / destroy ---------------------------------------
   const bulkActive = $derived(Boolean(store?.bulkActive));
   const bulkEntries = $derived(store?.bulkEntries ?? []);
 
@@ -179,7 +179,7 @@
       { count: bulkUnitCount }
     )
   );
-  // A destroy in flight names itself; `Button`'s busy draws no label of its own (issue 2540).
+  // A destroy in flight names itself; `Button`'s busy draws no label of its own.
   const bulkDestroyLabel = $derived(
     store?.bulkDestroying === true
       ? localize('FABRICATE.App.Inventory.Bulk.DestroyBusy')
@@ -213,10 +213,8 @@
   function onBulkDestroy() {
     return store?.bulkDestroy?.({
       // `window: { title }` is the shape DialogV2 reads its frame title from — the
-      // canonical one, kept explicit here. Issue 1154 took the follow-up this comment
-      // used to defer: `normalizeConfirmOptions` (`svelte/util/foundryBridge.js`) now
-      // maps a top-level `title` onto it for every confirm seam, so the manager-side
-      // callers this could not retitle at the time are covered centrally.
+      // canonical one, kept explicit here. `normalizeConfirmOptions`
+      // (`svelte/util/foundryDialogs.js`) also maps a top-level `title` onto it.
       window: {
         title: localize('FABRICATE.App.Inventory.Bulk.DestroyTitle', {
           components: bulkComponentsText,

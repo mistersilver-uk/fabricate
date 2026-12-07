@@ -1,4 +1,4 @@
-/** Phase 7 — the PURE GM scene-control registration seam. */
+/** The pure GM scene-control registration seam. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -75,7 +75,7 @@ test('the button handler launches the browser app via onChange ONLY (no deprecat
   assert.equal(clicks, 1, 'onChange fires the launch callback');
 });
 
-test('adds the GM Manage Interactables button tool when an onManageClick is supplied (issue 335)', () => {
+test('adds the GM Manage Interactables button tool when an onManageClick is supplied', () => {
   const controls = v13Controls();
   let manageClicks = 0;
   addInteractableSceneControl(controls, {

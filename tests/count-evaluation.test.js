@@ -44,7 +44,7 @@ test("count's four refusal reasons are new to CHECK_TARGET_REFUSALS, and one lis
   assert.equal(MAX_COUNT_POOL, 999);
 });
 
-test('the #861 threshold resolves to the sum of two character values with Foundry paths', () => {
+test('the threshold resolves to the sum of two character values with Foundry paths', () => {
   const rollData = deepFreeze({
     abilities: { int: { value: 3 } },
     skills: { repair: { value: 4 } },
@@ -561,7 +561,7 @@ test('resolution never mutates deep-frozen roll data, evaluation or placement', 
   assert.equal(result.policy.dice, 7);
 });
 
-// ── the shared description (issue 2006) ──────────────────────────────────────
+// ── The shared description ────────────────────────────────────────────────────────
 
 const EXPLODE_BEST = { enabled: true, faces: { kind: 'best', value: null }, once: false };
 const CANCEL_WORST = { enabled: true, faces: { kind: 'worst', value: null } };

@@ -1,14 +1,14 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Validation tab of the recipe-item editor. Mirrors the recipe editor's Validation
-  tab treatment (issue 797): an aggregate summary card, Passing/Blocking count tiles,
-  and a grouped block of bordered rows, each carrying a Pass/Block status pill. Since
-  issue 1444 the markup is `EditorValidationSurface`'s rather than a second copy of the
-  same classes; this file computes the checks and hands over the surface's props.
+  tab treatment: an aggregate summary card, Passing/Blocking count tiles,
+  and a grouped block of bordered rows, each carrying a Pass/Block status pill. The markup
+  is `EditorValidationSurface`'s; this file computes the checks and hands over the surface's
+  props.
 
   Books & Scrolls validation is strictly TWO-state — a check passes or it blocks —
-  so there is no Warnings tile and no warning pill (issue 797, decisions 1 + 5). That is
-  expressed by REPORTING two counts: the surface draws the tiles it is given, in its own
+  so there is no Warnings tile and no warning pill. That is
+  expressed by reporting two counts: the surface draws the tiles it is given, in its own
   fixed order, so `{ passing, blocking }` yields the two-tile rail this tab has always had.
   Rows are label-only: the check labels are self-describing and the books check-set carries
   no per-check failure message, so there is no detail sub-line.
@@ -41,17 +41,17 @@
     linkedItem = null,
     visibilityMode = 'item',
     validation = null,
-    // THE ROW ACTION (issue 1517). `(target, focusTarget)` — the tab the editor switches to, and
+    // The row action. `(target, focusTarget)` — the tab the editor switches to, and
     // the `data-validation-target` value of the control that is wrong. The editor owns both
     // moves; this tab only carries the address.
     onSelectIssue = () => {},
   } = $props();
 
   /**
-   * A FAILING CHECK'S TWO ADDRESSES (issue 1517).
+   * A failing check's two addresses.
    *
-   * `target` is the ROUTE — the editor tab that hosts the gap — and `focusTarget` is the
-   * CONTROL, the value of the `data-validation-target` attribute the offending control carries
+   * `target` is the route — the editor tab that hosts the gap — and `focusTarget` is the
+   * control, the value of the `data-validation-target` attribute the offending control carries
    * in that tab. The four checks this tab renders each name one control, so there is no
    * route-only row here today; the shape still spreads, so a fifth check that names none can be
    * added as `{ target }` alone without changing anything else.
@@ -145,7 +145,7 @@
       : computedChecks
   );
 
-  // --- The aggregate summary (issue 797) -----------------------------------------
+  // --- The aggregate summary -----------------------------------------
   // A two-state read of the SAME `checks` the rows below render — passing vs blocking,
   // no warning tier — so the aggregate can never disagree with the list.
   const passingCount = $derived(checks.filter((check) => check.ok).length);
@@ -188,13 +188,12 @@
     text('FABRICATE.Admin.Manager.RecipeItem.Validation.Title', 'Validation')
   );
 
-  // THE COUNT WORDS ARE NOT PASSED AT ALL, and the STATUS WORDS ARE PASSED FOR ONE WORD
-  // (issue 1517, docs round). `Passing`, `Blocking` and `Pass` were byte-identical copies of the
-  // vocabulary `EditorValidationSurface` already defaults to, written into this namespace — the
-  // second home the design-system requirement's "lives once" sentence forbids. Two entries
-  // rather than three is still what this tab reports, because the surface draws the tiles it is
-  // given a COUNT for and this check set has no warning tier (issue 797, decision 1); dropping
-  // the labels changes nothing about that.
+  // The count words are not passed at all, and the status words are passed for one word.
+  // `Passing`, `Blocking` and `Pass` would be byte-identical copies of the vocabulary
+  // `EditorValidationSurface` already defaults to, and the design-system requirement's "lives
+  // once" sentence forbids a second home for them. Two entries rather than three is what this
+  // tab reports, because the surface draws the tiles it is given a count for and this check set
+  // has no warning tier.
   //
   // `block` STAYS ITS OWN WORD, and that is the other half of the same rule. The shared default
   // is the ENABLE-gated wording — `Blocks enable` — and a recipe item has no enable gate: it

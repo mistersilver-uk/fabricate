@@ -1,5 +1,5 @@
 /**
- * Pure-decision coverage for the on-drop environment-resolution precedence (Phase 6): Scene Region
+ * Pure-decision coverage for the on-drop environment-resolution precedence: Scene Region
  * auto-detect → task default → GM dialog, with the Alt override forcing the dialog.
  */
 

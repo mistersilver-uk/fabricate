@@ -1,5 +1,5 @@
 /**
- * Issue 3030: a rail kept beside the content must not pin its label and scope card over a nav
+ * A rail kept beside the content must not pin its label and scope card over a nav
  * that scrolls beneath them. The shipped stylesheet is laid over static markup below the 1120px
  * rung; each side-rail route is scrolled to its ends and the nav's clip edge must sit below the
  * return link. A route that restacks into a strip at 831px keeps its pin there, as does `systems`.

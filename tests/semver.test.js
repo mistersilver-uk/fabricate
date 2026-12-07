@@ -36,7 +36,7 @@ const FOUNDRY_CASES = [
   ['1.4.0', '1.3.9', true, 'newer minor'],
   ['1.10.0', '1.9.0', true, 'numeric compare, not lexical, on unsuffixed parts'],
 
-  // The registry identifier is bare (issue #1945): a `v` string-compares its first part.
+  // The registry identifier is bare: a `v` string-compares its first part.
   ['1.9.7', 'v1.9.6', false, 'the hazard: a prefixed older version outranks a bare newer one'],
   ['v1.9.6', '1.9.7', true, 'and the prefixed older version reads as newer'],
   ['1.9.7', '1.9.6', true, 'bare to bare orders numerically'],
@@ -46,9 +46,8 @@ const FOUNDRY_CASES = [
   ['1.4.0', '1.4.0', false, 'identical versions are not newer'],
   ['1.4.0-rc.3', '1.4.0-rc.3', false, 'identical prereleases are not newer'],
 
-  // DRIFT GUARD for the collapsed `if` in the comparison loop (review of PR for issue 627, round 1:
-  // two reviewers independently claimed upstream writes the string comparison as `else if` and that
-  // the collapse therefore diverges — it does not; upstream is a plain `if`).
+  // DRIFT GUARD for the collapsed `if` in the comparison loop. Upstream writes the string
+  // comparison as a plain `if`, not an `else if`, so the collapse does not diverge.
   ['1.04.0', '1.4.0', false, 'numerically equal parts fall through to a string compare'],
   ['1.4.0', '1.04.0', true, 'and that string compare is asymmetric'],
 

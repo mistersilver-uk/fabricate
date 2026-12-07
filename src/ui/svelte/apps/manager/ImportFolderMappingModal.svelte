@@ -1,12 +1,12 @@
 <!--
-  Folder-aware bulk-import mapping step (issue 771), opened before a folder or whole-pack drop
+  Folder-aware bulk-import mapping step, opened before a folder or whole-pack drop
   commits: it lists the detected folders with their item counts and lets the GM assign — or inline
   create — a category and tags per folder, or skip one. Match-by-name is ON by default and pre-fills
   each row; the primary `Import N items` commits, and its count updates live as folders are skipped.
 
-  The dialog chrome comes from the shared `Modal` primitive (issue 877), so this modal and
-  the post-import reference report are ONE implementation of "manager modal dialog"; this file owns
-  only the mapping body, and each row's tags are `SetPicker`'s staged token run (issue 2512).
+  The dialog chrome comes from the shared `Modal` primitive, so this modal and
+  the post-import reference report are one implementation of "manager modal dialog"; this file owns
+  only the mapping body, and each row's tags are `SetPicker`'s staged token run.
 -->
 <script>
   import Field from '../../components/Field.svelte';
@@ -19,6 +19,7 @@
   import SelectionCheckbox from '../../components/SelectionCheckbox.svelte';
   import Select from '../../components/Select.svelte';
   import SetPicker from '../../components/SetPicker.svelte';
+  import Well from '../../components/Well.svelte';
 
   let {
     open = false,
@@ -26,9 +27,9 @@
     // System vocabularies (live; updated by the store after an inline create).
     componentCategories = [],
     itemTags = [],
-    // Inline CATEGORY creation, reusing the issue 689 store op. Returns truthy on success
+    // Inline category creation, reusing the vocabulary store op. Returns truthy on success
     // (or `false` to surface add-failed feedback in InlineVocabularyAdd). Tags are
-    // assign-from-existing only (Design G) — a new tag is created in Tags & Categories.
+    // assign-from-existing only — a new tag is created in Tags & Categories.
     onAddCategory = async () => {},
     // commit(decisions) — decisions is [{ folderId, folderName, itemUuids, category, addTags }]
     // for the NON-skipped rows only. category '' means "no category assignment".
@@ -106,7 +107,7 @@
     ...(componentCategories || []).map((category) => ({ value: category, label: category })),
   ]);
 
-  // THE GENERAL BUCKET IS THE SENTINEL ROW (issue 1510): its value is `''`, and `Select` stamps
+  // The general bucket is the sentinel row: its value is `''`, and `Select` stamps
   // `data-popover-option="__unchanged__"` on any such row, because `SearchablePopover` omits the
   // attribute for a falsy `dataId` and the row a driver most needs to click would have no handle.
   // Every mounted assertion and capture step that clicks General must use that literal.
@@ -229,7 +230,7 @@
   {onClose}
 >
   {#snippet body()}
-    <!-- The manager's ONE selection control (issue 772), in place of a raw checkbox wearing
+    <!-- The manager's one selection control, in place of a raw checkbox wearing
          Foundry's default control chrome. -->
     <label class="manager-import-mapping-match" data-import-mapping-match>
       <SelectionCheckbox
@@ -252,7 +253,7 @@
 
     <div class="manager-import-mapping-list">
       {#each activeRows as row (row.index)}
-        <div
+        <Well
           class={`manager-import-mapping-row ${row.state.skipped ? 'is-skipped' : ''}`}
           data-import-mapping-row={row.group.folderId ?? `unfiled-${row.index}`}
         >
@@ -288,7 +289,7 @@
 
           {#if !row.state.skipped}
             <div class="manager-import-mapping-controls">
-              <!-- A `Field as="div"` RATHER THAN `as="label"` (issue 1510): the wrapper keeps its
+              <!-- A `Field as="div"` rather than `as="label"`: the wrapper keeps its
                    class but must stop naming the trigger by containment, because a `<label>`
                    forwards a caption click into a control whose panel is dismissed on `mousedown`
                    while open. The caption is pointed at instead. -->
@@ -366,7 +367,7 @@
               </div>
             {/if}
           {/if}
-        </div>
+        </Well>
       {/each}
     </div>
   {/snippet}
@@ -385,7 +386,7 @@
 </Modal>
 
 <style>
-  /* One control scale for the whole dialog (issue 772): it is dense, and it sits between surfaces
+  /* One control scale for the whole dialog: it is dense, and it sits between surfaces
      that read at `--fab-manager-recipe-control-font`, so the manager's default body size made it
      both the largest type on screen and the one with the least room for it. */
   .manager-import-mapping-match {
@@ -398,20 +399,21 @@
 
   /* The row's inline actions are secondary to the dialog's Cancel and Import, which keep the
      default 34px so the commit action stays the heaviest thing in the footer. `:global()` is
-     load-bearing: the row carries this component's hash and the buttons inside it do not. At
-     (0,3,0) this rule TIED the primitive's own compound and kept its 28px only on injection order,
-     so naming the root again takes it to (0,4,0) (issues 1118, 2540). */
-  .manager-import-mapping-row :global(.fabricate-button.fabricate-button) {
+     load-bearing: the list carries this component's hash and the well and buttons inside it do
+     not. Naming the button root twice keeps the rule above the primitive's own compound. */
+  .manager-import-mapping-list
+    :global(.manager-import-mapping-row .fabricate-button.fabricate-button) {
     min-height: 28px;
     border-radius: 7px;
     padding: 0 var(--fab-space-2);
     font-size: 0.72rem;
   }
 
-  /* `InlineVocabularyAdd`'s Add is `role="primary"`, whose companion rule ties the one above at
-     (0,4,0) and is settled by injection order, so the row's compact padding is restated one class
-     higher. Only `padding`: the other two are uncontested. */
-  .manager-import-mapping-row :global(.fabricate-button.fabricate-button.is-primary) {
+  /* `InlineVocabularyAdd`'s Add is `role="primary"`, whose companion rule may tie the one above,
+     so the row's compact padding is restated one class higher. Only `padding`: the other two are
+     uncontested. */
+  .manager-import-mapping-list
+    :global(.manager-import-mapping-row .fabricate-button.fabricate-button.is-primary) {
     padding: 0 var(--fab-space-2);
   }
 
@@ -424,17 +426,14 @@
     flex: 1;
   }
 
-  .manager-import-mapping-row {
+  /* Each folder is a well; `:global()` because `Well` writes the row. */
+  .manager-import-mapping-list > :global(.manager-import-mapping-row) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
-  .manager-import-mapping-row.is-skipped {
+  .manager-import-mapping-list > :global(.manager-import-mapping-row.is-skipped) {
     opacity: 0.55;
   }
 
@@ -454,16 +453,6 @@
     font-size: 0.72rem;
   }
 
-  /* The field labels read as the bulk rail's micro-labels rather than as body text: the two
-     surfaces caption the same vocabulary and sat at two different scales. */
-  .manager-import-mapping-controls :global(.fabricate-field > span) {
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--fab-text-muted);
-  }
-
   .manager-import-mapping-folder strong {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -477,9 +466,8 @@
     gap: var(--fab-space-2);
   }
 
-  /* ONE RULE, ON THE TRIGGER (issue 1510), where this was two blocks with the identical selector,
-     both element-typed against a `<select>` this row no longer renders — an element-typed leg in a
-     scoped block dies SILENTLY on conversion and no gate sees it. `:global(...)` chained with
+  /* One rule, on the trigger. An element-typed leg against a `<select>` would die silently in a
+     scoped block, because this row renders a `<button>`. `:global(...)` chained with
      `.fabricate-field`, because a scoped rule cannot reach a class handed to a child, and the
      compound restores the (0,2,0) the scoped form had.
 

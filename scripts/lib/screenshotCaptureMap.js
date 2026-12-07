@@ -8,7 +8,7 @@ export const CAPTURE_PHASE_D0 = 'phase-D0';
 export const CAPTURE_PHASE_E = 'phase-E';
 
 /**
- * Behavioral-state classes (issue #826 Design B). illustrative metadata, not a scoping key: the
+ * Behavioral-state classes. illustrative metadata, not a scoping key: the
  * capture bodies live in the harness.
  */
 export const CLASS_A_LABELS = Object.freeze(
@@ -45,7 +45,7 @@ export const CLASS_B_LABELS = Object.freeze(
     'player-crafting-run-summary',
     'player-crafting-roll-result',
     'player-crafting-alternatives-switched',
-    // The requirement-rail states that live in the store rather than the world db (issue 917):
+    // The requirement-rail states that live in the store rather than the world db:
     // which chooser is open, and how many units of each carrier the player has allocated.
     'player-crafting-slot-rail',
     'player-crafting-essence-pool',
@@ -63,7 +63,7 @@ export const CLASS_B_LABELS = Object.freeze(
     'interactables-manager-promote',
     'interactables-manager-empty',
     'manager-tool-stress-invalid-validation',
-    // A staged resolution mode and its dialog live in the manager's store (issue 3046).
+    // A staged resolution mode and its dialog live in the manager's store.
     'manager-crafting-settings-iterative-switch-in',
     'manager-crafting-settings-iterative-multistep-disable-confirm',
     'manager-crafting-settings-iterative-blocked',
@@ -88,7 +88,7 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'currency-macro',
   'currency-actor-inventory',
   'manager-recipes-normal',
-  // Issue 1010 — the Recipe Studio's bulk-edit states, captured immediately after the plain browser
+  // The Recipe Studio's bulk-edit states, captured immediately after the plain browser
   // frame so `manager-recipes` keeps winning its own `candidates[0]` with `manager-recipes-normal`
   // (the lowest capture counter among that view's three labels).
   'manager-recipes-bulk-edit',
@@ -189,7 +189,7 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'manager-import-folder-mapping',
   'manager-alchemy-settings',
   'manager-experimental-off',
-  // Issue 3046: a routed-by-check studio switched into Iterative, its library and its editors.
+  // A routed-by-check studio switched into Iterative, its library and its editors.
   'manager-crafting-settings-iterative-switch-in',
   'manager-crafting-settings-iterative',
   'manager-recipes-iterative-setup-notice',
@@ -230,7 +230,7 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'player-crafting-essence-legacy',
   'player-crafting-essence-ingredient',
   'player-crafting-essence-shopping',
-  // The requirement-rail redesign (issue 917), in walk order.
+  // The requirement-rail redesign, in walk order.
   'player-crafting-slot-rail',
   'player-crafting-tag-unmatched',
   'player-crafting-essence-pool',
@@ -247,20 +247,20 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'player-alchemy-workbench',
   'player-alchemy-stacked',
   'chat-craft-card',
-  // Issue 2006: the success-counting cards, crafted after the post-craft inventory frame.
+  // The success-counting cards, crafted after the post-craft inventory frame.
   'chat-craft-card-count-pass',
   'chat-craft-card-count-fail',
   'chat-craft-card-count-botch',
   'chat-craft-card-count-zero',
-  // Issue 2008: a bought die, spent from the crafter's resource before the roll.
+  // A bought die, spent from the crafter's resource before the roll.
   'chat-craft-card-count-bought',
   'chat-craft-card-over-control',
-  // Issue 2005: the roll-under cards and the refusal, crafted after the counting cards.
+  // The roll-under cards and the refusal, crafted after the counting cards.
   'chat-craft-card-under-pass',
   'chat-craft-card-under-fail',
   'chat-craft-card-under-otherwise',
   'chat-craft-card-under-misconfigured',
-  // Issue 2007: the advantage cards, crafted after the roll-under cards.
+  // The advantage cards, crafted after the roll-under cards.
   'chat-craft-card-advantage-keep',
   'chat-craft-card-advantage-keep-under',
   'chat-craft-card-advantage-bonus',
@@ -268,7 +268,7 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'chat-craft-card-advantage-off',
   'fabricate-journal',
   'fabricate-journal-craft-detail',
-  // Issue 3046: the player's workpiece, after the iterative attempts.
+  // The player's workpiece, after the iterative attempts.
   'player-journal-iterative-cards',
   'player-crafting-iterative-in-progress',
 ]);
@@ -365,7 +365,7 @@ const D0_SECTION_SPANS = [
     to: 'manager-tool-stress-wrapping-680',
   },
   {
-    // The GM Knowledge surface (issue 785).
+    // The GM Knowledge surface.
     name: 'knowledge',
     from: 'manager-knowledge-owned-copies',
     to: 'manager-knowledge-narrow',
@@ -381,7 +381,7 @@ const D0_SECTION_SPANS = [
     to: 'manager-experimental-off',
   },
   {
-    // The walk's last section, so it publishes the D0 milestone (issue 3046).
+    // The walk's last section, so it publishes the D0 milestone.
     name: 'iterative',
     from: 'manager-crafting-settings-iterative-switch-in',
     to: 'manager-crafting-settings-iterative-switch-out',

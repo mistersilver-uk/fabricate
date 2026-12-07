@@ -1,5 +1,5 @@
 /**
- * The pooled holdings READ's BEHAVIOUR (issue 1342, phase 4) — `readPooledHoldings`, the leaf
+ * The pooled holdings read's behaviour — `readPooledHoldings`, the leaf
  * behind `game.fabricate.readPooledHoldings`.
  */
 
@@ -180,7 +180,7 @@ describe('readPooledHoldings — components', () => {
   });
 
   it('reports an ID that answers in two systems as ambiguous AFTER the 1.30.0 re-key', async () => {
-    // ISSUE 1370 criterion 9, and the BEHAVIOUR here is unchanged while the FILE is not: this
+    // The behaviour here is unchanged while the file is not: this
     // measurement is taken after `systemComponents` was repointed at the shared read seam.
     const party = [makeActor('Idrin', { items: [new HeldItem('Ember Dust', { quantity: 4 })] })];
 

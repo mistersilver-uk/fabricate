@@ -1,5 +1,5 @@
 <!--
-  The gathering task editor's Overview tab (issue 1522): the task's identity, its resolution mode and
+  The gathering task editor's Overview tab: the task's identity, its resolution mode and
   its resource node. A legacy Progressive task is told, before the mode card, that leaving it is
   one-way. Every write goes through `onUpdateTask(patch)`.
 -->
@@ -54,7 +54,7 @@
     },
   ];
 
-  // The caption ids the name input and the default-environment picker are named by (issue 1510).
+  // The caption ids the name input and the default-environment picker are named by.
   const instanceId = $props.id();
   const captionIds = {
     name: `${instanceId}-name`,
@@ -86,18 +86,15 @@
   }
 </script>
 
-<section class="manager-task-core-card" data-gathering-task-core-editor>
-  <div class="manager-task-card-heading">
-    <div>
-      <h3>{text('FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentity', 'Task Identity')}</h3>
-      <p class="manager-muted">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentityHint',
-          'Name the task, give it a description, choose an image, and toggle whether it is enabled.'
-        )}
-      </p>
-    </div>
-  </div>
+<GatheringTaskCard
+  class="manager-task-core-card"
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentity', 'Task Identity')}
+  hint={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentityHint',
+    'Name the task, give it a description, choose an image, and toggle whether it is enabled.'
+  )}
+  data-gathering-task-core-editor=""
+>
   <div class="manager-task-core-grid">
     <div class="manager-task-media-column">
       <ArtPicker
@@ -165,7 +162,7 @@
           value={task.description || ''}
           oninput={(event) => onUpdateTask({ description: event.currentTarget.value })}></textarea>
       </Field>
-      <!-- A `<div>`, not a `<label>`: `Select.svelte`'s host invariant (issue 1510). -->
+      <!-- A `<div>`, not a `<label>`: `Select.svelte`'s host invariant. -->
       <Field as="div">
         <span id={captionIds.defaultEnvironment}
           >{text(
@@ -192,7 +189,7 @@
       </Field>
     </div>
   </div>
-</section>
+</GatheringTaskCard>
 
 <!-- A standing statement, so a warning `Callout` before the card it qualifies: leaving Progressive
      is one-way. -->

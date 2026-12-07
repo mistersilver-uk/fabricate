@@ -1,5 +1,5 @@
 /**
- * Recipe Values at attempt time (E6 D-4, #3018): `@recipe.<id>` reads the step's own value, else
+ * Recipe Values at attempt time: `@recipe.<id>` reads the step's own value, else
  * the value's default, through the roots one attempt builds, in every field profile.
  */
 import assert from 'node:assert/strict';

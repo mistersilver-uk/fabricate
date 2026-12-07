@@ -1,5 +1,5 @@
 /*
- * NO COMPONENT MAY HARD-CODE AN APPLICATION ROOT AS ITS PORTAL HOST (issue 1466).
+ * NO COMPONENT MAY HARD-CODE AN APPLICATION ROOT AS ITS PORTAL HOST.
  *   2. The portal population is read out of the corpus: every file that imports the portal action
  *      or the anchored-popover action, or owns the clipping selectors they pass. Read from CODE —
  *      the corpus is scanned with its comments blanked, so prose about a portal never joins a
@@ -20,11 +20,11 @@ const ACQUIRE_FUNCTION = 'acquireOverlayHost';
 /** The action itself, whose own `anchoredPopover(node, …)` signature is not an adoption of it. */
 const ANCHORED_POPOVER = 'src/ui/svelte/actions/anchoredPopover.js';
 const PORTAL_ACTION = 'actions/portal.js';
-/** The THIRD portal route (issue 1500). Six overlays no longer name `portal.js` at all. */
+/** The third portal route: six overlays do not name `portal.js` at all. */
 const ANCHORED_POPOVER_ACTION = 'actions/anchoredPopover.js';
-/** The fourth route (issue 2157): a typeahead combobox's suggestion list, over the same action. */
+/** The fourth route: a typeahead combobox's suggestion list, over the same action. */
 const TYPEAHEAD_PANEL_ACTION = 'actions/typeaheadPanel.js';
-/** The module that now HOLDS the clipping selectors (issue 1500), and the reason it is scanned. */
+/** The module that holds the clipping selectors, and the reason it is scanned. */
 const OVERLAY_BOUNDS = 'src/ui/svelte/util/overlayBounds.js';
 const OVERLAY_BOUNDS_MODULE = 'util/overlayBounds.js';
 
@@ -184,7 +184,7 @@ test('the application-root vocabulary is derived from the applications themselve
   assert.ok(
     roots.size >= 10,
     `only ${roots.size} application-root classes were derived. Six application files contribute ` +
-      'TWELVE, and the two moves behind that figure are both issue 1520\'s: the deletion of the ' +
+      'TWELVE, reached in two moves: the deletion of the ' +
       'orphaned component-editor window took its window and Svelte-root classes with it, ' +
       'leaving eleven, and the split of the player window\'s drag-resize floor off the shared ' +
       '`fabricate-app` area class added `fabricate-app-window` to `SvelteFabricateApp`\'s ' +
@@ -218,9 +218,9 @@ test('the portal population is the set of components that actually portal', () =
 
   assert.ok(
     files.length >= 9,
-    `only ${files.length} files were detected as portaling. Nine do since issue 1500 re-keyed ` +
-      'six of them onto the anchored-popover action, moved the clipping selectors into their own ' +
-      'module, and `TintPicker` positions through `SearchablePopover` since issue 2459; a lower ' +
+    `only ${files.length} files were detected as portaling. Nine do: ` +
+      'six are keyed onto the anchored-popover action, the clipping selectors sit in their own ' +
+      'module, and `TintPicker` positions through `SearchablePopover`; a lower ' +
       'number means the membership test has narrowed and this gate is guarding a subset.'
   );
 });
@@ -273,11 +273,10 @@ test('the selector extractor still finds the host lookups it reads', () => {
 
 test('the selector extractor reads every spelling a host lookup can take', () => {
   // SYNTHETIC, because the shipped tree cannot exercise all of them. The clause above is floored on
-  // what the population happens to contain, and the population is a moving target: `closest()` had
-  // four uses here until issue 1500 moved every one of them into a constant, at which point the
-  // `closest` alternative of the pattern was matched by NOTHING and could have been deleted
-  // without reddening a thing. These inputs are fixed, so each alternative keeps a witness whether
-  // or not any component still writes it.
+  // what the population happens to contain, and the population is a moving target: `closest()` can
+  // lose every use in the shipped tree, leaving the `closest` alternative of the pattern matched
+  // by NOTHING and deletable without reddening a thing. These inputs are fixed, so each
+  // alternative keeps a witness whether or not any component still writes it.
   for (const [label, source, expected] of [
     ['the plain ancestor walk', `root.closest('.fabricate-manager')`, 'closest'],
     ['a document-wide query', `document.querySelector(".fabricate-manager")`, 'querySelector'],
@@ -380,7 +379,7 @@ test('no component hard-codes an application root as a portal host', () => {
     [],
     'these components decide where their overlay lives by naming an application root, so each ' +
       'one works in exactly one application and silently mispositions its panel in every other — ' +
-      'the defect issue 1466 removed from six components at once:\n  ' +
+      'the defect of a hard-coded application root:\n  ' +
       offenders.join('\n  ') +
       `\n\nResolve the host from the component's own node instead: ` +
       `\`${RESOLVER_FUNCTION}(node)\` from ${RESOLVER}, which walks up to the nearest ` +
@@ -419,8 +418,8 @@ test('every portal target is resolved through the shared resolver or handed in b
     }
   }
 
-  // SIX SHIP as of issue 1503, down from eight. A `use:portal` callee may name `resolveOverlayHost`
-  // or, as `Modal` does since issue 2658, `acquireOverlayHost`.
+  // Six ship. A `use:portal` callee may name `resolveOverlayHost` or, as `Modal` does,
+  // `acquireOverlayHost`.
   assert.ok(
     targets.length >= 5,
     `only ${targets.length} portaled overlays were found across the corpus. Six ship — one ` +
@@ -433,7 +432,7 @@ test('every portal target is resolved through the shared resolver or handed in b
     [],
     'these portal targets neither resolve their host through the shared resolver nor receive it ' +
       'from their caller, so each one is deciding for itself where an overlay lives — which is ' +
-      'the coupling issue 1466 removed, in whatever spelling it has been rewritten as:\n  ' +
+      'the coupling this gate forbids, in whatever spelling it is written:\n  ' +
       unresolved.join('\n  ')
   );
 });

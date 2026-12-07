@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run lab:check` (issue 1487): boot the View Lab's Vite app, open the Primitive Lab, and fail
+ * `npm run lab:check`: boot the View Lab's Vite app, open the Primitive Lab, and fail
  * unless every catalogued row mounted with no console error, page error, Fabricate warning or
  * failed request. Maintainer-run: it refuses without a chrome harvest, which CI does not have.
  */

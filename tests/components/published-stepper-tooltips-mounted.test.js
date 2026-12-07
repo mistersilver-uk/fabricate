@@ -1,5 +1,5 @@
 /**
- * The published `Stepper`'s `decrementTooltip` and `incrementTooltip` (issue 2852) on Fabricate's
+ * The published `Stepper`'s `decrementTooltip` and `incrementTooltip` on Fabricate's
  * real Svelte runtime, through a fresh seam registered with the adapter's own table, under a
  * Fabricate window root: each written as its button's plain tooltip text, beside the name it does
  * not replace, and opened under keyboard focus through the runtime's facade and closed again.

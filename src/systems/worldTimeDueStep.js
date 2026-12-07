@@ -1,5 +1,5 @@
 /**
- * Whether the world-time scan takes a crafting run (D-010): the one rule the scan and the Journal's
+ * Whether the world-time scan takes a crafting run: the one rule the scan and the Journal's
  * "finishes this stage as time passes" bolt both read, so the two cannot disagree.
  */
 import { RUN_JOURNAL_KEYS } from './runJournalReconstruction.js';

@@ -520,7 +520,7 @@
   },
   {
     "spec": "<Toggle>",
-    "cap": "on · with its reading — 28 of 37 shipped sites",
+    "cap": "on · with its reading — most shipped sites",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/StatusToggle.svelte",
     "undrawn": {

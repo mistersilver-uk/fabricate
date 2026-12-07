@@ -1,10 +1,10 @@
 /**
- * The published `StatusToggle` on Fabricate's real Svelte runtime (issue 2452), through a fresh
+ * The published `StatusToggle` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, under a Fabricate window root: the one native
  * button its default host draws, its state, a press and its `onclick`, an update that keeps the
  * node and its focus, its two `aria` keys read off the button, every refusal the entry adds, and
- * the standalone style root it is drawn under in a companion's own shell (issue 2456), and its
- * `semantics` key (issue 2775). The default host is held here because the static gates pin it to
+ * the standalone style root it is drawn under in a companion's own shell, and its
+ * `semantics` key. The default host is held here because the static gates pin it to
  * the default of the unpublished `as`.
  * Limit: happy-dom activates no button from a key, so the View Lab's toggles case holds the Space
  * press, and no accessible name is computed here: that case's Playwright clause reads it.
@@ -173,11 +173,12 @@ describe('the default draws the button host alone', () => {
     await settle();
     const node = button();
     node.focus();
-    assert.equal(handle.update(base({ ariaLabel: 'Hidden tasks' })), true);
+    const ariaLabel = 'Hidden tasks';
+    assert.equal(handle.update(base({ ariaLabel })), true);
     await settle();
     assert.ok(button() === node, 'the same node');
     assert.ok(document.activeElement === node, 'focus stays on it');
-    assert.equal(node.getAttribute('aria-label'), 'Hidden tasks');
+    assert.equal(node.getAttribute('aria-label'), ariaLabel);
     handle.destroy();
   });
 

@@ -1,5 +1,5 @@
 /**
- * Diff attribution for `broadSignals.js` (issue 2414): an edit confined to
+ * Diff attribution for `broadSignals.js`: an edit confined to
  * `BROAD_SIGNAL_CASE_OVERRIDES` selects by entry, and any other edit keeps surface coverage.
  */
 import assert from 'node:assert/strict';
@@ -49,7 +49,7 @@ const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => 
 /** The 1-based line whose text satisfies `matches`, asserted so a rename fails loudly. */
 function lineWhere(matches, what) {
   const index = LINES.findIndex(matches);
-  assert.notEqual(index, -1, `${PATH} no longer contains ${what}`);
+  assert.notEqual(index, -1, `${PATH} does not contain ${what}`);
   return index + 1;
 }
 const lineOf = (text) => lineWhere((line) => line === text, text);
@@ -306,8 +306,17 @@ test('a removed line outside the grammar inside the map is located, not thrown o
 });
 
 test('a comment-only edit inside the map selects nothing from the file', () => {
-  const between = lineOf('  // The shared icon picker (issue 1269).');
-  const inside = lineWhere((line) => line.startsWith('    // Issue 2008:'), 'an in-entry comment');
+  const regions = KEYS.map(entryLines);
+  const isId = (line) => /^\s+'[^']+',$/.test(line);
+  const candidates = range(MAP_OPEN + 1, MAP_CLOSE - 1).filter((line) => LINES[line - 1].trim());
+  const between = candidates.find((line) =>
+    regions.every(({ start, end }) => line < start || line > end)
+  );
+  const inside = candidates.find(
+    (line) => regions.some(({ start, end }) => line > start && line < end) && !isId(LINES[line - 1])
+  );
+  assert.notEqual(between, undefined, 'a non-entry line sits between entries');
+  assert.notEqual(inside, undefined, 'a non-id line sits inside an entry');
   assert.ok(MAP_OPEN < between && inside < MAP_CLOSE);
   for (const line of [between, inside]) {
     assert.deepEqual(selected(adding(line)), [FALLBACK_CASE_ID]);
@@ -382,7 +391,7 @@ test('the parser fails closed on any table it cannot read exactly', () => {
   }
 });
 
-test('the #2412 shape: a new primitive and its entry select that entry, not surface coverage', () => {
+test('a new primitive and its entry select that entry, not surface coverage', () => {
   const { start, end } = entryLines(SELECT);
   const ids = selected(adding(...range(start, end)), [SELECT, PATH]);
   assert.deepEqual(ids, oracle(SELECT));

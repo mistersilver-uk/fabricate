@@ -1,10 +1,10 @@
 /**
- * Issue 2841: the published `IconPicker`'s `tint`, read off the module sheet in all seven palettes
+ * The published `IconPicker`'s `tint`, read off the module sheet in all seven palettes
  * on the four grounds its group names. The tinted trigger glyph inks `--fab-icon-picker-tint`, the
  * `--fab-tag-*` colour the key names, on the glyph's own tile over the trigger's fill; every one of
  * tint key, one per `--fab-tag-*` token the palettes declare, clears the 3:1 non-text floor there but `mauve` and `slate` on
  * `--fab-bg-2` in `foundry-native`, pinned ratio for ratio, and the untinted accent glyph clears it.
- * The icon-only trigger (issue 2905), whose glyph is its only visible content, lays the same glyph
+ * The icon-only trigger, whose glyph is its only visible content, lays the same glyph
  * on the same tile and fill: its own rules declare layout alone.
  */
 import assert from 'node:assert/strict';

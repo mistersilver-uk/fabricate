@@ -1,6 +1,5 @@
 /**
  * Archive completeness: does a published archive carry every file its own entry script asks for?
- * (issue 1565)
  */
 import { posix } from 'node:path';
 

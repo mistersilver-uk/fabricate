@@ -17,10 +17,10 @@
   import SearchField from '../../components/SearchField.svelte';
   import { createRecipeAccessBrowserState } from '../../../model/managerBrowserViewState.js';
 
-  // Fixed roster page size (design: 6 per roster). THE SEARCH FIELD IS UNCONDITIONAL WITH RESPECT
-  // TO IT (issue 1513): gating on it withheld the field from exactly the rosters a GM reads most,
-  // so the markup gates only on the UNFILTERED roster being non-empty. THE PAGER KEEPS ITS
-  // THRESHOLD, because a bar that can only say "Page 1 of 1" states nothing the list does not.
+  // Fixed roster page size (design: 6 per roster). The search field is unconditional with respect
+  // to it: gating on it would withhold the field from exactly the rosters a GM reads most,
+  // so the markup gates only on the unfiltered roster being non-empty. The pager keeps its
+  // threshold, because a bar that can only say "Page 1 of 1" states nothing the list does not.
   const ROSTER_PAGE_SIZE = 6;
 
   let {
@@ -28,9 +28,9 @@
     characters = [],
     players = [],
     onSaveAccess = () => {},
-    // THE TWO ROSTERS' VIEW-STATE IS LIFTED (issue 1438). Neither query was ever lost to picking
-    // another row, and still is not, because the lifted object is not keyed by recipe; what it did
-    // not survive is leaving the Access route, which unmounts the branch.
+    // The two rosters' view-state is lifted. A query survives picking another row, because the
+    // lifted object is not keyed by recipe; it does not survive leaving the Access route, which
+    // unmounts the branch.
     browserState = $bindable(null),
   } = $props();
 
@@ -130,7 +130,7 @@
   const charSlice = $derived(pageSlice(characterRows, charQuery, charPage));
   const playerSlice = $derived(pageSlice(playerRows, playerQuery, playerPage));
 
-  // THE TWO PAGERS' LANDMARK NAMES (issue 1513), composed from the roster's own title, because
+  // The two pagers' landmark names, composed from the roster's own title, because
   // this screen draws two `Pagination` regions in one column and a landmark list is navigated by
   // name. Composed from a template key rather than concatenated fragments: word order is a
   // translator's decision.
@@ -231,7 +231,7 @@
           <i class={section.icon} aria-hidden="true"></i>
           <span>{section.title}</span>
         </div>
-        <!-- A SEARCH OVER SOMETHING (issue 1513): the gate reads the UNFILTERED rows, never
+        <!-- A search over something: the gate reads the unfiltered rows, never
              `slice.filtered`, because a field that removed itself once a query matched nothing
              would trap the GM with no way to clear the term they typed. -->
         {#if section.rows.length > 0}
@@ -245,7 +245,7 @@
           />
         {/if}
         {#if section.slice.filtered.length === 0}
-          <!-- THE SHARED NO-STATE PRIMITIVE IN ITS QUIET FORM (issue 1515): the column already has
+          <!-- The shared no-state primitive in its quiet form: the column already has
                a boundary drawn around it, and `openspec/specs/design-system/spec.md` rules such an
                emptiness a NOTE rather than a panel. -->
           <EmptyState
@@ -271,7 +271,7 @@
               />
             {/each}
           </div>
-          <!-- THE SHARED PAGER (issue 1513); `showPageSize={false}` keeps a per-page selector out
+          <!-- The shared pager; `showPageSize={false}` keeps a per-page selector out
                of a 300px column, which is the mode that prop exists for. IT STAYS INSIDE
                [data-access-roster], and that placement is load-bearing: the primitive stamps a
                bare `data-pagination-prev`/`-next` with no per-instance key, so the roster section
@@ -306,7 +306,7 @@
     margin-bottom: var(--fab-space-1);
   }
 
-  /* The category pill is a `Chip` (issue 883), so this component's scoping hash is not
+  /* The category pill is a `Chip`, so this component's scoping hash is not
      on it. Reach it through `:global`, nested under a selector that DOES carry it. */
   .manager-inspector-copy :global(.manager-access-category) {
     align-self: flex-start;

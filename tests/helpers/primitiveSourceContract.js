@@ -1,4 +1,4 @@
-/** The shared spine of a UI primitive's SOURCE CONTRACT (issues 1422, 1427) (issue 1505). */
+/** The shared spine of a UI primitive's source contract. */
 
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import { collectSources, repoRoot, stripComments } from './sourceScan.js';
 import { withoutComments } from './stepperSourceContract.js';
 import { openingTagsNamed } from './svelteTagScan.js';
 
-/** Blank the `//` comments inside a component's `<script>` blocks, and only there (issue 1515). */
+/** Blank the `//` comments inside a component's `<script>` blocks, and only there. */
 function withoutScriptComments(source) {
   return source.replaceAll(
     /(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g,
@@ -18,7 +18,7 @@ function withoutScriptComments(source) {
 
 /**
  * A component's markup: `<style>` blocks removed as well as comments. Stripping `<style>` at all is
- * a deliberate scope line (issue 1422).
+ * a deliberate scope line.
  */
 function markupOf(source) {
   return withoutScriptComments(withoutComments(source)).replace(/<style[\s\S]*?<\/style>/g, '');
@@ -40,7 +40,7 @@ function markupOf(source) {
  *   may still write the class, each with its reason and the exact number of times it writes it.
  * @property {number} callSiteFloor The non-vacuity floor, in call-site FILES.
  * @property {{ source: string | readonly string[], otherwise: string }} primitiveEmits A positive
- *   control: the substring — or, since issue 1502, the LIST of substrings — the primitive must
+ *   control: the substring — or the list of substrings — the primitive must
  *   still contain, and what to say when one of them is gone. A list rather than a single string
  *   because a primitive can own more than one emission: `<IconButton>` owns both its root class
  *   and the `data-keyboard-focus="true"` attribute that suppresses Foundry's key bindings while
@@ -217,7 +217,7 @@ export function nativeOpeningTags(markup) {
 }
 
 /**
- * Register the two clauses a contract holds once every deferral has converted (issue 1777): the
+ * Register the two clauses a contract holds once every deferral has converted: the
  * exemption list is the primitive alone, and no other component writes a contract token on a
  * native element. `components` maps each repo-relative path to its comment-blanked source.
  */

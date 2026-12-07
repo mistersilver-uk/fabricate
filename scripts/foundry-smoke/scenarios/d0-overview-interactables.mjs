@@ -115,7 +115,7 @@ export default {
         await assertNoScreenshotOverlays(page);
         await screenshot(page, 'manager-components-progressive');
 
-        // Issue 772 — the bulk panel's fourth section, Progressive DC, which the manager root
+        // The bulk panel's fourth section, Progressive DC, which the manager root
         // gates on `componentDifficultyAxisProgressive` (crafting OR salvage OR gathering
         // resolution being progressive).
         await captureBulkEditFrame(ctx, {
@@ -381,8 +381,7 @@ export default {
 
       const interactableRef = craftingSetup.interactable;
 
-      // Order is load-bearing: seed the placeables BEFORE the scene is viewed, then activate
-      // (issue #1010).
+      // Order is load-bearing: seed the placeables before the scene is viewed, then activate.
       await page
         .evaluate(
           async ({ sceneId, systemId, toolId, taskId }) => {

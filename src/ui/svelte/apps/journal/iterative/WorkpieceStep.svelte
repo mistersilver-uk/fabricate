@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The live step's body (issue 3011): counters, the step's results with the one the rules select
+  The live step's body: counters, the step's results with the one the rules select
   now, active statuses when the run's terms define any, the circumstance while they are on, and one
   card per Crafting Action. A redacted run draws no results, because they would name the recipe's
   yields.

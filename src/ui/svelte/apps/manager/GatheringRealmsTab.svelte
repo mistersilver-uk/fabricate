@@ -27,7 +27,7 @@
     onSelectRealm = () => {},
     onAddEnvironment = () => {},
     onRemoveEnvironment = () => {},
-    // ── THE VIEW-STATE IS LIFTED (issue 1438) ────────────────────────────────────────────
+    // ── The view-state is lifted ────────────────────────────────────────────
     // Realms has no editor route — a realm is authored in the inspector — so the trip that
     // destroyed this state is the World > Travel sub-tab switch to Map region links and any
     // navigation off the Travel route. Both unmount this component. The page-to-the-selection
@@ -159,7 +159,7 @@
             data-manager-travel-realm-id={realm.id}
           >
             <!-- The whole header is the disclosure and therefore the button, not a focusable
-                 `div role="button"` Foundry's `KeyboardManager#hasFocus` cannot see (issue 1512).
+                 `div role="button"` Foundry's `KeyboardManager#hasFocus` cannot see.
                  The name is the row's own copy — its name and its state chip — plus the hidden
                  phrase; `aria-controls` is emitted only while the editor it names is mounted. -->
             <button

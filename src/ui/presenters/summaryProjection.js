@@ -1,18 +1,17 @@
 /**
  * @module summaryProjection
  *
- * The CANONICAL recipe and component summary projections — the one cheap row shape the
- * player crafting listing (issue 1075) and the GM manager browsers (issue 1081) both consume
- * (issue 1091, under the performance programme issue 1070).
+ * The canonical recipe and component summary projections — the one cheap row shape the
+ * player crafting listing and the GM manager browsers both consume.
  *
  * ## Why a shared contract needs an owner
  *
- * issue 1075 splits the player listing into summary and detail phases. issue 1081 splits the GM
- * browsers into cheap summary data, page rows and an inspector. issue 1076 built the indexes
- * both draw on and issue 1077 the snapshot and the cheap availability projection. Nothing
- * defined the summary itself, and a contract with no owner does not get written once — it
- * gets written twice, differently, with overlapping-but-unequal fields and two separately
- * evolving availability rules. Reconciling those later costs more than agreeing them now.
+ * The player listing is split into summary and detail phases, and the GM browsers into cheap
+ * summary data, page rows and an inspector. Both draw on the per-system indexes and on the
+ * snapshot with its cheap availability projection. Neither defines the summary itself, and a
+ * contract with no owner does not get written once — it gets written twice, differently, with
+ * overlapping-but-unequal fields and two separately evolving availability rules.
+ * Reconciling those later costs more than agreeing them now.
  *
  * ## The contract is "one derivation per shared field", not "one identical DTO"
  *
@@ -101,15 +100,14 @@
  * wiring snapshot → tallies → projection themselves, so neither can drift into a second
  * interpretation of "does this actor plausibly have the materials?".
  *
- * "Cheap availability" here and issue 1077's "indexed availability projection" are the SAME
- * rule with the SAME implementation, `projectRecipeAvailability` in `inventorySnapshot.js`,
+ * "Cheap availability" here and the "indexed availability projection" are the same
+ * rule with the same implementation, `projectRecipeAvailability` in `inventorySnapshot.js`,
  * reached only through {@link projectSummaryAvailability} below and never re-derived. The
- * two phrasings exist because issue 1077 named the rule at the tallies and issue 1091 named it
- * again at the summary that consumes it — a second name picked up along the way, not a second
- * rule authored twice. Treating them as two things is exactly the drift this module exists
- * to foreclose.
+ * two phrasings exist because the rule is named at the tallies and again at the summary that
+ * consumes it — a second name for one rule, not a second rule authored twice.
+ * Treating them as two things is exactly the drift this module exists to foreclose.
  *
- * It carries forward issue 1077's documented OPTIMISM verbatim: the answer is an upper bound.
+ * It carries forward the projection's documented optimism verbatim: the answer is an upper bound.
  * A `true` means "nothing rules this out" and must be presented as "looks makeable", never
  * as "you can make this"; a `false` is definitive. The `optimistic: true` key rides along
  * in the result so a consumer cannot read it as exact by accident. Exactness stays at
@@ -264,10 +262,10 @@ function tagList(value) {
 /**
  * The single cheap-availability rule, for one recipe against one snapshot.
  *
- * This is the ONLY sanctioned way for a summary to answer "does this actor plausibly have
+ * This is the only sanctioned way for a summary to answer "does this actor plausibly have
  * the materials?". It resolves the snapshot's per-system tallies — memoised there, so
  * asking for N recipes of one system walks the inventory once, not N times — and hands
- * them to issue 1077's projection.
+ * them to the availability projection.
  *
  * ## The answer is an UPPER BOUND, and consumers must say so
  *
@@ -416,19 +414,19 @@ function materialsWithTools({ availability, toolReadySets, snapshot, system }) {
  * @param {object} input.recipe The authored recipe. Source of `id`, `name`, `img`,
  *   `category`, `tags`, `enabled`, `locked` and `systemId`.
  * @param {object|null} [input.system] The owning crafting system, resolved through
- *   issue 1076's per-system read (source of `systemName`), and the tallies key for availability.
+ *   the per-system read (source of `systemName`), and the tallies key for availability.
  * @param {string} [input.audience] A {@link SUMMARY_AUDIENCE} value; defaults to `player`,
  *   the redacting one, so an omitted audience fails safe rather than open.
  * @param {object|null} [input.access] The visibility service's access result for this
  *   (recipe, viewer) — source of `browseStatus`'s reason and of the teaser redaction.
- * @param {object|null} [input.snapshot] An inventory snapshot (issue 1077), or `null`.
+ * @param {object|null} [input.snapshot] An inventory snapshot, or `null`.
  * @param {boolean} [input.exhausted] Whether every owned copy of the recipe's book has
  *   reached its cap, as already established by the knowledge access evaluation. NOT
  *   recomputed here — recipe-visibility/spec.md forbids a second candidate collection.
  *   Ignored for the GM audience, which bypasses the knowledge gate.
  * @param {boolean} [input.checkRefused] Whether the recipe's check refuses the acting character.
  * @param {boolean} [input.prerequisitesUnmet] Whether the acting character fails an iterative
- *   recipe's prerequisites while holding no workpiece of it (issue 3088).
+ *   recipe's prerequisites while holding no workpiece of it.
  * @param {object[]|null} [input.toolReadySets] The first step's sets whose Tools are all
  *   available, or `null` when Tools rule nothing out. The cheap rule consults no Tool, so the
  *   caller asks the Tool owner; materials are then judged over these sets alone.
@@ -495,8 +493,7 @@ export function projectRecipeSummary({
     // The recipe's OWN image, through the shared resolver that treats Foundry's generic
     // item-bag as the "no image" sentinel. Never the containing book's artwork: book
     // membership is many-to-many, so "the containing book" names definition order rather
-    // than anything the GM authored (issue 884, the rule; issue 887 shipped the removal of
-    // the last borrows).
+    // than anything the GM authored.
     img: idOrNull(resolveRecipeImage(recipe ?? {})),
     inProgress: !redaction.redacted && inProgress === true,
     name: text(recipe?.name),
@@ -545,7 +542,7 @@ function lookupDefinition(index, key) {
  * projected rows carry an ARRAY of `{ id, name }` and filter on the name. Both surfaces
  * therefore need both facets, and deriving them in two places is exactly the divergence
  * this module exists to prevent — so the list is built here, from the canonical map, with
- * the display name resolved through the system's essence-definition index (issue 1076).
+ * the display name resolved through the system's essence-definition index.
  *
  * Sorted by id so two summaries of the same component compare equal regardless of key
  * insertion order, which matters for any consumer memoising on a summary.
@@ -609,9 +606,9 @@ function heldOf(component, tallies) {
  *   than read off the component, which does not carry one: component ids are unique only
  *   WITHIN a system, so a summary that could not name its system would be ambiguous the
  *   moment two systems were browsed together.
- * @param {Map<string, object>|null} [input.essenceDefinitionsById] issue 1076's per-system
+ * @param {Map<string, object>|null} [input.essenceDefinitionsById] The per-system
  *   essence-definition index, for essence display names.
- * @param {object|null} [input.tallies] A snapshot's `componentTallies(system)` (issue 1077), or
+ * @param {object|null} [input.tallies] A snapshot's `componentTallies(system)`, or
  *   `null` when the surface has no actor in view.
  * @returns {object} A summary carrying exactly {@link COMPONENT_SUMMARY_FIELDS.shared}.
  */

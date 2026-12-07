@@ -1,9 +1,9 @@
 <!--
   Recipe editor shell: a tab strip with the card contents in the relevant tab; `RecipeEditorTabs`
-  owns the mode and iterative gates (issue 676).
+  owns the mode and iterative gates.
 
   Invariants:
-  - The editor has NO right rail (issue 676): `recipe-edit` is in the two-column override list in
+  - The editor has no right rail: `recipe-edit` is in the two-column override list in
     `styles/fabricate.css`, so the tab panel takes the 300px back.
   - The shell is fully CONTROLLED: the root holds the draft and passes it as `recipe`, inputs emit
     `onUpdateRecipe({ … })`, `onToggleEnabled()` persists immediately, and the header Save lives in
@@ -44,9 +44,9 @@
 
   let {
     recipe = null,
-    // Whether the mode allows more than one ingredient set: the single-set view's promotion (643).
+    // Whether the mode allows more than one ingredient set: the single-set view's promotion.
     canAddSet = false,
-    // The two-slot result editor: alchemy Simple (issue 554), and simple with the check on (643).
+    // The two-slot result editor: alchemy Simple, and simple with the check on.
     alchemySimple = false,
     simpleFailureSlot = false,
     saving = false,
@@ -58,7 +58,7 @@
     // The system's unfiltered recipes, which a knowledge result teaches and readiness resolves.
     recipeOptions = [],
     knowledgeObservable = false,
-    // Whether time requirements are ENABLED (issue 714); true keeps an omitting caller authoring.
+    // Whether time requirements are enabled; true keeps an omitting caller authoring.
     timeRequirementsEnabled = true,
     toolsLibrary = [],
     componentOptions = [],
@@ -70,12 +70,12 @@
     checkTierOptions = [],
     checkEvaluation = null,
     minSuccessTierOptions = [],
-    // Per-recipe crafting-check modifier selection (issue 770, reshaped by issue 1055).
+    // Per-recipe crafting-check modifier selection.
     craftingModifierOptions = [],
     // The SYSTEM's combination rule, never a recipe's; only `bySubject` lets the recipe author.
     craftingModifierPolicy = 'addAll',
     craftingModifierDefaultIds = [],
-    // The system's pick cap (issue 1055): `null` is "unlimited", so no numeric default caps one.
+    // The system's pick cap: `null` is "unlimited", so no numeric default caps one.
     craftingModifierMaxPicks = null,
     craftingModifierInertCause = '',
     onOpenChecks = () => {},
@@ -87,10 +87,10 @@
     routingProvider = null,
     routedOutcomeTierOptions = [],
     routedCheck = {},
-    // The failure-result policy permits results on a failed check (issue 1098): the tiers above are
+    // The failure-result policy permits results on a failed check: the tiers above are
     // then UNFILTERED, and the policy is named as a remedy.
     routedFailureResultsAllowed = false,
-    // Alchemy enable-blocker inputs (issue 549), for the Validation tab and the toggle gate.
+    // Alchemy enable-blocker inputs, for the Validation tab and the toggle gate.
     alchemy = null,
     signatureConflicts = [],
     // Progressive systems award results in order, so only there the result rows reorder.
@@ -103,7 +103,7 @@
     // The system's resolution mode. Never per-recipe: the mode callout reports it on the tabs it
     // shapes and routes to Crafting Settings, which is the only place it can change.
     resolutionMode = 'simple',
-    // The craftingEffect matrix row gating the Access and Books & Scrolls tabs (676); not `effect`.
+    // The craftingEffect matrix row gating the Access and Books & Scrolls tabs; not `effect`.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
     // Access tab inputs: rows the store RESOLVED over EVERY world actor, never ids.
     accessPlayers = [],
@@ -114,7 +114,7 @@
     onOpenItem = () => {},
     onOpenAccess = () => {},
     onOpenBooksScrolls = () => {},
-    // Step mode, rehomed to the Overview tab from the deleted context rail (issue 676).
+    // Step mode, which the Overview tab hosts.
     multiStepEnabled = false,
     onEnterMultiStep = () => {},
     onRevertToSingleStep = () => {},
@@ -147,7 +147,7 @@
   // recipe-level sections in that mode.
   const isMultiStep = $derived(steps.length >= 1);
 
-  // COLLAPSED chain (issue 710): a recipe still carrying authored steps while multi-step is OFF.
+  // Collapsed chain: a recipe still carrying authored steps while multi-step is off.
   // They are preserved and restored on re-enable, and meanwhile the editor presents the recipe as
   // single-step over the FINAL step's results. Never under `iterative`, which keeps its steps.
   const collapsed = $derived(!multiStepEnabled && steps.length > 1 && !iterative);
@@ -163,7 +163,7 @@
   const stepToolIds = (step) => arrayOrEmpty(step?.toolIds);
 
   // The scope writers every tab shares: a null stepId patches the recipe, and a collapsed chain's
-  // groups and set routing write through to its final step (issue 710).
+  // groups and set routing write through to its final step.
   const writes = $derived(
     scopeWrites({ ingredientSets, steps, finalStep, onUpdateRecipe, onUpdateStep })
   );
@@ -187,7 +187,7 @@
     writes,
   });
 
-  // GM policy toggle (issue 651). Stages through the draft like every other authoring edit rather
+  // GM policy toggle. Stages through the draft like every other authoring edit rather
   // than persisting immediately the way `onToggleEnabled` does.
   function toggleAllowPlayerResultReorder(next) {
     onUpdateRecipe({ allowPlayerResultReorder: next === true });
@@ -263,15 +263,15 @@
       }
     )
   );
-  // The badge is the Validation tab's own counts through the shared tally (issue 1517).
+  // The badge is the Validation tab's own counts through the shared tally.
   const validationCounts = $derived(countRecipeReadiness(readiness));
   const errorCount = $derived(validationCounts.blocking);
   const warningCount = $derived(validationCounts.warnings);
 
   const tabCounts = $derived(recipeTabCounts(recipe, steps));
   // While the recipe is OFF, an enable-blocking issue disables the toggle so the GM cannot trigger
-  // the hard activation failure (issue 549); disabling stays free. NOT the activation gate
-  // `canActivateRecipe` (issue 1018): the two are INCOMPARABLE in both directions, and DOMAIN.md
+  // the hard activation failure; disabling stays free. Not the activation gate
+  // `canActivateRecipe`: the two are incomparable in both directions, and DOMAIN.md
   // carries the ledger row.
   const enableToggleBlocked = $derived(!enabled && blocksEnable(readiness.issues));
   const badges = $derived({
@@ -321,7 +321,7 @@
   // not move.
   let issueAnnouncement = $state('');
 
-  // The destination TAB PANEL and the focus fallback for a route-only row (issue 1517), outside
+  // The destination tab panel and the focus fallback for a route-only row, outside
   // the tab chain so the reference survives the route change.
   let tabPanel = $state(null);
 
@@ -355,7 +355,7 @@
   bind:this={editorRoot}
 >
   <!--
-    THE ROW ACTION'S LIVE REGION, hosted here rather than in the validation surface (issue 1517):
+    The row action's live region, hosted here rather than in the validation surface:
     activating a row action unmounts that whole panel in the same update that was supposed to
     announce, so the element carrying `aria-live` is ALWAYS in the DOM, outside both guards, with
     its own `{#if}` inside it. It carries NO `manager-recipe-*` class on purpose: that is a pinned
@@ -398,7 +398,7 @@
       {/if}
 
       <!-- `tabindex="-1"` and `data-keyboard-focus="true"` are the ROUTE-ONLY row's focus
-           destination (issue 1517), since `<body>` is where every Foundry keybinding is live. `-1`,
+           destination, since `<body>` is where every Foundry keybinding is live. `-1`,
            not `0`: a programmatic destination, not a tab stop. -->
       <div
         class="manager-editor-tab-panel"

@@ -1,9 +1,9 @@
 /**
- * Issue 2257 D16 and task 10b: each slot pip's ink on its solid fill, and a short candidate's
- * danger reading on its own ground and on the chosen face, clear 4.5:1 in all seven themes.
- * Issue 2366: an open tile's empty ring clears the 3:1 non-text floor on the tile in all seven.
- * Issue 2345: the 4px band a keyed pressed tile draws is the accent and clears 3:1 on the grounds a tile sits on.
- * Issue 3070: a refused short candidate keeps that reading at full opacity.
+ * Each slot pip's ink on its solid fill, and a short candidate's danger reading on its own ground
+ * and on the chosen face, clear 4.5:1 in all seven themes. An open tile's empty ring clears the
+ * 3:1 non-text floor on the tile in all seven. The 4px band a keyed pressed tile draws is the
+ * accent and clears 3:1 on the grounds a tile sits on. A refused short candidate keeps that
+ * reading at full opacity.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -25,7 +25,7 @@ const declared = (file, selector, property) =>
   declaredToken(rulesIn(corpus[file]), selector, property, file);
 const shortfalls = (ink, stack) => inkShortfalls(themes, ink, stack);
 
-test('each slot pip is inked per D16 and clears 4.5:1 on its solid fill', () => {
+test('each slot pip is inked with its on-colour and clears 4.5:1 on its solid fill', () => {
   for (const [selector, ink] of [
     ['.fab-slot-pip', '--fab-on-success'],
     ['.is-short .fab-slot-pip', '--fab-on-danger'],
@@ -35,7 +35,7 @@ test('each slot pip is inked per D16 and clears 4.5:1 on its solid fill', () => 
     assert.equal(declared(TILE, selector, 'color'), ink, `${selector} ink`);
     assert.deepEqual(shortfalls(ink, [declared(TILE, selector, 'background')]), [], selector);
   }
-  // Why the met and short pips keep their on-colours (maintainer, 2026-10-10).
+  // The met and short pips keep their on-colours: the bare success and danger inks fall short here.
   assert.notDeepEqual(shortfalls('--fab-bg-0', ['--fab-success']), []);
   assert.notDeepEqual(shortfalls('--fab-bg-0', ['--fab-danger']), []);
 });

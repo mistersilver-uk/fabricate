@@ -1,7 +1,6 @@
 /**
- * FOUNDRY'S OWN STYLESHEET, for the rendered suites that must be arbitrated against it (issue 1371
- * r19-gates2; Foundry review round 5 finding 7, quality review round 5 Q2). WHY A HARVEST CAN BE
- * ABSENT AT ALL.
+ * Foundry's own stylesheet, for the rendered suites that must be arbitrated against it. A
+ * harvest can be absent where no local `.foundry-chrome` cache exists.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -120,8 +119,8 @@ export async function measureEntryFrameUnderHarvestedChrome({ chrome, pageFor, v
 }
 
 /**
- * Hold a frame suite's shared contract a SECOND time, under Foundry's own harvested sheet. THE
- * FIRST ARM IS NON-VACUITY FOR EVERY ARM AFTER IT (issue 1371).
+ * Hold a frame suite's shared contract a second time, under Foundry's own harvested sheet. The
+ * first arm is non-vacuity for every arm after it.
  *
  * @param {string} options.chrome the sheet, or `''` for no harvest.
  * @param {string} options.version the harvested build, for the arms' names.

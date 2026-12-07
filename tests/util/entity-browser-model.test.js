@@ -1,4 +1,4 @@
-/** Issue 1688 — the adapter-driven list pipeline, over a synthetic adapter only. */
+/** The adapter-driven list pipeline, over a synthetic adapter only. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -91,7 +91,7 @@ const BULK = Array.from({ length: 30 }, (_, index) => ({
   tier: index % 3,
 }));
 
-describe('entity browser model — filtering (issue 1688)', () => {
+describe('entity browser model — filtering', () => {
   it('applies every axis in the adapter, and treats a falsy value as the neutral `all`', () => {
     assert.deepEqual(names(filterEntities(ROWS, { state: 'off' }, PLAIN)), ['Crucible']);
     assert.deepEqual(names(filterEntities(ROWS, { kind: 'alchemy' }, PLAIN)), [
@@ -117,7 +117,7 @@ describe('entity browser model — filtering (issue 1688)', () => {
   });
 });
 
-describe('entity browser model — sorting (issue 1688)', () => {
+describe('entity browser model — sorting', () => {
   it('falls back to name for an unknown key and honours the direction', () => {
     assert.deepEqual(names(sortEntities(ROWS, { key: 'bogus' }, PLAIN)), [
       'Alembic',
@@ -188,7 +188,7 @@ describe('entity browser model — sorting (issue 1688)', () => {
   });
 });
 
-describe('entity browser model — pagination (issue 1688)', () => {
+describe('entity browser model — pagination', () => {
   it('slices under the adapter row-collection key and reads the page window', () => {
     const page = paginateEntities(ROWS, { pageIndex: 1, pageSize: 2 }, PLAIN);
     assert.deepEqual(names(page.widgets), ['Crucible', 'Alembic']);
@@ -219,7 +219,7 @@ describe('entity browser model — pagination (issue 1688)', () => {
   });
 });
 
-describe('entity browser model — grouping (issue 1688)', () => {
+describe('entity browser model — grouping', () => {
   it('orders the buckets with the adapter comparator', () => {
     const plain = groupEntitiesByCategory(ROWS, undefined, PLAIN);
     assert.deepEqual(
@@ -250,7 +250,7 @@ describe('entity browser model — grouping (issue 1688)', () => {
   });
 });
 
-describe('entity browser model — chips (issue 1688)', () => {
+describe('entity browser model — chips', () => {
   it('emits one chip per active axis, in the adapter filter order', () => {
     assert.deepEqual(
       describeActiveEntityFilters({ grade: 'fine', kind: 'forge', state: 'on' }, PLAIN),
@@ -274,7 +274,7 @@ describe('entity browser model — chips (issue 1688)', () => {
   });
 });
 
-describe('entity browser model — the assembled model (issue 1688)', () => {
+describe('entity browser model — the assembled model', () => {
   it('counts the category totals over the filtered cohort, before pagination', () => {
     const model = buildEntityBrowserModel(
       BULK,

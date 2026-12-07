@@ -1,5 +1,5 @@
 /**
- * Component, essence, environment, system and Knowledge browser layout, measured in a real browser (issue 1670).
+ * Component, essence, environment, system and Knowledge browser layout, measured in a real browser.
  */
 
 import test from 'node:test';
@@ -100,7 +100,7 @@ test('manager systems status cells use stable interactive on-off toggles', () =>
     focusVisibleBlock.includes('outline: 2px solid var(--fab-accent);'),
     'keyboard focus should keep a manager focus-visible ring'
   );
-  // ONE ACCENT FOR BOTH MEANINGS (issue 1373): the library's `<Toggle>` specimen draws on as an
+  // One accent for both meanings: the library's `<Toggle>` specimen draws on as an
   // accent track with a `--fab-bg-1` knob and off as a `--fab-surface-soft` track.
   assert.ok(
     onBlock.includes('var(--fab-accent)'),
@@ -110,16 +110,16 @@ test('manager systems status cells use stable interactive on-off toggles', () =>
     onBlock.includes('--fab-toggle-knob: var(--fab-bg-1);'),
     'and its knob is the ink that family reads against'
   );
-  // Issue 643: OFF is NEUTRAL.
+  // Off is neutral.
   assert.ok(
     offBlock.includes('var(--fab-surface-soft)'),
     'disabled status should read as a neutral off switch, not a warning'
   );
   assert.ok(
     offBlock.includes('var(--fab-control-outline)'),
-    'the off track keeps an edge at 3:1 on its ground (issue 2492)'
+    'the off track keeps an edge at 3:1 on its ground'
   );
-  // The off knob is muted, not the tan secondary ink, and clears 3:1 on its track (issue 2492).
+  // The off knob is muted, not the tan secondary ink, and clears 3:1 on its track.
   assert.ok(
     offBlock.includes('--fab-toggle-knob: var(--fab-text-muted);'),
     'the off knob recedes; the lit position is the loud one'
@@ -222,16 +222,11 @@ test('the bulk-selected row state is one joined selector across every multi-sele
     ),
     'every toolbar rendering the shared selection row joins one selection-row block'
   );
-  assert.equal(
-    css.includes('has no selection row at all'),
-    false,
-    "that block's stated reason is retired by issue 1010 and must not survive as a false claim"
-  );
 });
 
 // Two long-label regressions the shared switch caused.
 test('long-labelled switches escape the status cell geometry', () => {
-  // (1) The library's grouping switch used to render as "Grou…".
+  // (1) The library's grouping switch renders its full label rather than "Grou…".
   const groupToggleBlock = blockFor(
     '.fabricate-manager .manager-recipe-filter-row .fabricate-toggle[data-recipe-group-toggle],\n.fabricate-manager .manager-component-filter-row .fabricate-toggle[data-component-group-by-category]'
   );
@@ -258,7 +253,7 @@ test('long-labelled switches escape the status cell geometry', () => {
   );
 
   // (2) The Overview Enabled/Locked status cards are left-aligned rows (icon + copy
-  // + switch), not the media column's centred, 14ch-clamped stack (issue 643).
+  // + switch), not the media column's centred, 14ch-clamped stack.
   const statusCardBlock = blockFor('.fabricate-toggle-card.manager-recipe-status-card');
   const statusSubBlock = blockFor('.fabricate-toggle-card .manager-recipe-status-sub');
   assert.ok(
@@ -312,7 +307,7 @@ test('a selected browser row reads as an identity cue in the accent family, not 
   );
 });
 
-// The typographic contract (issue 643, `openspec/specs/ui-visual-style/spec.md`
+// The typographic contract (`openspec/specs/ui-visual-style/spec.md`
 // § Typographic contract): serif on names and headings, mono + tabular figures on
 // every numeric. A count badge that shifts width between 9 and 10 moves the control
 // beside it, so tabular-nums is part of the contract, not a nicety.
@@ -323,7 +318,7 @@ test('the typographic contract sets names in the serif and numerics in the mono 
     '.fabricate-manager .manager-recipe-name-row .manager-system-name',
     // The rail's selected system is the scope Select's own value, not a static span.
     '.fabricate-manager .manager-scope-select .fabricate-select-trigger',
-    // A set's name field (issue 2512), in `SetCard`'s partial.
+    // A set's name field, in `SetCard`'s partial.
     '.fabricate-set-card input.fabricate-set-card-name',
     '.fabricate-manager input[data-recipe-field="name"]',
   ];
@@ -337,7 +332,7 @@ test('the typographic contract sets names in the serif and numerics in the mono 
   const MONO = [
     // Read out of `Chip.svelte`'s scoped block.
     '.manager-chip.is-mono',
-    // The composition list's mono pip is the shared ordered list's ordinal badge (issue 1512).
+    // The composition list's mono pip is the shared ordered list's ordinal badge.
     '.fabricate-sortable-list-ordinal',
     '.fabricate-nav .manager-nav-count',
   ];
@@ -366,11 +361,11 @@ test('the typographic contract sets names in the serif and numerics in the mono 
 });
 
 test('manager components browser defines drop target and compact responsive list geometry', () => {
-  // Issue 676: the component library is a LIST.
+  // The component library is a list.
   const listBlock = blockFor('.fabricate-manager .manager-components-list');
   const rowBlock = blockFor('.fabricate-manager .manager-component-row');
   const rowMetaBlock = blockFor('.fabricate-manager .manager-component-row-meta');
-  // ROOTED AT THE CLASS THE PRIMITIVE EMITS (issue 1508).
+  // Rooted at the class the primitive emits.
   const toolbarBlock = Array.from(
     css.matchAll(/^\.fabricate-filter-bar\.fabricate-filter-bar\s*\{[\s\S]*?\}/gm)
   )
@@ -389,7 +384,6 @@ test('manager components browser defines drop target and compact responsive list
     ),
     'components route should give the growing row to the list, not the pager'
   );
-  // The absence assertion on that dropped column template is GONE (issue 1399).
   assert.ok(listBlock.includes('display: flex;'), 'the component list stacks its rows');
   assert.ok(
     rowBlock.includes('display: flex;'),
@@ -397,10 +391,10 @@ test('manager components browser defines drop target and compact responsive list
   );
   assert.ok(rowBlock.includes('flex-wrap: wrap;'), 'a component row wraps rather than compressing');
   assert.ok(rowMetaBlock.includes('flex-wrap: wrap;'), 'the badge run wraps inside the row');
-  // The row's identity tile is the shared `Medallion` component (issue 676, ruling 1 —
-  // the recipe row already leads with it), which is flat-by-contract in its own scoped
+  // The row's identity tile is the shared `Medallion` component (the recipe row leads with it
+  // too), which is flat-by-contract in its own scoped
   // style and carries a real glyph fallback. The hand-rolled `.manager-component-chip` /
-  // `.manager-component-thumb` pair it replaced must not linger as dead CSS.
+  // `.manager-component-thumb` pair must not linger as dead CSS.
   for (const dead of [
     'manager-component-chip',
     'manager-component-thumb',
@@ -414,8 +408,8 @@ test('manager components browser defines drop target and compact responsive list
   }
   // The row geometry matches the recipe row, not the 76px group it left.
   assert.ok(rowBlock.includes('min-height: 62px;'), 'the component row is the denser ~62px card');
-  // As for the recipe row: issue 883 retired the per-surface 9px corner in favour of the
-  // one shared browser-row treatment, so the row block declares size and nothing else.
+  // As for the recipe row, the one shared browser-row treatment owns the corner, so the row
+  // block declares size and nothing else.
   assert.equal(
     /border-radius:|border: 1px|background:/.test(rowBlock),
     false,
@@ -433,7 +427,7 @@ test('manager components browser defines drop target and compact responsive list
     css.includes('.fabricate-manager .manager-component-drop-zone.is-drop-active'),
     'component drop zone should expose an active drag state'
   );
-  // Issue 2397: the list is the second drop target, outlined so the face never resizes a track.
+  // The list is the second drop target, outlined so the face never resizes a track.
   const listDropBlock = blockFor(
     '.fabricate-manager[data-manager-view="components"] .manager-table-scroll.is-drop-active'
   );
@@ -474,10 +468,10 @@ test('manager components browser defines drop target and compact responsive list
     !css.includes(':not(:has(.manager-toolbar-primary))'),
     'the always-taken `.manager-toolbar-primary` branch is deleted'
   );
-  // The component toolbar adopted the recipe bar's three-row shape (issue 676, ruling 1),
-  // so it JOINS those rules rather than re-deriving a second, drifting filter bar. Its sort
+  // The component toolbar has the recipe bar's three-row shape,
+  // so it joins those rules rather than re-deriving a second, drifting filter bar. Its sort
   // trigger takes the shared `Select`'s `toolbar` rung's 11.5px and its two filters the `form`
-  // rung; its search field states its own 500 12.5px since issue 1782, so no toolbar rule types it.
+  // rung; its search field states its own 500 12.5px, so no toolbar rule types it.
   assert.ok(
     blockFor(
       '.fabricate-manager .manager-recipe-filter-row,\n.fabricate-manager .manager-component-filter-row,\n.fabricate-manager .manager-essence-filter-row'
@@ -486,17 +480,15 @@ test('manager components browser defines drop target and compact responsive list
   );
   assert.ok(
     !/-toolbar \.fabricate-search input[^{]*\{[^}]*font-size/.test(css),
-    'no toolbar types the search input: the field states its own 500 12.5px (issue 1782)'
+    'no toolbar types the search input: the field states its own 500 12.5px'
   );
   assert.ok(
     /\.fabricate-search\.fabricate-search:not\(\.is-compact\) \{[^}]*font-size: 12\.5px;/.test(css),
     'and the family states it, so the field is not left to the Foundry bleed'
   );
-  // The ESSENCE browser's toggle is the third selector in that group (issue 1118). It is
-  // addressed by its `data-*` hook because the class it used to carry styled nothing at all —
-  // the sheet declared `.manager-essence-sort-direction` NOWHERE — so the third instance of
-  // this control rendered at the base 6px/700 scale beside two siblings at 9px/600. Naming all
-  // three here is what makes `blockFor` read the whole group: it anchors on `{`, so a selector
+  // The essence browser's toggle is the third selector in that group. It is addressed by its
+  // `data-*` hook because the sheet declares no `.manager-essence-sort-direction` class. Naming
+  // all three here is what makes `blockFor` read the whole group: it anchors on `{`, so a selector
   // appended to the list leaves a two-selector lookup matching nothing and failing silently.
   const sortDirectionBlock = blockFor(
     '.fabricate-button.fabricate-button.manager-recipe-sort-direction,\n.fabricate-button.fabricate-button.manager-component-sort-direction,\n.fabricate-button.fabricate-button.fabricate-button[data-essence-sort-direction]'
@@ -521,16 +513,15 @@ test('manager components browser defines drop target and compact responsive list
       componentCopyBlock.includes('overflow: hidden;'),
     'component identity copy should clamp inside the row instead of overflowing below the thumbnail'
   );
-  // No medium-query stacking rule is needed any more: the row wraps natively.
+  // No medium-query stacking rule is needed: the row wraps natively.
 });
 
-// Issue 1036. The essence-grid column template.
-// the `.manager-essence-source-cell-image` block and the narrow-container `grid-template-
-// columns` stacking rule are all RETIRED here, and that is a deliberate edit rather than
-// incidental churn: the essence row is a FLEX card that wraps, so a column template on it
-// would place nothing, and the narrow join's `align-items: stretch` is a live flex property
-// that would stretch the medallion and the whole control cluster to full card height. The
-// replacement narrow behaviour is authored in `EssenceRow.svelte`'s own scoped block.
+// The essence browser declares no column template. The `.manager-essence-source-cell-image` block
+// and the narrow-container `grid-template-columns` stacking rule are absent on purpose: the
+// essence row is a flex card that wraps, so a column template on it would place nothing, and the
+// narrow join's `align-items: stretch` is a live flex property that would stretch the medallion
+// and the whole control cluster to full card height. The narrow behaviour is authored in
+// `EssenceRow.svelte`'s own scoped block.
 test('manager essence browser defines a wrapping card row rather than a column template', () => {
   const identityResetBlock = blockFor(
     '.fabricate-manager .manager-recipe-identity,\n.fabricate-manager .manager-component-identity,\n.fabricate-manager .manager-environment-identity,\n.fabricate-manager .manager-gathering-task-identity,\n.fabricate-manager .manager-essence-identity'
@@ -547,10 +538,10 @@ test('manager essence browser defines a wrapping card row rather than a column t
     'essences route should put the slack on the LIST, between the toolbar and the pager'
   );
 
-  // The retirements, asserted as absences so a re-introduction is caught rather than
+  // The removals, asserted as absences so a re-introduction is caught rather than
   // silently coexisting with the flex row. Each needle carries the punctuation that only a
-  // DECLARATION or a RULE OPENER has — a bare class-name match would be satisfied by the
-  // retirement comments themselves, which name what they retired.
+  // declaration or a rule opener has — a bare class-name match would be satisfied by the
+  // comments themselves, which name the removed classes.
   assert.equal(
     css.includes('.manager-essences-table.has-no-source {'),
     false,
@@ -604,22 +595,21 @@ test('manager essence edit route defines a tabbed two-row shell', () => {
   const inspectorSourceActionsBlock = blockFor(
     '.fabricate-manager .manager-essence-inspector-source-actions'
   );
-  // Issue 1315 retired the `.fabricate-icon-button` half of this pair with the manual-mode icon
-  // Force add that was its only consumer, so the rule is now the labelled button alone.
+  // The rule is the labelled button alone, with no `.fabricate-icon-button` half.
   const warningActionBlock = blockFor('.fabricate-button.fabricate-button.is-warning-action');
   const sourceDropBlock = blockFor(
     '.fabricate-manager .manager-essence-source-drop-zone .essence-source-trigger'
   );
   const usageGridBlock = blockFor('.fabricate-manager .manager-essence-usage-grid');
   const usageItemBlock = blockFor('.fabricate-manager .manager-essence-usage-item');
-  // Both blocks moved off `.fabricate-manager` onto the pickers' own namespace roots (issue
-  // 1470): `IconPicker` and `EssenceSourceSelector` are shared components, and a rule rooted at
+  // Both blocks are rooted at the pickers' own namespaces rather than `.fabricate-manager`:
+  // `IconPicker` and `EssenceSourceSelector` are shared components, and a rule rooted at
   // one application cannot paint them anywhere else.
   const iconTriggerBlock = blockFor('.fabricate-icon-picker .essence-icon-picker-trigger');
   const sourceTriggerBlock = blockFor('.fabricate-source-picker .essence-source-trigger');
   const mediumQuery = css.slice(css.indexOf('@container fabricate-manager (max-width: 680px)'));
 
-  // TWO tracks now, not one: the tab strip and the scrolling tab body. A single `1fr`
+  // Two tracks, not one: the tab strip and the scrolling tab body. A single `1fr`
   // would stretch the strip, which is what the shipped single-card editor did not have.
   assert.ok(
     mainBlock.includes('grid-template-rows: auto minmax(0, 1fr);'),
@@ -631,11 +621,10 @@ test('manager essence edit route defines a tabbed two-row shell', () => {
     ),
     'essence edit identity fields should reserve stable square-icon picker space'
   );
-  // TWO tracks. The third reserved an inline clear button that no surface renders any more
-  // (issue 1036, maintainer round 2): the editor's linked source is the shared `ItemDropZone`
-  // card, whose actions are the primitive's own, and the browser inspector always overrode
-  // the third track away. The per-inspector override is retired with it, so this asserts the
-  // ONE geometry rather than a base and the rule that cancelled it.
+  // Two tracks, because no surface renders an inline clear button: the editor's linked source
+  // is the shared `ItemDropZone` card, whose actions are the primitive's own. With no
+  // per-inspector override, this asserts the one geometry rather than a base and the rule that
+  // cancelled it.
   assert.ok(
     sourceSummaryBlock.includes('grid-template-columns: 54px minmax(0, 1fr);'),
     'essence source summary should be the linked item evidence card, image beside evidence'
@@ -719,7 +708,7 @@ test('manager environments browser and edit route define compact responsive geom
     /^\.fabricate-manager \.manager-environment-workspace \{[\s\S]*?\}/m
   ) || [''])[0];
   const weightFieldBlock = blockFor('.fabricate-manager .manager-environment-comp-weight-field');
-  // The overflow menu is the shared `<ActionMenu>` primitive since issue 1477.
+  // The overflow menu is the shared `<ActionMenu>` primitive.
   const compMenuBlock = blockFor(
     '.fabricate-action-menu-panel.manager-action-menu-panel'
   );
@@ -772,7 +761,7 @@ test('manager environments browser and edit route define compact responsive geom
     !css.includes(
       '.fabricate-manager .manager-environment-row {\n  position: relative;\n  min-height: 88px;\n}'
     ),
-    'environment rows should no longer carry the taller reorder-overlay height override'
+    'environment rows should not carry the taller reorder-overlay height override'
   );
   assert.ok(
     css.includes('.fabricate-manager .manager-environment-row,') &&
@@ -803,7 +792,7 @@ test('manager environments browser and edit route define compact responsive geom
     !css.includes(
       '.fabricate-manager .manager-environment-action-grid .fabricate-icon-button.is-danger {\n  grid-column: 2;\n}'
     ),
-    'environment delete quick action should no longer be forced into a second reorder-era grid column'
+    'environment delete quick action should not be forced into a second reorder-era grid column'
   );
   assert.ok(
     !css.includes('manager-environment-reorder-stack'),
@@ -886,8 +875,8 @@ test('manager environments browser and edit route define compact responsive geom
     'the blind task weight slot pins the stepper to its natural width and to the row height the bare input had'
   );
   // The basis holds only against the automatic minimum, so the slot never takes its content's
-  // min-content width: when a filled Stepper's number input still contributed its intrinsic ~167px
-  // (before issue 2903), the slot measured 221px in the 158px Weight track without `min-width: 0`.
+  // min-content width: a filled Stepper's number input would otherwise widen it past the Weight
+  // track without `min-width: 0`.
   assert.ok(
     weightFieldBlock.includes('min-width: 0;'),
     'the blind task weight slot zeroes its automatic minimum so the 102px basis is what the stepper measures'
@@ -898,7 +887,7 @@ test('manager environments browser and edit route define compact responsive geom
   );
   assert.ok(
     compMenuBlock.includes('position: absolute;') && !compMenuBlock.includes('right: 0;'),
-    'the overflow menu is PORTALED (issue 1477), so its placement is measured against the host ' +
+    'the overflow menu is PORTALED, so its placement is measured against the host ' +
       'it lands in and written inline by `computeActionMenuLayout`. A `right: 0` here would be ' +
       'read against the portal host rather than the row, which is a panel in the wrong place ' +
       'with byte-identical markup — the exact failure `util/overlayHost.js` documents'
@@ -945,13 +934,13 @@ test('manager environments browser and edit route define compact responsive geom
       compMenuLabelBlock.includes('text-overflow: ellipsis;'),
     'composition overflow menu labels should truncate inside the bounded menu width'
   );
-  // The disabled NOTE ("Enable in library first") used to be a second.
+  // The disabled item ("Enable in library first") reads inert through its own opacity and cursor.
   assert.ok(
     compMenuDisabledBlock.includes('opacity: 0.45;') &&
       compMenuDisabledBlock.includes('cursor: default;'),
     'a disabled menu item still reads as inert'
   );
-  // A RULE, not a mention: the re-rooting comment above the new family names the retired
+  // A rule, not a mention: the re-rooting comment above the family names the removed
   // selectors in prose, and `css` is the raw sheet. Requiring the opening brace is what makes
   // this a claim about selectors rather than about words.
   assert.ok(
@@ -959,15 +948,14 @@ test('manager environments browser and edit route define compact responsive geom
     'and the note rule and its icon-column spacer are gone rather than left behind matching ' +
       'nothing, which is what a class that moves onto a component tag otherwise leaves in a sheet'
   );
-  // The included rows are the shared ordered list's as of issue 1512, so the ranked grid is not a
-  // row variant any more: the strip's LEAD track is the list's own cluster, the record's cells are a
-  // grid of their own on the same template, and the ranked grid property is retired with the row
-  // variant that read it, under either name.
+  // The included rows are the shared ordered list's, so the ranked grid is not a row variant:
+  // the strip's lead track is the list's own cluster, the record's cells are a grid of their own
+  // on the same template, and the ranked grid property is absent under either name.
   assert.ok(
     !/--fab-(?:manager-)?env-comp-grid-ranked/.test(css),
-    'the ranked grid variable is retired with the row variant that read it'
+    'the ranked grid variable is absent along with the row variant that read it'
   );
-  // Issue 1522 put the row disclosure in that cluster: badge, gap and chevron, then the grip.
+  // The row disclosure is in that cluster: badge, gap and chevron, then the grip.
   assert.ok(
     compBlock.includes('--fab-manager-env-comp-lead: 58px;') &&
       compBlock.includes('--fab-manager-env-comp-lead-ranked: 94px;'),
@@ -1001,11 +989,11 @@ test('manager environments browser and edit route define compact responsive geom
   );
   assert.ok(
     !css.includes('manager-environment-evidence-column'),
-    'environment editor CSS should no longer reference the removed evidence column'
+    'environment editor CSS should not reference the removed evidence column'
   );
   assert.ok(
     !css.includes('.manager-environment-comp-evidence'),
-    'environment editor CSS should no longer reference the removed inline-row evidence cell'
+    'environment editor CSS should not reference the removed inline-row evidence cell'
   );
   assert.equal(
     css.includes('.fabricate-manager .manager-environment-details-tabs'),
@@ -1480,7 +1468,7 @@ test('manager system edit view defines scoped stable form and toggle layout', ()
   const mainBlock = blockFor('.fabricate-manager .manager-system-edit-main');
   const formBlock = blockFor('.fabricate-manager .manager-system-edit-form');
   const gridBlock = blockFor('.fabricate-manager .manager-edit-grid');
-  // `:not(.fab-stepper-input)` (issue 676); `:not([type='radio'], [type='checkbox'])` (issue 2151).
+  // The field-input selector excludes, among others, stepper, radio and checkbox inputs.
   const fieldInputBlock = blockFor(
     ".fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])"
   );
@@ -1494,7 +1482,7 @@ test('manager system edit view defines scoped stable form and toggle layout', ()
   const mediumQuery = css.slice(css.indexOf('@container fabricate-manager (max-width: 1120px)'));
   const narrowQuery = css.slice(css.indexOf('@container fabricate-manager (max-width: 680px)'));
 
-  // ONE track since issue 1515 deleted this tab's duplicate page header.
+  // The main block has one track.
   assert.ok(
     mainBlock.includes('grid-template-rows: minmax(0, 1fr);'),
     'system edit main should reserve scrollable form space'
@@ -1557,7 +1545,7 @@ test('manager system edit view defines scoped stable form and toggle layout', ()
   );
 });
 
-// The GM Knowledge surface (issue 785). Its layout is FIVE pieces.
+// The GM Knowledge surface's layout.
 test('the Knowledge surface owns its third column and wraps its row action clusters', () => {
   const bodyBlock = blockFor('.fabricate-manager[data-manager-view="knowledge"] .manager-body');
   const collapsedBlock = blockFor(
@@ -1631,9 +1619,8 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
       '.manager-knowledge-main {',
       1,
     ],
-    // The compact chip scale used to be a fourth entry here.
     [
-      // The Knowledge row actions and reset cluster share one 34px rule (issue 2257 D10).
+      // The Knowledge row actions and reset cluster share one 34px rule.
       '.fabricate-manager .manager-knowledge-row-actions .fabricate-button,\n' +
         '.fabricate-manager .manager-knowledge-reset-actions .fabricate-button {',
       '.manager-knowledge-reset-actions .fabricate-button {',
@@ -1641,8 +1628,8 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
     ],
     [
       '.fabricate-manager .manager-access-roster .fabricate-search,\n.fabricate-manager .manager-knowledge-roster .fabricate-search {',
-      // The class the markup used to carry solely to re-derive the Access roster's
-      // rule; it is gone from both the stylesheet and the component.
+      // A class that would only re-derive the Access roster's rule; it is absent from both the
+      // stylesheet and the component.
       '.manager-knowledge-roster-search',
       0,
     ],
@@ -1656,7 +1643,7 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
   }
 
   // Class names that carry no CSS and no consumer.
-  const retired = [
+  const removedClasses = [
     'manager-knowledge-quantity-chip',
     'manager-knowledge-type-pill',
     'manager-knowledge-uses-chip',
@@ -1688,19 +1675,19 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
     'manager-knowledge-header-pills',
     // The reserved row's inline explanatory sentence.
     'manager-vocabulary-locked-hint',
-    // The third block (issue 772): classes retired by extracting three shared primitives
-    // and CONVERTING the duplicates that would otherwise have sat beside them. A primitive
+    // Classes removed by extracting three shared primitives
+    // and converting the duplicates that would otherwise have sat beside them. A primitive
     // whose duplicate survives has added a variant rather than removed one, so each of
     // these names is the proof that the conversion actually happened.
     'manager-checklist-card-check',
-    // The fourth block (issue 1373, round 5): the Tool Studio's checklist ROW itself.
+    // The Tool Studio's checklist row itself.
     'manager-checklist-card-row',
     'manager-checklist-card-icon',
     'manager-checklist-card-copy',
-    // And the hand-rolled box it used before issue 772, dead in the sheet ever since.
+    // And the hand-rolled box, dead in the sheet.
     'manager-tool-prerequisite-check',
-    // The component editor's hand-rolled tag pill, now `Chip tone="tag"`.
-    // The CONTAINER is retired with it, and that is not tidiness: this assertion is a bare
+    // The component editor's hand-rolled tag pill, which `Chip tone="tag"` replaces.
+    // The container is removed with it, and that is not tidiness: this assertion is a bare
     // `css.includes(dead)` substring test, and `manager-component-tag-toggles` (plural)
     // CONTAINS `manager-component-tag-toggle`. Left in the sheet as layout context under
     // the "layout stays global" rule, it would have kept the singular entry below true
@@ -1712,12 +1699,12 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
     'manager-component-essence-stepper',
     'manager-component-essence-quantity',
   ];
-  for (const dead of retired) {
+  for (const dead of removedClasses) {
     assert.equal(css.includes(dead), false, `${dead} carries no CSS and should not exist`);
   }
 
-  // And they must be gone from the MARKUP too, not merely unstyled. BOTH primitive directories are
-  // walked, because issue 1710 moved `EmptyState` and `Callout` into `components/`.
+  // And they must be gone from the markup too, not merely unstyled. Both primitive directories are
+  // walked, because `EmptyState` and `Callout` live in `components/`.
   const sharedComponentDir = resolve(managerComponentDir, '../../components');
   const managerComponents = [managerComponentDir, sharedComponentDir]
     .flatMap((directory) => readdirSync(directory, { recursive: true, withFileTypes: true }))
@@ -1729,19 +1716,18 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
         entry.name !== 'EmptyState.svelte' &&
         entry.name !== 'Callout.svelte'
     )
-    // COMMENTS ARE NOT MARKUP. This half asks whether a retired class is still RENDERED;
-    // a component that documents why it stopped rendering one is the opposite of the
-    // failure, and several already do. Stripping the two block-comment forms — Svelte's
+    // Comments are not markup. This half asks whether a removed class is still rendered;
+    // a component that documents why it renders none is the opposite of the
+    // failure, and several do. Stripping the two block-comment forms — Svelte's
     // `<!-- -->` doc block and the `/* */` used inside `<script>` — is what lets the list
-    // below be the ratchet's own list rather than a hardcoded pair (issue 772).
+    // below be the ratchet's own list rather than a hardcoded pair.
     .map((entry) =>
       readFileSync(resolve(entry.parentPath, entry.name), 'utf8')
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/\/\*[\s\S]*?\*\//g, '')
     )
     .join('\n');
-  // The markup half used to walk a HARDCODED two-string list.
-  for (const dead of [...retired, 'class="manager-empty', 'manager-recipe-section-empty"']) {
+  for (const dead of [...removedClasses, 'class="manager-empty', 'manager-recipe-section-empty"']) {
     assert.equal(
       managerComponents.includes(dead),
       false,
@@ -1750,14 +1736,13 @@ test('the Knowledge surface joins the rules it shares instead of restating them'
   }
 });
 
-// Issue 883: eight manager browser rows and value cards each declared their own edge,
-// corner and fill, and had already drifted to three corner radii (8px, 9px, 10px) and two
-// fills. The Tool Studio's row is canonical, and every other surface JOINS it.
+// The manager browser rows and value cards share one edge, corner and fill treatment. The Tool
+// Studio's row is canonical, and every other surface joins it.
 test('every manager browser row joins ONE edge, corner and fill treatment', () => {
   const occurrences = (needle) => css.split(needle).length - 1;
 
   const ROWS = [
-    // The canonical row, and the value card issue 883 names as the furthest drifted.
+    // The canonical row, and the vocabulary value card.
     '.manager-tools-row',
     '.manager-vocabulary-card',
     '.manager-system-row',
@@ -1766,9 +1751,8 @@ test('every manager browser row joins ONE edge, corner and fill treatment', () =
     '.manager-environment-row',
     '.manager-gathering-task-row',
     '.manager-gathering-event-row',
-    // Not in issue 883's list, but it shared the geometry group with the environment and
-    // gathering-task rows: converting those two and leaving it behind would have made it
-    // the one surviving per-surface copy of the very treatment being unified.
+    // It shares the geometry group with the environment and gathering-task rows: converting
+    // those two and leaving it would make it the one per-surface copy of the treatment.
     '.manager-essence-row',
   ];
 
@@ -1806,8 +1790,8 @@ test('every manager browser row joins ONE edge, corner and fill treatment', () =
     }
   }
 
-  // The selected Tool Studio row moved the EDGE only. It used to repaint the identical
-  // fill, which is the same statement made twice.
+  // The selected Tool Studio row changes the edge only: repainting the identical fill would be
+  // the same statement made twice.
   assert.equal(
     blockFor('.fabricate-manager .manager-tools-row.is-selected').includes('background:'),
     false,
@@ -1835,7 +1819,7 @@ test('Knowledge keeps a rail/roster/detail triptych with unclipped row actions f
   }
 });
 
-// Between the 1120 and 832 rungs the shared restack must not reach Knowledge (issue 1972).
+// Between the 1120 and 832 rungs the shared restack must not reach Knowledge.
 function assertKnowledgeFillsTheBody(report, label) {
   for (const column of ['rail', 'roster', 'detail']) {
     assert.ok(

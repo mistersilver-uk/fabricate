@@ -1,6 +1,5 @@
 /**
- * DOMAIN.md CARRIES NO COLUMN PADDING, AND THE TRANSFORM THAT REMOVED IT LOSES NOTHING (issue
- * #1661).
+ * DOMAIN.md carries no column padding, and the transform that removes it loses nothing.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

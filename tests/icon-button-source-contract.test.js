@@ -1,4 +1,4 @@
-/** Source contract: the manager's icon-only button is written in ONE place (issue 1422). */
+/** Source contract: the manager's icon-only button is written in one place. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { openingTagsNamed } from './helpers/svelteTagScan.js';
 
 /**
  * The class only the primitive may write, and the root `styles/fabricate.css` paints the control
- * from (issues 1502 and 1507).
+ * from.
  */
 const CONTRACT_CLASS = 'fabricate-icon-button';
 
@@ -28,22 +28,19 @@ const CLASS_EXCEPTIONS = Object.freeze([
     count: 1,
     why:
       'the primitive itself, which writes the class once so that no call site has to ' +
-      'remember it. The count was 2 while a `//` note on the `class` prop naming the token ' +
-      'in prose counted alongside the emission; issue 1515 taught the shared reader to blank ' +
-      '`//` comments inside `<script>` — quote-aware, and confined to script so a bare URL in ' +
-      'markup survives — so the count is now exactly the one place that writes it',
+      'remember it. The shared reader blanks `//` comments inside `<script>` — quote-aware, ' +
+      'and confined to script so a bare URL in markup survives — so a `//` note naming the ' +
+      'token in prose never counts alongside the emission, and the count is exactly the one ' +
+      'place that writes it',
   }),
 ]);
 
 /**
- * `component/ComponentIdentityStrip.svelte` WAS the third exemption and is DELIBERATELY GONE,
- * written out rather than deleted so the resolution is legible. Issue 1477 removed the premise
- * rather than doing that work. `CraftingSystemManagerRoot.svelte` wrote the class 6x until issue
- * 1707 moved them, de-duplicated to three, into `environment/GatheringModifierEditor.svelte`;
- * issue 1782 converted one and issue 1777 the last two, so the primitive is the only writer.
+ * The primitive is the only writer: no other `.svelte` file is exempt, so a component that needs
+ * an icon button renders the primitive rather than writing the class itself.
  */
 
-/** A role an icon button takes through `role` (issue 2541), never as a class. */
+/** A role an icon button takes through `role`, never as a class. */
 const ROLE_CLASS = /\bis-(?:primary|ghost|danger)\b/;
 
 /** A `class` value, or an `ActionMenu`'s `triggerClass` value, quoted or braced. */
@@ -77,11 +74,11 @@ const contract = definePrimitiveSourceContract({
   primitive: PRIMITIVE,
   exemptions: CLASS_EXCEPTIONS,
 
-  // 40 components render the primitive at issue 1777 (35 as it landed); 28 is a real floor.
+  // Many components render the primitive; 28 is a real floor.
   callSiteFloor: 28,
 
   primitiveEmits: {
-    // Two tokens, each asserted separately (issue 1502).
+    // Two tokens, each asserted separately.
     source: Object.freeze([`'${CONTRACT_CLASS}'`, 'data-keyboard-focus="true"']),
     otherwise:
       'the primitive no longer emits something it is the single source of, so a clause here is ' +
@@ -137,13 +134,13 @@ test('every icon button is given an accessible name', () => {
     [],
     'an icon-only control whose accessible name is missing announces itself as "button" and ' +
       'nothing else. It is invisible on screen, so no frame and no geometry probe can catch ' +
-      'it — `design-system/spec.md:173-177` requires the name to be a REQUIRED prop:\n  ' +
+      'it — `design-system/spec.md` requires the name to be a required prop:\n  ' +
       offenders.join('\n  ')
   );
 });
 
 test('a tag NAMED in a `//` comment is not read as a call site', () => {
-  // THE CONTROL FOR THE CORPUS READER, rather than for the primitive (issue 1515).
+  // The control for the corpus reader, rather than for the primitive.
   contract.assertCallSitesAlive();
 
   // NON-VACUITY, and it is the whole clause: read from the RAW tree rather than from the corpus,

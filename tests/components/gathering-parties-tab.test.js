@@ -18,15 +18,14 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// Migrated off the hand-rolled compiler (issue 1182). `createMountedComponentHarness`
-// validates the full static dependency closure BEFORE mounting, so a `.svelte` this
-// tree renders that the list omits fails with a named error instead of hanging the
-// suite at the 300s timeout with `# cancelled N` and `# fail 0`.
+// `createMountedComponentHarness` validates the full static dependency closure BEFORE mounting,
+// so a `.svelte` this tree renders that the list omits fails with a named error instead of
+// hanging the suite at the 300s timeout with `# cancelled N` and `# fail 0`.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-parties-tab-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -49,13 +48,19 @@ const harness = createMountedComponentHarness({
     // The searchable popover's compiled closure.
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
-    // Issue 1515: the pane's search is the shared field and its refusal banner the shared
+    // The pane's search is the shared field and its refusal banner the shared
     // notice. A component the tree renders and this list omits HANGS the suite (reported as
     // `# cancelled`) rather than failing it.
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/RealmOverridePicker.svelte',
     'src/ui/svelte/components/Field.svelte',
+    'src/ui/svelte/components/Button.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/ListRow.svelte',
+    'src/ui/svelte/components/Medallion.svelte',
     'src/ui/svelte/apps/manager/InlineRenameField.svelte',
     'src/ui/svelte/apps/manager/PartyMemberRow.svelte',
     'src/ui/svelte/apps/manager/PartyAddMemberPanel.svelte',
@@ -98,7 +103,7 @@ function cards(root) {
   return root.querySelectorAll('.manager-travel-parties-row');
 }
 
-// The hook on the INPUT (issue 1515). The field is `SearchField` now.
+// The hook on the input. The field is `SearchField`.
 function typeSearch(root, value) {
   const input = root.querySelector('[data-manager-party-search]');
   input.value = value;
@@ -120,6 +125,40 @@ describe('GatheringPartiesTab (mounted)', () => {
     root.querySelector('[data-manager-party-create]').click();
     flushSync();
     assert.deepEqual(created, [true]);
+  });
+
+  it('draws each party as a card, its add panel as a well in it, and its eyebrows as kickers', async () => {
+    const root = await mountTab({
+      parties: [makeParty({ id: 'p1', enabled: true }), makeParty({ id: 'p2', name: 'Scouts' })],
+      actorOptions: [{ uuid: 'Actor.a', id: 'a', name: 'Alara', img: '', isPlayerCharacter: true }],
+    });
+    assert.equal(cards(root).length, 2);
+    for (const card of cards(root)) {
+      assert.ok(card.classList.contains('fabricate-card'));
+      assert.ok(!card.parentElement.closest('.fabricate-card'), 'a card never holds a card');
+    }
+
+    root.querySelector('[data-manager-party-add-open="p1"]').click();
+    flushSync();
+    const panel = root.querySelector('[data-manager-party-add]');
+    assert.ok(panel.classList.contains('fab-well'), 'the add panel is a well');
+    assert.ok(Boolean(panel.closest('.fabricate-card')), 'the well sits inside a card');
+    for (const well of root.querySelectorAll('.fab-well')) {
+      assert.ok(!well.parentElement.closest('.fab-well'), 'a well never holds a well');
+    }
+    assert.ok(
+      Boolean(panel.querySelector('[data-manager-party-candidate].fabricate-list-row-open')),
+      'a candidate is a list row'
+    );
+
+    for (const hook of [
+      'data-manager-party-actor-eyebrow',
+      'data-manager-party-override-eyebrow',
+    ]) {
+      const eyebrows = root.querySelectorAll(`[${hook}]`);
+      assert.equal(eyebrows.length, 2, hook);
+      for (const node of eyebrows) assert.ok(node.classList.contains('fab-kicker'), hook);
+    }
   });
 
   it('suppresses the search bar at one party and shows it at two', async () => {

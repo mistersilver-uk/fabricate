@@ -1,7 +1,7 @@
 /**
- * Issue 2008's additional-dice roll prompt states on the horseshoe's simple crafting check (frames
- * 30 to 34), one per row of the prompt's state table and ruling R1 to R4, and the companion overlay
- * carrying the same control. Each state is seeded by `tests/view-lab/additionalDiceFixtures.js`.
+ * The additional-dice roll prompt states on the horseshoe's simple crafting check, one per row of
+ * the prompt's state table, and the companion overlay carrying the same control.
+ * Each state is seeded by `tests/view-lab/additionalDiceFixtures.js`.
  */
 
 import { CRAFTING_SIMPLE } from './caseConstants.js';
@@ -72,10 +72,10 @@ const IMPOSSIBLE =
 
 export function playerAdditionalDicePromptCases() {
   return [
-    // Frame 30 (`pCntOn`): two d20s need two successes, so nothing is short and nothing is said.
+    // Two d20s need two successes, so nothing is short and nothing is said.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional',
-      label: 'offered from Momentum (prototype frame 30)',
+      label: 'offered from Momentum',
       state: 'count-additional',
       expectSelector:
         TWO_D20 +
@@ -84,10 +84,10 @@ export function playerAdditionalDicePromptCases() {
         NO_MESSAGE +
         ALL_ENABLED,
     }),
-    // Frame 31 at rest: the stepper opens at 0, so the shortfall is stated and never pre-selected.
+    // At rest the stepper opens at 0, so the shortfall is stated and never pre-selected.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-floor',
-      label: 'one die short, none chosen yet (prototype frame 31, at rest)',
+      label: 'one die short, none chosen yet, at rest',
       state: 'count-additional-floor',
       expectSelector:
         LINE('Momentum 2 available', 'Spends 0 Momentum') +
@@ -96,7 +96,7 @@ export function playerAdditionalDicePromptCases() {
     }),
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-floor-enough',
-      label: 'one die short, one chosen (prototype frame 31)',
+      label: 'one die short, one chosen',
       state: 'count-additional-floor',
       steps: [STEP_UP],
       expectSelector:
@@ -104,10 +104,10 @@ export function playerAdditionalDicePromptCases() {
         MESSAGE('success', 'At least 1 additional die is needed. You have enough.') +
         ALL_ENABLED,
     }),
-    // Frame 32 under R1: with no Momentum, only Advantage's extra die can reach three successes.
+    // With no Momentum, only Advantage's extra die can reach three successes.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-insufficient',
-      label: 'none affordable, only Advantage reaching (prototype frame 32, ruling R1)',
+      label: 'none affordable, only Advantage reaching',
       state: 'count-additional-insufficient',
       expectSelector:
         LINE('Momentum 0 available', 'Spends 0 Momentum') +
@@ -123,7 +123,7 @@ export function playerAdditionalDicePromptCases() {
     }),
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-disadvantage-only',
-      label: 'none affordable, only Disadvantage short (ruling R1)',
+      label: 'none affordable, only Disadvantage short',
       state: 'count-additional-disadvantage-only',
       expectSelector:
         BLOCKED('disadvantage') +
@@ -131,16 +131,16 @@ export function playerAdditionalDicePromptCases() {
         ENABLED('advantage') +
         BLOCK_NOTE('Disadvantage cannot reach the successes needed.'),
     }),
-    // Frame 33: five successes from two d20s, one more affordable, and one more with Advantage.
+    // Five successes from two d20s, one more affordable, and one more with Advantage.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-impossible',
-      label: 'no action able to reach (prototype frame 33)',
+      label: 'no action able to reach',
       state: 'count-additional-impossible',
       expectSelector: IMPOSSIBLE + ':has(input[name="situationalBonus"]:focus)',
     }),
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-impossible-narrow',
-      label: 'no action able to reach, at 1024x640 (prototype frame 33)',
+      label: 'no action able to reach, at 1024x640',
       state: 'count-additional-impossible',
       position: { width: 1024, height: 640 },
       expectSelector: IMPOSSIBLE,
@@ -152,7 +152,7 @@ export function playerAdditionalDicePromptCases() {
         },
       ],
     }),
-    // Decision 16: an automatic-success trigger can still pass, so it warns and never blocks.
+    // An automatic-success trigger can still pass, so it warns and never blocks.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-rescued',
       label: 'no action able to reach, rescued by an automatic success',
@@ -173,10 +173,10 @@ export function playerAdditionalDicePromptCases() {
         ALL_ENABLED +
         NO_BLOCK_NOTE,
     }),
-    // R4: a modifier takes every die, and nothing affordable lifts the pool off zero.
+    // A modifier takes every die, and nothing affordable lifts the pool off zero.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-zero-pool',
-      label: 'a pool at zero no die can lift (ruling R4)',
+      label: 'a pool at zero no die can lift',
       state: 'count-additional-zero-pool',
       expectSelector:
         BLOCKED('disadvantage') +
@@ -186,10 +186,10 @@ export function playerAdditionalDicePromptCases() {
           'Rolling is disabled: the pool is reduced to zero, and the dice you can add cannot lift it.'
         ),
     }),
-    // R1 with advantage off: the one Roll is judged as Normal.
+    // With advantage off, the one Roll is judged as Normal.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-single-roll',
-      label: 'the single Roll unable to reach (ruling R1)',
+      label: 'the single Roll unable to reach',
       state: 'count-additional-single-roll',
       expectSelector:
         ':not(:has(button[data-action="advantage"]))' +
@@ -207,19 +207,19 @@ export function playerAdditionalDicePromptCases() {
         MESSAGE('info', 'Not enough Momentum to buy a die.') +
         ALL_ENABLED,
     }),
-    // R2: no Resource name, so the amount stands alone.
+    // With no Resource name, the amount stands alone.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-unlabelled',
-      label: 'with no Resource name (ruling R2)',
+      label: 'with no Resource name',
       state: 'count-additional-unlabelled',
       expectSelector:
         LINE('2 available', 'Spends 0') +
         ':not(:has([data-roll-prompt-additional-dice-group]:has-text("Momentum")))',
     }),
-    // Frame 34 (`pCntMiss`): Sera Vane holds no Momentum, and no path reaches the player.
+    // Sera Vane holds no Momentum, and no path reaches the player.
     promptCase({
       id: 'player-crafting-roll-prompt-count-additional-unreadable',
-      label: 'with no readable value (prototype frame 34)',
+      label: 'with no readable value',
       state: 'count-additional-unreadable',
       expectSelector:
         LINE('Sera Vane has no Momentum value', 'Spends 0') +

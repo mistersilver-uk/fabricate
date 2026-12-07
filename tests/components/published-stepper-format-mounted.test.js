@@ -1,5 +1,5 @@
 /**
- * The published `Stepper`'s `format`, `stops`, `nullLabel` and `placeholder` (issue 2787) on
+ * The published `Stepper`'s `format`, `stops`, `nullLabel` and `placeholder` on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table:
  * the signed and unlimited built-in formatters, the commit-on-Enter-or-blur text field, the stops
  * and the null label, what a value outside a closed set draws, and the removal of each effect when
@@ -15,6 +15,8 @@ import { base, installStepperSeam, type } from '../helpers/publishedStepperFixtu
 const { ui, mountStepper } = installStepperSeam('fabricate-published-stepper-format-');
 
 const NO_LIMIT = 'No limit';
+const NULL_LABEL = 'Otherwise';
+const PLACEHOLDER = 'Any';
 
 /** Fires `name` on `element` as a key press that can be cancelled, with `init` over it, and returns the event. */
 function key(element, name, init = {}) {
@@ -284,12 +286,12 @@ describe('the published Stepper, stops and nullLabel', () => {
     const atEndpoint = mountStepper({
       value: null,
       stops,
-      nullLabel: 'Otherwise',
+      nullLabel: NULL_LABEL,
       format: 'signed',
     });
-    const atLowest = mountStepper({ value: -5, stops, nullLabel: 'Otherwise', format: 'signed' });
+    const atLowest = mountStepper({ value: -5, stops, nullLabel: NULL_LABEL, format: 'signed' });
     await settle();
-    assert.equal(atEndpoint.input().value, 'Otherwise');
+    assert.equal(atEndpoint.input().value, NULL_LABEL);
     assert.ok(atEndpoint.input().hasAttribute('data-stepper-endpoint'));
     assert.ok(atEndpoint.decrement().disabled);
     atEndpoint.increment().click();
@@ -319,11 +321,11 @@ describe('the published Stepper, stops and nullLabel', () => {
     const { handle, calls, record, input, increment } = mountStepper({
       value: null,
       stops,
-      nullLabel: 'Otherwise',
+      nullLabel: NULL_LABEL,
       format: 'signed',
     });
     await settle();
-    assert.equal(input().value, 'Otherwise');
+    assert.equal(input().value, NULL_LABEL);
     assert.equal(handle.update(base({ value: 0, format: 'signed', onChange: record })), true);
     await settle();
     assert.equal(input().value, '0');
@@ -357,16 +359,16 @@ describe('the published Stepper, format outside its set', () => {
 
 describe('the published Stepper, placeholder', () => {
   it('shows while an unset field is empty, in both modes, and drops on update', async () => {
-    const plain = mountStepper({ value: null, allowUnset: true, placeholder: 'Any' });
+    const plain = mountStepper({ value: null, allowUnset: true, placeholder: PLACEHOLDER });
     const formatted = mountStepper({
       value: null,
       allowUnset: true,
       format: 'signed',
-      placeholder: 'Any',
+      placeholder: PLACEHOLDER,
     });
     await settle();
-    assert.equal(plain.input().getAttribute('placeholder'), 'Any');
-    assert.equal(formatted.input().getAttribute('placeholder'), 'Any');
+    assert.equal(plain.input().getAttribute('placeholder'), PLACEHOLDER);
+    assert.equal(formatted.input().getAttribute('placeholder'), PLACEHOLDER);
     assert.equal(plain.handle.update(base({ value: null, allowUnset: true })), true);
     await settle();
     assert.ok(!plain.input().hasAttribute('placeholder'));

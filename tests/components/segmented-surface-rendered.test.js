@@ -1,5 +1,5 @@
 /**
- * Issue 2856 — the published `SegmentedControl`'s `surface` and option names, measured in
+ * The published `SegmentedControl`'s `surface` and option names, measured in
  * Chromium on the markup the seam draws, under the module sheet and the control's scoped styles:
  * each density's track height on either surface, the `'panel'` track's `--fab-bg-0` fill in all
  * seven palettes over every density's own fill and none in the `'pill'` shape, its idle, hover,
@@ -290,7 +290,7 @@ describe('the published SegmentedControl surface in Chromium', () => {
     await tab.$eval('input:focus', (radio) => radio.blur());
   });
 
-  it('paints the chosen segment Highlight behind HighlightText under forced colours, in every case, and an idle one apart (issues 2872, 2777)', async () => {
+  it('paints the chosen segment Highlight behind HighlightText under forced colours, in every case, and an idle one apart', async () => {
     await tab.emulateMedia({ forcedColors: 'active' });
     try {
       const system = await tab.evaluate(() => {
@@ -314,7 +314,7 @@ describe('the published SegmentedControl surface in Chromium', () => {
   });
 });
 
-describe('the published SegmentedControl keyboard ring under forced colours (issue 2872)', () => {
+describe('the published SegmentedControl keyboard ring under forced colours', () => {
   it('names the chosen segment’s ring canvastext, as the opt-out from the repaint would otherwise leave the accent', async () => {
     await tab.emulateMedia({ forcedColors: 'active' });
     try {

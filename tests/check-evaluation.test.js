@@ -253,7 +253,7 @@ test('the advantage record defaults to keep one extra die with disadvantage and 
   }
 });
 
-test('the advantage record keeps every authored key whatever the mode (issue 2007)', () => {
+test('the advantage record keeps every authored key whatever the mode', () => {
   const authored = {
     mode: 'bonus',
     extraDice: 3,
@@ -339,7 +339,7 @@ test('the additional-dice resource name is trimmed text kept whatever the toggle
   }
 });
 
-test('the progressive slot keeps a per-die comparison, meet unless exceed (issue 2067)', () => {
+test('the progressive slot keeps a per-die comparison, meet unless exceed', () => {
   assert.equal(normalizeProgressiveCraftingCheck({}).thresholdMode, 'meet');
   assert.equal(normalizeProgressiveCraftingCheck({ thresholdMode: 'exceed' }).thresholdMode, 'exceed');
   assert.equal(normalizeProgressiveCraftingCheck({ thresholdMode: 'sideways' }).thresholdMode, 'meet');

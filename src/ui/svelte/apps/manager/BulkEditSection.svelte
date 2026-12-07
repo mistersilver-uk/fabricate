@@ -1,6 +1,6 @@
 <!--
   The manager's ONE bulk edit SECTION heading: the uppercase micro-label, its optional label ROW (an
-  inline hint and/or a trailing staged-axis control) and its optional standing sub-hint (issue 772).
+  inline hint and/or a trailing staged-axis control) and its optional standing sub-hint.
   IT WRAPS NOTHING — heading, hint and sub-hint are emitted as SIBLINGS, because
   `BulkEditPanelShell`'s uniform flex `gap` supplies the panel's rhythm and a wrapper would collapse
   a section's internal spacing into one gap. `subhintAttr` / `subhintValue` are spread so an unset

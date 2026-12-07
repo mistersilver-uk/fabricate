@@ -44,7 +44,7 @@ const LEARN_RECIPE_MESSAGES = {
   noNewRecipesLearned: 'FABRICATE.Knowledge.NoNewRecipesLearned',
 };
 
-// Result messages for the GM-driven knowledge-management operations (issue 785).
+// Result messages for the GM-driven knowledge-management operations.
 // Every key is a STATIC literal at its call site so the localization guards can see it.
 const MANAGE_KNOWLEDGE_MESSAGES = {
   noItem: 'FABRICATE.Knowledge.Manage.NoItem',
@@ -62,7 +62,7 @@ const APPLY_USE_OUTCOME = Object.freeze({
 });
 
 /**
- * Visibility-phase counters (issue 1228). `candidateItemOffers` counts held documents offered to
+ * Visibility-phase counters. `candidateItemOffers` counts held documents offered to
  * the per-recipe recipe-item matcher, which an inventory-read counter cannot see once a snapshot
  * falls back to the memoised `heldItems()`; `candidateWalks` tells a smaller corpus from a real
  * saving. Process-global, like `SignatureValidator`'s counters, because the service is built in
@@ -89,7 +89,7 @@ export class RecipeVisibilityService {
   /**
    * @param {((item: object, components: object[], systemId: string) => (object|null))|null}
    *   [resolveComponentForItem] Never called here: it completes the per-pass inventory snapshot
-   *   this service hands down, so it matches `CraftingListingBuilder`'s (issue 1228).
+   *   this service hands down, so it matches `CraftingListingBuilder`'s.
    */
   constructor(
     recipeManager,
@@ -102,7 +102,7 @@ export class RecipeVisibilityService {
     this._partyLearnPool = partyLearnPool;
     this._resolveComponentForItem =
       typeof resolveComponentForItem === 'function' ? resolveComponentForItem : null;
-    // Retained recipe -> member-book lookups (issue 1077). Null until first use; validity is
+    // Retained recipe -> member-book lookups. Null until first use; validity is
     // the source array's identity + length + `definitionIndex` revision, so nothing here has
     // to be cleared by a mutator. See `_memoRecipeItemDefinitions`.
     this._recipeItemDefinitionMemo = null;
@@ -114,7 +114,7 @@ export class RecipeVisibilityService {
     return this.craftingSystemManager?.getSystem(recipe.craftingSystemId) || null;
   }
 
-  // The flat system visibility mode (issue 511): `resolveVisibilityMode`.
+  // The flat system visibility mode: `resolveVisibilityMode`.
   _getVisibilityMode(system) {
     return resolveVisibilityMode(system);
   }
@@ -159,8 +159,8 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * The member-book definitions of a recipe, retained so the array is stable across calls
-   * (issue 1077): `definitionIndex` keys on the candidate array object, and
+   * The member-book definitions of a recipe, retained so the array is stable across calls:
+   * `definitionIndex` keys on the candidate array object, and
    * `recipeItemDefinitionsContaining` returns a fresh array each time. Validity is the source
    * array's identity and length plus `definitionIndex`'s revision, which catches
    * `CraftingSystemManager` rewriting `recipeIds` in place
@@ -192,11 +192,11 @@ export class RecipeVisibilityService {
     return computed;
   }
 
-  // The member-book definitions of a recipe (issue 511 many-to-many); a recipe may live in
-  // several books, each with its own caps. The rule is `utils/recipeItemMembership.js`
-  // (issue 1155), and the basis is read from the system's `membershipResolvesByRecipeIds`
-  // marker, never re-derived from the arrays (issue 1011). The `recipeIds[]` leg uses the
-  // retained index (issue 1076); the memo keeps the result stable for it (issue 1077).
+  // The member-book definitions of a recipe (many-to-many); a recipe may live in
+  // several books, each with its own caps. The rule is `utils/recipeItemMembership.js`, and the
+  // basis is read from the system's `membershipResolvesByRecipeIds`
+  // marker, never re-derived from the arrays. The `recipeIds[]` leg uses the
+  // retained index; the memo keeps the result stable for it.
   _getRecipeItemDefinitions(recipe) {
     const system = this._getCraftingSystem(recipe);
     if (!system) return [];
@@ -252,7 +252,7 @@ export class RecipeVisibilityService {
     if (!legacyUuid) return defs;
     if (defs.some((def) => String(def?.originItemUuid || '').trim() === legacyUuid)) return defs;
     // Retained like the member list: `matchRecipeItemDefinition` indexes this array by
-    // identity, so rebuilding it per item rebuilt the index per item (issue 1077).
+    // identity, so rebuilding it per item would rebuild the index per item.
     const system = this._getCraftingSystem(recipe);
     if (!system) return [...defs, { id: null, originItemUuid: legacyUuid }];
     return this._memoLegacyMatchDefinitions(system, recipe, defs, legacyUuid);
@@ -290,7 +290,7 @@ export class RecipeVisibilityService {
 
   // Which member book an item is, and by which tier, via the shared system-scoped matcher
   // (roles leaf → legacy scalar → own uuid → compendium source → duplicate source). The
-  // id-less legacy synthetic entry matches only the source-uuid tiers (issue 567).
+  // id-less legacy synthetic entry matches only the source-uuid tiers.
   _matchRecipeItemForRecipe(recipe, item) {
     return matchRecipeItemDefinition(
       item,
@@ -311,7 +311,7 @@ export class RecipeVisibilityService {
 
   // The member book definition a specific owned item is, so learn/use read that book's caps.
   // A supplied item matching no member resolves to null (uncapped); only an absent item falls
-  // back to the first member book (issue 555).
+  // back to the first member book.
   _matchDefinitionForItem(recipe, item) {
     const defs = this._getRecipeItemDefinitions(recipe);
     if (!item) return defs[0] || null;
@@ -329,7 +329,7 @@ export class RecipeVisibilityService {
   }
 
   // Both accessors key on the shared `LEARNED_RECIPES_FLAG_KEY`: the companion knowledge grant
-  // writes the same flag (issue 1289), so a second spelling would read back empty.
+  // writes the same flag, so a second spelling would read back empty.
   _getLearnedMap(actor) {
     const learned = getFabricateFlag(actor, LEARNED_RECIPES_FLAG_KEY, {});
     return learned && typeof learned === 'object' ? learned : {};
@@ -372,7 +372,7 @@ export class RecipeVisibilityService {
     });
   }
 
-  // Mark a spent copy inert (`whenSpent: 'inert'`, issue 511): the item stays but stops
+  // Mark a spent copy inert (`whenSpent: 'inert'`): the item stays but stops
   // granting; `timesUsed` is written too so `_filterNonExhausted` excludes it.
   async _markRecipeItemInert(item, timesUsed) {
     await setFabricateFlag(item, 'recipeItemUsage', {
@@ -387,15 +387,15 @@ export class RecipeVisibilityService {
     return this._getRecipeItemCaps(recipe, definition).learn.learnScope || 'perInstance';
   }
 
-  // The recipeIds a reader must already have learned before this recipe (issue 544 —
-  // Required Knowledge, AND semantics). Empty when none are required.
+  // The recipeIds a reader must already have learned before this recipe
+  // (Required Knowledge, all-of semantics). Empty when none are required.
   _getRecipeItemPrerequisiteIds(recipe, definition = this._getRecipeItemDefinition(recipe)) {
     const ids = this._getRecipeItemCaps(recipe, definition).learn.prerequisiteIds;
     return Array.isArray(ids) ? ids : [];
   }
 
   // Whether a Required-Knowledge id still names a recipe; a dangling id is treated as removed,
-  // so the gate fails open like the character-prerequisite gate (issue 544).
+  // so the gate fails open like the character-prerequisite gate.
   _recipeExists(id) {
     if (typeof this.recipeManager?.getRecipe === 'function') {
       return this.recipeManager.getRecipe(id) != null;
@@ -404,7 +404,7 @@ export class RecipeVisibilityService {
     return all.some((candidate) => String(candidate?.id) === String(id));
   }
 
-  // Required Knowledge is met when Limited learning is off (issue 544) or the actor has learned
+  // Required Knowledge is met when Limited learning is off or the actor has learned
   // every still-existing required recipe. An empty requirement is met; a deleted prerequisite
   // is skipped (fail-open).
   _isPrerequisiteMet(recipe, actor, definition = this._getRecipeItemDefinition(recipe)) {
@@ -415,7 +415,7 @@ export class RecipeVisibilityService {
     return ids.filter((id) => this._recipeExists(id)).every((id) => !!learned?.[id]);
   }
 
-  // The character-prerequisite ids a reader must all pass to learn from this book (issue 544),
+  // The character-prerequisite ids a reader must all pass to learn from this book,
   // read off the definition's caps because `_getRecipeItemCaps` does not surface them.
   _getRecipeItemCharacterPrerequisiteIds(
     recipe,
@@ -434,8 +434,8 @@ export class RecipeVisibilityService {
     definition = this._getRecipeItemDefinition(recipe),
     rollData
   ) {
-    // The learning prerequisites gate only applies when Limited learning is ON
-    // (issue 544) — off means learn freely, neither gate enforced.
+    // The learning prerequisites gate only applies when Limited learning is on:
+    // off means learn freely, neither gate enforced.
     if (this._getRecipeItemCaps(recipe, definition).learn.limitLearning !== true) {
       return { met: true, reason: '' };
     }
@@ -467,7 +467,7 @@ export class RecipeVisibilityService {
     return `${system?.id || 'unknown'}::${itemKey}`;
   }
 
-  // The per-document learn count for the learn cap (issue 511), like `recipeItemUsage.timesUsed`:
+  // The per-document learn count for the learn cap, like `recipeItemUsage.timesUsed`:
   // it lives on the item document, so a stacked copy shares one count, it accumulates across
   // holders, and it survives transfer because the flag travels with the item.
   _getRecipeItemLearnCount(item) {
@@ -509,7 +509,7 @@ export class RecipeVisibilityService {
     return learnedKnowledgeObservable(system);
   }
 
-  // Per-recipe-item use/learn caps (issue 511), read from the recipe's book definition
+  // Per-recipe-item use/learn caps, read from the recipe's book definition
   // (`definition.caps`) so two books in one system can differ. No resolvable definition means
   // uncapped. `mode` and `dragDropEnabled` stay system-wide in `_getKnowledgeConfig`.
   _getRecipeItemCaps(recipe, definition = this._getRecipeItemDefinition(recipe)) {
@@ -542,7 +542,7 @@ export class RecipeVisibilityService {
         : 'perInstance';
     const learningMode =
       learnScope === 'total' ? 'party' : Number(learnsAllowed) > 1 ? 'ntimes' : 'once';
-    // `prerequisiteIds` (issue 544), AND semantics: prefer the array, else fold the legacy
+    // `prerequisiteIds`, all-of semantics: prefer the array, else fold the legacy
     // single `prerequisite` string; trimmed, stringified and de-duplicated.
     const rawPrerequisiteIds = Array.isArray(learn.prerequisiteIds)
       ? learn.prerequisiteIds
@@ -576,7 +576,7 @@ export class RecipeVisibilityService {
     };
   }
 
-  // Caps from a book definition alone (issue 785), for the GM Knowledge surface, which names
+  // Caps from a book definition alone, for the GM Knowledge surface, which names
   // no recipe. Routes through `_getRecipeItemCaps` so the legacy-field derivations still
   // apply; a missing definition resolves to uncapped.
   _capsForDefinition(definition) {
@@ -586,7 +586,7 @@ export class RecipeVisibilityService {
   /**
    * The owned documents that are one of `recipe`'s member books, in the deterministic
    * (actor, item) order the learn/use paths select on. `snapshot` (built from these actors) is
-   * a read optimisation only (issue 1077): its per-system book candidates are a superset every
+   * a read optimisation only: its per-system book candidates are a superset every
    * matcher can accept, and the per-recipe matcher still decides every entry, so both paths
    * return the identical array.
    *
@@ -595,7 +595,7 @@ export class RecipeVisibilityService {
    */
   _collectCandidateItems(recipe, craftingActor, componentSourceActors = [], snapshot = null) {
     // A recipe in no book has an empty match-definition set, so the walk could only return
-    // `[]`; answer without scanning inventory, the common configuration (issue 1077).
+    // `[]`; answer without scanning inventory, the common configuration.
     if (!this._hasRecipeItemReference(recipe)) return [];
 
     const offered = this._candidateItemEntries(
@@ -643,7 +643,7 @@ export class RecipeVisibilityService {
     return entries;
   }
 
-  // Drop candidates that reached their own book's use cap (issue 511): with many-to-many
+  // Drop candidates that reached their own book's use cap: with many-to-many
   // membership each is judged against the book it is (`_matchDefinitionForItem`). A book that
   // does not limit uses, or has an invalid `maxUses`, keeps the item (fail-open).
   _filterNonExhausted(recipe, matches) {
@@ -708,7 +708,7 @@ export class RecipeVisibilityService {
       componentSourceActors,
       snapshot
     );
-    // Each candidate is judged against its OWN book's use caps (per-book, issue 511).
+    // Each candidate is judged against its own book's use caps (per-book).
     const matchedItems = this._filterNonExhausted(recipe, allMatches);
     const hasMatchedItem = matchedItems.length > 0;
 
@@ -727,22 +727,22 @@ export class RecipeVisibilityService {
       hasMatchedItem,
       matchedItems,
       // Owned copies before per-book filtering, so a caller can answer "exhausted?" as
-      // `candidateItemCount > 0 && matchedItems.length === 0` without rescanning (issue 1077).
+      // `candidateItemCount > 0 && matchedItems.length === 0` without rescanning.
       candidateItemCount: allMatches.length,
     };
   }
 
   /**
    * Whether a recipe's item knowledge is exhausted for a viewer: at least one matching copy is
-   * owned and every one has reached its own book's `maxUses` (issue 511). Owning none is an
+   * owned and every one has reached its own book's `maxUses`. Owning none is an
    * unknown/teaser state, not exhausted. It uses the learn/use paths' candidate filter, so the
    * listing's "exhausted" agrees with what the engine refuses to consume.
    *
    * @param {object|null} [args.knowledge] An {@link evaluateKnowledgeAccess} result for this
    *   recipe and actor set; when it carries `candidateItemCount` the answer is read from it with
-   *   no rescan (issue 1077).
-   * @param {object|null} [args.snapshot] The per-pass inventory snapshot for the rescan branch
-   *   (issue 1228), which `global`/`restricted` systems with book definitions reach per row.
+   *   no rescan.
+   * @param {object|null} [args.snapshot] The per-pass inventory snapshot for the rescan branch,
+   *   which `global`/`restricted` systems with book definitions reach per row.
    */
   isKnowledgeItemExhausted({
     recipe,
@@ -1060,7 +1060,7 @@ export class RecipeVisibilityService {
 
   /**
    * The corpus-wide visibility pass: every enabled recipe a viewer may see, with its access.
-   * One inventory snapshot is built per pass and threaded down (issue 1077), so the per-recipe
+   * One inventory snapshot is built per pass and threaded down, so the per-recipe
    * cost follows the books held rather than the whole inventory. It is a per-pass value, never
    * a cache, so it cannot go stale.
    *
@@ -1090,7 +1090,7 @@ export class RecipeVisibilityService {
   }
 
   // The per-pass inventory snapshot, via the shared `buildPassInventorySnapshot`, which owns
-  // the legacy-uuid collection and the matcher so no caller builds a partial one (issue 1228).
+  // the legacy-uuid collection and the matcher so no caller builds a partial one.
   _passSnapshot(recipes, craftingActor, componentSourceActors) {
     return buildPassInventorySnapshot({
       craftingActor,
@@ -1158,14 +1158,14 @@ export class RecipeVisibilityService {
     // on the GM bypass: a GM who owns a matching item can learn, and one who owns none still
     // cannot.
     const allMatches = this._collectCandidateItems(recipe, craftingActor, componentSourceActors);
-    // Candidate exhaustion is judged per candidate's OWN book (per-book caps, issue 511).
+    // Candidate exhaustion is judged per candidate's own book (per-book caps).
     const matchedItems = this._filterNonExhausted(recipe, allMatches);
     const selected = this._selectDeterministic(matchedItems);
     if (!selected) {
       return { success: false, message: LEARN_RECIPE_MESSAGES.noMatchingItem };
     }
 
-    // Resolve the selected book once: the character-prerequisite gate (issue 544) and the
+    // Resolve the selected book once: the character-prerequisite gate and the
     // `consumeOnLearn` deletion anchor on the owned book, not the first member book.
     const selectedDefinition = this._matchDefinitionForItem(recipe, selected.item);
     const characterGate = this._meetsCharacterPrerequisites(
@@ -1201,7 +1201,7 @@ export class RecipeVisibilityService {
     };
   }
 
-  // Whether the recipe's book has an effective learn cap (issue 511): `limitRecipes` and a
+  // Whether the recipe's book has an effective learn cap: `limitRecipes` and a
   // finite positive `maxRecipes`. An invalid `maxRecipes` is treated as uncapped, like an
   // invalid `maxUses` in `_filterNonExhausted`, rather than as a zero budget.
   _isRecipeItemLearnCapped(recipe, definition = this._getRecipeItemDefinition(recipe)) {
@@ -1218,7 +1218,7 @@ export class RecipeVisibilityService {
 
   // Capped recipes always take the item-sheet picker ('manual') and are never auto-learned on
   // drop ('auto'); uncapped ones auto-learn when `dragDropEnabled === true`, else take the
-  // picker (issue 511), so one dropped book can auto-learn some recipes and route the rest.
+  // picker, so one dropped book can auto-learn some recipes and route the rest.
   _isRecipeEligibleForOwnedItemLearning(recipe, mode = 'auto') {
     if (!recipe || recipe.enabled === false) return false;
 
@@ -1253,7 +1253,7 @@ export class RecipeVisibilityService {
       if (!definition) return false;
       // The bulk on-drop path (`mode: 'auto'`) refuses a registered definition matched only
       // by tier 4 (`_stats.duplicateSource`), the duplicated-book ambiguity, because a silent
-      // bulk grant is not reversible (issue 555). Explicit learn, the picker and display paths
+      // bulk grant is not reversible. Explicit learn, the picker and display paths
       // still honour tier 4. An id-less legacy synthetic entry can only ever match at tier 4,
       // so it is exempt, or its on-drop learning would be disabled for good.
       if (mode === 'auto' && tier === 'duplicate' && definition.id) return false;
@@ -1326,13 +1326,13 @@ export class RecipeVisibilityService {
     // Capped recipes learn one at a time through the item-sheet picker, never in bulk, so
     // they are suppressed here per recipe; uncapped recipes in the same drop still learn.
     const matchedRecipes = this._getOwnedItemLearningCandidates({ ownedItem, mode }).filter(
-      // Resolve the cap against this owned book (issue 555), not the recipe's first member
+      // Resolve the cap against this owned book, not the recipe's first member
       // book: a recipe can live in several books with different caps.
       (recipe) =>
         !this._isRecipeItemLearnCapped(recipe, this._matchDefinitionForItem(recipe, ownedItem))
     );
     const learnedMap = this._getLearnedMap(actor);
-    // Resolve the reader's roll data once for the whole preview (issue 544).
+    // Resolve the reader's roll data once for the whole preview.
     const rollData = actor?.getRollData?.() ?? {};
     const alreadyLearnedRecipes = [];
     const learnableRecipes = [];
@@ -1350,7 +1350,7 @@ export class RecipeVisibilityService {
       learnableRecipes.push(recipe);
     }
 
-    // `consumeOnLearn` comes from this owned book's caps (issue 511), never the legacy
+    // `consumeOnLearn` comes from this owned book's caps, never the legacy
     // system-wide `knowledge.learn.consumeOnLearn`, which the normalizer rebuilds away and the
     // 1.11.0 migration strips. An unresolved definition consumes. Capped books ignore it, but
     // they are already excluded above.
@@ -1442,7 +1442,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * The capped recipes an actor can still learn from one owned book (issue 511), with its
+   * The capped recipes an actor can still learn from one owned book, with its
    * remaining learn budget (`maxRecipes − count`, 0 once spent). Uncapped recipes learn in
    * bulk via `learnRecipesFromOwnedItem` instead.
    *
@@ -1486,7 +1486,7 @@ export class RecipeVisibilityService {
 
     const learnedMap = this._getLearnedMap(actor);
     // Exclude recipes failing Required Knowledge or a character prerequisite, which
-    // `learnOneRecipeFromItem` would refuse (issue 544).
+    // `learnOneRecipeFromItem` would refuse.
     const rollData = actor?.getRollData?.() ?? {};
     const unlearned = cappedCandidates.filter((recipe) => {
       if (learnedMap?.[recipe.id]) return false;
@@ -1504,7 +1504,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Learn one capped recipe from an owned book (issue 511) within its per-document budget:
+   * Learn one capped recipe from an owned book within its per-document budget:
    * writes one `learnedRecipes` entry, increments the document's learn count, and deletes the
    * book when the count reaches `maxRecipes` iff `destroyWhenSpent`. `consumeOnLearn` is
    * ignored for capped books.
@@ -1664,7 +1664,7 @@ export class RecipeVisibilityService {
 
   /**
    * Learn one recipe from a book the crafting actor or a component-source actor owns, for the
-   * Inventory learn affordance (issue 511). A capped book delegates to
+   * Inventory learn affordance. A capped book delegates to
    * {@link learnOneRecipeFromItem}; an uncapped one (including an invalid `maxRecipes`) writes
    * one `learnedRecipes` entry and never consumes the book, so a multi-recipe book is not
    * stranded.
@@ -1707,7 +1707,7 @@ export class RecipeVisibilityService {
     // invalid cap falls through to uncapped.
     const selectedDefinition = this._matchDefinitionForItem(recipe, selected.item);
 
-    // The character-prerequisite gate is per book, so check the owned one (issue 544); the
+    // The character-prerequisite gate is per book, so check the owned one; the
     // capped branch re-checks the same book inside `learnOneRecipeFromItem`.
     const characterGate = this._meetsCharacterPrerequisites(
       recipe,
@@ -1758,7 +1758,7 @@ export class RecipeVisibilityService {
     if (!['item', 'itemOrLearned'].includes(mode)) return;
 
     const matches = this._collectCandidateItems(recipe, craftingActor, componentSourceActors);
-    // Filter and select per candidate's own book caps (issue 511): a first member book that
+    // Filter and select per candidate's own book caps: a first member book that
     // does not limit uses must not skip tracking when another member book does.
     const nonExhausted = this._filterNonExhausted(recipe, matches);
     const selected = this._selectDeterministic(nonExhausted);
@@ -1774,7 +1774,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Spend one use of one recipe item copy (issue 785): the single decision point for the
+   * Spend one use of one recipe item copy: the single decision point for the
    * increment, the exhaustion test and the `whenSpent` disposal, shared by
    * `applyRecipeItemUseOnCraft` and the GM's `expendRecipeItemUse`.
    *
@@ -1824,7 +1824,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Spend one use of a GM-nominated owned copy (issue 785, the Knowledge surface's Expend). No
+   * Spend one use of a GM-nominated owned copy (the Knowledge surface's Expend). No
    * visibility or knowledge gate applies, and GM authorization belongs at the manager service
    * seam. A vanished copy yields a result, never a throw; a spent or uncapped copy writes
    * nothing and returns a failure.
@@ -1859,7 +1859,7 @@ export class RecipeVisibilityService {
     const learnedMap = this._getLearnedMap(craftingActor);
     if (learnedMap?.[recipe.id]) return;
     // A reader who fails the recipe's Required-Knowledge or character-prerequisite
-    // gate does not auto-learn it on craft (issue 544). Silent — craft side effect.
+    // gate does not auto-learn it on craft. Silent — craft side effect.
     if (!this._isPrerequisiteMet(recipe, craftingActor)) return;
     if (!this._meetsCharacterPrerequisites(recipe, craftingActor).met) return;
     const next = {
@@ -1873,9 +1873,9 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Forget every learned entry `isStale` rejects, on the actors this client may write
-   * (issue 970): `cleanupLearnedRecipes` runs on every client with no GM relay. Ids come from
-   * the entry-boundary reader, never `Object.keys` (issue 1143): `Document#update` nests a
+   * Forget every learned entry `isStale` rejects, on the actors this client may write:
+   * `cleanupLearnedRecipes` runs on every client with no GM relay. Ids come from
+   * the entry-boundary reader, never `Object.keys`: `Document#update` nests a
    * dotted id, so a top-level key is only its first segment, and deleting it removes every
    * sibling. See `recipeKeyedFlagEntries.js`.
    */
@@ -1902,7 +1902,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * The subject-targeted prune (issue 1226): drop learned entries naming recipes the caller
+   * The subject-targeted prune: drop learned entries naming recipes the caller
    * just deleted. The mutation-time fallback for {@link cleanupLearnedRecipes} when the corpus
    * cannot be attested complete; it needs no Valid Id Basis, and an entry for a never-read
    * recipe survives.
@@ -1916,13 +1916,13 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * The shared crafting-knowledge deletion primitive (issue 773) behind erase-one and the
+   * The shared crafting-knowledge deletion primitive behind erase-one and the
    * reset grains. Removes each id from `flags.fabricate.fabricate.learnedRecipes` (and
    * `discoveryProgress` when `clearDiscovery`) with forced deletions built by
    * `forcedDeletionEntry`, batched into one `Actor#update`. Never a rebuilt map through
    * `setFlag` alone: that merge keeps keys, so the entry resurrects on reload.
    *
-   * Both stores are read through the entry-boundary reader (issue 1143), since a dotted id is
+   * Both stores are read through the entry-boundary reader, since a dotted id is
    * persisted as a subtree. An id a batched deletion cannot remove exactly (an unsafe segment,
    * another entry nested inside it, or `__proto__`/`constructor`/`prototype`) routes the store
    * to a delete-then-write fallback: two sequential awaited operations, never one update, which
@@ -1991,7 +1991,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * How one recipe-id-keyed store must be cleared (issue 1143). `entries` is the entry-boundary
+   * How one recipe-id-keyed store must be cleared. `entries` is the entry-boundary
    * view, not the raw map. `needsRebuild` is true when any requested id cannot be removed by a
    * batched per-id deletion without destroying something else ({@link isDirectlyDeletableId});
    * it is per store because the fallback rewrites the whole map.
@@ -2045,7 +2045,7 @@ export class RecipeVisibilityService {
    * The delete-then-write fallback: drop the parent key first, then re-write the retained map
    * so the merge lands on an absent key. Two sequential awaited operations, never one update,
    * which `mergeObject` may apply delete-after-insert. The retained map is rebuilt from the
-   * entry view, not the raw top level (issue 1143), or the just-deleted entry is written back.
+   * entry view, not the raw top level, or the just-deleted entry is written back.
    * A retained dotted id re-splits on this write, the documented fidelity limit; no surviving
    * entry is destroyed.
    */
@@ -2077,7 +2077,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Reset one system's learned knowledge for one actor (issue 773): every learned entry whose
+   * Reset one system's learned knowledge for one actor: every learned entry whose
    * recipe belongs to `systemId`, plus its `discoveryProgress`. Orphan keys whose recipe no
    * longer resolves stay, since they cannot be attributed to a system.
    *
@@ -2087,7 +2087,7 @@ export class RecipeVisibilityService {
     if (!actor || typeof actor.update !== 'function') {
       return { success: false, count: 0 };
     }
-    // Entry-boundary ids, not `Object.keys` (issue 1143): a dotted id's first segment
+    // Entry-boundary ids, not `Object.keys`: a dotted id's first segment
     // resolves to no recipe, so the reset would skip it.
     const ids = [...readLearnedRecipeEntries(this._getLearnedMap(actor)).keys()].filter(
       (id) => this._getRecipeById(id)?.craftingSystemId === systemId
@@ -2096,7 +2096,7 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Reset all learned knowledge for one actor across every system (issue 773): every learned
+   * Reset all learned knowledge for one actor across every system: every learned
    * key including orphans, plus every `discoveryProgress` entry.
    *
    * @returns {Promise<{ success: boolean, count: number }>}
@@ -2105,7 +2105,7 @@ export class RecipeVisibilityService {
     if (!actor || typeof actor.update !== 'function') {
       return { success: false, count: 0 };
     }
-    // Entry-boundary ids for both stores (issue 1143): `Object.keys` yields a dotted id's
+    // Entry-boundary ids for both stores: `Object.keys` yields a dotted id's
     // first segment, whose deletion takes every sibling with it.
     const ids = [
       ...new Set([

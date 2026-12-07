@@ -1,4 +1,4 @@
-/** The two vocabularies both studios' stage complication lists name a macro and a trigger by (issue 2446). */
+/** The two vocabularies that both studios' stage complication lists use to name a macro and a trigger. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

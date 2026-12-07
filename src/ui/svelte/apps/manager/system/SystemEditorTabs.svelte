@@ -4,7 +4,7 @@
   form) and Validation (the kind-grouped validation issue list). The Validation tab carries
   a danger/warning badge of open issues.
 
-  A thin caller of the promoted `EditorTabs` primitive (issue 1362): this file owns the tab
+  A thin caller of the shared `EditorTabs` primitive: this file owns the tab
   list and this site's DOM contract — the `data-system-tab` hook, the `system-tab-*` /
   `system-panel-*` id stem whose one panel `SystemEditView.svelte` renders, and the strip's own
   aria-label. It passes `manager-environment-tabs`, `manager-system-tabs` and the

@@ -26,7 +26,7 @@ export function componentSet(id, components) {
   return { id, components };
 }
 
-/** Build a first-class-Tool-like object (issue 561). */
+/** Build a first-class-Tool-like object. */
 export function tool(id, refs = {}) {
   const { registeredItemUuid = null, originItemUuid = null, aliasItemUuids = [], componentId, name } = refs;
   const built = { id, registeredItemUuid, originItemUuid, aliasItemUuids };

@@ -1,5 +1,5 @@
 /**
- * Phase D0's last section (issue 3046): a routed-by-check studio switched into Iterative from
+ * Phase D0's last section: a routed-by-check studio switched into Iterative from
  * Crafting Settings and walked. It publishes `d0RequiredCapturesComplete`, the milestone the phase's
  * tolerate-or-fail `catch` reads, and removes the studio before phase E so no player frame lists it.
  */

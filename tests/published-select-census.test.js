@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Select` (issue 2454): every
+ * The module sheet and every component style against the published `Select`: every
  * selector that names a `fabricate-select*` or `fabricate-picker*` class, which of them a published
  * select can match, and the classes its trigger and panel draw. A rule a published select takes
  * names only classes it draws and no Fabricate root, so it draws the trigger in `target` and the
@@ -7,7 +7,7 @@
  * hook no published key draws. Its trigger is a bare `button`, so it also takes the four module
  * rules a published `Button` does, `.fabricate-manager button`'s `font: inherit` under the Manager
  * alone, as every select of Fabricate's own does.
- * `fill` (issue 2904) draws `fabricate-select-fill` on the picker root, which two family rules read.
+ * `fill` draws `fabricate-select-fill` on the picker root, which two family rules read.
  * Limit: the census takes on trust that no extension target sits under a pinned ancestor, reads a
  * component's selector only where `:global` reaches it, and counts every class a member of a
  * companion's `options` can draw as drawn, the private members' included.

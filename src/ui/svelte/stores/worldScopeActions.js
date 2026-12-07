@@ -1,5 +1,5 @@
 /**
- * The GM write path over the three world-scope entity settings (issue 1362, epic 1357).
+ * The GM write path over the three world-scope entity settings.
  *
  * ## Sections are OPAQUE - values, not keys
  *
@@ -12,7 +12,7 @@
  * scope does not declare and answers `false`.
  *
  * A COMPONENT HAS TWO SECTIONS. `COMPONENT_SECTIONS` is `['category', 'essences']` — the world
- * essence map joined at issue 1371 r18-store (maintainer ruling M31), so
+ * essence map being the second section, so
  * `updateWorldDefaultSection(id, 'essences', map)` is the write the world entry's editor and
  * the catalogue's bulk `Essence values` group make, and `setSectionInherited(id, systemId,
  * 'essences', …)` is the rules editor's inherit choice. Salvage, complications and `difficulty`
@@ -33,7 +33,7 @@
  *   (`componentScope.js`) is what folds the world set, the muted list and the system's own
  *   tags into an effective one, and nothing in this module calls it, because a write path has
  *   no reason to resolve. Said plainly because the earlier wording implied this module had
- *   shipped the read, which PR 6a would have built on.
+ *   shipped the read, which a later lane would have built on.
  *
  * ## `setEnabled` DOES NOT EXIST on the component type
  *
@@ -679,7 +679,7 @@ function cloneMembership(record) {
 }
 
 /**
- * Build the WORLD VOCABULARY write path (issue 1392, epic 1357, PR 7a).
+ * Build the world vocabulary write path.
  *
  * ## A SEPARATE BUILDER, not a fourth `WRITE_DESCRIPTORS` entry
  *
@@ -871,7 +871,7 @@ export function createWorldScopeActions({ getStores }) {
       getStore: getStores?.[entityType] ?? (() => null),
     });
   }
-  // ATTACHED AFTER THE DESCRIPTOR LOOP, NEVER INSIDE IT (issue 1392). The vocabulary is not a
+  // Attached after the descriptor loop, never inside it. The vocabulary is not a
   // scoped-entity type and mints a different key set entirely; see `createWorldVocabularyActions`.
   actions.vocabulary = createWorldVocabularyActions({
     getStore: getStores?.vocabulary ?? (() => null),

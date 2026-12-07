@@ -1,4 +1,4 @@
-/** The narrow boot-and-assert arm (issue #1088). */
+/** The narrow boot-and-assert arm. */
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

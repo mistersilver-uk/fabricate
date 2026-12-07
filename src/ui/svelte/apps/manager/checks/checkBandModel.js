@@ -1,6 +1,6 @@
 /**
  * The read-only band pictures the Studio draws for every summed check except roll-over against a
- * fixed DC (ruling R2). Pure: each total in the window is graded by the runtime's own comparison
+ * fixed DC. Pure: each total in the window is graded by the runtime's own comparison
  * and routed classification, and contiguous runs become bands, so the picture cannot disagree
  * with a roll. Tier Steppers stay the authority; this only draws them.
  */
@@ -80,7 +80,7 @@ export function oddsRowTone(row, index, count, { progressive = false } = {}) {
 }
 
 /**
- * Whether a strip keeps its drag handles: only summed roll-over against a fixed DC (R2), judged by
+ * Whether a strip keeps its drag handles: only summed roll-over against a fixed DC, judged by
  * the evaluation the runtime grades with, so an inert count record keeps them.
  */
 export function bandsAreEditable(evaluation) {
@@ -485,7 +485,7 @@ function countGradedBands({ required, outcomes, names }) {
 }
 
 /**
- * A counting check's read-only bands in net successes (ruling R2), worst first, each with its
+ * A counting check's read-only bands in net successes, worst first, each with its
  * `tone`: relative tiers at `required + outcome.dc` with the best met winning as the runtime
  * routes, fixed ranges as authored, or pass/fail at `required` when `outcomes` is null. While
  * cancelling is on, a first `Botch` band stands below zero. `names` carries `{ success, failure,

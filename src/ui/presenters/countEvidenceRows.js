@@ -1,6 +1,6 @@
 /**
  * The summary line and rows a result box and a result chat card state for an executed
- * success-counting check (issue 2006), read from its display projection's `count` only: Success
+ * success-counting check, read from its display projection's `count` only: Success
  * on, Count, Needed and Pre-rolled, or for a pool reduced to zero, Pool and Result. `localize` is
  * key-only, as every card module's is.
  */
@@ -43,7 +43,7 @@ const KEYS = Object.freeze({
   spentResource: 'FABRICATE.Check.BoughtDice.SpentResource',
 });
 
-/** The summary keys of a pool without and with bought dice (issue 2008). */
+/** The summary keys of a pool without and with bought dice. */
 const SUMMARY_KEYS = Object.freeze({
   plain: { line: KEYS.summary, grown: KEYS.summaryGrown },
   bought: {
@@ -185,7 +185,7 @@ function preRolledRow(display, loc) {
   return text ? { id: 'preRolled', label: loc(KEYS.preRolled), text } : null;
 }
 
-/** `1 bought · spent 1 Momentum`, or without a Resource name `1 bought · spent 1` (issue 2008). */
+/** `1 bought · spent 1 Momentum`, or without a Resource name `1 bought · spent 1`. */
 function additionalDiceRow(count, loc) {
   const bought = count.boughtDice;
   if (!bought) return null;

@@ -1,6 +1,6 @@
 /**
- * Issue 2003 — the activity adapters resolve and validate a check's target before any Fabricate
- * roll (QE3). Every cell drives a real engine entry point with a counting `Roll` and asserts the
+ * The activity adapters resolve and validate a check's target before any Fabricate
+ * roll. Every cell drives a real engine entry point with a counting `Roll` and asserts the
  * refusal, zero rolls (Tool dice included) and zero effects, then a positive control that rolls once.
  */
 import test from 'node:test';
@@ -366,7 +366,7 @@ test('a dynamic target macro runs only after validation and receives the adjuste
       'the payload evaluation is a clone'
     );
     assert.equal(result.data.target, 15, 'the truncated macro result replaces the anchor');
-    assert.deepEqual(result.data.targetTerms, [{ kind: 'anchor', value: 15 }], 'issue 2005');
+    assert.deepEqual(result.data.targetTerms, [{ kind: 'anchor', value: 15 }]);
 
     MacroExecutor.run = async () => {
       throw new Error('boom');
@@ -512,7 +512,7 @@ test('a routed roll names no Target in its flavor, fixed range or not; relative 
   );
 });
 
-test('a pass/fail roll-under flavor names the final target, as the chip and data.target do (M1)', async () => {
+test('a pass/fail roll-under flavor names the final target, as the chip and data.target do', async () => {
   const actor = { name: 'Scavenger', system: {}, getRollData: () => ({}) };
   const tool = { ...HAMMER, bonus: { enabled: true, expression: '2' } };
   const toolItems = [{ tool: HAMMER, contributionInput: { tool, primaryActor: actor } }];
@@ -672,7 +672,7 @@ test('crafting takes the selected recipe tier adjustment over the base', async (
   assert.deepEqual([result.data.target, result.success], [27, true], '55 × ½, floored');
 });
 
-// ── QE5: the production placement path ────────────────────────────────────────
+// ── The production placement path ────────────────────────────────────────
 
 /** A sum/under crafting check with a Tool scalar +2 and a library scalar +1, and no overrides. */
 async function sumUnderWithScalars(total) {
@@ -705,12 +705,12 @@ async function sumUnderWithScalars(total) {
   return { result, constructed };
 }
 
-test('QE5: a sum/under Tool and library scalar append no term to the rolled formula', async () => {
+test('a sum/under Tool and library scalar append no term to the rolled formula', async () => {
   const { constructed } = await sumUnderWithScalars(13);
   assert.deepEqual(constructed, ['2', '1d20'], 'the Tool scalar evaluates once; the check rolls bare');
 });
 
-test('QE5: the Tool and library scalars raise the target by 3 exactly once', async () => {
+test('the Tool and library scalars raise the target by 3 exactly once', async () => {
   const passed = (await sumUnderWithScalars(13)).result;
   assert.equal(passed.success, true, 'anchor + 3 passes');
   assert.deepEqual([passed.data.dc, passed.data.target, passed.data.margin], [10, 13, 0]);
@@ -1140,7 +1140,7 @@ test('a Journal-prompted roll-high gathering check shows its DC chip, subtitle a
   assert.equal(surface.view.chipText, 'DC 15 · meet or beat', 'a roll-high check still names its DC');
 });
 
-test('a Journal-prompted roll-high gathering check against a character value names its target, not a DC (G5)', async () => {
+test('a Journal-prompted roll-high gathering check against a character value names its target, not a DC', async () => {
   const engine = new GatheringEngine({ localize: (key) => key });
   const { system, environment, task } = gatheringFixture({ mode: 'routed' });
   Object.assign(system.gatheringCraftingCheck.routed, {
@@ -1221,14 +1221,14 @@ async function preparedTyped(rollFormula) {
   }
 }
 
-test('a Journal check records its typed formula, and its dice line names the path (QE r3 1)', async () => {
+test('a Journal check records its typed formula, and its dice line names the path', async () => {
   const result = await preparedTyped('1d20 + @skills.smith.level');
   assert.equal(result.data.rollFormula, '1d20 + @skills.smith.level');
   const line = checkDiceLine(executedCheckDisplay(result), shippedLocalize);
   assert.ok(line.includes('12 @skills.smith.level'), line);
 });
 
-test('the typed formula is recorded after the retired-placeholder shim (QE r3 3)', async () => {
+test('the typed formula is recorded after the retired-placeholder shim', async () => {
   const prepared = await preparedTyped('1d20 + @craftingmod + @skills.smith.level');
   assert.equal(prepared.data.rollFormula, '1d20 + @skills.smith.level');
   const line = checkDiceLine(executedCheckDisplay(prepared), shippedLocalize);
@@ -1286,7 +1286,7 @@ test('the prepared evaluator refuses progressive sum/under before any roll', asy
   assert.deepEqual(constructed, []);
 });
 
-// ── executed target terms (issue 2005) ─────────────────────────────────────────
+// ── executed target terms ─────────────────────────────────────────
 
 /** A `Roll` whose `1d4` pre-roll totals 3 and whose main `3d6` totals 9; a constant totals itself. */
 function installVerificationRoll() {
@@ -1399,7 +1399,7 @@ test('the gathering evaluator hands back no executed visibility, which its run w
   delete globalThis.Roll;
 });
 
-test('the ordinary engine prompt carries the check offer, and the prompt view keeps it (issue 2005)', async () => {
+test('the ordinary engine prompt carries the check offer, and the prompt view keeps it', async () => {
   const offered = async (offerSituationalBonus) => {
     const surface = stubPromptSurface(() => null);
     try {

@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `IconButton` (issue 2601): the
+ * The module sheet and every component style against the published `IconButton`: the
  * 40 selectors that name its root class, which of them a published icon button can match, where
  * those sit and what they draw, the bare `button` rules it also takes, the `data-*` names they
  * read, and the classes its file spells on the root.

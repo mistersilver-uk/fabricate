@@ -1,4 +1,4 @@
-/** Issue 676 — wiring `component.salvage.enabled` to a GM control. */
+/** Wiring `component.salvage.enabled` to a GM control. */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -9,7 +9,8 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
-// The DC preset control is the shared `<Select>` since issue 1510: choosing a value is an
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
+// The DC preset control is the shared `<Select>`: choosing a value is an
 // open-then-click on a panel portaled onto the mount target, and the chosen value is read back off
 // its own option list rather than off a `value` property a button does not have.
 import {
@@ -107,13 +108,23 @@ function track(overrides = {}) {
   };
 }
 
-describe('ComponentEditView — salvage enablement (issue 676)', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+let restoreI18n;
+const EDITOR = 'FABRICATE.Admin.Manager.Component.SalvageEditor';
+const ROUTED = 'FABRICATE.Admin.SystemSettings.SalvageResolutionRouted';
 
-  // ── AC9: enablement ships ACCURATE ───────────────────────────────────────
+describe('ComponentEditView — salvage enablement', () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
-  it('AC9: an enabled-ABSENT component with authored results renders the toggle OFF', async () => {
+  // ── Enablement ships accurate ───────────────────────────────────────
+
+  it('an enabled-ABSENT component with authored results renders the toggle OFF', async () => {
     // THE MUTATION THIS EXISTS TO CATCH.
     const { dirtyEvents, props: mountProps } = track({
       component: { salvage: { resultGroups: RESULT_GROUPS } },
@@ -123,12 +134,12 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     // The `is-on`/`is-off` pair now rides the SWITCH rather than a wrapping card.
     assert.ok(enableToggle(target).classList.contains('is-off'), 'absent reads disabled');
     assert.equal(enableToggle(target).getAttribute('aria-pressed'), 'false');
-    // ...and rendering it must NOT re-save. Decision 6 is "no migration".
+    // ...and rendering it must not re-save. Rendering is not a migration.
     assert.ok(!dirtyEvents.includes(true), 'merely rendering never marks the editor dirty');
     harness.remount();
   });
 
-  it('AC9: an explicit enabled:false renders the toggle OFF and stays clean', async () => {
+  it('an explicit enabled:false renders the toggle OFF and stays clean', async () => {
     const { dirtyEvents, props: mountProps } = track({
       component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } },
     });
@@ -138,10 +149,10 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  // ── AC4: round-trip, and the 651 shape ───────────────────────────────────
+  // ── Round-trip, and the allowlist trap ───────────────────────────────────
 
-  it('AC4: toggling salvage enablement makes the editor dirty (which is what enables Save)', async () => {
-    // The 651 shape: `salvageSignatureOf` is an ALLOWLIST. Drop `enabled` from it and
+  it('toggling salvage enablement makes the editor dirty (which is what enables Save)', async () => {
+    // The allowlist trap: `salvageSignatureOf` is an allowlist. Drop `enabled` from it and
     // persistence still works and the switch still flips — but nothing is ever dirty,
     // Save never enables, and the GM's toggle is silently discarded on exit.
     const { dirtyEvents, props: mountProps } = track({
@@ -158,7 +169,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC4: off→on→off returns the editor to CLEAN (the undefined-baseline trap)', async () => {
+  it('off→on→off returns the editor to CLEAN (the undefined-baseline trap)', async () => {
     // `isDirty()` compares against `cloneSalvage(component.salvage)`. With `enabled` in
     // the signature but NOT defaulted in cloneSalvage, an absent key leaves an
     // `undefined` baseline — so `false` never re-equals it and the editor sticks dirty
@@ -178,7 +189,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC13: updates.salvage stays a FULL spread — a partial patch would wipe resultGroups', async () => {
+  it('updates.salvage stays a FULL spread — a partial patch would wipe resultGroups', async () => {
     // `CraftingSystemManager.updateItem` does `{...existing, ...updates}`.
     const { drafts, props: mountProps } = track({
       component: {
@@ -198,9 +209,9 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  // ── AC4 / AC12: Ruling A — what collapses, and what must not ─────────────
+  // ── What collapses, and what must not ─────────────
 
-  it('AC4 + AC12: with salvage OFF the chrome collapses but the group editor stays usable', async () => {
+  it('with salvage OFF the chrome collapses but the group editor stays usable', async () => {
     const target = await harness.mount(
       props({
         component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } },
@@ -219,15 +230,15 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC4: with salvage ON the chrome renders', async () => {
+  it('with salvage ON the chrome renders', async () => {
     const target = await harness.mount(props({ salvageResolutionMode: 'routed' }));
     assert.ok(target.querySelector('[data-salvage-routing]'), 'routing renders');
     assert.ok(target.querySelector('[data-salvage-dc-override]'), 'the DC control renders');
     harness.remount();
   });
 
-  it('AC12: THE DEADLOCK — a zero-group component can be taken to one group and then enabled', async () => {
-    // The circle that killed decision 8's first draft.
+  it('THE DEADLOCK — a zero-group component can be taken to one group and then enabled', async () => {
+    // The circle: a toggle that needs a group, and a group editor that needs the toggle on.
     const target = await harness.mount(props({ component: { salvage: null } }));
 
     assert.equal(enableToggle(target).disabled, true, 'disabled at zero groups');
@@ -243,16 +254,16 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  // ── AC10: Requirement 5 is enforced — test the requirement, not the control
+  // ── The enable switch needs a group — test the requirement, not the control
 
-  it('AC10(a): the toggle is disabled at zero groups, with a VISIBLE sub-line hint', async () => {
+  it('the toggle is disabled at zero groups, with a VISIBLE sub-line hint', async () => {
     const target = await harness.mount(props({ component: { salvage: null } }));
     assert.equal(enableToggle(target).disabled, true);
 
     // The hint must be VISIBLE TEXT — not a `title`.
     const hint = target.querySelector('[data-salvage-disabled-notice]');
     assert.ok(hint, 'the zero-group explanation renders as visible body copy');
-    assert.match(hint.textContent, /Add a result set below/);
+    assert.equal(hint.textContent.trim(), localized(`${EDITOR}.DisabledNoGroups`));
     assert.equal(
       enableToggle(target).getAttribute('title'),
       null,
@@ -261,7 +272,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC10(a): the toggle enables at one result group', async () => {
+  it('the toggle enables at one result group', async () => {
     const target = await harness.mount(
       props({ component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } } })
     );
@@ -269,13 +280,13 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC10(b): deleting the LAST group drives the draft to enabled:false and saves it', async () => {
+  it('deleting the LAST group drives the draft to enabled:false and saves it', async () => {
     // THE MUTATION: drop the removal-path coupling in `removeSalvageGroup`. That path
-    // used to be unfloored, and `buildUpdates()` full-spreads — so
-    // enable-at-one-group → delete-that-group → Save persisted
+    // must be floored, because `buildUpdates()` full-spreads — otherwise
+    // enable-at-one-group → delete-that-group → Save persists
     // `{enabled: true, resultGroups: []}`, violating Component Requirement 5 through
     // the sanctioned flow's exact reverse, and THEN disabling the control that would
-    // undo it. Stuck ON: this change's founding defect, inverted.
+    // undo it. Stuck ON: the defect the enable switch exists to prevent, inverted.
     const { drafts, props: mountProps } = track({
       component: { salvage: { enabled: true, resultGroups: RESULT_GROUPS } },
     });
@@ -290,7 +301,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC10(b): deleting a NON-last group leaves enablement alone', async () => {
+  it('deleting a NON-last group leaves enablement alone', async () => {
     const twoGroups = [...RESULT_GROUPS, { id: 'grp-2', name: 'Dust', results: [] }];
     const { drafts, props: mountProps } = track({
       component: { salvage: { enabled: true, resultGroups: twoGroups } },
@@ -309,19 +320,17 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     // "Enable it above to define what it yields" is only TRUE once groups exist. At zero
     // it points at a toggle that is (correctly) disabled — actively misleading.
     const zero = await harness.mount(props({ component: { salvage: null } }));
-    assert.match(
-      zero.querySelector('[data-salvage-disabled-notice]').textContent,
-      /nothing to enable yet/i
-    );
+    const zeroNote = zero.querySelector('[data-salvage-disabled-notice]').textContent;
+    assert.ok(mentions(zeroNote, `${EDITOR}.DisabledNoGroups`));
+    assert.ok(!mentions(zeroNote, `${EDITOR}.DisabledHasGroups`));
     harness.remount();
 
     const authored = await harness.mount(
       props({ component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } } })
     );
-    assert.match(
-      authored.querySelector('[data-salvage-disabled-notice]').textContent,
-      /Enable it above/i
-    );
+    const authoredNote = authored.querySelector('[data-salvage-disabled-notice]').textContent;
+    assert.ok(mentions(authoredNote, `${EDITOR}.DisabledHasGroups`));
+    assert.ok(!mentions(authoredNote, `${EDITOR}.DisabledNoGroups`));
     harness.remount();
   });
 
@@ -331,9 +340,9 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  // ── AC8: an off-tier dcOverride round-trips untouched ────────────────────
+  // ── An off-tier dcOverride round-trips untouched ────────────────────
 
-  it('AC8(a): mounting an off-tier dcOverride selects Custom… and never marks dirty', async () => {
+  it('mounting an off-tier dcOverride selects Custom… and never marks dirty', async () => {
     // The mutation this catches: an `$effect` that "helpfully" snaps dcOverride to the
     // nearest authored tier. That would silently rewrite the GM's DC — and because the
     // editor would then be dirty, the exit guard would nag about an edit nobody made.
@@ -345,7 +354,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     assert.equal(chosenPreset(target), 'custom', 'an override matching no tier selects Custom…');
     assert.equal(
       assertSelectHasResolvedName(target, PRESET_TRIGGER),
-      'Salvage DC override',
+      localized(`${EDITOR}.DcOverride`),
       'and it still announces the name the native control did'
     );
     assert.equal(
@@ -357,7 +366,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC8(b): after an UNRELATED edit and save, dcOverride is still 14', async () => {
+  it('after an UNRELATED edit and save, dcOverride is still 14', async () => {
     const { drafts, props: mountProps } = track({
       component: { salvage: { enabled: true, resultGroups: RESULT_GROUPS, dcOverride: 14 } },
     });
@@ -376,8 +385,8 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('clearing the custom DC persists null, not 0 (issue 1050, D1a)', async () => {
-    // The genuine-absence half of D1a.
+  it('clearing the custom DC persists null, not 0', async () => {
+    // The genuine-absence half of clearing the DC.
     const { drafts, props: mountProps } = track({
       component: { salvage: { enabled: true, resultGroups: RESULT_GROUPS, dcOverride: 14 } },
     });
@@ -484,7 +493,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('"Manage presets" is reachable in the zero-tier case (why decision 7 kept it)', async () => {
+  it('"Manage presets" is reachable in the zero-tier case (the preset manager stays reachable)', async () => {
     const calls = [];
     const target = await harness.mount(
       props({ salvageCheckTiers: [], onManageCheckPresets: () => calls.push(true) })
@@ -501,22 +510,18 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC5: the persisted `routed` token is DISPLAYED as "Routed by check", never raw', async () => {
-    // `ui-entity-editors` -> Component Studio req 4, added by this change.
+  it('the persisted `routed` token is DISPLAYED as "Routed by check", never raw', async () => {
+    // `ui-entity-editors` -> Component Studio req 4.
     const target = await harness.mount(props({ salvageResolutionMode: 'routed' }));
     const pill = target.querySelector('[data-salvage-mode]');
     assert.ok(pill, 'the salvage card names its mode');
     assert.equal(pill.dataset.salvageMode, 'routed', 'the PERSISTED token is unchanged');
-    assert.match(pill.textContent, /Routed by check/, 'and is displayed as "Routed by check"');
-    assert.ok(
-      !/\brouted\b/.test(pill.textContent),
-      'the raw token is never shown to the GM'
-    );
+    assert.equal(pill.textContent.trim(), localized(ROUTED), 'and is displayed by its label');
     harness.remount();
   });
 
-  it('AC5: and the mode pill is the reference MICRO pill, not the default chip', async () => {
-    // `proto:5721` builds it from the prototype's own `pill()` helper (`proto:3893`):
+  it('and the mode pill is the reference MICRO pill, not the default chip', async () => {
+    // The reference builds it from the prototype's own `pill()` helper.
     const target = await harness.mount(props({ salvageResolutionMode: 'progressive' }));
     const pill = target.querySelector('[data-salvage-mode]');
     assert.ok(
@@ -530,10 +535,10 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC5: and it is the SECONDARY tone — a quiet fact, not a state to act on', async () => {
-    // `proto:5721` builds the pill from the prototype's own `pill()` helper (`proto:3893`) with
+  it('and it is the SECONDARY tone — a quiet fact, not a state to act on', async () => {
+    // The reference builds the pill from the prototype's own `pill()` helper with
     // three arguments: the subtle surface, the plain `--fab-border` hairline and the SECONDARY
-    // ink. `tone="neutral"` — what this pill shipped with for a round — is genuinely a different
+    // ink. `tone="neutral"` is genuinely a different
     // statement: it inks `--fab-text-muted`, declares no fill at all, and reads as "a fact that
     // is merely present". The mode is a step louder than that. It names the rule that decides
     // this whole panel's shape, on a surface of its own, and it is a step quieter than any
@@ -551,27 +556,30 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC5: each mode names itself', async () => {
-    for (const [mode, label] of [
-      ['simple', /Simple/],
-      ['progressive', /Progressive/],
+  it('each mode names itself', async () => {
+    for (const [mode, key] of [
+      ['simple', 'SalvageResolutionSimple'],
+      ['progressive', 'SalvageResolutionProgressive'],
     ]) {
       const target = await harness.mount(props({ salvageResolutionMode: mode }));
-      assert.match(target.querySelector('[data-salvage-mode]').textContent, label);
+      assert.equal(
+        target.querySelector('[data-salvage-mode]').textContent.trim(),
+        localized(`FABRICATE.Admin.SystemSettings.${key}`)
+      );
       harness.remount();
     }
   });
 
-  it('the mode pill is EXEMPT from Ruling A — it survives salvage being off', async () => {
-    // REVERSED on a user ruling (issue 676). This test used to assert the opposite:
+  it('the mode pill is EXEMPT from the collapse — it survives salvage being off', async () => {
+    // The pill stays when salvage is off.
     const off = await harness.mount(
       props({ component: { salvage: { enabled: false, resultGroups: RESULT_GROUPS } }, salvageResolutionMode: 'routed' })
     );
     const pill = off.querySelector('[data-salvage-mode]');
     assert.ok(pill, 'the mode pill still names the mode while salvage is off');
-    assert.match(pill.textContent, /Routed by check/);
+    assert.equal(pill.textContent.trim(), localized(ROUTED));
     assert.ok(off.querySelector('[data-add-salvage-group]'), 'and the group editor stays');
-    // The rest of the chrome still collapses — the exemption is the PILL, not Ruling A.
+    // The rest of the chrome still collapses — the exemption is the pill alone.
     assert.ok(off.querySelector('[data-salvage-routing]') === null, 'routing still collapses');
     assert.ok(
       off.querySelector('[data-salvage-dc-override]') === null,
@@ -580,7 +588,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC5: the DC control is absent when the system salvage check is off', async () => {
+  it('the DC control is absent when the system salvage check is off', async () => {
     // The presentation is DERIVED from the two axes: mode × check-enablement.
     const target = await harness.mount(props({ salvageCheckEnabled: false }));
     assert.ok(target.querySelector('[data-salvage-dc-override]') === null);
@@ -589,7 +597,7 @@ describe('ComponentEditView — salvage enablement (issue 676)', () => {
     harness.remount();
   });
 
-  it('AC5: progressive salvage shows no DC control (it spends a roll, it does not compare one)', async () => {
+  it('progressive salvage shows no DC control (it spends a roll, it does not compare one)', async () => {
     const target = await harness.mount(props({ salvageResolutionMode: 'progressive' }));
     assert.ok(target.querySelector('[data-salvage-dc-override]') === null);
     assert.ok(

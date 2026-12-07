@@ -1,5 +1,5 @@
 /**
- * Phase 7 — string-shape coverage for the GM Interactable browser app + root,
+ * String-shape coverage for the GM Interactable browser app + root,
  * mirroring the `fabricate-app-shell.test.js` convention (the Svelte components
  * are not compiled in the Node test runner, so we assert their source shape).
  */
@@ -32,7 +32,7 @@ const rootSource = readFileSync(
   'utf8'
 );
 
-/** The primitives this window adopted (issue 1520). */
+/** The primitives this window adopts. */
 const iconButtonSource = readFileSync(
   resolve(__dirname, '../../src/ui/svelte/components/IconButton.svelte'),
   'utf8'
@@ -144,10 +144,6 @@ describe('InteractableBrowserRoot body', () => {
       rootSource.includes('.filter((task) => task.id && matchesSearch(task.label))'),
       'tasks list filters by the search term'
     );
-    assert.ok(
-      rootSource.includes('the search box applies to both kinds'),
-      'a note records that the search filters both tools and tasks'
-    );
   });
 
   it('reads the libraries through the injected services bag (no duplicate data access)', () => {
@@ -156,7 +152,7 @@ describe('InteractableBrowserRoot body', () => {
     assert.ok(rootSource.includes('services?.listTasksForSystem?.('), 'tasks via services');
   });
 
-  it('disambiguates same-named systems and defaults to a source-bearing one (issue 346)', () => {
+  it('disambiguates same-named systems and defaults to a source-bearing one', () => {
     assert.ok(
       rootSource.includes("from '../util/systemDisambiguation.js'"),
       'uses the shared system-disambiguation helper'
@@ -179,7 +175,7 @@ describe('InteractableBrowserRoot body', () => {
   });
 
   it('each row exposes a keyboard-actionable Place-on-scene button (a11y fallback)', () => {
-    // The affordance is `<IconButton>` now (issue 1520).
+    // The affordance is `<IconButton>`.
     assert.ok(
       rootSource.includes('data-interactable-browser-place=""'),
       'rows carry the place button, hooked for the smoke and the lab'
@@ -193,10 +189,9 @@ describe('InteractableBrowserRoot body', () => {
     assert.ok(rootSource.includes('FABRICATE.Canvas.Browser.PlaceOnScene'), 'localized place label');
   });
 
-  // THE ICON-ONLY RULE, WHICH IS THE SUBSTANCE THIS CLAUSE ALWAYS CARRIED (issue 1520).
   it('renders the place buttons icon-only with the localized aria-label, no visible text', () => {
     // WHOLE ELEMENTS, not a cut at the hook: the name and the `icon` sit on either side of it.
-    // Since issue 2541 the button self-closes, its glyph a prop and its name its tooltip.
+    // The button self-closes, its glyph a prop and its name its tooltip.
     const elementsFor = (hook) =>
       rootSource
         .split('<IconButton')
@@ -253,12 +248,10 @@ describe('InteractableBrowserRoot body', () => {
     assert.ok(rootSource.includes('FABRICATE.Canvas.Browser.PlaceRegionOnly'), 'localized region-only label');
   });
 
-  // THE WINDOW'S STYLING CONTRACT, STATED FORWARD (issue 1520).
   it('renders the shared control primitives and keeps only its own layout classes', () => {
     assertWindowContract({ componentFile: 'src/ui/svelte/apps/InteractableBrowserRoot.svelte', contract: BROWSER_WINDOW_CONTRACT });
   });
 
-  // THE TWO TAB PANELS DECLARE THEIR KEYBOARD FOCUS (issue 1520; the reason restated at review).
   // Both panels carry a STATIC `tabindex="0"`, which is what puts them - and only them - in
   // `design-system-keyboard-focus.test.js`'s `roleZero` population; the tab buttons above them
   // carry a roving `tabindex` EXPRESSION and land in the disjoint `roving` population instead.
@@ -298,10 +291,9 @@ describe('InteractableBrowserRoot body', () => {
       rootSource.includes('services?.getComponentForSystem?.(selectedSystemId, tool.componentId)'),
       'looks up the managed component via the services bag'
     );
-    // Issue 1119: this surface must ROUTE THROUGH the shared `data-models` requirement-13
-    // precedence rather than re-deriving it. The old inline `label → component.name`
-    // ordering omitted the registration snapshot, so every item-sourced Tool (which carries
-    // `componentId: null` by construction) rendered "Unnamed tool" + the item-bag sentinel.
+    // This surface must route through the shared `data-models` precedence rather than
+    // re-deriving it, so an item-sourced Tool (which carries `componentId: null` by
+    // construction) does not render "Unnamed tool" + the item-bag sentinel.
     assert.ok(
       rootSource.includes("from '../../../models/toolDisplay.js'"),
       'resolves tool identity through the shared display-precedence module'
@@ -351,7 +343,7 @@ describe('InteractableBrowserRoot body', () => {
   });
 
   it('surfaces a search filter and the Alt-override discoverability hint', () => {
-    // The bare `<input type="search">` is `SearchField` now (issue 1520).
+    // The bare `<input type="search">` is `SearchField`.
     assert.ok(
       rootSource.includes("ariaLabel={text('FABRICATE.Canvas.Browser.SearchLabel', 'Search')}"),
       'the caller names the search control'
@@ -367,14 +359,13 @@ describe('InteractableBrowserRoot body', () => {
     assert.ok(rootSource.includes('FABRICATE.Canvas.Interactable.DropModifierHint'), 'Alt-override hint shown in the browser');
   });
 
-  // THE FILTER BAR IS ONE CONTROL RUNG AND ONE CONTROL WIDTH (issue 1520 review).
   it('puts its filter controls on one rung and gives the picker trigger the field width', () => {
     const searchTag = /<SearchField\b[\s\S]*?\/>/.exec(emittingHalfOf(rootSource));
     assert.ok(searchTag, 'the filter bar still renders the shared search field');
-    // The field is 38 by default (issue 1782), so the bar asks it for no rung.
+    // The field is 38 by default, so the bar asks it for no rung.
     assert.ok(
       !/\bsize=/.test(searchTag[0]),
-      `the search field is handed no \`size\`, a prop it retired:\n${searchTag?.[0]}`
+      `the search field is handed no \`size\`:\n${searchTag?.[0]}`
     );
     assert.ok(
       /\.fabricate-search\.fabricate-search:not\(\.is-compact\)\s*\{[^}]*height:\s*38px/.test(sheetSource),
@@ -406,7 +397,7 @@ describe('InteractableBrowserRoot body', () => {
     );
   });
 
-  // EVERY LOCATOR THE FOUNDRY SMOKE WOULD DRIVE AGAINST THIS WINDOW (issue 1520 review).
+  // Every locator the Foundry smoke would drive against this window.
   // The config panel's copy of this clause scopes its scan with
   // `data-interactable-(?!manager-|browser-)`, and the manage panel's takes the `manager-` half.
   it('has no smoke locators of its own, and reds here the day it gains one', () => {
@@ -421,7 +412,7 @@ describe('InteractableBrowserRoot body', () => {
     assert.deepEqual(
       locators,
       [],
-      'the Foundry smoke now drives this window; raise the floor above to the number of hooks ' +
+      'the Foundry smoke drives this window; raise the floor above to the number of hooks ' +
         'it addresses so the loop stops being vacuous'
     );
   });

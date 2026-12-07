@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run lab:capture` (issue 2413): render each selected design-library unit as `library.html`
+ * `npm run lab:capture`: render each selected design-library unit as `library.html`
  * draws it beside the Primitive Lab's render of it, into `ui-screenshot-artifact/library/` (or
  * `--output <dir>`) with a manifest. Takes comma-separated target keys, or `--base <ref>` to select
  * them from the three-dot diff against that ref. Binds port 0 only.

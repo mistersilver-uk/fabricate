@@ -1,6 +1,5 @@
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -10,15 +9,11 @@ import {
   COUNT_POOL_RAW_MODULES,
 } from '../helpers/countPoolHarnessModules.js';
 import { planModifierPlacement } from '../../src/systems/checkModifierRouter.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-
-// Real en.json, so an assertion about copy fails on a missing or renamed key rather than
-// silently passing against the component's inline fallback.
-const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-function lookup(key) {
-  return key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), en);
-}
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -30,15 +25,15 @@ const harness = createMountedComponentHarness({
     'src/config/gatheringCharacterModifierPresets.js',
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // The direction axis and the roll-prompt group (issue 2005).
+    // The direction axis and the roll-prompt group.
     'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
-    // The advantage rule the roll-prompt group authors (issue 2007).
+    // The advantage rule the roll-prompt group authors.
     'src/systems/normalize/checkAdvantage.js',
     'src/ui/svelte/apps/manager/checks/checkAdvantageCopy.js',
     'src/systems/checkAdvantage.js',
     'src/utils/craftingCheckExpression.js',
-    // The counting pool, its inset and its character-value fields (issue 2006).
+    // The counting pool, its inset and its character-value fields.
     ...COUNT_POOL_RAW_MODULES,
   ],
   compiledModules: [
@@ -56,20 +51,21 @@ const harness = createMountedComponentHarness({
 
 before(async () => {
   await harness.setup();
-  globalThis.game.i18n.localize = (key) => {
-    const value = lookup(key);
-    return typeof value === 'string' ? value : key;
-  };
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
+const TARGET_CHIP = 'Target 12';
 const MODIFIERS = [
   { id: 'm-dex', name: 'Dexterity', icon: 'fas fa-feather' },
   { id: 'm-int', name: 'Intelligence', icon: 'fas fa-brain' },
 ];
 
-describe('the formula card states what a roll actually resolves to (issue 1096)', () => {
+describe('the formula card states what a roll actually resolves to', () => {
   it('draws every applied modifier as a chip beside the authored formula', async () => {
     const target = await harness.mount({
       rollFormula: '1d20 + @abilities.int.mod',
@@ -88,7 +84,7 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
       [...resolved.querySelectorAll('[data-check-formula-modifier]')].map((chip) =>
         chip.textContent.trim()
       ),
-      ['Dexterity', 'Intelligence'],
+      MODIFIERS.map((modifier) => modifier.name),
       'every applied modifier is a chip, in the order the resolver returned them'
     );
     assert.deepEqual(
@@ -114,7 +110,7 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
       });
       const rule = target.querySelector(`[data-check-formula-rule="${policy}"]`);
       assert.ok(rule, `the rule sentence is stamped with the ${policy} rule`);
-      assert.equal(rule.textContent.trim(), lookup(expected));
+      assert.equal(rule.textContent.trim(), localized(expected));
     }
   });
 
@@ -126,9 +122,11 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
       recordNoun: 'gathering task',
     });
     const rule = target.querySelector('[data-check-formula-rule="bySubject"]').textContent;
-    assert.match(rule, /gathering task/, 'the record noun is interpolated');
-    assert.doesNotMatch(rule, /\{record\}/, 'no placeholder survives to the screen');
-    assert.doesNotMatch(rule, /recipe/, 'a gathering check must not talk about recipes');
+    assert.equal(
+      rule.trim(),
+      rendered(`${CHECKS}.Crafting.ResolvedBySubject`, { record: 'gathering task' }),
+      'the record noun fills every placeholder'
+    );
   });
 
   it('says so when nothing is added, rather than drawing an empty chip row', async () => {
@@ -136,7 +134,7 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
     assert.equal(target.querySelectorAll('[data-check-formula-modifier]').length, 0);
     assert.equal(
       target.querySelector('[data-check-formula-rule]').textContent.trim(),
-      lookup('FABRICATE.Admin.Manager.Checks.Crafting.ResolvedNoModifiers')
+      localized('FABRICATE.Admin.Manager.Checks.Crafting.ResolvedNoModifiers')
     );
   });
 
@@ -159,10 +157,16 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
       const target = await harness.mount({ rollFormula: formula });
       const average = target.querySelector('[data-check-formula-average-withheld="die-modifiers"]');
       assert.ok(average, `${formula}: the withheld slot remains visible`);
-      assert.match(average.textContent, /avg\s*—/, `${formula}: visible avg dash`);
+      assert.ok(
+        average.textContent
+          .replaceAll(/\s+/g, ' ')
+          .trim()
+          .startsWith(`${localized(`${CHECKS}.Crafting.Average`)} —`),
+        `${formula}: visible avg dash`
+      );
       assert.equal(
         average.querySelector('.visually-hidden').textContent.trim(),
-        lookup('FABRICATE.Admin.Manager.Checks.Crafting.AverageWithheld'),
+        localized('FABRICATE.Admin.Manager.Checks.Crafting.AverageWithheld'),
         `${formula}: the withheld reason is available without hover`
       );
       assert.equal(
@@ -170,7 +174,10 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
         average.id,
         `${formula}: the formula input is described by the withheld reading`
       );
-      assert.ok(!target.querySelector('[data-check-formula-average]'), `${formula}: no numeric reading`);
+      assert.ok(
+        !target.querySelector('[data-check-formula-average]'),
+        `${formula}: no numeric reading`
+      );
     }
   });
 
@@ -201,7 +208,7 @@ describe('the formula card states what a roll actually resolves to (issue 1096)'
 });
 
 // ── The token row, through the rendered control ───────────────────────────────────────
-describe('a formula token inserts its term when clicked (issue 2465)', () => {
+describe('a formula token inserts its term when clicked', () => {
   const TOKEN = '.fab-expr-input-token';
 
   it('joins an authored formula with a +', async () => {
@@ -222,7 +229,10 @@ describe('a formula token inserts its term when clicked (issue 2465)', () => {
 
   it('yields the term alone when the formula is empty, never a leading +', async () => {
     const emitted = [];
-    const target = await harness.mount({ rollFormula: '', onChange: (patch) => emitted.push(patch) });
+    const target = await harness.mount({
+      rollFormula: '',
+      onChange: (patch) => emitted.push(patch),
+    });
     const chip = target.querySelector(TOKEN);
     chip.click();
     assert.equal(emitted.at(-1).rollFormula, chip.textContent);
@@ -249,15 +259,17 @@ describe('a formula token inserts its term when clicked (issue 2465)', () => {
     );
     assert.equal(
       target.querySelector('.fab-expr-input-tokens').getAttribute('aria-label'),
-      lookup('FABRICATE.Admin.Manager.Checks.Crafting.FormulaTokensLabel')
+      localized('FABRICATE.Admin.Manager.Checks.Crafting.FormulaTokensLabel')
     );
   });
 });
 
-describe('the formula card stacks the field, its tokens, the average and the inset (issue 2465)', () => {
+describe('the formula card stacks the field, its tokens, the average and the inset', () => {
   /** Whether `later` follows `earlier` in document order. */
   const follows = (earlier, later) =>
-    Boolean(earlier.compareDocumentPosition(later) & globalThis.window.Node.DOCUMENT_POSITION_FOLLOWING);
+    Boolean(
+      earlier.compareDocumentPosition(later) & globalThis.window.Node.DOCUMENT_POSITION_FOLLOWING
+    );
 
   it('draws the token row under the field, then the average, then the inset', async () => {
     const target = await harness.mount({ rollFormula: '1d20 + 2', foundrySystemId: 'dnd5e' });
@@ -277,7 +289,10 @@ describe('the formula card stacks the field, its tokens, the average and the ins
     const target = await harness.mount({ rollFormula: '1d20 + 2' });
     const field = target.querySelector('[data-check-roll-formula]');
     const shell = field.parentElement;
-    assert.ok(shell.matches('div.fabricate-field'), 'the shell is a `div` field, named by the card');
+    assert.ok(
+      shell.matches('div.fabricate-field'),
+      'the shell is a `div` field, named by the card'
+    );
     assert.ok(!target.querySelector('.fa-dice'), 'no dice glyph is drawn');
     assert.ok(
       target.querySelector('[data-check-formula-average]').parentElement === shell,
@@ -295,7 +310,7 @@ describe('the formula card stacks the field, its tokens, the average and the ins
   });
 });
 
-describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
+describe('the formula card under a roll-under check', () => {
   const under = (target = {}) => ({
     product: 'sum',
     direction: 'under',
@@ -313,29 +328,31 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
       node.textContent.trim()
     );
 
-  it('joins the target and the modifier chips with + and joins nothing to the dice (Q14)', async () => {
+  it('joins the target and the modifier chips with + and joins nothing to the dice', async () => {
     for (const thresholdMode of ['meet', 'exceed']) {
       harness.remount();
-      const cmp = thresholdMode === 'meet' ? 'at or under' : 'under';
+      const cmp = localized(
+        `${CHECKS}.Evaluation.${thresholdMode === 'meet' ? 'CmpMeet' : 'CmpExceed'}`
+      );
       const target = await harness.mount({
         rollFormula: '1d100',
         appliedModifiers: MODIFIERS,
         evaluation: under(),
         thresholdMode,
-        targetChip: 'Target 12',
+        targetChip: TARGET_CHIP,
       });
       assert.deepEqual(insetTerms(target), [
         '1d100',
         cmp,
-        'Target 12',
+        TARGET_CHIP,
         '+',
-        'Dexterity',
+        MODIFIERS[0].name,
         '+',
-        'Intelligence',
+        MODIFIERS[1].name,
       ]);
-      assert.match(
-        target.querySelector('[data-check-direction-note]').textContent,
-        new RegExp(`stay ${cmp} the target`)
+      assert.equal(
+        target.querySelector('[data-check-direction-note]').textContent.trim(),
+        rendered(`${CHECKS}.Evaluation.UnderNote`, { cmp })
       );
     }
   });
@@ -346,12 +363,12 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
       appliedModifiers: MODIFIERS,
       evaluation: under(),
     });
-    assert.deepEqual(insetTerms(target), ['1d100', 'Dexterity', '+', 'Intelligence']);
+    assert.deepEqual(insetTerms(target), ['1d100', MODIFIERS[0].name, '+', MODIFIERS[1].name]);
     assert.ok(!target.querySelector('[data-check-formula-target]'));
   });
 
-  it('states only the raw-dice rule under, with or without modifiers (maintainer ruling M2)', async () => {
-    const raw = lookup('FABRICATE.Admin.Manager.Checks.Evaluation.UnderRule');
+  it('states only the raw-dice rule under, with or without modifiers', async () => {
+    const raw = localized('FABRICATE.Admin.Manager.Checks.Evaluation.UnderRule');
     for (const [policy, appliedModifiers] of [
       ['addAll', MODIFIERS],
       ['highest', MODIFIERS],
@@ -370,10 +387,34 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
     }
   });
 
+  it('names the previewed tier’s adjustment in the raw-dice rule, named or not', async () => {
+    for (const [underTier, key] of [
+      [{ name: 'Masterwork', adjustment: '+3' }, 'UnderRuleWithTier'],
+      [{ name: '', adjustment: '−2' }, 'UnderRuleWithUnnamedTier'],
+    ]) {
+      harness.remount();
+      const target = await harness.mount({ rollFormula: '1d100', evaluation: under(), underTier });
+      assert.equal(
+        target.querySelector('[data-check-formula-rule]').textContent.trim(),
+        rendered(`${CHECKS}.Evaluation.${key}`, {
+          tier: underTier.name,
+          adjustment: underTier.adjustment,
+        })
+      );
+    }
+  });
+
   it('omits the under note where the runtime refuses a roll-under check', async () => {
-    const target = await harness.mount({ rollFormula: '1d20', evaluation: under(), underNote: false });
+    const target = await harness.mount({
+      rollFormula: '1d20',
+      evaluation: under(),
+      underNote: false,
+    });
     assert.ok(!target.querySelector('[data-check-direction-note]'));
-    assert.ok(target.querySelector('[data-check-direction]'), 'the axis stays so the GM can switch back');
+    assert.ok(
+      target.querySelector('[data-check-direction]'),
+      'the axis stays so the GM can switch back'
+    );
   });
 
   it('names the roll-prompt options as a group and draws the offer without a glyph', async () => {
@@ -381,7 +422,7 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
     const group = target.querySelector('[data-check-prompt-options]');
     assert.equal(group.getAttribute('role'), 'group');
     const title = target.querySelector(`[id="${group.getAttribute('aria-labelledby')}"]`);
-    assert.equal(title?.textContent.trim(), 'In the roll prompt');
+    assert.equal(title?.textContent.trim(), localized(`${CHECKS}.Evaluation.PromptTitle`));
     assert.ok(!group.querySelector('.manager-recipe-status-icon'), 'the offer row has no icon');
   });
 
@@ -391,7 +432,7 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
       const target = await harness.mount({
         rollFormula: '2d6cs>=5',
         evaluation,
-        targetChip: evaluation.target.expression || 'Target 12',
+        targetChip: evaluation.target.expression || TARGET_CHIP,
       });
       assert.ok(
         target.querySelector('[data-check-formula-average-withheld="die-modifiers"]'),
@@ -416,7 +457,7 @@ describe('the formula card under a roll-under check (issue 2005, Q14)', () => {
   });
 });
 
-describe('the counting inset composes against the Preview-as actor (issue 2006)', () => {
+describe('the counting inset composes against the Preview-as actor', () => {
   const countEvaluation = (pool = {}, direction = 'over') => ({
     product: 'count',
     direction,
@@ -430,8 +471,10 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
       contributions: [{ source: 'library', form: 'scalar', value, label: 'Knack' }],
     });
   const actorLine = (root) => root.querySelector('[data-check-count-actor-line]');
+  const COUNT = `${CHECKS}.Count`;
+  const line = (key, data) => rendered(`${COUNT}.${key}`, { actor: IDRIN.name, ...data });
 
-  it('grows the pool, or moves the threshold, by the placed benefit (N3)', async () => {
+  it('grows the pool, or moves the threshold, by the placed benefit', async () => {
     const pool = countEvaluation();
     let target = await harness.mount({
       evaluation: pool,
@@ -439,7 +482,10 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
       character: IDRIN,
       countPreview: { placement: libraryPlacement(pool, 1), odds: null },
     });
-    assert.equal(actorLine(target).textContent.trim(), 'For Idrin: 3d6, each ≥ 5 (pool 2 grown by 1).');
+    assert.equal(
+      actorLine(target).textContent.trim(),
+      line('ActorLineGrown', { dice: '3d6', symbol: '≥', threshold: '5', base: '2', n: '1' })
+    );
     harness.remount();
     const threshold = countEvaluation({ modifierDestination: 'threshold' });
     target = await harness.mount({
@@ -450,11 +496,11 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     });
     assert.equal(
       actorLine(target).textContent.trim(),
-      'For Idrin: 2d6, each ≥ 4 (threshold 5 moved by 1).'
+      line('ActorLineMoved', { dice: '2d6', symbol: '≥', threshold: '4', base: '5', n: '1' })
     );
   });
 
-  it('floors a fractional pool only after every benefit (N4)', async () => {
+  it('floors a fractional pool only after every benefit', async () => {
     const pool = countEvaluation();
     const target = await harness.mount({
       evaluation: pool,
@@ -462,7 +508,10 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
       character: IDRIN,
       countPreview: { placement: libraryPlacement(pool, 0.5), odds: null },
     });
-    assert.equal(actorLine(target).textContent.trim(), 'For Idrin: 2d6, each ≥ 5 (pool 2 grown by 0.5).');
+    assert.equal(
+      actorLine(target).textContent.trim(),
+      line('ActorLineGrown', { dice: '2d6', symbol: '≥', threshold: '5', base: '2', n: '0.5' })
+    );
   });
 
   it('shows a rolled benefit as an unsettled term, never an average', async () => {
@@ -477,10 +526,17 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
       character: IDRIN,
       countPreview: { placement, odds: null },
     });
-    assert.equal(actorLine(target).textContent.trim(), 'For Idrin: 2d6 + 1d4 dice, each ≥ 5.');
+    assert.equal(
+      actorLine(target).textContent.trim(),
+      line('ActorLine', {
+        dice: rendered(`${COUNT}.ActorPendingDice`, { dice: '2d6', formula: '1d4' }),
+        symbol: '≥',
+        threshold: '5',
+      })
+    );
   });
 
-  it('abstains on a path the actor lacks, never reading it as zero (N5)', async () => {
+  it('abstains on a path the actor lacks, never reading it as zero', async () => {
     const pool = countEvaluation({ base: '@skills.lore.rank' });
     const odds = { product: 'count', enumerable: false, reason: 'count-path-unresolved' };
     let target = await harness.mount({
@@ -490,15 +546,21 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
       countPreview: { placement: null, odds },
     });
     assert.equal(actorLine(target).dataset.checkCountActorLine, 'unresolved');
-    assert.match(actorLine(target).textContent, /Idrin has no value at @skills\.lore\.rank/);
-    assert.doesNotMatch(actorLine(target).textContent, /0d6/);
-    assert.ok(!target.querySelector('[data-check-count-expected]'), 'no reading while the odds abstain');
-    harness.remount();
-    target = await harness.mount({ evaluation: pool, thresholdMode: 'meet', character: null });
     assert.equal(
       actorLine(target).textContent.trim(),
-      'Choose a character in Preview as to see the composed pool and threshold.'
+      rendered(`${CHECKS}.Validation.IssueCountPathUnresolvedForPreview`, {
+        actor: IDRIN.name,
+        path: '@skills.lore.rank',
+      }),
+      'the refusal names the missing path, never a 0d6 pool'
     );
+    assert.ok(
+      !target.querySelector('[data-check-count-expected]'),
+      'no reading while the odds abstain'
+    );
+    harness.remount();
+    target = await harness.mount({ evaluation: pool, thresholdMode: 'meet', character: null });
+    assert.equal(actorLine(target).textContent.trim(), localized(`${COUNT}.NoActor`));
   });
 
   it("reads the odds panel's own expected net, with its status", async () => {
@@ -511,10 +573,14 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     const reading = target.querySelector('[data-check-count-expected]');
     assert.equal(reading.dataset.checkCountExpected, '1.33');
     assert.equal(reading.dataset.checkCountExpectedStatus, 'nearly-exact');
-    assert.match(reading.textContent, /expected successes\s+1\.33/);
+    assert.deepEqual(
+      reading.textContent.trim().split(/\s+/),
+      [localized(`${COUNT}.Expected`), '1.33', localized(`${COUNT}.ExpectedNearlyExact`)],
+      'the label, the value, then the nearly-exact status for a bounded reading'
+    );
   });
 
-  it('count renders no free-text input, and a sum check keeps avg — (N7)', async () => {
+  it('count renders no free-text input, and a sum check keeps avg —', async () => {
     let target = await harness.mount({
       rollFormula: '2d6cs>=5',
       evaluation: countEvaluation(),
@@ -541,5 +607,22 @@ describe('the counting inset composes against the Preview-as actor (issue 2006)'
     assert.deepEqual(Object.keys(emitted.at(-1)), ['evaluation']);
     assert.equal(emitted.at(-1).evaluation.product, 'count');
     assert.equal(emitted.at(-1).evaluation.pool.base, '2');
+  });
+});
+
+describe('the formula card names its record by the localized crafting noun by default', () => {
+  it('fills the per-record rule sentence when no noun is passed', async () => {
+    const target = await harness.mount({
+      rollFormula: '1d20',
+      appliedModifiers: MODIFIERS,
+      modifierPolicy: 'bySubject',
+    });
+    const rule = target.querySelector('[data-check-formula-rule="bySubject"]');
+    assert.equal(
+      rule.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Checks.Crafting.ResolvedBySubject', {
+        record: rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting'),
+      })
+    );
   });
 });

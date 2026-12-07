@@ -1,5 +1,5 @@
 /**
- * Issue 2465 — what a check's character value draws in Chromium, computed from the component's
+ * What a check's character value draws in Chromium, computed from the component's
  * mounted markup: the box the field shell gives its stored-path field, the border the component's
  * own rules state over that shell's, and where the field's reading stands against the line.
  */
@@ -70,7 +70,7 @@ const EXPRESSION = Object.freeze({
   'expression-unresolved': expression('@skills.lore.value'),
 });
 
-describe("a check's character value, drawn (issue 2465)", () => {
+describe("a check's character value, drawn", () => {
   let browser;
   let page;
 

@@ -1,5 +1,5 @@
 /**
- * The Preview model facade (issue 3013, D-4): the goal, start and results models answer disjoint
+ * The Preview model facade: the goal, start and results models answer disjoint
  * keys that make up the flat model, and reading it draws no die and changes no dry run.
  */
 import assert from 'node:assert/strict';

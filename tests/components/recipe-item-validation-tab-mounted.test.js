@@ -15,12 +15,12 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-recipe-item-validation-',
   rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the harness
+    // The manager's one chip. A `.svelte` the tree renders but the harness
     // omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/Kicker.svelte',
-    // THE validation surface and the push-button its View rows render (issue 1444). This
-    // tab renders none of the markup itself now, so omitting either CANCELS the suite.
+    // The validation surface and the push-button its View rows render. This
+    // tab renders none of the markup itself, so omitting either cancels the suite.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/EditorValidationSurface.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemValidationTab.svelte',
@@ -48,7 +48,7 @@ function summary(root) {
   return root.querySelector('[data-recipe-item-validation-summary]');
 }
 
-describe('EditorValidationSurface emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('EditorValidationSurface emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE SURFACE'S RENDERED ROOT. */
   it('writes `fabricate-validation` first on its root section, ahead of a caller`s own classes', async () => {
     const root = await harness.mount({ recipeItem: draft(), linkedItem: null, visibilityMode: 'item' });
@@ -147,21 +147,22 @@ describe('RecipeItemValidationTab (mounted)', () => {
   });
 
   it('prefers an explicit validation prop over the local computation', async () => {
+    const label = 'Custom rule';
     const root = await harness.mount({
       recipeItem: draft(),
       linkedItem: null,
       visibilityMode: 'item',
-      validation: { checks: [{ id: 'itemLinked', ok: true, label: 'Custom rule' }] }
+      validation: { checks: [{ id: 'itemLinked', ok: true, label }] }
     });
     const only = root.querySelectorAll('[data-recipe-item-check]');
     assert.equal(only.length, 1);
     assert.equal(only[0].getAttribute('data-ok'), 'true');
-    assert.match(only[0].textContent, /Custom rule/);
+    assert.ok(only[0].textContent.includes(label));
   });
 });
 
-// ── THE ROW ACTION'S TWO ADDRESSES (issue 1517) ─────────────────────────────────────────────
-describe('the recipe-item validation row action addresses a control (issue 1517)', () => {
+// ── The row action's two addresses ──────────────────────────────────────────────────────────
+describe('the recipe-item validation row action addresses a control', () => {
   const viewButton = (root, id) =>
     root.querySelector(`[data-recipe-item-check="${id}"] [data-recipe-item-validation-view]`);
 
@@ -242,7 +243,7 @@ describe('the recipe-item validation row action addresses a control (issue 1517)
   });
 });
 
-// ── THE PAIR, AND THE HOST THAT JOINS IT (issue 1517) ───────────────────────────────────────
+// ── The pair, and the host that joins it ────────────────────────────────────────────────────
 describeValidationAddressPairing({
   title: 'every recipe-item address the producer emits is carried by a real control',
   producerFile: 'recipe-item/RecipeItemValidationTab.svelte',

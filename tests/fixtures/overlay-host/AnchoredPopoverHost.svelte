@@ -1,5 +1,5 @@
 <!--
-  A test-only caller that opens `SearchablePopover` from an anchor it owns (issue 2459): a
+  A test-only caller that opens `SearchablePopover` from an anchor it owns: a
   right-click, the ContextMenu key or Shift+F10 on the anchor sets the bound `open`, and the
   primitive renders no trigger of its own. `form` passes the anchor as an element or as a
   resolver; `globalThis.__anchoredHost` lets the suite swap, unmount or shut it without a pointer

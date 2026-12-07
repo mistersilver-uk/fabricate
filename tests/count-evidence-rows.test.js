@@ -1,5 +1,5 @@
 /**
- * Issue 2006 — the summary line and rows a result states for an executed count check, read from
+ * The summary line and rows a result states for an executed count check, read from
  * its projection's `count` alone, in the approved copy.
  */
 import assert from 'node:assert/strict';

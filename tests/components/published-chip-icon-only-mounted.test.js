@@ -1,5 +1,5 @@
 /**
- * Issue 2858 — the published `Chip`'s `ariaLabel`, its icon-only form and its `dashed` emphasis on
+ * The published `Chip`'s `ariaLabel`, its icon-only form and its `dashed` emphasis on
  * Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own table,
  * into a companion target under no Fabricate ancestor: the glyph drawn alone as a named image with
  * its name as the Foundry tooltip, a labelled chip whose label is hidden from assistive technology
@@ -18,6 +18,8 @@ const { ui } = publishedEntrySeam('fabricate-published-chip-icon-only-');
 
 const ROOT = 'manager-chip';
 const GLYPH = { icon: 'fas fa-hourglass-half', ariaLabel: 'Waiting on your roll' };
+const LOCKED = 'Locked';
+const WAITING = '3 days waiting';
 
 /** A chip mounted with `props` into a companion target: its handle and the chip as drawn now. */
 function mountChip(props) {
@@ -108,9 +110,10 @@ describe('the published Chip, icon-only', () => {
   });
 
   it('lets a rest data-tooltip-text replace the tooltip, and keeps the name', async () => {
-    const mounted = mountChip({ ...GLYPH, 'data-tooltip-text': 'Roll Wits to continue' });
+    const tip = 'Roll Wits to continue';
+    const mounted = mountChip({ ...GLYPH, 'data-tooltip-text': tip });
     await settle();
-    assert.equal(mounted.chip().getAttribute('data-tooltip-text'), 'Roll Wits to continue');
+    assert.equal(mounted.chip().getAttribute('data-tooltip-text'), tip);
     assert.equal(mounted.chip().getAttribute('aria-label'), GLYPH.ariaLabel);
     mounted.handle.destroy();
     mounted.remove();
@@ -161,7 +164,7 @@ describe('the published Chip, icon-only', () => {
 
 describe('the published Chip, a name beside a label', () => {
   it('keeps the truncated label wrapper on the hidden label', async () => {
-    const mounted = mountChip({ children: '3', ariaLabel: '3 days waiting', truncate: true });
+    const mounted = mountChip({ children: '3', ariaLabel: WAITING, truncate: true });
     await settle();
     const label = mounted.chip().querySelector('[aria-hidden="true"]');
     assert.deepEqual(classesOf(label), ['manager-chip-label']);
@@ -170,12 +173,12 @@ describe('the published Chip, a name beside a label', () => {
   });
 
   it('hides the label from assistive technology and draws the name beside it, with no role or tooltip', async () => {
-    const mounted = mountChip({ children: '3', ariaLabel: '3 days waiting' });
+    const mounted = mountChip({ children: '3', ariaLabel: WAITING });
     await settle();
     assert.deepEqual(namingOf(mounted.chip()), UNNAMED);
     assert.deepEqual(spokenOf(mounted.chip()), {
       label: ['true', '3'],
-      name: [['manager-chip-name'], '3 days waiting'],
+      name: [['manager-chip-name'], WAITING],
       rest: 0,
     });
     mounted.handle.destroy();
@@ -184,7 +187,7 @@ describe('the published Chip, a name beside a label', () => {
 
   for (const ariaLabel of ['', ' '.repeat(2), 7, null, false]) {
     it(`draws no name and no role for an ariaLabel of ${JSON.stringify(ariaLabel)} beside a label`, async () => {
-      const mounted = mountChip({ children: 'Locked', icon: 'fas fa-lock', ariaLabel });
+      const mounted = mountChip({ children: LOCKED, icon: 'fas fa-lock', ariaLabel });
       await settle();
       assert.deepEqual(classesOf(mounted.chip()), [ROOT]);
       for (const name of ['role', 'aria-label', 'data-tooltip-text']) {
@@ -204,16 +207,16 @@ describe('the published Chip, a name beside a label', () => {
       fault('"ariaLabel" must contain the text of "children" ("3" is not in "Three days")')
     );
     target.parentElement.remove();
-    const mounted = mountChip({ children: '3', ariaLabel: '3 days waiting' });
+    const mounted = mountChip({ children: '3', ariaLabel: WAITING });
     await settle();
     assert.throws(
-      () => mounted.handle.update({ children: '4', ariaLabel: '3 days waiting' }),
+      () => mounted.handle.update({ children: '4', ariaLabel: WAITING }),
       fault('"ariaLabel" must contain the text of "children" ("4" is not in "3 days waiting")')
     );
     await settle();
     assert.equal(
       mounted.chip().querySelector('.manager-chip-name').textContent,
-      '3 days waiting',
+      WAITING,
       'the earlier props'
     );
     mounted.handle.destroy();
@@ -264,14 +267,14 @@ describe('what an empty published Chip label needs', () => {
   }
 
   it('refuses an update that empties the label without both keys, and leaves the earlier chip drawn', async () => {
-    const mounted = mountChip({ children: 'Locked', icon: 'fas fa-lock' });
+    const mounted = mountChip({ children: LOCKED, icon: 'fas fa-lock' });
     await settle();
     assert.throws(
       () => mounted.handle.update({ icon: 'fas fa-lock' }),
       fault('Chip requires a non-blank "ariaLabel" when "children" is empty')
     );
     await settle();
-    assert.equal(mounted.chip().textContent, 'Locked');
+    assert.equal(mounted.chip().textContent, LOCKED);
     mounted.handle.destroy();
     mounted.remove();
   });
@@ -286,7 +289,7 @@ describe('what an empty published Chip label needs', () => {
 describe('the tones the seam withholds from the published Chip', () => {
   for (const tone of ['active', 'disabled', 'negative', 'muted', 'tag', 'secondary', 'subtle']) {
     it(`draws the ${tone} tone as no tone, on the labelled and the icon-only chip`, async () => {
-      const labelled = mountChip({ children: 'Locked', tone });
+      const labelled = mountChip({ children: LOCKED, tone });
       const glyph = mountChip({ ...GLYPH, tone });
       await settle();
       assert.deepEqual(classesOf(labelled.chip()), [ROOT]);
@@ -311,12 +314,12 @@ describe('the tones the seam withholds from the published Chip', () => {
 
 describe('the published Chip, dashed', () => {
   it('writes is-dashed beside the tone, on the labelled and the icon-only chip, and drops it on an update', async () => {
-    const labelled = mountChip({ children: 'Locked', tone: 'neutral', emphasis: 'dashed' });
+    const labelled = mountChip({ children: LOCKED, tone: 'neutral', emphasis: 'dashed' });
     const glyph = mountChip({ ...GLYPH, emphasis: 'dashed' });
     await settle();
     assert.deepEqual(classesOf(labelled.chip()), [ROOT, 'is-neutral', 'is-dashed']);
     assert.deepEqual(classesOf(glyph.chip()), [ROOT, 'is-dashed', 'is-icon-only']);
-    assert.equal(labelled.handle.update({ children: 'Locked', tone: 'neutral' }), true);
+    assert.equal(labelled.handle.update({ children: LOCKED, tone: 'neutral' }), true);
     await settle();
     assert.deepEqual(classesOf(labelled.chip()), [ROOT, 'is-neutral']);
     for (const mounted of [labelled, glyph]) {
@@ -327,7 +330,7 @@ describe('the published Chip, dashed', () => {
 
   for (const emphasis of ['Dashed', 'dotted', true]) {
     it(`draws the default chip for ${JSON.stringify(emphasis)}`, async () => {
-      const mounted = mountChip({ children: 'Locked', emphasis });
+      const mounted = mountChip({ children: LOCKED, emphasis });
       await settle();
       assert.deepEqual(classesOf(mounted.chip()), [ROOT]);
       mounted.handle.destroy();

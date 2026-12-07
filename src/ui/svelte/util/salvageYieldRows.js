@@ -1,5 +1,5 @@
 /**
- * The best-case salvage yield projection (issue 1695): what one row's salvage config could return,
+ * The best-case salvage yield projection: what one row's salvage config could return,
  * per mode, and the identity those rows aggregate under. The bulk queue's aggregate is its only
  * consumer today; it is a pure projection rather than store state, and it lives here as a plain
  * leaf no mounted suite needs a `runeModules` entry for.

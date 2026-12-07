@@ -70,7 +70,7 @@ test('formatDurationHMS floors non-positive / non-finite input to 0s', () => {
   assert.equal(formatDurationHMS(NaN), '0s');
 });
 
-// D-025: a TIME card's AUTHORED requirement follows the prototype, whose own helper
+// A TIME card's AUTHORED requirement follows the prototype, whose own helper
 // renders `2 hours` — never the `2h 0m 0s` countdown form the live "Left" row keeps.
 test('formatAuthoredDuration words an authored requirement, pluralizing correctly', () => {
   assert.equal(formatAuthoredDuration(2 * HOUR), '2 hours');

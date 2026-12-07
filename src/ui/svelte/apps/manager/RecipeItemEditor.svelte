@@ -26,6 +26,7 @@
   import Notice from '../../components/Notice.svelte';
   import Rail from '../../components/Rail.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { prerequisitePreview } from '../../../../systems/characterPrerequisites.js';
   import { buildRecipeItemPreviewRow } from '../../util/recipeItemPreviewRow.js';
@@ -46,7 +47,7 @@
     linkedItem = null,
     linkedRecipes = [],
     availableRecipes = [],
-    // System-owned character prerequisite library (issue 544), forwarded to the
+    // System-owned character prerequisite library, forwarded to the
     // Limits tab's "Character prerequisites to learn" picker.
     characterPrerequisites = [],
     visibilityMode = 'item',
@@ -67,7 +68,7 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // ── THE VALIDATION ROW ACTION (issue 1517) ──────────────────────────────────────────────
+  // ── The validation row action ──────────────────────────────────────────────
   // The three routes a validation row may address, written once so the guard below and the
   // announcement's own label lookup cannot disagree about which tabs are reachable. `validation`
   // is deliberately absent: it is the tab the action is taken FROM.
@@ -86,7 +87,7 @@
   // moment a GM most needs to know where they landed.
   let issueAnnouncement = $state('');
 
-  // The destination TAB PANEL, and it is the focus fallback for a route-only row (issue 1517).
+  // The destination tab panel, and it is the focus fallback for a route-only row.
   // It is one element outside the tab chain rather than one per branch, so the reference stays
   // valid across the route change the row action just made.
   let tabPanel = $state(null);
@@ -187,7 +188,7 @@
     ).replace('{n}', String(learnsAllowed));
   }
 
-  // Learning requirements (issue 544): read-only chips mirroring the two learning
+  // Learning requirements: read-only chips mirroring the two learning
   // gates authored on the Limits tab, surfaced in both the "How players see it"
   // preview card and the Effective-rules list. Both are toggle-gated, so they only
   // populate when `limitLearning` is on — matching runtime enforcement.
@@ -242,7 +243,7 @@
       }));
   });
 
-  // "Satisfied?" experiment toggle (issue 544): a GM-only, NON-persisted map of
+  // "Satisfied?" experiment toggle: a GM-only, non-persisted map of
   // requirementId → boolean driving the embedded preview's synthetic met/unmet state.
   // Unset defaults to `true` (satisfied), so the preview opens on the normal/unlocked
   // player view; the GM flips a requirement off to preview its gated state.
@@ -401,7 +402,7 @@
   aria-label={text('FABRICATE.Admin.Manager.RecipeItem.EditTitle', 'Edit recipe item')}
   bind:this={editorRoot}
 >
-  <!-- The row action's live region (issue 1517): a row action unmounts the validation panel in
+  <!-- The row action's live region: a row action unmounts the validation panel in
        the update meant to announce, so this stays in the DOM outside both guards with its own
        `{#if}`, out of flow (no layout track) and hooked by `data-` (no pinned class family). -->
   <div class="visually-hidden" role="status" aria-live="polite" data-recipe-item-issue-announcement>
@@ -412,7 +413,7 @@
       <div class="manager-recipe-item-editor-body">
         <RecipeItemEditorTabs {activeTab} {badges} onSelect={onSelectTab} />
 
-        <!-- The page notice position, inset as the panel insets its cards (issue 1522). -->
+        <!-- The page notice position, inset as the panel insets its cards. -->
         {#if saveFailed}
           <div class="manager-editor-notice-position" data-notice-position="page">
             <Notice
@@ -428,7 +429,7 @@
           </div>
         {/if}
 
-        <!-- The route-only row's focus destination (issue 1517): its row leaves focus on a button
+        <!-- The route-only row's focus destination: its row leaves focus on a button
              this update unmounts. `-1`, not `0`: a programmatic destination, not a tab stop. -->
         <div
           class="manager-editor-tab-panel manager-recipe-item-editor-panel"
@@ -502,9 +503,9 @@
         >
           <div class="manager-recipe-item-rules-list" data-recipe-item-rules>
             {#each effectiveRules as rule, index (`${rule.title}-${index}`)}
-              <div
+              <Well
                 class="manager-recipe-item-rule-row"
-                data-recipe-item-rule
+                data-recipe-item-rule=""
                 data-rule-tone={rule.tone}
               >
                 <i
@@ -531,12 +532,12 @@
                     onclick={() => toggleSatisfied(rule.id)}
                   />
                 {/if}
-              </div>
+              </Well>
             {/each}
           </div>
         </Rail>
 
-        <div class="manager-recipe-item-rail-note">
+        <Well class="manager-recipe-item-rail-note">
           <i class="fas fa-circle-check" aria-hidden="true"></i>
           <span
             >{text(
@@ -544,7 +545,7 @@
               'This preview updates live as you change the controls on the left.'
             )}</span
           >
-        </div>
+        </Well>
       </aside>
     </div>
   {:else}
@@ -608,8 +609,8 @@
     border-left: 1px solid var(--fab-border);
   }
 
-  /* The "How players see it" rail embeds the REAL player `InventoryDetail` component
-     (issue 544), which sets `height: 100%`; bound it and let it scroll so the full
+  /* The "How players see it" rail embeds the real player `InventoryDetail` component,
+     which sets `height: 100%`; bound it and let it scroll so the full
      player UI (badge, description, "Needs:" chips, recipe list + search + pager)
      renders inside the ~320px rail instead of collapsing. */
   .manager-recipe-item-live-preview {
@@ -626,14 +627,11 @@
     gap: var(--fab-space-2);
   }
 
-  .manager-recipe-item-rule-row {
+  /* Each rule is a well; `:global()` because `Well` writes the row. */
+  .manager-recipe-item-rules-list > :global(.manager-recipe-item-rule-row) {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-recipe-item-rule-icon {
@@ -683,7 +681,7 @@
 
   /* GM-only "Satisfied?" experiment toggle, right-aligned in a "Needs:" rule row.
 
-     `:global(...)` is REQUIRED here, not decoration (issue 1040). The class now rides the
+     `:global(...)` is required here, not decoration. The class rides the
      `class` prop of a `<StatusToggle>`, and Svelte scopes a rule by stamping its
      `svelte-<hash>` onto the elements THIS component writes — never onto a child component's
      internals — so a scoped `.manager-recipe-item-satisfied-toggle` would be emitted with the
@@ -696,19 +694,15 @@
     margin-left: auto;
   }
 
-  .manager-recipe-item-rail-note {
+  .manager-recipe-item-editor-rail > :global(.manager-recipe-item-rail-note) {
     display: flex;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
     font-size: 0.66rem;
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
 
-  .manager-recipe-item-rail-note > i {
+  .manager-recipe-item-editor-rail > :global(.manager-recipe-item-rail-note > i) {
     color: var(--fab-success);
     margin-top: 1px;
   }

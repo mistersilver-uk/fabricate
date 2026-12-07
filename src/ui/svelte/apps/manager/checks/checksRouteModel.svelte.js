@@ -1,5 +1,5 @@
 /**
- * The Checks Studio's staged drafts and its rail group (issue 1096). Every check slot holds a draft
+ * The Checks Studio's staged drafts and its rail group. Every check slot holds a draft
  * beside its saved baseline; the header Save persists each dirty activity, and the route-exit guard
  * discards them. Every input is a thunk read at call time. The model owns no effect: the root runs
  * `reseed()` from its own `$effect`.
@@ -476,7 +476,7 @@ function draftHandlers(drafts, { store, selectedSystem }) {
       }
       if (ACTIVITIES.includes(kind)) drafts[`${kind}CheckActive`].draft = on;
     },
-    // Alchemy behaviour flags persist live rather than staging (issue 713).
+    // Alchemy behaviour flags persist live rather than staging.
     onUpdateAlchemyFlags(patch) {
       const current = selectedSystem?.()?.alchemy || {};
       store?.()?.saveAlchemyConfig?.({
@@ -562,7 +562,7 @@ export function createChecksRouteModel(inputs = {}) {
   );
   const checksDirty = $derived(checksDirtyActivities.length > 0);
   const checksSaving = $derived(ACTIVITIES.some((activity) => activities[activity].saving));
-  // Readiness's raw override records (issue 2078). The rail's nav badge reads these on EVERY
+  // Readiness's raw override records. The rail's nav badge reads these on every
   // view, not only an open Checks route, so `$derived` is what keeps the walk cheap: each thunk
   // runs again only when a tracked dependency changes, never once per unrelated re-render.
   const checksComponents = $derived(inputs.components?.() ?? []);

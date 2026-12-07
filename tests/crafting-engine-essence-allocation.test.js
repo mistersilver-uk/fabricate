@@ -1,5 +1,5 @@
 /**
- * Engine-side handling of the player's essence-block allocation (issue 917). The allocation is a
+ * Engine-side handling of the player's essence-block allocation. The allocation is a
  * SCOPED payload — `{ stepId, ingredientSetId, allocation }` — and every rule about it is enforced
  * in `CraftingEngine`, never upstream:
  */

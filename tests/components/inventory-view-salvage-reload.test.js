@@ -1,4 +1,4 @@
-/** Combined defects 2 + 3 (issue 675). */
+/** InventoryView's salvage reload, bulk selection and stage order, mounted. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -24,16 +24,16 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-inventory-salvage-reload-',
   rawModules: [
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // The salvage action's state the inspector header and panel share (issue 1518).
+    // The salvage action's state the inspector header and panel share.
     'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...CHECK_EVIDENCE_RAW_MODULES,
-    // Issue 2008: the salvage sub-stores word an additional-dice refusal through the presenter.
+    // The salvage sub-stores word an additional-dice refusal through the presenter.
     ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
@@ -43,14 +43,14 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/bookRecipeBrowse.js',
     'src/ui/svelte/util/disclosurePhrase.js',
     'src/ui/svelte/util/recipeItemAccessBadge.js',
-    // The pure yield projection the bulk sub-store reads (issue 1695).
+    // The pure yield projection the bulk sub-store reads.
     'src/ui/svelte/util/salvageYieldRows.js',
-    // The shared salvage-failure fallback literal (issue 2092), read by SalvageRollSummary.
+    // The shared salvage-failure fallback literal, read by SalvageRollSummary.
     'src/systems/salvageMessages.js',
     // The REAL store imports these two leaves (unlike the mocked-store suite).
     'src/utils/progressiveResultOrder.js',
     'src/utils/progressiveStageThresholds.js',
-    // And these three since issue 1286.
+    // And these three complication leaves.
     'src/utils/progressiveStageComplications.js',
     'src/utils/complicationPlan.js',
     'src/utils/componentComplications.js',
@@ -58,17 +58,17 @@ const harness = createMountedComponentHarness({
   runeModules: [
     'src/ui/svelte/stores/browseListing.svelte.js',
     'src/ui/svelte/stores/playerResultOrder.svelte.js',
-    // The two sub-stores the browse store composes (issue 1695). An omission HANGS this suite
+    // The two sub-stores the browse store composes. An omission hangs this suite
     // (# cancelled) rather than failing it, which is why the closure validator names them.
     'src/ui/svelte/stores/inventoryBulkActions.svelte.js',
     'src/ui/svelte/stores/inventorySalvageExecution.svelte.js',
     'src/ui/svelte/stores/inventoryStore.svelte.js',
   ],
   compiledModules: [
-    // The player window's own shared roster (issue 1514), spread rather than listed.
+    // The player window's own shared roster, spread rather than listed.
     ...PLAYER_APP_COMPILED_MODULES,
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
@@ -81,44 +81,45 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-    // The shared complication summary row and the leaf it renders (issue 1286).
+    // The shared complication summary row and the leaf it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
+    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageSimpleBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRoutedBody.svelte',
-    // The shared ladder the routed body draws, and the row each recovered result is (issue 1644).
+    // The shared ladder the routed body draws, and the row each recovered result is.
     'src/ui/svelte/components/OutcomeLadder.svelte',
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageProgressiveBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageMisconfiguredBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySalvagePanel.svelte',
-    // The multi-system participation selector InventoryComponentDetail now imports (issue
-    // 766) — a `.svelte` leaf; an omission HANGS this suite (# cancelled), never fails.
+    // The multi-system participation selector InventoryComponentDetail imports.
+    // It is a `.svelte` leaf; an omission hangs this suite (# cancelled), never fails.
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
-    // The Info | Salvage strip (issue 1518).
+    // The Info | Salvage strip.
     'src/ui/svelte/components/EditorTabs.svelte',
-    // The inspector's cross-reference lists (issue 2321).
+    // The inspector's cross-reference lists.
     'src/ui/svelte/components/XrefList.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte',
     'src/ui/svelte/apps/inventory/InventoryDetail.svelte',
-    // The bulk tree (issue 859). `InventoryView` renders the panel as a SIBLING of
+    // The bulk tree. `InventoryView` renders the panel as a sibling of
     // `InventoryDetail`, so these are static imports of the view itself; an omission
     // HANGS this suite (# cancelled), and a speculative entry throws outright.
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte',
-    // The "What could go wrong" group card (issue 1286). `InventoryBulkPanel` imports it
+    // The "What could go wrong" group card. `InventoryBulkPanel` imports it
     // statically, and it renders the shared `ComplicationSummaryRow` already listed above.
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkComplicationGroup.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkReport.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte',
     'src/ui/svelte/apps/inventory/InventoryView.svelte',
   ],
-  // THE PRODUCTION HOST IS THE PLAYER WINDOW (issue 1504, decision YY). This tree renders a
+  // The production host is the player window. This tree renders a
   // picker, which resolves its portal host by walking up to the nearest Fabricate application
   // root. `rootClass` IS that host: on the `fabricate-manager` default the panel would portal to
   // a root no production mount of this component can reach, and every `target.querySelector` for
@@ -170,7 +171,7 @@ function salvageRow() {
 }
 
 /**
- * The PROGRESSIVE variant of that row (issue 1695). Only a progressive, reorderable stage list
+ * The progressive variant of that row. Only a progressive, reorderable stage list
  * renders the Reset affordance and the reorder live region, and no View Lab case reaches either
  * state, so the two tests at the end of this file are their only pins.
  */
@@ -194,8 +195,7 @@ function progressiveSalvageRow(stageIds = ['s1', 's2']) {
 
 // A second, unrelated owned item so the listing is never EMPTY after the last copy
 // of the salvaged component leaves it (an empty listing would render the no-items
-// state and hide the inspector entirely). This mirrors reality and the store's own
-// AC10 test.
+// state and hide the inspector entirely). This mirrors reality and the store's own tests.
 function otherRow() {
   return {
     key: 'sys:c9',
@@ -309,7 +309,6 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     assert.doesNotMatch(total.textContent, /Total:/, 'never the stale counted "N total"');
   });
 
-  // Issue 675 (re-report): the previous fix tried to PREVENT the tab reset.
   it('reopens Salvage on a REMOUNT while a result is held (survives a dialog-driven remount)', async () => {
     const services = makeServices();
     services.inventory = createInventoryStore({ services });
@@ -326,7 +325,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     await settle();
     assert.ok(services.inventory.salvageResult, 'the store holds a result after the roll');
 
-    // Fresh component tree, same store: the remount the maintainer observed.
+    // Fresh component tree, same store: the remount a dialog drives.
     harness.remount();
     target = await harness.mount({ services });
     await settle();
@@ -344,7 +343,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     );
   });
 
-  // Bulk salvage (issue 859), driven through the SAME real store.
+  // Bulk salvage, driven through the same real store.
 
   /** Dispatch a real bubbling event on `node` with the modifier keys set. */
   function fire(node, type, init = {}) {
@@ -452,7 +451,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     );
   });
 
-  // The two order states no View Lab case reaches (issue 1695). A frame can photograph a stage
+  // The two order states no View Lab case reaches. A frame can photograph a stage
   // list, but not the Reset control's enablement or the live region a rejected write writes into,
   // so each is pinned here by name instead.
 

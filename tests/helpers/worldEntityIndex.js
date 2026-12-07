@@ -1,5 +1,5 @@
 /**
- * The DESTINATION world-entity index every copy-mode `prepareForImport` call needs (issue 1364).
+ * The destination world-entity index every copy-mode `prepareForImport` call needs.
  */
 
 /** A destination world holding no world entities at all. */

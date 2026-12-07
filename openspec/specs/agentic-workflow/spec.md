@@ -98,9 +98,17 @@ The comparison MUST record each artifact's stable identity and dimensions, autho
 - **AND** a source declaration, token name, or gate fixture copied from the implementation is not accepted as proof that the visual effect exists
 - **AND** a reusable shipped primitive is used for the same behavior unless the approved inventory documents an incompatibility
 
+#### Scenario: a screen with a canvas prototype
+
+- **WHEN** a screen has a prototype on the Claude Design canvas
+- **THEN** the comparison identifies each canvas page by its page link and the canvas version it read
+- **AND** visual approval requires the `extract`, `compare` and `inventory` outputs and the rendered frames the comparison cites
+- **AND** a missing output or frame leaves visual approval pending
+
 #### Scenario: extending a multi-PR prototype's parity oracle
 
-The parity oracle for a prototype spanning several PRs lives under `tmp/` beside the prototype, because a prototype is a design artefact rather than a repository asset.
+The parity oracle for a prototype spanning several PRs lives outside the repository beside the canvas pages it was read from (the session scratchpad in a cloud session, the gitignored root `tmp/` in a local one), because a prototype lives on the maintainer's Claude Design canvas rather than in the repository.
+The owning issue records the canvas version and the oracle spec, so a later session rebuilds the oracle from the canvas pages and that record.
 Its CLOSED SCREEN LIST is not versioned here either.
 It belongs to the WORK — the epic or issue that owns the prototype — because it names that prototype's screens and the PRs that owe them, and it stops being true the moment the work lands.
 What this spec versions is the RULE below, which is reusable by any prototype; the roster the rule is applied to is recorded on the owning issue, where removing a screen is a visible edit to a tracked decision rather than a silent one.
@@ -167,6 +175,14 @@ The release automation's forward-port merge from `release` into `main` is not ag
 - **AND** it MUST NOT squash-merge a prerelease line into `release`, because squashing collapses Conventional Commit types and mis-computes the stable version
 - **AND** it MUST NOT merge `release` or `main` into a hotfix line; a fix leaves a hotfix line by cherry-pick
 
+#### Scenario: sizing and merging a PR
+
+- **WHEN** the driver plans or delivers a PR
+- **THEN** the PR changes at most 1,200 lines, added plus deleted, excluding generated fixtures and lockfiles
+- **AND** larger work is sliced vertically into PRs that each ship a working behaviour, with any merge order recorded in the PR body
+- **AND** no agent merges a PR
+- **AND** a maintainer merges only through the safe-merge script, whose merge guard refuses a draft, a moved head, a head behind its base and any check that is not green
+
 ### Requirement: Manual-test candidate proof
 
 Before asking a maintainer to test, the workflow driver MUST identify and prove the exact candidate root, branch, SHA, launch surface, dirty-state status, and visibility from the maintainer's requested checkout.
@@ -182,24 +198,26 @@ Before asking a maintainer to test, the workflow driver MUST identify and prove 
 
 ### Requirement: Ready-for-review delivery gate
 
-Before maintainer handoff, the workflow driver MUST deliver a ready PR whose unchanged remote head contains current `origin/main`, has passed authoritative post-rebase validation and required implementation review, and has one successful full required GitHub and external check attempt for that exact head.
+Before maintainer handoff, the workflow driver MUST deliver a ready PR whose unchanged remote head contains current `origin/main`, has passed the post-rebase validation the delivery procedure requires and required implementation review, and has one successful full required GitHub and external check attempt for that exact head.
 A successful authoritative check attempt for the exact remote head MUST remain authoritative across draft-to-ready transitions.
 CI MUST run full required gates on `opened`, `synchronize`, and `reopened` regardless of draft status, while metadata-only `edited` runs MUST use independent concurrency and MUST NOT supply missing code gates.
 
 #### Scenario: preparing the final remote head
 
 - **WHEN** implementation, review, and documentation loops have accepted the integrated change
-- **THEN** the driver finalizes PR title, body, issue linkage, screenshots, and other metadata before the final run
+- **THEN** the driver finalizes PR title, body, issue linkage, and other metadata before the final run, and screenshot evidence is due before the PR is marked ready for review
 - **AND** it fetches `origin/main`, captures the expected remote PR-head SHA, and requires a clean coordinator checkout with no active mutable lane
 - **AND** it rebases the integration branch onto current `origin/main`
-- **AND** it reruns every required authoritative local gate plus `npx commitlint --from origin/main --to HEAD`
+- **AND** on a first delivery, or after a rebase that needed conflict resolution, it reruns every required authoritative local gate plus `npx commitlint --from origin/main --to HEAD`
+- **AND** after a rebase that applied with no conflict resolution, it runs the focused checks, `npx commitlint --from origin/main --to HEAD` and every required gate that has no CI job, and the exact-head CI attempt stands in for the rest of the local suite
+- **AND** the focused checks are the test files the PR adds or modifies plus the tests that import a module the PR changes
 - **AND** it preserves valid implementation approval when the rebase is patch-equivalent for the reviewer's owned concern and no finding remains unresolved
 - **AND** when repeat review is required, it obtains that review from a fresh review snapshot pinned to the exact rebased commit with an immutable diff artifact
 - **AND** it repeats domain and documentation reconciliation if conflict resolution or later fixes change workflow, canonical specification, or documentation content
 
 #### Scenario: publishing rewritten history
 
-- **WHEN** the rebased head has passed its required local gates and has valid required implementation-review evidence
+- **WHEN** the rebased head has passed the local checks its rebase requires and has valid required implementation-review evidence
 - **THEN** the driver updates the remote only with `--force-with-lease=<branch>:<expected-sha>` using the previously captured remote SHA
 - **AND** a rejected lease stops for investigation
 - **AND** the driver MUST NOT retry with `--force` or an unqualified force push
@@ -396,7 +414,8 @@ Each model tier's provider model pins MUST be declared in exactly one place, and
 - **WHEN** the workflow driver spawns a role of a model-tiered family
 - **THEN** it resolves exactly one model tier from the ladder in `AGENTS.md`, keyed on that spawn's family token, stage, and revision, using only facts it mechanically holds at that point
 - **AND** it scores a reviewer spawned by a path-signal routing row only on the paths that row's globs matched, while a content-signal or always-row role scores on the unintersected set
-- **AND** any keyed path matching the high-risk path list resolves to the most capable model tier
+- **AND** any keyed path matching the high-risk path list resolves to the most capable model tier, except that for the always-row reviewer at post-implementation review a match counts only outside the agent-harness paths the workflow reference names
+- **AND** a UX designer reviewing a change to rendered UI resolves to the most capable model tier and reviews with the rendered frames
 - **AND** an unavailable or otherwise unmatched input resolves to the middle model tier, so no spawn reaches the cheapest model tier by omission
 - **AND** it records the resolved model tier and the facts it was resolved from in the lane's assignment brief
 
@@ -493,6 +512,7 @@ The base commit MUST be `RATCHET_BASE` when that variable is set, and otherwise 
 A ratchet MUST fail only on an offender that appeared or got worse against that base, MUST pass and report a shrink, and MUST offer no update, tighten or slack mode.
 A regression MUST pass only when its site carries a `ratchet-exempt(<family>): <reason>` marker in the file's own comment form, and a marker with an empty reason MUST fail.
 A marker at one site of many MUST excuse only an offender that is new against the base, so marking an offender the base already had makes no room for another.
+The look-alike and token-role gates of the `design-system` family MUST instead let a reasoned marker excuse a carried site too, so their carried counts hold only real offenders.
 
 #### Scenario: a change adds an offender
 
@@ -620,7 +640,7 @@ It MUST draw the same Foundry build that the live smoke boots, because the smoke
 
 ### Requirement: UI PR screenshot evidence
 
-Pull requests that change UI files MUST include screenshot evidence for the relevant changed views before the PR is opened or updated.
+Pull requests that change UI files MUST carry screenshot evidence for the relevant changed views before they are marked ready for review.
 Evidence MUST depict the changed view as a full application window.
 Every collected automated view MUST prove successful, non-degraded, exact-run provenance.
 Automatically published evidence MUST be identifiable as belonging to the pull request's current head.
@@ -644,9 +664,9 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** an agent does not run the smoke to produce evidence for a view the registry already covers: the smoke's `screenshots` profile costs roughly thirty seconds per frame against the renderer's five, needs Docker and a licensed Foundry container, and cannot run on a GitHub Actions runner at all, so it produces nothing per-PR and blocks on the maintainer's machine
 - **AND** the reduced `rc`/`ci` smoke stays the CI/release gate and the `full` profile remains the occasional outer-loop visual-regression suite; the `full` profile is not run on a GitHub Actions runner
 - **AND** the live-Foundry smoke remains the fidelity authority: where a Foundry-free frame and a smoke frame of the same view disagree, the smoke frame is correct and the renderer is defective
-- **AND** the agent stores PR-scoped screenshots only under `tmp/pr-screenshots/<number>/` while preparing evidence
+- **AND** where the CI producer cannot serve a view, the driver stores PR-scoped screenshots only under `tmp/pr-screenshots/<number>/` while preparing evidence
 - **AND** `npm run screenshots:ui:publish -- --pr <number>` uploads the collected screenshots to S3 (`pr-screenshots/<number>/`) and embeds the returned `![pr-<number> ...]` markdown into a managed block in the PR body
-- **AND** the agent cleans `tmp/pr-screenshots/<number>/` immediately after the evidence is added to the PR
+- **AND** the driver cleans `tmp/pr-screenshots/<number>/` immediately after the evidence is added to the PR
 - **AND** generic unrelated image links are not sufficient evidence
 - **AND** uploaded artifact names or `test-results/` paths are treated as automation fallback evidence, not the normal visible PR screenshot handoff
 

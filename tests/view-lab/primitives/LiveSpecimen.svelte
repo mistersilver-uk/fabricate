@@ -1,5 +1,5 @@
 <!--
-  One real component, standing where the library drew one (issue 1487).
+  One real component, standing where the library drew one.
 
   Props:
   | prop | values | default | contract |
@@ -9,7 +9,7 @@
   | `props` | plain object | `{}` | Spread verbatim; specimens are not stateful. |
   | `content` | node array | `null` | The children snippet: a string, or `{tag, attrs, text, children}`; neither `text` nor `children` is a void element. |
   | `snippets` | `{actions?, aside?, body?, footer?, meta?}` of node arrays | `{}` | Named snippets, same node shape, each taking no argument; `readSpecimenSnippets` refuses a name outside `SPECIMEN_SNIPPET_NAMES`. |
-  | `fixture` | Svelte component | `null` | The row's call site (issue 2339): rendered instead of the component, which it takes as `component` with the row's `props`. |
+  | `fixture` | Svelte component | `null` | The row's call site: rendered instead of the component, which it takes as `component` with the row's `props`. |
   | `data` | plain object | `{}` | The fixture's own props, spread onto it. |
 -->
 <script>

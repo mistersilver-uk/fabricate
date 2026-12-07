@@ -1,5 +1,5 @@
 /**
- * Issue 2852: the published `Button`'s `info` role and pressed face, read off the module sheet in
+ * The published `Button`'s `info` role and pressed face, read off the module sheet in
  * all seven palettes on the four grounds its group names. The info label inks `--fab-info-text` on
  * `--fab-info-soft` and the pressed label `--fab-on-accent` on the solid `--fab-accent`, each clearing
  * 4.5:1 at rest and under the pointer; the pressed edge clears 3:1 on the ground, so the state

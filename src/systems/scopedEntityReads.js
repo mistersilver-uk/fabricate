@@ -1,6 +1,6 @@
 /**
  * The shared read seam every non-UI reader of a system's `components`, `essenceDefinitions` or
- * `tools` enters (issue 1370); `CraftingSystemManager`'s `_resolveScopedUnion` delegates here, so
+ * `tools` enters; `CraftingSystemManager`'s `_resolveScopedUnion` delegates here, so
  * the unknown-half rule has one body. A module, not a manager method, because record-holding
  * leaves cannot import the manager. The world corpus comes from a lazy, guarded global probe, never
  * an import, and a throwing store means no world half. An unknown world half answers the in-system

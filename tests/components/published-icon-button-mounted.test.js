@@ -1,7 +1,7 @@
 /**
- * The published `IconButton` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `IconButton` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root and, in a companion's own
- * shell, the standalone style root (issue 2456): the one native button it draws at each role and
+ * shell, the standalone style root: the one native button it draws at each role and
  * size, named by `ariaLabel` and holding its glyph alone,
  * a press and its `onclick`, an update that keeps the node and its focus, the native `disabled`,
  * every refusal the entry adds, its `aria-expanded` key, read off the button, and the tooltip:
@@ -181,10 +181,11 @@ describe('the published IconButton', () => {
   });
 
   it('draws a name of markup as text in its label and its hover text', async () => {
-    const { target, handle, button } = mountIconButton({ ariaLabel: 'Rename <b>Iron</b>' });
+    const ariaLabel = 'Rename <b>Iron</b>';
+    const { target, handle, button } = mountIconButton({ ariaLabel });
     await settle();
-    assert.equal(button().getAttribute('aria-label'), 'Rename <b>Iron</b>');
-    assert.equal(button().getAttribute('data-tooltip-text'), 'Rename <b>Iron</b>');
+    assert.equal(button().getAttribute('aria-label'), ariaLabel);
+    assert.equal(button().getAttribute('data-tooltip-text'), ariaLabel);
     assert.ok(!target.querySelector('b'), 'never parsed as markup');
     handle.destroy();
   });
@@ -202,7 +203,7 @@ describe('the published IconButton', () => {
     });
     await settle();
     assert.deepEqual(authoredClasses(button()), [...FAMILY, 'is-size-26', 'is-ghost', 'is-danger']);
-    assert.equal(button().getAttribute('aria-label'), 'Delete Iron ingot');
+    assert.equal(button().getAttribute('aria-label'), `Delete ${reagent.name}`);
     assert.equal(button().getAttribute('data-acme-reagent'), 'iron-ingot');
     button().click();
     assert.deepEqual(press.calls, [[]]);
@@ -243,7 +244,7 @@ describe('a press on the published IconButton', () => {
     assert.equal(handle.update(props), true);
     await settle();
     assert.ok(button() === node, 'the same button node');
-    assert.equal(node.getAttribute('aria-label'), 'Remove Ember salt');
+    assert.equal(node.getAttribute('aria-label'), props.ariaLabel);
     assert.equal(node.firstElementChild.className, 'fas fa-xmark');
     assert.ok(document.activeElement === node, 'focus stays on it');
     node.click();

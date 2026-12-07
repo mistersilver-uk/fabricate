@@ -1,4 +1,4 @@
-/** Issue 1782 — the library's `<LogList>`, a named list of past entries a caller may open. */
+/** The library's `<LogList>`, a named list of past entries a caller may open. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

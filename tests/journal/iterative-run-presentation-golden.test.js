@@ -1,5 +1,5 @@
 /**
- * The iterative run presentation pinned whole (issue 3164): `{ iterative, derivedStatus, stepLabel }`
+ * The iterative run presentation pinned whole: `{ iterative, derivedStatus, stepLabel }`
  * for each lab state a Journal draws, held against a golden recorded once on the pre-split source,
  * plus coverage assertions that every presented field is non-trivial in at least one entry.
  * `WRITE_BASELINE=1` records the fixture and refuses to overwrite an existing one.

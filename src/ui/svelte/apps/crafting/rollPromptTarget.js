@@ -83,8 +83,7 @@ function basisParts(basis, labels, actorName) {
  * its flat modifiers, Tool and circumstance bonuses and typed flat bonus, which raise it, so it
  * follows the player's picks and typing; a rolled contribution is named as pending, never
  * averaged in. The line names a character-value basis always, and a fixed target only when
- * something raised it. A count pool also settles the `additionalDice` the player chose
- * (issue 2008).
+ * something raised it. A count pool also settles the `additionalDice` the player chose.
  */
 export function rollPromptTarget(data, selectedIds, bonus = '', additionalDice = 0) {
   if (data.count) return countTarget(data, selectedIds, bonus, additionalDice);
@@ -120,7 +119,7 @@ export function rollPromptTarget(data, selectedIds, bonus = '', additionalDice =
 
 /**
  * A count check's line as the player's picks and typed bonus settle onto its pool or threshold
- * through the router, the pool floored after them (issue 2006): `{ chipText, source, formula, note,
+ * through the router, the pool floored after them: `{ chipText, source, formula, note,
  * zeroPool }`, plus the pool before bought dice (`reachPool`) and the formulas still to roll into it
  * (`pendingPool`). A rolled contribution is named as pending, and nothing is rolled or averaged.
  */
@@ -141,7 +140,7 @@ function countTarget(data, selectedIds, bonus, additionalDice) {
   });
   const zeroPoolFails = count.zeroPoolFails !== false;
   const settled = settledPoolDice(count.pool, plan.poolDelta + additionalDice, zeroPoolFails);
-  // A rolled Tool bonus settles at evaluation, so it is pending like a rolled pick (issue 2008).
+  // A rolled Tool bonus settles at evaluation, so it is pending like a rolled pick.
   const pendingPool = destination === 'pool' ? [...pending, ...(count.pendingTools ?? [])] : [];
   const threshold = count.threshold + plan.thresholdDelta;
   const values = countFormulaValues({

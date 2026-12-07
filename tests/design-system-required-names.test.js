@@ -1,6 +1,5 @@
 /**
- * A shared primitive names its own controls, and does it in a language a world can change (issue
- * 1497).
+ * A shared primitive names its own controls, and does it in a language a world can change.
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';

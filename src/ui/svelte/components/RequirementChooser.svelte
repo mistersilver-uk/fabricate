@@ -1,7 +1,7 @@
 <!--
   The player-side requirement chooser: one row of slot tiles, and beneath it the single open
   slot's panel — its alternatives as tiles in a `Well`, then whatever the caller draws for that slot.
-  An `award` slot is a reward pick (issue 1773): it draws no tile in the row and its panel is
+  An `award` slot is a reward pick: it draws no tile in the row and its panel is
   always open.
 
   Props:

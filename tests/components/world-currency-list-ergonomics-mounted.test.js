@@ -12,11 +12,9 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// The Move up/down chevrons on a Currency Unit's summary row (issue 768). This guard used to
-// live beside the modifier and prerequisite lists in `world-modifiers-list-ergonomics-mounted` and `world-prerequisites-list-ergonomics-mounted`,
-// because all three lists were rendered by SystemEditView. Issue 1278 moved the currency ladder
-// to world scope and out into WorldCurrencyTab, so its half of that shared contract moved here
-// rather than mounting a second component from the same file.
+// The Move up/down chevrons on a Currency Unit's summary row. WorldCurrencyTab renders the
+// currency ladder, so its half of the list-ergonomics contract is asserted here rather than
+// beside the modifier and prerequisite lists.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-world-currency-ergonomics-',
@@ -42,7 +40,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/overlayHost.js'
   ],
   compiledModules: [
-    // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
+    // The app's one select and its whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     // A `.svelte` the tree renders but the harness omits HANGS the suite (# cancelled)
     // rather than failing it, so every one is named.
@@ -52,7 +50,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     'src/ui/svelte/components/Field.svelte',
-    // THE manager's labelled push-button (issue 1118). The currency card header and each expanded unit render it.
+    // The manager's labelled push-button, which the currency card header and each unit render.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'
@@ -77,7 +75,7 @@ before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
 
-describe('world currency list ergonomics (mounted, issue 768)', () => {
+describe('world currency list ergonomics (mounted)', () => {
   it('reorders a Currency Unit via the Move up/down chevrons on the summary row', async () => {
     const calls = [];
     const root = await harness.mount({

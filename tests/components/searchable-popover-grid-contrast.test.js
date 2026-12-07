@@ -1,5 +1,5 @@
 /**
- * Issue 2459: the search popover's key-hint row reads in every palette. The hint ink and the
+ * The search popover's key-hint row reads in every palette. The hint ink and the
  * footer action's accent are read from the rules that declare them, then measured at 4.5:1 on the
  * panel's `--fab-bg-0`, and the action again on the ghost's own hover ground over it.
  */

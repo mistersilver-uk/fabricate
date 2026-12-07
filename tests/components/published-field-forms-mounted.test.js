@@ -1,8 +1,7 @@
 /**
- * The published `Field`'s `size`, `face`, `type` and `invalid` (issue 2848), `align` (issue 2900)
- * and `readOnly` (issue 2938): each draws its class
- * on the column, an update changes or removes it in the same column with the companion's control
- * and its focus kept, and a value outside its set draws the default.
+ * The published `Field`'s `size`, `face`, `type`, `invalid`, `align` and `readOnly`: each draws
+ * its class on the column, an update changes or removes it in the same column with the
+ * companion's control and its focus kept, and a value outside its set draws the default.
  * Limit: happy-dom lays nothing out, so the drawn heights, corners, faces, step buttons and error
  * face are `field-forms-rendered.test.js`'s; a rule's reach is read off `matches`, which
  * happy-dom caches per element, so it is read once per selector.

@@ -1,4 +1,4 @@
-/** `ChanceSlider` keeps its keyboard stepping, MOUNTED (issue 1050, register entry R1). */
+/** `ChanceSlider` keeps its keyboard stepping, mounted. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -75,7 +75,7 @@ const KEYBOARD_CASES = [
   },
 ];
 
-describe('ChanceSlider root emission (issue 1508)', () => {
+describe('ChanceSlider root emission', () => {
   // THE ROOT-EMISSION PROOF ON THE RENDERED DOM.
   it('renders its root span carrying the family root FIRST, on the element itself', async () => {
     const root = await harness.mount({ value: 40, min: 0, max: 100, step: 1 });
@@ -118,7 +118,7 @@ describe('ChanceSlider root emission (issue 1508)', () => {
   });
 });
 
-describe('ChanceSlider keyboard stepping (issue 1050, R1)', () => {
+describe('ChanceSlider keyboard stepping', () => {
   for (const testCase of KEYBOARD_CASES) {
     it(testCase.title, async () => {
       const { calls, number } = await mountSlider(testCase.props);
@@ -131,7 +131,7 @@ describe('ChanceSlider keyboard stepping (issue 1050, R1)', () => {
   }
 
   it('keeps the range track as the pointer affordance the suppression rule relies on', async () => {
-    // R1's whole justification. If the range half ever went away.
+    // The range half must stay: it is the only way to drag a value, so the keyboard suppression rule never costs pointer users anything.
     const { calls, number, range } = await mountSlider({ value: 40, min: 0, max: 100, step: 1 });
     range.value = '73';
     range.dispatchEvent(new globalThis.Event('input', { bubbles: true }));

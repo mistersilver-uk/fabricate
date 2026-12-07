@@ -1,6 +1,6 @@
 /**
  * Normalizes an already-resolved description and must never resolve: enrichment happens at write
- * time (issue 800 pins RESOLVE, NORMALIZE and FLATTEN). Synchronous and idempotent, touching only
+ * time. Synchronous and idempotent, touching only
  * `globalThis.document` and `globalThis.game?.i18n`.
  */
 

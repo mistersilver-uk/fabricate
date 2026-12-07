@@ -1,5 +1,5 @@
 /**
- * The bulk edits (issue 1923): one staged edit applied to a selection of components, recipes or
+ * The bulk edits: one staged edit applied to a selection of components, recipes or
  * essence definitions, each in one write per setting. Collaborators arrive in `io`.
  */
 import { normalizeSelectionIds } from '../../utils/bulkSelectionModel.js';
@@ -38,10 +38,10 @@ function normalizeBulkTagList(tags) {
 }
 
 /**
- * Apply category, tag, essence and progressive-DC edits to components in one `save()` (issues
- * 771, 772), with `Component` semantics: `category` overwrites, `addTags` unions stored lowercase
+ * Apply category, tag, essence and progressive-DC edits to components in one `save()`, with
+ * `Component` semantics: `category` overwrites, `addTags` unions stored lowercase
  * and `removeTags` applies after it, and `essences`/`difficulty` test presence, not truthiness.
- * Changed components re-normalize under the system's essence and salvage context (issue 764).
+ * Changed components re-normalize under the system's essence and salvage context.
  * Answers the cohort the edit was applied to, not a diff, as `applyBulkEditToEssences` does.
  */
 export async function applyBulkEditToComponents(
@@ -69,7 +69,7 @@ export async function applyBulkEditToComponents(
     hasCategory || addTags.length > 0 || removeTags.size > 0 || hasEssences || hasDifficulty;
   if (!staged) return { updated: 0, componentIds: [] };
 
-  // A `_normalizeSystem` bypass site (issue 1359): same basis, `Set|null`; see `_scopeBasis`.
+  // A `_normalizeSystem` bypass site: same basis, `Set|null`; see `_scopeBasis`.
   const { essenceIds: validEssenceIds } = io.scopeBasis(system);
   const salvageContext = io.salvageNormalizationContext(system);
   const changedIds = [];
@@ -117,7 +117,7 @@ export async function applyBulkEditToComponents(
 
 /**
  * Apply category, status, lock, check-tier and book edits to recipes in one `recipes` and one
- * `craftingSystems` write (issue 1010); `edit` carries `toBulkRecipeEdit`'s staged keys, tested by
+ * `craftingSystems` write; `edit` carries `toBulkRecipeEdit`'s staged keys, tested by
  * presence since `false` and `null` are real. Books save first, as the membership-basis marker,
  * which this maintains itself, makes later reads well-defined; each half skips an empty save. The
  * activation gate runs per recipe in batch order inside `updateRecipe`, so
@@ -214,7 +214,7 @@ function resolveBulkRecipeAxes(system, edit) {
 }
 
 /** A staged check-tier id, or throw. Empty means Default DC; anything else must be an option of
- * `resolveRecipeCheckTierOptions` over the resolver's active slot (issue 1096), the list the
+ * `resolveRecipeCheckTierOptions` over the resolver's active slot, the list the
  * editor dropdown and bulk panel read. A `null` slot accepts only Default DC. */
 function resolveBulkCheckTierId(system, rawTierId) {
   const tierId = typeof rawTierId === 'string' ? rawTierId.trim() : '';
@@ -269,7 +269,7 @@ function applyBulkRecipeBookMembership(io, system, cohort, axes) {
     if (remove) removals += current.length - next.length;
     else additions += next.length - current.length;
   }
-  // Membership rewritten in place on elements (issue 1076).
+  // Membership rewritten in place on elements.
   if (bookIds.length > 0) advanceDefinitionRevision(system.recipeItemDefinitions);
 
   return { changed: seeded || bookIds.length > 0, bookIds, additions, removals };
@@ -346,7 +346,7 @@ async function writeBulkRecipePatch(io, recipeId, updates) {
 
 /**
  * Apply icon, colour and enabled edits to essence definitions in one `craftingSystems` write
- * (issue 1036) through `updateSystem`, so the alchemy guard throws on a status flip that collapses
+ * through `updateSystem`, so the alchemy guard throws on a status flip that collapses
  * two recipes onto one signature (Alchemy Uniqueness Revalidation, clauses 3 and 5). Every axis is
  * presence-gated, since `enabled: false` and `colorToken: null` are real; an empty `edit` writes
  * nothing. Answers the cohort the edit was applied to.

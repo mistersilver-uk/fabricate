@@ -57,7 +57,7 @@ export function applyReleaseUrls(manifest, releaseVersion) {
 /**
  * Return the list of relative file paths that must exist inside dist/ based on the
  * (already-rewritten) manifest. Given `readFile(path)` over dist/, the partials the module sheet
- * imports are required too (issue 1711).
+ * imports are required too.
  */
 export function getRequiredFiles(manifest, readFile = () => {}) {
   const files = ['module.json'];
@@ -143,7 +143,7 @@ async function copyIfExists(src, dest) {
 
 /**
  * Prove the produced archive carries every module file its own entry script references, or say
- * plainly that the proof did not run (issue 1565).
+ * plainly that the proof did not run.
  */
 async function runArchiveChunkGate(distDir, builtManifest, version) {
   const zipPath = join(distDir, releaseZipName(version));
@@ -270,7 +270,7 @@ async function main() {
   if (analyze) {
     process.env.ANALYZE = '1';
   }
-  // Bake the version this script is shipping into the bundle (issue 1565), from the same `version`
+  // Bake the version this script is shipping into the bundle, from the same `version`
   // binding written into dist/module.json below, so the baked and shipped versions cannot disagree.
   process.env.FABRICATE_BUILD_VERSION = version;
   execSync('npx vite build', { cwd: ROOT, stdio: 'inherit' });
@@ -331,7 +331,7 @@ async function main() {
     exit(1);
   }
 
-  // Issue #150: prove the GM-only manager subtree stayed out of the eager entry
+  // Prove the GM-only manager subtree stayed out of the eager entry
   // and landed in a separate on-demand chunk. Reads the dist/ we just wrote.
   console.log('\nVerifying deferred manager chunk split...');
   const splitResult = verifyManagerChunkSplit(distDir);
@@ -343,7 +343,7 @@ async function main() {
     exit(1);
   }
 
-  // Issue 1565: prove the archive — not dist/, which the two checks above cover — carries every
+  // Prove the archive — not dist/, which the two checks above cover — carries every
   // file its own entry script references.
   await runArchiveChunkGate(distDir, distManifest, version);
 }

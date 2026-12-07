@@ -9,15 +9,15 @@ import { findMatchingComponent } from '../utils/essenceResolver.js';
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 
-// Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image"
-// (issue 917), so a tile resolving to it draws its glyph instead. It must stay equal to
+// Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
+// so a tile resolving to it draws its glyph instead. It must stay equal to
 // `FALLBACK_COMPONENT_IMG` in `RecipeManager.js`, which `resolveIngredientVisual` composes with.
 const GENERIC_ITEM_IMG = 'icons/svg/item-bag.svg';
 // A currency match never resolves to an inventory item, so it always shows a coin icon.
 const FALLBACK_CURRENCY_IMG = 'icons/svg/coins.svg';
 
-/** A material tile's image, or null: the generic item-bag literal is the "no image" sentinel
- * (issue 917), so the tile falls back to its glyph, never to the recipe blueprint. */
+/** A material tile's image, or null: the generic item-bag literal is the "no image" sentinel,
+ * so the tile falls back to its glyph, never to the recipe blueprint. */
 function materialImg(img) {
   const resolved = typeof img === 'string' ? img.trim() : '';
   return !resolved || resolved === GENERIC_ITEM_IMG ? null : resolved;
@@ -106,13 +106,13 @@ export function resolveIngredientDescription(recipe, deps, ingredient) {
     return `${ingredient.quantity || 1}x ${name}`;
   }
   // Resolve the essence name, not the raw generated essenceId, so a tile reads "3x Fire essence"
-  // (the issue-595 opaque-id class). The pure handler's describe stays generic.
+  // rather than an opaque id. The pure handler's describe stays generic.
   if (match?.type === 'essence' && match.essenceId) {
     const name = deps.essenceName(recipe, match.essenceId);
     const amount = Math.max(0, Number(match.amount) || 0);
     return `${amount}x ${name} essence`;
   }
-  // Currency is the same opaque-id class (issue 1410): both describers print the generated
+  // Currency has the same raw-id problem: both describers print the generated
   // `match.unit`, so `formatCurrencyRequirement`, the renderer `costLabel` uses, resolves it.
   if (match?.type === 'currency' && getMatchHandler(match).isComplete(match)) {
     return formatCurrencyRequirement(match, deps.currencyUnits(recipe));
@@ -121,7 +121,7 @@ export function resolveIngredientDescription(recipe, deps, ingredient) {
 }
 
 /** Resolve the tile presentation for an ingredient. A tag tile shows the img of `consumedItem`,
- * the item the engine will spend (issue 553), else of any held item matching the tag (551). */
+ * the item the engine will spend, else of any held item matching the tag. */
 export function resolveIngredientVisual(
   recipe,
   deps,
@@ -139,7 +139,7 @@ export function resolveIngredientVisual(
   }
 
   // An essence tile resolves its name and authored icon from the definition, never the raw
-  // essenceId, and carries the GM-authored colour token that tints the glyph (issue 917).
+  // essenceId, and carries the GM-authored colour token that tints the glyph.
   if (match?.type === 'essence') {
     const definition = deps.essenceDefinition(recipe, match.essenceId);
     const essenceName = resolveIngredientDescription(recipe, deps, ingredient);
@@ -165,7 +165,7 @@ export function resolveIngredientVisual(
   }
 
   if (match?.type === 'currency') {
-    // Resolve the unit through the recipe's units rather than `getDescription()` (issue 1410):
+    // Resolve the unit through the recipe's units rather than `getDescription()`:
     // this name wins at the option-choice site, so the raw-id sentence would surface there.
     return {
       componentId: null,
@@ -177,7 +177,7 @@ export function resolveIngredientVisual(
   return { componentId: null, name, img: null };
 }
 
-/** A group's tile caption: only the chosen option's description (issue 552), with the OR-join
+/** A group's tile caption: only the chosen option's description, with the OR-join
  * of every option name retained as the fallback when it describes to nothing. */
 export function resolveGroupDescription(recipe, deps, chosenOption, options) {
   const chosen = resolveIngredientDescription(recipe, deps, chosenOption);
@@ -185,7 +185,7 @@ export function resolveGroupDescription(recipe, deps, chosenOption, options) {
   return options.map((o) => resolveIngredientDescription(recipe, deps, o) || '').join(' OR ');
 }
 
-/** The display state for a group whose chosen option is a currency cost (issue 1493). Neither
+/** The display state for a group whose chosen option is a currency cost. Neither
  * number is reported — an occurrence count is not a price — and `affordable` is the
  * resolver's own verdict, never re-derived. */
 function buildCurrencyIngredientState(recipe, deps, option, context, { isMissing, ...base }) {
@@ -207,7 +207,7 @@ function buildCurrencyIngredientState(recipe, deps, option, context, { isMissing
 }
 
 /** The display state for one essence requirement, which is amount-based: it reports
- * `delivered` beside `owned`, never the component/tag `have`, which is not net of plan (917). */
+ * `delivered` beside `owned`, never the component/tag `have`, which is not net of plan. */
 function buildEssenceIngredientState(recipe, deps, group, option, selection, context) {
   const { requirement, isMissing, missingEntry, availableItems, ...base } = context;
   const { need } = essenceBlockMember(group, option);
@@ -265,7 +265,7 @@ function buildIngredientState(recipe, deps, group, context) {
   }
 
   // The specific item the engine will consume for this option, so a shared tag/component tile
-  // shows the consumed item rather than the first matching one (issue 553).
+  // shows the consumed item rather than the first matching one.
   const consumedItem = consumedItemForGroup(context.selection, group, chosenOption);
   const matching = context.availableItems.filter((item) =>
     deps.matchesItem(recipe, chosenOption, item)
@@ -296,10 +296,10 @@ export function buildIngredientStates(
     selection,
     currencyIssue,
     missingByGroup: missingEntriesByGroupId(selection),
-    // The option the engine chose per group (issue 553), so the tile always mirrors
+    // The option the engine chose per group, so the tile always mirrors
     // the option/stack the craft consumes.
     chosenByGroup: chosenOptionByGroup(ingredientSet, selection),
-    // Every essence requirement's attributed share of the block, keyed by group id (issue 917) —
+    // Every essence requirement's attributed share of the block, keyed by group id —
     // the sole source of an essence tile's reported quantity, satisfied or missing.
     essenceByGroup: essenceRequirementsByGroupId(selection),
   };
@@ -413,7 +413,7 @@ function heldStacksForTagOption(recipe, deps, option, availableItems) {
     }));
 }
 
-/** Build the player-facing per-group option/stack choices (issue 552). An insufficient option
+/** Build the player-facing per-group option/stack choices. An insufficient option
  * is included — selectable but `satisfied: false` — matching the resolver. */
 export function buildIngredientChoices(
   recipe,
@@ -506,7 +506,7 @@ export function buildEssenceStates(recipe, deps, ingredientSet, availableItems, 
   });
 }
 
-/** The shared essence-funding model for one ingredient set (issue 917), `null` when essences
+/** The shared essence-funding model for one ingredient set, `null` when essences
  * are disabled. Every quantity comes from the resolver's ledger, never the raw stack. */
 export function buildEssencePool(recipe, deps, ingredientSet, selection, features) {
   const pool = selection?.essencePool ?? null;
@@ -583,7 +583,7 @@ export function buildShoppingRequirement(
   const availableItems = sourceActors.flatMap((actor) => [...actor.items]);
   const features = deps.features(recipe);
   const affordCurrency = deps.affordCurrency(recipe, craftingActor);
-  // Once per evaluation, shared by every set below (issue 1493) — the reason is a
+  // Once per evaluation, shared by every set below — the reason is a
   // property of the world's currency configuration, not of a set or a group.
   const currencyIssue = deps.currencyIssue(recipe);
   const resolveItemEssences = deps.essenceOptionResolver(recipe);
@@ -642,7 +642,7 @@ export function buildShoppingRequirement(
   }
 
   // Re-derive satisfaction against the merged max need, restating an essence requirement's
-  // uncapped `owned`. Currency is exempt (issue 1493): its verdict is the resolver's.
+  // uncapped `owned`. Currency is exempt: its verdict is the resolver's.
   const ingredientStates = [...ingredientByKey.values()].map((state) => {
     if (state.isCurrency === true) return { ...state };
     const held = state.isEssence === true ? (state.owned ?? 0) : (state.have ?? 0);

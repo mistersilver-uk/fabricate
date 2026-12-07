@@ -8,7 +8,10 @@ import { createRawSnippet } from 'svelte';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
+import { ruleBody } from '../helpers/ruleBody.js';
+import { ESSENCE_SLOT, OPEN_FACE_SLOTS } from '../helpers/runPrimitivesFixtures.js';
 import { styleSourcesOf } from '../helpers/splitComponentStyles.js';
 import { createMountedComponentHarness, OUTCOME_LADDER_RAW_MODULES, PAGINATION_COMPILED_MODULES } from '../helpers/svelte-component-harness.js';
 
@@ -103,21 +106,6 @@ function sourceOf(name) {
     .replaceAll(/\/\*[\s\S]*?\*\//gu, '');
 }
 
-/** The body of the rule whose selector list is EXACTLY `selector`. */
-function ruleBody(source, selector) {
-  const needle = `${selector} {`;
-  for (let from = 0; ; ) {
-    const start = source.indexOf(needle, from);
-    if (start === -1) return null;
-    const before = source.slice(0, start).trimEnd();
-    if (before === '' || /[}>]$/u.test(before)) {
-      const open = source.indexOf('{', start);
-      return source.slice(open + 1, source.indexOf('}', open));
-    }
-    from = start + 1;
-  }
-}
-
 function expectGeometry(name, selector, declarations) {
   const body = ruleBody(sourceOf(name), selector);
   assert.notEqual(body, null, `${name} declares ${selector}`);
@@ -125,16 +113,6 @@ function expectGeometry(name, selector, declarations) {
     assert.match(body, declaration, `${name} ${selector} keeps ${declaration}`);
   }
 }
-
-const ESSENCE_SLOT = {
-  id: 'essence',
-  kind: 'essence',
-  label: 'Essence pool',
-  icon: 'fas fa-atom',
-  poolsMet: 1,
-  poolsRequired: 1,
-  poolsStarted: 1,
-};
 
 describe('run primitives mounted behavior', () => {
   before(async () => {
@@ -175,13 +153,43 @@ describe('run primitives mounted behavior', () => {
     const page = target.querySelector('[data-pagination-page]').textContent;
     await pagerHarness.setProps({ ...props, density: 'compact' });
     assert.equal(target.querySelector('[data-pagination-page]').textContent, page);
-    assert.equal(target.querySelector('section').getAttribute('aria-label'), 'Finished runs');
-    assert.equal(target.querySelector('nav').getAttribute('aria-label'), 'Finished pages');
+    assert.equal(target.querySelector('section').getAttribute('aria-label'), props.ariaLabel);
+    assert.equal(target.querySelector('nav').getAttribute('aria-label'), props.navLabel);
     assert.equal(target.querySelector('[data-pagination-prev]').disabled, true);
     assert.equal(target.querySelector('[data-pagination-next]').disabled, false);
     const caption = target.querySelector('[data-pagination-size]').getAttribute('aria-labelledby');
     assert.ok(target.querySelector(`[id="${caption}"]`)?.textContent.trim());
     pagerHarness.remount();
+  });
+
+  it('draws the pager default copy by key and fills its range and page slots from the counts', async () => {
+    const restore = installKeyedI18n({ fillSlots: true });
+    try {
+      const { APP_LOCALIZER } = await pagerHarness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+      const context = new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]]);
+      const target = await pagerHarness.mount(
+        { totalCount: 14, pageSize: 4, pageSizeOptions: [4, 6, 14], pageIndex: 2, persistent: true },
+        { context }
+      );
+      const copy = (key) => `FABRICATE.Admin.Manager.Pagination.${key}`;
+      assert.equal(target.querySelector('section').getAttribute('aria-label'), rendered(copy('Label')));
+      assert.equal(target.querySelector('nav').getAttribute('aria-label'), rendered(copy('Navigation')));
+      assert.equal(
+        target.querySelector('[data-pagination-summary]').textContent.trim(),
+        rendered(copy('Range'), { first: 9, last: 12, total: 14 })
+      );
+      assert.equal(
+        target.querySelector('[data-pagination-page]').textContent.trim(),
+        rendered(copy('PageOf'), { page: 3, total: 4 })
+      );
+      assert.equal(target.querySelector('[data-pagination-prev]').getAttribute('aria-label'), rendered(copy('Previous')));
+      assert.equal(target.querySelector('[data-pagination-next]').getAttribute('aria-label'), rendered(copy('Next')));
+      const caption = target.querySelector('[data-pagination-size]').getAttribute('aria-labelledby');
+      assert.equal(target.querySelector(`[id="${caption}"]`).textContent.trim(), rendered(copy('PerPage')));
+      pagerHarness.remount();
+    } finally {
+      restore();
+    }
   });
 
   it('acts on completion, busy primary, pause, and the in-bar cancellation decision', async () => {
@@ -233,7 +241,7 @@ describe('run primitives mounted behavior', () => {
       'the four action families keep their fixed order'
     );
     const completionRow = target.querySelector('[data-run-completion]');
-    assert.equal(completionRow.querySelector(':scope > .fab-kicker').textContent, 'Complete');
+    assert.equal(completionRow.querySelector(':scope > .fab-kicker').textContent, common.completion.label);
     assert.equal(
       completionRow.querySelectorAll(':scope > :not(.fab-kicker):not([data-run-completion-switch])').length,
       0,
@@ -245,7 +253,7 @@ describe('run primitives mounted behavior', () => {
           .querySelector('[data-run-completion-switch]')
           .querySelectorAll('.manager-segment-label'),
       ].map((label) => label.textContent),
-      ['By hand', 'As time passes'],
+      common.completion.options.map((option) => option.label),
       'the completion switch draws each option’s already-localized label'
     );
     const completion = target.querySelector('input[value="worldTime"]');
@@ -260,8 +268,8 @@ describe('run primitives mounted behavior', () => {
     assert.deepEqual(calls.shift(), ['pause']);
 
     const cancelArm = target.querySelector('[data-run-action="cancel-arm"]');
-    assert.equal(cancelArm.getAttribute('data-tooltip-text'), 'Cancel Forge Iron Rivets');
-    assert.ok(!cancelArm.hasAttribute('title'), 'the cancel’s name is its tooltip (issue 2541)');
+    assert.equal(cancelArm.getAttribute('data-tooltip-text'), common.cancel.ariaLabel);
+    assert.ok(!cancelArm.hasAttribute('title'), 'the cancel’s name is its tooltip');
     cancelArm.click();
     await flushRender();
     assert.ok(target.querySelector('[data-run-cancel-decision]'), 'cancel decision appears in the bar');
@@ -284,7 +292,7 @@ describe('run primitives mounted behavior', () => {
       primary: { ...common.primary, busy: true, busyLabel: 'Rolling check…' },
     });
     const busyPrimary = busy.querySelector('[data-run-action="primary"]');
-    // Busy keeps the tab stop (issue 2540): aria-disabled, never `disabled`, and the press no-ops.
+    // Busy keeps the tab stop: aria-disabled, never `disabled`, and the press no-ops.
     assert.equal(busyPrimary.disabled, false);
     assert.equal(busyPrimary.getAttribute('aria-disabled'), 'true');
     assert.equal(busyPrimary.getAttribute('aria-busy'), 'true');
@@ -331,9 +339,9 @@ describe('run primitives mounted behavior', () => {
       /height:\s*34px/u,
       /border-radius:\s*9px/u,
     ]);
-    // Issue 1648 (M16 then M26): an unbounded prompt sentence was sizing the header as a
-    // `flex: 0 1 auto` item, pushing the Begin/Cancel button off the card's right edge. Taking
-    // its own line keeps the buttons — not the prose — in control of the bar's width.
+    // An unbounded prompt sentence would size the header as a `flex: 0 1 auto` item and push
+    // the Begin/Cancel button off the card's right edge. Taking its own line keeps the buttons
+    // — not the prose — in control of the bar's width.
     expectGeometry(
       'RunActionBar',
       '.fab-run-begin-decision,\n  .fab-run-cancel-decision',
@@ -359,7 +367,7 @@ describe('run primitives mounted behavior', () => {
     assert.ok(!cancelArm.hasAttribute('title'));
   });
 
-  /** UX2-7. Arming UNMOUNTS the control that was activated and replaces the whole row. */
+  /** Arming unmounts the control that was activated and replaces the whole row. */
   it('moves focus to the safe default on arming, announces the pair, and disarms on Escape', async () => {
     const target = await runActionHarness.mount({
       run: { id: 'run-1' },
@@ -387,9 +395,8 @@ describe('run primitives mounted behavior', () => {
   });
 
   it('renders the armed cancel prompt beneath its controls, not inside the decision', async () => {
-    // Issue 1648 (M26), the cancel sibling of M16 and reported from a frame.
-    // rendered on its own line ABOVE `Yes, cancel` / `Keep crafting`, with both buttons
-    // left-aligned beneath it. The maintainer: "That should be in the top right!"
+    // The prompt takes its own line beneath `Yes, cancel` / `Keep crafting` rather than sitting
+    // inside the decision.
     const target = await runActionHarness.mount({
       run: { id: 'run-1' },
       runLabel: 'Minor Elixir of Mending',
@@ -420,10 +427,9 @@ describe('run primitives mounted behavior', () => {
   });
 
   it('renders the begin prompt beneath the controls, not inside the decision', async () => {
-    // Issue 1648 (M16), reported twice. The first fix gave the prompt its own line but left it
-    // INSIDE `.fab-run-begin-decision`, so it wrapped ABOVE the button and the controls stayed
-    // bunched left. DOM order is the fix, so DOM order is what this asserts — a geometry pin
-    // alone would have passed on the shape the maintainer rejected.
+    // The prompt sits outside `.fab-run-begin-decision`: inside it, the prompt would wrap above
+    // the button and the controls would stay bunched left. DOM order is what this asserts, since
+    // a geometry pin alone would pass on that shape too.
     const target = await runActionHarness.mount({
       run: { id: 'run-1' },
       runLabel: 'Minor Elixir of Mending',
@@ -468,7 +474,7 @@ describe('run primitives mounted behavior', () => {
     assert.equal(chip.textContent.replaceAll(/\s+/gu, ' ').trim(), 'World clock Day 14 · 08:00');
     assert.ok(!chip.querySelector('button'), 'the player clock has no control');
     assert.ok(chip.classList.contains('is-clock'));
-    // Issue 1648: ONE flex child holding ONE line box, so the glyph.
+    // One flex child holds one line box, and that line holds the glyph and its text spans.
     assert.deepEqual(
       [...chip.children].map((node) => node.tagName),
       ['SPAN']
@@ -616,24 +622,6 @@ describe('run primitives mounted behavior', () => {
     }
   });
 
-  const OPEN_FACE_SLOTS = [
-    {
-      id: 'unchosen',
-      kind: 'choice',
-      label: 'Any binder',
-      needed: 1,
-      candidates: [{ id: 'resin', label: 'Pine Resin' }],
-    },
-    {
-      id: 'iconic',
-      kind: 'choice',
-      label: 'Any herb',
-      needed: 1,
-      icon: 'fas fa-leaf',
-      candidates: [],
-    },
-    { id: 'fixed', kind: 'fixed', componentId: 'charcoal', label: 'Charcoal', needed: 1 },
-  ];
   const mountOpenFaces = () =>
     slotRowHarness.mount({
       requirements: OPEN_FACE_SLOTS,
@@ -990,7 +978,7 @@ describe('run primitives mounted behavior', () => {
     expectGeometry('EssencePool', '.fab-essence-pool', [/border-radius:\s*9px/u, /padding:\s*var\(--fab-space-3\)/u]);
   });
 
-  // Issue 1644: crafting's adapter opts into `capAtHeld`; the Journal keeps the freeze-when-met cap.
+  // Crafting's adapter opts into `capAtHeld`; the Journal keeps the freeze-when-met cap.
   it('caps at held stock on request, passes per-item hooks through and reports the new count', async () => {
     const steps = [];
     const props = (capAtHeld) => ({
@@ -1208,7 +1196,7 @@ describe('run primitives mounted behavior', () => {
     assert.match(bottom.querySelector('[data-yield-cut]').textContent, /every find on the scale cleared it/u);
     yieldHarness.remount();
 
-    // Issue 1644: an authored-rank caller keeps entry order and never cuts, even given a roll.
+    // An authored-rank caller keeps entry order and never cuts, even given a roll.
     const authored = await yieldHarness.mount({ entries, roll: 41, labels, order: 'authored' });
     const ids = [...authored.querySelectorAll('[data-yield-entry]')].map((row) => row.getAttribute('data-yield-entry'));
     assert.deepEqual(ids, ['rare', 'sure', 'mid'], 'entry order, not chance order');

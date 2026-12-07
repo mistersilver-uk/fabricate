@@ -9,7 +9,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-// Issue 1510: all three toolbar filters are shared `<Select>`s.
+// All three toolbar filters are shared `<Select>`s.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -23,25 +23,25 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-books-scrolls-',
   rawModules: [
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
-    // The creation drop-zone (issue 844) resolves a drop via resolveDropData and
+    // The creation drop-zone resolves a drop via resolveDropData and
     // wires the drop listeners through the dragDrop action. Omitting either raw
     // module from the allowlist does not fail the mount — it HANGS (# cancelled).
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/actions/dragDrop.js',
-    // Issue 1510: the toolbar's three filter vocabularies, an import-free leaf.
+    // The toolbar's three filter vocabularies, an import-free leaf.
     'src/ui/svelte/apps/manager/booksScrollsSelectOptions.js'
   ],
   compiledModules: [
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
-    // Issue 1515: the filter bar has a search field now, and it is the shared one.
+    // The filter bar has a search field now, and it is the shared one.
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
@@ -171,13 +171,13 @@ describe('BooksScrollsView (mounted)', () => {
     root.querySelector('[data-books-scrolls-toggle="primer"]').click();
     assert.deepEqual(toggled, { id: 'primer', enabled: false });
 
-    // The blank-window "Create recipe item" dialog is gone (issue 844).
+    // The blank-window "Create recipe item" dialog is gone.
     // the drop-zone below. There is no create button.
     assert.ok(root.querySelector('[data-books-scrolls-create]') === null);
     assert.ok(root.querySelector('[data-books-scrolls-empty-create]') === null);
   });
 
-  describe('creation drop-zone (issue 844)', () => {
+  describe('creation drop-zone', () => {
     it('renders the drop-zone as the creation entry point (not a create button)', async () => {
       const root = await harness.mount({ recipeItems: [makeItem()], visibilityMode: 'item', dropEnabled: true });
       const zone = root.querySelector('[data-books-scrolls-drop-zone]');
@@ -249,7 +249,7 @@ describe('BooksScrollsView (mounted)', () => {
     });
   });
 
-  // The toolbar's three filters (issue 1510). Two keep the `aria-label` their `<select>` carried;
+  // The toolbar's three filters. Two keep the `aria-label` their `<select>` carried;
   // the limits filter is named by its own conditional caption, so its announced name follows the
   // visibility mode rather than staying a string the GM never reads.
   describe('the converted toolbar filters', () => {

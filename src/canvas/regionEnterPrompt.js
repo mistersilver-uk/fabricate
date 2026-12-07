@@ -71,7 +71,7 @@ export function promptForTokenInsideRegion(tokenPlaceable, deps) {
 }
 
 /**
- * Re-raise the prompt after a gathering session closes, iff the token is still inside (issue 332),
+ * Re-raise the prompt after a gathering session closes, iff the token is still inside,
  * through the injected re-prompt, which re-applies the hit-test, guard and ref-matching. No-throw.
  */
 export function repromptAfterClose({ ref, actorId } = {}, deps) {

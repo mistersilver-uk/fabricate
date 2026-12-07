@@ -1,6 +1,6 @@
 /**
  * Sequential actor run-container writes of a versioned gathering execution. Each write is one
- * whole-container round trip on a hosted server, so the count is the contract (issue 3072): the
+ * whole-container round trip on a hosted server, so the count is the contract: the
  * journal batches every transition with no world write between them, and an effect proven to write
  * nothing is recorded without invoking its seam.
  */

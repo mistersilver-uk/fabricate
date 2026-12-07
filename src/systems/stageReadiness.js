@@ -1,7 +1,7 @@
 /**
  * ONE reading of "this versioned crafting stage may be committed", shared by the engine's stage
  * commands and by the Journal projection. Classifying it twice let a control render enabled in a
- * state the command behind it refuses (issue 1648); every cause is named here, once.
+ * state the command behind it refuses; every cause is named here, once.
  */
 import { buildStepRecipeView } from './stepRecipeView.js';
 
@@ -13,7 +13,7 @@ export const STAGE_BLOCKERS = Object.freeze({
   choice: 'choiceRequired',
   route: 'routeRequired',
   tool: 'toolRequired',
-  // An earlier stage's reward is owed a pick (issue 1773); distinct from `choice`.
+  // An earlier stage's reward is owed a pick; distinct from `choice`.
   award: 'awardChoicePending',
 });
 
@@ -22,7 +22,7 @@ export const STAGE_BLOCKERS = Object.freeze({
  * because they ask for different acts: `route` names the one decision a stage with more than one
  * authored ingredient set opens, and `choice` names the option picks and essence allocation made
  * WITHIN the route already taken. One sentence for both told a player on a single-route stage to
- * choose a route that has one value while the real gap was an allocation (issue 1648, F5).
+ * choose a route that has one value while the real gap was an allocation.
  */
 const CHOICE_BLOCKER_CODES = Object.freeze([STAGE_BLOCKERS.choice, STAGE_BLOCKERS.route]);
 
@@ -49,7 +49,7 @@ const SHORTFALL_ORDER = Object.freeze([
  * The concrete owned Items a resolved selection will consume. A physical Item cannot be both
  * spent as an ingredient and held as a reusable Tool in one attempt, so every tool probe excludes
  * them. Declared here, on the shared readiness seam, so the projection and the engine exclude the
- * same set (issue 1648, F4).
+ * same set.
  *
  * @param {object|null} selection
  * @returns {Set<object>}

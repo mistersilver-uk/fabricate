@@ -1,5 +1,5 @@
 /**
- * Issue 3210 — a long Check Name, drawn in Chromium on each surface that reads "Rolls the {name}":
+ * A long Check Name, drawn in Chromium on each surface that reads "Rolls the {name}":
  * the Crafting Action editor's Check card note, the Crafting Settings strip's note and the journal
  * card's note. Each wraps inside its box at a narrow width, with no horizontal overflow.
  */
@@ -47,7 +47,7 @@ const SURFACES = Object.freeze({
   ],
 });
 
-describe('a long Check Name, drawn (issue 3210)', () => {
+describe('a long Check Name, drawn', () => {
   let browser;
   let page;
 

@@ -1,5 +1,5 @@
 /**
- * Issues 2902 and 2795 — the published `StatusToggle`'s label, read off its own rule, against the
+ * The published `StatusToggle`'s label, read off its own rule, against the
  * four grounds a published switch is mounted on, in all seven palettes: it is the body ink in both
  * states, never the off state's muted reading ink, and clears the 4.5:1 text floor on each ground.
  */

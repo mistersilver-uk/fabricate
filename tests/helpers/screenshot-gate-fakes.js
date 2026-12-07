@@ -1,4 +1,4 @@
-/** Shared fakes for the `check-screenshots` gate suites (issue 1133). */
+/** Shared fakes for the `check-screenshots` gate suites. */
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ export const BLOCK_START = '<!-- fabricate:screenshots:start -->';
 export const BLOCK_END = '<!-- fabricate:screenshots:end -->';
 
 /** The head branch both suites use, and the one {@link workflowRun} reports by default. */
-export const DEFAULT_HEAD_BRANCH = 'agent/1133-screenshot-gate';
+export const DEFAULT_HEAD_BRANCH = 'agent/sample-screenshot-gate';
 
 /**
  * The `check` command's three (optionally four) file inputs, in a fresh temp directory. The caller

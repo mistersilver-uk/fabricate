@@ -18,7 +18,7 @@
     normalizeComponentCategory,
   } from '../../../../utils/componentCategories.js';
   import { categoryIconFor } from '../../../../utils/categoryIcons.js';
-  // ── COMPLICATIONS: the trigger picker's option labels (issue 1286) ─────────────────── A check
+  // ── Complications: the trigger picker's option labels ─────────────────── A check
   // trigger carries no authored name — `_normalizeUnifiedTrigger` drops `label` deliberately.
   import { parseDiceGroups } from '../../../../utils/craftingCheckExpression.js';
   import { interpolate } from './checks/checksCopy.js';
@@ -62,8 +62,7 @@
   import GatheringMapLinksTab from './GatheringMapLinksTab.svelte';
   import EssenceBrowserView from './EssenceBrowserView.svelte';
   import EssenceEditView from './EssenceEditView.svelte';
-  // The essence library's rail halves and the editor's live preview (issue 1036), extracted out of
-  // this file.
+  // The essence library's rail halves and the editor's live preview.
   import EssenceBrowserInspector from './essences/EssenceBrowserInspector.svelte';
   import EssenceBulkEditPanel from './essences/EssenceBulkEditPanel.svelte';
   import EssenceBehaviorPreview from './essences/EssenceBehaviorPreview.svelte';
@@ -74,12 +73,12 @@
   import ToolBrowserInspector from './tools/ToolBrowserInspector.svelte';
   import RecipesBrowserView from './RecipesBrowserView.svelte';
   import RecipeBrowserInspector from './recipes/RecipeBrowserInspector.svelte';
-  // The recipe library's bulk edit panel (issue 1010) — the sibling of the above, and under
+  // The recipe library's bulk edit panel — the sibling of the above, and under
   // `recipes/` for the same reason: `recipe/` is the EDITOR's directory.
   import RecipeBulkEditPanel from './recipes/RecipeBulkEditPanel.svelte';
-  // The component library's inspector (issue 676) — the sibling of the above.
+  // The component library's inspector — the sibling of the above.
   import ComponentBrowserInspector from './components/ComponentBrowserInspector.svelte';
-  // The three component-scope sentences this shell owns (issue 1371, parity round 4): the two
+  // The three component-scope sentences this shell owns: the two
   // header subtitles it renders, and the salvage-mode label all three of them name.
   import { componentRulesSubtitle } from './scoped/componentScoped.js';
   import { resolutionModeLabel as modeLabelOf, salvageModeLabel } from './resolutionModeOptions.js';
@@ -151,8 +150,7 @@
   import WorldVocabularyPage from './scoped/WorldVocabularyPage.svelte';
   import { scopedEntryName } from './scoped/scopedEntryRoutes.js';
   import { essenceShortValueName } from './scoped/essenceScoped.js';
-  // The shipped two-step destructive control, for the world Tool entry's header `Delete` (issue
-  // 1373).
+  // The shipped two-step destructive control, for the world Tool entry's header `Delete`.
   import ArmedDangerButton from '../../components/ArmedDangerButton.svelte';
   import {
     buildRouteExitGuards,
@@ -203,7 +201,7 @@
   // Every surface a companion currently claims, not just Core's Downtime one.
   let managerRegisteredSurfaceIds = $state([]);
   let playerRegisteredSurfaceIds = $state([]);
-  // The runtime side of a Downtime tab's badge (issue 1302): a frozen, null-prototype record keyed
+  // The runtime side of a Downtime tab's badge: a frozen, null-prototype record keyed
   // by tab id, one snapshot per publication.
   let downtimeNavTabBadges = $state(null);
 
@@ -274,7 +272,7 @@
     return downtimeCoreFallback ? text(value, tab.id) : value;
   }
 
-  // THE DOWNTIME TRAIL'S LAST TWO CRUMBS (issue 1322), and they are two rather than one.
+  // The downtime trail's last two crumbs, and they are two rather than one.
   const downtimeTabCrumb = $derived.by(() => {
     const value = activeDowntimeTab?.breadcrumb;
     if (downtimeCoreFallback) return value ? text(value, worldDowntimeTabId) : worldDowntimeTabId;
@@ -306,7 +304,7 @@
   // The tab the System Overview page (`system-edit`) should open on.
   let requestedSystemTab = $state('settings');
   let requestedSystemTabNonce = $state(0);
-  // Deep link into the System Overview page's Modifiers section (issue 1117).
+  // Deep link into the System Overview page's Modifiers section.
   let requestedSystemModifierSectionNonce = $state(0);
   let selectedRecipeId = $state('');
   let selectedComponentId = $state('');
@@ -333,43 +331,42 @@
   let recipeDraft = $state(null);
   let recipeDraftBaseline = $state(null);
   // The recipe browser's filter / sort / group / paginate view-state, lifted OUT of
-  // RecipesBrowserView so it survives the editor round-trip (issue 643).
+  // RecipesBrowserView so it survives the editor round-trip.
   let recipeBrowserState = $state(createRecipeBrowserState());
-  // Same lift, same reason, for the component library (issue 676): its filter/sort/ group/page
-  // state used to live inside ComponentsBrowserView, so every editor round-trip reset it.
+  // Same lift, same reason, for the component library: its filter/sort/group/page
+  // state lives here rather than inside ComponentsBrowserView, so an editor round-trip keeps it.
   let componentBrowserState = $state(createComponentBrowserState());
-  // The staged-but-unwritten bulk edit (issue 772).
+  // The staged-but-unwritten bulk edit.
   let componentBulkDraft = $state(createComponentBulkDraft());
   let componentBulkApplying = $state(false);
-  // The armed bulk delete (issue 1129).
+  // The armed bulk delete.
   let componentBulkDeleting = $state(false);
   let componentBulkDeleteArmed = $state(false);
-  // The recipe library's twin (issue 1010), owned here for the identical reason: the recipe bulk
+  // The recipe library's twin, owned here for the identical reason: the recipe bulk
   // panel is unmounted the moment the selection empties.
   let recipeBulkDraft = $state(createRecipeBulkDraft());
   let recipeBulkApplying = $state(false);
-  // The recipe library's armed bulk delete (issue 1132), the third and last studio to get one.
+  // The recipe library's armed bulk delete, the third and last studio to get one.
   let recipeBulkDeleting = $state(false);
   let recipeBulkDeleteArmed = $state(false);
   // What a FINISHED delete that left the card mounted has to say for itself.
   let recipeBulkDeleteOutcome = $state('');
-  // Its two twins (issue 1157, review round).
+  // Its two twins.
   let componentBulkDeleteOutcome = $state('');
   let essenceBulkDeleteOutcome = $state('');
-  // The essence library's lifted view-state (issue 1036) — the third and last studio to get one,
-  // and the fix for criterion 12.
+  // The essence library's lifted view-state, like the two above.
   let essenceBrowserState = $state(createEssenceBrowserState());
-  // ── EVERY OTHER BROWSE SURFACE'S LIFTED VIEW-STATE (issue 1438) ──────────────────────── The
-  // three studios above each got their own declaration as they shipped.
+  // ── Every other browse surface's lifted view-state ──────────────────────── The
+  // three studios above each have their own declaration.
   let managerBrowserState = $state(createManagerBrowserViewStates());
   // The staged-but-unwritten essence bulk edit, owned HERE for the reason its two siblings are: the
   // panel is unmounted the moment the selection empties.
   let essenceBulkDraft = $state(createEssenceBulkDraft());
   let essenceBulkApplying = $state(false);
   let essenceBulkDeleting = $state(false);
-  // The bulk delete's ARMED latch (the maintainer's binding decision for this action).
+  // The bulk delete's armed latch.
   let essenceBulkDeleteArmed = $state(false);
-  // `activeTravelTab` serves World > Parties ALONE now (issue 1282).
+  // `activeTravelTab` serves World > Parties alone.
   let activeTravelTab = $state('parties');
   // World > Travel's destination: `realms` or `map`. Realms is the landing tab.
   let worldTravelTab = $state('realms');
@@ -381,24 +378,24 @@
   let selectedRecipeIdForAccess = $state('');
   // World-item options fed to the recipe-item editor's Overview link picker.
   let worldItemOptions = $state([]);
-  // `Add from catalogue to {system}` (issue 1371, M9): the system Component Rules list's header
+  // `Add from catalogue to {system}`: the system Component Rules list's header
   // action opens an IN-PLACE picker over the world catalogue rather than navigating anywhere.
   let componentAddFromCatalogueOpen = $state(false);
   // `breakage`, because the system Tool rules editor has no Overview tab: identity is world
-  // scope's, and `ToolEditorTabs` records why (issue 1373).
+  // scope's, and `ToolEditorTabs` records why.
   let toolEditorActiveTab = $state('breakage');
   let toolValidationFocusNonce = $state(0);
 
   const selectedSystem = $derived($viewState.selectedSystem);
   const selectedSystemId = $derived(selectedSystem?.id || '');
   const systemsLoading = $derived($viewState.systemsLoading === true);
-  // The system import report and the folder-aware component drop (issue 1721).
+  // The system import report and the folder-aware component drop.
   const importFlow = createImportFlowModel({
     store: () => store,
     services: () => services,
     selectedSystemId: () => selectedSystemId,
   });
-  // The Checks Studio's staged drafts and rail group (issue 1721).
+  // The Checks Studio's staged drafts and rail group.
   const checks = createChecksRouteModel({
     store: () => store,
     selectedSystem: () => selectedSystem,
@@ -407,7 +404,7 @@
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
-    // Readiness reads the raw records overrides live on (issue 2078): every component's persisted
+    // Readiness reads the raw records overrides live on: every component's persisted
     // `salvage`, not the filtered `itemCards`, and every gathering task. Both feed the rail's nav
     // badge, so both thunks stay behind `$derived` in `checksRouteModel.svelte.js`.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
@@ -431,7 +428,7 @@
     setView,
     text,
   });
-  // The gathering workspace's tab, selections, drafts and library (issue 1721).
+  // The gathering workspace's tab, selections, drafts and library.
   const gathering = createGatheringRouteModel({
     store: () => store,
     viewState: () => $viewState,
@@ -443,7 +440,7 @@
     navRail: () => navRail,
     text,
   });
-  // The gathering workspace's library, draft and drop writes (issue 1721).
+  // The gathering workspace's library, draft and drop writes.
   const drafts = createGatheringDraftHandlers({
     store: () => store,
     services: () => services,
@@ -475,24 +472,23 @@
   );
   const canShowEssences = $derived(selectedSystem?.features?.essences === true);
   const essenceOptions = $derived(canShowEssences ? selectedSystem?.essenceDefinitions || [] : []);
-  // Experimental toggle (issue 745): the Crafting group is now unconditional; this
+  // Experimental toggle: the Crafting group is unconditional; this
   // gate only decides whether the unimplemented Graph placeholder is advertised.
   const experimentalFeaturesEnabled = $derived($viewState.experimentalFeaturesEnabled === true);
   const showEssenceSourceUi = $derived(selectedSystem?.features?.effectTransfer === true);
-  // The essence property-macro gate (issue 1036).
+  // The essence property-macro gate.
   const showEssencePropertyMacroUi = $derived(selectedSystem?.features?.propertyMacros === true);
   const currentView = $derived(
     normalizedActiveView(activeView, selectedSystem, canShowEnvironments, canShowEssences)
   );
   const isToolStudioRoute = $derived(currentView === 'tools' || currentView === 'tool-edit');
 
-  // THE `Add from catalogue` PICKER CANNOT OUTLIVE ITS ROUTE (issue 1371, r11).
+  // The `Add from catalogue` picker cannot outlive its route.
   $effect(() => {
     if (currentView !== 'components') componentAddFromCatalogueOpen = false;
   });
 
-  // WHICH ROUTES NEED THE ITEM ROSTER, which is a WIDER set than the Tool Studio's own (issue
-  // 1373).
+  // The routes that need the item roster, a wider set than the Tool Studio's own.
   const needsWorldItemOptions = $derived(
     isToolStudioRoute ||
       currentView === 'world-tools' ||
@@ -543,7 +539,7 @@
   const recipeCheckTierOptions = $derived(
     resolveRecipeCheckTierOptions(selectedSystem?.craftingCheck, checks.craftingCheckMode)
   );
-  // The same mode's evaluation, which names each tier's DC, Target or adjustment (issue 2005).
+  // The same mode's evaluation, which names each tier's DC, Target or adjustment.
   const recipeCheckTierEvaluation = $derived(
     selectedSystem?.craftingCheck?.[checks.craftingCheckMode]?.evaluation ?? null
   );
@@ -572,7 +568,7 @@
   // Every routed tier with its bounds, the check's evaluation and its gaps; the library inspector
   // resolves a routed-by-check result group's checkOutcomeIds to these tier NAMES.
   const recipeRoutedCheck = $derived(routedCheckFacts(selectedSystem?.craftingCheck?.routed));
-  // Whether the failure-result policy permits results on a failed check (issue 1098).
+  // Whether the failure-result policy permits results on a failed check.
   const recipeFailureResultsAllowed = $derived(
     permitsFailureResults(selectedSystem?.craftingCheck?.failureResultPolicy)
   );
@@ -605,14 +601,14 @@
       selectedSystem?.salvageCraftingCheck?.failureResultPolicy
     )
   );
-  // The second axis of the per-component salvage panel's derived presentation
-  // (issue 676, decision 2): salvageResolutionMode × salvage-check enablement.
+  // The second axis of the per-component salvage panel's derived presentation:
+  // salvageResolutionMode × salvage-check enablement.
   const salvageCheckEnabled = $derived(selectedSystem?.salvageCraftingCheck?.enabled === true);
   // DC presets come from `salvageCraftingCheck.simple.tiers` in EVERY resolution mode,
-  // routed included (decision 7, case 5) — there is no `.routed.tiers` sibling.
+  // routed included — there is no `.routed.tiers` sibling.
   const salvageCheckTiers = $derived(salvagePresetTiers(selectedSystem?.salvageCraftingCheck));
   // The sub-object the salvage mode rolls, whose evaluation picks the override field and whose DC
-  // is the system default (issue 2005).
+  // is the system default.
   const salvageCheckConfig = $derived(
     selectedSystem?.salvageCraftingCheck?.[
       salvageResolutionMode === 'routed' ? 'routed' : 'simple'
@@ -628,7 +624,7 @@
   // System components offered to the salvage yield picker.
   const salvageComponentOptions = $derived(selectedSystem?.managedItemOptions || []);
 
-  // ── COMPLICATIONS: the SYSTEM-scoped bag the component editor cannot derive (issue 1286) ─
+  // ── Complications: the system-scoped bag the component editor cannot derive ─
   const complicationActivities = $derived({
     crafting: selectedSystem?.resolutionMode === 'progressive',
     salvage: salvageResolutionMode === 'progressive',
@@ -684,7 +680,7 @@
   });
   const itemCards = $derived($viewState.itemCards || []);
   // Reference counting for the Tags & Categories screen delegates to the pure
-  // `buildVocabularyUsage` helper (issue 689), which — unlike the pre-689 inline count.
+  // `buildVocabularyUsage` helper.
   const tagCategoryUsage = $derived(
     buildVocabularyUsage($viewState.recipes || [], itemCards, {
       recipeTagPlaceholderCounts: $viewState.recipeTagPlaceholderCounts,
@@ -712,11 +708,11 @@
     componentCategories: componentCategoryRows.length,
     itemTags: tagRows.length,
   });
-  // The ONE authored modifier library (issue 1117).
+  // The one authored modifier library.
   const selectedSystemModifiers = $derived(
     Array.isArray($viewState.worldModifiers) ? $viewState.worldModifiers : []
   );
-  // The currency ladder is WORLD scope (issue 1278) — one config for the whole world, because a
+  // The currency ladder is world scope — one config for the whole world, because a
   // world runs exactly one ruleset and so has exactly one way actors store coins.
   const worldCurrency = $derived(
     $viewState.worldCurrency || {
@@ -729,7 +725,7 @@
   const selectedCurrencyUnits = $derived(
     Array.isArray(worldCurrency.units) ? worldCurrency.units : []
   );
-  // The derived `validateCurrencyProfile` report (issue 1493).
+  // The derived `validateCurrencyProfile` report.
   const worldCurrencyValidation = $derived(
     $viewState.worldCurrencyValidation || { valid: true, errors: [] }
   );
@@ -741,7 +737,7 @@
   const selectedCurrencyEnabled = $derived(
     selectedSystem?.requirements?.currency?.enabled === true
   );
-  // Time requirements default ON (issue 714): an absent flag keeps existing recipe/step durations
+  // Time requirements default on: an absent flag keeps existing recipe/step durations
   // authorable and applied.
   const selectedTimeRequirementsEnabled = $derived(
     selectedSystem?.requirements?.time?.enabled !== false
@@ -772,8 +768,8 @@
       label: provider.label,
     }))
   );
-  // WORLD scope since issue 1308: none of these takes a system id, and none of them requires a
-  // crafting system to be SELECTED.
+  // World scope: none of these takes a system id, and none of them requires a
+  // crafting system to be selected.
   async function onAddCharacterModifier(partial) {
     return await store.addModifier(partial);
   }
@@ -791,8 +787,8 @@
     await store.reorderModifier(fromIndex, toIndex);
   }
 
-  // Character prerequisites (issue 544) — pass/fail learning gates, WORLD scope since issue
-  // 1308, so these handlers take no system id and need no selection either.
+  // Character prerequisites — pass/fail learning gates, world scope, so these handlers take no
+  // system id and need no selection either.
   const selectedCharacterPrerequisites = $derived(
     Array.isArray($viewState.worldCharacterPrerequisites)
       ? $viewState.worldCharacterPrerequisites
@@ -818,7 +814,7 @@
     await store.seedPrerequisitePresets();
   }
 
-  // Currency is WORLD scope (issue 1278): none of these take a system id, and none of them require
+  // Currency is world scope: none of these take a system id, and none of them require
   // a selected crafting system.
   async function onAddCurrencyUnit() {
     return await store.addCurrencyUnit();
@@ -877,7 +873,7 @@
       ? selectedSystem?.alchemy?.checkMode || 'none'
       : null
   );
-  // Recipe complexity is EMERGENT from structure now (issue 643): the editor renders multi-set
+  // Recipe complexity is emergent from structure: the editor renders multi-set
   // chrome purely off the ingredient-set / result-group COUNT.
   const recipeCanAddSet = $derived(
     recipeMultiSetAllowed && selectedSystem?.resolutionMode !== 'alchemy'
@@ -886,7 +882,7 @@
   // reserved failure result set).
   const recipeAlchemySimple = $derived(alchemyCheckMode === 'simple');
   // A SIMPLE-resolution system with the crafting check enabled has a pass/fail outcome, so it too
-  // gets the reserved-failure two-slot result editor (issue 643).
+  // gets the reserved-failure two-slot result editor.
   const recipeSimpleWithCheck = $derived(
     (selectedSystem?.resolutionMode || 'simple') === 'simple' &&
       selectedSystem?.craftingCheck?.enabled === true
@@ -905,7 +901,7 @@
   // Progressive systems award a recipe's results in order, so the Results tab
   // enables drag-reorder of the result rows (resolution mode is a system setting).
   const recipeProgressive = $derived(selectedSystem?.resolutionMode === 'progressive');
-  // Alchemy enable-blocker context for the recipe editor's Validation tab (issue 549).
+  // Alchemy enable-blocker context for the recipe editor's Validation tab.
   const recipeAlchemy = $derived(
     selectedSystem?.resolutionMode === 'alchemy' ? { checkMode: alchemyCheckMode || 'none' } : null
   );
@@ -934,8 +930,7 @@
   const showComponentTags = $derived(
     itemCards.some((item) => item.showTags || (Array.isArray(item.tags) && item.tags.length > 0))
   );
-  // THE `itemCards[0]` FALLBACK IS THE FIRST RENDER'S ANSWER, NOT THE SELECTION'S (issue 1371
-  // r13-list, M14).
+  // The `itemCards[0]` fallback is the first render's answer, not the selection's.
   const selectedComponent = $derived(
     itemCards.find((item) => item.id === selectedComponentId) || itemCards[0] || null
   );
@@ -945,7 +940,7 @@
   const selectedEssenceStrict = $derived(
     essenceCards.find((essence) => essence.id === selectedEssenceId) || null
   );
-  // NO `isCreatingEssenceDraft` (issue 1372, maintainer parity round 8).
+  // No `isCreatingEssenceDraft`.
   const selectedEssence = $derived(selectedEssenceStrict || essenceCards[0] || null);
   const selectedEssenceForInspector = $derived(
     currentView === 'essence-edit' ? essenceEditDraft : selectedEssence
@@ -953,7 +948,7 @@
   const canSaveEssenceEdit = $derived(
     essenceEditDirty === true && essenceEditDraft?.validName === true && essenceEditSaving !== true
   );
-  // ── The essence bulk selection (issue 1036) ────────────────────────────────────── Owned by the
+  // ── The essence bulk selection ────────────────────────────────────── Owned by the
   // shared composable over the LIFTED browser state, which `EssenceBrowserView` binds. `rows` is
   // the PROJECTION, not the ids: the delete-impact statement unions carrier IDENTITIES
   // (`componentUsageItems` and `recipeUsageIds`), which live on it.
@@ -983,7 +978,7 @@
       : null
   );
   // The expensive half of a component card — its linked source document, the "Missing" verdict and
-  // the live description fallback — resolves on demand (issue 1081).
+  // the live description fallback — resolves on demand.
   $effect(() => {
     for (const card of [selectedComponent, componentForEdit]) {
       card?.hydrate?.()?.catch?.(() => {});
@@ -999,8 +994,9 @@
     $viewState.gatheringConfig?.systems?.[selectedSystemId]?.economy?.resolutionMode ===
       'progressive'
   );
-  // The SYSTEM-scoped half of that question, extracted so three surfaces can share it (issue 772):
-  // the single-component editor control, the browser row's read-only DC badge.
+  // The system-scoped half of that question, shared by three surfaces:
+  // the single-component editor control, the browser row's read-only DC badge and the
+  // inspector's DC line.
   const componentDifficultyAxisProgressive = $derived(
     selectedSystem?.resolutionMode === 'progressive' ||
       salvageResolutionMode === 'progressive' ||
@@ -1019,7 +1015,7 @@
   const componentEditCombinedDirty = $derived(
     componentEditDirty === true || componentDifficultyDirty === true
   );
-  // ── The bulk selection (issue 772) ─────────────────────────────────────────────── Owned by the
+  // ── The bulk selection ─────────────────────────────────────────────── Owned by the
   // shared composable over the LIFTED browser state, which `ComponentsBrowserView` binds.
   const componentBulk = createBulkSelectionOwner({
     state: () => componentBrowserState,
@@ -1031,7 +1027,7 @@
   const componentBulkCategoryOptions = $derived(
     componentCategoryOptions(itemCards, selectedSystem?.componentCategories || [])
   );
-  // What deleting the current selection would do (issue 1129).
+  // What deleting the current selection would do.
   const componentBulkDeleteImpact = $derived(
     store.describeComponentDelete?.(componentBulk.ids) ?? {
       deletable: 0,
@@ -1046,7 +1042,7 @@
     if (componentBulk.ids.size === 0) componentBulkDraft = createComponentBulkDraft();
     componentBulkDeleteArmed = false;
   });
-  // ── The recipe bulk selection (issue 1010) ─────────────────────────────────────── Owned by the
+  // ── The recipe bulk selection ─────────────────────────────────────── Owned by the
   // shared composable over the LIFTED browser state, which `RecipesBrowserView` binds. `rows` is
   // the PROJECTION, not the ids: the blocked-enable forecast reads `enableBlocked` and `enabled`,
   // both of which live on the projection the browser renders.
@@ -1079,7 +1075,7 @@
   const recipeBulkCategoryOptions = $derived(
     getEffectiveRecipeCategories(selectedSystem?.categories || [])
   );
-  // What deleting the current selection would do (issue 1132).
+  // What deleting the current selection would do.
   const recipeBulkDeleteImpact = $derived.by(() => {
     void $viewState;
     return (
@@ -1105,15 +1101,15 @@
   });
   const isWorldRoute = $derived(currentView === 'world');
   const isWorldDowntimeRoute = $derived(currentView === 'world-downtime');
-  // World > Currency (issue 1278).
+  // World > Currency.
   const isWorldCurrencyRoute = $derived(currentView === 'world-currency');
-  // World > Rules & Resources (issue 1311).
+  // World > Rules & Resources.
   const isWorldPrerequisitesRoute = $derived(currentView === 'world-prerequisites');
   const isWorldModifiersRoute = $derived(currentView === 'world-modifiers');
   const isWorldRulesRoute = $derived(
     isWorldCurrencyRoute || isWorldPrerequisitesRoute || isWorldModifiersRoute
   );
-  // -- World scoped-entity routes (issue 1362, epic 1357) --------------------------------
+  // -- World scoped-entity routes --------------------------------
   const WORLD_SCOPED_VIEWS = Object.freeze([
     'world-components',
     'world-component-entry',
@@ -1138,7 +1134,7 @@
     format,
   });
 
-  // ── THE WORLD-SCOPE DATA SEAM (issue 1374) ─────────────────────────────────────────────
+  // ── The world-scope data seam ─────────────────────────────────────────────
   const componentScopeProps = $derived({
     scope: worldScope.worldScopeState.component ?? null,
     actions: store?.worldScope?.component ?? null,
@@ -1158,7 +1154,7 @@
     systemId: selectedSystemId || '',
   });
 
-  // ── THE SYSTEM ESSENCE RULES HEADER (issue 1372, maintainer parity round 7) ───────────────
+  // ── The system essence rules header ───────────────
   const essenceRulesWorldEntry = $derived(
     currentView === 'essence-edit' && selectedEssenceId
       ? ((worldScope.worldScopeState.essence?.entries ?? []).find(
@@ -1170,7 +1166,7 @@
     worldScope.worldScopeState.essence?.available === true && essenceRulesWorldEntry !== null
   );
 
-  // Name and glyph follow the world record wherever there is one (issue 1654): `1.34.0` merges
+  // Name and glyph follow the world record wherever there is one: `1.34.0` merges
   // equivalent world essences and `icon` is not in the equivalence key.
   const essenceEditName = $derived(
     essenceRulesWorldEntry?.entity?.name ||
@@ -1184,7 +1180,7 @@
       selectedEssenceStrict?.icon ||
       'fas fa-mortar-pestle'
   );
-  // The tint needs no world read of its own (maintainer ruling M29): `adminStore`'s projection
+  // The tint needs no world read of its own: `adminStore`'s projection
   // already overlays the world colour onto the in-system row's `colorToken`.
   const essenceEditTint = $derived(
     essenceEditDraft?.colorToken ?? selectedEssenceStrict?.colorToken ?? ''
@@ -1262,7 +1258,7 @@
   }
 
   /**
-   * Open one crafting system's COMPONENT RULES list, from a world catalogue row (issue 1371).
+   * Open one crafting system's component rules list, from a world catalogue row.
    *
    * @param {string} entityId the component the row belongs to, selected into the list.
    * @returns {unknown} whatever `selectSystem` answered, so a refused exit stays refused.
@@ -1325,8 +1321,8 @@
       predicate: isGatheringTaskFullWidth,
     },
     {
-      // A FAMILY, not a token: `checks` became four child routes plus a retained redirect
-      // (issue 1096), which is why the stylesheet matches it by prefix.
+      // A family, not a token: `checks` is four child routes plus a retained redirect, which is why
+      // the stylesheet matches it by prefix.
       id: 'checks',
       layoutClass: 'full-width-2-track',
       selector: '.fabricate-manager[data-manager-view^="checks"] .manager-body',
@@ -1369,8 +1365,8 @@
       predicate: (view) => view === 'system-edit',
     },
     {
-      // The system vocabulary screen joins the released routes in issue 1915: its inspector
-      // rail is retired, not converted, so the column it held has no content to return to.
+      // The system vocabulary screen has no inspector rail, so there is no column
+      // content to return to.
       id: 'tags',
       layoutClass: 'full-width-2-track',
       selector: '.fabricate-manager[data-manager-view="tags"] .manager-body',
@@ -1419,7 +1415,7 @@
     },
     {
       // Likewise: the Knowledge surface owns roster + detail, and a fourth column would clip
-      // the detail pane's action cluster at the 1024px minimum (issue 785).
+      // the detail pane's action cluster at the 1024px minimum.
       id: 'knowledge',
       layoutClass: 'self-owned-3-track',
       selector: '.fabricate-manager[data-manager-view="knowledge"] .manager-body',
@@ -1483,7 +1479,7 @@
         ? text('FABRICATE.Admin.Manager.Modifiers.Title', 'Modifiers')
         : text('FABRICATE.Admin.Manager.World.CurrencyTitle', 'World Currency')
   );
-  // World > Travel (issue 1282).
+  // World > Travel.
   const isWorldTravelRoute = $derived(currentView === 'world-travel');
   // ONE attribute answering "which World travel destination is on screen", written once so the
   // markup carries no nested ternary.
@@ -1503,7 +1499,7 @@
     ...managerRegisteredSurfaceIds,
     ...playerRegisteredSurfaceIds,
   ]);
-  // The title bar's premium signal (issue 1185).
+  // The title bar's premium signal.
   const premiumInstalled = $derived(registeredSurfaceIds.length > 0);
   const downtimeTabs = $derived(downtimeProvider?.tabs ?? WORLD_DOWNTIME_PREVIEW_PROVIDER.tabs);
   const activeDowntimeTab = $derived(
@@ -1571,15 +1567,15 @@
   );
   $effect(() => gathering.normalizeTab());
 
-  // Crafting nav group (issue 511, PR-B redesign).
+  // Crafting nav group.
   const craftingVisibilityMode = $derived(selectedSystem?.visibilityMode || 'knowledge');
   // The Knowledge surface's gate is wider than Books & Scrolls': it is also shown for an alchemy
   // system under ANY visibility mode.
   const craftingResolutionMode = $derived(selectedSystem?.resolutionMode || '');
   const recipeCount = $derived($viewState.recipes?.length || 0);
   const recipeItemCount = $derived(recipeItemDefinitions.length);
-  // ONE argument bag, read by the rail AND by route reconciliation in `normalizedActiveView` (issue
-  // 1151), mirroring the checks route model's `checksNavArgs`/`checksNavItems`.
+  // One argument bag, read by the rail and by route reconciliation in `normalizedActiveView`,
+  // mirroring the checks route model's `checksNavArgs`/`checksNavItems`.
   const craftingNavArgs = $derived({
     visibilityMode: craftingVisibilityMode,
     resolutionMode: craftingResolutionMode,
@@ -1600,7 +1596,7 @@
   const activeCraftingTab = $derived(resolveActiveCraftingTab(currentView));
   const isChecksRoute = $derived(isChecksView(currentView));
 
-  // ── Rail group expansion, and the collapse seam (issue 1185, extracted by issue 1717) ───
+  // ── Rail group expansion, and the collapse seam ───
   // Both inputs are thunks: the model reads them inside its own `$derived.by` to subscribe to
   // these route deriveds across the module boundary.
   const navRail = createNavRailModel({
@@ -1613,7 +1609,7 @@
       worldRules: isWorldRulesRoute,
       worldDowntime: isWorldDowntimeRoute,
     }),
-    // The whole rail locks open over a companion's Downtime surface (issue 1213).
+    // The whole rail locks open over a companion's Downtime surface.
     railLocked: () => isWorldDowntimeRoute && !downtimeCoreFallback,
   });
   $effect(() => navRail.syncLocks());
@@ -1622,8 +1618,7 @@
   $effect(() => {
     if (isToolStudioRoute) navRail.expandGroup('crafting');
   });
-  // The Knowledge surface's projection is published TOP-LEVEL, never hung off `selectedSystem`
-  // (issue 785).
+  // The Knowledge surface's projection is published top-level, never hung off `selectedSystem`.
   const knowledgeState = $derived($viewState.knowledge || null);
   // Entering the surface arms the store's whole-world scan; leaving it makes `refreshKnowledge` a
   // total no-op again and drops the cached snapshot.
@@ -1634,7 +1629,7 @@
   const selectedRecipeForAccess = $derived(
     ($viewState.recipes || []).find((recipe) => recipe.id === selectedRecipeIdForAccess) || null
   );
-  // The Books & Scrolls selection and the recipe-item editor's draft (issue 1721).
+  // The Books & Scrolls selection and the recipe-item editor's draft.
   const recipeItem = createRecipeItemModel({
     store: () => store,
     services: () => services,
@@ -1654,7 +1649,7 @@
     confirmRouteExit,
   });
   // ─────────────────────────────────────────────────────────────────────────────────────────
-  // BREADCRUMB LEAVES: the SUBJECT of an editor, not the act of editing it (issue 1328).
+  // Breadcrumb leaves: the subject of an editor, not the act of editing it.
   const crumbSubject = (name, key, fallback) => {
     const trimmed = String(name ?? '').trim();
     return trimmed || text(key, fallback);
@@ -1710,7 +1705,7 @@
   );
   const travelParties = $derived($viewState.travelParties || []);
 
-  // World > Parties page-header subtitle (issue 1182).
+  // World > Parties page-header subtitle.
   const playerCharacterUuids = $derived(
     new Set(
       ($viewState.actorOptions || [])
@@ -1859,7 +1854,7 @@
   });
 
   // Commits the vanished-essence redirect before the browser mounts, or its first-row auto-select
-  // reopens the editor on another essence (issue 2554).
+  // reopens the editor on another essence.
   $effect.pre(() => {
     if (activeView !== 'essence-edit' || currentView !== 'essences') return;
     essenceEditDirty = false;
@@ -1919,7 +1914,7 @@
       localize,
     });
 
-  // The component editor's header subline: "<category> · Linked <source>" (issue 676, decision 4).
+  // The component editor's header subline: "<category> · Linked <source>".
   function componentEditSubtitle() {
     const category = getComponentCategoryLabel(
       normalizeComponentCategory(componentForEdit?.category),
@@ -1938,8 +1933,8 @@
   const resolutionModeLabel = (mode) => modeLabelOf(mode, text);
 
   function normalizedActiveView(view, system, environmentsAvailable, essencesAvailable) {
-    // `checks` is RETAINED as a redirect to the first available child (issue 1096), so existing
-    // deep links.
+    // `checks` is retained as a redirect to the first available child, so existing
+    // deep links still resolve.
     if (system && view === 'checks') return resolveChecksRedirect(checks.checksNavArgs);
     // A child whose feature was switched off while it was open falls back to the same
     // redirect rather than rendering a route the rail no longer offers.
@@ -1949,7 +1944,7 @@
       !checks.checksNavItems.some((item) => item.view === view)
     )
       return resolveChecksRedirect(checks.checksNavArgs);
-    // The same reconciliation for the Crafting group (issue 1151).
+    // The same reconciliation for the Crafting group.
     if (system && isCraftingView(view) && !isCraftingViewAvailable(view, craftingNavArgs))
       return resolveCraftingRedirect(craftingNavArgs);
     // The standalone `system-overview` route was folded into the `system-edit` page's Validation
@@ -1961,7 +1956,7 @@
       view === 'world-prerequisites' ||
       view === 'world-modifiers' ||
       view === 'world-travel' ||
-      // The seven scoped-entity routes join the world pass-through (issue 1362) and MUST be above
+      // The seven scoped-entity routes join the world pass-through and must be above
       // the fallthrough below.
       WORLD_SCOPED_VIEWS.includes(view)
     )
@@ -2004,7 +1999,7 @@
     return buildComponentEditorState(selectedSystem, item).showEssences === true;
   }
 
-  // The page header's answers, one derivation each (issue 1720). Every leg is passed as a
+  // The page header's answers, one derivation each. Every leg is passed as a
   // thunk so `createHeaderModel` reads this shell's live `$derived` values rather than the ones
   // they held when it was built.
   const header = createHeaderModel({
@@ -2142,7 +2137,7 @@
         return true;
       },
     },
-    // Criterion 23 (issue 1036): the guard compares the essence, not only the view token.
+    // The guard compares the essence, not only the view token.
     'essence-edit': {
       active: () => activeView === 'essence-edit',
       subject: () => selectedEssenceId,
@@ -2254,7 +2249,7 @@
       },
     },
     ...iterativeRoute.exitGuards,
-    // The Checks Studio's route-exit prompt (issue 1096); its route is a family of tabs.
+    // The Checks Studio's route-exit prompt; its route is a family of tabs.
     checks: {
       active: () => isChecksRoute,
       family: (nextView) => isChecksView(nextView),
@@ -2424,7 +2419,7 @@
     return SCOPE_BROWSER_BY_VIEW[view] || view;
   }
 
-  // ---- Route-scoped library search clear (issue 1462) -----------------------------
+  // ---- Route-scoped library search clear -----------------------------
   function searchScopeForView(view) {
     return browserViewForScopeChange(view);
   }
@@ -2479,7 +2474,7 @@
   }
 
   // Open the System Overview page on its Settings tab with the Modifiers section expanded and
-  // scrolled to (issue 1117).
+  // scrolled to.
   function showSystemModifiers() {
     if (!selectedSystem) return;
     afterTruthyResult(confirmRouteExit('system-edit'), () => {
@@ -2650,8 +2645,8 @@
     openCraftingSection('access');
   }
 
-  // Remove ONE book from this recipe's membership (issue 511 many-to-many) — used by the Books &
-  // Scrolls tab's per-book unlink.
+  // Remove one book from this recipe's membership (a recipe can belong to many books) — used by the
+  // Books & Scrolls tab's per-book unlink.
   async function handleRemoveRecipeItem(recipeItemId) {
     const rid = recipeDraft?.id;
     if (!rid || !recipeItemId) return false;
@@ -2786,7 +2781,7 @@
     });
   }
 
-  // The salvage DC control's "Manage presets" deep link (issue 676, decision 7).
+  // The salvage DC control's "Manage presets" deep link.
   function openSalvageCheckPresets() {
     setView('checks');
   }
@@ -2806,8 +2801,7 @@
       const merged = componentDifficultyShown
         ? { ...(updates || {}), difficulty: normalizeComponentDifficulty(componentDifficultyDraft) }
         : updates;
-      // AND THE BASELINE THE EDITOR DREW TRAVELS WITH IT (issue 1371 r22-store4, the Foundry
-      // integrator's round-8 finding 1).
+      // The baseline the editor drew travels with the write.
       const result = await store.updateComponent?.(itemId, merged, { baseline });
       if (result === false) return false;
       componentEditDirty = false;
@@ -2851,7 +2845,7 @@
 
   function componentEditSaveLabel() {
     if (componentEditSaving) return text('FABRICATE.Admin.Manager.Component.Saving', 'Saving...');
-    // `Save rules`, per the reference (gap-list row 126): this editor saves ONE SYSTEM'S rules
+    // `Save rules`, per the reference: this editor saves one system's rules
     // for a component whose identity is saved somewhere else entirely.
     return text('FABRICATE.Admin.Manager.Component.SaveRules', 'Save rules');
   }
@@ -2861,7 +2855,7 @@
     store.deleteComponent?.(itemId);
   }
 
-  // ── EMPTYING A BULK SELECTION (issue 1157) ───────────────────────────────────────
+  // ── Emptying a bulk selection ───────────────────────────────────────
   let bulkSelectionAnnouncement = $state(null);
   // Orders the deferred announcements below against each other; see
   // `announceBulkSelectionEmptied`. Plain, not `$state`: nothing renders it.
@@ -2916,7 +2910,7 @@
     );
   }
 
-  // ── Bulk edit (issue 772) ──────────────────────────────────────────────────────── The panel
+  // ── Bulk edit ──────────────────────────────────────────────────────── The panel
   // stages into a draft this root owns; NOTHING is written until Apply.
   function stageComponentBulkDraft(next) {
     componentBulkDraft = next || createComponentBulkDraft();
@@ -2970,7 +2964,7 @@
     ).replace('{count}', count);
   }
 
-  // The ARMED bulk delete's confirm step (issue 1129).
+  // The armed bulk delete's confirm step.
   async function deleteSelectedComponents(ids) {
     if (componentBulkDeleting) return false;
     const targets = Array.isArray(ids) ? ids : [];
@@ -3024,7 +3018,7 @@
       .replace('{disabled}', disabled);
   }
 
-  // ── Recipe bulk edit (issue 1010) ──────────────────────────────────────────────── The twin of
+  // ── Recipe bulk edit ──────────────────────────────────────────────── The twin of
   // the block above.
   function stageRecipeBulkDraft(next) {
     recipeBulkDraft = next || createRecipeBulkDraft();
@@ -3131,7 +3125,7 @@
     return sentences.join(' ');
   }
 
-  // The ARMED bulk delete's confirm step (issue 1132).
+  // The armed bulk delete's confirm step.
   function armRecipeBulkDelete() {
     recipeBulkDeleteOutcome = '';
     recipeBulkDeleteArmed = true;
@@ -3284,7 +3278,7 @@
     return store.removeTag?.(tag);
   }
 
-  // Only the World Essence Catalogue creates an essence, so an id-less save refuses (issue 2554).
+  // Only the World Essence Catalogue creates an essence, so an id-less save refuses.
   async function saveEssenceEdit(essenceId, updates) {
     if (!essenceId || essenceEditSaving) return false;
     essenceEditSaving = true;
@@ -3317,8 +3311,8 @@
 
   function removeEssence(essenceId = selectedEssence?.id) {
     if (!essenceId) return;
-    // `deleteEssence` (issue 1036) — the store's singular delete, renamed from `removeEssence` so
-    // it pairs with the new `deleteEssences` set delete.
+    // `deleteEssence` — the store's singular delete, paired with the
+    // `deleteEssences` set delete.
     store.deleteEssence?.(essenceId);
   }
 
@@ -3345,7 +3339,7 @@
     return updateSelectedEssenceSource(null);
   }
 
-  // ── Essence library actions (issue 1036) ─────────────────────────────────────────
+  // ── Essence library actions ─────────────────────────────────────────
 
   // The row's enable switch.
   function toggleEssenceEnabled(essenceId, enabled) {
@@ -3353,7 +3347,7 @@
     store.setEssenceEnabled?.(essenceId, enabled === true);
   }
 
-  // ── Essence bulk edit (issue 1036) ─────────────────────────────────────────────── The panel
+  // ── Essence bulk edit ─────────────────────────────────────────────── The panel
   // stages into a draft this root owns; NOTHING is written until Apply.
   function stageEssenceBulkDraft(next) {
     essenceBulkDraft = next || createEssenceBulkDraft();
@@ -3463,7 +3457,7 @@
     });
   }
 
-  // World > Rules & Resources (issue 1311).
+  // World > Rules & Resources.
   const WORLD_RULES_ROUTES = Object.freeze({
     currency: 'world-currency',
     prerequisites: 'world-prerequisites',
@@ -3484,8 +3478,8 @@
     openWorldRulesDestination('currency');
   }
 
-  // The cross-copy between the two libraries (issue 1308's `characterModifierPrerequisiteCopy`)
-  // used to be an in-page affair: both lists rendered on System Settings.
+  // The cross-copy between the two libraries (`characterModifierPrerequisiteCopy`) spans two
+  // world routes, so the request to open a destination row travels through the root.
   let worldRulesRequestOpenId = $state('');
   let worldRulesRequestOpenNonce = $state(0);
 
@@ -3545,7 +3539,7 @@
   }
 
   /**
-   * A mounted companion asking Core to take the GM to another of its OWN tabs (issue 1332).
+   * A mounted companion asking Core to take the GM to another of its own tabs.
    *
    * @param {string} tabId A tab id the live mount's own provider registered.
    */
@@ -3560,7 +3554,7 @@
     return moved !== false;
   }
 
-  // World > Travel (issue 1282). No availability refusal: the route is ungated, exactly like
+  // World > Travel. No availability refusal: the route is ungated, exactly like
   // World > Currency and World > Downtime.
   function openWorldTravelDestination(destination = 'realms') {
     if (!['realms', 'map'].includes(destination)) return;
@@ -3622,7 +3616,7 @@
     return saved;
   }
 
-  /** STOP USING THE FOCUSED TOOL IN THE SELECTED SYSTEM (issue 1373). */
+  /** Stop using the focused tool in the selected system. */
   async function removeFocusedToolFromSystem() {
     const toolId = String(focusedToolDraft?.id || '');
     if (!toolId || !selectedSystemId) return false;
@@ -3644,7 +3638,7 @@
     );
   }
 
-  // Crafting nav group handlers (issue 511), mirroring the gathering group.
+  // Crafting nav group handlers, mirroring the gathering group.
   function openCraftingSection(tabId = 'recipes') {
     const item = craftingNavItems.find((tab) => tab.id === tabId) || craftingNavItems[0];
     const nextView = item?.view || 'recipes';
@@ -3718,7 +3712,7 @@
     ];
   }
 
-  // Component-category rows (issue 676).
+  // Component-category rows.
   function buildComponentCategoryRows(categories, usage, icons) {
     const generalName = text('FABRICATE.Common.General', 'General');
     const customRows = dedupeVocabularyEntries(categories, { reservesGeneral: true }).map(
@@ -4008,7 +4002,7 @@
 
     {#if currentView === 'world-components'}
       <!--
-        The seven world scoped-entity routes (issue 1362).
+        The seven world scoped-entity routes.
       -->
       <WorldComponentCataloguePage
         {...componentScopeProps}
@@ -4140,7 +4134,7 @@
       </main>
     {:else if isWorldPrerequisitesRoute}
       <!--
-        World > Character prerequisites (issue 1311), the second Rules & Resources destination.
+        World > Character prerequisites, the second Rules & Resources destination.
       -->
       <main class="manager-main" aria-label={worldRulesPageTitle}>
         <p class="visually-hidden" aria-live="polite" data-list-copy-announcement>
@@ -4160,7 +4154,7 @@
         />
       </main>
     {:else if isWorldModifiersRoute}
-      <!-- World > Modifiers (issue 1311), the third Rules & Resources destination. -->
+      <!-- World > Modifiers, the third Rules & Resources destination. -->
       <main class="manager-main" aria-label={worldRulesPageTitle}>
         <p class="visually-hidden" aria-live="polite" data-list-copy-announcement>
           {worldRulesCopyAnnouncement}
@@ -4332,7 +4326,7 @@
         aria-label={text('FABRICATE.Admin.Manager.Checks.Title', 'Checks')}
       >
         <!-- `data-checks-shell` drops the shared editor shell's 12px padding for this route
-             only (issue 1096). The prototype's studio runs edge to edge inside the app
+             only. The prototype's studio runs edge to edge inside the app
              window and puts every inset on the pane itself; the shell's padding, the
              workspace gap and the panel's own inset were stacking into dead space at the
              body's edges. Marked on the SHELL rather than styled from a descendant, because
@@ -4858,9 +4852,8 @@
          THE TWO LISTS ARE NO LONGER KEPT IN STEP BY HAND. This condition is BUILT from
          `FULL_WIDTH_VIEWS` above, which is the one place the decision is recorded, and
          `tests/manager-full-width-gate.test.js` asserts that set against the stylesheet's
-         own. A twelve-clause chain restated here is exactly how the two drifted twice:
-         `checks` was released in the root and matched nothing in the sheet (issue 1096),
-         and `world-currency` the same way (issue 1311), each rendering against a ~300px
+         own. A twelve-clause chain restated here is how the two drift apart: a route released in the root
+         but missing from the sheet matches nothing there and renders against a ~300px
          dead strip.
 
          It reads the UNION of both aside-suppressing classes rather than the full-width
@@ -4969,7 +4962,7 @@
           />
         {:else if currentView === 'essences' || currentView === 'essence-edit'}
           <!--
-          Three mutually exclusive rail states, in priority order (issue 1036):
+          Three mutually exclusive rail states, in priority order:
         -->
           {#if currentView === 'essence-edit' && essenceEditDraft}
             <EssenceBehaviorPreview
@@ -5121,7 +5114,7 @@
         {:else if currentView === 'components'}
           <!--
           The bulk panel REPLACES the single-component inspector while the selection is non-empty
-           (issue 772) — the prototype's `bulkOn` / `bulkOff` swap, at its `> 0` threshold.
+           — the prototype's `bulkOn` / `bulkOff` swap, at its `> 0` threshold.
         -->
           {#if componentBulk.count > 0}
             <ComponentBulkEditPanel
@@ -5148,7 +5141,7 @@
             />
           {:else if selectedComponent}
             <!--
-              THE WORLD FACTS THE IN-SYSTEM CARD CANNOT ANSWER (issue 1371, parity round 4).
+              The world facts the in-system card cannot answer.
             -->
             <ComponentBrowserInspector
               {selectedComponent}
@@ -5266,8 +5259,8 @@
           {/if}
         {:else if currentView === 'recipes'}
           <!--
-          The bulk panel REPLACES the single-recipe inspector while the selection is non-empty
-           (issue 1010), at the same `> 0` threshold the Component Studio uses.
+          The bulk panel replaces the single-recipe inspector while the selection is non-empty,
+          at the same `> 0` threshold the Component Studio uses.
         -->
           {#if recipeBulk.count > 0}
             <RecipeBulkEditPanel
@@ -5325,7 +5318,7 @@
             onAddToSystem={(entityId) => adoptWorldToolIntoSystem(entityId)}
           />
         {:else if currentView === 'component-edit'}
-          <!-- NO RIGHT RAIL (issue 676, decision 4). The component editor is a single
+          <!-- No right rail. The component editor is a single
              scrolling column: the source actions rehomed into the identity strip and
              the progressive-difficulty control into the body, both inside
              ComponentEditView. Nothing was lost — see ComponentIdentityStrip. -->
@@ -5378,7 +5371,7 @@
   />
 
   <!--
-    THE SYSTEM COMPONENT RULES LIST'S `Add from catalogue` PICKER (issue 1371, M9).
+    The system component rules list's `Add from catalogue` picker.
   -->
   <ComponentAddFromCatalogueDialog
     open={componentAddFromCatalogueOpen}
@@ -5391,7 +5384,7 @@
   />
 
   <!--
-    THE MANAGER'S ONE PERSISTENT LIVE REGION (issue 1157).
+    The manager's one persistent live region.
   -->
   <p
     class="visually-hidden"
@@ -5405,7 +5398,7 @@
   </p>
 </div>
 
-<!-- The world Tool entry's header Delete (issue 1373), on the header's 38 rung (issue 2257). -->
+<!-- The world Tool entry's header Delete, on the header's 38 rung. -->
 {#snippet worldToolDeleteAction()}
   <ArmedDangerButton
     size="38"

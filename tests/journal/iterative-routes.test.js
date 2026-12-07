@@ -1,4 +1,4 @@
-/** `routeLadderRows`, the ladder rows the Workpiece view and the recipe Preview both draw (issue 3013). */
+/** `routeLadderRows`, the ladder rows the Workpiece view and the recipe Preview both draw. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

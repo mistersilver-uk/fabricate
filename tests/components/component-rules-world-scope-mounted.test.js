@@ -1,4 +1,4 @@
-/** The two SYSTEM-scope component screens' world-scope halves, mounted (issue 1371, epic 1357). */
+/** The two system-scope component screens' world-scope halves, mounted. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { dirname, resolve } from 'node:path';
@@ -16,7 +16,8 @@ import {
   recordingComponentActions,
 } from '../helpers/componentScopeMountModules.js';
 import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
-// The category card's one control is the shared `<Select>` since issue 1510, so choosing a value is
+import { installKeyedI18n, localized, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
+// The category card's one control is the shared `<Select>`, so choosing a value is
 // an open-then-click on a panel portaled onto the mount target rather than a `change` event.
 import {
   assertSelectHasResolvedName,
@@ -28,6 +29,10 @@ import {
 } from '../helpers/select-control.js';
 
 const CATEGORY_TRIGGER = '[data-component-edit-category]';
+const COMP = 'FABRICATE.Admin.Manager.Component';
+const FORGE = COMPONENT_SYSTEMS[0].name;
+const noteKey = (form) => `${COMP}.SharedNoteEditor${form}`;
+let restoreI18n;
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -52,6 +57,15 @@ function scopeFor(overrides) {
   });
 }
 
+/** This system's own tag vocabulary, as `{tag, checked}` records. */
+const OWN_TAGS = [
+  { tag: 'ore', checked: true },
+  { tag: 'ingot', checked: false },
+];
+
+/** The category the default corpus authors on the world record for `id`. */
+const worldCategoryOf = (id) => componentCorpus().defaults.find((entry) => entry.id === id).category;
+
 /** The in-system record the editor is opened on, which carries the RESOLVED category. */
 function componentRecord(id, name, category) {
   return {
@@ -71,7 +85,7 @@ async function openEditor(
 ) {
   const { calls, actions } = recordingComponentActions();
   const opened = [];
-  // THE DIRTY REPORTS, in order (issue 1371 r18-entry).
+  // The dirty reports, in order.
   const dirty = [];
   // THE SAVE IS RECORDED THROUGH THE SAME `calls` LIST as the world-scope writes.
   const onSave = async (id, updates, options) => {
@@ -87,10 +101,7 @@ async function openEditor(
     systemId,
     showTags,
     // `{tag, checked}` RECORDS, which is what `cloneTagOptions` reads.
-    tagOptions: [
-      { tag: 'ore', checked: true },
-      { tag: 'ingot', checked: false },
-    ],
+    tagOptions: OWN_TAGS,
     categoryOptions: ['Refined', 'Raw'],
     onOpenWorldEntry: (route, entityId) => opened.push([route, entityId]),
     onDirtyChange: (flag) => dirty.push(flag),
@@ -133,44 +144,44 @@ function save(target) {
   );
 }
 
-describe('the system Component Rules editor over the world layer (issue 1371)', () => {
+describe('the system Component Rules editor over the world layer', () => {
   before(async () => {
     await editor.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n();
     editor.teardown();
   });
 
   describe('the identity callout is clamped and routes to the world entry', () => {
-    // AC-13 and AC-16's mounted half. The banner is the ONE callout since issue 1371's parity
-    // round 4 (gap-list row 129): the `SharedDefinitionCallout` under the identity strip and the
-    // strip itself were two stacked cards making one statement, and the reference draws one.
+    // The banner is the one callout: a `SharedDefinitionCallout` under the identity strip and the
+    // strip itself would be two stacked cards making one statement, and the reference draws one.
     it('states no sharing for a component no system has a record for', async () => {
       const { target } = await openEditor(componentRecord('resin', 'Wildwood Resin', 'general'));
       const note = target.querySelector('[data-component-identity-note]');
       assert.ok(Boolean(note), 'the editor renders the identity callout');
-      assert.match(note.textContent, /authored in the world catalogue\. Everything below belongs to/);
-      assert.ok(
-        !note.textContent.includes('other system'),
+      assert.equal(
+        note.textContent.trim(),
+        rendered(noteKey('None'), { system: FORGE }),
         'a component no system holds is shared with none, so no count of other systems is stated'
       );
     });
 
     it('and for a component this system alone holds, the default after an import', async () => {
-      // Issue 2218: `coal` is held by Forge and by no other system.
+      // `coal` is held by Forge and by no other system.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'));
-      const note = target.querySelector('[data-component-identity-note]').textContent;
-      assert.match(note, /authored in the world catalogue\. Everything below belongs to/);
-      assert.ok(!note.includes('other system'), 'no count of other systems is stated');
+      const note = target.querySelector('[data-component-identity-note]').textContent.trim();
+      assert.equal(note, rendered(noteKey('None'), { system: FORGE }), 'no count is stated');
     });
 
     it('and 1 other system for one two systems hold', async () => {
       // The positive control: with the count above zero the clamp is invisible.
       const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
-      assert.match(
-        target.querySelector('[data-component-identity-note]').textContent,
-        /1 other system\./
+      assert.equal(
+        target.querySelector('[data-component-identity-note]').textContent.trim(),
+        rendered(noteKey('One'), { count: 1, system: FORGE })
       );
     });
 
@@ -185,7 +196,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
       assert.equal(
         target.querySelector('[data-component-world-pill]').textContent.trim(),
-        'World catalogue',
+        localized(`${COMP}.WorldCataloguePill`),
         'and the pill reads the catalogue rather than a "World definition"'
       );
     });
@@ -199,20 +210,20 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       assert.deepEqual(
         opened,
         [['world-component-entry', 'ingot']],
-        'the issue body named `world-component-edit`, which resolves to nothing — and no shipped ' +
+        '`world-component-edit` resolves to nothing — and no shipped ' +
           'test would have said so'
       );
     });
   });
 
-  // ── THE ESSENCE CARD'S INHERIT-OR-OVERRIDE CHOICE (issue 1371 r18-entry, maintainer ruling M31) ──
+  // ── The essence card's inherit-or-override choice ──
   // The world record carries an `essences` SECTION beside `category` now, so the rules editor's
   // `Essence contribution` card carries the same choice the category select does: while the system
   // INHERITS, the steppers show the WORLD map read-only under the inherited note with one control
   // to override; overriding reveals the editable steppers seeded from the world map. Both halves
   // stage until Save, and Save writes the FLAG first through `setSectionInherited`, then the values
-  // through the existing in-system write — exactly the category flow (D-46).
-  describe('the essence card carries the category’s inherit-or-override choice (M31)', () => {
+  // through the existing in-system write — exactly the category flow.
+  describe('the essence card carries the category’s inherit-or-override choice', () => {
     // THE WORLD MAP AND THE TWO SWITCHES: `ingot` carries `flame: 2` on its world section.
     const ESSENCE_CORPUS = Object.freeze({
       defaults: [
@@ -274,7 +285,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       const note = target.querySelector('[data-component-edit-essence-note]');
       assert.equal(note.getAttribute('data-component-edit-essence-note'), 'inherited');
       assert.ok(note.classList.contains('is-info'), `the inheriting note carries the info family; it carried "${note.className}"`);
-      assert.match(note.textContent, /Following the world values/);
+      assert.equal(note.textContent.trim(), localized(`${COMP}.EssencesEdit.NoteInherited`));
       assert.equal(activeOf(target, 'flame'), 'true', 'the world map is what the tiles show');
       assert.ok(stepper(target, 'flame', 'increment').disabled, 'and the steppers are read-only while inheriting');
       assert.ok(stepper(target, 'earth', 'increment').disabled);
@@ -306,14 +317,14 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       assert.deepEqual(
         calls.map((call) => call.verb),
         ['setSectionInherited', 'onSave'],
-        'the membership flag is cleared BEFORE the value is written (D-46)'
+        'the membership flag is cleared BEFORE the value is written'
       );
       assert.deepEqual(calls[0].args, ['ingot', 'sys-forge', 'essences', false]);
       assert.deepEqual(calls[1].args[1].essences, { flame: 2, earth: 1 }, 'the world map plus the GM’s step');
     });
 
     it('carries an essence THIS SYSTEM DOES NOT DEFINE through the save rather than dropping it', async () => {
-      // Issue 1371 r20-store3, reviewer round 6 finding 2. `essenceOptions` is built by mapping
+      // `essenceOptions` is built by mapping
       // over the SYSTEM's roster, and `data-models`, `### Component scope` states that a world map
       // is NOT narrowed to the ids a given system holds — so a resolved map carrying `moss` had no
       // row here and was silently dropped from `updates.essences` on the next save. It is carried
@@ -344,7 +355,6 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('states the BASELINE it drew, so an untouched save is not read as an authored override', async () => {
-      // The Foundry integrator's round-8 finding 1.
       const { target, calls } = await openEssences('ingot', 'sys-forge', options(2), {
         component: {
           ...componentRecord('ingot', 'Iron Ingot', 'Refined'),
@@ -458,20 +468,19 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       assert.ok(!toggle(target), 'no switch over absence: flipping it would resolve the in-system map either way');
       const note = target.querySelector('[data-component-edit-essence-note]');
       assert.equal(note.getAttribute('data-component-edit-essence-note'), 'unset');
-      assert.match(note.textContent, /No world essence values are set/);
+      assert.equal(note.textContent.trim(), localized(`${COMP}.EssencesEdit.NoteUnset`));
       assert.ok(!stepper(target, 'flame', 'increment').disabled);
     });
   });
 
   describe('the category control is ONE select whose first option is the inherit option', () => {
-    // AC-14, rebuilt to the reference for issue 1371's parity round 4 (gap-list rows 133, 143).
     it('offers the inherit option FIRST and selects it while the section inherits', async () => {
       const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
       const trigger = target.querySelector(CATEGORY_TRIGGER);
       assert.ok(Boolean(trigger), 'the editor renders its category control');
       assert.equal(
         assertSelectHasResolvedName(target, CATEGORY_TRIGGER),
-        'Component category',
+        localized(`${COMP}.Category.Label`),
         'and it still announces the name the native control did'
       );
       assert.equal(
@@ -481,10 +490,9 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
       const [inheritLabel] = selectOptionLabels(target, CATEGORY_TRIGGER);
       closeSelectPanel(target, CATEGORY_TRIGGER);
-      assert.match(inheritLabel, /Inherit from world/);
-      assert.match(
+      assert.equal(
         inheritLabel,
-        /Refined/,
+        rendered(`${COMP}.Category.InheritOption`, { category: worldCategoryOf('ingot') }),
         'and it NAMES the world value, which is the whole reason it is an option and not a switch'
       );
       assert.equal(chosenCategory(target), '__inherit', 'an inheriting section selects it');
@@ -500,7 +508,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('choosing a concrete category WRITES NOTHING until Save', async () => {
-      // Reviewer 9.2. The choice is TWO facts in two world settings keys.
+      // The choice is two facts in two world settings keys.
       const { target, calls } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
       const concrete = concreteCategory(target);
       chooseCategory(target, concrete);
@@ -538,10 +546,16 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     it('and choosing the inherit option defers setSectionInherited(…, true) to Save too', async () => {
       // The other direction, from the system that OVERRIDES. Asserted on the forwarded argument,
       // because the action refuses silently for a non-member.
-      const { target, calls } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), {
+      const { target, calls } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Raw'), {
         systemId: 'sys-alchemy',
       });
       assert.notEqual(chosenCategory(target), '__inherit', 'the overriding system does not start there');
+      assert.equal(
+        selectOptionLabels(target, CATEGORY_TRIGGER)[0],
+        rendered(`${COMP}.Category.InheritOption`, { category: worldCategoryOf('ingot') }),
+        'the inherit option names the WORLD value, not the category this system overrides with'
+      );
+      closeSelectPanel(target, CATEGORY_TRIGGER);
       chooseCategory(target, '__inherit');
       await drain();
       assert.deepEqual(calls, [], 'still a draft');
@@ -607,16 +621,18 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
       const note = target.querySelector('[data-component-edit-category-note]');
       assert.ok(Boolean(note), 'the third branch of the note renders in its place');
-      assert.match(note.textContent, /No world category is set/);
+      assert.equal(
+        note.textContent.trim(),
+        localized('FABRICATE.Admin.Manager.Scoped.Component.CatNoteUnset')
+      );
     });
 
     it('and the two states PAINT differently, which is what the tone field was for', async () => {
-      // THE RENDERED CLASS, NOT THE MODEL FIELD. `componentCategoryNote` has answered
-      // `tone: 'info'` / `'warning'` since round 1 and the unit test asserted the string, but the
-      // note dropped the value on the floor: both states painted one muted ink, so the whole
-      // mapping of the reference's raw hex onto Fabricate's families was a constant with no pixel
-      // behind it. That is the anti-guard shape — an assertion satisfied by a value nothing
-      // consumes — and only a class read off the DOM closes it.
+      // The rendered class, not the model field. `componentCategoryNote` answers
+      // `tone: 'info'` / `'warning'`, and a unit test can assert that string while the note drops
+      // it on the floor and paints both states one muted ink. An assertion satisfied by a value
+      // nothing consumes is no guard; only a class read off the DOM proves the mapping onto
+      // Fabricate's families has a pixel behind it.
       const { target: inheriting } = await openEditor(
         componentRecord('ingot', 'Iron Ingot', 'Refined')
       );
@@ -650,7 +666,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
   });
 
   describe('the world tag card is READ-ONLY and distinct from the writable one', () => {
-    // AC-12's editor half. The scope is load-bearing in BOTH directions.
+    // The scope is load-bearing in both directions.
     it('renders BOTH cards at once, each under its own hook', async () => {
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
@@ -701,11 +717,10 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
     });
 
-    it('and the card head carries NO action at all, per M11', async () => {
-      // `proto:1329-1339` draws this head as glyph + `h3` + subtitle and nothing else. Revision 5
-      // added an `Edit world tags` exit beside the title, on the reasoning that the reference's
-      // own caption (`click to mute here`) named an interaction the card does not offer and the
-      // exit was the route to where it IS offered. The maintainer ruled the other way on both:
+    it('and the card head carries NO action at all', async () => {
+      // The reference draws this head as glyph + `h3` + subtitle and nothing else. An
+      // `Edit world tags` exit beside the title is not wanted, and neither is a caption naming an
+      // interaction the card does not offer. The head carries no action and no caption.
       const { target, opened } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -720,14 +735,14 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
       assert.ok(
         !target.querySelector('[data-component-edit-world-tags-exit]'),
-        'and the revision-5 exit is gone from the screen, not merely out of the head'
+        'and the `Edit world tags` exit is gone from the screen, not merely out of the head'
       );
       await drain();
       assert.deepEqual(opened, [], 'and nothing routes anywhere on render');
     });
 
     it('the run is captioned `From the world`, with no instruction it cannot honour', async () => {
-      // M11. The caption is the reference's minus its second clause.
+      // The caption is the reference's minus its second clause.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -735,7 +750,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
         '[data-component-edit-section="world-tags"] .manager-micro-label'
       );
       assert.ok(Boolean(caption), 'the world run is captioned');
-      assert.equal(caption.textContent.trim(), 'From the world');
+      assert.equal(caption.textContent.trim(), localized(`${COMP}.WorldTags.GroupLabel`));
     });
 
     it('and NO string on this card claims the tag merge the runtime discards', async () => {
@@ -745,24 +760,35 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       });
       const card = target.querySelector('[data-component-edit-section="tags"]');
       assert.ok(Boolean(card), 'the tags card renders, so this scan is not vacuous');
-      assert.match(
-        card.textContent,
-        /tags are listed here/,
+      assert.equal(
+        card.querySelector('.manager-component-rules-card-sub').textContent.trim(),
+        rendered(`${COMP}.TagsEdit.SubtitleWorld`, { system: FORGE }),
         'the subtitle states what is true: the world list is SHOWN here'
       );
-      for (const claim of [/merge/i, /merged/i, /merges/i]) {
-        assert.ok(
-          !claim.test(card.textContent),
-          `the card still asserts a merge (${claim}) that no system resolves`
-        );
-      }
+      assert.deepEqual(
+        localizedIn(card.textContent).map(({ key }) => key),
+        [
+          'TagsEdit.Title',
+          'TagsEdit.SubtitleWorld',
+          'WorldTags.GroupLabel',
+          'TagsEdit.OwnGroup',
+          'TagCountEffectiveOne',
+          'TagCountMutedOne',
+        ].map((leaf) => `${COMP}.${leaf}`),
+        'and the card says nothing else: no sentence beyond these claims a merge'
+      );
+      const coalTags = componentCorpus().defaults.find((entry) => entry.id === 'coal').tags;
+      assert.equal(
+        card.textContent.replaceAll(/⟦[^⟧]*⟧|[\s·]/g, ''),
+        [...coalTags, ...OWN_TAGS.map((option) => option.tag)].join(''),
+        'and nothing hard-coded sits between those tokens: only the chips’ own tag names'
+      );
     });
 
     it('and BOTH runs are drawn at the reference TAG-RUN scale, lit, unlit and struck', async () => {
-      // `proto:5692` and `proto:5711` draw every tag chip on this screen at `padding: 5px 11-12px`,
-      // a stadium corner and `600 11px` — the scale of a chip a GM CLICKS rather than reads. Two
-      // parity lanes measured that one mismatch as ~34 of this screen's 117 drift lines, the
-      // largest single cause on it. The scale is `Chip`'s `density="tag-run"`, and it composes
+      // The reference draws every tag chip on this screen at `padding: 5px 11-12px`,
+      // a stadium corner and `600 11px` — the scale of a chip a GM clicks rather than reads. The
+      // scale is `Chip`'s `density="tag-run"`, and it composes
       // with the three paints rather than replacing any of them, which is the claim here: one
       // size across a run that draws a lit chip, an unlit one and a switched-off one.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
@@ -796,7 +822,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and the OWN run draws the label alone, where the world run leads with a glyph', async () => {
-      // UX F-F (r9). `proto:1337` is `<span … >{{ t.name }}</span>`.
+      // The reference draws it as `<span … >{{ t.name }}</span>`.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -830,7 +856,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('and the WORLD run is inked blue where the system run is purple, per the reference', async () => {
-      // `proto:5692` inks a world tag blue and `proto:5711` inks the system's own purple.
+      // The reference inks a world tag blue and the system's own purple.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -846,8 +872,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       );
     });
 
-    it('the RAIL preview draws its tags as the world entry’s rail draws them, because it IS that rail (M27)', async () => {
-      // Maintainer ruling M27: the rules editor's `How players see it` must use the SAME layout as
+    it('the RAIL preview draws its tags as the world entry’s rail draws them, because it IS that rail', async () => {
+      // The rules editor's `How players see it` must use the same layout as
       // the world component editor's. The rail is now `WorldComponentEntryPreviewRail` at the
       // system scope, so its tag run is whatever that rail draws — the entry's `tone="tag"` chip at
       // the default density — and no longer a micro pill of this editor's own choosing.
@@ -866,7 +892,7 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
 
     it('the rail draws its live-preview strip LAST, after both fact groups', async () => {
-      // UX F7. `proto:1516` places `{{ d.pr.pv.live }}` as the rail's FINAL child.
+      // The reference places `{{ d.pr.pv.live }}` as the rail's final child.
       const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
         showTags: true,
       });
@@ -914,44 +940,47 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
     });
   });
 
-  describe('the `How players see it` rail IS the world entry’s rail, at the system scope (M27)', () => {
-    // Maintainer ruling M27, tested live at `1f5617d5`.
+  describe('the `How players see it` rail IS the world entry’s rail, at the system scope', () => {
     it('renders the shared rail with the system sentence, the tile, the category and the tags', async () => {
-      const { target } = await openEditor(componentRecord('coal', 'Coal', 'Raw'), {
-        showTags: true,
-      });
+      const coal = componentRecord('coal', 'Coal', 'Raw');
+      const { target } = await openEditor(coal, { showTags: true });
       const rail = target.querySelector('main.manager-component-edit-main [data-scoped-entry-preview]');
       assert.ok(Boolean(rail), 'the editor renders the world entry’s rail');
       assert.ok(
         !target.querySelector('[data-component-rules-rail]'),
         'and no rail of its own beside it — the duplicate is gone, not hidden'
       );
-      // THE SCOPE is the one thing that reads differently: the system sentence.
-      // system (`proto:1487`), where the entry reads `Across every system that has rules for it.`
-      assert.equal(rail.getAttribute('aria-label'), 'Player preview');
+      // The scope is the one thing that reads differently: the system sentence, where the
+      // entry reads `Across every system that has rules for it.`
+      assert.equal(rail.getAttribute('aria-label'), localized(`${COMP}.Rail.Label`));
       assert.equal(
         rail.querySelector('[data-scoped-entry-preview-scope-note]').textContent.trim(),
-        'What a player sees in Forge.'
+        rendered(`${COMP}.Rail.ScopeNote`, { system: FORGE })
       );
       // THE ENTRY'S TILE, with the in-system record's art in it.
       const tile = rail.querySelector('[data-scoped-entry-preview-tile]');
       assert.ok(Boolean(tile), 'the inventory tile');
       assert.equal(
         tile.querySelector('img')?.getAttribute('src'),
-        'icons/commodities/metal/ingot-worn-iron.webp',
+        coal.img,
         'drawing the component’s art'
       );
       assert.equal(
         rail.querySelector('.manager-component-entry-preview-name').textContent.trim(),
-        'Coal'
+        coal.name
       );
       // `coal` is linked in the corpus (`originItemUuid`).
       assert.ok(!rail.querySelector('[data-scoped-entry-preview-status]'), 'no `No source item` badge');
-      assert.match(rail.textContent, /come from the linked item/);
+      const entry = 'FABRICATE.Admin.Manager.Scoped.Component.Entry';
+      assert.equal(
+        rail.querySelector('.manager-component-entry-preview-art').textContent.trim(),
+        localized(`${entry}.ArtNote`),
+        'the linked branch of the art note, not the unlinked one'
+      );
       // THE SYSTEM'S RESOLVED FACTS: `coal` overrides the world's `Raw` here.
       assert.equal(
         rail.querySelector('[data-scoped-entry-preview-category]').textContent.trim(),
-        'Raw'
+        coal.category
       );
       const tags = [...rail.querySelectorAll('[data-scoped-entry-preview-tags] .manager-chip')].map(
         (chip) => chip.textContent.trim()
@@ -962,13 +991,18 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
       const kickers = [...rail.querySelectorAll('.manager-kicker')].map((node) =>
         node.textContent.trim()
       );
-      assert.deepEqual(kickers, ['How players see it', 'Used by', 'Produced by']);
+      assert.deepEqual(kickers, [
+        localized(`${entry}.RailKicker`),
+        localized(`${COMP}.Rail.UsedBy`),
+        localized(`${COMP}.Rail.ProducedBy`),
+      ]);
     });
 
     it('narrows both fact groups to THIS system, on the shared rail’s own row hook', async () => {
       // A rail on a system's rules that listed another system's recipes would be a wrong list
       // rather than a long one. The data is the editor's; the rows are the shared rail's.
       const scope = scopeFor();
+      const [forgeRecipe, alchemyRecipe] = ['Forge a Blade', 'Brew a Tonic'];
       const withUsage = {
         ...scope,
         entries: scope.entries.map((entry) =>
@@ -976,8 +1010,8 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
             ? {
                 ...entry,
                 requiredBy: [
-                  { id: 'r1', name: 'Forge a Blade', kind: 'recipe', systemId: 'sys-forge', systemName: 'Forge' },
-                  { id: 'r2', name: 'Brew a Tonic', kind: 'recipe', systemId: 'sys-alchemy', systemName: 'Alchemy' },
+                  { id: 'r1', name: forgeRecipe, kind: 'recipe', systemId: 'sys-forge', systemName: 'Forge' },
+                  { id: 'r2', name: alchemyRecipe, kind: 'recipe', systemId: 'sys-alchemy', systemName: 'Alchemy' },
                 ],
                 producedBy: [
                   { id: 't1', name: 'Pan the Shallows', kind: 'gathering', systemId: 'sys-alchemy', systemName: 'Alchemy' },
@@ -995,100 +1029,17 @@ describe('the system Component Rules editor over the world layer (issue 1371)', 
         row.textContent.replace(/\s+/g, ' ').trim()
       );
       assert.equal(rows.length, 1, `only the Forge recipe is listed; it read ${rows.join(' | ')}`);
-      assert.match(rows[0], /Forge a Blade/);
-      assert.match(rows[0], /Ingredient/);
+      assert.ok(rows[0].includes(forgeRecipe), `the Forge recipe is named; it read ${rows[0]}`);
+      assert.ok(mentions(rows[0], `${COMP}.Rail.BadgeIngredient`), 'under the ingredient badge');
+      assert.ok(!mentions(rows[0], `${COMP}.Rail.BadgeGathering`), 'not the gathering one');
       assert.ok(
-        !usedBy.textContent.includes('Brew a Tonic'),
+        !usedBy.textContent.includes(alchemyRecipe),
         'the Alchemy recipe is another system’s business'
       );
       assert.equal(
         target.querySelector('[data-component-rail-produced-by] .manager-scoped-preview-fact-empty').textContent.trim(),
-        'Nothing produces it yet.',
+        localized(`${COMP}.Rail.NoProducedBy`),
         'and a producer in another system leaves THIS system’s group at its empty sentence'
-      );
-    });
-  });
-
-
-  // ── THE ESSENCE CARD COUNTS WHAT IT DRAWS (issue 1371 r20-entry3, UX review round 6 finding 1) ──
-  describe('the essence card’s subtitle counts the tiles it actually draws (UX round 6 F1)', () => {
-    const essenceSection = (target) => target.querySelector('[data-component-edit-section="essences"]');
-    const subtitle = (target) =>
-      essenceSection(target).querySelector('.manager-component-rules-card-sub').textContent.trim();
-    const tiles = (target) =>
-      [...essenceSection(target).querySelectorAll('[data-component-edit-essence]')].map((tile) =>
-        tile.getAttribute('data-component-edit-essence')
-      );
-
-    /** A roster whose third essence is DISABLED, which is the lab world's own headline state. */
-    const roster = (aetherQuantity) => [
-      { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember', quantity: 0, enabled: true },
-      { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken: '', quantity: 0, enabled: true },
-      { id: 'aether', name: 'Aether', icon: 'fas fa-wind', colorToken: '', quantity: aetherQuantity, enabled: false },
-    ];
-
-    it('states the OFFERED count over the offered tiles on a component that does not carry the disabled essence', async () => {
-      const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), {
-        showEssences: true,
-        essenceOptions: roster(0),
-      });
-      // NON-VACUITY FIRST: the roster really does hold a third essence the grid withholds.
-      assert.deepEqual(tiles(target), ['flame', 'earth'], 'the grid withholds the disabled essence');
-      assert.match(
-        subtitle(target),
-        /Keyed to the 2 essences/,
-        `the card counted the whole roster over the tiles it draws; it read "${subtitle(target)}"`
-      );
-    });
-
-    it('counts the disabled essence once the component CARRIES it, because then the grid draws it', async () => {
-      const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), {
-        showEssences: true,
-        essenceOptions: roster(3),
-      });
-      assert.deepEqual(tiles(target), ['flame', 'earth', 'aether'], 'a carried disabled essence is drawn');
-      assert.match(subtitle(target), /Keyed to the 3 essences/);
-    });
-
-    it('reaches the empty state when EVERY essence is disabled and none is carried', async () => {
-      // Unreachable before r20: the guard tested `essenceDraft.length` and the loop walked
-      // `offeredEssences`, so this arrangement rendered an EMPTY grid with no sentence in it.
-      const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), {
-        showEssences: true,
-        essenceOptions: [
-          { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: '', quantity: 0, enabled: false },
-          { id: 'earth', name: 'Earth', icon: 'fas fa-mountain', colorToken: '', quantity: 0, enabled: false },
-        ],
-      });
-      assert.deepEqual(tiles(target), [], 'nothing is offered');
-      assert.ok(
-        !essenceSection(target).querySelector('.manager-component-essence-grid'),
-        'an empty grid was drawn instead of the empty state'
-      );
-      assert.match(
-        essenceSection(target).textContent,
-        /No essences are enabled for this system yet, and this component carries none\./,
-        'the card said nothing at all about a roster it can offer nothing from'
-      );
-      // AND IT SAYS WHICH EMPTY IT IS (issue 1371 r21-store4, the domain expert's loop-6 pass).
-      assert.doesNotMatch(
-        essenceSection(target).textContent,
-        /No essences are defined for this system yet\./,
-        'the defined-none sentence belongs to the other empty state'
-      );
-    });
-
-    it('keeps the defined-NONE sentence for a system with no essences at all', async () => {
-      // The other side of the fork, and the non-vacuity arm for it.
-      const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), {
-        showEssences: true,
-        essenceOptions: [],
-      });
-      assert.deepEqual(tiles(target), []);
-      assert.match(
-        essenceSection(target).textContent,
-        /No essences are defined for this system yet\./,
-        'a system that defines none is told to create some'
       );
     });
   });

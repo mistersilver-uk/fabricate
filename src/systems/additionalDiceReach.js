@@ -1,5 +1,5 @@
 /**
- * The pure half of additional dice (issue 2008): the stored-resource read, the per-roll limit, the
+ * The pure half of additional dice: the stored-resource read, the per-roll limit, the
  * reach facts and per-action judgement, the public offer and the refusal vocabulary. It runs no
  * macro and writes nothing, so the roll prompt imports it without the spend.
  */
@@ -191,7 +191,7 @@ function judgeAttempt({ base, poolDelta = 0, zeroPoolFails }, reach, { delta, li
 }
 
 /**
- * Judges each footer action as its own attempt (rulings R1, R3, R4). `pool` is `{ base, poolDelta,
+ * Judges each footer action as its own attempt. `pool` is `{ base, poolDelta,
  * zeroPoolFails }` before bought dice, `deltas` maps an action to the dice it adds, and `pending`
  * lists rolled contributions as `{ least, most }` pool dice. A null `reach` judges nothing.
  */

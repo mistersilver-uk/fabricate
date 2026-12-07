@@ -1,5 +1,5 @@
 /**
- * The roll prompt's additional-dice control (issue 2008): its resource and spend lines, its one
+ * The roll prompt's additional-dice control: its resource and spend lines, its one
  * message, and the footer actions an unreachable attempt disables, judged live from the public
  * offer and the prompt's own settled pool. Pure; `labels` are the templates `rollPrompt.js` reads.
  */
@@ -295,7 +295,7 @@ function messageOf({ offer, reach, judgedAll, chosen, values, labels, text, roll
   return { tone: 'info', text: text(rolls > 1 ? 'unaffordableEvery' : 'unaffordable') };
 }
 
-/** The resource line's key: frame 34's copy for an unreadable value, else the reason-free one. */
+/** The resource line's key: the unreadable-value copy for an unreadable value, else the reason-free one. */
 function resourceKey({ unavailable }) {
   if (unavailable === 'resourceUnreadable') return 'unreadable';
   return unavailable ? 'unavailable' : 'available';
@@ -338,7 +338,7 @@ function judgeRow(row, { limit, deltas, bonus }) {
 }
 
 /**
- * A batch judged per action across the rows that roll (driver decision D3): an action is disabled
+ * A batch judged per action across the rows that roll: an action is disabled
  * only when every such row is disabled under it, and a row no offered action can reach is marked
  * when it has a needed count to state. A row nothing can judge keeps every action enabled.
  */
@@ -366,8 +366,8 @@ function judgeBatch(rows, options) {
 /**
  * `{ resourceLine, spendLine, message, disabled, blocked, blockNote, unreachableRows }` for one
  * prompt: `pool` is the settled pool before bought dice, `deltas` each action's advantage dice,
- * `pending` the formulas still to roll into the pool. Nothing blocks without a pool or a `reach`
- * (ruling R3). A bulk prompt passes its `rows` and typed `bonus` instead, and the `rolls` one
+ * `pending` the formulas still to roll into the pool. Nothing blocks without a pool or a `reach`.
+ * A bulk prompt passes its `rows` and typed `bonus` instead, and the `rolls` one
  * choice covers.
  */
 export function describeAdditionalDice({
@@ -454,7 +454,7 @@ const EXHAUSTED = Object.freeze({
 });
 
 /**
- * The one warning the surface that started an attempt raises (issue 2008): a refused choice or
+ * The one warning the surface that started an attempt raises: a refused choice or
  * spend, or a roll that could not complete after its dice were spent; null for neither. Reads the
  * immediate and the Journal reply alike; `additionalDiceNotice` supplies the facts.
  */
@@ -503,7 +503,7 @@ const UNSPENDABLE_STOPS = new Set([
 ]);
 
 /**
- * A bulk run's one warning (issue 2008): a refused batch choice, or the resource running out or
+ * A bulk run's one warning: a refused batch choice, or the resource running out or
  * becoming unspendable mid-batch, read off the rows the run marked; null for neither.
  */
 export function bulkAdditionalDiceNoticeText(result, { actorName = '', localize } = {}) {

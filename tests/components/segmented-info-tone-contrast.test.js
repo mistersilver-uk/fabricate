@@ -1,5 +1,5 @@
 /**
- * Issue 2774: the `SegmentedControl` info tone's chosen segment inks `--fab-on-info` on the solid
+ * The `SegmentedControl` info tone's chosen segment inks `--fab-on-info` on the solid
  * `--fab-info` fill, and an info option inside an accent track inks `--fab-info-text` on its soft
  * tint over the track, each clearing 4.5:1 in all seven themes; the tokens are read off the rules.
  */

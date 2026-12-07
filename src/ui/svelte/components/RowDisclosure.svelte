@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `expanded` | boolean | `false` | Whether the controlled region is open. |
   | `controls` | element id | `''` | The region this discloses. Required for `aria-controls` to mean anything. |
-  | `ariaLabel` | pre-localized string | `''` | The accessible name. It names the row, not the action — "Trigger 1: on a natural 1" reads correctly under both states, because `aria-expanded` supplies the rest. Emitted only when non-empty (issue 1512): an empty `aria-label` is a label of nothing, and it overrides the name the element would otherwise take from its content. |
+  | `ariaLabel` | pre-localized string | `''` | The accessible name. It names the row, not the action — "Trigger 1: on a natural 1" reads correctly under both states, because `aria-expanded` supplies the rest. Emitted only when non-empty: an empty `aria-label` is a label of nothing, and it overrides the name the element would otherwise take from its content. |
   | `side` / `disabled` / `class` | `'trailing'` \| `'leading'` / boolean / class string | `'trailing'` / `false` / `''` | Which way the collapsed chevron points, whether the `<button>` is disabled, and an extra class appended to the primitive's own. |
   | `onToggle()` | function | no-op | The caller owns `expanded`. |
 
@@ -17,7 +17,7 @@
     carries a caller's `data-*` hook.
 
   Invariants:
-  - It declares `data-keyboard-focus="true"` (issue 1512), or Foundry's `KeyboardManager#hasFocus`
+  - It declares `data-keyboard-focus="true"`, or Foundry's `KeyboardManager#hasFocus`
     stays false while this chevron holds focus and Space pauses the game behind the open window.
   - IT RENDERS A REAL `<button>` AND MUST NOT BE PLACED INSIDE ANOTHER ONE, because nested buttons
     are invalid DOM that `createElement` accepts and no mounted test notices. A caller nests this

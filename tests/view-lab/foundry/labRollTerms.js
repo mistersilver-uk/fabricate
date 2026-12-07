@@ -1,5 +1,5 @@
 /**
- * The View Lab's roll TERMS (issue 2007): the classes, `_number`/`_faces`, `modifiers`, flavour and
+ * The View Lab's roll terms: the classes, `_number`/`_faces`, `modifiers`, flavour and
  * `formula` that real Foundry's `new Roll(formula, data).terms` carry, as recorded from 13.351 and
  * 14.365 (`tests/fixtures/recorded-roll-terms/`), so the production keep transform can act on a
  * lab Roll exactly as on a real one. `tests/helpers/termBearingRoll.js` shares these classes.

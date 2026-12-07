@@ -1,5 +1,5 @@
 /**
- * Issue 2853 — the published `Button`'s and `IconButton`'s small rungs, measured in Chromium on the
+ * The published `Button`'s and `IconButton`'s small rungs, measured in Chromium on the
  * markup the seam draws, under the module sheet: each rung's box, padding, corner and keyboard ring,
  * the defaults unchanged, and the 24px pointer target the 20px and 22px icon buttons reach past
  * their box without moving the row they sit in.

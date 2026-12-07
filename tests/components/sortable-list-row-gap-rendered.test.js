@@ -1,5 +1,5 @@
 /**
- * Issue 2404: the rows of a `SortableList` sit on the list's own `gap`, measured in Chromium
+ * The rows of a `SortableList` sit on the list's own `gap`, measured in Chromium
  * beneath Foundry core's `ul li { margin-bottom: 0.25rem }`, which the row must reset.
  */
 import assert from 'node:assert/strict';
@@ -64,7 +64,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('SortableList row spacing, rendered (issue 2404)', () => {
+describe('SortableList row spacing, rendered', () => {
   it('resets the user-agent and Foundry margin on every row', async () => {
     const margins = await tab.evaluate(() =>
       [...document.querySelectorAll('.fabricate-sortable-list-row')].map(

@@ -1,9 +1,10 @@
 <!--
-  The gathering task's availability card (issue 1522): biome, time-of-day and weather gates, each an
+  The gathering task's availability card: biome, time-of-day and weather gates, each an
   add menu over a removable chip row with one polite live summary. The menus' open flags are the
   card's own, so leaving the tab closes them. Writes the kind's whole list through `onUpdateTask`.
 -->
 <script>
+  import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Field from '../../../components/Field.svelte';
@@ -58,7 +59,7 @@
   }
 
   /**
-   * The still-unselected conditions, shaped for `SearchablePopover` (issue 1458). Both `data`
+   * The still-unselected conditions, shaped for `SearchablePopover`. Both `data`
    * hooks are this card's: `data-gathering-task-availability-option` names the menu a row belongs
    * to, since the panel is portaled out of its field, and `data-condition-id` is the attribute the
    * selected pills carry, so one selector reads a choice and its pill.
@@ -159,25 +160,19 @@
   }
 </script>
 
-<section class="manager-task-availability-card">
-  <div class="manager-task-card-heading">
-    <div>
-      <h3>
-        {text('FABRICATE.Admin.Manager.Environment.Tasks.TaskAvailability', 'Task Availability')}
-      </h3>
-      <p class="manager-muted">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.AvailabilityHint',
-          'Availability controls whether this task can be attempted. Individual drops can still have their own time and weather modifiers.'
-        )}
-      </p>
-    </div>
-  </div>
+<GatheringTaskCard
+  class="manager-task-availability-card"
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.TaskAvailability', 'Task Availability')}
+  hint={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.AvailabilityHint',
+    'Availability controls whether this task can be attempted. Individual drops can still have their own time and weather modifiers.'
+  )}
+>
   <div class="manager-task-availability-row" data-gathering-task-availability>
     {#each ['biomes', 'timeOfDay', 'weather'] as kind (kind)}
       <Field as="div" data-gathering-task-field={kind}>
         <span>{availabilityFieldLabel(kind)}</span>
-        <!-- `SearchablePopover` (issue 1458). `showSearch={false}` keeps
+        <!-- `SearchablePopover`. `showSearch={false}` keeps
              `triggerHasPopup="listbox"` truthful. -->
         <SearchablePopover
           bind:open={menuOpen[kind]}
@@ -214,4 +209,4 @@
       </Field>
     {/each}
   </div>
-</section>
+</GatheringTaskCard>

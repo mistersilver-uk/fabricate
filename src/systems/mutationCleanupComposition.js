@@ -1,5 +1,5 @@
 /**
- * The mutation-time maintenance composition site (issue 1226): the gate `startupPassComposition.js`
+ * The mutation-time maintenance composition site: the gate `startupPassComposition.js`
  * applies at boot, on the flag cleanup a GM triggers by deleting a recipe, a set of recipes or a
  * crafting system, re-importing a pack, or switching a system's resolution mode. Those paths call
  * the same destructive collaborators (`cleanupInvalidRuns`, `cleanupLearnedRecipes`,
@@ -34,7 +34,7 @@ export const MUTATION_CLEANUP_ENTITY_KINDS = Object.freeze({
  * targeted }`, and `targeted` runs in the sweep's place on an incomplete basis, or is `null` when
  * the mutation removed nothing to target (an import, or an id-less orphan sweep). An omission is
  * always warned, since callers discard the answer. The default basis answers completeness only, so
- * a pass declaring `componentIdentityRemap` (issue 1363) is omitted unless the caller answers it.
+ * a pass declaring `componentIdentityRemap` is omitted unless the caller answers it.
  */
 export async function runGatedMutationCleanup({
   passes = [],

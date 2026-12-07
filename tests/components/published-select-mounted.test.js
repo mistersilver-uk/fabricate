@@ -1,12 +1,12 @@
 /**
- * The published `Select` on Fabricate's real Svelte runtime (issue 2454), through a fresh seam
+ * The published `Select` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the trigger
  * drawn alone and named, a choice by pointer and by key reaching `onChange` with the value as
  * passed, Escape and an outside press closing without one, an `update` and a render fault while
  * open, the list hosted by the `overlayHost` option, by the nearest `.fabricate-manager` or
  * `.fabricate-app` and by the standalone layer, `destroy` while open, the keys the trigger keeps,
  * values unique as strings, every refusal the entry adds, and the standalone style root and layer
- * it is drawn under in a companion's own shell (issue 2680). The trigger is held here because the
+ * it is drawn under in a companion's own shell. The trigger is held here because the
  * static gates pin it to the defaults of the picker's other trigger forms, its names and its
  * choice because they cross into the picker, which the gates do not follow.
  */
@@ -16,6 +16,8 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { drawnNames } from '../helpers/drawnNames.js';
+import { i18nKeysAsked } from '../helpers/i18nKeysAsked.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
   CALLBACK_REPORT,
@@ -187,7 +189,7 @@ describe('the published Select draws its trigger alone', () => {
       assert.equal(button.getAttribute('data-select-size'), 'form', 'the default rung');
       assert.ok(button.classList.contains('fabricate-select-trigger-form'));
       assert.ok(!button.hasAttribute('aria-controls'), 'no list to control while closed');
-      assert.equal(button.textContent.trim(), 'Twenty-five per page');
+      assert.equal(button.textContent.trim(), OPTIONS[1].label);
       assert.ok(!document.querySelector('[role="dialog"]'), 'the list is closed');
       handle.destroy();
       assert.equal(target.childNodes.length, 0);
@@ -196,10 +198,11 @@ describe('the published Select draws its trigger alone', () => {
   }
 
   it('shows the placeholder while value is absent or null, and each published size', async () => {
-    const { update, trigger } = mountSelect({ placeholder: 'Choose a size' });
+    const placeholder = 'Choose a size';
+    const { update, trigger } = mountSelect({ placeholder });
     await settle();
     const value = () => trigger().querySelector('.fabricate-select-value');
-    assert.equal(value().textContent, 'Choose a size');
+    assert.equal(value().textContent, placeholder);
     assert.ok(value().classList.contains('fabricate-select-value-placeholder'));
     for (const size of ['inline', 'toolbar', 'form']) {
       assert.equal(update({ value: null, size }), true);
@@ -209,7 +212,7 @@ describe('the published Select draws its trigger alone', () => {
     }
     assert.equal(update({ value: 'all' }), true);
     await settle();
-    assert.equal(value().textContent, 'Every row');
+    assert.equal(value().textContent, OPTIONS[2].label);
     assert.ok(!value().classList.contains('fabricate-select-value-placeholder'));
   });
 
@@ -240,20 +243,17 @@ describe('the published Select names', () => {
     assert.deepEqual(selected(), ['true', 'false', 'false'], 'the row for value is selected');
   });
 
-  it('draws no copy of its own and calls no game.i18n while it mounts and opens', async () => {
-    const asked = [];
-    const localize = globalThis.game.i18n.localize;
-    globalThis.game.i18n.localize = (key) => {
-      asked.push(key);
-      return localize(key);
-    };
-    try {
+  it('draws only its caller’s copy and calls no game.i18n while it mounts and opens', async () => {
+    const asked = await i18nKeysAsked(async () => {
       const { trigger } = mountSelect();
       await open(trigger());
       press(trigger(), 'ArrowDown');
-    } finally {
-      globalThis.game.i18n.localize = localize;
-    }
+      const names = [NAMED.ariaLabel, ...OPTIONS.map(({ label }) => label)];
+      assert.deepEqual(
+        drawnNames(document.body),
+        names.sort((a, b) => a.localeCompare(b))
+      );
+    });
     assert.deepEqual(asked, []);
   });
 
@@ -280,10 +280,10 @@ describe('a choice in the published Select', () => {
     assert.equal(typeof calls[0][0], 'number');
     assert.ok(!listbox(), 'a choice closes the list');
     assert.ok(document.activeElement === trigger(), 'focus returns to the trigger');
-    assert.equal(trigger().textContent.trim(), 'Ten per page', 'drawn when the update passes it');
+    assert.equal(trigger().textContent.trim(), OPTIONS[0].label, 'drawn when the update passes it');
     assert.equal(update({ value: 25 }), true);
     await settle();
-    assert.equal(trigger().textContent.trim(), 'Twenty-five per page');
+    assert.equal(trigger().textContent.trim(), OPTIONS[1].label);
     await open(trigger());
     rows()[2].click();
     flushSync();
@@ -300,7 +300,7 @@ describe('a choice in the published Select', () => {
     const active = () =>
       document.querySelector(`[id="${trigger().getAttribute('aria-activedescendant')}"]`);
     press(trigger(), 'ArrowDown');
-    assert.equal(active()?.textContent.trim(), 'Twenty-five per page');
+    assert.equal(active()?.textContent.trim(), OPTIONS[1].label);
     press(trigger(), 'Enter');
     await settle();
     assert.deepEqual(calls, [[25]]);
@@ -500,7 +500,7 @@ describe('the published Select hosts its list', () => {
 });
 
 describe('the keys the published Select keeps', () => {
-  it('lets Tab bubble from its trigger and close the list, and stops every other key (issue 2598)', async () => {
+  it('lets Tab bubble from its trigger and close the list, and stops every other key', async () => {
     const target = fabricateTarget(shells, 'fabricate fabricate-app');
     const heard = [];
     target.parentElement.addEventListener('keydown', (event) => {
@@ -604,7 +604,7 @@ describe('the published Select refuses', () => {
   });
 });
 
-describe('the published Select’s fill (issue 2904)', () => {
+describe('the published Select’s fill', () => {
   const root = (target) => target.querySelector('.fabricate-select');
   const filled = (target) => root(target).classList.contains('fabricate-select-fill');
 

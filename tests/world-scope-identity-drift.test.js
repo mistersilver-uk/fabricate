@@ -1,6 +1,5 @@
 /**
- * `reportWorldIdentityDrift`, PARTS (b) AND (c) (issue 1363, criterion 8). DRIFTING THE CORPUS IS
- * NOT A CODE MUTATION.
+ * `reportWorldIdentityDrift`, two checks. Drifting the corpus is not a code mutation.
  */
 
 import assert from 'node:assert/strict';
@@ -72,7 +71,7 @@ test('the ZERO case: an equal world reports NOTHING, and it really examined some
   assert.equal(compared, 16, 'every lifted field of every entity type is in the comparison');
 });
 
-test('(b) per-lifted-field positive coverage: exactly one entry, naming the tuple and the field', () => {
+test('per-lifted-field positive coverage: exactly one entry, naming the tuple and field', () => {
   for (const [entityType, fields] of Object.entries(WORLD_IDENTITY_FIELDS)) {
     for (const field of fields) {
       const { systems, scopeCorpus } = equalWorld();
@@ -129,7 +128,7 @@ test('the detector is TOTAL: a malformed corpus answers an empty list', () => {
   }
 });
 
-test('(c) the detector is neither ALWAYS-EQUAL nor ALWAYS-UNEQUAL, on ONE corpus', () => {
+test('the detector is neither ALWAYS-EQUAL nor ALWAYS-UNEQUAL, on ONE corpus', () => {
   // BOTH DIRECTIONS, ON THE REAL DETECTOR.
   const clean = equalWorld();
   assert.deepEqual(
@@ -147,12 +146,12 @@ test('(c) the detector is neither ALWAYS-EQUAL nor ALWAYS-UNEQUAL, on ONE corpus
   assert.equal(
     reported[0].worldValue,
     'Ash Salt',
-    'and it reports BOTH sides, so PR 8 can re-derive rather than guess which one is fresh'
+    'and it reports BOTH sides, so a caller can re-derive rather than guess which one is fresh'
   );
 });
 
 test('a World Component a component import creates starts equal to its in-system record', async () => {
-  // The import is a snapshot writer (issue 2218), so its output must report nothing, as the
+  // The import is a snapshot writer, so its output must report nothing, as the
   // migration's does.
   const record = {
     id: 'comp-salt',
@@ -183,9 +182,9 @@ test('a World Component a component import creates starts equal to its in-system
   );
 });
 
-test('the detector names the identity-writer set, and does NOT reuse PR 2 bypass-site list', async () => {
-  // A SOURCE CONTRACT, because this enumeration is the one PR 8 inherits and the easiest way for
-  // it to be wrong is to be copied from the list that answers a different question.
+test('the detector names the identity-writer set', async () => {
+  // A source contract, because the easiest way for this enumeration to be wrong is to be copied
+  // from a list that answers a different question.
   const { readFileSync } = await import('node:fs');
   const { dirname, resolve } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -205,11 +204,6 @@ test('the detector names the identity-writer set, and does NOT reuse PR 2 bypass
   ]) {
     assert.match(source, new RegExp(writer), `the writer set must name ${writer}`);
   }
-  assert.match(
-    source,
-    /NOT PR 2's "five mutation-time bypass sites"/,
-    'and must record that it is NOT the basis-concern list'
-  );
   assert.doesNotMatch(
     source,
     /export function reportScopeMirrorDrift/,

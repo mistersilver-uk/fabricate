@@ -113,7 +113,7 @@ test('facts no macro can be handed skip each macro with a warning, and the award
   );
 });
 
-test('a padded stored result macro uuid runs, and is named when skipped, trimmed (issue 3175)', async (t) => {
+test('a padded stored result macro uuid runs, and is named when skipped, trimmed', async (t) => {
   const { seen } = await award({ iterative: FACTS }, '  Macro.result  ');
   assert.deepEqual(
     seen.map(({ name }) => name),

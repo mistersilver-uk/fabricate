@@ -1,7 +1,7 @@
 /**
- * The player-character concept: which Foundry Actor types Fabricate treats as player characters
- * (issue 1024). A world-scoped module setting rather than a `CraftingSystem` property, storing
- * ADDITIONAL types only — {@link resolvePlayerCharacterTypes} unions them with the literal
+ * The player-character concept: which Foundry Actor types Fabricate treats as player characters.
+ * A world-scoped module setting rather than a `CraftingSystem` property, storing
+ * additional types only — {@link resolvePlayerCharacterTypes} unions them with the literal
  * `'character'`, so additivity holds by construction. It is deliberately distinct from attempt
  * authorization, write permission and access-grant resolution, none of which may be narrowed to
  * match it. The setting is read per call, so nothing caches a stale set.

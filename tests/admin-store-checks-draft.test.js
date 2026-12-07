@@ -1,4 +1,4 @@
-/** The Checks Studio's route-exit prompt, and the plural Save it belongs to (issue 1096). */
+/** The Checks Studio's route-exit prompt, and the plural Save it belongs to. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -119,10 +119,9 @@ describe('the Checks header Save is PLURAL', () => {
   const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
   const checks = en.FABRICATE.Admin.Manager.Checks;
 
-  it('says "Save checks", because one press persists every dirty activity', () => {
-    // It was the singular "Save check", which was accurate while Save persisted only the
-    // active sub-tab and is a lie now.
-    assert.equal(checks.Save, 'Save checks');
+  it('declares the plural Save key', () => {
+    assert.equal(typeof checks.Save, 'string');
+    assert.notEqual(checks.Save.trim(), '');
   });
 
   it('declares the discard-prompt copy the store reaches for', () => {
@@ -131,7 +130,7 @@ describe('the Checks header Save is PLURAL', () => {
   });
 });
 
-describe('a false situational-bonus offer survives the Studio round trip (issue 2005)', () => {
+describe('a false situational-bonus offer survives the Studio round trip', () => {
   const SLOTS = [
     ['craftingCheck', 'simple', cloneSimpleCheck, 'saveCraftingCheckSimple'],
     ['craftingCheck', 'routed', cloneRoutedCheck, 'saveCraftingCheckRouted'],

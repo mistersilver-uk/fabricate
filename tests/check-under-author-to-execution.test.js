@@ -1,8 +1,8 @@
 /**
- * Issue 2005 — a percentile roll-under check authored entirely in the Studio executes as authored.
+ * A percentile roll-under check authored entirely in the Studio executes as authored.
  * The real routed editor writes through the real route model and the real store into a real
  * `CraftingSystemManager`; the reloaded record reopens unchanged, and a real `CraftingEngine` rolls
- * it with queued faces (Q18). Fixture-built records prove nothing here, so none is used.
+ * it with queued faces. Fixture-built records prove nothing here, so none is used.
  */
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 /**
- * The published `FillBar`'s `origin` (issue 2821) on Fabricate's real Svelte runtime, through a
+ * The published `FillBar`'s `origin` on Fabricate's real Svelte runtime, through a
  * fresh seam registered with the adapter's own table, into a companion target under no Fabricate
  * ancestor: `center` grows the fill from the midpoint by the signed value, the sign picks the
  * half and its ink, an `origin` outside the set draws the ordinary fill, and an `update` rewrites

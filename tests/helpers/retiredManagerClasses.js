@@ -1,10 +1,7 @@
 /**
- * The ten `manager-*` root classes issues 1507 and 2543 retired and the `fab-manager-button`
- * token issues 2540 and 2569 retired, each with the root that replaced it and the primitive whose
- * template writes that root; and the prose lines that may still name one.
- * Read by `tests/retired-manager-classes.test.js`. A line is allowlisted by a substring unique to
- * it and by the number of retired tokens it names, so an edit that drops the history from the
- * line, or adds a token to it, drops it from this list too.
+ * The ten `manager-*` root classes and the `fab-manager-button` token that stay out of live code,
+ * each with the root that replaced it and the primitive whose template writes that root.
+ * Read by `tests/retired-manager-classes.test.js`.
  */
 
 /** @type {Readonly<Record<string, { root: string, primitive: string }>>} */
@@ -48,104 +45,3 @@ export const RETIRED_CLASSES = Object.freeze({
     primitive: 'src/ui/svelte/components/Button.svelte',
   },
 });
-
-const REPLACED = 'records what a primitive replaced, and says the class is retired';
-const RETIRED_2540 = 'records the token issue 2540 retired, and says so';
-const RETIRED_2569 =
-  'records the token issue 2569 removed from the header-action seam, and says so';
-const WORKED = 'a worked re-rooting example of a compound naming a retired class';
-
-/** @type {ReadonlyArray<{ file: string, includes: string, tokens: number, why: string }>} */
-export const HISTORICAL_LINES = Object.freeze([
-  {
-    file: 'openspec/specs/design-system/library.html',
-    includes: 'restyled <code>.manager-pagination</code> in their own',
-    tokens: 1,
-    why: 'records the ruled player pager re-themes, and says the class is retired',
-  },
-  {
-    file: 'openspec/specs/design-system/spec.md',
-    includes:
-      'as in a compound such as `.manager-button.fab-manager-button[data-essence-sort-direction]`',
-    tokens: 2,
-    why: WORKED,
-  },
-  {
-    file: 'openspec/specs/design-system/spec.md',
-    includes: 'as in `.fabricate-manager [data-manager-tools-search] .manager-search`.',
-    tokens: 1,
-    why: WORKED,
-  },
-  {
-    file: 'openspec/specs/design-system/spec.md',
-    includes: 'Nine primitives write no second family class',
-    tokens: 9,
-    why: 'the requirement sentence that records the retirement names the nine classes it retired',
-  },
-  {
-    file: 'openspec/specs/design-system/spec.md',
-    includes: '`manager-modal` is retired too, a tenth token',
-    tokens: 1,
-    why: 'records what Modal replaced, and says the class is retired',
-  },
-  {
-    file: 'openspec/specs/ui-visual-style/spec.md',
-    includes: '`manager-button`, a class issue 1507 retired, plus a remembered `is-*` modifier',
-    tokens: 1,
-    why: REPLACED,
-  },
-  {
-    file: 'openspec/specs/ui-visual-style/spec.md',
-    includes: '`manager-icon-button`, a class issue 1507 retired, plus a remembered',
-    tokens: 1,
-    why: REPLACED,
-  },
-  {
-    file: 'openspec/specs/ui-visual-style/spec.md',
-    includes: '`class="manager-inspector-card"`, a class issue 1507 retired, on a `<section>`',
-    tokens: 1,
-    why: REPLACED,
-  },
-  {
-    file: 'openspec/specs/ui-visual-style/spec.md',
-    includes: 'write `manager-field`, a class issue 1507 retired, then remember',
-    tokens: 1,
-    why: REPLACED,
-  },
-  {
-    file: 'openspec/specs/ui-visual-style/spec.md',
-    includes: '`class="manager-search"` labels, two classes issue 1507 retired',
-    tokens: 2,
-    why: REPLACED,
-  },
-  {
-    file: 'scripts/README.md',
-    includes: '`.manager-environment-row .manager-icon-button .nth(3)`',
-    tokens: 1,
-    why: 'a smoke selector from the historical hit list of dropped selectors',
-  },
-  {
-    file: 'openspec/specs/design-system/spec.md',
-    includes: '`fab-manager-button` is retired on the same one-class-for-one-class rule',
-    tokens: 1,
-    why: RETIRED_2540,
-  },
-  {
-    file: 'openspec/specs/ui-visual-style/spec.md',
-    includes: 'Until issue 2540 the control-height rungs were published against',
-    tokens: 1,
-    why: RETIRED_2540,
-  },
-  {
-    file: 'tests/components/manager-button-reviewed-overrides.test.js',
-    includes: ' * Retiring `fab-manager-button` put `ArmedDangerButton`',
-    tokens: 1,
-    why: RETIRED_2540,
-  },
-  {
-    file: 'openspec/specs/ui-extension-points/spec.md',
-    includes: '- **THEN** it carries `fabricate-button is-size-38` and no `fab-manager-button`',
-    tokens: 1,
-    why: RETIRED_2569,
-  },
-]);

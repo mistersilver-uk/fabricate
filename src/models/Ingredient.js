@@ -10,7 +10,7 @@ import {
   omitReconstructibleDefaults,
 } from './reconstructibleDefaults.js';
 
-/** Fields the constructor rebuilds exactly from absence (issue 1135). */
+/** Fields the constructor rebuilds exactly from absence. */
 export const INGREDIENT_OMITTED_WHEN_DEFAULT = {
   componentId: isNull,
   itemUuid: isNull,
@@ -125,7 +125,7 @@ export class Ingredient {
   }
 
   /**
-   * Omits reconstructible defaults and the write-retired `systemItemId` alias (issue 1135), and
+   * Omits reconstructible defaults and does not emit the `systemItemId` alias, and
    * emits `startingCounterRules` only when the option holds an override.
    */
   toJSON() {

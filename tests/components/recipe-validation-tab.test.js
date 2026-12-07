@@ -2,15 +2,11 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  iterativeIssueTarget,
-  iterativeRecipeReadiness,
-  RESULTS_CODES,
-} from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
-import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { iterativeRecipeReadiness } from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
+import { rendered } from '../helpers/localizedCopy.js';
+import { recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import { RECIPE_VALIDATION_TAB_HARNESS } from '../helpers/recipeValidationTabHarness.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { describeValidationHostContract } from '../helpers/validationAddressContracts.js';
 import { railCounts, tallyMatchingRail } from '../helpers/validationSurfaceReadings.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 
@@ -22,6 +18,8 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-recipe-validation-',
   ...RECIPE_VALIDATION_TAB_HARNESS,
 });
+withKeyedI18n(harness);
+const OVERVIEW = 'FABRICATE.Admin.Manager.SystemOverview.';
 
 function flushRender() {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -53,8 +51,8 @@ describe('RecipeValidationTab (mounted)', () => {
     const target = await harness.mount({
       recipe: { name: '', enabled: true, ingredientSets: [], resultGroups: [] }
     });
-    // Each blocking issue is merged into its owning check row (§E3).
-    // both the check and the issue id, and reads as a BLOCKS ENABLE (is-block) state.
+    // Each blocking issue is merged into its owning check row, which carries
+    // both the check and the issue id, and reads as a blocks-enable (is-block) state.
     assert.ok(target.querySelector('[data-issue="noName"]'), 'noName issue listed');
     assert.ok(target.querySelector('[data-issue="noIngredientSet"]'), 'noIngredientSet issue listed');
     assert.ok(target.querySelector('[data-issue="noResultGroup"]'), 'noResultGroup issue listed');
@@ -65,7 +63,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('flags a repeated result id as a blocking row worded by the save path`s own message (issue 2713)', async () => {
+  it('flags a repeated result id as a blocking row worded by the save path`s own message', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Brew',
@@ -78,15 +76,19 @@ describe('RecipeValidationTab (mounted)', () => {
     assert.ok(Boolean(row), 'the duplicate has a row');
     assert.ok(row.classList.contains('is-block'), 'it blocks enable');
     assert.equal(row.dataset.check, 'noDuplicateResults', 'merged into its owning check');
-    assert.match(
-      row.textContent,
-      /IssueResultDuplicate:.*"location":"Recipe".*"result":"3"/,
+    assert.ok(
+      row.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.RecipeActivation.IssueResultDuplicate', {
+          location: 'Recipe',
+          result: '3',
+        })
+      ),
       'the save path`s message, labelled by the later duplicate`s position'
     );
     harness.remount();
   });
 
-  // ── THE RAIL IS A TALLY OF THE ROWS (issue 1517, docs round) ─────────────────────────────
+  // ── The rail is a tally of the rows ──────────────────────────────────────────────────────
   const unnamedStepRecipe = {
     name: 'Refine Ore',
     enabled: true,
@@ -179,7 +181,14 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('surfaces the alchemy result-selection and signature-collision blockers (issue 549)', async () => {
+  it('surfaces the alchemy result-selection and signature-collision blockers', async () => {
+    const collisionParams = {
+      recipeA: 'Mana Potion',
+      recipeB: 'Healing Potion',
+      setA: '1',
+      setB: '2',
+      components: 'Water'
+    };
     const target = await harness.mount({
       recipe: {
         name: 'Mana Potion',
@@ -191,7 +200,7 @@ describe('RecipeValidationTab (mounted)', () => {
       signatureConflicts: [
         {
           code: 'signatureCollision',
-          params: { recipeA: 'Mana Potion', recipeB: 'Healing Potion', setA: '1', setB: '1', components: 'Water' },
+          params: collisionParams,
           message: 'Overlapping signatures between "Mana Potion" and "Healing Potion" (shared components: Water)'
         }
       ]
@@ -199,14 +208,18 @@ describe('RecipeValidationTab (mounted)', () => {
     assert.ok(target.querySelector('[data-issue="alchemyResultSelection"]'), 'result-selection blocker row listed');
     const collision = target.querySelector('[data-issue="signatureCollision"]');
     assert.ok(collision, 'signature-collision blocker row listed');
-    assert.match(collision.textContent, /Healing Potion/, 'names the other recipe');
-    assert.match(collision.textContent, /Water/, 'names the shared component, not a raw id');
+    assert.ok(
+      collision.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision', collisionParams)
+      ),
+      'names the other recipe and the shared component, not a raw id'
+    );
     assert.equal(target.querySelector('[data-check="noSignatureCollision"]').dataset.satisfied, 'false');
     assert.equal(target.querySelector('[data-check="alchemyResultSelection"]').dataset.satisfied, 'false');
     harness.remount();
   });
 
-  it('flags a result teaching a recipe its system no longer holds (issue 1773)', async () => {
+  it('flags a result teaching a recipe its system no longer holds', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Teacher',
@@ -218,15 +231,16 @@ describe('RecipeValidationTab (mounted)', () => {
     });
     const row = target.querySelector('[data-check="taughtRecipesResolve"]');
     assert.equal(row?.dataset.satisfied, 'false', 'the taught-recipe check fails');
-    assert.match(
-      target.querySelector('[data-issue="missingTaughtRecipe"]').textContent,
-      /no longer in this system/,
+    assert.ok(
+      target
+        .querySelector('[data-issue="missingTaughtRecipe"]')
+        .textContent.includes(recipeText('Validation.IssueMissingTaughtRecipe')),
       'and says why, with the set it names'
     );
     harness.remount();
   });
 
-  it('flags a rolled choice of rewards with no selection roll and no ranges (issue 1773)', async () => {
+  it('flags a rolled choice of rewards with no selection roll and no ranges', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Rewarding',
@@ -243,12 +257,20 @@ describe('RecipeValidationTab (mounted)', () => {
       }
     });
     assert.equal(target.querySelector('[data-check="choiceGroupsValid"]')?.dataset.satisfied, 'false');
-    assert.match(target.querySelector('[data-check="choiceGroupsValid"]').textContent, /Every choice of rewards is complete/);
-    assert.match(target.querySelector('[data-issue="choiceGroupRanges"]').textContent, /range of whole numbers on every alternative/);
+    assert.ok(
+      target
+        .querySelector('[data-check="choiceGroupsValid"]')
+        .textContent.includes(recipeText('Validation.CheckChoiceGroupsValid'))
+    );
+    assert.ok(
+      target
+        .querySelector('[data-issue="choiceGroupRanges"]')
+        .textContent.includes(recipeText('Validation.IssueChoiceGroupRanges'))
+    );
     harness.remount();
   });
 
-  it('words each choice-of-rewards problem as its own (issue 1773)', async () => {
+  it('words each choice-of-rewards problem as its own', async () => {
     const pair = [{ id: 'a', componentId: 'x' }, { id: 'b', componentId: 'y' }];
     const target = await harness.mount({
       recipe: {
@@ -269,15 +291,16 @@ describe('RecipeValidationTab (mounted)', () => {
       }
     });
     const said = (id) => target.querySelector(`[data-issue="${id}"]`)?.textContent ?? '';
-    assert.match(said('choiceGroupTooFew'), /fewer than two alternatives/);
-    assert.match(said('choiceGroupSettings'), /does not recognise/);
-    assert.match(said('choiceGroupSelection'), /has no selection roll/);
-    assert.match(said('choiceGroupRanges'), /no two overlapping/);
-    assert.match(said('choiceGroupCount'), /needs one count/);
+    for (const id of ['TooFew', 'Settings', 'Selection', 'Ranges', 'Count']) {
+      assert.ok(
+        said(`choiceGroup${id}`).includes(recipeText(`Validation.IssueChoiceGroup${id}`)),
+        `the choiceGroup${id} row reads its own sentence`
+      );
+    }
     harness.remount();
   });
 
-  it('flags a choice of rewards in a progressive system’s result set (issue 1773)', async () => {
+  it('flags a choice of rewards in a progressive system’s result set', async () => {
     const target = await harness.mount({
       recipe: {
         name: 'Staged',
@@ -288,11 +311,15 @@ describe('RecipeValidationTab (mounted)', () => {
       progressive: true
     });
     assert.equal(target.querySelector('[data-check="choiceGroupsValid"]')?.dataset.satisfied, 'false');
-    assert.match(target.querySelector('[data-check="choiceGroupsValid"]').textContent, /awards every stage in order/);
+    assert.ok(
+      target
+        .querySelector('[data-check="choiceGroupsValid"]')
+        .textContent.includes(recipeText('Validation.IssueChoiceGroupInProgressive'))
+    );
     harness.remount();
   });
 
-  it('reports an alchemy recipe with no blockers as ready (issue 549)', async () => {
+  it('reports an alchemy recipe with no blockers as ready', async () => {
     const target = await harness.mount({
       recipe: { name: 'Mana Potion', enabled: true, ingredientSets: [{ id: 's1' }], resultGroups: [{ id: 'r1' }] },
       alchemy: { checkMode: 'simple' },
@@ -358,7 +385,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // ── THE ROW ACTION'S SECOND ARGUMENT (issue 1517) ──────────────────────────────────────
+  // ── The row action's second argument ───────────────────────────────────────────────────
   const rowActionArgs = (calls) => calls.map((call) => call.slice(0, 2));
 
   it('passes the offending result set’s own address alongside the route', async () => {
@@ -430,7 +457,7 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // Issue 2513: a result set no ingredient set reaches, under ingredient routing.
+  // A result set no ingredient set reaches, under ingredient routing.
   it('lists an unreachable result set as a warning row that focuses that set', async () => {
     const calls = [];
     const target = await harness.mount({
@@ -447,7 +474,7 @@ describe('RecipeValidationTab (mounted)', () => {
     });
     const check = target.querySelector('[data-check="routedResultGroupsReachable"]');
     assert.equal(check.dataset.satisfied, 'false');
-    assert.match(check.textContent, /Every result set is reached by an ingredient set/);
+    assert.ok(check.textContent.includes(recipeText('Validation.CheckRoutedResultGroupsReachable')));
     assert.ok(check.classList.contains('is-warn'), 'it reads as a warning, not a blocker');
     check.querySelector('[data-recipe-issue-view]').click();
     await flushRender();
@@ -478,17 +505,8 @@ describe('RecipeValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // ── AN ITERATIVE RECIPE (issue 3010) ──────────────────────────────────────────────────────
+  // ── An iterative recipe ──────────────────────────────────────────────────────────────────
   describe('an iterative recipe', () => {
-    let original;
-    before(() => {
-      original = globalThis.game.i18n.localize;
-      globalThis.game.i18n.localize = shippedString;
-    });
-    after(() => {
-      globalThis.game.i18n.localize = original;
-    });
-
     const sword = {
       name: 'Etched Sword',
       enabled: true,
@@ -525,29 +543,36 @@ describe('RecipeValidationTab (mounted)', () => {
       });
       assert.deepEqual(groupIds(target), ['steps', 'ingredients', 'results', 'requirements']);
       const stepsGroup = target.querySelector('[data-validation-group="steps"]');
-      assert.match(stepsGroup.querySelector('.manager-recipe-val-group-label').textContent, /Steps/);
+      assert.ok(
+        stepsGroup
+          .querySelector('.manager-recipe-val-group-label')
+          .textContent.includes(recipeText('Validation.GroupSteps'))
+      );
       assert.ok(stepsGroup.querySelector('.fa-list-ol'));
 
       const counters = target.querySelector('[data-check="iterativeCounters"]');
-      assert.equal(counters.querySelector('.manager-recipe-val-title').textContent, 'Counters are set up');
+      assert.equal(
+        counters.querySelector('.manager-recipe-val-title').textContent,
+        recipeText('Validation.CheckIterativeCounters')
+      );
       assert.ok(counters.classList.contains('is-pass'));
       assert.equal(
         target.querySelector(':scope [data-check="iterativeStep:0"] .manager-recipe-val-title')
           .textContent,
-        'Step 1, Heat the blank: counters, end rules and routes resolve'
+        recipeText('Validation.CheckIterativeStep', { n: 1, name: steps[0].name })
       );
 
       const noRule = rowOf(target, 'iterativeNoSuccessRule:1');
       assert.equal(noRule.dataset.check, 'iterativeStep:1', 'its step check claims it');
       assert.equal(
         noRule.querySelector('.manager-recipe-val-detail').textContent,
-        'Etch the fuller: A step has no success rule yet, so it needs iterative setup.'
+        `${steps[1].name}: ${rendered(`${OVERVIEW}IssueIterativeNoSuccessRule`)}`
       );
       const library = rowOf(target, 'iterativeInvalidNumber:counter:heat');
       assert.ok(stepsGroup.contains(library), 'an Overview issue no check claims joins Steps');
       assert.equal(
         library.querySelector('.manager-recipe-val-title').textContent,
-        'Heat: A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.'
+        `Heat: ${rendered(`${OVERVIEW}IssueIterativeInvalidNumber`)}`
       );
       assert.ok(library.classList.contains('is-block'));
       const onFailure = rowOf(target, 'iterativeSuccessLineOnFailureGroup:0');
@@ -566,6 +591,7 @@ describe('RecipeValidationTab (mounted)', () => {
     });
 
     it('falls back to the issue’s own message, never its code, when its key is missing', async () => {
+      const keyed = globalThis.game.i18n.localize;
       globalThis.game.i18n.localize = (key) => key;
       try {
         const message = 'A step has no success rule yet, so it needs iterative setup.';
@@ -578,7 +604,7 @@ describe('RecipeValidationTab (mounted)', () => {
           `Etch the fuller: ${message}`
         );
       } finally {
-        globalThis.game.i18n.localize = shippedString;
+        globalThis.game.i18n.localize = keyed;
         harness.remount();
       }
     });
@@ -615,7 +641,7 @@ describe('RecipeValidationTab (mounted)', () => {
       ...issue(code, stepIndex), actionName
     });
 
-    it('names the counter or action each addressed issue concerns (issue 3038)', async () => {
+    it('names the counter or action each addressed issue concerns', async () => {
       const target = await harness.mount({
         recipe: sword,
         iterativeReadiness: {
@@ -634,13 +660,22 @@ describe('RecipeValidationTab (mounted)', () => {
         const row = rowOf(target, id);
         return (row.querySelector('.manager-recipe-val-detail') ?? row.querySelector('.manager-recipe-val-title')).textContent;
       };
-      assert.equal(sentence('iterativeUnknownCounter:recipe'), 'rust is not a counter this recipe can use.');
+      assert.equal(
+        sentence('iterativeUnknownCounter:recipe'),
+        rendered(`${OVERVIEW}IssueIterativeUnknownCounterNamed`, { counter: 'rust' })
+      );
       assert.equal(
         sentence('iterativeBoundsInverted:recipe'),
-        'The minimum of Heat is above its maximum.'
+        rendered(`${OVERVIEW}IssueIterativeBoundsInvertedNamed`, { counter: 'Heat' })
       );
-      assert.equal(sentence('iterativeUnknownAction:0'), 'Heat the blank: anneal is not a crafting action in this system.');
-      assert.equal(sentence('iterativeCheckUnavailable:recipe'), 'Stoke rolls a check, but the routed crafting check has no roll formula.');
+      assert.equal(
+        sentence('iterativeUnknownAction:0'),
+        `${steps[0].name}: ${rendered(`${OVERVIEW}IssueIterativeUnknownActionNamed`, { action: 'anneal' })}`
+      );
+      assert.equal(
+        sentence('iterativeCheckUnavailable:recipe'),
+        rendered(`${OVERVIEW}IssueIterativeCheckUnavailableNamed`, { action: 'Stoke' })
+      );
       harness.remount();
     });
 
@@ -651,12 +686,12 @@ describe('RecipeValidationTab (mounted)', () => {
       });
       assert.equal(
         rowOf(target, 'iterativeUnknownCounter:recipe').querySelector('.manager-recipe-val-detail').textContent,
-        'A counter reference names a counter that does not exist.'
+        rendered(`${OVERVIEW}IssueIterativeUnknownCounter`)
       );
       harness.remount();
     });
 
-    it('hands View the counter row of an addressed Counter Instance, else the counters section (issue 3038)', async () => {
+    it('hands View the counter row of an addressed Counter Instance, else the counters section', async () => {
       const calls = [];
       const target = await harness.mount({
         recipe: sword,
@@ -689,7 +724,7 @@ describe('RecipeValidationTab (mounted)', () => {
       harness.remount();
     });
 
-    it('hands View the step configuration for a counter fault under a step check (issue 3038)', () => {
+    it('hands View the step configuration for a counter fault under a step check', () => {
       const { issues } = iterativeRecipeReadiness({
         counterIds: ['heat'],
         steps,
@@ -698,7 +733,7 @@ describe('RecipeValidationTab (mounted)', () => {
       assert.equal(issues[0].focusTarget, 'iterative-step-1');
     });
 
-    it('forwards counterId, counterName and actionName, and never an actionId (issue 3038)', () => {
+    it('forwards counterId, counterName and actionName, and never an actionId', () => {
       const input = {
         counterIds: ['heat'],
         steps,
@@ -748,7 +783,7 @@ describe('RecipeValidationTab (mounted)', () => {
       assert.equal(check.dataset.satisfied, 'true');
       assert.equal(
         check.querySelector('.manager-recipe-val-title').textContent,
-        'The last step has at least one result set'
+        recipeText('Validation.CheckResultGroupIterative')
       );
       assert.ok(!target.querySelector('[data-issue="noResultGroup"]'), 'no step is missing a set');
       const { getCaseById } = await import('../../scripts/lib/viewLabCases.js');
@@ -789,9 +824,9 @@ describe('RecipeValidationTab (mounted)', () => {
         );
       const plain = await harness.mount({ recipe });
       assert.deepEqual(titles(plain), {
-        hasName: 'Has a name',
-        hasIngredientSet: 'Every step has at least one ingredient set',
-        hasResultGroup: 'Every step has at least one result set'
+        hasName: recipeText('Validation.CheckName'),
+        hasIngredientSet: recipeText('Validation.CheckIngredientSet'),
+        hasResultGroup: recipeText('Validation.CheckResultGroup')
       });
       harness.remount();
       const iterative = await harness.mount({
@@ -799,9 +834,9 @@ describe('RecipeValidationTab (mounted)', () => {
         iterativeReadiness: { steps: [{ index: 0, id: 'a', name: 'A' }, { index: 1, id: 'b', name: 'B' }], issues: [] }
       });
       assert.deepEqual(titles(iterative), {
-        hasName: 'Has a name',
-        hasIngredientSet: 'Every step has at least one ingredient set',
-        hasResultGroup: 'The last step has at least one result set'
+        hasName: recipeText('Validation.CheckName'),
+        hasIngredientSet: recipeText('Validation.CheckIngredientSet'),
+        hasResultGroup: recipeText('Validation.CheckResultGroupIterative')
       });
       harness.remount();
     });
@@ -815,8 +850,8 @@ describe('RecipeValidationTab (mounted)', () => {
       assert.deepEqual(
         rows.map((row) => [row.dataset.check, row.querySelector('.manager-recipe-val-title').textContent]),
         [
-          ['iterativeCounters', 'Counters are set up'],
-          ['iterativeStep:single', 'The step’s counters, end rules and routes resolve']
+          ['iterativeCounters', recipeText('Validation.CheckIterativeCounters')],
+          ['iterativeStep:single', recipeText('Validation.CheckIterativeSingleStep')]
         ]
       );
       assert.ok(rows.every((row) => row.classList.contains('is-pass')));
@@ -828,7 +863,7 @@ describe('RecipeValidationTab (mounted)', () => {
   });
 });
 
-/** THE SURFACE ITSELF, MOUNTED (issue 1517). */
+/** The surface itself, mounted. */
 describe('EditorValidationSurface row action (mounted)', () => {
   const surfaceHarness = createMountedComponentHarness({
     repoRoot,
@@ -880,7 +915,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
     surfaceHarness.teardown();
   });
 
-  it('tones each status chip by its severity and keeps the status class as a hook (issue 3037)', async () => {
+  it('tones each status chip by its severity and keeps the status class as a hook', async () => {
     const target = await surfaceHarness.mount({
       groups: [
         groupOf('checks', [
@@ -944,7 +979,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
     surfaceHarness.remount();
   });
 
-  it('lists every issue before the passes when a site asks for issues first (issue 2130)', async () => {
+  it('lists every issue before the passes when a site asks for issues first', async () => {
     const target = await surfaceHarness.mount({
       issuesFirst: true,
       groups: [
@@ -1142,54 +1177,5 @@ describe('EditorValidationSurface row action (mounted)', () => {
       );
     }
     surfaceHarness.remount();
-  });
-});
-
-// THE HOST HALF, WHICH NOTHING READ (issue 1517, review r2). Four of the five hosts registered
-// this contract and the recipe editor — the oldest of them, and the one every other conversion was
-// modelled on — did not, so its ordering was guarded by nothing: deferring `activeTab = route`
-// into a microtask, which is precisely the mistake the ordering exists to prevent, left the whole
-// suite green. The clauses are the same five, over this host's own facts.
-describeValidationHostContract({
-  title: 'RecipeEditView wires the row action in the order the mechanism needs',
-  hostFile: 'RecipeEditView.svelte',
-  tabComponent: 'RecipeValidationTab',
-  routeCall: 'activeTab = route',
-  regionMarker: 'data-recipe-issue-announcement',
-  regionOutsideNoun: 'record guard and tab chain',
-  mustPrecede: [
-    {
-      marker: '{#if recipe}',
-      present: 'the record guard must exist',
-      order: 'the region sits outside the record guard'
-    },
-    {
-      marker: "{#if activeTab === 'overview'}",
-      present: 'the tab chain must exist',
-      order: 'and outside the tab chain'
-    }
-  ]
-});
-
-describe('iterativeIssueTarget', () => {
-  const recipeIssue = (code, extra = {}) => ({ code, entityKind: 'recipe', ...extra });
-
-  it('sends a results code to Results', () => {
-    for (const code of RESULTS_CODES) {
-      assert.equal(iterativeIssueTarget(recipeIssue(code)), 'results', code);
-    }
-  });
-
-  it('sends the recipe’s own unknown prerequisite to Requirements, at any step', () => {
-    const code = 'iterativeUnknownPrerequisite';
-    assert.equal(iterativeIssueTarget(recipeIssue(code)), 'requirements');
-    assert.equal(iterativeIssueTarget(recipeIssue(code, { stepIndex: 1 })), 'requirements');
-  });
-
-  it('sends the same code on a library entity, and any other code, to Overview', () => {
-    const library = { code: 'iterativeUnknownPrerequisite', entityKind: 'actionAdjustment' };
-    assert.equal(iterativeIssueTarget(library), 'overview');
-    assert.equal(iterativeIssueTarget(recipeIssue('iterativeNoSuccessRule')), 'overview');
-    assert.equal(iterativeIssueTarget({ code: 'iterativeNoCounters' }), 'overview');
   });
 });

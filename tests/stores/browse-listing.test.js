@@ -1,5 +1,5 @@
 /**
- * The shared browse-listing composable (issue 1673). The listing source is a reactive `SvelteSet`
+ * The shared browse-listing composable. The listing source is a reactive `SvelteSet`
  * because the composable's deriveds must be invalidated by the thunk's own source, as a store's
  * `$derived` filtered list is; a plain array would be read once and then cached forever.
  */

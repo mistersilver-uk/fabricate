@@ -11,16 +11,16 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-item-page-',
   rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
+    // The manager's one chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
-    // THE manager's labelled push-button (issue 1118). The inspector renders its Edit
+    // The manager's labelled push-button. The inspector renders its Edit
     // recipe item action through the primitive, so a `.svelte` omission HANGS this suite.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
-    // The figure box and the eyebrow it COMPOSES (issue 1505). The three stat tiles are
+    // The figure box and the eyebrow it composes. The three stat tiles are
     // `<StatBox>`es and each renders a `<Kicker>` as its label, so `Kicker` is a leaf two
     // rungs down that nothing here names — and omitting either HANGS this suite
     // (# cancelled), which is how the assertions below would go quiet rather than fail.

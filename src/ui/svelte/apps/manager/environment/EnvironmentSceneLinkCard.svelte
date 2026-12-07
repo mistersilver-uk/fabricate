@@ -1,5 +1,5 @@
 <!--
-  The Overview tab's Linked scene card, the one place the scene link is authored (issue 1522): a
+  The Overview tab's Linked scene card, the one place the scene link is authored: a
   Scene drop links or replaces it and the visible Unlink clears it, while the rail only reads it.
   `text(key, fallback)` is the host's localizer.
 -->

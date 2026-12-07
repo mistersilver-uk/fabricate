@@ -1,5 +1,5 @@
 /**
- * The pure presentation model behind the SYSTEM Tags & Categories screen (issue 1915), mirroring
+ * The pure presentation model behind the system Tags & Categories screen, mirroring
  * `scoped/worldVocabularyStudio.js` at the other scope. It imports nothing from `src/ui/` beyond
  * the shared shell's own leaf. Three panels mount SIMULTANEOUSLY, so per-kind row attributes and
  * control ids are DATA in {@link SYSTEM_VOCABULARY_PANELS}, not spelled per panel.

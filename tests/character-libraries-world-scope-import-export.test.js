@@ -1,4 +1,4 @@
-// The WORLD character-libraries import merge (issue 1308), and the ORDERING that makes copy-mode
+// The world character-libraries import merge, and the ordering that makes copy-mode
 // import work at all. WHY THIS SUITE EXISTS. `CompendiumImporter._persistCharacterLibraries`
 // shipped with no test.
 import test from 'node:test';

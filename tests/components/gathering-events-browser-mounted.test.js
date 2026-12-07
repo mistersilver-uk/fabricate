@@ -1,4 +1,4 @@
-/** The gathering events browser's row controls, mounted (issue 2025). */
+/** The gathering events browser's row controls, mounted. */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -38,7 +38,7 @@ function mountView(props = {}) {
 const toggleOf = (id) =>
   target.querySelector(`[data-gathering-event-id="${id}"] .manager-status-cell button`);
 
-describe('the gathering events browser row toggle (issue 2025)', () => {
+describe('the gathering events browser row toggle', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });
@@ -75,7 +75,7 @@ describe('the gathering events browser row toggle (issue 2025)', () => {
     assert.equal(toggleOf('ev-off').getAttribute('aria-label'), 'Toggle Thorn Snare');
   });
 
-  it('names a row’s controls literally for an event whose name carries $ patterns (issue 1292)', () => {
+  it('names a row’s controls literally for an event whose name carries $ patterns', () => {
     const name = "Pit $& $` $' end";
     mountView({ events: [{ id: 'ev-dollar', name, enabled: true }] });
     const labels = [

@@ -562,7 +562,7 @@ test('matchGatheringTools: holding only the replaceWith broken variant stays mis
   assert.equal(result.missing.length, 1);
 });
 
-// Virtual-present tools (Phase 4: activeCanvasTool injection)
+// Virtual-present tools (activeCanvasTool injection)
 
 test('matchGatheringTools: a componentId in presentTools matches virtually with no owned item', () => {
   const result = matchGatheringTools({
@@ -897,7 +897,7 @@ test('startAttempt: an unowned tool present as activeCanvasTool gathers without 
   assert.equal(buildRefs.length, 0, 'breakage runtime never touched an owned item');
 });
 
-// checkDriven authority parity via the shared runtime (issue 419)
+// checkDriven authority parity via the shared runtime
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import {

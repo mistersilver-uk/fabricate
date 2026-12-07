@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Tools Catalogue's BULK EDIT panel (issue 1373). The catalogue always carried the
-  selection and its count; `bulk` is a lane snippet the page never passed, and an `{#if}` on an
-  undefined snippet is silent — so the selection affordance had nothing on the other end of it.
+  The world Tools Catalogue's bulk edit panel. The catalogue carries the selection and its
+  count; `bulk` is a lane snippet, and an `{#if}` on an undefined snippet is silent, so the page
+  must pass it for the selection affordance to have anything on the other end.
 
   ONE AXIS, AND THE OTHERS ARE NAMED RATHER THAN OMITTED. The world master switch is the only
   property of a world Tool whose value is CLOSED and means the same thing across a selection.
@@ -124,7 +124,7 @@
     }}
   />
 
-  <!-- NEUTRAL (issue 1505): which settings stay per-Tool is true of every selection. -->
+  <!-- Neutral: which settings stay per-Tool is true of every selection. -->
   <Callout
     tone="neutral"
     text={text(

@@ -1,5 +1,5 @@
 /**
- * A companion's interactive Standalone Check Roll, composed end to end (issue 2006): the facade's
+ * A companion's interactive Standalone Check Roll, composed end to end: the facade's
  * own seams, the real prompt adapter and Modal host on the standalone overlay, the player's
  * answer, the posted Roll and the grade, for every published capability row and target source.
  */
@@ -131,7 +131,7 @@ function typeBonus(dialog, value) {
   flushSync();
 }
 
-describe('a companion interactive check through the real prompt host (issue 2006)', () => {
+describe('a companion interactive check through the real prompt host', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
@@ -164,7 +164,7 @@ describe('a companion interactive check through the real prompt host (issue 2006
           assert.equal(line.textContent, expected.line, `${key}: the typed bonus adds a die`);
           assert.ok(
             dialog.querySelector('button[data-action="advantage"]'),
-            `${key}: the count rule offers advantage (issue 2007)`
+            `${key}: the count rule offers advantage`
           );
         }
         dialog.querySelector('button[type="submit"]').click();
@@ -202,7 +202,7 @@ describe('a companion interactive check through the real prompt host (issue 2006
     }
   });
 
-  it('buys additional dice on the companion prompt, and a broadcast shows why it cannot (issue 2008)', async () => {
+  it('buys additional dice on the companion prompt, and a broadcast shows why it cannot', async () => {
     const PATH = 'system.resources.momentum.value';
     const saved = { user: game.user, users: game.users };
     const restoreFoundry = installFoundryPropertyUtils();

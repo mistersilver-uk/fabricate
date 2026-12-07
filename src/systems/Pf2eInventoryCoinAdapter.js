@@ -37,7 +37,7 @@ export class Pf2eInventoryCoinAdapter {
   }
 
   /**
-   * Refund one denomination's count, the inverse of `spend` (issue 848); pf2e's `addCoins` returns
+   * Refund one denomination's count, the inverse of `spend`; pf2e's `addCoins` returns
    * void, makes no change and never fails on sufficiency.
    */
   async addCoins(actor, { unit, amount } = {}) {

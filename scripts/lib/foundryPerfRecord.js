@@ -1,6 +1,5 @@
 /**
- * The Foundry perf run record: what a run writes down, and when two runs may be compared (issue
- * 1073).
+ * The Foundry perf run record: what a run writes down, and when two runs may be compared.
  */
 
 /** Where class-2 Foundry perf run records are written, relative to the repository root. */
@@ -23,7 +22,7 @@ export const FOUNDRY_COMPARABILITY_FIELDS = Object.freeze([
   'fixtureSeed',
 ]);
 
-/** The host-envelope fields inherited from issue 1071's comparability rule. */
+/** The host-envelope fields inherited from the benchmark envelope's comparability rule. */
 export const HOST_COMPARABILITY_FIELDS = Object.freeze(['nodeVersion', 'cpuModel', 'arch']);
 
 /** Compose a complete run record. */

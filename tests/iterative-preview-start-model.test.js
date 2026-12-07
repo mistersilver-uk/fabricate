@@ -1,5 +1,7 @@
 /**
- * The Preview start model's slice (issue 3013, D-4): the Start control and its blocked or refused note, the requirements row, the check controls, the action cards and key line, and the circumstance picker, read over `previewReads` from dry runs over the forge library.
+ * The Preview start model's slice: the Start control and its blocked or refused note, the
+ * requirements row, the check controls, the action cards and key line, and the circumstance
+ * picker, read over `previewReads` from dry runs over the forge library.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

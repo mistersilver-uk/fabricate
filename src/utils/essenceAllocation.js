@@ -1,5 +1,5 @@
 /**
- * How carrier units become one essence block's delivered amounts (issue 917), shared by the model
+ * How carrier units become one essence block's delivered amounts, shared by the model
  * and the read side. Pure, deterministic and order-independent. Import-free: the mounted harnesses
  * copy `IngredientSet.js` raw, where a missing import cancels the suite rather than failing it.
  */

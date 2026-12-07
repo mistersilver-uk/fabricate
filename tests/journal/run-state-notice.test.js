@@ -1,5 +1,5 @@
 /**
- * The run detail's one state notice (issue 3011, D-4): five ranked tiers, the iterative notice
+ * The run detail's one state notice: five ranked tiers, the iterative notice
  * fourth, and every pair of tiers decided by `NOTICE_RANK`, so a re-ranking cannot pass unseen.
  */
 import assert from 'node:assert/strict';

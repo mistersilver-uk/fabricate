@@ -1,5 +1,5 @@
 /** The `1.36.0` pass giving every Essence and Tool id a crafting system holds its world entity and
- * membership (issue 2554), through the save chokepoint's planner in stored corpus order. Pure; it
+ * membership, through the save chokepoint's planner in stored corpus order. Pure; it
  * re-keys, merges and deletes nothing, and an unchanged scope is answered by reference. Contract:
  * `destructive-changes-and-migrations/spec.md` § Scoped Identity Reconciliation. */
 import {

@@ -1,5 +1,5 @@
 /**
- * Issue 2463 — the library's `.k-step` kit declares the geometry, type and states `Stepper` ships,
+ * The library's `.k-step` kit declares the geometry, type and states `Stepper` ships,
  * and the `<Stepper>` entry draws one unit per catalogue row. Declared values only: a computed
  * value or a box is `stepper-type-rendered.test.js`'s.
  */

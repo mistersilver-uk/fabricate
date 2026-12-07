@@ -85,7 +85,7 @@ export class GatheringEnvironmentValidationError extends Error {
  * field targets and summary links. Realm membership is the one field a save REWRITES rather
  * than rejects: environments persist as a single world list, so a realm id the record already
  * carried and the world library has lost is pruned rather than allowed to make every
- * environment in the world unsaveable (issue 1848).
+ * environment in the world unsaveable.
  */
 export class GatheringEnvironmentStore extends SettingsBackedStore {
   constructor({
@@ -393,10 +393,9 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     // are not rejected here — they remain compatibility input until a biome vocabulary
     // surface ships.
     //
-    // Realms are WORLD scope since issue 1282, so this resolves against the world library
-    // rather than the owning system's copy. That makes it strictly more resolvable than it
-    // was: an environment citing a realm another system happened to author was previously
-    // invalid-but-inert, and is now simply valid.
+    // Realms are world scope, so this resolves against the world library rather than the
+    // owning system's copy: an environment citing a realm another system happened to author
+    // is valid.
     errors.push(...this._realmMembership.unknownRealmErrors(normalized, label));
 
     if (!VALID_SELECTION_MODES.has(original?.selectionMode)) {
@@ -455,14 +454,10 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   /**
    * Whether this environment composes at least one task, which is what gates enabling it.
    *
-   * Each mode is asked its own question, because after issue 1315 the two modes compose by
-   * different rules. Two mode-blind guards used to precede this and both are retired:
-   *
-   *  - a non-empty `enabledTaskIds` returned true in ANY mode, including automatic, where that
-   *    list is ignored entirely. Issue 1321 recorded this as a known gap and deferred it here.
-   *  - a non-empty `forcedTaskIds` returned true in MANUAL mode, which this issue's ruling makes
-   *    wrong: manual composes exactly `enabledTaskIds`, so a manual environment whose only entry
-   *    is a force list composes nothing and must not be enableable.
+   * Each mode is asked its own question, because the two modes compose by different rules.
+   * Automatic ignores `enabledTaskIds` entirely, so a non-empty list says nothing there. Manual
+   * composes exactly `enabledTaskIds`, so a manual environment whose only entry is a force list
+   * composes nothing and must not be enableable.
    *
    * Manual keeps the coarser id-presence test deliberately. "Is there an explicit pick parked
    * here" is a different question from "does this record compose", and a manual pick naming an
@@ -509,8 +504,8 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
 
   _getSystemItem(systemId, componentId) {
     if (!systemId || !componentId) return null;
-    // Repointed at issue 1370 onto the READ accessor, with `getItems` kept as the fallback for
-    // a manager double that stubs only the older name.
+    // Read through the accessor, with `getItems` kept as the fallback for a manager double
+    // that stubs only the older name.
     if (this.systemManager?.getComponentsForSystem) {
       return (
         this.systemManager

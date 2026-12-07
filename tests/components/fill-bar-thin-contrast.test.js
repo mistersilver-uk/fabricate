@@ -1,5 +1,5 @@
 /**
- * Issue 2821: the thin `FillBar` track is borderless and paints `--fab-bg-3` on any ground, so each
+ * The thin `FillBar` track is borderless and paints `--fab-bg-3` on any ground, so each
  * of the sixteen fills reads against that one token in every palette. Several fall under 3:1, as
  * the default track's do; the absolute 2:1 floor and the pinned list stop a token losing contrast
  * silently, and the docs state the same list.

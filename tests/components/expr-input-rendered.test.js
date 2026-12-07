@@ -1,5 +1,5 @@
 /**
- * Issue 2465 — what `<ExprInput>` draws and does in Chromium. The static half computes the faces
+ * What `<ExprInput>` draws and does in Chromium. The static half computes the faces
  * the field, its reading and its tokens state, from the component's mounted markup; the live half
  * runs the real component in `tests/fixtures/expr-input/`, presses its tokens by pointer and by
  * keyboard, and reads what its status region says and what the engine's accessibility tree holds.
@@ -99,7 +99,7 @@ after(async () => {
   await fixtureServer.stop();
 });
 
-describe('ExprInput, drawn (issue 2465)', () => {
+describe('ExprInput, drawn', () => {
   let tab;
 
   before(async () => {
@@ -439,7 +439,7 @@ describe('ExprInput, drawn (issue 2465)', () => {
   });
 });
 
-describe('ExprInput, pressed (issue 2465)', () => {
+describe('ExprInput, pressed', () => {
   /** Open the fixture, and wait for the mounted field. */
   async function open(query = {}) {
     const page = await fixtureServer.newPage({ viewport: { width: 1280, height: 800 } });

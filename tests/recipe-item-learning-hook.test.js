@@ -364,7 +364,7 @@ describe('RecipeItemLearningHook', () => {
       id,
       recipeVisibility: {
         listMode: 'knowledge',
-        // mode + dragDropEnabled stay system-wide; the learn cap is per-item (issue 511).
+        // mode + dragDropEnabled stay system-wide; the learn cap is per-item.
         knowledge: {
           mode: 'learned',
           learn: { dragDropEnabled }

@@ -1,10 +1,11 @@
 <!--
-  The gathering task's Required Tools card (issue 1522): the attached tools as removable chips over
+  The gathering task's Required Tools card: the attached tools as removable chips over
   a searchable, paged grid of the system's unattached library tools. The search and page are bound
   from the view, so they survive a tab switch. Calls `onAddToolReference(id)` and
   `onRemoveToolReference(id)`.
 -->
 <script>
+  import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Pagination from '../../../components/Pagination.svelte';
@@ -74,7 +75,7 @@
   }
 
   // Display precedence, per `data-models` `## Tool` requirement 13 and `toolStudio.js`: authored
-  // label, the registration snapshot, the linked component, then the fallback (issues 561, 976).
+  // label, the registration snapshot, the linked component, then the fallback.
   function toolDisplayLabel(tool) {
     const label = String(tool?.label || '').trim();
     if (label) return label;
@@ -106,23 +107,17 @@
   }
 </script>
 
-<section class="manager-task-required-tools-card" data-gathering-task-required-tools>
-  <div class="manager-task-card-heading">
-    <div>
-      <h3>
-        {text('FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsTitle', 'Required Tools')}
-      </h3>
-      <p class="manager-muted">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsHint',
-          'Pick tools the actor must wield to attempt this task. All listed tools are required.'
-        )}
-      </p>
-    </div>
-  </div>
-
+<GatheringTaskCard
+  class="manager-task-required-tools-card"
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsTitle', 'Required Tools')}
+  hint={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsHint',
+    'Pick tools the actor must wield to attempt this task. All listed tools are required.'
+  )}
+  data-gathering-task-required-tools=""
+>
   <div class="manager-task-required-tools-attached" data-gathering-task-required-tools-attached>
-    <!-- The last rung of the chip's focus ladder (issue 1515), so it renders in both states: a row
+    <!-- The last rung of the chip's focus ladder, so it renders in both states: a row
          present only beside chips would be focused and replaced in the same removal. -->
     <div
       class="manager-chip-row"
@@ -191,7 +186,7 @@
 
   {#if libraryToolList.length > 0}
     <div class="manager-task-required-tools-search">
-      <!-- The focus hook rides `inputProps` (issue 1515): the rest spread lands on the `<label>`,
+      <!-- The focus hook rides `inputProps`: the rest spread lands on the `<label>`,
            and the input is the control the GM lands on. -->
       <SearchField
         density="compact"
@@ -283,7 +278,7 @@
       />
     </div>
   {/if}
-</section>
+</GatheringTaskCard>
 
 <style>
   .manager-required-tool-content {

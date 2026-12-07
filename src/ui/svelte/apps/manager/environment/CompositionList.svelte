@@ -40,7 +40,7 @@
     onUpdateEnvironment = () => {},
   } = $props();
 
-  // One open row across every section (issue 1522): a row's overrides open in place in it.
+  // One open row across every section: a row's overrides open in place in it.
   let expandedId = $state('');
   let nonMatchingPageIndex = $state(0);
   let nonMatchingPageSize = $state(10);
@@ -104,8 +104,8 @@
       : entry?.runtimeState;
   }
 
-  // The INCLUDED vocabulary, from its one home (issue 1321). It answers "does the Included
-  // list show this", not "does it compose", though issue 1315 gives both sets the same four
+  // The included vocabulary, from its one home. It answers "does the Included
+  // list show this", not "does it compose", though both sets hold the same four
   // members: `includedNotMatching` is here because a manual pick composes matching or not.
   const included = $derived(
     records.filter((entry) => ENVIRONMENT_INCLUDED_COMPOSITION_STATES.has(entry.compositionState))
@@ -167,7 +167,7 @@
       : localizeOr('FABRICATE.Admin.Manager.EnvironmentEditor.Composition.ColTask', 'Task')
   );
 
-  // ── THE FOUR OVERFLOW MENUS, AS DATA (issue 1477) ────────────────────────────────────────
+  // ── The four overflow menus, as data ────────────────────────────────────────
   // The four hand-rolled `role="menu"` blocks are one `<ActionMenu>` each now; only WHICH VERBS
   // they offered ever differed, so that is four item lists, and the shared primitive owns the
   // ARIA and keyboard contract all four had to restate.
@@ -208,7 +208,7 @@
     };
   }
 
-  // No move verbs (issue 1512): the list draws a visible rocker on every ordered row.
+  // No move verbs: the list draws a visible rocker on every ordered row.
   function includedMenuItems() {
     const items = [];
     items.push(openSourceItem());
@@ -307,7 +307,7 @@
     return `${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)}%`;
   }
 
-  // The caller's per-record state, on the row element the primitive owns (issue 1512), under the
+  // The caller's per-record state, on the row element the primitive owns, under the
   // caller's own family class: a rule keyed on the primitive's row class behind an application
   // root is the app-rooting the rooting requirement refuses.
   function includedRowClasses(entry) {
@@ -412,7 +412,7 @@
       class:has-rank-controls={showEventRankControls}
       aria-hidden="true"
     >
-      <!-- The lead track is the list's own cluster (issue 1512): the grip, the ordinal badge and
+      <!-- The lead track is the list's own cluster: the grip, the ordinal badge and
            the row disclosure, with the line's gaps, declared in the sheet from the same tokens.
            Without it every label sits one cluster left of the column it names. -->
       <span></span>
@@ -724,9 +724,9 @@
                   />
                 {:else}
                   {#if entry.compositionState === 'notMatching'}
-                    <!-- The `warning` role's live consumer (issue 1118): it emits the
+                    <!-- The `warning` role's live consumer: it emits the
                          `is-warning-action` class the sheet declares. Force add is automatic
-                         mode's (issue 1315), so the guard takes its mode from this section. -->
+                         mode's, so the guard takes its mode from this section. -->
                     <Button
                       role="warning"
                       class="manager-environment-force-include"

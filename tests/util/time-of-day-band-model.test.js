@@ -1,5 +1,5 @@
 /**
- * The time-of-day bar's pure model, `environment/timeOfDayBandModel.js` (issue 2431): the rotated
+ * The time-of-day bar's pure model, `environment/timeOfDayBandModel.js`: the rotated
  * day, the tiling verdict, the clock and current markers, the rail seeds and the add default.
  */
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ const DEFAULTS = [
 const at = (hour, minute = 0, extra = {}) => ({ hour, minute, ...extra });
 const bandRows = (bar) => bar.bands.map((band) => [band.id, band.from, band.start, band.end]);
 
-describe('the time-of-day bar model (issue 2431)', () => {
+describe('the time-of-day bar model', () => {
   it('rotates the day to start at the first-listed period and tiles it in day order', () => {
     const bar = timeOfDayBar({ values: DEFAULTS, current: 'day', components: at(14, 34) });
     assert.equal(bar.status, 'bar');

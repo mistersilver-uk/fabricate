@@ -1,6 +1,5 @@
 /**
  * The merge predicate of `scripts/lib/stylesheetSelectorCensus.js`, proved on a synthetic corpus.
- * WHY SYNTHETIC, AND WHY THIS FILE IS NOT OPTIONAL (issue 1501).
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -83,10 +82,10 @@ function sandwichRow({
   };
 }
 
-/** The nine rows criterion (c) and the admission gates need, as only the varying piece of each. */
+/** The nine rows the admission gates need, as only the varying piece of each. */
 const SANDWICH_TABLE = [
   {
-    id: 'an intervening SHORTHAND blocks a pair declaring the LONGHAND (c)',
+    id: 'an intervening SHORTHAND blocks a pair declaring the LONGHAND',
     middleSelector: '.a .c .d',
     middleDecls: ['background: blue;'],
     verdicts: ['BLOCKED: BLOCKED BY background @5'],
@@ -95,7 +94,7 @@ const SANDWICH_TABLE = [
       'this pair as mergeable and moves a declaration past a rule that overrides it',
   },
   {
-    id: 'an intervening LONGHAND blocks a pair declaring the SHORTHAND (c)',
+    id: 'an intervening LONGHAND blocks a pair declaring the SHORTHAND',
     firstDecl: 'background: red;',
     lastDecl: 'background: green;',
     middleSelector: '.a .c .d',
@@ -326,7 +325,7 @@ const UTILITY = block('.fabricate .fab-truncate', 'overflow: hidden;');
 /** One scoped-walk corpus: the donor, the given intervening rule, then the utility. */
 const bandedSheet = (middle) => sheet(DONOR, middle, UTILITY);
 
-/** The corpus criterion 5's two walks disagree about. */
+/** The corpus the two walks disagree about. */
 const SCOPED_CSS = bandedSheet(block('.fabricate-manager .panel .intruder', 'overflow: visible;'));
 
 /** The same corpus with the intervening rule moved BELOW the band and given a matchable subject. */

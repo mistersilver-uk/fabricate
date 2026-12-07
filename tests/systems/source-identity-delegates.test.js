@@ -1,5 +1,5 @@
 /**
- * Issue 1699 — the twelve retained delegates must FORWARD, and their collaborator bags must be
+ * The twelve retained delegates must FORWARD, and their collaborator bags must be
  * LATE-BOUND. One table drives every delegate against its module export invoked with the same bag
  * and the same full argument list; twelve copied assertion blocks would be a duplication finding.
  */
@@ -431,8 +431,8 @@ async function throughExport(entry, scenario) {
 }
 
 /** Call `entry.export` directly against a FRESH harness, with `dropIndex` replaced by `undefined`
- * (or every argument left intact when `dropIndex` is `undefined`) — the shape issue 1713's
- * forwarding suite uses for "argument N cannot be dropped unnoticed". */
+ * (or every argument left intact when `dropIndex` is `undefined`) — the shape that proves
+ * "argument N cannot be dropped unnoticed". */
 async function throughExportWithArgIndex(entry, scenario, dropIndex) {
   const harness = createHarness(scenario.world());
   const args = scenario.args(harness);

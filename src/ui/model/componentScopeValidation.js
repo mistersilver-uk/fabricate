@@ -202,7 +202,7 @@ function checkDetail(id, check, phrase) {
       'FABRICATE.Admin.Manager.Scoped.Component.Validation.WorldCategoryMissingNote',
       'Systems that inherit fall back to their own list.',
     ],
-    // NOT `Nothing merges into system tag lists.` (issue 1371, revision 8).
+    // The note does not say `Nothing merges into system tag lists.`
     worldTags: [
       'FABRICATE.Admin.Manager.Scoped.Component.Validation.WorldTagsMissingNote',
       'Each system relies on its own list.',

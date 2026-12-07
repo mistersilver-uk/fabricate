@@ -1,4 +1,4 @@
-/** Foundry drag-payload builders for mounted drop-zone tests (issue 1036). */
+/** Foundry drag-payload builders for mounted drop-zone tests. */
 
 /**
  * Dispatch a Foundry drag payload as a real `drop` event on a node.

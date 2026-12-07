@@ -51,8 +51,8 @@ const CATALOGUE = [
   { id: 'huge', label: 'Huge', expression: '@abilities.her.mod', min: 1e21 },
 ];
 
-// The four activities became rail ROUTES and the five sections became the strip
-// (issue 1096), so `activity` is a prop and the catalogue card lives on the Modifiers
+// The four activities are rail routes and the five sections are the strip,
+// so `activity` is a prop and the catalogue card lives on the Modifiers
 // section. Every mount here is about the catalogue, so the default lands on it.
 async function mountChecks(props = {}) {
   const target = await harness.mount({
@@ -89,7 +89,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 
-  // ISSUE 1117 — NO ACTIVITY AUTHORS AN ENTRY.
+  // No activity authors an entry.
   for (const activity of ['crafting', 'salvage', 'gathering']) {
     it(`renders the library READ-ONLY on ${activity}, with no entry editor at all`, async () => {
       const target = await mountChecks({ activity });
@@ -102,7 +102,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
       assert.equal(
         rows[0].getAttribute('title'),
         'Medicine',
-        'the name carries its full text, since a long one ellipsises (issue 2044)'
+        'the name carries its full text, since a long one ellipsises'
       );
       assert.equal(
         card.querySelector('[data-crafting-modifier-readonly="expression"]').textContent.trim(),
@@ -134,9 +134,9 @@ describe('the check-modifier catalogue card (mounted)', () => {
 
   it('draws the live gathering note as info and the inert warning note apart from it', async () => {
     const target = await mountChecks({ activity: 'gathering' });
-    const tone = (hook) => target.querySelector(hook)?.classList.contains('is-info');
-    assert.equal(tone('[data-check-modifier-dormant]'), true, 'the live note takes the info tone');
-    assert.equal(tone('[data-crafting-modifier-inert]'), false, 'the inert note keeps warning');
+    const tone = (hook) => target.querySelector(`.fabricate-card ${hook}.fab-well`)?.className;
+    assert.match(tone('[data-check-modifier-dormant]'), /is-tone-info/, 'a live note: info well');
+    assert.match(tone('[data-crafting-modifier-inert]'), /is-tone-warning/, 'inert: warning well');
     harness.remount();
   });
 
@@ -163,9 +163,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // ONE empty state, on every activity (issue 1117). It branched while crafting owned the
-  // entries — "Add one" was true there and false on the other two, directly above a button
-  // offering the crafting tab instead. Nothing on this screen adds one now, so the sentence
+  // One empty state, on every activity. Nothing on this screen adds an entry, so the sentence
   // is the same everywhere and it names the surface that does.
   it('gives every activity the same empty state, naming the one authoring surface', async () => {
     for (const activity of ['crafting', 'salvage', 'gathering']) {
@@ -200,7 +198,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // THREE WORDS, one per KIND of rule (issue 1096). It was four.
+  // Three words, one per kind of rule.
   it('gives the not-selected state one word per KIND of rule, and the two deferring rules share', async () => {
     const seen = new Map();
     for (const [policy, on, off] of [
@@ -235,7 +233,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // THE PILL IS THE CONTROL (issue 1096). It was presentational.
+  // The pill is the control.
   it('makes the pill the real control: a toggle button, named, pressed and described', async () => {
     const target = await mountChecks();
     const card = target.querySelector('[data-crafting-modifier-catalogue="crafting"]');
@@ -313,7 +311,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  // -- THE VARIANTS ADDED FOR THE TOOL TAB DO NOT REACH THIS SCREEN (issue 1373, round 6) ----
+  // -- The variants added for the Tool tab do not reach this screen ----
   it('keeps the shipped row anatomy: trailing control, inline text, no variant class', async () => {
     const target = await mountChecks();
     const card = target.querySelector('[data-crafting-modifier-catalogue="crafting"]');
@@ -381,7 +379,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  it('describes each combination rule as reaching the check, never as summed into the roll (issue 2005)', async () => {
+  it('describes each combination rule as reaching the check, never as summed into the roll', async () => {
     const patches = [];
     const target = await mountChecks({
       onUpdateCraftingCheckModifiers: (patch) => patches.push(patch),
@@ -423,7 +421,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
   });
 });
 
-// ── A pressed radio card stays drawn chosen while its async save is in flight (issue 2601) ──
+// ── A pressed radio card stays drawn chosen while its async save is in flight ──
 describe('the checks route’s radio cards hold a pressed choice while its save is pending', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
@@ -546,7 +544,7 @@ describe('the checks route’s radio cards hold a pressed choice while its save 
 });
 
 // ── The `WHAT ACTUALLY GETS ROLLED` chips NAME their modifiers ────────────────────────
-describe('the formula inset names each applied modifier (issue 1097 follow-up)', () => {
+describe('the formula inset names each applied modifier', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 

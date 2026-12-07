@@ -1,5 +1,5 @@
 /**
- * The E4 x E5 cross (#3016, #3017, conventions 7 and 14): an Every-session Effect's `when.rules`
+ * The status and circumstance cross: an Every-session Effect's `when.rules`
  * judge a circumstance rule as an action's do, a status rule and a circumstance rule share one rule
  * list, and the circumstance advance runs after the status countdown and the every-session dice.
  */

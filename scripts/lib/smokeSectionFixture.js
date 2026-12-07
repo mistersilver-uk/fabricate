@@ -1,7 +1,7 @@
 /**
  * The one parameterised setup → exercise → restore lifecycle shared by every fixtured screenshot
- * section of the live-Foundry walk in `scripts/foundry-test-run.mjs` (the Tool Studio section,
- * issue #784, and the GM Knowledge section, issue 785).
+ * section of the live-Foundry walk in `scripts/foundry-test-run.mjs` (the Tool Studio section
+ * and the GM Knowledge section).
  */
 
 /** Run one fixtured capture section: seed, exercise, and always restore. */

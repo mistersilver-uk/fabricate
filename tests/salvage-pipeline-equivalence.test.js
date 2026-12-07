@@ -1,5 +1,5 @@
-/** The effect-journal pin over `CraftingEngine.salvage()` and the salvage-run lifecycle behind it
- * (issue 1714): one flat, ordered journal per scenario, committed against the unchanged engine and
+/** The effect-journal pin over `CraftingEngine.salvage()` and its salvage-run lifecycle:
+ * one flat, ordered journal per scenario, committed against the unchanged engine and
  * byte-frozen through the pipeline split. */
 import assert from 'node:assert/strict';
 import test from 'node:test';

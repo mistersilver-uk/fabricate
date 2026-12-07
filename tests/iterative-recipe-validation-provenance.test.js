@@ -1,5 +1,5 @@
 /**
- * The iterative recipe Validation tab's provenance (issue 3205): each result set's routes, numbered
+ * The iterative recipe Validation tab's provenance: each result set's routes, numbered
  * per step across its sets by authored Produced-when line, the Requirements names, the checks the
  * readiness mapper emits for them, and the words each row reads.
  */

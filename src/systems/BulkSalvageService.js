@@ -1,5 +1,5 @@
 /**
- * Runs a bulk salvage (issue 859; DOMAIN.md "Bulk Salvage"): one gesture, N salvage attempts, one
+ * Runs a bulk salvage (DOMAIN.md "Bulk Salvage"): one gesture, N salvage attempts, one
  * aggregated chat card. Every collaborator is injected and no Foundry global is read, so the
  * outcome vocabulary is unit-testable. Execution is STRICTLY SEQUENTIAL, never `Promise.all`: tool
  * breakage at row k must be visible at k+1, rows can share a stack, and each run record is a
@@ -30,14 +30,14 @@ import { awardReceipts } from './runHistoryEvidence.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor, salvageToolsFor } from './scopedEntityReads.js';
 
-/** Whether a subject's salvage check offers the prompt's situational bonus (issue 2005). */
+/** Whether a subject's salvage check offers the prompt's situational bonus. */
 function offersSituationalBonus(system) {
   return resolveSalvageCheck(system).config?.offerSituationalBonus !== false;
 }
 
 /**
  * The batch decision one subject rolls with: a typed bonus applies only where its check offers
- * one, and bought dice only on a row the additional-dice choice covers (issue 2008).
+ * one, and bought dice only on a row the additional-dice choice covers.
  */
 function subjectRollDecision(entry, rollDecision, dice) {
   if (!rollDecision) return rollDecision;
@@ -52,7 +52,7 @@ function subjectRollDecision(entry, rollDecision, dice) {
   };
 }
 
-/** The refusals that stop a batch: its resource ran out or became unavailable (issue 2008). */
+/** The refusals that stop a batch: its resource ran out or became unavailable. */
 const STOPPING_REFUSALS = new Set([
   'resourceChanged',
   'spendRefused',
@@ -141,7 +141,7 @@ function readBudgetAsUser({ additionalDice, actor, payload }) {
   });
 }
 
-/** Mark a row the batch never ran; the row that stopped it also carries `stop` (issue 2008). */
+/** Mark a row the batch never ran; the row that stopped it also carries `stop`. */
 function markExhausted(entry, exhaustion, stop = null) {
   entry.outcome = 'skipped';
   Object.assign(entry.item, {
@@ -212,7 +212,7 @@ function rowRollValue(checkResult, result) {
  * `salvage()` returns tool evidence only there (the runless path has none, a stated limit). It
  * answers the question `craftChatEntries.brokenToolChatEntries` answers but is no mirror: it
  * resolves `componentId` only, does not dedupe, and is first-wins on a duplicated component id.
- * The index is consulted only when a record broke (issue 1202).
+ * The index is consulted only when a record broke.
  */
 function brokenToolEntries(salvageRun, system) {
   const broken = (salvageRun?.usedTools || []).filter((record) => record?.broken === true);
@@ -323,7 +323,7 @@ export class BulkSalvageService {
   /**
    * Run every entry in order, SEQUENTIAL BY CONTRACT (see the module header). Progress counts every
    * entry, pre-flight skips included, since the panel marks the queued rows in this order. A row
-   * whose resource ran out stops the batch: it and every later row are skipped (issue 2008).
+   * whose resource ran out stops the batch: it and every later row are skipped.
    */
   async _runEntries(entries, { rollDecision, dice = NO_DICE }, { interactive, onProgress }) {
     let completed = 0;
@@ -353,7 +353,7 @@ export class BulkSalvageService {
   }
 
   /**
-   * The batch's additional-dice plan (issue 2008): the rows one choice covers and the offer, read
+   * The batch's additional-dice plan: the rows one choice covers and the offer, read
    * once for every roll, when they share one actor and one resource; `mixed` when they do not.
    * The offer's `max` is the lowest any covered row allows.
    */
@@ -389,7 +389,7 @@ export class BulkSalvageService {
   }
 
   /**
-   * The pre-run complication forecast (issue 1286): per queued `(systemId, componentId)`, in queue
+   * The pre-run complication forecast: per queued `(systemId, componentId)`, in queue
    * order, the player-visible complications a PROGRESSIVE row could fire, one entry per stage
    * occurrence (`resultId` tells repeats apart) in the player's stored stage order. Built over
    * `_preflight`, so it honours the selection cap and every skip without a second filter. `count`

@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the Kicker and CounterCard members, shared by the live workpiece and its closed record rather than offered as a vocabulary member -->
-<!-- The workpiece's counters under their Kicker heading and one caption (issue 3011). The live
+<!-- The workpiece's counters under their Kicker heading and one caption. The live
      step slots its results ladder between the heading and the grid; the closed record draws none. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';

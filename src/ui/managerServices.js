@@ -169,15 +169,15 @@ function worldStoreServices() {
     getGatheringPartyStore: () => game?.fabricate?.getGatheringPartyStore?.() ?? null,
     getCurrencyConfigStore: () => game?.fabricate?.getCurrencyConfigStore?.() ?? null,
     getCharacterLibrariesStore: () => game?.fabricate?.getCharacterLibrariesStore?.() ?? null,
-    // The three world-scope entity stores (issue 1364) are also what the Export button hands
+    // The three world-scope entity stores are also what the Export button hands
     // `buildExportPayload`; every parameter after `version` is defaulted, so a slice missing here
     // exports empty from this path alone and nothing reports it.
     getComponentScopeStore: () => game?.fabricate?.getComponentScopeStore?.() ?? null,
     getEssenceScopeStore: () => game?.fabricate?.getEssenceScopeStore?.() ?? null,
     getToolScopeStore: () => game?.fabricate?.getToolScopeStore?.() ?? null,
     // Without this the vocabulary leg is `null` forever and `projectWorldVocabulary` publishes a
-    // legitimate-looking `{available: false, total: 0}`, which no adminStore unit test can see
-    // (issue 1392). `tests/components/manager-contract.test.js` parses this property's AST.
+    // legitimate-looking `{available: false, total: 0}`, which no adminStore unit test can see.
+    // `tests/components/manager-contract.test.js` parses this property's AST.
     getVocabularyScopeStore: () => game?.fabricate?.getVocabularyScopeStore?.() ?? null,
     getGatheringRealmStore: () => game?.fabricate?.getGatheringRealmStore?.() ?? null,
     getGatheringLocationService: () => game?.fabricate?.getGatheringLocationService?.() ?? null,
@@ -235,7 +235,7 @@ function readinessServices() {
 
       const systemListener = (...args) => callback('systems', ...args);
       const recipeListener = (...args) => callback('recipes', ...args);
-      // Issue 1024: the GM who ticks a new player-character actor type is the one
+      // The GM who ticks a new player-character actor type is the one
       // certain to be looking at stale data — the settings sidebar sits over an
       // open manager — so the Access, Knowledge and party rosters must republish.
       const playerCharacterTypeListener = (...args) => callback('playerCharacterTypes', ...args);
@@ -328,7 +328,7 @@ function rosterServices() {
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     // The Access tab's grantable Characters roster under `restricted` visibility. Membership is
-    // the shared, GM-configurable predicate (issue 1024), deliberately not on `game.fabricate`.
+    // the shared, GM-configurable predicate, deliberately not on `game.fabricate`.
     getPlayerCharacterActors: () =>
       [...(game.actors?.contents || [])]
         .filter((actor) => isPlayerCharacterActor(actor))
@@ -363,7 +363,7 @@ function rosterServices() {
       Array.from(game.actors?.contents || [], (actor) => describeAccessActor(actor))
         .filter((actor) => actor.id && actor.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
-    // The raw actor documents (issue 1132): `buildLearnedRecipeActorIndex` reads each actor's
+    // The raw actor documents: `buildLearnedRecipeActorIndex` reads each actor's
     // flags and `isOwner`, neither of which survives `describeAccessActor`. Unsorted and
     // unfiltered on purpose, because the shared selector owns the scope.
     //
@@ -380,7 +380,7 @@ function actorProjectionServices() {
   return {
     // Every world actor, each carrying a projected `isPlayerCharacter` so the party member picker
     // narrows without a component importing the predicate. The raw `type` field is deliberately
-    // absent (issue 1024): while it is present, a hardcoded type comparison can grow back.
+    // absent: while it is present, a hardcoded type comparison can grow back.
     getActorOptions: () =>
       Array.from(game.actors?.contents || [], (actor) => ({
         uuid: actor.uuid,
@@ -401,7 +401,7 @@ function actorProjectionServices() {
       return actor.getRollData?.() ?? actor.system ?? {};
     },
     // Game-world Items for linked-Item previews. `description` is part of the projection because
-    // the world Tools Catalogue reads it as the second rung of a Tool's description (issue 1373).
+    // the world Tools Catalogue reads it as the second rung of a Tool's description.
     // It is deliberately not enriched: enrichment is async and per-document, so running it over
     // every Item would put a full pass behind opening a catalogue.
     getWorldItemOptions: () =>
@@ -426,7 +426,7 @@ function actorProjectionServices() {
 function dialogServices() {
   return {
     pickImagePath: async (currentPath = '') => {
-      // Canonical on V13 and V14; `globalThis.FilePicker` is a warning alias until V15 (issue 1904).
+      // Canonical on V13 and V14; `globalThis.FilePicker` is a warning alias until V15.
       const FilePickerClass =
         foundry?.applications?.apps?.FilePicker?.implementation ||
         foundry?.applications?.apps?.FilePicker;
@@ -466,7 +466,7 @@ function dialogServices() {
     localize: (key, data) => localize(key, data),
     confirmDialog: (options) => confirmDialog(options),
     choiceDialog: (options) => choiceDialog(options),
-    // The component-browser live-description fallback (issue 800), so a compendium-linked
+    // The component-browser live-description fallback, so a compendium-linked
     // component with no stored description renders names rather than raw `@UUID[…]`.
     enrichToHtml: (raw, options) => enrichToHtml(raw, options),
     copyToClipboard: async (text) => {
@@ -550,7 +550,7 @@ async function runSystemImport({ file, conflictMode }) {
     for (const warning of validation.warnings) ui.notifications.warn(warning);
 
     const mode = conflictMode === 'copy' ? 'copy' : 'keep';
-    // The destination world's entity roster (issue 1364). Copy mode requires it: without it every
+    // The destination world's entity roster. Copy mode requires it: without it every
     // incoming component mints a fresh id and the world doubles every record it already holds.
     const worldEntityIndex = {
       components: game.fabricate.getComponentScopeStore?.()?.listEntities?.() ?? [],
@@ -569,7 +569,7 @@ async function runSystemImport({ file, conflictMode }) {
       activeRunRecipeIds: () =>
         activeRunRecipeIds(game.fabricate.getCraftingRunManager?.(), game.actors),
       // The importer fails closed on an absent seam, so a lazy lookup would make a broken
-      // accessor present as a successful import that merged nothing (issue 1364).
+      // accessor present as a successful import that merged nothing.
       componentScopeStore: game.fabricate.getComponentScopeStore?.() ?? null,
       essenceScopeStore: game.fabricate.getEssenceScopeStore?.() ?? null,
       toolScopeStore: game.fabricate.getToolScopeStore?.() ?? null,
@@ -668,7 +668,7 @@ function importServices(io) {
     },
     // Resolves to the assembled report content for `ImportReportModal` to render, or `null` when
     // there is nothing to report (no dialog API, cancelled, failed, or an existing system that
-    // was skipped). This hands data to the UI, never a hand-escaped HTML string (issue 877).
+    // was skipped). This hands data to the UI, never a hand-escaped HTML string.
     renderSystemImportDialog: async () => {
       const request = await promptSystemImportFile();
       if (!request) return null;
@@ -680,7 +680,7 @@ function importServices(io) {
 }
 
 /**
- * The GM Knowledge surface seam (issue 785). The reads and writes stay at the shell edge, because
+ * The GM Knowledge surface seam. The reads and writes stay at the shell edge, because
  * the roster resolution and the GM gate both need `game`; `adminStore` derives and
  * `knowledgeStudio` projects.
  */

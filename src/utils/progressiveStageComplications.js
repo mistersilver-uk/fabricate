@@ -1,10 +1,10 @@
 /**
- * The PLAYER-facing per-stage projection of progressive component complications (issue 1286). The
- * projection rides ON the stage row, so `applyPlayerResultOrder`'s reorder carries it and cannot
+ * The player-facing per-stage projection of progressive component complications. The
+ * projection rides on the stage row, so `applyPlayerResultOrder`'s reorder carries it and cannot
  * desynchronise it, and {@link attachStageComplications} returns its input array and every
- * unaffected row BY IDENTITY. The audience filter lives here in {@link forecastComplications},
+ * unaffected row by identity. The audience filter lives here in {@link forecastComplications},
  * never in a panel — a disclosure guarantee, not a confidentiality one, since `craftingSystems`
- * replicates to every client. Salvage and crafting reach it; gathering ships dormant (issue 683).
+ * replicates to every client. Salvage and crafting reach it; gathering ships dormant.
  */
 
 import { forecastComplications } from './complicationPlan.js';

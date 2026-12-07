@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  `Add from catalogue to {system}` — the system Component Rules list's header action (M9,
-  `proto:6027-6039`). A DIALOG rather than a route: the GM is standing on the list they want the
+  `Add from catalogue to {system}` — the system Component Rules list's header action.
+  A dialog rather than a route: the GM is standing on the list they want the
   components to appear in, and the point of the modal is that they stay and watch the rows arrive.
   It lists the world catalogue records this system holds NO membership record for, and that
   predicate is computed HERE so a mounted test can drive it. Three departures from the reference,
@@ -21,6 +21,7 @@
   import Modal from '../../../components/Modal.svelte';
   import SearchField from '../../../components/SearchField.svelte';
   import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
+  import Well from '../../../components/Well.svelte';
 
   let {
     open = false,
@@ -161,7 +162,7 @@
   }
 
   // The action names the ACT rather than restating the count and the system, which the foot note
-  // and the title already draw (issue 1371 r12-list).
+  // and the title already draw.
   const applyLabel = $derived(
     text('FABRICATE.Admin.Manager.Component.AddFrom.Apply', 'Create rules')
   );
@@ -246,41 +247,45 @@
       <ul class="manager-component-add-from-list" role="list">
         {#each visible as row (row.id)}
           <li>
-            <!-- THE WHOLE ROW IS THE TARGET (`proto:6053`). A `<label>` gives that hit area to a
-                 pointer AND a real focusable input to the keyboard; the reference's `<div>` neither. -->
-            <label
-              class={`manager-component-add-from-row ${selectedIds.has(row.id) ? 'is-picked' : ''}`}
-              data-component-add-from-catalogue-row={row.id}
-            >
-              <SelectionCheckbox
-                density="compact"
-                wrapper="contents"
-                checked={selectedIds.has(row.id)}
-                disabled={applying}
-                ariaLabel={format(
-                  'FABRICATE.Admin.Manager.Component.AddFrom.SelectNamed',
-                  'Add {name} to {system}',
-                  { name: row.name, system: systemName }
-                )}
-                onChange={(next) => toggle(row.id, next)}
-                data-component-add-from-catalogue-select={row.id}
-              />
-              <span class="manager-component-add-from-identity">
-                <span class="manager-component-add-from-name">{row.name}</span>
-                {#if row.meta}
-                  <span class="manager-component-add-from-meta">{row.meta}</span>
-                {/if}
-              </span>
-              <span class="manager-component-add-from-tag">
-                {format(
-                  row.memberCount === 1
-                    ? 'FABRICATE.Admin.Manager.Component.AddFrom.MemberCountOne'
-                    : 'FABRICATE.Admin.Manager.Component.AddFrom.MemberCount',
-                  row.memberCount === 1 ? '{count} other system' : '{count} other systems',
-                  { count: row.memberCount }
-                )}
-              </span>
-            </label>
+            <!-- The whole row is the target. A `<label>` gives that hit area to a
+                 pointer and a real focusable input to the keyboard; the reference's `<div>` neither.
+                 The well is flush, so the label's own padding is the hit area, and a picked row
+                 takes the accent tone. -->
+            <Well flush tone={selectedIds.has(row.id) ? 'accent' : ''}>
+              <label
+                class={`manager-component-add-from-row ${selectedIds.has(row.id) ? 'is-picked' : ''}`}
+                data-component-add-from-catalogue-row={row.id}
+              >
+                <SelectionCheckbox
+                  density="compact"
+                  wrapper="contents"
+                  checked={selectedIds.has(row.id)}
+                  disabled={applying}
+                  ariaLabel={format(
+                    'FABRICATE.Admin.Manager.Component.AddFrom.SelectNamed',
+                    'Add {name} to {system}',
+                    { name: row.name, system: systemName }
+                  )}
+                  onChange={(next) => toggle(row.id, next)}
+                  data-component-add-from-catalogue-select={row.id}
+                />
+                <span class="manager-component-add-from-identity">
+                  <span class="manager-component-add-from-name">{row.name}</span>
+                  {#if row.meta}
+                    <span class="manager-component-add-from-meta">{row.meta}</span>
+                  {/if}
+                </span>
+                <span class="manager-component-add-from-tag">
+                  {format(
+                    row.memberCount === 1
+                      ? 'FABRICATE.Admin.Manager.Component.AddFrom.MemberCountOne'
+                      : 'FABRICATE.Admin.Manager.Component.AddFrom.MemberCount',
+                    row.memberCount === 1 ? '{count} other system' : '{count} other systems',
+                    { count: row.memberCount }
+                  )}
+                </span>
+              </label>
+            </Well>
           </li>
         {/each}
       </ul>
@@ -288,7 +293,7 @@
   {/snippet}
 
   {#snippet footer()}
-    <!-- `{n} selected` is the reference's own `footNote`, and it LEADS the rail (`proto:3752`). -->
+    <!-- `{n} selected` is the reference's own `footNote`, and it leads the rail. -->
     <span class="manager-component-add-from-count" data-component-add-from-catalogue-count>
       {format('FABRICATE.Admin.Manager.Component.AddFrom.SelectedCount', '{count} selected', {
         count: selectedCount,
@@ -304,7 +309,7 @@
       disabled={selectedCount === 0}
       onclick={apply}
     >
-      <!-- Busy rather than disabled in a run, so focus stays on it inside the trap (issue 2682). -->
+      <!-- Busy rather than disabled in a run, so focus stays on it inside the trap. -->
       {#if applying}
         <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
       {/if}
@@ -328,22 +333,13 @@
     list-style: none;
   }
 
-  /* `proto:6053`; the padding pair snaps to the 4px scale and the radius is the ROW rung. */
+  /* The padding pair snaps to the 4px scale; the flush well around it draws the box. */
   .manager-component-add-from-row {
     display: flex;
     gap: var(--fab-space-2);
     align-items: center;
     padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-2);
     cursor: pointer;
-  }
-
-  /* A picked row lifts onto the active surface and its accent hairline, as the reference draws. */
-  .manager-component-add-from-row.is-picked {
-    border-color: var(--fab-accent-border);
-    background: var(--fab-surface-active);
   }
 
   .manager-component-add-from-identity {

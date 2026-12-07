@@ -14,13 +14,13 @@
 
   The DC shown is the effective one: the per-component `dcOverride` when set, else the
   salvage check's default — resolved builder-side, exactly as the engine resolves it. A
-  roll-under or character-value check states its target and source instead (issue 2005).
+  roll-under or character-value check states its target and source instead.
 -->
 <script>
-  import Medallion from '../../../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../../../util/craftingArtResolution.js';
   import { localize } from '../../../../util/foundryBridge.js';
   import Chip from '../../../../components/Chip.svelte';
+  import ListRow from '../../../../components/ListRow.svelte';
   import EmptyState from '../../../../components/EmptyState.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
 
@@ -34,7 +34,7 @@
 
 <div class="salvage-body" data-inventory-salvage-body={checkUsable ? 'simple-check' : 'no-check'}>
   <p class="salvage-body-title">
-    <Kicker as="span"
+    <Kicker as="span" size="9"
       >{checkUsable
         ? localize('FABRICATE.App.Inventory.Salvage.OnASuccess')
         : localize('FABRICATE.App.Inventory.Salvage.YouWillRecover')}</Kicker
@@ -64,18 +64,23 @@
   {:else}
     <ul class="salvage-result-list" data-inventory-salvage-results>
       {#each results as entry, index (entry.id ?? entry.componentId ?? index)}
-        <li class="salvage-result-row" data-inventory-salvage-result={entry.componentId}>
+        <li data-inventory-salvage-result={entry.componentId}>
           <!-- The shared tile through `resolveCraftingArt`, not a raw <img>: a result whose
                component has no authored art renders the house fallback rather than a
                broken-image glyph. -->
-          <Medallion {...resolveCraftingArt(entry.img ?? '')} alt="" size={22} />
-          <span class="salvage-result-name">{entry.name}</span>
-          <span class="salvage-result-qty">×{entry.quantity}</span>
-          {#if !checkUsable}
-            <Chip tone="positive" icon="fas fa-circle-check"
-              >{localize('FABRICATE.App.Inventory.Salvage.Guaranteed')}</Chip
-            >
-          {/if}
+          <ListRow
+            {...resolveCraftingArt(entry.img ?? '')}
+            name={entry.name}
+            quantity={`×${entry.quantity}`}
+          >
+            {#snippet trailing()}
+              {#if !checkUsable}
+                <Chip tone="positive" icon="fas fa-circle-check"
+                  >{localize('FABRICATE.App.Inventory.Salvage.Guaranteed')}</Chip
+                >
+              {/if}
+            {/snippet}
+          </ListRow>
         </li>
       {/each}
     </ul>
@@ -96,11 +101,11 @@
     gap: var(--fab-space-2);
   }
 
-  /* THE ROW ONLY (issue 1514). The eyebrow itself is the shared `Kicker` now, which declares
-     every type property this rule used to — the size, the weight, the tracking, the transform
-     and the ink — so what is left here is what was genuinely the CALLER's: the flex row that
-     places the label beside its trailing figure, and the `line-height` that sets THAT figure's
-     leading. The kicker declares its own 1.3 and is unaffected by the inherited value. */
+  /* The row only. The eyebrow itself is the shared `Kicker`, which declares every type
+     property — the size, the weight, the tracking, the transform and the ink — so this rule
+     holds the flex row that places the label beside its trailing figure, and the `line-height`
+     that sets that figure's leading. The kicker declares its own 1.3 and is unaffected by the
+     inherited value. */
   .salvage-body-title {
     display: flex;
     align-items: center;
@@ -134,35 +139,6 @@
     gap: var(--fab-space-chip);
     margin: 0;
     padding: 0;
-  }
-
-  .salvage-result-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
-  }
-
-  .salvage-result-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .salvage-result-qty {
-    flex: 0 0 auto;
-    font-family: var(--fab-font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--fab-text-secondary);
   }
 
   /* Two signals, never colour alone: the danger ramp AND a warning glyph. */

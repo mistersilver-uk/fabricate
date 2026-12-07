@@ -1,4 +1,4 @@
-// A `Popover`'s anchor, named by id (issue 2861). It is looked up from an element of the popover's
+// A `Popover`'s anchor, named by id. It is looked up from an element of the popover's
 // own mount, in that element's root (its document, or the open shadow root it is in), and it counts
 // only while that element and the anchor are connected and the anchor has a layout box, so a
 // removed, re-rendered or `display: none` anchor is told apart from a present one.

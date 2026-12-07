@@ -29,7 +29,7 @@
     recipesValue = '',
     recipesLabel = '',
     noDescriptionText = '',
-    // Whether this row is ticked for BULK edit (issue 772), and the pre-localized
+    // Whether this row is ticked for bulk edit, and the pre-localized
     // accessible name for the box that ticks it.
     bulkSelected = false,
     selectLabel = '',

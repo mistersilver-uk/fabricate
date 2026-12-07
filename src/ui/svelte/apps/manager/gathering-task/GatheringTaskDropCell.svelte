@@ -1,5 +1,5 @@
 <!--
-  One cell of a d100 drop rule's `DataTable` row (issues 1522, 1782), chosen by `column`: the rank
+  One cell of a d100 drop rule's `DataTable` row, chosen by `column`: the rank
   rocker under ranked rewards, the component button that is the row's keyboard path, the chance
   slider, the count, or the modifier chips. Writes go through `onUpdateDrop(rowId, patch)`.
 -->
@@ -129,7 +129,7 @@
     return `${modifierEffectiveOperator(entry)}${magnitude}%`;
   }
 
-  // A `Chip` tone name (issue 883); the pill keeps its own colours, this only picks the state.
+  // A `Chip` tone name; the pill keeps its own colours, this only picks the state.
   function modifierTone(entry) {
     if (entry && entry.kind === 'character') {
       return entry.operator === '-' ? 'negative' : 'positive';
@@ -245,7 +245,7 @@
   </span>
 {:else if column === 'component'}
   <span class="manager-drop-component-cell" data-gathering-task-drop-component-cell>
-    <!-- The row's keyboard path in both branches (issue 1512): a new row is born empty, and a
+    <!-- The row's keyboard path in both branches: a new row is born empty, and a
          `<div>` there would leave it keyboard-unselectable. The empty branch clears nothing. -->
     <button
       type="button"

@@ -1,5 +1,5 @@
-// Normalizer tests for the SYSTEM-level check-modifier catalogue, the per-activity
-// selection triple over it, and the per-subject picks — issues 770, 1055, 1095.
+// Normalizer tests for the system-level check-modifier catalogue, the per-activity
+// selection triple over it, and the per-subject picks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -27,9 +27,9 @@ function makeManager() {
 
 // ── system catalogue normalizer ──────────────────────────────────────────────
 
-// The catalogue is a SYSTEM field since issue 1095 — `_normalizeCraftingCheck` no longer
-// emits it at all, which is exactly what makes the `1.22.0` migration's ordering
-// load-bearing: a save that ran before the move would have DELETED it.
+// The catalogue is a system field — `_normalizeCraftingCheck` emits none of it, which is exactly
+// what makes the `1.22.0` migration's ordering load-bearing: a save that ran before the move
+// would have DELETED it.
 test('_normalizeCraftingCheck no longer emits a catalogue at all', () => {
   const result = makeManager()._normalizeCraftingCheck({
     checkModifiers: [{ id: 'med', label: 'Medicine', expression: '@med' }],
@@ -65,12 +65,12 @@ test('normalizeModifierLibrary normalizes entries, dropping malformed ones', () 
       isRollExpression: false,
       icon: 'fas fa-staff',
     },
-    // KEPT, not dropped (issue 1117).
+    // Kept, not dropped.
     { id: 'bad', label: '', expression: '', isRollExpression: false },
   ]);
 });
 
-// PER-ENTRY BOUNDS (issue 1095), absence-preserving in exactly the way `maxModifierPicks` is: only
+// Per-entry bounds, absence-preserving in exactly the way `maxModifierPicks` is: only
 // a FINITE number is attached, so every unbounded FORM normalizes to the same key-absent shape.
 test('normalizeModifierLibrary attaches min/max only when authored', () => {
   const [bounded, floored, capped, zeroed] = normalizeModifierLibrary([
@@ -140,7 +140,7 @@ test('the selection keeps only known policies + catalogue-valid default ids', ()
   );
 });
 
-// ONE derivation, three activities (issue 1095).
+// One derivation, three activities.
 test('all THREE activity checks emit the same selection triple over the system catalogue', () => {
   const system = makeManager()._normalizeSystem({
     id: 's',
@@ -188,7 +188,7 @@ test('_normalizeCraftingCheck accepts every one of the four combination rules', 
 
 // policy copy: the card's English fallbacks mirror lang/en.json.
 // `CraftingModifierCatalogueCard.svelte` hard-codes an English `fallback`/`descFallback` beside
-// every `labelKey`/`descKey`, so the same sentence lives in two files (issue 1055). The pairs are
+// every `labelKey`/`descKey`, so the same sentence lives in two files. The pairs are
 // read off the parsed component: adjacent string-valued keys of one object literal, and every
 // `text(key, fallback)` call.
 const langText = createLangBackedI18n(repoRoot).lookup;
@@ -234,7 +234,7 @@ test('the modifier card fallbacks match lang/en.json exactly', () => {
     6,
     'label + description pairs across the three activity-independent combination rules'
   );
-  // SUBJECT_COPY: FOUR key/literal pairs per activity, on THREE activities (issue 1095) — the
+  // SUBJECT_COPY: FOUR key/literal pairs per activity, on THREE activities — the
   // per-activity `bySubject` label, its description, its pick-cap hint and the card DESCRIPTION it
   // shows under that rule.
   for (const [stem, expected] of [
@@ -255,10 +255,9 @@ test('the modifier card fallbacks match lang/en.json exactly', () => {
     12,
     'the playerPicks cap hint, the three inert-cause sentences, the four ON ' +
       'eligibility words, and the four OFF ones — one ENTRY per rule, because "Not applied" ' +
-      'is the negation of `Applied` and of nothing else. Four entries, THREE distinct keys ' +
-      'since issue 1096: the two rules that defer the selection share `Selectable`, because ' +
-      'the rule cards beside them say "the modifiers you mark selectable" in the prototype’s ' +
-      'own words'
+      'is the negation of `Applied` and of nothing else. Four entries, THREE distinct keys: ' +
+      'the two rules that defer the selection share `Selectable`, because ' +
+      'the rule cards beside them say "the modifiers you mark selectable"'
   );
   // Everything else the card localizes INLINE — the empty state's two branches, the two bounds
   // faults, the read-only link, the field captions.
@@ -267,8 +266,8 @@ test('the modifier card fallbacks match lang/en.json exactly', () => {
   assertMirrored(inline, inline.length, 'inline fallbacks');
 });
 
-// The shared subject picker is a THIRD surface restating the same vocabulary, one noun per
-// subject (issue 1095). Same mirror, same failure mode, so the same guard.
+// The shared subject picker is a third surface restating the same vocabulary, one noun per
+// subject. Same mirror, same failure mode, so the same guard.
 test('the subject modifier picker fallbacks match lang/en.json exactly', () => {
   const picker = componentAstOf('src/ui/svelte/apps/manager/SubjectModifierPicker.svelte');
   // The per-subject SUBJECT_COPY table: `<name>Key` immediately followed by `<name>`.
@@ -283,8 +282,8 @@ test('the subject modifier picker fallbacks match lang/en.json exactly', () => {
 });
 
 // The Overview tab and its picker field restate the pick-source labels for the tri-state select,
-// the pick-cap sentences, and the inert cause from the recipe's point of view (issue 1055). Scoped
-// to the check-modifier keys this change owns: the tab carries other pairs whose drift predates it.
+// the pick-cap sentences, and the inert cause from the recipe's point of view. Scoped
+// to the check-modifier keys: the tab carries other pairs this guard does not cover.
 test('the recipe Overview tab modifier fallbacks match lang/en.json exactly', () => {
   const pairs = [
     'src/ui/svelte/apps/manager/recipe/RecipeOverviewTab.svelte',
@@ -305,8 +304,8 @@ test('_normalizeCraftingCheck coerces a genuinely unknown policy to addAll', () 
   );
 });
 
-// the authority axis is GONE (issue 1055). The rejected design had a second axis on this block
-// naming how much the system delegated to its recipes.
+// There is no authority axis on this block: nothing names how much the system delegated to its
+// recipes.
 
 test('_normalizeCraftingCheck never emits a recipeModifierAuthority, even when handed one', () => {
   for (const check of [
@@ -322,7 +321,7 @@ test('_normalizeCraftingCheck never emits a recipeModifierAuthority, even when h
   }
 });
 
-// the pick cap is absence-preserving (issue 1055). ABSENCE MEANS UNLIMITED, so a normalizer that
+// The pick cap is absence-preserving. Absence means unlimited, so a normalizer that
 // wrote a placeholder — `1`, `0`, `null` — would silently bound every system that has never been
 // asked, and truncate the recipe picks already on disk.
 
@@ -385,7 +384,7 @@ test('_normalizeSystem preserves cap absence, and an authored cap, through a who
   assert.equal(bounded.craftingCheck.defaultModifierPolicy, 'bySubject');
 });
 
-// THE OTHER END OF THE MIGRATION'S LOAD-BEARING ORDERING (issue 1308).
+// The other end of the migration's load-bearing ordering.
 test('_normalizeSystem carries the check SELECTIONS through a whole rebuild against the world library', () => {
   const manager = makeManager();
   const catalogue = [
@@ -443,8 +442,7 @@ test('_normalizeCraftingCheck preserves sibling check fields alongside the selec
   assert.deepEqual(result.defaultModifierIds, ['med']);
 });
 
-// recipe pick normalizer. A recipe persists a PICK and nothing else (issue 1055): `{ modifierIds
-// }`.
+// Recipe pick normalizer: a recipe persists a pick and nothing else, `{ modifierIds }`.
 
 test('Recipe.craftingModifier defaults to null (inherit) when absent or malformed', () => {
   assert.equal(new Recipe({ name: 'r' }).craftingModifier, null);
@@ -461,7 +459,7 @@ test('Recipe.craftingModifier defaults to null (inherit) when absent or malforme
   }
 });
 
-// The system owns the rule outright, so a legacy `policy` left on disk by a pre-1055 world is
+// The system owns the rule outright, so a legacy `policy` left on disk by an older world is
 // DROPPED on the way in and cannot round-trip back out through `toJSON`.
 test('Recipe.craftingModifier DROPS a legacy policy and keeps the pick, de-duplicated', () => {
   const recipe = new Recipe({
@@ -513,7 +511,7 @@ test('the three subject picks coerce an id IDENTICALLY, padding included', () =>
   );
 });
 
-// The authored-empty-set contract, keyed on `Array.isArray` AT ENTRY (issue 1055).
+// The authored-empty-set contract, keyed on `Array.isArray` at entry.
 test('Recipe.craftingModifier preserves an AUTHORED empty modifier set as a real pick', () => {
   assert.deepEqual(
     new Recipe({ name: 'r', craftingModifier: { modifierIds: [] } }).craftingModifier,

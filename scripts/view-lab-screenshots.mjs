@@ -10,7 +10,7 @@
  * in the main suite.
  *
  * A CHANGE TO THIS FILE SELECTS SURFACE COVERAGE — one frame of every route and tab the lab
- * renders — rather than a narrowing from its own diff (issue 1049), and so does a change to the
+ * renders — rather than a narrowing from its own diff, and so does a change to the
  * step runner (`viewLabSteps.js`) or the claim checks (`viewLabClaims.js`) it calls. The readiness
  * wait, the console-error gate and the `frame.screenshot()` call share `renderPage`, and
  * `commandApps` both reads `process.argv` and drives the render, so no region of this file can be
@@ -88,7 +88,7 @@ const NAVIGATION_TIMEOUT_MS = 150_000;
  * specifier before any rule filtering, and it crashes outright on Vite's exports map ("node with
  * invalid interface loaded as resolver") — an `eslint-disable` comment does not help, because the
  * crash happens before rules run. Keeping the specifier opaque is what keeps this file inside the
- * `npm run lint` gate, which since issue #1660 it is. Vite is only needed when a
+ * `npm run lint` gate, which it is. Vite is only needed when a
  * capture actually runs, so the lazy load is honest on its own terms too.
  */
 const VITE_SPECIFIER = 'vite';

@@ -1,5 +1,5 @@
 <!--
-  The gathering task editor's Results tab (issue 1522): a straight or routed task's result sets, a
+  The gathering task editor's Results tab: a straight or routed task's result sets, a
   d100 task's component browser and drop rules, or a legacy Progressive task's pointer to Overview.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
   the view holds the save-blocking notice above the panel. Result sets are written whole via
@@ -16,6 +16,7 @@
   import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { newDraftId } from '../../../util/draftId.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import Well from '../../../components/Well.svelte';
   import GatheringTaskComponentBrowserCard from './GatheringTaskComponentBrowserCard.svelte';
   import GatheringTaskDropsCard from './GatheringTaskDropsCard.svelte';
 
@@ -134,13 +135,14 @@
     data-set-card-scope
   >
     {#if routedTierMatches.length > 0}
-      <ul class="manager-gathering-routed-tier-list" data-gathering-routed-tier-list>
+      <!-- Each tier is a well, so the list states its roles rather than taking them from tags. -->
+      <div class="manager-gathering-routed-tier-list" role="list" data-gathering-routed-tier-list>
         {#each routedTierMatches as tier (tier.id)}
-          <li
+          <Well
+            role="listitem"
+            class={`manager-gathering-routed-tier ${tier.matchCount === 1 ? 'is-matched' : 'is-mismatched'}`}
             data-gathering-routed-tier-status={tier.id}
             data-match-count={tier.matchCount}
-            class:is-matched={tier.matchCount === 1}
-            class:is-mismatched={tier.matchCount !== 1}
           >
             <i
               class={tier.matchCount === 1 ? 'fas fa-check-circle' : 'fas fa-triangle-exclamation'}
@@ -155,9 +157,9 @@
                     '{count} matching sets'
                   ).replace('{count}', tier.matchCount)}
             </Chip>
-          </li>
+          </Well>
         {/each}
-      </ul>
+      </div>
     {/if}
 
     {#if resultGroups.length === 0}
@@ -285,20 +287,14 @@
   .manager-gathering-routed-tier-list {
     display: grid;
     gap: var(--fab-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
-  .manager-gathering-routed-tier-list li {
+  /* `:global()` because `Well` writes each tier row. */
+  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier) {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-2);
   }
 
   .manager-gathering-routed-tier-name {
@@ -307,11 +303,11 @@
     font-weight: 600;
   }
 
-  .manager-gathering-routed-tier-list .is-matched > i {
+  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier.is-matched > i) {
     color: var(--fab-success-text);
   }
 
-  .manager-gathering-routed-tier-list .is-mismatched > i {
+  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier.is-mismatched > i) {
     color: var(--fab-warning-text);
   }
 </style>

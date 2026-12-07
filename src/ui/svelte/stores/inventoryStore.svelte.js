@@ -85,10 +85,10 @@ function primaryParticipation(item) {
 }
 
 /**
- * The progressive salvage order id for a participation — `<systemId>:<componentId>`
- * (issue 766). Component ids are NOT globally unique (copy-import preserves them), so the
- * old `salvage:<componentId>` key collided across systems the moment the collapse surfaced
- * two participations of one card. Returns null when either id is missing.
+ * The progressive salvage order id for a participation — `<systemId>:<componentId>`. Component
+ * ids are not globally unique (copy-import preserves them), so a key built from the component id
+ * alone collides across systems when the collapse surfaces two participations of one card.
+ * Returns null when either id is missing.
  */
 function salvageOrderId(participation) {
   const systemId = participation?.systemId;
@@ -104,7 +104,7 @@ function matchesFilter(row, filter) {
       // Books (recipe items), essence rows and tool-only cards are their own pills, so
       // the Components pill lists only true crafting components.
       //
-      // `isToolOnly` (issue 1119) is deliberately a NEGATIVE test, matching its siblings: a
+      // `isToolOnly` is deliberately a negative test, matching its siblings: a
       // positive `isComponent === true` would silently drop every hand-built row that omits
       // the flag. A component that is ALSO a registered tool has `isToolOnly: false` and so
       // still lists under both this pill and Tools.
@@ -134,7 +134,7 @@ export function createInventoryStore({ services } = {}) {
   });
   const listing = $derived(listingLoad.listing);
   let selectedKey = $state(null);
-  // The acting/selected system participation within the selected card (issue 766). null =
+  // The acting/selected system participation within the selected card. null =
   // the primary participation. Reset on every `select`, so a freshly-selected card always
   // opens on its primary. Salvage routing, the success-ribbon gate, and the progressive
   // order key all resolve through the participation this names — never the primary default.
@@ -206,7 +206,7 @@ export function createInventoryStore({ services } = {}) {
     defaultPageSize: DEFAULT_PAGE_SIZE,
   });
 
-  // The execution sub-store's held row (decision 11) takes precedence while a salvage ribbon is
+  // The execution sub-store's held row takes precedence while a salvage ribbon is
   // up: the last copy of a salvaged component leaves the listing, so `rows.find` misses and the
   // fallback would swap in an unrelated component under the ribbon. The held snapshot is the row as
   // it was salvaged; it is released on the next `select` or reset.
@@ -219,8 +219,8 @@ export function createInventoryStore({ services } = {}) {
   });
 
   /**
-   * The acting participation of the selected card (issue 766): the `systems[]` entry named
-   * by `selectedSystemId`, else the PRIMARY. For a single-system / legacy card (no
+   * The acting participation of the selected card: the `systems[]` entry named
+   * by `selectedSystemId`, else the primary. For a single-system / legacy card (no
    * `systems`) it is the card's own top-level identity, so salvage routing is uniform and
    * byte-identical to today. Never falls back to the primary once a system is explicitly
    * selected AND still present.
@@ -247,11 +247,11 @@ export function createInventoryStore({ services } = {}) {
   let salvageExecution = null;
 
   /**
-   * Player Result Order editing for the inspected participation (issue 675), through the composable
-   * both progressive player surfaces share (issue 1695).
+   * Player Result Order editing for the inspected participation, through the composable
+   * both progressive player surfaces share.
    *
    * `markFiredStages` marks the resolution's fired tense onto the forecast the builder already
-   * attached (issue 1286), and it lands here rather than in the builder because the forecast rides
+   * attached, and it lands here rather than in the builder because the forecast rides
    * on the stage row precisely so the reorder carries it: marking has to happen downstream of the
    * reorder and of the threshold recompute, or the marks would be keyed to positions the panel no
    * longer renders. This is the last point at which the list is final.
@@ -285,10 +285,10 @@ export function createInventoryStore({ services } = {}) {
   });
 
   /**
-   * The two sub-stores this store composes (issue 1695). The seam is bidirectional by design:
+   * The two sub-stores this store composes. The seam is bidirectional by design:
    * `createSalvageExecution` owns the ribbon and the held row, and the `selectedItem` derive above
    * reads that held row back through its lazy getter, which is what keeps the ribbon on the
-   * component that was salvaged when its last copy leaves the listing (decision 11). Both are
+   * component that was salvaged when its last copy leaves the listing. Both are
    * handed thunks rather than values, so each reads this store's live `$derived` rather than one
    * frozen pass, and neither imports back.
    */
@@ -397,10 +397,10 @@ export function createInventoryStore({ services } = {}) {
   /**
    * Select an item by key. Releases any held (salvaged) row and its ribbon, and resets the
    * acting participation to the primary so a freshly-selected card opens on its default
-   * system (issue 766).
+   * system.
    */
   function select(key) {
-    // Cleared FIRST (issue 859) so every plain-click exit from bulk gets it for
+    // Cleared first so every plain-click exit from bulk gets it for
     // free — a normal card click always means "leave bulk, inspect this one".
     bulk.clearBulkSelection();
     selectedKey = key ?? null;
@@ -409,8 +409,7 @@ export function createInventoryStore({ services } = {}) {
   }
 
   /**
-   * Handle a hook-driven listing refresh, quietly reloading UNLESS a bulk run is in
-   * flight (issue 859).
+   * Handle a hook-driven listing refresh, quietly reloading unless a bulk run is in flight.
    *
    * THIS IS THE ONLY WAY THE SHELL MAY REFRESH THE LISTING. `FabricateAppRoot`
    * routes BOTH of its subscriptions here — `subscribeInventoryChange` and
@@ -436,8 +435,8 @@ export function createInventoryStore({ services } = {}) {
   }
 
   /**
-   * Choose which system participation the selected card's detail body scopes to (issue
-   * 766). null restores the primary. Clears the salvage ribbon: it belongs to whichever
+   * Choose which system participation the selected card's detail body scopes to. null restores
+   * the primary. Clears the salvage ribbon: it belongs to whichever
    * participation was just acted on, and switching systems changes the acting one.
    */
   function selectSystem(systemId) {

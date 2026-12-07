@@ -227,7 +227,7 @@ function reconstructAfterReload(journal) {
 
 /**
  * Discard a plan no effect of which reached the world: an effect that refused DEFINITELY leaves
- * the run exactly as it was, so recording recovery would strand it (issue 1648, F1). `null` is
+ * the run exactly as it was, so recording recovery would strand it. `null` is
  * the no-journal state every reader already handles, so the operation may simply be retried.
  */
 function abandonPlan(journal) {

@@ -1,4 +1,4 @@
-/** The manager's ONE multi-select toolbar (issue 772, extracted for issue 1010). */
+/** The manager's one multi-select toolbar. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -56,7 +56,7 @@ afterEach(() => {
   toolbar.remount();
 });
 
-describe('BulkSelectionToolbar cross-boundary focus ring (issue 924 / 1010)', () => {
+describe('BulkSelectionToolbar cross-boundary focus ring', () => {
   it('keeps every class inside its :global() selector present in SelectionCheckbox markup', () => {
     const globalSelectors = [...styleBlockOf(readRepoFile(TOOLBAR_PATH)).matchAll(/:global\(([^)]+)\)/g)]
       .map(([, selector]) => selector);
@@ -111,7 +111,7 @@ describe('BulkSelectionToolbar cross-boundary focus ring (issue 924 / 1010)', ()
   });
 });
 
-describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () => {
+describe('BulkSelectionToolbar hook and row-class parameters', () => {
   it('defaults every hook and the host row class to the Component Studio strings', async () => {
     const root = await toolbar.mount({
       pageSelectionState: 'some',
@@ -199,7 +199,7 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
     }
   });
 
-  // ── THE TWO PARAMETERS ISSUE 1373 ADDED, AND WHERE THEIR CSS HAS TO LIVE ───────────────────
+  // ── The hint and bare-type parameters, and where their CSS has to live ──────────────────────
   it('renders the standing hint only when one is given', async () => {
     const bare = await toolbar.mount({ count: 3 });
     assert.ok(
@@ -214,7 +214,7 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
   });
 
   it('draws the two actions as bare type only when asked, glyph and underline together', async () => {
-    // `proto:595` is a bare clickable span in `--info` with NO border.
+    // The prototype draws a bare clickable span in `--info` with NO border.
     const shipped = await toolbar.mount({ count: 3, showSelectAllResults: true });
     assert.ok(
       Boolean(shipped.querySelector('.fab-bulk-selection-clear i')),
@@ -228,7 +228,7 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
     const bare = await toolbar.mount({ count: 3, showSelectAllResults: true, bareActions: true });
     assert.ok(
       !bare.querySelector('.fab-bulk-selection-clear i'),
-      '`Clear` still draws the panel’s xmark, which `proto:596` does not'
+      '`Clear` still draws the panel’s xmark, which the prototype does not'
     );
     assert.ok(
       bare.querySelector('.fab-bulk-selection-link').classList.contains('is-bare'),
@@ -247,13 +247,13 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
     assert.match(
       source,
       /\.fab-bulk-selection-link\.is-bare\s*\{[^}]*border-bottom:\s*0/,
-      'nothing removes the underline `proto:595` does not draw'
+      'nothing removes the underline the prototype does not draw'
     );
   });
 
   it('draws the count glyph the caller names, and defaults to the studios’ own', async () => {
     // ── THE COUNT IS A THIRD OBJECT.
-    // `proto:593` draws the band's count as `700 11px var(--sans)` in `--accent` behind a
+    // The prototype draws the band's count as `700 11px var(--sans)` in `--accent` behind a
     // `fa-solid fa-check-double` at `font-size:10px; margin-right:6px`. Measured in Chromium
     // against the production layering, everything but the glyph already matches: 10.88px / 700 /
     // `#E8C6A7`, and a 6px optical gap from `--fab-space-chip`. The one real divergence is WHICH
@@ -291,11 +291,11 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
     assert.match(
       frame,
       /countIcon="fa-solid fa-check-double"/,
-      'the scoped catalogue band never opts in, so `proto:593`’s glyph ships nowhere'
+      'the scoped catalogue band never opts in, so the prototype’s glyph ships nowhere'
     );
   });
 
-  // ── `selectAllScope`: THE BAND WITHOUT ITS MASTER BOX (issue 1371, gap-list row 37) ────────
+  // ── `selectAllScope`: the band without its master box ────────
   it('keeps the master box and the results wording under the shipped scope', async () => {
     // THE DEFAULT HALF, asserted first and in both directions. A prop that suppressed the box
     // for everybody would still satisfy every `'shown'` assertion below.
@@ -317,7 +317,7 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
   });
 
   it('drops the master box and names the SHOWN rows under selectAllScope="shown"', async () => {
-    // `proto:592-596` draws a count, a standing sentence.
+    // The prototype draws a count, a standing sentence.
     const root = await toolbar.mount({
       pageSelectionState: 'some',
       count: 3,
@@ -342,7 +342,7 @@ describe('BulkSelectionToolbar hook and row-class parameters (issue 1010)', () =
     assert.match(
       root.querySelector('[data-component-selection-count]').textContent,
       /3 selected/,
-      'the count is the fact the band acts on and is not part of this ruling'
+      'the count is the fact the band acts on and is not part of this contract'
     );
     assert.ok(Boolean(root.querySelector('[data-component-clear-selection]')), 'Clear survives');
   });

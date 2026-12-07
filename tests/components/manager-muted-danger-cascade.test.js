@@ -1,5 +1,5 @@
 /*
- * `.manager-muted.is-danger`, ARBITRATED IN A REAL BROWSER (issue 2097).
+ * `.manager-muted.is-danger`, arbitrated in a real browser.
  * ── WHY MEASURE RATHER THAN REASON ──────────────────────────────────────────────────────────
  * `WorldToolEntryPage.svelte`'s formula-validation line and `ToolBrowserInspector.svelte`'s
  * validation line both carry `class="manager-muted is-danger"`, and nothing in

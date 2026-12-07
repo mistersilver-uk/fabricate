@@ -1,5 +1,5 @@
 /**
- * The GM-facing projection over the three world-scope entity corpora (issue 1362, epic 1357).
+ * The GM-facing projection over the three world-scope entity corpora.
  *
  * IT PUBLISHES THE CORPUS, NOT THE UNION. `unionScopedDefinitions` answers what one crafting
  * system's list IS; this answers what the WORLD holds, which is the only thing a world-scope
@@ -53,7 +53,7 @@ import { buildVocabularyUsage } from '../../model/vocabularyUsage.js';
 export const WORLD_SCOPE_ENTITY_TYPES = Object.freeze(['component', 'essence', 'tool']);
 
 /**
- * THE KEY-SPACE BRIDGE, AND IT IS MANDATORY (issue 1380).
+ * The key-space bridge, and it is mandatory.
  *
  * `WORLD_IDENTITY_FIELDS` is keyed PLURAL — `components` / `essences` / `tools` — because it
  * belongs to the migration that lifted those settings arrays. The descriptors below are keyed
@@ -129,7 +129,7 @@ function derivedHasColorToken(entityType) {
  * shape the day a second type declares it.
  *
  * `sourceLinked` and `hasColorToken` join them for the same reason and are named differently on
- * purpose (issue 1380). The first two are capabilities a GM EXERCISES; these two are facts about
+ * purpose. The first two are capabilities a GM exercises; these two are facts about
  * the shape of the identity record, so a fourth `-able` key would assert a kinship that does not
  * exist. Both are DERIVED from the lifted identity field lists above rather than restated here,
  * so adding a field to one entity type cannot leave this table describing the old shape.
@@ -202,18 +202,17 @@ export function emptyWorldScopeEntityState(entityType) {
  * entities draw FROM - so it has no sections, no membership and no per-system rows, and it is
  * projected by its own function rather than through {@link projectWorldScopeEntity}.
  *
- * RE-EXPORTED since issue 1392, and no longer declared here. `src/systems/worldVocabulary.js`
- * owns it now, because this projection needs that module's deletion planners to state a
- * deletion's second number and declaring the list on this side would make the two modules
- * import each other. Re-exporting keeps every existing importer of this name - including
- * `tests/world-scope-projection.test.js` - reading exactly one definition.
+ * Re-exported from `src/systems/worldVocabulary.js`, which owns it, because this projection needs
+ * that module's deletion planners to state a deletion's second number and declaring the list on
+ * this side would make the two modules import each other. Re-exporting keeps the importers of
+ * this name - including `tests/world-scope-projection.test.js` - reading exactly one definition.
  */
 export { WORLD_VOCABULARY_KINDS };
 
 /**
  * The World Vocabulary projection when no vocabulary store is registered.
  *
- * `total` is 0 and `available` is false, which is the state PR 7 replaces: the rail leaf's
+ * `total` is 0 and `available` is false, which is the state a registered vocabulary store replaces: the rail leaf's
  * count badge reads 0, which is TRUTHFUL rather than a placeholder, because a world with no
  * vocabulary store has no world vocabulary.
  *
@@ -231,7 +230,7 @@ export function emptyWorldVocabularyState() {
  * `total` IS THE PUBLISHED FIELD NAME, and it is a contract rather than an implementation
  * detail: `CraftingSystemManagerRoot.svelte` reads `worldScope.vocabulary.total` for the
  * `Tags & Categories` rail leaf's count badge, and requirement 7 of
- * `## GM World Scoped Entity Routes` bars PR 7 from that file - so a producer that published
+ * `## GM World Scoped Entity Routes` bars the vocabulary lane from that file - so a producer that published
  * `count` or `entries.length` instead would leave the badge reading 0 forever with every test
  * still green. `ui-world-scope/spec.md`'s `## GM World Vocabulary Route` names it, and
  * `tests/world-scope-projection.test.js` pins it.
@@ -240,7 +239,7 @@ export function emptyWorldVocabularyState() {
  * that happen to share a label are two entries in the world's vocabulary, and the prototype's
  * own badge is the same sum of its three lists.
  *
- * ## What each entry carries since issue 1392, and why it is COUNTED rather than derived
+ * ## What each entry carries, and why it is counted rather than derived
  *
  * `totalUsage` is HOW MANY RECORDS ANYWHERE IN THE WORLD NAME THIS ENTRY. It is
  * `buildVocabularyUsage` - the counter the system-scope Tags & Categories screen already uses,
@@ -443,10 +442,10 @@ function indexMemberships(memberships) {
 /**
  * Index every crafting system's IN-SYSTEM component rows, keyed `systemId` then component id.
  *
- * THE ONE UNION FACT THIS PROJECTION RE-DERIVES, and only for the component leg (issue 1371
- * r18-store, M31). The projection publishes the CORPUS, but a world screen stating "which map does
- * this system resolve" cannot answer it from the corpus alone: an OVERRIDING system's map is its
- * in-system row — the membership record's stored block is the dormant copy and does not win while
+ * The one union fact this projection re-derives, and only for the component leg. The projection
+ * publishes the corpus, but a world screen stating "which map does this system resolve" cannot
+ * answer it from the corpus alone: an overriding system's map is its in-system row — the
+ * membership record's stored block is the dormant copy and does not win while
  * `## CraftingSystem` requirement 36 holds — so the roster's rows are the other half of the
  * answer. One pass over the raw roster per publish, the same walk the vocabulary leg already
  * takes over `systems[].components`.
@@ -531,7 +530,7 @@ function indexDefaults(defaults) {
  * what it was before the master switch existed, so nothing reading it changed meaning.
  *
  * ── `resolvedEssences` IS THE MAP THIS SYSTEM RESOLVES, AND IT IS A READ FACT ───────────────
- * On the component leg alone (issue 1371 r18-store, M31): the world map where `inherited.essences`
+ * On the component leg alone: the world map where `inherited.essences`
  * is on and the world authored one, this system's own in-system row otherwise. It is named for
  * what it is so no world editor writes it back — the world entry authors `defaults.essences`, and
  * the rules editor authors the in-system row; this row only says which of the two the system
@@ -573,8 +572,8 @@ function buildSystemRow(
       : resolved.enabled === true;
     row.resolvedEnabled = resolved.enabled === true;
   }
-  // WHICH WORLD TAGS THIS SYSTEM MUTES (issue 1371), for a TAGGABLE type alone — which is the
-  // component family and nothing else, so an essence or tool row is byte-identical to what it was.
+  // Which world tags this system mutes, for a taggable type alone; an essence or tool row carries
+  // no `mutedTags` field.
   //
   // IT IS THE ONE PIECE OF MEMBERSHIP STATE A SCREEN CAN AUTHOR AND COULD NOT READ BACK. Muting
   // is written through `setMutedTags`, which lands on the membership record — and this row was the
@@ -693,31 +692,27 @@ function buildEntry(
           ? { ...entityUsage.previewCarrier }
           : null,
     }),
-    // WHAT REQUIRES IT, by name and kind, rather than only how many (issue 1373). The world
+    // What requires it, by name and kind, rather than only how many. The world
     // Tool entry's `REQUIRED FOR` region lists each recipe and gathering task; it is the one
     // surface with no system context, so it cannot re-derive the list from a selection. Supplied
     // by the caller for the same reason the counts are, and an absent `usage` answers `[]`.
     requiredBy: Array.isArray(entityUsage?.requiredBy) ? [...entityUsage.requiredBy] : [],
-    // AND WHAT PRODUCES IT (issue 1371). The component family's usage leg answers two axes — a
-    // recipe or a gathering task that CONSUMES the component, and one that MAKES it — because the
+    // And what produces it. The component family's usage leg answers two axes — a
+    // recipe or a gathering task that consumes the component, and one that makes it — because the
     // world entry states them as two lists: "Used by" is what a GM checks before removing a
     // component, and "Produced by" before deleting the thing that makes it.
     //
     // TWO SURFACES DRAW IT: the world component entry's preview rail, through
     // `componentEntryPreviewGroups` in `scoped/componentScoped.js`, and the component rules
-    // editor's own rail in `ComponentEditView.svelte`. Round 1 computed it and stopped HERE,
-    // which made the leg unobservable from anywhere — and the gathering half of it was reading a
-    // key stored tasks never carry, so it reported nothing on every world and no test could have
-    // said so. Both were fixed together, and a note still saying "no surface draws it yet" would
-    // send the next lane looking for a consumer to write. An absent `usage` answers `[]`, exactly
+    // editor's own rail in `ComponentEditView.svelte`. An absent `usage` answers `[]`, exactly
     // as `requiredBy` does, so no other entity type moves.
     producedBy: Array.isArray(entityUsage?.producedBy) ? [...entityUsage.producedBy] : [],
     // WHETHER THE WORLD MASTER SWITCH LEAVES THIS ENTITY ON. Read through `isWorldEnabled`, so
     // an ABSENT flag — every record in every world that has never touched the switch — answers
     // `true` here and the screens draw the state they always drew.
     worldEnabled: descriptor.worldEnableable ? isWorldEnabled(worldDefault) : true,
-    // WHETHER THIS RECORD ACTUALLY NAMES A SOURCE ITEM, answered HERE because this module already
-    // imports the one list of source-link field names (issue 1380). The descriptor's
+    // Whether this record actually names a source item, answered here because this module already
+    // imports the one list of source-link field names. The descriptor's
     // `sourceLinked` says whether the TYPE has the fields at all; this says whether this entity
     // filled one in, and it is what decides which badge a GM sees on a row.
     //
@@ -850,28 +845,26 @@ function retiredEssenceIds(mergeMap) {
  * Answers the top-level `worldScope` key `adminStore` publishes, ALWAYS as a new object, so a
  * `$derived` over it re-propagates on every publish.
  *
- * THE FOURTH LEG IS THE WORLD VOCABULARY, and it is optional. `adminStore`'s `_worldScopeStores`
+ * The fourth leg is the world vocabulary, and it is optional. `adminStore`'s `_worldScopeStores`
  * reads it through the same `services.getVocabularyScopeStore?.() ?? null` idiom as the other
- * three, so it degrades to `null` - and to a `total: 0` projection - until PR 7 registers the
- * store. That leg exists NOW because `adminStore.js` is a gateway file requirement 7 of
- * `## GM World Scoped Entity Routes` closes to PR 7: a producer wired later could only be
- * wired by reopening a file that lane may not open. Its WRITE-path sibling was added by issue
- * 1374 for the same reason, so the vocabulary lane declares its action family in
+ * three, so it degrades to `null` - and to a `total: 0` projection - while no vocabulary store is
+ * registered. The leg exists here because `adminStore.js` is a gateway file the vocabulary lane
+ * may not reopen: a producer wired later could only be wired by reopening it. The write path
+ * follows the same shape, so the vocabulary lane declares its action family in
  * `worldScopeActions.js` — a file it owns — and finds the store leg already there.
  *
  * @param {object} [options]
  * @param {Record<string, object|null>} [options.stores] `{component, essence, tool, vocabulary}`
  *   scope stores; `vocabulary` may be absent.
  * @param {unknown} [options.systems] The crafting-system roster.
- * @param {Array<object>} [options.recipes] Every recipe in the world (issue 1392). The FOURTH
- *   input, and the one the gateway closure's enumeration did not name: nothing in
+ * @param {Array<object>} [options.recipes] Every recipe in the world. Nothing in
  *   `{stores, systems, usage}` can answer a world-wide recipe question, so the World
- *   Vocabulary's recipe-category reference count was underivable without it. `adminStore`
+ *   Vocabulary's recipe-category reference count is underivable without it. `adminStore`
  *   supplies it from `_allRecipes()`, which it already invokes on every publish.
  * @param {Record<string, Record<string, object>>} [options.usage] Per-entity-type reference
  *   counts, keyed by entity type then entity id.
  * @param {unknown} [options.essenceMergeMap] The raw `fabricate.worldEssenceMergeMap` world
- *   setting (issue 1654). Nothing else in this argument can answer which essence ids `1.34.0`
+ *   setting. Nothing else in this argument can answer which essence ids `1.34.0`
  *   retired, because the merge map is a setting of its own rather than part of a scope corpus.
  *   Absent answers no retired ids. See {@link retiredEssenceIds}.
  * @returns {{worldScope: object}}
@@ -905,19 +898,18 @@ export function buildWorldScopeState({
     componentEntries: worldScope.component?.entries ?? [],
     componentDefaults: Array.isArray(componentCorpus?.defaults) ? componentCorpus.defaults : [],
   });
-  // THE COMPONENT LEG CARRIES THE VOCABULARY'S NAMES (issue 1371 r13-entry, maintainer ruling
-  // M18). The world Component entry offered its category picker from the corpus union of
-  // `defaults.category`, and on a migrated world every default was elected from a system that
-  // already carried it — so the picker listed the SYSTEMS' categories as if the world had
-  // authored them while the vocabulary held none. The shell hands a component screen only this
-  // leg (`componentScopeProps`), never `worldScope.vocabulary`, so the names are attached here,
-  // by the one function that has both legs in hand: bare strings, because that is all an offer
-  // needs, and the decorated rows with their usage counts stay the vocabulary screen's.
+  // The component leg carries the vocabulary's names. The corpus union of `defaults.category` is
+  // not the world's vocabulary: on a migrated world every default is elected from a system that
+  // already carries it, so a picker built from the union would list the systems' categories as if
+  // the world had authored them while the vocabulary held none. The shell hands a component screen
+  // only this leg (`componentScopeProps`), never `worldScope.vocabulary`, so the names are attached
+  // here, by the one function that has both legs in hand: bare strings, because that is all an
+  // offer needs, and the decorated rows with their usage counts stay the vocabulary screen's.
   worldScope.component.worldVocabulary = {
     categories: worldScope.vocabulary.componentCategories.map((entry) => entry.name),
     tags: worldScope.vocabulary.componentTags.map((entry) => entry.name),
   };
-  // The essence leg carries the `1.34.0` tombstones (issue 1654) because the shell hands an
+  // The essence leg carries the `1.34.0` tombstones because the shell hands an
   // essence screen only this leg. Attached unconditionally — including for an unavailable corpus
   // — so `retiredIds` is a plain array on every publish and no reader tells absent from empty.
   worldScope.essence.retiredIds = retiredEssenceIds(essenceMergeMap);

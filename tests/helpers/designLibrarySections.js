@@ -1,5 +1,5 @@
 /**
- * The sections of `openspec/specs/design-system/library.html` (issue 1487), kept apart from
+ * The sections of `openspec/specs/design-system/library.html`, kept apart from
  * `designLibrary.js` so that parser's facts stay as the design-system gates read them.
  */
 import { Window } from 'happy-dom';

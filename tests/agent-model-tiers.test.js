@@ -379,7 +379,7 @@ test('9. each worked example resolves to its stated model tier via its stated ru
 
   const examples = [
     {
-      name: 'this change (#862), implementation lane — rule 1',
+      name: 'this change, implementation lane — rule 1',
       family: 'fabricate_implementer',
       spawn: {
         stage: 'implementation',

@@ -1,4 +1,4 @@
-/** `SessionsView` supplies every prop of the five library cards, and no card reads `route` (issue 3168). */
+/** `SessionsView` supplies every prop of the five library cards, and no card reads `route`. */
 import { describe } from 'node:test';
 
 import { defineStructureContract } from '../helpers/structureContract.js';

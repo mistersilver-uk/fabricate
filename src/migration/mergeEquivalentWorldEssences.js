@@ -1,7 +1,7 @@
 /**
- * The `1.34.0` pass giving the world one record per essence behaviour (issue 1654); spec
+ * The `1.34.0` pass giving the world one record per essence behaviour; spec
  * § Equivalent World Essence Merge owns every requirement. A non-empty persisted
- * `fabricate.worldEssenceMergeMap` is reused, so a torn run re-applies its ids (requirement 10).
+ * `fabricate.worldEssenceMergeMap` is reused, so a torn run re-applies its ids.
  */
 
 import { ESSENCE_SECTIONS, resolveEssence } from '../systems/essenceScope.js';
@@ -28,11 +28,11 @@ const ESSENCE_DEFINITIONS_FIELD = ENTITY_TYPE_FIELDS.essences;
 
 const ESSENCES = 'essences';
 
-/** The canonical empty a frozen section takes when the world had no opinion (requirement 8). */
+/** The canonical empty a frozen section takes when the world had no opinion. */
 const EMPTY_SECTION_OVERRIDE = Object.freeze({ macro: null, effectSource: Object.freeze({}) });
 
 /**
- * On the shipped field names the read union consumes (requirement 8): a mirror of the private
+ * On the shipped field names the read union consumes: a mirror of the private
  * `INHERITED_SECTION_WRITERS.essences`, checked behaviourally. `effectSource` writes `?? null` per
  * field, since null, not absence, is the unset state.
  */
@@ -114,7 +114,7 @@ function rekeySystemEssenceIds(system, remapEssence) {
 
 /**
  * At both scopes, against the loser's default; the in-system write only where a world value exists,
- * the membership write always (requirement 8).
+ * the membership write always.
  */
 function freezeInheritedSections(record, loserDefault, inSystemRows) {
   const resolved = resolveEssence(loserDefault, record);
@@ -245,7 +245,7 @@ export function mergeEquivalentWorldEssences(data) {
     if (isPlainObject(gatheringConfig.systems)) {
       rewriteGatheringSliceReferences(gatheringConfig.systems[systemId], remappers);
     }
-    // A missed key here is a SILENT DELETION on the next save (requirement 5).
+    // A missed key here is a silent deletion on the next save.
     for (const record of Object.values(componentScope.membership)) {
       if (!isPlainObject(record) || trimmedString(record.systemId) !== systemId) continue;
       rewriteMembershipReferences(record, 'components', remappers);
@@ -261,8 +261,7 @@ export function mergeEquivalentWorldEssences(data) {
   for (const record of Object.values(componentScope.defaults)) {
     rewriteEssenceQuantityMap(record, { remapEssence: globalRemapper });
   }
-  // `seedToolRepairRequirements` copies this into every later record, so a retired id spreads
-  // (requirement 5).
+  // `seedToolRepairRequirements` copies this into every later record, so a retired id spreads.
   for (const record of Object.values(toolScope.defaults)) {
     rewriteToolReferences(record, { remapEssence: globalRemapper });
   }
@@ -281,13 +280,13 @@ export function mergeEquivalentWorldEssences(data) {
     (entity) => !(trimmedString(entity?.id) && trimmedString(entity.id) in remap)
   );
 
-  // 3. The tombstone leg, never cleared, persisted snapshot always winning (requirement 17).
+  // 3. The tombstone leg, never cleared, persisted snapshot always winning.
   const retired = { ...persisted.retired };
   for (const [loserId, snapshot] of Object.entries(equivalence.retired)) {
     if (loserId in remap && !(loserId in retired)) retired[loserId] = snapshot;
   }
 
-  // 4. The report — transient, captured and deleted by the runner (requirement 13).
+  // 4. The report — transient, captured and deleted by the runner.
   const report = {
     mergedGroups: equivalence.mergedGroups,
     refusals: equivalence.refusals,

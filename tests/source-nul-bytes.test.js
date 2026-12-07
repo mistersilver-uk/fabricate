@@ -1,5 +1,5 @@
 /**
- * No tracked source file under `src/` carries a NUL byte (issue 1599). Git treats such a file as
+ * No tracked source file under `src/` carries a NUL byte. Git treats such a file as
  * binary, so it never diffs or merges as text, and a literal NUL is always writable as the `'\0'`
  * escape instead.
  */

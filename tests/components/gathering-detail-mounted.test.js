@@ -170,7 +170,7 @@ async function settle() {
   flushSync();
 }
 
-// Mount the task ROW / task DETAIL components directly (issue 301 exhausted-node
+// Mount the task ROW / task DETAIL components directly (exhausted-node
 // assertions), reusing this suite's compiled-component harness.
 async function renderRow(props = {}, component = GatheringTaskRow) {
   target = document.createElement('div');
@@ -258,7 +258,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-gathering-detail-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
 
-    // Issue 1648: the authority-refusal wording GatheringView reads. A module the
+    // The authority-refusal wording GatheringView reads. A module the
     // compiled tree imports but the temp tree lacks CANCELS this suite.
     const reasonsDestination = join(tempRoot, 'src/ui/presenters/journalRunReasons.js');
     mkdirSync(dirname(reasonsDestination), { recursive: true });
@@ -277,7 +277,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       writeFileSync(recoveryDestination, readFileSync(resolve(repoRoot, modulePath), 'utf8'));
     }
 
-    // Issue 2008: GatheringView words an additional-dice notice through the prompt presenter.
+    // GatheringView words an additional-dice notice through the prompt presenter.
     for (const modulePath of [
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
@@ -335,7 +335,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       sceneImagesDestination,
       readFileSync(resolve(repoRoot, 'src/ui/svelte/util/sceneImages.js'), 'utf8')
     );
-    // The linked-scene image the environment card and the centre header share (issue 1518).
+    // The linked-scene image the environment card and the centre header share.
     const linkedSceneImage = 'src/ui/svelte/apps/gathering/linkedSceneImage.js';
     mkdirSync(dirname(join(tempRoot, linkedSceneImage)), { recursive: true });
     writeFileSync(
@@ -359,7 +359,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
 
     // GatheringView routes its crafting-data subscription through the invalidation-domain
-    // taxonomy (issue 1078 part B1). The module imports nothing, so this one entry closes the
+    // taxonomy. The module imports nothing, so this one entry closes the
     // graph; omitting it HANGS this suite (# cancelled) rather than failing it.
     const invalidationDomainsDestination = join(tempRoot, 'src/systems/invalidationDomains.js');
     mkdirSync(dirname(invalidationDomainsDestination), { recursive: true });
@@ -399,9 +399,9 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     for (const paginationModule of PAGINATION_COMPILED_MODULES) {
       writeCompiledSvelte(paginationModule);
     }
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    // Issue 2053: the attempt buttons record the window a roll prompt opens in.
-    // Issue 1782: the drop-rate ramp the chance bar's `BandedBar` reads its fills from.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The attempt buttons record the window a roll prompt opens in.
+    // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
       'src/ui/svelte/util/rollPromptOrigin.js',
@@ -411,14 +411,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       mkdirSync(dirname(rawDestination), { recursive: true });
       writeFileSync(rawDestination, readFileSync(resolve(repoRoot, rawModule), 'utf8'));
     }
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     for (const selectModule of SELECT_COMPILED_MODULES) {
       writeCompiledSvelte(selectModule);
     }
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/EnvironmentCard.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte');
-    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar` (issues 1096, 1782). A
+    // `ChanceBar` is a single-row `BandedBar` over the shared `FillBar`. A
     // hand-rolled harness that omits either HANGS (# cancelled) rather than failing.
     for (const instrument of [
       'src/ui/svelte/components/FillBar.svelte',
@@ -432,7 +432,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringTaskRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventRow.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringEventDetail.svelte');
-    // The tab strip and the shared EditorTabs it renders (issue 1518).
+    // The tab strip and the shared EditorTabs it renders.
     for (const tabStrip of [
       'src/ui/svelte/apps/gathering/GatheringDetailTabs.svelte',
       'src/ui/svelte/components/EditorTabs.svelte',
@@ -560,7 +560,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1521: the stamina pool is the one fact of an info strip under its own kicker; the node
+  // The stamina pool is the one fact of an info strip under its own kicker; the node
   // legend is a muted line after it, and with stamina off no strip renders.
   it('states the stamina pool as an info strip named by its kicker, the node legend after it', async () => {
     const env = environment({
@@ -655,7 +655,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1518: one primary per pane, in its identity row.
+  // One primary per pane, in its identity row.
   it('leads each pane with one identity row: the task inspector’s holds the Attempt, the centre’s none', async () => {
     const { services } = makeServices(listing([environment()]));
     await mountView(services);
@@ -718,7 +718,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1644: reward selection is by authored order, so the preview never re-sorts by chance.
+  // Reward selection is by authored order, so the preview never re-sorts by chance.
   const DETAIL_TEXT = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8')).FABRICATE
     .App.Gathering.Detail;
   const REWARD_HINTS = {
@@ -886,14 +886,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(bar.getAttribute('data-gathering-event-tier'), 'amber');
     // Explanatory hint shown; the "safe" hint is not.
     assert.ok(section.textContent.includes('EventChanceHint'), 'explanatory event hint shown');
-    // AND IT IS NOT A CALLOUT (issue 1514). "Your chance of encountering an event while
+    // AND IT IS NOT A CALLOUT. "Your chance of encountering an event while
     // gathering here" is a CAPTION for the bar on the line directly above it — it documents a
-    // control rather than stating something about the world — so it stays the bare line it has
-    // always been while its `EventSafeHint` sibling converts. Converted, it measured
+    // control rather than stating something about the world — so it stays a bare line while
+    // its `EventSafeHint` sibling is a callout. As a callout it would measure
     // 432.3x44.39 against 432.3x15: a strip with an edge, a fill and a 12px inset drawn around
     // a caption for a 6px track. Recorded in the ruled-out register as a control caption —
-    // `openspec/specs/design-system/spec.md` and section 15 of `library.html` — rather than
-    // against issue 1519, which is the geometry sweep and never owned this deferral.
+    // `openspec/specs/design-system/spec.md` and section 15 of `library.html` —
+    // rather than against the geometry sweep.
     assert.ok(
       Boolean(section.querySelector('.gathering-detail-event-hint')),
       'the chance caption keeps its own bare line'
@@ -933,7 +933,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const safe = section.querySelector('[data-gathering-safe-hint]');
     assert.ok(safe, 'safe hint shown when chance is zero');
     assert.ok(safe.textContent.includes('EventSafeHint'), 'safe hint uses the localized message');
-    // THE CONVERSION ITSELF, which nothing asserted (issue 1514).
+    // THE CONVERSION ITSELF.
     assert.equal(
       safe.getAttribute('data-callout-tone'),
       'info',
@@ -1050,7 +1050,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const safe = summary.querySelector('[data-gathering-safe-hint]');
     assert.ok(safe, 'the safe hint is shown instead');
     assert.ok(safe.textContent.includes('EventSafeHint'), 'safe hint uses the localized message');
-    // THE CONVERSION ITSELF, which nothing asserted (issue 1514).
+    // THE CONVERSION ITSELF.
     assert.equal(
       safe.getAttribute('data-callout-tone'),
       'info',
@@ -1174,7 +1174,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(toolRows[1].getAttribute('data-tool-state'), 'missing');
     assert.ok(toolRows[0].textContent.includes('Stone Pickaxe'));
 
-    // The Tool-row clause each station frame (issue 2277) waits on matches this real markup.
+    // The Tool-row clause each station frame waits on matches this real markup.
     const toolClauseOf = (id) => {
       const { expectSelector } = VIEW_LAB_CASES.find((viewCase) => viewCase.id === id);
       return expectSelector.slice(expectSelector.lastIndexOf(':has(') + ':has('.length, -1);
@@ -1250,7 +1250,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // ─── THE THREE ERRORS THAT USED TO BE SWALLOWED (issue 1514) ────────────────────────────
+  // ─── THE THREE ERRORS THAT ARE NEVER SWALLOWED ────────────────────────────
 
   it('says it is still calculating while the breakdown loads, and draws no find rows yet', async () => {
     const { services } = makeServices(listing([environment()]));
@@ -1303,7 +1303,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'status',
       'announced politely rather than as an alert'
     );
-    // TITLE OVER DETAIL, not one string in the title slot (issue 1514). `Notice`'s title is a
+    // TITLE OVER DETAIL, not one string in the title slot. `Notice`'s title is a
     // 12px/600 HEADING slot with no declared leading, and the whole two-sentence string handed
     // to it rendered as a three-line shouty heading.
     assert.equal(
@@ -1366,11 +1366,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       const fault = scene.querySelector('[data-gathering-scene-unresolved]');
       assert.ok(Boolean(fault), 'the broken link is named');
       assert.ok(fault.textContent.includes('SceneUnresolved'), 'with the localized sentence');
-      // WHERE it is named is the fix (issue 1514). It was written into
-      // `.gathering-linked-scene-name`, which is `nowrap` with an ellipsis in about 165px and
-      // carries no `title` on that branch — so a 70-character sentence rendered as "This
-      // linked scene coul…" and its actionable half was unreachable by mouse and keyboard
-      // alike. The wait slot WRAPS.
+      // WHERE it is named matters. `.gathering-linked-scene-name` is `nowrap` with an ellipsis
+      // in about 165px and carries no `title` on that branch — so a 70-character sentence would
+      // render as "This linked scene coul…" and its actionable half would be unreachable by
+      // mouse and keyboard alike. The wait slot WRAPS.
       assert.ok(
         fault.classList.contains('gathering-linked-scene-wait'),
         'the fault sentence renders in the WRAPPING slot, not in the nowrap ellipsised name slot'
@@ -1379,11 +1378,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
         !scene.querySelector('.gathering-linked-scene-name.is-fault'),
         'and the name slot carries no fault sentence any more'
       );
-      // AND IT IS THE ONLY LINE (issue 1514). `sceneUnresolved` leaves `canView` and
-      // `permissionUnknown` both false, so before the wait branch was guarded the card read
-      // "This linked scene coul… Wait until the GM activates the linked scene." — a broken
-      // link reported as a scene the GM has not activated, which sends the player to the
-      // wrong action.
+      // AND IT IS THE ONLY LINE. `sceneUnresolved` leaves `canView` and `permissionUnknown`
+      // both false, so an unguarded wait branch would read "This linked scene coul… Wait until
+      // the GM activates the linked scene." — a broken link reported as a scene the GM has not
+      // activated, which sends the player to the wrong action.
       assert.ok(
         !scene.querySelector('[data-gathering-scene-wait]'),
         'a broken link is NOT also reported as a scene waiting to be activated'
@@ -1947,7 +1945,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1518: the strip is the shared `EditorTabs`, which owns the arrow keys.
+  // The strip is the shared `EditorTabs`, which owns the arrow keys.
   it('moves focus and selection to the next tab on ArrowRight', async () => {
     const events = [
       {
@@ -2146,7 +2144,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Issue 1778: the task row is the selectable list row, its chance in the aside beside its button.
+  // The task row is the selectable list row, its chance in the aside beside its button.
   it('draws a task as one list-row button, named by its name and chance, its chance beside it', async () => {
     const picked = [];
     const task = taskModel({ rich: { nodes: { current: 2, max: 3 }, stamina: { cost: 1 } } });
@@ -2285,7 +2283,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.deepEqual(picked, ['haz-1']);
   });
 
-  // issue 301: permanently-exhausted (nonRegenerating) node state.
+  // Permanently-exhausted (nonRegenerating) node state.
   it('row shows the Exhausted callout for a NODE_EXHAUSTED block', async () => {
     await renderRow({
       task: {
@@ -2381,7 +2379,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       !callout.textContent.includes('NodeDepletedRespawns'),
       'does NOT show the replenishes-over-time copy'
     );
-    // RETARGETED, not deleted (issue 1514). The ETA moved onto `Notice`'s `detail` line.
+    // The ETA lives on `Notice`'s `detail` line.
     assert.ok(
       !callout.querySelector('.fab-notice-detail'),
       'no respawn ETA for a permanently exhausted node'
@@ -2418,11 +2416,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       'does NOT show the permanent copy'
     );
 
-    // THE BANNER'S TREATMENT, WHICH NOTHING ASSERTED (issue 1514). Copy was covered and the
-    // four things the conversion actually decided were not: flipping this banner to
+    // THE BANNER'S TREATMENT. Copy alone does not decide it: flipping this banner to
     // `tone="danger"` with an alert glyph, or adding `blocking` — which swaps `role="status"`
     // plus `aria-live` for a bare `role="alert"`, the deciding argument this component's own
-    // comment gives — left the whole suite green.
+    // comment gives — must not go unnoticed.
     assert.equal(
       callout.getAttribute('data-notice-tone'),
       'warning',
@@ -2447,11 +2444,10 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // The POSITIVE half of the two "no respawn ETA" assertions above (issue 1514). Without it
+  // The POSITIVE half of the two "no respawn ETA" assertions above. Without it
   // they prove only that an element is absent, which is what they would prove if the ETA had
-  // stopped rendering everywhere — the exact failure the conversion of this banner to `Notice`
-  // could have caused, since the ETA is now the banner's `detail` line rather than a span of
-  // its own.
+  // stopped rendering everywhere — a failure the banner's `Notice` `detail` line could cause,
+  // since the ETA is not a span of its own.
   it('detail renders the respawn ETA as the depleted banner second line when one is known', async () => {
     await renderDetail({
       task: {
@@ -2479,7 +2475,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.ok(detail.textContent.includes('NodeRespawnEta'), 'and it is the ETA key');
   });
 
-  // issue 301 (UI simplification): a nonRegenerating pool surfaces a plain permanence
+  // A nonRegenerating pool surfaces a plain permanence
   // line BEFORE exhaustion (scarcity, current > 0) and the exhausted permanence copy
   // once exhausted (current <= 0), distinct from the regenerating "replenishes over
   // time" copy. Neither line repeats the node count (shown on the NodesAvailable line).

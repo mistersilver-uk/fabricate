@@ -100,9 +100,9 @@ const DEFAULT_GATHERING_IMAGE = 'icons/containers/bags/pouch-leather-brown-green
 // gathering listing so both surfaces say the same thing.
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 
-/** What a surface states about a ROLLED amount, or null for a fixed one (issue 1645): an award's
- *  recorded roll BESIDE the real quantity it produced, an authored expression INSTEAD of a number no
- *  actor-free surface can know. The roll is read, never re-rolled. */
+/** What a surface states about a rolled amount, or null for a fixed one: an award's
+ *  recorded roll beside the real quantity it produced, an authored expression instead of a number
+ *  no actor-free surface can know. The roll is read, never re-rolled. */
 function rolledAmountLabel(source, localize) {
   const rolled = plainObjectOrNull(source?.rolled);
   const total = laxNumberOrNull(rolled?.total);
@@ -134,8 +134,8 @@ function gatheringActualAwards(run) {
 
 function historicalStepAttempted(step, run, index) {
   if (['succeeded', 'failed'].includes(step?.status) || step?.lastCheckResult) return true;
-  // Consumption alone is not an attempt: a stage START spends its inputs (D-026) and a
-  // cancel hands them back, so only a RESOLVED stage records `consumedIngredients`.
+  // Consumption alone is not an attempt: a stage start spends its inputs and a
+  // cancel hands them back, so only a resolved stage records `consumedIngredients`.
   if (
     iterableToArray(step?.consumedIngredients).length > 0 ||
     iterableToArray(step?.createdResults).length > 0 ||
@@ -224,11 +224,11 @@ export class RunJournalBuilder {
    * @param {Function} [deps.getSystem] `(systemId) => system|null`.
    * @param {Function} [deps.getTool] `(systemId, toolId) => { name, img }|null`.
    * @param {Function} [deps.getGatheringBlindSecret] `(runId) => { taskId, snapshot }|null`
-   *   — the GM-owned blind-run store (issue 901), read for a GM viewer's preview and
+   *   — the GM-owned blind-run store, read for a GM viewer's preview and
    *   ignored for every other viewer.
    * @param {Function} [deps.isGatheringIdentityHidden] `({actor, viewer, environmentId, taskId})
-   *   => boolean` — D-027: whether run history must still name a blind gathering task
-   *   generically. Answered from the environment's reveal policy and the PERSISTED reveal
+   *   => boolean` — whether run history must still name a blind gathering task
+   *   generically. Answered from the environment's reveal policy and the persisted reveal
    *   state, never from actor ownership; unwired it discloses, because a builder with no
    *   reveal source cannot tell a blind environment from a plain one.
    * @param {Function} [deps.getGatheringTask] `(environmentId, taskId) => { name, img }|null`
@@ -243,7 +243,7 @@ export class RunJournalBuilder {
    * @param {Function} [deps.resolveComponentForItem] `(item, components, systemId) =>
    *   component|null`. A SNAPSHOT collaborator, not a builder one: this builder never calls
    *   it. It is supplied so the per-pass snapshot built here is the same complete value the
-   *   crafting and visibility passes build (issue 1228) rather than a half of one — see
+   *   crafting and visibility passes build rather than a half of one — see
    *   `passInventorySnapshot`'s header for what a half-snapshot does to each consumer.
    * @param {Function} [deps.gatheringToolsMissing] `({actor, run}) => boolean`: execute would refuse the run for a Tool.
    * @param {Function} [deps.getDismissedRunKeys] `({actorUuid, viewerId}) => Iterable<string>`.
@@ -346,7 +346,7 @@ export class RunJournalBuilder {
     }
 
     // Crafting runs and their recipes are resolved ONCE for the whole pass, then reused by
-    // both phases (issue 1228). Redaction asks the visibility service about every one of them,
+    // both phases. Redaction asks the visibility service about every one of them,
     // and on an `item`-visibility-mode system that question re-enumerated the actor's whole
     // inventory PER RUN. One snapshot answers all of them; it needs the recipes anyway, for
     // their legacy book links.
@@ -530,8 +530,8 @@ export class RunJournalBuilder {
   // ---------------------------------------------------------------------------
 
   /**
-   * Resolve a crafting run's icon: the recipe's OWN `img`, per `data-models/spec.md`
-   * `## Recipe` requirement 16.
+   * Resolve a crafting run's icon: the recipe's own `img`, per the `data-models/spec.md`
+   * `## Recipe` image requirement.
    *
    * `resolveRecipeImage` keeps the item-bag sentinel treated as "no image", so a run
    * still falls back to the blueprint and never to the bag.
@@ -548,8 +548,8 @@ export class RunJournalBuilder {
     viewer,
     worldTime,
     terminal,
-    // Always supplied by `_buildRunModels`, which resolves the pass's recipes once (issue
-    // 1228) rather than letting each run model perform its own lookup. `null` is a genuinely
+    // Always supplied by `_buildRunModels`, which resolves the pass's recipes once
+    // rather than letting each run model perform its own lookup. `null` is a genuinely
     // unresolvable recipe — an edited or deleted id — and is projected, not re-queried.
     recipe = null,
     snapshot = null,
@@ -713,14 +713,14 @@ export class RunJournalBuilder {
       // `manualAdvance` states what the run TYPE needs, not what the viewer may do:
       // a crafting run always advances on a click, where gathering and salvage
       // auto-resolve off the world-time hook. Redaction must NOT suppress it
-      // (issue 966) — nothing ever finishes a crafting run on its own, so a
+      // — nothing ever finishes a crafting run on its own, so a
       // redacted run with `false` here is a permanent zombie holding consumed
       // ingredients. The advance itself is authorized downstream by
       // `resolveAdvanceSources`, which owns the ownership check.
       manualAdvance: true,
-      // A player may cancel their own in-progress craft (issue 848) only on an OWNED actor (the
+      // A player may cancel their own in-progress craft only on an owned actor (the
       // request is owner-scoped; the active GM executes it under the command authority) and only
-      // while the run is live. Redaction is deliberately NOT a condition (issue 966): a crafter
+      // while the run is live. Redaction is deliberately not a condition: a crafter
       // who cannot see what they started still gets to abandon it. `refundOnCancel`
       // mirrors the owning system's `features.refundOnPlayerCancel` (default ON) so
       // the UI can tell the player whether inputs will be returned before they confirm.
@@ -729,7 +729,7 @@ export class RunJournalBuilder {
     };
   }
 
-  /** `_craftingRunModel` with the run's award choices for this viewer (issue 1773). */
+  /** `_craftingRunModel` with the run's award choices for this viewer. */
   _withAwardChoices(args) {
     const { run, actor, viewer, authority, recipe, access } = args;
     const model = this._craftingRunModel(args);
@@ -899,7 +899,7 @@ export class RunJournalBuilder {
   }) {
     const evidence = historyEntitled ? craftingStepHistoryEvidence(runStep) : {};
     // The engine's own order: resolve the selection, THEN ask about tools excluding the items that
-    // selection will spend, because one Item cannot be both (issue 1648, F4). `probeTools` is
+    // selection will spend, because one Item cannot be both. `probeTools` is
     // called synchronously from inside `_selectionAvailability`, so its answer is readable here.
     let toolStates = null;
     const probeTools = ({ ingredientSet = null, excludedItems = null } = {}) => {
@@ -979,10 +979,10 @@ export class RunJournalBuilder {
       usedTools: iterableToArray(historyEntitled ? runStep?.usedTools : null).map((entry) =>
         this._historicalTool(entry, systemId)
       ),
-      // A stage that has started spent its inputs and locked its choice (D-026/D-028).
+      // A stage that has started spent its inputs and locked its choice.
       stageStarted: Boolean(runStep?.preparedConsumption),
-      // ...and what it ACTUALLY spent, so the view never re-probes an inventory the stage
-      // already emptied (issue 1648, M21).
+      // ...and what it actually spent, so the view never re-probes an inventory the stage
+      // already emptied.
       consumptionRecord: this._stageConsumptionRecord({ runStep, systemId, isCurrent }),
       selectionPlan: cloneJson(runStep?.selectionPlan) ?? null,
       selectedRequirementSnapshot: historyEntitled
@@ -1028,32 +1028,32 @@ export class RunJournalBuilder {
   }
 
   /**
-   * The START-TIME CONSUMPTION RECEIPT of a stage that has begun (issue 1648, M21).
+   * The start-time consumption receipt of a stage that has begun.
    *
    * A started stage's materials are gone, so the live held/needed probe that describes an
-   * OPEN stage describes nothing about a started one — it reported `0/0` against an essence
-   * the stage had already spent. This reads `preparedConsumption` instead, which
-   * `markStepStarted` writes at the moment of the commit, and it is NEVER derived from the
+   * open stage describes nothing about a started one — it would read `0/0` against an essence
+   * the stage has already spent. This reads `preparedConsumption` instead, which
+   * `markStepStarted` writes at the moment of the commit, and it is never derived from the
    * authored requirement snapshot: a synthesised record would restate the intent as though
    * it were the receipt.
    *
-   * `consumedSummary` carries every physical item the stage consumed on ONE footing —
+   * `consumedSummary` carries every physical item the stage consumed on one footing —
    * fixed components, tag-matched items and essence carriers alike — and `essenceSpend`
    * carries the per-carrier contributions the terminal screen already renders. A row whose
    * quantity was never captured keeps a null quantity, which the view reports as unrecorded
    * rather than filling in from the requirement it was matched against.
    *
-   * Scoped to the CURRENT stage of a live run, which is the only surface that reads it: a
+   * Scoped to the current stage of a live run, which is the only surface that reads it: a
    * terminal run's record is already projected as `consumedIngredients` under the history
    * entitlement rule, and widening it here would route recorded evidence around that rule.
    *
    * `currencySpends` rides with them: a stage whose only requirement was a price recorded its
-   * settlement here and nowhere the live view read, so the whole started branch rendered blank
-   * (issue 1648, QE2-3).
+   * settlement here and nowhere the live view reads, so the whole started branch would render
+   * blank without it.
    *
-   * The catalogue fallback is NOT gated on history entitlement, and that is deliberate rather than
-   * an omission (issue 1648, QE2-7). `consumedIngredients` passes `!historyEntitled` as
-   * `resolveMetadata` because an ENTITLED viewer's rows are enriched separately, from earlier
+   * The catalogue fallback is not gated on history entitlement, and that is deliberate rather than
+   * an omission. `consumedIngredients` passes `!historyEntitled` as
+   * `resolveMetadata` because an entitled viewer's rows are enriched separately, from earlier
    * terminal evidence; this record has no such enrichment, so the same argument would strip an
    * entitled viewer's own receipt of names it is plainly entitled to.
    *
@@ -1349,7 +1349,7 @@ export class RunJournalBuilder {
     // inventory that is not its own, and the engine refuses it outright ("The crafting component
     // sources changed after the run started"). The resolver falls back to the crafting actor, so
     // an absent source is invisible in the resolved list and has to be found by comparing what the
-    // run RECORDED against what resolved (issue 1648, F5).
+    // run recorded against what resolved.
     const resolved = new Set(
       (sourceActors.length > 0 ? sourceActors : actor ? [actor] : []).map((source) =>
         stringOrNull(source?.uuid)
@@ -1471,7 +1471,7 @@ export class RunJournalBuilder {
     });
     // An unresolvable source set means every verdict above was reached against the wrong
     // inventory, so it reports itself rather than whichever shortfall that inventory happened to
-    // show (issue 1648, F5).
+    // show.
     const blocker = sourcesUnresolvable ? 'sourcesUnavailable' : readiness.blocker;
     return {
       selectedIngredientSetId: setId,
@@ -1527,9 +1527,9 @@ export class RunJournalBuilder {
   }
 
   /**
-   * Whether the actor can afford the selection's currency AS A SET. The resolver's own probe is
-   * PER OPTION, so two currency ingredients each affordable alone but not together resolved as
-   * success and were then refused by the engine's aggregate gate (issue 1648, F2). `true` when
+   * Whether the actor can afford the selection's currency as a set. The resolver's own probe is
+   * per option, so two currency ingredients each affordable alone but not together would resolve
+   * as success and then be refused by the engine's aggregate gate. `true` when
    * nothing can answer, which is the predicate's stated meaning for an unanswerable input.
    * @private
    */
@@ -1779,9 +1779,9 @@ export class RunJournalBuilder {
       };
     }
     // Every authored tool, with its artwork: a step has REQUIRED tools and nothing else, so
-    // there is no "primary" one to elect (issue 1648).
+    // there is no "primary" one to elect.
     const systemId = stringOrNull(recipe?.craftingSystemId);
-    // A live stage reports whether each tool is HELD (issue 1648): a tool it lacks refuses the
+    // A live stage reports whether each tool is held: a tool it lacks refuses the
     // stage. An authored-only view has no held state to resolve and keeps the authored list.
     const tools =
       toolStates ??
@@ -1895,7 +1895,7 @@ export class RunJournalBuilder {
       quantity: quantity !== null && quantity >= 0 ? quantity : null,
       name,
       img,
-      // Omitted for a fixed amount, so every fixed projection is unchanged (issue 1645).
+      // Omitted for a fixed amount, so every fixed projection is unchanged.
       ...(amountLabel && { amountLabel }),
     };
   }
@@ -1974,7 +1974,7 @@ export class RunJournalBuilder {
    * @private
    */
   _craftingAccess({ recipe, actor, viewer, snapshot = null }) {
-    // The GM bypass must precede the missing-recipe guard (issue 738): a recipe that
+    // The GM bypass must precede the missing-recipe guard: a recipe that
     // no longer resolves (edited id / deleted) still has a run whose persisted step
     // snapshots (requirements, roll, consumed items) the GM must see — collapsing it
     // to a redacted empty card hid a GM's own history. A non-GM viewer still cannot
@@ -1987,7 +1987,7 @@ export class RunJournalBuilder {
         recipe,
         viewer,
         craftingActor: actor,
-        // The per-pass snapshot (issue 1228). A pure read optimisation for the knowledge
+        // The per-pass snapshot. A pure read optimisation for the knowledge
         // branches — omit it and this is byte-for-byte what it was, at one whole inventory
         // walk per run.
         snapshot,
@@ -2143,7 +2143,7 @@ export class RunJournalBuilder {
   /**
    * Resolve a gathering run's display identity.
    *
-   * Three cases (issue 901):
+   * Three cases:
    *
    * - A plain run names its task and resolves to that task's authored name/image,
    *   exactly as before.
@@ -2203,7 +2203,7 @@ export class RunJournalBuilder {
     const environmentId = stringOrNull(run.environmentId);
     const blind = isBlindWaitingTaskId(run.taskId) || run.taskId === 'blind';
     if (!blind) {
-      // D-027. A GM-executed blind run persists the REAL task id, so the marker above cannot
+      // A GM-executed blind run persists the real task id, so the marker above cannot
       // answer whether this viewer may be told it; the reveal policy does, and owning the actor
       // entitles nobody. `identityHidden` withholds the whole row, because — unlike a marked
       // record, which redacted itself at write time — this one names the task throughout.
@@ -2254,7 +2254,7 @@ export class RunJournalBuilder {
         mode === 'routed'
           ? this._routedYieldTiers(context.task, system, stringOrNull(run.craftingSystemId))
           : [],
-      // A roll-under or character-value ladder states its own selection rule (issue 2005).
+      // A roll-under or character-value ladder states its own selection rule.
       ...(mode === 'routed' && this._ladderRuleField(system?.gatheringCraftingCheck?.routed)),
     };
   }
@@ -2514,10 +2514,10 @@ export class RunJournalBuilder {
       current && live && executableType ? (selectionAvailability?.blocker ?? null) : null;
     const materialBlocked = stageBlocker !== null && !isChoiceBlocker(stageBlocker);
     // A stage with its own start is not resolvable until the player has begun it: the roll
-    // is withheld rather than offered and then refused (M13/M15).
+    // is withheld rather than offered and then refused.
     const awaitingStageStart = current && live && stageStart?.required === true;
     // Waiting on the player's own pick — a route, an option or an essence allocation — rather
-    // than on the clock or on stock (M10). It is reported only where they can act on it: their
+    // than on the clock or on stock. It is reported only where they can act on it: their
     // own live current-contract crafting stage, unpaused and unlocked, because a paused or
     // started stage holds the choices it made.
     const choiceRequired =
@@ -2581,7 +2581,7 @@ export class RunJournalBuilder {
    * never to a player.
    *
    * A run carrying uncertain evidence of its own reports `recoveryRequired` rather than that
-   * reason string, and that is the run a GM opens first (issue 1648, M27).
+   * reason string, and that is the run a GM opens first.
    * @private
    * @returns {object|null}
    */
@@ -2659,7 +2659,7 @@ export class RunJournalBuilder {
     return rows && this._receiptProjection(rows.entries, systemId, { spends: rows.spends });
   }
 
-  /** A receipt's rows by shape (issue 1773): Item receipts as items, a spend or a credit as a
+  /** A receipt's rows by shape: Item receipts as items, a spend or a credit as a
    *  currency row and a grant as a grant row, so a reconciling GM sees what a reward step paid. */
   _receiptProjection(entries, systemId, { spends = [], resolveMetadata = true } = {}) {
     const { items, currencyCredits, knowledgeGrants } = splitHistoryReceipts(entries);
@@ -2727,8 +2727,8 @@ function runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleCon
 
 /**
  * Whether the current stage has begun, independently of whether this viewer may act on it. A
- * surface that reads `actions.atStageStart` for the FACT loses it whenever the authority is
- * refusing, the viewer is not the owner, or the run needs recovery (issue 1648, UX2-2).
+ * surface that reads `actions.atStageStart` for the fact loses it whenever the authority is
+ * refusing, the viewer is not the owner, or the run needs recovery.
  */
 function projectedStageStart(stageStart) {
   if (stageStart === null || stageStart === undefined) return null;

@@ -1,5 +1,5 @@
 <!--
-  The gathering task's Stamina cost card (issue 1522), rendered only where the system has stamina
+  The gathering task's Stamina cost card, rendered only where the system has stamina
   on: the cost per attempt and its per-actor modifiers over the d100 character modifier library.
   Writes `staminaCost` and the whole `staminaCostModifiers` list through `onUpdateTask`.
 -->
@@ -99,7 +99,7 @@
         {#each staminaCostModifiers as ref, index (ref.id)}
           <div class="manager-task-stamina-modifier-row" data-gathering-stamina-modifier={ref.id}>
             <!-- Both keep their own `aria-label`: the row renders no caption, and the mounted suites
-                 address these two hookless triggers by it (issue 1510). -->
+                 address these two hookless triggers by it. -->
             <Select
               size="inline"
               minWidth={200}
@@ -160,7 +160,7 @@
             />
           </div>
         {/each}
-        <!-- Dashed and NOT `fullWidth` (issue 1118): a full-width dashed control under the grid rows
+        <!-- Dashed and not `fullWidth`: a full-width dashed control under the grid rows
              would read as a fourth row rather than as the slot that adds one. -->
         <Button
           role="dashed"

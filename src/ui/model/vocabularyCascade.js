@@ -1,4 +1,4 @@
-/** Cascade planning for vocabulary deletion (issue 689). */
+/** Cascade planning for vocabulary deletion. */
 
 import { GENERAL_COMPONENT_CATEGORY } from '../../utils/componentCategories.js';
 import { GENERAL_RECIPE_CATEGORY } from '../../utils/recipeCategories.js';

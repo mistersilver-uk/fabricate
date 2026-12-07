@@ -5,7 +5,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-// The refusal diagnostic lives beside `evaluateSmokeOutcome` in the lib, not here (issue #1019).
+// The refusal diagnostic lives beside `evaluateSmokeOutcome` in the lib, not here.
 import { explainSmokeSummaryRefusal } from './lib/foundrySmokeSignal.js';
 import { replaceManagedBlocks } from './lib/screenshotBlock.js';
 import {
@@ -22,7 +22,7 @@ import {
 // nothing from this file.
 import { decideScreenshotGate } from './lib/screenshotEvidenceMatching.js';
 import { logicalStylesheetPath } from './lib/stylesheetSource.js';
-// The render-module patterns the View Lab cases also name, declared once (issues 1790, 1891, 1901).
+// The render-module patterns the View Lab cases also name, declared once.
 import {
   BROWSER_GROUP_COUNTS_MATCH,
   BROWSER_LIST_STATE_MATCH,
@@ -41,7 +41,7 @@ const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const DEFAULT_EXEMPT_LABEL = 'screenshots-exempt';
 
 // Stable delimiters for the managed screenshot block in the PR body. `publish` replaces the blocks
-// `replaceManagedBlocks` finds, the ones the gate masks, so re-runs update in place (issue 1174).
+// `replaceManagedBlocks` finds, the ones the gate masks, so re-runs update in place.
 const SCREENSHOTS_BLOCK_START = '<!-- fabricate:screenshots:start -->';
 const SCREENSHOTS_BLOCK_END = '<!-- fabricate:screenshots:end -->';
 
@@ -55,10 +55,10 @@ const CRAFTING_LISTING_BUILDER_PATTERN = /^src\/ui\/presenters\/CraftingListingB
 const RECIPE_EDIT_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/recipe\/(?!RecipeTools(?:Tab|Section)\.svelte$).*\.svelte$/,
-  // The Overview tab's eligible-modifier override renders the shared pill multi-select
-  // (issue 770); a change to it republishes the recipe-editor frames it appears in.
+  // The Overview tab's eligible-modifier override renders the shared pill multi-select;
+  // a change to it republishes the recipe-editor frames it appears in.
   /^src\/ui\/svelte\/components\/ModifierPillSelect\.svelte$/,
-  // The requirement row family, moved out of `recipe/` at issue 2510.
+  // The requirement row family, which lives in `components/` rather than `recipe/`.
   /^src\/ui\/svelte\/components\/(?:PickerRow\w*|ChoiceGroup\w*|KindAdder)\.svelte$/,
 ];
 
@@ -70,12 +70,12 @@ const toolStudioFrame = (id, label, smokeLabel, matches) => ({
   smokeLabels: [smokeLabel],
   matches,
 });
-// The GM Knowledge surface (issue 785). Shared by the two Knowledge view ids below (the surface
+// The GM Knowledge surface. Shared by the two Knowledge view ids below (the surface
 // itself and its armed-Delete frame) so the pair is one trigger set expressed once.
 const KNOWLEDGE_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/KnowledgeView\.svelte$/,
-  // Issue 1509 moved the armed control into `components/`, so it can no longer ride the
-  // manager-directory alternation above and takes a pattern of its own.
+  // The armed control lives in `components/`, so it cannot ride the manager-directory
+  // alternation above and takes a pattern of its own.
   /^src\/ui\/svelte\/components\/ArmedDangerButton\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/knowledge\/.+\.svelte$/,
   // Every plain-JS module in the surface's own folder: the pure projection
@@ -84,31 +84,30 @@ const KNOWLEDGE_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/knowledge\/.+\.js$/,
   /^src\/ui\/svelte\/stores\/adminKnowledgeSection\.js$/,
 ];
-// Tool Studio's own files, plus the lifted-list wiring every manager browser shares (issue 1901).
+// Tool Studio's own files, plus the lifted-list wiring every manager browser shares.
 const TOOL_STUDIO_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/(?:ToolsBrowserView|ToolEditView)\.svelte$/,
   /^src\/ui\/svelte\/stores\/adminToolDraftSection\.js$/,
   BROWSER_LIST_STATE_MATCH,
   /^src\/ui\/svelte\/apps\/manager\/tools\/.+\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/tools\/toolStudio\.js$/,
-  // The shared side-panel fact row the Tool Studio's preview and library inspector render (issue
-  // 881).
+  // The shared side-panel fact row the Tool Studio's preview and library inspector render.
   /^src\/ui\/svelte\/apps\/manager\/IconFactRow\.svelte$/,
 ];
 
-// The shared bulk-edit primitives (issue 1010) and the shared bulk-DELETE card (issue 1132).
+// The shared bulk-edit primitives and the shared bulk-delete card.
 const BULK_STUDIO_SURFACE_PATTERN =
   /^src\/ui\/svelte\/apps\/manager\/(?:BulkSelectionToolbar|BulkEditPanelShell|BulkEditSection|BulkDeleteCard|InspectorPanel)\.svelte$/;
 const RECIPE_BULK_SELECT_PATTERN = /^src\/ui\/svelte\/apps\/manager\/BulkEditSelect\.svelte$/;
 
-// The Component Studio BROWSER's own files (issue 676): the view and every component in
-// `components/`, which is the browser's directory (`component/` is the EDITOR's, mirroring
+// The Component Studio browser's own files: the view and every component in
+// `components/`, which is the browser's directory (`component/` is the editor's, mirroring
 // the Recipe Studio's `recipes/` vs `recipe/` split). Shared by every browser frame below.
 const COMPONENTS_BROWSER_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/ComponentsBrowserView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/components\/.+\.svelte$/,
   BULK_STUDIO_SURFACE_PATTERN,
-  // The Component Studio's three staging insets (issue 1371 r16-list, M23) render through this
+  // The Component Studio's three staging insets render through this
   // one component, which sits directly under `apps/manager/` and would otherwise map to no view.
   /^src\/ui\/svelte\/apps\/manager\/BulkStagingInset\.svelte$/,
 ];
@@ -128,12 +127,12 @@ const BULK_EDIT_MODEL_MATCHES = [
   /^src\/utils\/bulkSelectionModel\.js$/,
 ];
 
-// The Recipe Studio browser's own files (issue 1010), mirroring COMPONENTS_BROWSER_MATCHES.
+// The Recipe Studio browser's own files, mirroring COMPONENTS_BROWSER_MATCHES.
 const RECIPES_BROWSER_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/RecipesBrowserView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/recipes\/.*\.svelte$/,
   BULK_STUDIO_SURFACE_PATTERN,
-  // The Recipe Studio's leave-unchanged select, which is ITS alone since issue 1371 r16-list — see
+  // The Recipe Studio's leave-unchanged select, which is its alone — see
   // `BULK_STUDIO_SURFACE_PATTERN`.
   RECIPE_BULK_SELECT_PATTERN,
 ];
@@ -154,7 +153,7 @@ const RECIPE_BULK_EDIT_MODEL_MATCHES = [
   /^src\/utils\/bulkSelectionModel\.js$/,
 ];
 
-// The player Crafting tab's requirement surface (issue 917): the slot rail, the single open
+// The player Crafting tab's requirement surface: the slot rail, the single open
 // chooser, the shared essence pool and the consumption-plan panel.
 const REQUIREMENT_RAIL_MATCHES = [
   /^src\/ui\/svelte\/apps\/crafting\/detail\//,
@@ -170,7 +169,7 @@ const requirementRailFrame = (id, label) => ({
   matches: REQUIREMENT_RAIL_MATCHES,
 });
 
-// The page header and the model behind it (issue 1720): the trail, the eyebrow, the title and the
+// The page header and the model behind it: the trail, the eyebrow, the title and the
 // header actions of every manager frame the shell appears in are drawn by these six.
 const PAGE_HEADER_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/ManagerPageHeader\.svelte$/,
@@ -188,7 +187,7 @@ const WORLD_NAVIGATION_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/Gathering(Parties|Realms|MapLinks)Tab\.svelte$/,
 ];
 
-// The iterative frames (issue 3046), each one same-named label over the sources that draw it.
+// The iterative frames, each one same-named label over the sources that draw it.
 const CRAFTING_SETTINGS_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/CraftingSettingsView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/crafting-settings\//,
@@ -211,7 +210,7 @@ const worldNavigationFrame = (id, label) => ({
 
 export const VIEW_RECIPES = Object.freeze([
   {
-    // The system inspectors' filling root and pinned foot (issue 2498): the four browsers whose
+    // The system inspectors' filling root and pinned foot: the four browsers whose
     // record verbs render through it, each at its default selection.
     id: 'manager-inspector-panel',
     label: 'Manager system inspectors — record verbs pinned to the rail foot',
@@ -265,7 +264,7 @@ export const VIEW_RECIPES = Object.freeze([
     id: 'manager-system-edit',
     label: 'Manager system settings',
     smokeLabels: ['manager-system-edit-normal', 'manager-system-edit-narrow'],
-    // Issue 768: the settings-list child cards (CharacterPrerequisitesCard and any
+    // The settings-list child cards (CharacterPrerequisitesCard and any
     // future `system/` card) render inside this frame, so a change to one maps to a
     // system-edit screenshot rather than the generic fallback.
     matches: [
@@ -274,7 +273,7 @@ export const VIEW_RECIPES = Object.freeze([
     ],
   },
   {
-    // Issue 767: the unsaved-changes chip + dirty-draft guard for the identity form.
+    // The unsaved-changes chip + dirty-draft guard for the identity form.
     id: 'manager-system-edit-dirty',
     label: 'Manager system settings — unsaved-changes chip',
     smokeLabels: ['manager-system-edit-dirty'],
@@ -285,7 +284,7 @@ export const VIEW_RECIPES = Object.freeze([
     ],
   },
   {
-    // Issue 768: the settings-list ergonomics proof frame — Character Modifiers, Character
+    // The settings-list ergonomics proof frame — Character Modifiers, Character
     // Prerequisites and Currency Units seeded with ≥2 entries, with the shared IconPicker open on a
     // modifier, the Currency section collapsed, and the row-level copy buttons visible.
     id: 'manager-system-edit-lists',
@@ -295,7 +294,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/system\/.+\.svelte$/,
       /^src\/systems\/characterModifierPrerequisiteCopy\.js$/,
-      // The shared IconPicker and the vocabulary it lists (issue 1269).
+      // The shared IconPicker and the vocabulary it lists.
       /^src\/ui\/svelte\/components\/IconPicker\.svelte$/,
       /^src\/ui\/svelte\/util\/(?:essenceIcons\.js|foundryIconVocabulary\.js|foundryIconCatalogue\.(?:js|json))$/,
     ],
@@ -305,8 +304,7 @@ export const VIEW_RECIPES = Object.freeze([
     label: 'World currency configuration (spend strategy, units, macros)',
     smokeLabels: ['currency-actor-property', 'currency-macro', 'currency-actor-inventory'],
     matches: [
-      // The editor itself, world scope since issue 1278. It used to be a card inside
-      // `SystemEditView`, which is why this recipe once had no view of its own.
+      // The editor itself, world scope; it is not a card inside `SystemEditView`.
       /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
       /^src\/systems\/CurrencyConfigStore\.js$/,
       /^src\/systems\/currencyProfile\.js$/,
@@ -315,7 +313,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/stores\/adminCurrencySection\.js$/,
     ],
   },
-  // The Component Studio (issue 676). See COMPONENTS_BROWSER_MATCHES for the two
+  // The Component Studio. See COMPONENTS_BROWSER_MATCHES for the two
   // deliberately-distinct directories.
   {
     id: 'manager-components',
@@ -329,7 +327,7 @@ export const VIEW_RECIPES = Object.freeze([
     'manager-components-progressive',
     'Manager components browser — progressive difficulty badge (value + None)',
   ),
-  // Issue 772: the bulk-edit state — rows multi-selected, the selection toolbar, and the rail's
+  // The bulk-edit state — rows multi-selected, the selection toolbar, and the rail's
   // staged bulk panel.
   componentsBrowserFrame(
     'manager-components-bulk-edit',
@@ -351,7 +349,7 @@ export const VIEW_RECIPES = Object.freeze([
     'Manager components browser — bulk edit, progressive DC section + empty item-tag copy',
     [...BULK_EDIT_MODEL_MATCHES],
   ),
-  // Issue 801: the grouped-category continuation frame — a category split across a page boundary,
+  // The grouped-category continuation frame — a category split across a page boundary,
   // its continuation slice ("N of M") at the head of the next page.
   {
     id: 'manager-components-grouped-continuation',
@@ -365,7 +363,7 @@ export const VIEW_RECIPES = Object.freeze([
       BROWSER_LIST_STATE_MATCH,
     ],
   },
-  // Issue 800: write-time resolution of source descriptions.
+  // Write-time resolution of source descriptions.
   {
     id: 'manager-components-description-before',
     label: 'Component description — BEFORE (un-repaired world, raw directive text)',
@@ -406,11 +404,11 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/ComponentEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/component\/.+\.svelte$/,
-      // The essence quantity card (issue 772) lives under `components/` — the browser's directory,
+      // The essence quantity card lives under `components/` — the browser's directory,
       // because the browser's bulk panel renders it too — but the editor renders it as well,
       // four-up.
       /^src\/ui\/svelte\/apps\/manager\/components\/EssenceQuantityCard\.svelte$/,
-      // The complication trigger sentence the complications section draws (issue 1790).
+      // The complication trigger sentence the complications section draws.
       /^src\/ui\/model\/complicationSummary\.js$/,
     ],
   },
@@ -427,8 +425,8 @@ export const VIEW_RECIPES = Object.freeze([
   {
     id: 'manager-component-edit-salvage',
     label: 'Manager component editor — salvage authoring (enable toggle, result groups, routing, DC presets)',
-    // `-off` photographs the collapsed/OFF salvage body: the state decision 6
-    // guarantees every existing world shows, and the one Ruling A governs.
+    // `-off` photographs the collapsed/off salvage body: the state every
+    // existing world shows.
     smokeLabels: ['manager-component-edit-salvage', 'manager-component-edit-salvage-off'],
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/ComponentEditView\.svelte$/,
@@ -437,7 +435,7 @@ export const VIEW_RECIPES = Object.freeze([
     ],
   },
   {
-    // Issue 764: the Simple-mode salvage editor at its one-success-group cap — the Add result set
+    // The Simple-mode salvage editor at its one-success-group cap — the Add result set
     // control hidden and the required hint shown.
     id: 'manager-component-edit-salvage-simple',
     label: 'Manager component editor — Simple-mode salvage single-group cap (no Add result set, required hint)',
@@ -466,8 +464,8 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/checks\/checksReadiness\.js$/,
     ],
   },
-  // Issue 752: the Checks → Crafting tab scrolled to the failure-consumption controls (evidence for
-  // #736's #712 half).
+  // The Checks → Crafting tab scrolled to the failure-consumption controls (evidence for
+  // the failure-consumption half).
   {
     id: 'manager-checks-crafting-consumption',
     label: 'Manager Checks tab — crafting failure-consumption controls',
@@ -475,13 +473,13 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\/ChecksView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/checks\/CraftingCheckEditor\.svelte$/,
-      // Issue 1036: the simple-mode editor and the shared drop primitive it was converted onto.
+      // The simple-mode editor and the shared drop primitive it was converted onto.
       /^src\/ui\/svelte\/apps\/manager\/checks\/SimpleCraftingCheckEditor\.svelte$/,
       /^src\/ui\/svelte\/components\/ItemDropZone\.svelte$/,
     ],
   },
   {
-    // Issue 770: the check-modifier catalogue card — its own frame (the crafting tab scrolls to the
+    // The check-modifier catalogue card — its own frame (the crafting tab scrolls to the
     // failure-consumption card for the frame above, so the modifier card needs a dedicated capture
     // to show its IconPicker + label + `@`-expression rows and the default-modifier pill
     // multi-select un-cropped).
@@ -491,7 +489,7 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\/ChecksView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/checks\/CraftingModifierCatalogueCard\.svelte$/,
-      // The catalogue's entry row, extracted out of that card at issue 1373's round 4 so the Tool
+      // The catalogue's entry row, extracted out of that card so the Tool
       // Studio's check-bonus picker draws the same one.
       /^src\/ui\/svelte\/apps\/manager\/ModifierLibraryRow\.svelte$/,
       /^src\/ui\/svelte\/components\/ModifierPillSelect\.svelte$/,
@@ -503,14 +501,14 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['manager-tags-categories-normal', 'manager-tags-categories-stacked'],
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/TagsCategoriesView\.svelte$/,
-      // The shared vocabulary shell and its per-panel card (issue 1915), which replaced both the
+      // The shared vocabulary shell and its per-panel card, which replaced both the
       // retired tab strip and the inspector rail's explainer cards on this screen.
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/(vocabularyShell|systemVocabularyStudio)\.js$/,
       /^src\/ui\/model\/vocabulary(?:Cascade|Usage)\.js$/,
     ],
   },
-  // Issue 752: the Item tags vocabulary rows (evidence for #735's row rendering).
+  // The Item tags vocabulary rows.
   {
     id: 'manager-tags-categories-tags-tab',
     label: 'Manager tags and categories — Item tags rows',
@@ -523,7 +521,7 @@ export const VIEW_RECIPES = Object.freeze([
     ],
   },
   {
-    // The GM Essence Studio (issue 1036).
+    // The GM Essence Studio.
     id: 'manager-essences',
     label: 'Manager essences',
     // Only the three labels the smoke harness actually emits appear here; this list is the scoped
@@ -538,11 +536,10 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/Essence(?:Browser|Edit)View\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/essences\//,
       // `essencePreviewRow` builds the two synthetic tiles the editor's "How players see it" rail
-      // mounts, so a change to it is only visible in `manager-essence-edit-first-state` (issue
-      // 1124).
+      // mounts, so a change to it is only visible in `manager-essence-edit-first-state`.
       /^src\/ui\/svelte\/util\/(?:essenceIcons|essencePreviewRow|managerColorTokens)\.js$/,
       /^src\/ui\/model\/essence(?:BrowserModel|BulkEditModel|Validation)\.js$/,
-      // The shared bulk-delete card (issue 1132).
+      // The shared bulk-delete card.
       /^src\/ui\/svelte\/apps\/manager\/BulkDeleteCard\.svelte$/,
       BROWSER_LIST_STATE_MATCH,
       BULK_SELECTION_MATCH,
@@ -610,12 +607,12 @@ export const VIEW_RECIPES = Object.freeze([
     // `manager-recipes-no-check` photographs the row's "No check" warning pill.
     smokeLabels: ['manager-recipes-normal', 'manager-recipes-narrow', 'manager-recipes-no-check'],
     // The library inspector deliberately lives under `apps/manager/recipes/` and not
-    // `apps/manager/recipe/` (issue 643): the latter is RECIPE_EDIT_MATCHES, so a browser-side
+    // `apps/manager/recipe/`: the latter is RECIPE_EDIT_MATCHES, so a browser-side
     // component placed there would republish the five recipe-EDITOR frames and never the browser
     // frame.
     matches: RECIPES_BROWSER_MATCHES,
   },
-  // Issue 1010: the Recipe Studio's bulk-edit states — rows multi-selected, the shared selection
+  // The Recipe Studio's bulk-edit states — rows multi-selected, the shared selection
   // toolbar, and the rail's staged bulk panel in place of the single-recipe inspector.
   recipesBrowserFrame(
     'manager-recipes-bulk-edit',
@@ -631,7 +628,7 @@ export const VIEW_RECIPES = Object.freeze([
     'Manager recipes browser — bulk edit, pristine draft (three Unchanged segments, both check-tier sentinels, Apply inert)',
     [/^src\/ui\/svelte\/components\/SelectionCheckbox\.svelte$/, ...RECIPE_BULK_EDIT_MODEL_MATCHES, BULK_SELECTION_MATCH],
   ),
-  // Acceptance criterion 6's frame: the pre-flight warning Callout over the rows the browser has
+  // The pre-flight warning Callout over the rows the browser has
   // itself pilled `Can't enable`.
   recipesBrowserFrame(
     'manager-recipes-bulk-edit-blocked',
@@ -642,7 +639,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/model\/recipeBrowserModel\.js$/,
     ],
   ),
-  // Issue 801: the grouped-category continuation frame for the recipe library.
+  // The grouped-category continuation frame for the recipe library.
   {
     id: 'manager-recipes-grouped-continuation',
     label: 'Manager recipes browser — grouped category continued across a page boundary',
@@ -655,41 +652,39 @@ export const VIEW_RECIPES = Object.freeze([
       BROWSER_LIST_STATE_MATCH,
     ],
   },
-  // Issue 806: the editor round-trip preservation frame.
+  // The editor round-trip preservation frame.
   {
     id: 'manager-recipes-editor-roundtrip',
-    label: 'Manager recipes browser — category filter + collapsed group preserved across an editor round-trip (#806)',
+    label: 'Manager recipes browser — category filter + collapsed group preserved across an editor round-trip',
     smokeLabels: ['manager-recipes-editor-roundtrip'],
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/RecipesBrowserView\.svelte$/,
       /^src\/ui\/model\/recipeBrowserModel\.js$/,
     ],
   },
-  // Issue 877 turned the report from a raw-HTML DialogV2 into a Svelte modal, so the
-  // rendering file is now `ImportReportModal.svelte` rather than the app shell's HTML
-  // builder — and `Modal.svelte`, the chrome BOTH import-flow modals render
-  // through, changes this frame's appearance too. All four are load-bearing.
+  // The report renders in `ImportReportModal.svelte`, and `Modal.svelte`, the chrome both
+  // import-flow modals render through, changes this frame's appearance too. All four are load-bearing.
   {
     id: 'manager-import-report',
-    label: 'Manager import — post-import unresolved-reference report (#492, #877)',
+    label: 'Manager import — post-import unresolved-reference report',
     smokeLabels: ['manager-import-report'],
     matches: [
       /^src\/ui\/SvelteCraftingSystemManagerApp\.svelte\.js$/,
-      // The two import dialogs and the report assembly moved here (issue 1674).
+      // The two import dialogs and the report assembly moved here.
       /^src\/ui\/managerServices\.js$/,
       /^src\/ui\/presenters\/importReportContent\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/ImportReportModal\.svelte$/,
       /^src\/ui\/svelte\/components\/Modal\.svelte$/,
-      // The model that opens both import-flow modals (issue 1721).
+      // The model that opens both import-flow modals.
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
     ],
   },
-  // Issue 771: folder-aware categorization mapping modal, shown before a folder / whole-pack
+  // Folder-aware categorization mapping modal, shown before a folder / whole-pack
   // component drop commits. Its own single-frame view (collect publishes only candidates[0] per
   // id).
   {
     id: 'manager-import-folder-mapping',
-    label: 'Manager import — folder-aware categorization mapping step (#771)',
+    label: 'Manager import — folder-aware categorization mapping step',
     smokeLabels: ['manager-import-folder-mapping'],
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/ImportFolderMappingModal\.svelte$/,
@@ -700,7 +695,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/importFlowModel\.svelte\.js$/,
     ],
   },
-  // The gated Crafting nav group (issue 511) publishes three distinct frames — the expanded group
+  // The gated Crafting nav group publishes three distinct frames — the expanded group
   // rail, the Books & Scrolls surface, and the Settings placeholder.
   {
     id: 'manager-crafting-group',
@@ -714,7 +709,7 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['manager-books-scrolls-normal'],
     matches: [/^src\/ui\/svelte\/apps\/manager\/BooksScrollsView\.svelte$/],
   },
-  // Issue 797: the recipe-item editor's Validation tab, brought to parity with the recipe editor's
+  // The recipe-item editor's Validation tab, brought to parity with the recipe editor's
   // Validation tab (summary card + count tiles + grouped bordered rows with status pills).
   {
     id: 'manager-recipe-item-validation',
@@ -734,7 +729,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/RecipeItemEditor\.svelte$/,
     ],
   },
-  // Issue 785: the GM Knowledge surface.
+  // The GM Knowledge surface.
   {
     id: 'manager-knowledge',
     label: 'Manager Knowledge surface (roster, owned copies, learned recipes, narrow)',
@@ -759,16 +754,15 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['manager-crafting-settings'],
     matches: [...PAGE_HEADER_MATCHES, /^src\/ui\/svelte\/apps\/manager\/CraftingSystemManagerRoot\.svelte$/],
   },
-  // Issue 752: the Crafting → Settings surface of an ALCHEMY-mode system (evidence for #736's #713
-  // half).
+  // The Crafting → Settings surface of an alchemy-mode system.
   {
     id: 'manager-alchemy-settings',
     label: 'Manager Crafting → Settings for an alchemy-mode system',
     smokeLabels: ['manager-alchemy-settings'],
     matches: [/^src\/ui\/svelte\/apps\/manager\/CraftingSettingsView\.svelte$/],
   },
-  // Issue 752: the selected-system rail with experimental features disabled (evidence for #746 —
-  // crafting group unconditional, graph absent).
+  // The selected-system rail with experimental features disabled: the
+  // crafting group is unconditional and the graph is absent.
   {
     id: 'manager-experimental-off',
     label: 'Manager rail — experimental features disabled',
@@ -807,7 +801,7 @@ export const VIEW_RECIPES = Object.freeze([
   // body).
   recipeEditFrame('manager-recipe-edit-normal', 'Manager recipe editor — overview / identity'),
   recipeEditFrame('manager-recipe-edit-ingredients', 'Manager recipe editor — ingredients (components, OR groups, tags)'),
-  // Issue 684: the essence + currency-cost rows sit below the fold of the ingredients frame above,
+  // The essence + currency-cost rows sit below the fold of the ingredients frame above,
   // so they get their own scrolled frame (the harness scrolls the last currency-cost row into view
   // before capturing).
   recipeEditFrame('manager-recipe-edit-ingredients-cost', 'Manager recipe editor — ingredients scrolled to essence + currency-cost rows (with steppers)'),
@@ -815,7 +809,7 @@ export const VIEW_RECIPES = Object.freeze([
   recipeEditFrame('manager-recipe-edit-multistep', 'Manager recipe editor — multi-step durations'),
   recipeEditFrame('manager-recipe-edit-results', 'Manager recipe editor — results (routed-by-check outcome sets)'),
   recipeEditFrame('manager-recipe-edit-results-multistep', 'Manager recipe editor — results (per-step content, multi-step)'),
-  // Multi-step visibility gating (issue 710).
+  // Multi-step visibility gating.
   {
     id: 'manager-multistep-disable-confirm',
     label: 'Manager system settings — disable multi-step recipes confirm',
@@ -829,14 +823,14 @@ export const VIEW_RECIPES = Object.freeze([
     /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
     /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeTools(?:Tab|Section)\.svelte$/,
   ]),
-  // The Access tab is mode-conditional (issue 676 rehomed it from the deleted context rail).
+  // The Access tab is mode-conditional.
   {
     ...recipeEditFrame('manager-recipe-edit-access-rail', 'Manager recipe editor — restricted-visibility Access tab (players and characters with access)'),
-    // The rail's resolved player and character rows (issue 1790).
+    // The rail's resolved player and character rows.
     matches: [...RECIPE_EDIT_MATCHES, /^src\/ui\/model\/recipeAccessRoster\.js$/],
   },
   // The manager's Access VIEW — the recipe list and grant inspector of a restricted system — as
-  // distinct from the recipe editor's Access tab above (issue 942).
+  // distinct from the recipe editor's Access tab above.
   {
     id: 'manager-access-view',
     label: 'Manager Access view — restricted-visibility recipe list and grant inspector',
@@ -847,7 +841,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/model\/recipeAccessRoster\.js$/,
     ],
   },
-  // The Books & Scrolls tab body (issue 796).
+  // The Books & Scrolls tab body.
   recipeEditFrame('manager-recipe-edit-books-scrolls', 'Manager recipe editor — Books & Scrolls tab (linked-book grid fills the panel)'),
   {
     id: 'player-gathering',
@@ -872,14 +866,14 @@ export const VIEW_RECIPES = Object.freeze([
   },
   {
     id: 'player-gathering-stacked',
-    label: 'Player gathering — narrow window stacked columns (#330)',
+    label: 'Player gathering — narrow window stacked columns',
     smokeLabels: ['player-gathering-stacked'],
     matches: [/^src\/ui\/svelte\/apps\/gathering\//, /^src\/ui\/SvelteFabricateApp\.svelte\.js$/, /^src\/ui\/playerServices\.js$/],
   },
   {
     id: 'player-crafting',
     label: 'Player crafting tab',
-    // `player-crafting-alternatives` (issue 552, the IngredientOptionSelector "Alternatives"
+    // `player-crafting-alternatives` (the IngredientOptionSelector "Alternatives"
     // radiogroup) is listed first and also sorts alphabetically ahead of the other frames, so
     // `collect` (which copies the first candidate after an alphabetical sort) prefers it —
     // surfacing the per-slot option selector as the primary evidence for a change under crafting/.
@@ -891,7 +885,7 @@ export const VIEW_RECIPES = Object.freeze([
       'player-crafting-run-summary',
     ],
     // The presenter builds every row these frames render, including the headline Produces row a
-    // multi-step recipe resolves from its terminal step (issue 1907), so a change to it belongs
+    // multi-step recipe resolves from its terminal step, so a change to it belongs
     // here rather than in the `theme-or-global-ui` fallback.
     matches: [/^src\/ui\/svelte\/apps\/crafting\//, CRAFTING_LISTING_BUILDER_PATTERN],
   },
@@ -901,7 +895,7 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['player-crafting-roll-prompt'],
     matches: [
       /^src\/ui\/svelte\/apps\/crafting\/(?:rollPrompt\.js|rollPromptHost\.js|RollPrompt(?:Footer|AdditionalDice)?\.svelte)$/,
-      // Issue 2008: the additional-dice control's presenter.
+      // The additional-dice control's presenter.
       /^src\/ui\/presenters\/additionalDicePrompt\.js$/,
     ],
   },
@@ -909,10 +903,7 @@ export const VIEW_RECIPES = Object.freeze([
     id: 'player-crafting-essence-legacy',
     label: 'Player crafting — legacy set-level essence authored icon',
     smokeLabels: ['player-crafting-essence-legacy'],
-    // Issue 1506 deleted the second matcher, which named the crafting essence thumbnail, rather
-    // than re-pointing it: that component was retired into the shared art tile, so the pattern
-    // could never match again while this test went on passing — a mirror whose guard cannot see its
-    // own staleness.
+    // The crafting essence thumbnail is the shared art tile, so no separate matcher names it.
     matches: [/^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/],
   },
   {
@@ -943,15 +934,14 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['player-crafting-stacked'],
     matches: [/^src\/ui\/svelte\/apps\/crafting\//, /^src\/ui\/SvelteFabricateApp\.svelte\.js$/, /^src\/ui\/playerServices\.js$/],
   },
-  // Issue 752: the roll-result box (awarded pills + outcome) after a craft (evidence for #727's
-  // pill fix).
+  // The roll-result box (awarded pills + outcome) after a craft.
   {
     id: 'player-crafting-roll-result',
     label: 'Player crafting — roll-result box (awarded pills + outcome)',
     smokeLabels: ['player-crafting-roll-result'],
     matches: [/^src\/ui\/svelte\/apps\/crafting\/detail\//],
   },
-  // The progressive player stage list (issue 651).
+  // The progressive player stage list.
   {
     id: 'player-crafting-progressive',
     label: 'Player crafting — progressive stage list, reorder allowed (default)',
@@ -977,7 +967,7 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['player-crafting-progressive-stacked'],
     matches: [/^src\/ui\/svelte\/apps\/crafting\//, /^src\/ui\/SvelteFabricateApp\.svelte\.js$/, /^src\/ui\/playerServices\.js$/],
   },
-  // The explicit multi-step simple recipe detail (issue 765): per-step material blocks, the
+  // The explicit multi-step simple recipe detail: per-step material blocks, the
   // multi-step hint strip, one terminal produces row, and no check card.
   {
     id: 'player-crafting-multistep',
@@ -985,7 +975,7 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['player-crafting-multistep'],
     matches: [/^src\/ui\/svelte\/apps\/crafting\//, CRAFTING_LISTING_BUILDER_PATTERN],
   },
-  // The requirement-rail redesign (issue 917).
+  // The requirement-rail redesign.
   requirementRailFrame(
     'player-crafting-slot-rail',
     'Player crafting — requirement rail: met fixed slot, unchosen choice slot (accent), short essence slot',
@@ -1010,7 +1000,7 @@ export const VIEW_RECIPES = Object.freeze([
     'player-crafting-consumption-plan',
     'Player crafting — consumption plan: fixed row, essence-carrier row, and the still-to-choose line',
   ),
-  // The player Alchemy workbench (issue 543) publishes three distinct frames — the discipline
+  // The player Alchemy workbench publishes three distinct frames — the discipline
   // chooser, the three-column workbench, and the narrow stacked layout.
   {
     id: 'player-alchemy',
@@ -1036,15 +1026,15 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['fabricate-journal'],
     matches: [/^src\/ui\/svelte\/apps\/journal\//],
   },
-  // Issue 752: the Journal with a crafting history run selected so the run-detail requirements card
-  // (RunDetail + StepDetails) is visible (evidence for #748, and future #738).
+  // The Journal with a crafting history run selected so the run-detail requirements card
+  // (RunDetail + StepDetails) is visible.
   {
     id: 'fabricate-journal-craft-detail',
     label: 'Player Journal — crafting run detail (requirements card)',
     smokeLabels: ['fabricate-journal-craft-detail'],
     matches: [/^src\/ui\/svelte\/apps\/journal\//],
   },
-  // Issue 3046: the player's workpiece after the iterative attempts, in the Journal and Crafting.
+  // The player's workpiece after the iterative attempts, in the Journal and Crafting.
   singleLabelFrame([
   /^src\/ui\/svelte\/apps\/journal\/iterative\//,
   /^src\/ui\/presenters\/iterative\/(?:workpieceStepCard|attemptCheckKind)\.js$/,
@@ -1059,7 +1049,7 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['player-inventory'],
     matches: [/^src\/ui\/svelte\/apps\/inventory\//],
   },
-  // The player salvage surface (issue 675). Deliberately narrow — the salvage tree and its panel
+  // The player salvage surface. Deliberately narrow — the salvage tree and its panel
   // only, not `apps/inventory/**`.
   {
     id: 'player-salvage',
@@ -1074,7 +1064,7 @@ export const VIEW_RECIPES = Object.freeze([
     ],
   },
   {
-    // Issue 764: the GM-facing Simple-mode misconfigured salvage cue — the
+    // The GM-facing Simple-mode misconfigured salvage cue — the
     // `SalvageMisconfiguredBody` with Simple-specific copy and the mode banner suppressed, for a
     // stored multi-success-group Simple config.
     id: 'player-salvage-misconfigured',
@@ -1083,7 +1073,7 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [/^src\/ui\/svelte\/apps\/inventory\/detail\/salvage\/SalvageMisconfiguredBody\.svelte$/],
   },
   {
-    // Issue 777: the pre-roll required-tools disclosure — the `SalvageToolRequirements` section
+    // The pre-roll required-tools disclosure — the `SalvageToolRequirements` section
     // with one available (green) and one unavailable (red) chip row, the state the existing
     // player-salvage capture walk cannot reach.
     id: 'player-salvage-tools',
@@ -1092,7 +1082,7 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [/^src\/ui\/svelte\/apps\/inventory\/detail\/salvage\/SalvageToolRequirements\.svelte$/],
   },
   {
-    // Issue 766: the one-card-per-unified-physical-stack collapse — a single card for a stack
+    // The one-card-per-unified-physical-stack collapse — a single card for a stack
     // registered in two crafting systems, carrying the role=radiogroup System selector that
     // re-scopes the whole detail body.
     id: 'player-inventory-multi-system',
@@ -1110,8 +1100,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/svelte\/apps\/FabricateAppRoot\.svelte$/,
     ],
   },
-  // Issue 752: the crafting result card posted to chat after a craft (evidence for #727's
-  // roll-total fix).
+  // The crafting result card posted to chat after a craft.
   {
     id: 'chat-craft-card',
     label: 'Chat — crafting result card',
@@ -1121,7 +1110,7 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/presenters\/SalvageChatCard\.js$/,
     ],
   },
-  // Issue 2006: the success-counting result cards, rolled deterministically in real Foundry.
+  // The success-counting result cards, rolled deterministically in real Foundry.
   {
     id: 'chat-craft-card-count',
     label: 'Chat — success-counting crafting result cards and their summed control',
@@ -1132,7 +1121,7 @@ export const VIEW_RECIPES = Object.freeze([
       'chat-craft-card-count-zero',
       'chat-craft-card-count-bought',
       'chat-craft-card-over-control',
-      // Issue 2007: the same count presenters also render the counting advantage case.
+      // The same count presenters also render the counting advantage case.
       'chat-craft-card-advantage-count',
     ],
     matches: [
@@ -1140,11 +1129,11 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/systems\/countDisplayEvidence\.js$/,
     ],
   },
-  // Issue 2005: the roll-under result cards and the refusal, against the summed roll-over control.
+  // The roll-under result cards and the refusal, against the summed roll-over control.
   {
     id: 'chat-craft-card-under',
     label: 'Chat — roll-under crafting result cards, their refusal and the roll-over control',
-    // Issue 2007: the same sum-check presenters also render its keep, bonus-die and off cases.
+    // The same sum-check presenters also render its keep, bonus-die and off cases.
     smokeLabels: [
       'chat-craft-card-under-pass',
       'chat-craft-card-under-fail',
@@ -1169,11 +1158,11 @@ export const VIEW_RECIPES = Object.freeze([
       /^src\/ui\/InteractableConfigApp\.svelte\.js$/,
     ],
   },
-  // The source/identity section (issue 342) publishes two distinct frames (the unconfigured "Needs
+  // The source/identity section publishes two distinct frames (the unconfigured "Needs
   // configuration" state + the configured re-target picker).
   {
     id: 'interactable-config-needs-configuration',
-    label: 'Canvas interactable config — unconfigured "Needs configuration" state (#342)',
+    label: 'Canvas interactable config — unconfigured "Needs configuration" state',
     smokeLabels: ['interactable-config-needs-configuration'],
     matches: [
       /^src\/ui\/svelte\/apps\/InteractableConfigRoot\.svelte$/,
@@ -1183,7 +1172,7 @@ export const VIEW_RECIPES = Object.freeze([
   },
   {
     id: 'interactable-config-source-configured',
-    label: 'Canvas interactable config — configured source/identity section (#342)',
+    label: 'Canvas interactable config — configured source/identity section',
     smokeLabels: ['interactable-config-source-configured'],
     matches: [
       /^src\/ui\/svelte\/apps\/InteractableConfigRoot\.svelte$/,
@@ -1284,8 +1273,8 @@ export function mapChangedFilesToViews(files = []) {
 }
 
 // The flat, de-duplicated list of smoke labels the views a PR's changed files affect map to — the
-// exact target set the scoped `screenshots` capture profile (`scripts/foundry-test-run.mjs`, issue
-// #826) should capture.
+// exact target set the scoped `screenshots` capture profile (`scripts/foundry-test-run.mjs`)
+// should capture.
 export function smokeLabelsForChangedFiles(files = []) {
   const labels = [];
   for (const view of mapChangedFilesToViews(files)) {
@@ -1522,7 +1511,7 @@ export function isExemptByLabel(labels = [], exemptLabel = DEFAULT_EXEMPT_LABEL)
   return labels.some(label => String(label).trim().toLowerCase() === target);
 }
 
-// Conservative label sanitization (salvaged from #823, Design H hardening #1). A view label flows
+// Conservative label sanitization: a view label flows
 // unescaped into `![label](url)` alt-text + the managed PR-body block, an injection/block-breakout
 // vector.
 export function sanitizeLabel(label = '') {
@@ -1557,7 +1546,7 @@ function frameMarkdown(prNumber, alt, caption, url) {
 }
 
 /**
- * The PR body with the managed block capped at {@link SCREENSHOT_BODY_MAX} (issue 3195): every frame
+ * The PR body with the managed block capped at {@link SCREENSHOT_BODY_MAX}: every frame
  * when they fit, else the largest primary-first prefix (at least one frame) with a counts line and a
  * compact list of the rest, the list dropped only when one frame and it cannot fit together.
  */
@@ -1645,7 +1634,7 @@ async function defaultS3ListAndDelete(region) {
 
 // A normalized, filesystem-safe S3 key path segment: reject `..`, path separators,
 // and anything but a revision-shaped token so a supplied headSha cannot escape the
-// PR-scoped prefix (parity with the PR-number validation). Salvaged from #823.
+// PR-scoped prefix (parity with the PR-number validation).
 function normalizeHeadShaSegment(headSha) {
   if (headSha === undefined || headSha === null || headSha === '') return '';
   const value = String(headSha).trim();
@@ -1702,7 +1691,7 @@ export async function deletePrScreenshotsFromS3({ prNumber, root = ROOT, config,
   return impl({ bucket: cfg.bucket, prefix });
 }
 
-// Design-library frames (issue 2413) are supplementary and best-effort: the capture leaves
+// Design-library frames are supplementary and best-effort: the capture leaves
 // `<frame-id>.png` files and `manifest.json` in the library directory, and every string the
 // selection or the manifest carries reaches the PR body only through `libraryText`.
 const LIBRARY_FRAME_FILE = /^[a-z0-9-]+\.png$/;

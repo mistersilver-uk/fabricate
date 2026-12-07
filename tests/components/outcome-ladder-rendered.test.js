@@ -1,5 +1,5 @@
 /**
- * Issue 2257 D19: OutcomeLadder's yield chips in a 240px column, measured in Chromium: every chip
+ * OutcomeLadder's yield chips in a 240px column, measured in Chromium: every chip
  * stays inside its tier, a choice group keeps its whole name while its members wrap at whitespace,
  * a long item name ellipsizes with its full name as its title, and a one-line chip is 24px tall.
  */
@@ -137,7 +137,7 @@ after(async () => {
   await browser?.close();
 });
 
-describe('OutcomeLadder yield chips at 240px, rendered (issue 2257 D19)', () => {
+describe('OutcomeLadder yield chips at 240px, rendered', () => {
   it('keeps every chip inside its tier', () => {
     assert.deepEqual(Object.keys(chips), ['long', 'group', 'short']);
     for (const [id, { box, yields }] of Object.entries(chips)) {

@@ -1,4 +1,4 @@
-/** The `fabricate.interactable` fixtures the canvas suites share (issue 1704). */
+/** The `fabricate.interactable` fixtures the canvas suites share. */
 
 import { gridScene } from './regionContainmentFakes.js';
 

@@ -80,7 +80,7 @@ export function createCraftingSettingsActions({
   refresh,
   confirmDiscardDirty,
 }) {
-  // Flat system-level visibility strategy (issue 511). Non-destructive: unlike `setResolutionMode`,
+  // Flat system-level visibility strategy. Non-destructive: unlike `setResolutionMode`,
   // switching `visibilityMode` migrates no recipes and needs no confirm — it only re-gates the
   // Crafting authoring surface.
   async function setVisibilityMode(mode) {

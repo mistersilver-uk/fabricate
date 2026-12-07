@@ -1,5 +1,5 @@
 /**
- * The published `TintSwatches` on Fabricate's real Svelte runtime (issue 2901), through a fresh
+ * The published `TintSwatches` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, under a Fabricate window root: the radio group and
  * its radios, the swatches `tints` offers, the names `ariaLabel` and `labels` give them, the
  * checked radio and its one Tab stop, a press, Space and the arrow, Home and End keys and their
@@ -232,12 +232,11 @@ describe('the published TintSwatches names', () => {
   });
 
   it('names a radio by its labels text, and by Fabricate’s name where that is blank or absent', async () => {
-    const { handle, radio } = mountStrip({
-      labels: { rose: 'Rose (a faction colour)', sage: '  ', mist: 4, crimson: 'Crimson' },
-    });
+    const labels = { rose: 'Rose (a faction colour)', sage: '  ', mist: 4, crimson: 'Crimson' };
+    const { handle, radio } = mountStrip({ labels });
     await settle();
-    assert.equal(radio('rose').getAttribute('aria-label'), 'Rose (a faction colour)');
-    assert.equal(radio('rose').getAttribute('title'), 'Rose (a faction colour)');
+    assert.equal(radio('rose').getAttribute('aria-label'), labels.rose);
+    assert.equal(radio('rose').getAttribute('title'), labels.rose);
     assert.equal(radio('sage').getAttribute('aria-label'), 'Sage');
     assert.equal(radio('mist').getAttribute('aria-label'), 'Mist');
     handle.destroy();

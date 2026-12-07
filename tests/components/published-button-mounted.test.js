@@ -1,9 +1,9 @@
 /**
- * The published `Button` on Fabricate's real Svelte runtime (issue 2452), through a fresh seam
+ * The published `Button` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the one native button
  * it draws at each visual role, a press and its `onclick`, an update that keeps the node and its
  * focus, the native `disabled`, every refusal the entry adds, the standalone style root it is drawn
- * under in a companion's own shell (issue 2456), and a button in a published `EmptyState`'s content
+ * under in a companion's own shell, and a button in a published `EmptyState`'s content
  * slot; then its two `aria` keys, read off the button.
  * The `type` and the mark for keyboard focus are read here because the component writes both on a
  * `svelte:element`, where the static gates see the mark and not the type.
@@ -205,10 +205,11 @@ describe('a press on the published Button', () => {
     node.focus();
     assert.ok(document.activeElement === node, 'the button takes focus');
     const next = recorder();
-    assert.equal(handle.update({ children: 'Filters cleared', onclick: next.record }), true);
+    const children = 'Filters cleared';
+    assert.equal(handle.update({ children, onclick: next.record }), true);
     await settle();
     assert.ok(button() === node, 'the same button node');
-    assert.equal(node.textContent, 'Filters cleared');
+    assert.equal(node.textContent, children);
     assert.ok(document.activeElement === node, 'focus stays on it');
     node.click();
     assert.deepEqual([calls, next.calls], [[], [[]]], 'the earlier function is not called again');
@@ -242,15 +243,16 @@ describe('a press on the published Button', () => {
   });
 
   it('keeps the same button when onclick updates its own label', async () => {
+    const children = 'Projects: 1';
     const held = mountButton({
-      onclick: () => held.handle.update({ children: 'Projects: 1', onclick() {} }),
+      onclick: () => held.handle.update({ children, onclick() {} }),
     });
     await settle();
     const node = held.button();
     node.click();
     await settle();
     assert.ok(held.button() === node, 'the same node');
-    assert.equal(node.textContent, 'Projects: 1');
+    assert.equal(node.textContent, children);
     held.handle.destroy();
     assert.deepEqual(reports, []);
   });
@@ -694,12 +696,13 @@ describe('the published Button and its root', () => {
     const target = fabricateTarget(targets);
     const { panel, inner } = panelWithSlot(seam, target);
     const press = recorder();
-    const props = { role: 'primary', children: 'New project', onclick: press.record };
+    const children = 'New project';
+    const props = { role: 'primary', children, onclick: press.record };
     const button = seam.mount('Button', { target: inner, props });
     await settle();
     const drawn = inner.querySelector('button');
     assert.ok(target.querySelector('.manager-empty').contains(drawn), 'inside the panel');
-    assert.equal(drawn.textContent, 'New project');
+    assert.equal(drawn.textContent, children);
     drawn.click();
     assert.deepEqual(press.calls, [[]]);
     panel.destroy();

@@ -1,5 +1,5 @@
 /**
- * The published `EmptyState`'s `compact`, `inline` and `note` (issue 2783) on Fabricate's real
+ * The published `EmptyState`'s `compact`, `inline` and `note` on Fabricate's real
  * Svelte runtime, through a fresh seam registered with the adapter's own table, into a companion
  * target under no Fabricate ancestor: the one class each key writes beside the root, its removal
  * on `update`, what a value outside `true` and `false` draws, the keys composed, and the sheet

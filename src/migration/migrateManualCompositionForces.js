@@ -1,6 +1,6 @@
 /**
- * `1.29.0` — force add belongs to AUTOMATIC composition mode (issue 1315; spec § Manual Composition
- * Force-List Fold owns the FOLD, the CLEAR, and requirement 5's deleted-key rule). Pure, idempotent
+ * `1.29.0` — force add belongs to automatic composition mode (spec § Manual Composition
+ * Force-List Fold owns the fold, the clear, and the deleted-key rule). Pure, idempotent
  * and copy-on-write.
  */
 
@@ -55,7 +55,7 @@ function migrateEnvironment(environment, clearAutomaticForces) {
     if (!isManual && !clearAutomaticForces) continue;
     if (isManual) {
       const merged = appendMissingIds(environment[enabled], idEntries(environment[forced]));
-      // Never CREATE an empty list, on requirement 5's deleted-key rule.
+      // Never create an empty list, on the deleted-key rule.
       if (merged.length > 0) next[enabled] = merged;
     }
     delete next[forced];

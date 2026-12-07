@@ -51,7 +51,7 @@ export function normalizeGatheringResultGroups(
 }
 
 /** A gathering task awards components alone: another kind or a choice group is refused at the data
- *  boundary, whatever the payload carries (issue 1773). */
+ *  boundary, whatever the payload carries. */
 function gatheringResultShapeErrors(result) {
   const errors = [];
   if ((result?.kind ?? 'component') !== 'component') {
@@ -65,7 +65,7 @@ function gatheringResultShapeErrors(result) {
 
 /** The rollability floor a gathering result's amount must clear, and its shape, as task-configuration
  *  errors. The data boundary applies the SAME floor the authoring surface does, because a row that
- *  entered by import or seed had no editor to refuse it (issues 1645, 1773). */
+ *  entered by import or seed had no editor to refuse it. */
 export function gatheringResultAmountErrors(resultGroups, Roll = diceEngine()) {
   const groups = Array.isArray(resultGroups) ? resultGroups : [];
   return groups.flatMap((group) =>

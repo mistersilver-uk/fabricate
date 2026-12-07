@@ -48,7 +48,7 @@ async function setupToolStudioFixture(page, { systemId, recipeId }) {
       if (!replacementSource)
         throw new Error('Tool Studio fixture could not create its replacement Item');
 
-      // Character prerequisites are world scope (issues 1308/1311): the Tool Studio Requirements
+      // Character prerequisites are world scope: the Tool Studio Requirements
       // tab reads the `characterLibraries` world setting, never `getSystem(id)`.
       const worldCharacterLibraries = game.settings.get('fabricate', 'characterLibraries') || {};
       const restore = {
