@@ -81,7 +81,7 @@ Keep the delta concrete, using the block's sections (`### Proposal`, `### Design
    - acceptance criteria
    - the canonical spec that owns any durable product behavior
    - for UI work:
-     - a `Reference surfaces / reuse inventory` naming every supplied prototype, screenshot, defect matrix, named shipped sibling or CSS record, the per-control/state authority and expected deviations, analogous shipped surfaces, selected primitives/contracts, and justified non-reuse
+     - a `Reference surfaces / reuse inventory` naming every supplied prototype (as a canvas page link with its version, per `.agents/skills/fabricate-ux-designer/references/design-canvas.md`), screenshot, defect matrix, named shipped sibling or CSS record, the per-control/state authority and expected deviations, analogous shipped surfaces, selected primitives/contracts, and justified non-reuse
      - screenshot acceptance criteria
      - representative coverage
      - pointer hit-test needs

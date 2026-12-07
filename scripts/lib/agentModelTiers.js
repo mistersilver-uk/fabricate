@@ -94,8 +94,8 @@ export const STAGE_THRESHOLDS = {
  */
 const READONLY_BASH_ALLOWED = new Set(['foundry_integrator']);
 
-/** Tools that let a role mutate the workspace. A read-only sandbox must allow none of them. */
-export const WRITE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
+/** Tools that let a role mutate the workspace or publish outside it. A read-only sandbox must allow none of them. */
+export const WRITE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Artifact'];
 
 /** Tools that let a role spawn or route sub-agents. Role agents must never nest. */
 export const SPAWN_TOOLS = ['Agent', 'Task'];
@@ -246,6 +246,16 @@ export function selectModelTier(spawn) {
   return { tier: higherTier(base.tier, floor), baseTier: base.tier, rule: base.rule };
 }
 
+/**
+ * The tools a read-only binding may not list, one `{ code: 'mutation-tool', tool }` per offender,
+ * so a caller can test the verdict without reading the message built from it.
+ */
+export function readOnlyToolViolations(tools) {
+  return (tools ?? [])
+    .filter((tool) => WRITE_TOOLS.includes(tool))
+    .map((tool) => ({ code: 'mutation-tool', tool }));
+}
+
 /** Gate one role's Claude tool allowlist against its Codex sandbox mode. */
 export function toolParityErrors({ token, tools, readOnly, subject, against }) {
   if (!tools) {
@@ -263,7 +273,9 @@ export function toolParityErrors({ token, tools, readOnly, subject, against }) {
     }
     return errors;
   }
-  const writeTools = tools.filter((t) => WRITE_TOOLS.includes(t));
+  const writeTools = readOnlyToolViolations(tools)
+    .filter((violation) => violation.code === 'mutation-tool')
+    .map((violation) => violation.tool);
   if (writeTools.length > 0) {
     errors.push(
       `${subject} must omit all mutation tools (${WRITE_TOOLS.join('/')}) to match ${against} sandbox_mode = "read-only"; found ${writeTools.join(', ')}`
