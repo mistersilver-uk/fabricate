@@ -59,30 +59,38 @@ async function runSelectorStep(page, step, label, scratch) {
     // The only route to a dirty form: `data-system-details-dirty` appears on an `input` event.
     await target.fill(step.fill);
   } else if ('upload' in step) {
-    if (!scratch) {
-      throw new Error(
-        `${label}: step for "${step.selector}" uploads a file, and no scratch directory was given`
-      );
-    }
-    const payload = join(scratch, `${label}.json`);
-    writeFileSync(payload, step.upload);
-    await target.setInputFiles(payload);
+    await uploadStep(target, step, label, scratch);
   } else if (step.scroll) {
     await target.scrollIntoViewIfNeeded();
   } else if ('press' in step) {
-    if (!PRESS_KEYS.includes(step.press)) {
-      throw new Error(
-        `${label}: step for "${step.selector}" names unknown key ${JSON.stringify(step.press)} — ` +
-          `press accepts ${PRESS_KEYS.join(', ')}`
-      );
-    }
-    await target.press(step.press);
+    await pressStep(target, step, label);
   } else if (step.dragover) {
     // A drag held over a drop surface: no dragleave follows, so the over face stays drawn.
     await target.dispatchEvent('dragover');
   } else {
     await target.click(modifiers ? { modifiers } : {});
   }
+}
+
+async function uploadStep(target, step, label, scratch) {
+  if (!scratch) {
+    throw new Error(
+      `${label}: step for "${step.selector}" uploads a file, and no scratch directory was given`
+    );
+  }
+  const payload = join(scratch, `${label}.json`);
+  writeFileSync(payload, step.upload);
+  await target.setInputFiles(payload);
+}
+
+async function pressStep(target, step, label) {
+  if (!PRESS_KEYS.includes(step.press)) {
+    throw new Error(
+      `${label}: step for "${step.selector}" names unknown key ${JSON.stringify(step.press)} — ` +
+        `press accepts ${PRESS_KEYS.join(', ')}`
+    );
+  }
+  await target.press(step.press);
 }
 
 /**

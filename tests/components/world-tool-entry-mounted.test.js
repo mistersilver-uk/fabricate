@@ -107,7 +107,6 @@ const harness = createMountedComponentHarness({
     // The Breakage tab's two mode-argument controls.
     'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
     'src/ui/svelte/components/DropTarget.svelte',
-    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
     // Every ingredient set is drawn in the set card.
     'src/ui/svelte/components/SetCard.svelte',

@@ -541,8 +541,7 @@ describe('ComponentsBrowserView world cohort', () => {
       systemId: 'sys-1',
       selectedSystemId: 'sys-1',
     });
-    // THE ZERO STATE FIRST, so the assertion below is a change rather than a state that was
-    // always true.
+    // The zero state first, so the assertion below is a change rather than always true.
     assert.equal(root.querySelectorAll('[data-component-member="false"]').length, 0);
 
     widen(root);
@@ -864,6 +863,7 @@ describe('ComponentsBrowserView list region drop target', () => {
 
   it('ignores a drop while dropping is disabled, and on the toolbar', async () => {
     const disabled = await mountLogged({ itemCards: [], dropEnabled: false });
+    assert.ok(disabled.root.querySelector('.manager-component-drop-zone.is-disabled'));
     fire(disabled.root.querySelector(LIST), 'drop', { data: PAYLOAD });
     fire(disabled.root.querySelector(`${LIST} .manager-empty`), 'drop', { data: PAYLOAD });
     assert.equal(disabled.drops.length, 0, 'a disabled list takes no drop');

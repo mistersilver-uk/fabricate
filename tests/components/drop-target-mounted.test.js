@@ -58,7 +58,7 @@ describe('DropTarget', () => {
     assert.ok(glyphOf(surface).classList.contains('fa-hand-pointer'), 'the caller glyph at rest');
   });
 
-  it('draws the over face while a drag is held and returns to idle when it leaves', async () => {
+  it('holds the over face across repeated dragovers and a move inside, then clears', async () => {
     const changes = [];
     const root = await harness.mount({
       title: 'Title',
@@ -67,8 +67,12 @@ describe('DropTarget', () => {
       },
     });
     const surface = surfaceOf(root);
-    fire(surface, 'dragover');
-    assert.equal(surface.dataset.dropTarget, 'over');
+    for (let index = 0; index < 3; index += 1) fire(surface, 'dragover');
+    const inner = new Event('dragleave', { bubbles: true });
+    inner.relatedTarget = surface.querySelector('.fab-drop-target-copy');
+    surface.dispatchEvent(inner);
+    flushSync();
+    assert.equal(surface.dataset.dropTarget, 'over', 'a move onto a child keeps the over face');
     assert.ok(surface.classList.contains('is-drop-active'));
     assert.ok(surface.querySelector('.fab-medallion').classList.contains('is-ink-accent'));
     fire(surface, 'dragleave');

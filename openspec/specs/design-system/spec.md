@@ -1723,7 +1723,7 @@ A record's ART is an icon chip, and an ACTOR's art — a person, a party, a vehi
 The two are separate entries rather than one tile taking a `kind` prop, because they differ in the corner and in what they draw with no artwork: a record's tile falls back to a GLYPH and an actor's to INITIALS.
 A dense cross-reference list row is the one exception: its 22px mark is the record tile even for an actor, because the portrait ladder has no 22px rung, so an actor there falls back to a glyph.
 
-A drop that sets a link the record keeps and shows is the link field; a drop that starts an action — create, import or choose — is the drop target.
+A drop that links a game-world document, which the record keeps, is the link field; a drop the caller resolves into an action or a choice from its own list — create, import or choose — is the drop target.
 
 A choice between two to four named things is a segmented control, or option cards when each choice needs a sentence.
 A list's arrangement, list or grid, is the view toggle, which is that segmented control at its icon-only form over a closed pair; it is never a pair of pressed icon buttons, which announce two independent states for one choice.
@@ -3403,8 +3403,8 @@ A mismatch fails unless it is carried at base or its site carries a reasoned `ra
 
 ### Requirement: A drop that starts an action lands on a drop target
 
-A surface that takes a drag to start an action — create a record, import documents or choose one — MUST be drawn by `<DropTarget>` (`src/ui/svelte/components/DropTarget.svelte`), never by a hand-drawn dashed box at a call site.
-A drop that sets a link the record keeps and shows is a `<LinkField>` instead.
+A surface whose drop the caller resolves into an action or a choice from its own list — create a record, import documents or choose one — MUST be drawn by `<DropTarget>` (`src/ui/svelte/components/DropTarget.svelte`), never by a hand-drawn dashed box at a call site.
+A drop that links a game-world document, which the record keeps, is a `<LinkField>` instead.
 At rest it is a 1px dashed `--fab-border-strong` edge at radius 9 on `--fab-surface-soft`, in a `banner` layout, a glyph chip beside the copy, or a `stack` layout, a glyph over the copy over the caller's controls.
 A drag over it turns the edge solid in the accent family, and a drop the caller refused draws the warning family with the alert glyph and a hint saying why, so neither state rests on colour alone; `data-drop-target` reads `idle`, `over` or `rejected`.
 It forwards the raw drag payload, and the caller guards and resolves it.

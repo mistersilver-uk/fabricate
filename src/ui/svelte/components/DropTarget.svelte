@@ -1,6 +1,7 @@
 <!--
-  The dashed surface a drag lands on to start an action: create, import or choose. A drop that
-  sets a link the record keeps and shows is a `<LinkField>`, never this.
+  The dashed surface whose drop the caller resolves into an action or a choice from its own list:
+  create, import or choose. A drop that links a game-world document, which the record keeps, is a
+  `<LinkField>`, never this.
 
   Props:
   | prop | values | default | contract |
@@ -15,7 +16,7 @@
   | `class` | string | `''` | An extra class, appended to `fab-drop-target`. |
 
   Snippets:
-  - `children` — controls under the copy, such as a picker offering the same choice by keyboard.
+  - `children` — controls under the copy, full width, such as a picker offering the same choice.
 
   Callbacks:
   - `onDrop(data)` — the raw drag payload; the caller guards and resolves it.
@@ -62,6 +63,7 @@
   const classes = $derived(['fab-drop-target', extraClass].filter(Boolean).join(' '));
 
   function setActive(active) {
+    if (over === active) return;
     over = active;
     onActiveChange(active);
   }
@@ -107,6 +109,10 @@
     border: 1px dashed var(--fab-border-strong);
     border-radius: 9px;
     background: var(--fab-surface-soft);
+  }
+
+  .fab-drop-target > :global(:nth-child(n + 3)) {
+    grid-column: 1 / -1;
   }
 
   .fab-drop-target.is-stack {
