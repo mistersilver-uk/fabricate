@@ -91,12 +91,13 @@ describe('the published Disclosure on the keyboard, on the real runtime', () => 
   it('drops focus to the page when an update closes a body that holds it, as its group warns', async () => {
     const field = '[data-case="open"] .fabricate-disclosure-body input';
     await page.focus(field);
-    await page.fill(field, 'Owes us two favours');
+    const typed = 'Owes us two favours';
+    await page.fill(field, typed);
     await update('open', { open: false });
     await frames();
     assert.equal(await active(), 'page body');
     await update('open', { open: true });
     await frames();
-    assert.equal(await page.inputValue(field), 'Owes us two favours', 'the field kept its value');
+    assert.equal(await page.inputValue(field), typed, 'the field kept its value');
   });
 });

@@ -173,11 +173,12 @@ describe('the default draws the button host alone', () => {
     await settle();
     const node = button();
     node.focus();
-    assert.equal(handle.update(base({ ariaLabel: 'Hidden tasks' })), true);
+    const ariaLabel = 'Hidden tasks';
+    assert.equal(handle.update(base({ ariaLabel })), true);
     await settle();
     assert.ok(button() === node, 'the same node');
     assert.ok(document.activeElement === node, 'focus stays on it');
-    assert.equal(node.getAttribute('aria-label'), 'Hidden tasks');
+    assert.equal(node.getAttribute('aria-label'), ariaLabel);
     handle.destroy();
   });
 

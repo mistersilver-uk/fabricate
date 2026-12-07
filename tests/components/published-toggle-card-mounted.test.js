@@ -179,12 +179,13 @@ describe('the published ToggleCard draws', () => {
     const node = button();
     node.focus();
     const root = card();
-    assert.equal(handle.update(base({ title: 'Hidden tasks' })), true);
+    const title = 'Hidden tasks';
+    assert.equal(handle.update(base({ title })), true);
     await settle();
     assert.ok(card() === root && button() === node, 'the same nodes');
     assert.ok(document.activeElement === node, 'focus stays on the switch');
-    assert.equal(node.getAttribute('aria-label'), 'Hidden tasks');
-    assert.equal(root.querySelector('.manager-recipe-status-title').textContent, 'Hidden tasks');
+    assert.equal(node.getAttribute('aria-label'), title);
+    assert.equal(root.querySelector('.manager-recipe-status-title').textContent, title);
     handle.destroy();
   });
 });
@@ -208,10 +209,11 @@ describe('the published ToggleCard names', () => {
       target.ownerDocument.querySelector(`[id="${button().getAttribute('aria-describedby')}"]`);
     assert.ok(described() === subLine(), 'the drawn sub line');
     assert.equal(subLine().textContent.trim(), SUB);
-    assert.equal(handle.update(base({ on: true, sub: 'Spent as the stage starts.' })), true);
+    const sub = 'Spent as the stage starts.';
+    assert.equal(handle.update(base({ on: true, sub })), true);
     await settle();
     assert.ok(described() === subLine(), 'still the sub line while on');
-    assert.equal(subLine().textContent.trim(), 'Spent as the stage starts.');
+    assert.equal(subLine().textContent.trim(), sub);
     handle.destroy();
   });
 

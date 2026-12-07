@@ -153,9 +153,10 @@ describe('the published SegmentedControl option names', () => {
   });
 
   it('M22: holds a numeric label as its digits, and takes a name that holds them', async () => {
-    const taken = mountControl({ options: [{ value: 10, label: 10, ariaLabel: '10 per page' }] });
+    const option = { value: 10, label: 10, ariaLabel: '10 per page' };
+    const taken = mountControl({ options: [option] });
     await settle();
-    assert.equal(nameOf(taken.radios()[0]), '10 per page');
+    assert.equal(nameOf(taken.radios()[0]), option.ariaLabel);
     taken.handle.destroy();
     const { mount } = ui();
     assert.throws(

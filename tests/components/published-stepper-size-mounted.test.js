@@ -10,9 +10,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { settle } from '../helpers/publishedComponentModules.js';
-import { base, installStepperSeam } from '../helpers/publishedStepperFixture.js';
+import { STEPPER_NAMES, base, installStepperSeam } from '../helpers/publishedStepperFixture.js';
 
 const { ui, mountStepper } = installStepperSeam('fabricate-published-stepper-size-');
+const NULL_LABEL = 'Otherwise';
+const PLACEHOLDER = 'Any';
 
 /** A node's authored classes, without Svelte's scope hash. */
 const authoredClasses = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
@@ -111,8 +113,8 @@ describe('the published Stepper, size', () => {
     it(`keeps the input and both buttons, their names and the stepping, at ${size}`, async () => {
       const { handle, calls, input, decrement, increment } = mountStepper({ size });
       await settle();
-      assert.equal(input().getAttribute('aria-label'), 'Days to credit');
-      assert.equal(decrement().getAttribute('aria-label'), 'Decrease days to credit');
+      assert.equal(input().getAttribute('aria-label'), STEPPER_NAMES.ariaLabel);
+      assert.equal(decrement().getAttribute('aria-label'), STEPPER_NAMES.decrementLabel);
       increment().click();
       await settle();
       assert.deepEqual(calls, [[3]]);
@@ -126,20 +128,25 @@ describe('the published Stepper, size', () => {
       value: null,
       format: 'signed',
       stops: [-2, 0, 2],
-      nullLabel: 'Otherwise',
+      nullLabel: NULL_LABEL,
     });
     await settle();
     assert.equal(formatted.input().getAttribute('role'), 'spinbutton');
-    assert.equal(formatted.input().value, 'Otherwise');
+    assert.equal(formatted.input().value, NULL_LABEL);
     assert.equal(formatted.decrement().disabled, true);
     formatted.increment().click();
     await settle();
     assert.deepEqual(formatted.calls, [[-2]]);
     formatted.handle.destroy();
-    const unset = mountStepper({ size: 34, value: null, allowUnset: true, placeholder: 'Any' });
+    const unset = mountStepper({
+      size: 34,
+      value: null,
+      allowUnset: true,
+      placeholder: PLACEHOLDER,
+    });
     await settle();
     assert.equal(unset.input().value, '');
-    assert.equal(unset.input().placeholder, 'Any');
+    assert.equal(unset.input().placeholder, PLACEHOLDER);
     unset.increment().click();
     await settle();
     assert.deepEqual(unset.calls, [[1]]);

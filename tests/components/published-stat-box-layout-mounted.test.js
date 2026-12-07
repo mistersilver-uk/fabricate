@@ -24,6 +24,7 @@ import { createMountedComponentHarness } from '../helpers/svelte-component-harne
 
 const ROOT = 'fab-stat-box';
 const BASE = { value: '3 of 5', label: 'Stages done' };
+const NOTE = 'Two to go';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -105,23 +106,23 @@ const structure = (box) =>
 
 describe('the published StatBox, layout', () => {
   it('reads label, figure, note at the start layout, and figure, label by default', async () => {
-    const start = mountBox({ layout: 'start', note: 'Two to go' });
+    const start = mountBox({ layout: 'start', note: NOTE });
     await settle();
     assert.deepEqual(partsOf(start.box()), ['label', 'figure', 'note']);
     assert.deepEqual(classesOf(start.box()), [ROOT, 'is-start']);
     assert.equal(
       start.box().textContent.replaceAll(/\s+/gu, ' ').trim(),
-      'Stages done 3 of 5 Two to go'
+      `${BASE.label} ${BASE.value} ${NOTE}`
     );
     start.handle.destroy();
 
-    const plain = mountBox({ note: 'Two to go' });
+    const plain = mountBox({ note: NOTE });
     await settle();
     assert.deepEqual(partsOf(plain.box()), ['figure', 'label', 'note']);
     assert.deepEqual(classesOf(plain.box()), [ROOT]);
     assert.equal(
       plain.box().textContent.replaceAll(/\s+/gu, ' ').trim(),
-      '3 of 5 Stages done Two to go'
+      `${BASE.value} ${BASE.label} ${NOTE}`
     );
     plain.handle.destroy();
   });
@@ -201,11 +202,12 @@ describe('the published StatBox, layout', () => {
 describe('the published StatBox, note', () => {
   for (const layout of ['default', 'start']) {
     it(`draws the note last at the ${layout} layout, as text, and removes it when an update omits it`, async () => {
-      const { handle, box } = mountBox({ layout, note: '<b>Two</b> to go' });
+      const markup = '<b>Two</b> to go';
+      const { handle, box } = mountBox({ layout, note: markup });
       await settle();
       const note = box().lastElementChild;
       assert.ok(note.classList.contains('fab-stat-box-note'));
-      assert.equal(note.textContent, '<b>Two</b> to go');
+      assert.equal(note.textContent, markup);
       assert.equal(note.children.length, 0, 'the note is text and never markup');
       assert.equal(handle.update({ ...BASE, layout }), true);
       await settle();
@@ -218,17 +220,18 @@ describe('the published StatBox, note', () => {
     const { handle, box } = mountBox({ layout: 'start', note: '' });
     await settle();
     assert.ok(box().querySelector('.fab-stat-box-note') === null);
-    assert.equal(handle.update({ ...BASE, layout: 'start', note: 'Two to go' }), true);
+    assert.equal(handle.update({ ...BASE, layout: 'start', note: NOTE }), true);
     await settle();
-    assert.equal(box().querySelector('.fab-stat-box-note').textContent, 'Two to go');
-    assert.equal(handle.update({ ...BASE, layout: 'start', note: 'One to go' }), true);
+    assert.equal(box().querySelector('.fab-stat-box-note').textContent, NOTE);
+    const next = 'One to go';
+    assert.equal(handle.update({ ...BASE, layout: 'start', note: next }), true);
     await settle();
-    assert.equal(box().querySelector('.fab-stat-box-note').textContent, 'One to go');
+    assert.equal(box().querySelector('.fab-stat-box-note').textContent, next);
     handle.destroy();
   });
 
   it('draws the note as a 10px block in the UI face', async () => {
-    const { handle, box } = mountBox({ layout: 'start', note: 'Two to go' });
+    const { handle, box } = mountBox({ layout: 'start', note: NOTE });
     await settle();
     const style = getComputedStyle(box().querySelector('.fab-stat-box-note'));
     assert.deepEqual(
@@ -242,7 +245,7 @@ describe('the published StatBox, note', () => {
 describe('how the published StatBox is announced', () => {
   it('adds no role, name, title or tabindex at either layout, with the glyph hidden', async () => {
     for (const layout of ['default', 'start']) {
-      const { handle, box } = mountBox({ layout, icon: 'fas fa-flag', note: 'Two to go' });
+      const { handle, box } = mountBox({ layout, icon: 'fas fa-flag', note: NOTE });
       await settle();
       const named = [box(), ...box().querySelectorAll('*')].flatMap((node) =>
         [...node.attributes]
@@ -263,10 +266,10 @@ describe('how the published StatBox is announced', () => {
 
   it('reads each of label, figure and note once, in the order it is drawn', async () => {
     for (const [layout, order] of [
-      ['default', ['3 of 5', 'Stages done', 'Two to go']],
-      ['start', ['Stages done', '3 of 5', 'Two to go']],
+      ['default', [BASE.value, BASE.label, NOTE]],
+      ['start', [BASE.label, BASE.value, NOTE]],
     ]) {
-      const { handle, box } = mountBox({ layout, note: 'Two to go' });
+      const { handle, box } = mountBox({ layout, note: NOTE });
       await settle();
       const leaves = [...box().querySelectorAll('*')]
         .filter((node) => node.children.length === 0)

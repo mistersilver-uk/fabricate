@@ -148,7 +148,8 @@ describe('the published ListRow without onOpen', () => {
 
   it('draws art as the mark, else the glyph, and its text never as markup', async () => {
     const art = mountRow({ art: 'icons/svg/item-bag.svg', icon: 'fas fa-gem' });
-    const glyph = mountRow({ icon: 'fas fa-gem', name: 'Rename <b>Iron</b>' });
+    const markup = 'Rename <b>Iron</b>';
+    const glyph = mountRow({ icon: 'fas fa-gem', name: markup });
     await settle();
     const portrait = art.row().querySelector(':scope .fab-medallion img');
     assert.equal(portrait.getAttribute('src'), 'icons/svg/item-bag.svg');
@@ -156,7 +157,7 @@ describe('the published ListRow without onOpen', () => {
     assert.ok(!glyphOf(art.row()), 'and no glyph beside it');
     assert.deepEqual(authoredClasses(glyphOf(glyph.row())), ['fas', 'fa-gem']);
     assert.equal(glyphOf(glyph.row()).getAttribute('aria-hidden'), 'true');
-    assert.equal(textOf(glyph.row(), '.fabricate-list-row-name'), 'Rename <b>Iron</b>');
+    assert.equal(textOf(glyph.row(), '.fabricate-list-row-name'), markup);
     assert.ok(!glyph.target.querySelector('b'), 'never parsed as markup');
     art.handle.destroy();
     glyph.handle.destroy();
@@ -376,10 +377,11 @@ describe('a press on the published ListRow', () => {
     node.focus();
     assert.ok(document.activeElement === node, 'the button takes focus');
     const next = recorder();
-    assert.equal(handle.update({ name: 'Ember salt', onOpen: next.record, selected: true }), true);
+    const name = 'Ember salt';
+    assert.equal(handle.update({ name, onOpen: next.record, selected: true }), true);
     await settle();
     assert.ok(button() === node, 'the same button node');
-    assert.equal(textOf(node, '.fabricate-list-row-name'), 'Ember salt');
+    assert.equal(textOf(node, '.fabricate-list-row-name'), name);
     assert.ok(document.activeElement === node, 'focus stays on it');
     node.click();
     assert.deepEqual([calls, next.calls], [[], [[]]], 'the earlier function is not called again');

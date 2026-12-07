@@ -131,10 +131,11 @@ for (const name of ['Button', 'IconButton']) {
       });
       await settle();
       const id = control().getAttribute('aria-describedby');
-      assert.equal(update({ description: 'Moves the date back 2 days' }), true);
+      const description = 'Moves the date back 2 days';
+      assert.equal(update({ description }), true);
       await settle();
       assert.equal(control().getAttribute('aria-describedby'), id, 'the same id');
-      assert.equal(described()[0].textContent, 'Moves the date back 2 days');
+      assert.equal(described()[0].textContent, description);
       assert.equal(update(), true);
       await settle();
       assert.ok(!control().hasAttribute('aria-describedby'));

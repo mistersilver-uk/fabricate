@@ -20,6 +20,8 @@ import { Window } from 'happy-dom';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
+import { drawnNames } from '../helpers/drawnNames.js';
+import { i18nKeysAsked } from '../helpers/i18nKeysAsked.js';
 import { fixtureLiteral } from '../helpers/labFixtureLiterals.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
@@ -50,15 +52,8 @@ const LABELS = Object.freeze({
   searchPlaceholder: 'Search icons',
   noMatchesText: 'No reagent icon matches.',
 });
-/** Fabricate's own English for the five strings, none of which a published picker draws. */
-const FABRICATE_COPY = Object.freeze([
-  'Choose icon',
-  'Essence icon picker',
-  'Search essence icons',
-  'Search icons...',
-  'No icons match that search.',
-]);
 const NO_MATCH_QUERY = 'zzzznotaglyph';
+const RENAMED = 'Tool icon';
 
 const harness = createMountedComponentHarness({
   repoRoot: REPOSITORY,
@@ -210,10 +205,10 @@ describe('the published IconPicker mounts, updates on its root and destroys', ()
     assert.equal(trigger().getAttribute('aria-haspopup'), 'dialog');
     assert.equal(trigger().getAttribute('aria-expanded'), 'false');
     assert.equal(glyphOf(trigger()), 'fas fa-flask');
-    assert.equal(update({ ariaLabel: 'Tool icon' }), true);
+    assert.equal(update({ ariaLabel: RENAMED }), true);
     await settle();
     assert.ok(target.firstElementChild === root, 'the same root, so nothing remounted');
-    assert.equal(trigger().getAttribute('aria-label'), 'Tool icon, Flask');
+    assert.equal(trigger().getAttribute('aria-label'), `${RENAMED}, Flask`);
     handle.destroy();
     assert.equal(target.childNodes.length, 0);
     assert.deepEqual(reports, []);
@@ -251,31 +246,25 @@ describe('the published IconPicker names', () => {
     assert.equal(fieldIn().getAttribute('placeholder'), '');
   });
 
-  it('draws no copy of its own and calls no game.i18n while it mounts, opens and finds nothing', async () => {
-    const { game } = globalThis;
-    const saved = game.i18n;
-    const asked = [];
-    const record = (key) => {
-      asked.push(key);
-      return key;
-    };
-    game.i18n = { localize: record, format: record, has: () => true };
-    try {
+  it('draws only its caller’s copy and calls no game.i18n while it mounts, opens and finds nothing', async () => {
+    const asked = await i18nKeysAsked(async () => {
       const { trigger } = mountPicker({ searchPlaceholder: undefined });
       await open(trigger());
       press(fieldIn(), 'ArrowDown');
       await search(NO_MATCH_QUERY);
-      const drawn = `${document.body.textContent} ${[
-        ...document.querySelectorAll('[aria-label], [title], [placeholder]'),
-      ]
-        .flatMap((node) =>
-          ['aria-label', 'title', 'placeholder'].map((name) => node.getAttribute(name))
-        )
-        .join(' ')}`;
-      for (const copy of FABRICATE_COPY) assert.ok(!drawn.includes(copy), `no "${copy}"`);
-    } finally {
-      game.i18n = saved;
-    }
+      const { ariaLabel, listLabel, searchLabel, noMatchesText } = LABELS;
+      const caption = trigger().textContent.trim();
+      const names = [`${ariaLabel}, ${caption}`, listLabel, searchLabel];
+      assert.deepEqual(
+        drawnNames(document.body),
+        names.sort((a, b) => a.localeCompare(b))
+      );
+      assert.equal(
+        panelIn().textContent.trim(),
+        noMatchesText,
+        'the panel draws its caller’s line'
+      );
+    });
     assert.deepEqual(asked, []);
   });
 
