@@ -14,6 +14,7 @@ import {
   resolveRole,
   toolParityErrors,
 } from './lib/agentModelTiers.js';
+import { SKILL_LINE_LIMIT, skillLengthViolation } from './lib/skillLength.js';
 
 const SKILLS_ROOT = '.agents/skills';
 
@@ -197,7 +198,10 @@ function validateSkillBackedRole(ctx, row, resolved, skillCell) {
   req(claude, `${claudePath} (Claude binding) is missing`);
 
   // Table cells cite the right skill + Codex paths, and the Claude column names the subagent.
-  req(skillCell.includes(skillPath), `AGENTS.md ${token} row must cite ${skillPath}, got "${skillCell}"`);
+  req(
+    skillCell.includes(skillPath),
+    `AGENTS.md ${token} row must cite ${skillPath}, got "${skillCell}"`
+  );
   req(
     cells.some((c) => c.includes(codexPath)),
     `AGENTS.md ${token} row must cite ${codexPath}`
@@ -429,6 +433,11 @@ function validateSkills(ctx) {
     const skill = io.read(skillPath);
     req(skill, `${skillPath} is missing from repository skill directory ${dir}`);
     if (!skill) continue;
+    const tooLong = skillLengthViolation(skillPath, skill);
+    req(
+      !tooLong,
+      `${skillPath} has ${tooLong?.lines} lines, over the ${SKILL_LINE_LIMIT}-line limit ${SKILLS_ROOT}/README.md states`
+    );
 
     validateSkillFrontmatter(ctx, dir, skill, skillPath);
 
