@@ -171,7 +171,7 @@ const REAGENT_TABS = Object.freeze([
   { id: 'outputs', label: 'Outputs' },
 ]);
 
-/** Each leaf's root, a mount and an update that changes `read`, and the shell its root needs. */
+/** Each leaf's root, props and next, its two readings or a reader of the props, and its shell. */
 const LEAVES = Object.freeze([
   {
     name: 'Avatar',
@@ -227,7 +227,7 @@ const LEAVES = Object.freeze([
     props: { label: 'Conditions', facts: [{ value: 'Clear' }] },
     next: { label: 'Conditions', facts: [{ value: 'Storm' }] },
     read: (root) => root.querySelector('.fabricate-info-strip-value').textContent,
-    drawn: ['Clear', 'Storm'],
+    drawn: (given) => given.facts[0].value,
   },
   {
     name: 'Kicker',
@@ -235,7 +235,7 @@ const LEAVES = Object.freeze([
     props: { children: 'Standing' },
     next: { children: 'Renown', tone: 'accent' },
     read: (root) => root.textContent,
-    drawn: ['Standing', 'Renown'],
+    drawn: (given) => given.children,
   },
   {
     name: 'Chip',
@@ -243,7 +243,7 @@ const LEAVES = Object.freeze([
     props: { children: 'Locked', tone: 'neutral', density: 'list' },
     next: { children: 'Open', tone: 'positive', density: 'list' },
     read: (root) => root.textContent,
-    drawn: ['Locked', 'Open'],
+    drawn: (given) => given.children,
   },
   {
     name: 'Rail',
@@ -251,7 +251,7 @@ const LEAVES = Object.freeze([
     props: { label: 'Standing' },
     next: { label: 'Renown' },
     read: (root) => root.querySelector('.fab-rail-label').textContent,
-    drawn: ['Standing', 'Renown'],
+    drawn: (given) => given.label,
   },
   {
     name: 'InspectorCard',
@@ -268,7 +268,7 @@ const LEAVES = Object.freeze([
     props: { title: 'No factions yet' },
     next: { title: 'No standing yet' },
     read: (root) => root.querySelector('h3').textContent,
-    drawn: ['No factions yet', 'No standing yet'],
+    drawn: (given) => given.title,
   },
   {
     name: 'Notice',
@@ -276,7 +276,7 @@ const LEAVES = Object.freeze([
     props: { title: 'Over the limit' },
     next: { title: 'Back under the limit' },
     read: (root) => root.querySelector('.fab-notice-title').textContent,
-    drawn: ['Over the limit', 'Back under the limit'],
+    drawn: (given) => given.title,
   },
   {
     name: 'Button',
@@ -285,7 +285,7 @@ const LEAVES = Object.freeze([
     props: { children: 'Clear filters', onclick() {} },
     next: { children: 'Filters cleared', onclick() {} },
     read: (root) => root.textContent,
-    drawn: ['Clear filters', 'Filters cleared'],
+    drawn: (given) => given.children,
   },
   {
     name: 'StatusToggle',
@@ -349,7 +349,7 @@ const LEAVES = Object.freeze([
       onChange() {},
     },
     read: (root) => root.querySelector('button').textContent.trim(),
-    drawn: ['Ten rows', 'Twenty-five rows'],
+    drawn: (given) => given.options.find(({ value }) => value === given.value).label,
   },
   {
     name: 'StageBars',
@@ -366,7 +366,7 @@ const LEAVES = Object.freeze([
     props: { as: 'div', 'data-companion-field': 'name' },
     next: { as: 'div', 'data-companion-field': 'title' },
     read: (root) => root.getAttribute('data-companion-field'),
-    drawn: ['name', 'title'],
+    drawn: (given) => given['data-companion-field'],
   },
   {
     name: 'Well',
@@ -375,7 +375,7 @@ const LEAVES = Object.freeze([
     props: {},
     next: { label: 'Chosen reagents' },
     read: (root) => root.getAttribute('aria-label'),
-    drawn: [null, 'Chosen reagents'],
+    drawn: (given) => given.label ?? null,
   },
   {
     name: 'Callout',
@@ -383,7 +383,7 @@ const LEAVES = Object.freeze([
     props: { text: 'Salvage returns half.' },
     next: { text: 'Salvage returns all.', tone: 'info' },
     read: (root) => root.textContent.trim(),
-    drawn: ['Salvage returns half.', 'Salvage returns all.'],
+    drawn: (given) => given.text,
   },
   {
     name: 'IconButton',
@@ -392,7 +392,7 @@ const LEAVES = Object.freeze([
     props: { icon: 'fas fa-trash', ariaLabel: 'Remove Iron ingot', onclick() {} },
     next: { icon: 'fas fa-trash', ariaLabel: 'Remove Ember salt', onclick() {} },
     read: (root) => root.getAttribute('aria-label'),
-    drawn: ['Remove Iron ingot', 'Remove Ember salt'],
+    drawn: (given) => given.ariaLabel,
   },
   {
     name: 'EditorTabs',
@@ -401,7 +401,7 @@ const LEAVES = Object.freeze([
     props: { tabs: REAGENT_TABS, ariaLabel: 'Reagent sections', idStem: 'acme', onSelect() {} },
     next: { tabs: REAGENT_TABS, ariaLabel: 'Reagent pages', idStem: 'acme', onSelect() {} },
     read: (root) => root.getAttribute('aria-label'),
-    drawn: ['Reagent sections', 'Reagent pages'],
+    drawn: (given) => given.ariaLabel,
   },
   {
     name: 'RadioCardGroup',
@@ -410,7 +410,7 @@ const LEAVES = Object.freeze([
     props: { options: BREAKAGE_OPTIONS, legend: 'When it breaks', onChange() {} },
     next: { options: BREAKAGE_OPTIONS, legend: 'Breakage', onChange() {} },
     read: (root) => root.querySelector('legend').textContent,
-    drawn: ['When it breaks', 'Breakage'],
+    drawn: (given) => given.legend,
   },
   {
     name: 'SegmentedControl',
@@ -419,7 +419,7 @@ const LEAVES = Object.freeze([
     props: { options: INGREDIENT_FILTERS, ariaLabel: 'Ingredient filter', onChange() {} },
     next: { options: INGREDIENT_FILTERS, ariaLabel: 'Ingredient view', onChange() {} },
     read: (root) => root.getAttribute('aria-label'),
-    drawn: ['Ingredient filter', 'Ingredient view'],
+    drawn: (given) => given.ariaLabel,
   },
   {
     name: 'Pagination',
@@ -437,7 +437,7 @@ const LEAVES = Object.freeze([
     props: { ...REAGENT_ICON_PICKER, ariaLabel: 'Reagent icon' },
     next: { ...REAGENT_ICON_PICKER, ariaLabel: 'Tool icon' },
     read: (root) => root.querySelector('button').getAttribute('aria-label'),
-    drawn: ['Reagent icon, Flask', 'Tool icon, Flask'],
+    drawn: (given) => `${given.ariaLabel}, Flask`,
   },
   {
     name: 'ActionMenu',
@@ -446,7 +446,7 @@ const LEAVES = Object.freeze([
     props: { items: REAGENT_ACTIONS, ariaLabel: 'Reagent actions for Flask', onSelect() {} },
     next: { items: REAGENT_ACTIONS, ariaLabel: 'Reagent actions for Salt', onSelect() {} },
     read: (root) => root.querySelector('button').getAttribute('aria-label'),
-    drawn: ['Reagent actions for Flask', 'Reagent actions for Salt'],
+    drawn: (given) => given.ariaLabel,
   },
   {
     name: 'Modal',
@@ -456,7 +456,7 @@ const LEAVES = Object.freeze([
     next: { ...MODAL_PROPS, title: 'Rename the tool' },
     read: (root) =>
       root.ownerDocument.querySelector('[data-manager-modal]').getAttribute('aria-label'),
-    drawn: ['Rename the reagent', 'Rename the tool'],
+    drawn: (given) => given.title,
   },
   {
     name: 'ListRow',
@@ -465,7 +465,7 @@ const LEAVES = Object.freeze([
     props: { name: 'Iron ingot', onOpen() {} },
     next: { name: 'Ember salt', onOpen() {} },
     read: (root) => root.querySelector('button').textContent.trim(),
-    drawn: ['Iron ingot', 'Ember salt'],
+    drawn: (given) => given.name,
   },
   {
     name: 'ToggleCard',
@@ -501,7 +501,7 @@ const LEAVES = Object.freeze([
     props: { options: [], ariaLabel: 'Find a reward', onChange() {} },
     next: { options: [], ariaLabel: 'Find a tool', onChange() {} },
     read: (root) => root.querySelector('input').getAttribute('aria-label'),
-    drawn: ['Find a reward', 'Find a tool'],
+    drawn: (given) => given.ariaLabel,
   },
   {
     name: 'Popover',
@@ -514,7 +514,7 @@ const LEAVES = Object.freeze([
       flushSync();
       return root.ownerDocument.querySelector(`#${LEAF_ANCHOR}-popover`).textContent.trim();
     },
-    drawn: ['Strength', 'Wisdom'],
+    drawn: (given) => given.title,
   },
   {
     name: 'TintSwatches',
@@ -561,11 +561,11 @@ describe('each published leaf through the seam', () => {
       const { target, handle } = mountLeaf(name, props);
       const node = target.querySelector(root);
       assert.ok(node?.parentElement === target, `${root} is in place when mount returns`);
-      assert.equal(read(node), drawn[0]);
+      assert.equal(read(node), typeof drawn === 'function' ? drawn(props) : drawn[0]);
       assert.equal(handle.update(next), true);
       await settle();
       assert.ok(target.querySelector(root) === node, 'the same root node, so nothing remounted');
-      assert.equal(read(node), drawn[1]);
+      assert.equal(read(node), typeof drawn === 'function' ? drawn(next) : drawn[1]);
       handle.destroy();
       assert.equal(target.childNodes.length, 0);
       await settle();

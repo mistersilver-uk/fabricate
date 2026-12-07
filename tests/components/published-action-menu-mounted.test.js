@@ -360,14 +360,12 @@ describe('the keyboard in the published ActionMenu', () => {
       assert.equal(press(at(), key).defaultPrevented, true, key);
       steps.push(at().textContent.trim());
     }
-    assert.deepEqual(steps, [
-      'Delete reagent',
-      'Duplicate reagent',
-      'Delete reagent',
-      'Duplicate reagent',
-      'Delete reagent',
-      'Duplicate reagent',
-    ]);
+    const [first, , last] = ACTIONS.map(({ label }) => label);
+    assert.deepEqual(
+      steps,
+      [last, first, last, first, last, first],
+      'the disabled item is skipped'
+    );
   });
 
   it('closes on Escape and returns focus to the trigger', async () => {
