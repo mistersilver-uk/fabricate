@@ -403,7 +403,12 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-essence-entry',
     expectSelector: '[data-scoped-entry-delete][data-callout-tone="danger"]',
-    expectContained: [{ container: '[data-scoped-entry-delete]', target: '[data-arm-token]' }],
+    expectContained: [
+      {
+        container: '[data-scoped-entry-delete]',
+        target: '[data-scoped-entry-delete] [data-arm-token]',
+      },
+    ],
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world', 'scoped'],
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/scoped\/WorldEssenceEntryPage\.svelte$/],
