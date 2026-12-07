@@ -54,8 +54,10 @@ Not required for `npm test`, `npm run build`, or `npm run dev`.
 Its glob enumerates a fixed set of test directories (see the `test` script in `package.json`).
 A test placed in a directory the glob does not list is NOT gated, even though it passes when run directly with `node --test <file>`.
 When adding a test in a new directory, add that directory to the `test` script and confirm the total count rises under `npm test`.
-A mounted-component test that references a `.svelte` (or imported module) missing from its harness allowlist does not fail — it hangs and is reported as `# cancelled`, so after adding/rendering a component confirm `# cancelled 0`, not just `# fail 0` (see the implementer skill).
-The unit-test bar is `# cancelled 0` as well as `# fail 0`: a parallel run under machine load (a concurrent `npm ci` in another worktree, for instance) produces cancellations that read like failures, so on any cancellation re-run with `--test-concurrency=1` and account for the delta before diagnosing a real break.
+A mounted-component test that references a `.svelte` (or imported module) missing from its harness allowlist does not report `# fail` — it hangs and is reported as `# cancelled`, so after adding/rendering a component confirm `# cancelled 0`, not just `# fail 0` (see the implementer skill).
+The unit-test bar is `# cancelled 0` as well as `# fail 0`, and a cancelled test is a failure: `node --test` reports `# fail 0` beside `# cancelled N` and exits 1 when a suite's `before` hook cannot start.
+The usual causes are a Chromium revision that does not match the pinned Playwright, and a component missing from a harness allowlist.
+Run `npx playwright install chromium` and check the allowlists before any re-run.
 
 ## How releases work
 
@@ -971,7 +973,7 @@ Pass `--base origin/main` every time rather than trusting an empty plan.
 - Publishing patches the PR body, which fires an `edited` workflow run whose payload SHAs are frozen at that moment.
 That `edited` run's `lint-commits` can fail with "Invalid revision range", and its skipped jobs pollute the status contexts.
 Never rerun the `edited` run: let it settle, then fully rerun the original PUSH run so a fresh green result lands **last** in every context.
-- Judge PR state by the newest result per context (`gh pr view --json statusCheckRollup`), not the flat `gh pr checks` listing, which mixes the stale `edited`-run rows in with the fresh push-run rows.
+- Judge PR state by the newest result per check on the exact head (`gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?filter=latest&per_page=100'`), not a flat listing of every run, which mixes the stale `edited`-run rows in with the fresh push-run rows.
 
 ### Screenshot source
 
