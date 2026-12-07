@@ -80,6 +80,7 @@ A validation rule that demands data the authoring UI cannot produce, or reads a 
 - A whole-system configuration gap (e.g. a routed mode with no usable check) should surface as ONE system-level issue, not as N per-entity errors the user cannot individually resolve; flag per-entity criticals that have no per-entity fix.
 - New or newly-rendered `.svelte` components are registered in every mounted-test harness allowlist (`createMountedComponentHarness`).
 An omission hangs the suite and is reported as `# cancelled`, not `# fail`, so confirm the driver's mounted results show `# cancelled 0`; flag a missing registration (or a green-looking run with non-zero cancelled) as a finding.
+- An added line that cites an issue or pull request, references another source by line number, or asserts exact text is `NEEDS_CHANGES` under the [Code Conventions](../../../AGENTS.md#code-conventions).
 - Types are explicit and defensible.
 - Dependencies are explicit; the code does not dig through `context`, `manager`, or similar grab-bag collaborators.
 - Constructors and factories do not hide real work or environment-sensitive setup.

@@ -139,12 +139,20 @@ A region/document's *own* runtime colour is fine inline via `style=` (it isn't a
 Never use `globalThis.confirm()`, not even as a fallback.
 See [Manager confirm-discard guard](.agents/docs/foundry-and-architecture.md#manager-confirm-discard-guard).
 - **Comments state contracts, not history.**
-A comment survives only if it states an invariant, a non-obvious ordering or concurrency rule, a persisted-shape or public-API contract, or the test or spec line that pins one — in one to three lines.
-- Rejected alternatives, review rounds, and what the code used to do live in the issue and the pull request.
-A one-token `(issue 1234)` pointer back to that record is allowed; a paragraph retelling it is not.
+A comment survives only if it states an invariant, a non-obvious ordering or concurrency rule, a persisted-shape or public-API contract, or the test or spec requirement that pins one — in one to three lines.
+- History — rejected alternatives, review rounds, what the code used to do — lives in the issue and the pull request.
+Code, comments, tests and test titles never cite an issue or pull request, and never reference another source by line number (`file:line`, `proto:NNNN`, "line N").
+Name the symbol, test or spec requirement instead; a line number is stale the moment the file is edited.
 The exception is a comment another rule in this file, a canonical spec, or a test cites by name: that comment is part of a contract, and it is edited with its citation or not at all.
-- No ALL-CAPS emphasis, no Markdown headings inside a docblock, and no line-number code citations.
-Name the symbol or the test instead; a line number is stale the moment the file is edited.
+- No ALL-CAPS emphasis and no Markdown headings inside a docblock.
+- **Tests never assert exact text.**
+An exact-text assertion compares an output, document or source file against a literal holding words (prose, a heading, a code or CSS snippet) by equality, substring or pattern; identifiers, keys, codes, numbers, paths and URLs compared as whole values are not text.
+- Assert shipped copy by its localization key and arguments with `localized(key, data)` from `tests/helpers/localizedCopy.js`, never by its wording.
+- Assert an error or refusal by its code or type, never by its message.
+- Compare data the test supplied with the test's own input value, never a retyped literal.
+- Assert structural behaviour by structure, state or role.
+- Static-analysis gates that scan source for forbidden values, and key-existence checks, are not text assertions.
+Golden fixtures hold keys and structure, not wording.
 - A JSDoc tag earns its line by carrying a type a reader cannot infer, or a description that adds something the type and the name do not; a tag supplying neither is deleted.
 Nothing in this repository consumes JSDoc — no `jsdoc`, no `typedoc`, no `checkJs`, no JSDoc ESLint plugin — so a tag that restates the signature costs its lines and returns nothing.
 - Svelte component headers follow the template in [`.agents/component-header-template.md`](.agents/component-header-template.md).
