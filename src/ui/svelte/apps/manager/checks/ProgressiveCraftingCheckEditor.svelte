@@ -30,7 +30,7 @@
     // The resolved applied-modifier set and its rule, for the formula card's inset.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The Preview-as actor and the preview's `{ placement, odds }` a counting Formula card reads.
     previewCharacter = null,
     countPreview = null,

@@ -8,6 +8,7 @@ import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
 import { normalizeCheckEvaluation } from '../../src/systems/normalize/checkEvaluation.js';
 import { checkIssueSentence } from '../../src/ui/svelte/apps/manager/checks/checksCopy.js';
 import { evaluateCheckReadiness } from '../../src/ui/svelte/apps/manager/checks/checksReadiness.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -215,5 +216,37 @@ describe("a counting check's Difficulty card", () => {
     ]);
     await harness.setProps({ evaluation: counting({ base: '0', required: 0, zeroPoolFails: false }) });
     assert.deepEqual(calloutTexts(root), []);
+  });
+});
+
+describe('the Difficulty card names the owner of its tiers by the record noun', () => {
+  const NOUN = 'FABRICATE.Admin.Manager.Checks.RecordNoun';
+  const fixedCopy = (owner) => rendered('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc', { owner });
+  let restore;
+  before(() => {
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => restore());
+
+  for (const record of ['Crafting', 'Salvage', 'Gathering', 'Action']) {
+    it(`names ${record} tiers with the ${record} noun`, async () => {
+      const root = await harness.mount({ recordNoun: rendered(`${NOUN}.${record}`) });
+      assert.ok(root.textContent.includes(fixedCopy(rendered(`${NOUN}.${record}`))));
+    });
+  }
+
+  for (const record of ['Salvage', 'Gathering']) {
+    it(`names the ${record} record, not a tier, when the screen offers no tier table`, async () => {
+      const noun = rendered(`${NOUN}.${record}`);
+      const root = await harness.mount({ recordNoun: noun, offersTiers: false });
+      const key = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+      assert.ok(root.textContent.includes(rendered(`${key}.SourceFixedDescOverride`, { record: noun })));
+      assert.ok(!mentions(root.textContent, `${key}.SourceFixedDesc`));
+    });
+  }
+
+  it('falls back to the crafting noun, localized, when no noun is passed', async () => {
+    const root = await harness.mount({});
+    assert.ok(root.textContent.includes(fixedCopy(rendered(`${NOUN}.Crafting`))));
   });
 });

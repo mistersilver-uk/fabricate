@@ -10,6 +10,7 @@ import {
   COUNT_POOL_RAW_MODULES,
 } from '../helpers/countPoolHarnessModules.js';
 import { planModifierPlacement } from '../../src/systems/checkModifierRouter.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -541,5 +542,28 @@ describe('the counting inset composes against the Preview-as actor', () => {
     assert.deepEqual(Object.keys(emitted.at(-1)), ['evaluation']);
     assert.equal(emitted.at(-1).evaluation.product, 'count');
     assert.equal(emitted.at(-1).evaluation.pool.base, '2');
+  });
+});
+
+describe('the formula card names its record by the localized crafting noun by default', () => {
+  let restore;
+  before(() => {
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => restore());
+
+  it('fills the per-record rule sentence when no noun is passed', async () => {
+    const target = await harness.mount({
+      rollFormula: '1d20',
+      appliedModifiers: MODIFIERS,
+      modifierPolicy: 'bySubject',
+    });
+    const rule = target.querySelector('[data-check-formula-rule="bySubject"]');
+    assert.equal(
+      rule.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Checks.Crafting.ResolvedBySubject', {
+        record: rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting'),
+      })
+    );
   });
 });
