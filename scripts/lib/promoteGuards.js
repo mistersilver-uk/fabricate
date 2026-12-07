@@ -17,6 +17,13 @@ function normaliseMinimum(value) {
   return text === '' ? null : text;
 }
 
+/** Stable `code`s on a refused hotfix-minimum verdict. */
+export const HOTFIX_MINIMUM_CODES = Object.freeze({
+  UNDECLARED: 'hotfix-minimum-undeclared',
+  PREVIOUS_UNREADABLE: 'hotfix-previous-minimum-unreadable',
+  RAISED: 'hotfix-minimum-raised',
+});
+
 /**
  * Refuse a hotfix promotion whose declared minimum Foundry version exceeds the current public
  * release's, per §Hotfix isolation.
@@ -40,6 +47,7 @@ export function assertHotfixMinimumNotRaised({
   if (promoted === null) {
     return {
       ok: false,
+      code: HOTFIX_MINIMUM_CODES.UNDECLARED,
       error:
         `refusing to promote hotfix v${version}: its module.json declares no compatibility.minimum, ` +
         `so the ${HOTFIX_SPEC_REF} prohibition on raising the declared minimum Foundry version cannot ` +
@@ -49,6 +57,7 @@ export function assertHotfixMinimumNotRaised({
   if (previous === null) {
     return {
       ok: false,
+      code: HOTFIX_MINIMUM_CODES.PREVIOUS_UNREADABLE,
       error:
         `refusing to promote hotfix v${version}: the current public release ` +
         `${previousVersion ? `v${previousVersion} ` : ''}declares no readable compatibility.minimum, ` +
@@ -62,6 +71,7 @@ export function assertHotfixMinimumNotRaised({
   if (foundryIsNewerVersion(promoted, previous)) {
     return {
       ok: false,
+      code: HOTFIX_MINIMUM_CODES.RAISED,
       error:
         `refusing to promote hotfix v${version}: it raises the declared minimum Foundry version from ` +
         `${previous} (the current public v${previousVersion || '(unknown)'}) to ${promoted}. ` +

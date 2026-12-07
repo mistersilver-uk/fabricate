@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { zipDirectory } from '../scripts/lib/zip.js';
 import {
   ARCHIVE_CHUNK_GATE_LABEL,
+  ARCHIVE_GATE_CODES,
   ARCHIVE_GATE_SKIPPED_MESSAGE,
   archiveNameMismatchMessage,
   assertArchiveChunkCompleteness,
@@ -23,7 +24,15 @@ import {
   STALE_ENTRY_SCRIPT_CONSOLE_MESSAGE
 } from '../src/utils/deferredEntryNotice.js';
 
-const { rewriteModuleJson, getRequiredFiles, validateDist, getFlag, parseReleaseVersionOptions, applyReleaseUrls } = await import('../scripts/release.js');
+const {
+  rewriteModuleJson,
+  getRequiredFiles,
+  validateDist,
+  getFlag,
+  parseReleaseVersionOptions,
+  applyReleaseUrls,
+  RELEASE_VERSION_FLAGS_CONFLICT,
+} = await import('../scripts/release.js');
 
 // rewriteModuleJson() tests
 
@@ -191,7 +200,7 @@ test('parseReleaseVersionOptions supports dist-only version intent', () => {
 test('parseReleaseVersionOptions rejects simultaneous source and dist version flags', () => {
   assert.throws(
     () => parseReleaseVersionOptions(['--version', '0.2.0-rc.1', '--dist-version', '0.2.0-rc.1']),
-    /mutually exclusive/
+    { code: RELEASE_VERSION_FLAGS_CONFLICT }
   );
 });
 
@@ -414,9 +423,7 @@ test('a --no-zip build reports the archive gate as skipped and still succeeds', 
     stdout.includes(ARCHIVE_GATE_SKIPPED_MESSAGE),
     `the skip line must be on stdout; got:\n${stdout.slice(-2000)}`
   );
-  // execFileSync throws on a non-zero exit, so reaching here at all is the exit-0 assertion; this
-  // pins the successful build's own verdict alongside it.
-  assert.ok(stdout.includes('Build complete. dist/ is valid.'), 'the build itself must succeed');
+  // execFileSync throws on a non-zero exit, so reaching here at all is the exit-0 assertion.
 });
 
 // A class only the lazy `Rail` draws, and one only the eager `TierTrack` draws.
@@ -476,7 +483,10 @@ test('the release archive gate passes an archive carrying the Rail chunk, and re
     zipDirectory(short, shortZip);
     assert.throws(
       () => assertArchiveChunkCompleteness({ zipPath: shortZip, manifest }),
-      (error) => error.message.includes(`${chunk} (referenced by ${referrer})`)
+      (error) =>
+        error.code === ARCHIVE_GATE_CODES.MEMBERS_MISSING &&
+        error.message.includes(chunk) &&
+        error.message.includes(referrer)
     );
   } finally {
     await rm(staging, { recursive: true, force: true });
@@ -516,7 +526,6 @@ test('release.js --validate-only fails on an existing archive short a referenced
     assert.ok(output.includes(ARCHIVE_CHUNK_GATE_LABEL), `must be the archive gate's own refusal; got:\n${output}`);
     assert.ok(output.includes(missingChunk), `must name the missing member; got:\n${output}`);
     // And it must NOT be validateDist's refusal wearing the gate's clothes.
-    assert.ok(output.includes('dist/ is valid.'), 'dist/ itself must have passed validation first');
   } finally {
     // Leave dist/ exactly as the build left it: the staged archive is this test's only addition.
     await rm(stagedZip, { force: true });

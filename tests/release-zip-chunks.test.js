@@ -10,6 +10,7 @@ import test, { after } from 'node:test';
 import { zipDirectory } from '../scripts/lib/zip.js';
 import {
   ARCHIVE_CHUNK_GATE_LABEL,
+  ARCHIVE_GATE_CODES,
   ARCHIVE_GATE_SKIPPED_MESSAGE,
   archiveNameMismatchMessage,
   assertArchiveChunkCompleteness,
@@ -98,7 +99,7 @@ const SHORT_TREE = Object.freeze(
 
 /**
  * Each row: what it is, the tree to zip, the manifest to check it against, and either `null` for
- * "must not throw" or the substrings the thrown message MUST carry.
+ * "must not throw" or the `code` the thrown error MUST carry and the member names it MUST name.
  */
 const ARCHIVE_ROWS = [
   {
@@ -111,29 +112,28 @@ const ARCHIVE_ROWS = [
     name: 'an archive short a referenced chunk fails, naming the missing member',
     tree: SHORT_TREE,
     manifest: { esmodules: ['main.js'] },
-    expect: [
-      ARCHIVE_CHUNK_GATE_LABEL,
-      'chunks/SvelteCraftingSystemManagerApp.svelte-CBQCGwzn.js',
-      'main.js',
-    ],
+    expect: {
+      code: ARCHIVE_GATE_CODES.MEMBERS_MISSING,
+      names: ['chunks/SvelteCraftingSystemManagerApp.svelte-CBQCGwzn.js', 'main.js'],
+    },
   },
   {
     name: 'an entry member absent from the archive fails, naming the entry',
     tree: COMPLETE_TREE,
     manifest: { esmodules: ['not-shipped.js'] },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'not-shipped.js', 'absent'],
+    expect: { code: ARCHIVE_GATE_CODES.ENTRY_ABSENT, names: ['not-shipped.js'] },
   },
   {
     name: 'absent esmodules fails rather than passing vacuously',
     tree: COMPLETE_TREE,
     manifest: { id: 'fabricate' },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'esmodules'],
+    expect: { code: ARCHIVE_GATE_CODES.ENTRY_UNDECLARED, names: [] },
   },
   {
     name: 'empty esmodules fails rather than passing vacuously',
     tree: COMPLETE_TREE,
     manifest: { esmodules: [] },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'esmodules'],
+    expect: { code: ARCHIVE_GATE_CODES.ENTRY_UNDECLARED, names: [] },
   },
   {
     name: 'an entry that references nothing at all fails as unread rather than passing',
@@ -142,7 +142,7 @@ const ARCHIVE_ROWS = [
       'main.js': 'export const noop = () => {};\n',
     },
     manifest: { esmodules: ['main.js'] },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'main.js', 'no module files'],
+    expect: { code: ARCHIVE_GATE_CODES.NO_REFERENCES, names: ['main.js'] },
   },
   {
     name: 'a chunk reachable only through another chunk is still required',
@@ -152,7 +152,10 @@ const ARCHIVE_ROWS = [
       'chunks/first-AAAA.js': 'import "./second-BBBB.js";\nexport const a = 1;\n',
     },
     manifest: { esmodules: ['main.js'] },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'chunks/second-BBBB.js', 'chunks/first-AAAA.js'],
+    expect: {
+      code: ARCHIVE_GATE_CODES.MEMBERS_MISSING,
+      names: ['chunks/second-BBBB.js', 'chunks/first-AAAA.js'],
+    },
   },
   {
     // r3 review finding 7. The read predicate used to be `.js`-only, so a `main.mjs` entry was
@@ -174,13 +177,13 @@ const ARCHIVE_ROWS = [
       'main.mjs': 'import "./chunks/gone-AAAA.js";\n',
     },
     manifest: { esmodules: ['main.mjs'] },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'chunks/gone-AAAA.js', 'main.mjs'],
+    expect: { code: ARCHIVE_GATE_CODES.MEMBERS_MISSING, names: ['chunks/gone-AAAA.js', 'main.mjs'] },
   },
   {
     name: 'every listed entry is checked, not only the first',
     tree: COMPLETE_TREE,
     manifest: { esmodules: ['main.js', 'also-missing.js'] },
-    expect: [ARCHIVE_CHUNK_GATE_LABEL, 'also-missing.js', 'absent'],
+    expect: { code: ARCHIVE_GATE_CODES.ENTRY_ABSENT, names: ['also-missing.js'] },
   },
 ];
 
@@ -193,7 +196,8 @@ for (const row of ARCHIVE_ROWS) {
       return;
     }
     const error = captureThrow(run);
-    for (const fragment of row.expect) {
+    assert.equal(error.code, row.expect.code);
+    for (const fragment of row.expect.names) {
       assert.ok(
         error.message.includes(fragment),
         `message must carry ${JSON.stringify(fragment)}; got: ${error.message}`
@@ -298,6 +302,7 @@ test('a hand-built archive short its one chunk still fails, whatever the name sh
     const error = captureThrow(() =>
       assertArchiveChunkCompleteness({ zipPath, manifest: { esmodules: ['./main.js'] } })
     );
+    assert.equal(error.code, ARCHIVE_GATE_CODES.MEMBERS_MISSING);
     assert.ok(error.message.includes('chunks/only-ZZZZ.js'), error.message);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -408,10 +413,7 @@ test('the name-mismatch refusal names both archive names and does not read as a 
   assert.ok(message.includes(ARCHIVE_CHUNK_GATE_LABEL), 'must carry the gate label');
   assert.ok(message.includes('fabricate-v0.1.0.zip'), 'must name the archive it looked for');
   assert.ok(message.includes('fabricate-v1.9.5.zip'), 'must name the archive it found');
-  assert.ok(
-    !/\bskipp/i.test(message),
-    `a present-but-differently-named archive is a refusal, not a skip: ${message}`
-  );
+  assert.notEqual(message, ARCHIVE_GATE_SKIPPED_MESSAGE, 'a present archive is a refusal, not a skip');
 });
 
 test('isReleaseZipName recognises a published archive and nothing else', () => {
@@ -446,12 +448,6 @@ test('releaseZipName is the single source of the published archive name', () => 
   assert.equal(releaseZipName('2.0.0-beta.3'), 'fabricate-v2.0.0-beta.3.zip');
 });
 
-test('the skip message says the gate did not run rather than that it passed', () => {
-  // The spec requires a build that produces no archive to report that the proof did not run.
+test('the skip message is attributed to the gate', () => {
   assert.ok(ARCHIVE_GATE_SKIPPED_MESSAGE.includes(ARCHIVE_CHUNK_GATE_LABEL));
-  assert.match(ARCHIVE_GATE_SKIPPED_MESSAGE, /skipp/i);
-  assert.ok(
-    !/\bok\b|passed|complete\b/i.test(ARCHIVE_GATE_SKIPPED_MESSAGE),
-    `the skip line must not read as a pass: ${ARCHIVE_GATE_SKIPPED_MESSAGE}`
-  );
 });

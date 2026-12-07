@@ -200,16 +200,22 @@ function layoutTesters(opts) {
     return (opts.testerGroups ?? []).map((group) => ({ group, segment }));
   }
   if (Object.hasOwn(opts, 'testerGroups') || Object.hasOwn(opts, 'testerSegment')) {
-    throw new TypeError(
-      'deriveS3Layout: pass either `testers` or the legacy `testerGroups`/`testerSegment`, not both.'
+    throw Object.assign(
+      new TypeError(
+        'deriveS3Layout: pass either `testers` or the legacy `testerGroups`/`testerSegment`, not both.'
+      ),
+      { code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT }
     );
   }
   return opts.testers.map(({ group, segment }) => {
     const trimmed = trimSlashes(segment);
     if (trimmed.trim() === '') {
-      throw new TypeError(
-        `deriveS3Layout: tester group "${group}" has a blank segment, which would address a ` +
-          'guessable path.'
+      throw Object.assign(
+        new TypeError(
+          `deriveS3Layout: tester group "${group}" has a blank segment, which would address a ` +
+            'guessable path.'
+        ),
+        { code: RELEASE_S3_CODES.TESTER_SEGMENT_BLANK }
       );
     }
     return { group, segment: trimmed };
@@ -291,16 +297,31 @@ export function provenanceMetadata(version, sourceSha, buildProfile) {
   };
 }
 
+/** Stable `code`s the publisher's refusals carry, so callers and tests discriminate without wording. */
+export const RELEASE_S3_CODES = Object.freeze({
+  BUILD_PROFILE_MIXED: 'BUILD_PROFILE_MIXED',
+  TESTER_SEGMENT_BLANK: 'TESTER_SEGMENT_BLANK',
+  TESTER_FORMS_CONFLICT: 'TESTER_FORMS_CONFLICT',
+  FLAG_VALUE_MISSING: 'FLAG_VALUE_MISSING',
+  SOURCE_SHA_MISMATCH: 'SOURCE_SHA_MISMATCH',
+  CI_SOURCE_REQUIRED: 'CI_SOURCE_REQUIRED',
+  ARCHIVE_INCOMPLETE: 'ARCHIVE_INCOMPLETE',
+  READ_BACK_STALE: 'READ_BACK_STALE',
+});
+
 /** Refuse a publish whose targets do not all share one build profile. */
 export function assertUniformBuildProfile(targets) {
   const profiles = [...new Set(targets.map((target) => target.buildProfile ?? 'community'))];
   if (profiles.length > 1) {
-    throw new Error(
-      `release-s3: publish targets disagree on build profile (${profiles.join(', ')}) — refusing ` +
-        'to publish before anything is written. A single publish MUST produce one build for every ' +
-        'target: shipping a different build to a cohort is a build-profile concern ' +
-        'that must not be expressed as a tester group until the one-build-per-publish invariant is ' +
-        'first lifted.'
+    throw Object.assign(
+      new Error(
+        `release-s3: publish targets disagree on build profile (${profiles.join(', ')}) — refusing ` +
+          'to publish before anything is written. A single publish MUST produce one build for every ' +
+          'target: shipping a different build to a cohort is a build-profile concern ' +
+          'that must not be expressed as a tester group until the one-build-per-publish invariant is ' +
+          'first lifted.'
+      ),
+      { code: RELEASE_S3_CODES.BUILD_PROFILE_MIXED }
     );
   }
   return profiles[0] ?? 'community';
@@ -309,8 +330,8 @@ export function assertUniformBuildProfile(targets) {
 // Main script logic
 
 /** Refuse to continue. */
-function fail(message) {
-  throw new Error(`release-s3: ${message}`);
+function fail(message, code = null) {
+  throw Object.assign(new Error(`release-s3: ${message}`), code ? { code } : {});
 }
 
 /**
@@ -659,7 +680,8 @@ function resolveSourceRoot({ options, ci, deps }) {
     fail(
       'a CI build needs both --source-root <dir> (the release tag checked out apart from this ' +
         'publisher) and --source-sha <sha> (the commit that tree holds): the publisher runs from ' +
-        'the workflow ref and takes only the built bytes from the tag.'
+        'the workflow ref and takes only the built bytes from the tag.',
+      RELEASE_S3_CODES.CI_SOURCE_REQUIRED
     );
   }
   const sourceRoot = resolve(options.sourceRoot ?? ROOT);
@@ -668,7 +690,8 @@ function resolveSourceRoot({ options, ci, deps }) {
     if (treeSha !== options.sourceSha) {
       fail(
         `--source-sha ${options.sourceSha} is not the commit checked out at ${sourceRoot} ` +
-          `(${treeSha ?? 'unreadable'}) — refusing to stamp one commit's provenance onto another's bytes.`
+          `(${treeSha ?? 'unreadable'}) — refusing to stamp one commit's provenance onto another's bytes.`,
+        RELEASE_S3_CODES.SOURCE_SHA_MISMATCH
       );
     }
   }
@@ -678,7 +701,8 @@ function resolveSourceRoot({ options, ci, deps }) {
 /** A flag's value, refusing a flag that is present with no value (distinct from an absent flag). */
 function requiredFlagValue(args, flag) {
   const value = getFlag(args, flag);
-  if (args.includes(flag) && !value?.trim()) fail(`${flag} was given without a value`);
+  if (args.includes(flag) && !value?.trim())
+    fail(`${flag} was given without a value`, RELEASE_S3_CODES.FLAG_VALUE_MISSING);
   return value;
 }
 
@@ -772,7 +796,10 @@ async function stageTargets({ plan, built, distDir, deps, ci, log }) {
     try {
       assertChunks({ zipPath, manifest: body });
     } catch (error) {
-      fail(`staged archive for ${target.label} is incomplete: ${error.message}`);
+      fail(
+        `staged archive for ${target.label} is incomplete: ${error.message}`,
+        RELEASE_S3_CODES.ARCHIVE_INCOMPLETE
+      );
     }
     // Label only in CI (the key carries the secret segment); full key locally.
     log(
@@ -965,7 +992,8 @@ async function verifyReadBack({ s3, staged, version, log }) {
       fail(
         `post-publish read-back of ${target.label} advertises ${manifest?.version}, expected ` +
           `${version}. A publish that established some targets and not others must fail, not report ` +
-          'green.'
+          'green.',
+        RELEASE_S3_CODES.READ_BACK_STALE
       );
     }
   }
