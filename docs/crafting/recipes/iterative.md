@@ -1060,13 +1060,13 @@ Choose **Disable multi-step** to continue or **Keep on** to leave it.
 ## What Players See
 
 In the **Crafting** tab an Iterative recipe shows its requirements and a strip headed **What this recipe works toward**, which says what it **Succeeds when**, **Fails when** and **Produces**.
-**Start crafting** creates the workpiece and takes the first step's inputs once.
+**Start crafting** creates the workpiece, takes the first step's inputs once and opens the **Journal** on the new run.
 While the character does not meet one of the recipe's [requirements](#requirements), the recipe's status reads **Requirements unmet**.
 A warning above the goal strip says "{actor} doesn’t meet this recipe’s requirements: {names}."
 **Start crafting** is not offered, and the recipe row and header give the same reason.
 Missing materials come first, so a recipe that lacks materials reads **Missing materials** until they are held.
 The notice goes away once a workpiece of the recipe exists, because the requirements are checked only when step 1 starts.
-After that the button reads **Continue in Journal**, and the recipe shows **In progress** with the step.
+After that the button reads **Continue in Journal** whenever you come back to the recipe, and the recipe shows **In progress** with the step.
 
 The **Journal** opens the workpiece.
 
