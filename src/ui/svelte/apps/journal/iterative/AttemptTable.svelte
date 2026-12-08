@@ -108,7 +108,7 @@
     perPage = size;
     turnTo(0);
   }}
-  empty={empty ? { hint: empty } : { title: localize(K.empty) }}
+  empty={{ icon: 'fas fa-list-check', hint: empty || localize(K.empty) }}
   footer={compacted > 0 ? earlier : undefined}
   data-iterative-sessions=""
   data-iterative-rows={attempts.length}

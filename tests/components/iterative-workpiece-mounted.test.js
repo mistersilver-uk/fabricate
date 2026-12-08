@@ -689,6 +689,11 @@ describe('The Workpiece sessions', () => {
       query(fresh, '[data-iterative-sessions]').textContent,
       new RegExp(K('Attempts.Empty'))
     );
+    // The Journal's empty-state treatment: a glyph and a small muted line, never a serif title.
+    const panel = query(fresh, '[data-iterative-sessions] .manager-empty');
+    assert.ok(panel.querySelector('i'), 'the panel carries a glyph');
+    assert.equal(panel.querySelector('h3'), null, 'and no hero title');
+    assert.match(panel.querySelector('p').textContent, new RegExp(K('Attempts.Empty')));
     assert.ok(!query(fresh, '.fabricate-data-table-footer'), 'no footer without compaction');
   });
 
