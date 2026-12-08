@@ -7,6 +7,30 @@
 
 import { getItemMatchUuids } from './sourceReferenceUnion.js';
 
+/**
+ * The key a case-insensitive NAME fallback compares by: the last-resort tier that matches an owned
+ * item to a Component or Tool once every durable link and source reference has missed.
+ *
+ * It folds what a person cannot see and a string compare can: letter case, the typographic
+ * apostrophes and quotes a keyboard, an import and a copy-paste each spell differently ("Smith's"
+ * against "Smith’s"), the dash forms, non-breaking and repeated spaces, and Unicode composition.
+ * An item and its Tool that read the same on screen must therefore match, where an exact compare
+ * leaves a held "Smith's hammer" reading as a missing Tool.
+ *
+ * @param {unknown} name
+ * @returns {string}
+ */
+export function matchNameKey(name) {
+  return String(name ?? '')
+    .normalize('NFKC')
+    .replaceAll(/[‘’‚‛′ʼʹ`´]/g, "'")
+    .replaceAll(/[“”„‟″]/g, '"')
+    .replaceAll(/[‐-―−]/g, '-')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 const _counters = {
   candidatesExamined: 0,
   indexBuilds: 0,
@@ -64,8 +88,8 @@ function buildIndex(definitions) {
     const name = definition.name;
     if (name) {
       if (!byName.has(name)) byName.set(name, definition);
-      const lower = String(name).toLowerCase();
-      if (!byNameLower.has(lower)) byNameLower.set(lower, definition);
+      const folded = matchNameKey(name);
+      if (!byNameLower.has(folded)) byNameLower.set(folded, definition);
     }
 
     if (Array.isArray(definition.recipeIds)) {
@@ -136,7 +160,7 @@ export function findByName(index, itemName, caseSensitive) {
   if (!itemName) return null;
   const found = caseSensitive
     ? index.byName.get(itemName)
-    : index.byNameLower.get(String(itemName).toLowerCase());
+    : index.byNameLower.get(matchNameKey(itemName));
   if (!found) return null;
   _counters.candidatesExamined += 1;
   return found;

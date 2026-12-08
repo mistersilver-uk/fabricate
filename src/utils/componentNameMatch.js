@@ -7,13 +7,13 @@
  * `definitionIndex.js`, which keeps the exact-name and case-folded maps SEPARATE on purpose.
  */
 
-import { findByName, getDefinitionIndex } from './definitionIndex.js';
+import { findByName, getDefinitionIndex, matchNameKey } from './definitionIndex.js';
 
 /** The raw name comparison, parameterized on case-sensitivity. */
 function namesMatch(itemName, candidateName, caseSensitive) {
   if (!itemName || !candidateName) return false;
   if (caseSensitive) return itemName === candidateName;
-  return String(itemName).toLowerCase() === String(candidateName).toLowerCase();
+  return matchNameKey(itemName) === matchNameKey(candidateName);
 }
 
 // Warn-once telemetry state.

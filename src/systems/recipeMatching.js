@@ -6,6 +6,7 @@ import { getIngredientComponentId, getMatchHandler } from '../models/match/match
 import { matchComponentByName } from '../utils/componentNameMatch.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 import {
+  itemBelongsToAnotherDefinition,
   itemIsToolByDurableIdentity,
   itemResolvesToComponent,
   itemResolvesToTool,
@@ -82,6 +83,28 @@ export function toolMatchesItem(recipe, deps, tool, item) {
   if (!tool) return false;
   const tools = deps.systemTools(recipe);
   if (itemResolvesToTool(item, tool, tools, recipe?.craftingSystemId)) return true;
+  // A Tool linked to a library Component (a migrated componentId-tool, or a seeded one) is held by
+  // any item that IS that Component: the identity stamped on it, then its source references, the
+  // very resolution an ingredient uses, and so before any name.
+  const linked = tool.componentId ? deps.component(recipe, tool.componentId) : null;
+  if (
+    linked &&
+    itemResolvesToComponent(item, linked, deps.systemComponents(recipe), recipe?.craftingSystemId)
+  ) {
+    return true;
+  }
+  // An item stamped as another live Tool or Component is that thing, whatever it is called.
+  if (
+    itemBelongsToAnotherDefinition(
+      item,
+      tool,
+      tools,
+      recipe?.craftingSystemId,
+      deps.systemComponents(recipe)
+    )
+  ) {
+    return false;
+  }
   // Snapshot-name fallback (presence only, never destructive): the item-sourced tool's own
   // snapshot name, or the linked component's name for a migrated componentId-tool.
   const fallbackName = tool.name || deps.component(recipe, tool.componentId)?.name || '';
@@ -101,7 +124,8 @@ export function toolMatchesItemByIdentity(recipe, deps, tool, item) {
     item,
     tool,
     deps.systemTools(recipe),
-    recipe?.craftingSystemId
+    recipe?.craftingSystemId,
+    deps.systemComponents(recipe)
   );
 }
 
