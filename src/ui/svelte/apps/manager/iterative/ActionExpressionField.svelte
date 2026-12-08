@@ -15,6 +15,7 @@
   | `circumstances` | `{ id, label }[]` | `[]` | each is offered as `@circumstance.<id>` where the profile reads it; a caller passes them only while circumstances are on |
   | `recipeValues` | `{ id, label }[]` | `[]` | each is offered as `@recipe.<id>` where the profile reads it |
   | `faults` | `{ code, reason? }[]` | `[]` | this amount's marks |
+  | `tokens` | boolean | `true` | `false` offers no token buttons under the input, for a caller whose card explains the formula's roots in a callout |
   | `reading` | `(expression) => string` \| `null` | `null` | the caller's own reading of the whole expression; `null` and `''` draw none |
   | `ariaLabel` / `kind` | strings | `''` / `'cost'` | the input's name, and the value of its `data-iterative-amount` hook |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -40,6 +41,7 @@
     recipeValues = [],
     faults = [],
     reading = null,
+    tokens: offerTokens = true,
     ariaLabel = '',
     kind = 'cost',
     text = (_key, fallback) => fallback,
@@ -51,13 +53,17 @@
 
   const roots = $derived(ITERATIVE_EXPRESSION_PROFILES[profile]?.roots ?? []);
   const offered = (root, entries) => (roots.includes(root) ? entries : []);
-  const tokens = $derived([
-    ...offered('check', ['@check.value']),
-    ...offered('sessionCount', ['@sessionCount']),
-    ...offered('counter', counters).map((counter) => `@counter.${counter.id}`),
-    ...offered('circumstance', circumstances).map((entry) => `@circumstance.${entry.id}`),
-    ...offered('recipe', recipeValues).map((entry) => `@recipe.${entry.id}`),
-  ]);
+  const tokens = $derived(
+    offerTokens
+      ? [
+          ...offered('check', ['@check.value']),
+          ...offered('sessionCount', ['@sessionCount']),
+          ...offered('counter', counters).map((counter) => `@counter.${counter.id}`),
+          ...offered('circumstance', circumstances).map((entry) => `@circumstance.${entry.id}`),
+          ...offered('recipe', recipeValues).map((entry) => `@recipe.${entry.id}`),
+        ]
+      : []
+  );
   const blocking = $derived(faults.some((fault) => !isWarningFault(fault)));
 
   // An own reading never reduces, so the input draws it as the statement.

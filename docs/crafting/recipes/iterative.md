@@ -183,11 +183,35 @@ The action editor has one card for each part of an action.
 
 An amount can be a number, a formula with dice, character data, or the value of a counter.
 A cost cannot roll dice.
-The **Insert a value** menu on an amount lists the counters, the session count and, in an effect, the check total.
+Effects, **Every session** amounts and the other amounts offer an **Insert a value** menu that lists the counters, the session count and, in an effect, the check total.
+A cost amount has no menu; the callout above its counters links to [Formulas and Counter Properties](#formulas-and-counter-properties).
 While circumstances are on, it also lists an `@circumstance.<id>` token for each circumstance, in cost, effect and **Every session** amounts.
 An amount that reads a circumstance deleted from Sessions is marked.
 An amount that reads one while circumstances are off shows a warning, because it reads no circumstance until they are turned on.
 See [Circumstances](#circumstances) for what the token reads.
+
+### Formulas and Counter Properties
+
+An amount is a formula.
+It can be a number, dice such as `1d6`, character data such as `@abilities.dex.mod`, or a value read from the workpiece.
+
+| Token | Reads |
+| --- | --- |
+| `@counter.<id>` | The counter's current value on the workpiece. |
+| `@min.<id>` | The counter's lowest allowed value in this recipe step. |
+| `@max.<id>` | The counter's highest allowed value in this recipe step. |
+| `@target.<id>` | The value the counter is working toward in this recipe step. |
+| `@sessionCount` | How many sessions the step has had. |
+| `@check.value` | The total of the action's check, in an effect. |
+| `@recipe.<id>` | A [recipe value](#recipe-values). |
+| `@status.<id>` | The workpiece's current stacks of the status. |
+| `@circumstance.<id>` | 1 while that circumstance is the current one, otherwise 0. |
+
+`<id>` is the id of the counter, status, recipe value or circumstance, and the **Insert a value** menu writes it for you.
+Not every amount reads every token.
+A cost cannot roll dice or read the check.
+A start formula reads `@min`, `@max`, `@target` and `@recipe`, and no other workpiece value.
+An amount that reads a token it may not read is marked, and so is one that names a counter that does not exist.
 
 {% include screenshot.html case="manager-iterative-actions-narrow" caption="The Actions screen, with each action's costs and effects." %}
 

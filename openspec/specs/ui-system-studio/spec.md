@@ -1731,8 +1731,12 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   The picker, the blocking notice and the Actions library's chips judge an id against the Character Prerequisite union the start refusal reads, the world library with the system's legacy copy.
 - Availability, effect and every-session rules may read this session's circumstance, as "is" or "is not" one or more circumstances, offered only while circumstances are on and listed.
   A rule that already reads it keeps its source while they are off, marked with a warning that it reads no circumstance until they are turned on, and a rule naming a circumstance the Sessions screen lacks is marked as blocking.
-  While circumstances are on, cost, effect and every-session amounts offer each circumstance as an `@circumstance.<id>` token.
+  While circumstances are on, effect and every-session amounts offer each circumstance as an `@circumstance.<id>` token, and a cost's amount offers none.
 - Costs edit an amount expression, the Counter it is paid from, and "Needs enough", and an amount may not roll dice or read the check.
+  Each cost is its own bordered row with its toggle and the picker rows' subtle remove cross at the end, and its amount offers no token buttons.
+  An info callout above "From counters" names what a formula can read and carries a button that opens the documentation of formulas and counter properties.
+  "From counters" and "Materials" each lead with a glyph, and a rule separates them.
+- "How it is taken" draws "Uses a session" over its note beside the switch, and each counter rule left to right as a counter, a comparison and a value followed by the subtle remove cross, with All or Any above two or more.
 - Costs also edit Materials, each used up once per Iterative Attempt from the crafting character's component sources and satisfied by any one of its options, a component and quantity or a currency amount.
   A reference to a missing component or currency unit is a blocking issue marked on its material; a currency option while the system's currency is off is marked, blocking only when every option of its material is currency.
 - Check chooses between rolling the system's routed crafting check and no check.

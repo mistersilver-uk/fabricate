@@ -2323,6 +2323,18 @@
   flex: 0 0 auto;
 }
 
+/* A plain boxed rule keeps the left-to-right chain without the box, its cross straight after it. */
+.fabricate-rule-row .fabricate-rule-row-line.is-boxed.is-plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.fabricate-rule-row .fabricate-rule-row-line.is-plain .fabricate-rule-row-remove {
+  margin-left: 0;
+}
+
 .fabricate-manager .manager-condition-modifier-row-reference.is-positive {
   border-color: var(--fab-success-border);
   background: color-mix(in srgb, var(--fab-success-soft) 40%, var(--fab-bg-2));

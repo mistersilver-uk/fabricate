@@ -21,6 +21,7 @@
   | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
   | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
   | `boxed` | boolean | `false` | each rule is its own bordered row, left-aligned with a quiet cross at the end, no glyph or leading "When", and the `joiner` word leading every row after the first instead of standing above it; `IterativeStepConfig.svelte`'s success and failure rules |
+  | `plain` | boolean | `false` | with `boxed`, each rule is drawn without its box: the field chain left to right and the quiet cross straight after it; the Crafting Action editor's counter rules |
   | `outcome` | boolean | `false` | the rules decide an outcome, so the source `Select` omits Session number and Previous action; a step's Ends when rules |
   | `leadWord` | boolean | `true` | `false` draws no leading "When" before each rule, for a caller whose own heading already says it (`ProducedWhenLines.svelte`) |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
@@ -84,6 +85,7 @@
     showFaults = true,
     leadWord = true,
     boxed = false,
+    plain = false,
     outcome = false,
     joiner = '',
     adderLabel = '',
@@ -162,6 +164,7 @@
   const schemaFor = (rule, source, index) => ({
     head: (value) => head(value, index),
     boxed,
+    plain,
     steps: [
       { key: 'source', render: source },
       { key: 'predicate', render: predicateStep },
@@ -239,13 +242,15 @@
 
 <div class="manager-iterative-rules" bind:this={root} data-counter-rules {...rest}>
   {#if combineControl && list.length > 1}
-    <SegmentedControl
-      options={combineChoices}
-      value={combine}
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CombineLabel', 'Rules combine')}
-      optionDataAttr="data-counter-rules-combine"
-      onChange={(next) => emit(arrayOrEmpty(rules), next)}
-    />
+    <div class="manager-iterative-rules-combine">
+      <SegmentedControl
+        options={combineChoices}
+        value={combine}
+        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CombineLabel', 'Rules combine')}
+        optionDataAttr="data-counter-rules-combine"
+        onChange={(next) => emit(arrayOrEmpty(rules), next)}
+      />
+    </div>
   {/if}
   {#if list.length === 0 && emptyText}
     <p class="manager-iterative-rules-empty" data-counter-rules-empty>{emptyText}</p>
@@ -295,6 +300,12 @@
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  /* The combine control keeps its own width rather than stretching across the card. */
+  .manager-iterative-rules-combine {
+    justify-self: start;
+    max-width: 100%;
   }
 
   .manager-iterative-rules-joiner {

@@ -17,8 +17,9 @@
   | `onOpenPrerequisites()` | function | no-op | opens World › Character prerequisites |
 
   Invariants:
-  - "Uses a session" is a staged `aria-pressed` toggle, because the editor applies on Save, named by a
-    snippet so its name is never capped, and described by the session note beside it.
+  - "Uses a session" is a staged `aria-pressed` toggle, because the editor applies on Save, named by
+    its `aria-label`, with the name and the session note stacked beside it and the note its
+    description.
   - The prerequisite picker gets only the ids the library holds; each other id is a danger notice
     with Remove, and a picker change keeps those ids. Its Add never disables, because its panel is
     also where a chosen prerequisite is removed.
@@ -90,11 +91,6 @@
   }
 </script>
 
-{#snippet usesSessionName()}{text(
-    'FABRICATE.Admin.Manager.Iterative.UsesSession',
-    'Uses a session'
-  )}{/snippet}
-
 <InspectorCard data-iterative-section="taken">
   {#snippet title()}{text(
       'FABRICATE.Admin.Manager.Iterative.SectionTaken',
@@ -108,7 +104,7 @@
     <div class="manager-iterative-toggle-line">
       <StatusToggle
         on={usesSession}
-        label={usesSessionName}
+        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.UsesSession', 'Uses a session')}
         aria-describedby={noteId}
         data-iterative-uses-session
         onclick={() =>
@@ -116,11 +112,16 @@
             action.usesSession = !usesSession;
           })}
       />
-      <span
-        class="manager-iterative-note"
-        id={noteId}
-        data-iterative-session-note={usesSession ? 'on' : 'off'}>{sessionNote}</span
-      >
+      <div class="manager-iterative-toggle-text">
+        <span class="manager-iterative-toggle-name"
+          >{text('FABRICATE.Admin.Manager.Iterative.UsesSession', 'Uses a session')}</span
+        >
+        <span
+          class="manager-iterative-toggle-note"
+          id={noteId}
+          data-iterative-session-note={usesSession ? 'on' : 'off'}>{sessionNote}</span
+        >
+      </div>
     </div>
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}</Kicker>
     <CounterRuleList
@@ -131,6 +132,8 @@
       {statuses}
       {circumstances}
       {circumstancesOn}
+      boxed
+      plain
       {text}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}
       emptyText={text(
@@ -214,5 +217,25 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-3);
+  }
+
+  /* The name over its note, as the switch's own reading. */
+  .manager-iterative-toggle-text {
+    display: grid;
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .manager-iterative-toggle-name {
+    color: var(--fab-text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .manager-iterative-toggle-note {
+    color: var(--fab-text-muted);
+    font-size: 10.5px;
+    line-height: 1.5;
+    text-wrap: pretty;
   }
 </style>
