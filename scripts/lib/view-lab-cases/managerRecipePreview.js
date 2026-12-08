@@ -124,7 +124,7 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
   // Stoke under the Bellows Modifier.
   [id('modifier')]: [{ action: 'stoke' }],
-  // Step 1 treated as met, then two Hammer successes and Next.
+  // Step 1 started unmet, then two Hammer successes and Next.
   [id('requirements-later-step')]: [HIT, HIT, 'next'],
 });
 
@@ -192,9 +192,8 @@ function previewCase({
 /** A press case's steps: its press script, then any `after` steps. */
 const script = (row, after = []) => [...scriptSteps(PREVIEW_PRESS_SCRIPTS[id(row)]), ...after];
 
-/** Idrin, the lab character who is no guild crafter, and the unmet row's Treat as met. */
+/** Idrin, the lab character who is no guild crafter. */
 const AS_IDRIN = previewAsActor('lab-actor-idrin', CHARACTER);
-const TREAT = `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat]`;
 
 export const CASES = Object.freeze([
   previewCase({
@@ -673,36 +672,26 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-longsword',
     recipes: 'previewRequirements',
     steps: AS_IDRIN,
-    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat][aria-pressed="false"]`,
-    expectCenterHit: [TREAT],
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-met="false"]`,
   }),
   previewCase({
-    id: 'manager-recipe-edit-iterative-preview-requirements-treated',
-    label: 'Manager — Recipe edit iterative preview, a requirement treated as met',
-    recipeId: 'iw-r-longsword',
-    recipes: 'previewRequirements',
-    steps: [...AS_IDRIN, { selector: TREAT }],
-    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-treated] [data-iterative-preview-treat][aria-pressed="true"]`,
-    expectCenterHit: [TREAT],
-  }),
-  previewCase({
-    id: 'manager-recipe-edit-iterative-preview-requirements-start-blocked',
-    label: 'Manager — Recipe edit iterative preview, Start blocked by a requirement',
+    id: 'manager-recipe-edit-iterative-preview-requirements-warning',
+    label: 'Manager — Recipe edit iterative preview, a warning over an enabled Start',
     recipeId: 'iw-r-longsword',
     recipes: 'previewRequirements',
     steps: AS_IDRIN,
-    expectSelector: `${PREVIEW}:has([data-iterative-preview-requirement][data-met="false"]:not([data-treated])) [data-iterative-preview-start-note="blocked"]`,
-    expectCenterHit: [START, `${PREVIEW} [data-iterative-preview-start-note="blocked"]`, TREAT],
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirements-warning]`,
+    expectCenterHit: [START],
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-requirements-later-step',
     label: 'Manager — Recipe edit iterative preview, requirements on step 2',
     recipeId: 'iw-r-longsword',
     recipes: 'previewRequirements',
-    steps: [...AS_IDRIN, { selector: TREAT }, ...script('requirements-later-step')],
+    steps: [...AS_IDRIN, ...script('requirements-later-step')],
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"] [data-iterative-preview-requirement]`,
   }),
-  // Stoke's card names the prerequisite Idrin fails, with no Treat as met for it.
+  // Stoke's card names the prerequisite Idrin fails.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-prerequisite-card',
     label: 'Manager — Recipe edit iterative preview, a card needing a prerequisite',

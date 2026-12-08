@@ -108,11 +108,16 @@ describe('the ready face', () => {
     const counters = card.querySelector('[data-iterative-preview-counter="shape"]');
     assert.ok(counters.compareDocumentPosition(sessions) & FOLLOWS, 'attempts follow Counters');
     assert.match(sessions.textContent, /Actions taken[\s\S]*No actions taken yet\./);
+    for (const host of [sessions, produced]) {
+      const empty = host.querySelector('.manager-empty');
+      assert.ok(!empty.classList.contains('is-inline'), 'centred, as the design system draws it');
+      assert.ok(!empty.querySelector('h3'), 'a sentence is the hint, not a hero title');
+    }
     assert.deepEqual(writes, []);
   });
 
   it('words the empty attempt table the same from its fallback as from en.json', async () => {
-    const emptyTitle = () => $('[data-iterative-sessions] .manager-empty h3')?.textContent.trim();
+    const emptyTitle = () => $('[data-iterative-sessions] .manager-empty p')?.textContent.trim();
     await openPreview('iw-r-longsword');
     const shipped = emptyTitle();
     unmount(dom.mounted);

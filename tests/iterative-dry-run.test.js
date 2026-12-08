@@ -29,7 +29,6 @@ import {
   refuseDryRun,
   startDryRunStep,
   takeDryRunAction,
-  treatDryRunRequirement,
   withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import {
@@ -1103,11 +1102,5 @@ describe('the dry run’s gate', () => {
     const picked = setDryRunCircumstance(startDryRunStep(circumstance), 'hot');
     assert.equal(picked.state.circumstanceId, 'hot', 'the premise: the pick applied');
     assert.equal(picked.gate, gate, 'setDryRunCircumstance');
-    const json = daggerJson();
-    json.iterative.prerequisiteIds = ['guild'];
-    const union = { ...gate, prerequisites: [GUILD] };
-    const treated = treatDryRunRequirement(withDryRunGate(dagger({ json }), union), 'guild', true);
-    assert.deepEqual(treated.treatedAsMet, ['guild']);
-    assert.equal(treated.gate, union, 'treatDryRunRequirement');
   });
 });

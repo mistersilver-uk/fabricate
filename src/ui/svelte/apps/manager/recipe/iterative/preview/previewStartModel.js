@@ -24,9 +24,6 @@ const K = Object.freeze({
   startRefusedRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedRecipe',
   startAmount: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmount',
   startAmountNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmountNoActor',
-  unmet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirements',
-  unmetNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirementsNoActor',
-  unmetHint: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirementsHint',
   noActionsStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsStep',
   noActionsRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsRecipe',
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
@@ -56,14 +53,9 @@ const START_REASONS = Object.freeze({
   'iterative-not-ready': 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedNotReady',
 });
 
-/** "{name} doesn’t meet this recipe’s requirements.", or its No actor form. */
-const unmetSentence = ({ dryRun, actorName, localize }) =>
-  dryRun.actor && actorName ? localize(K.unmet, { name: actorName }) : localize(K.unmetNoActor);
-
 /** The sentence a refused Start reads: its counter for an unreadable start value, else its reason. */
 function startRefusalSentence(refusal, ctx) {
   const { dryRun, counterLabels, localize } = ctx;
-  if (refusal.reason === 'recipe-prerequisite-unmet') return unmetSentence(ctx);
   const counter = counterLabels[refusal.detail?.entryId];
   if (refusal.reason === 'expression-invalid' && counter) {
     return localize(dryRun.actor ? K.startAmount : K.startAmountNoActor, { counter });
@@ -85,18 +77,14 @@ function startRefusal(ctx) {
 }
 
 /**
- * The blocked note, readiness first, then step 1's unmet requirements; `null` when Start is ready.
- * Readiness judges prerequisite ids against the live union, which the projection cannot show.
+ * The blocked note, from readiness; `null` when Start is ready. Readiness judges prerequisite ids
+ * against the live union, which the projection cannot show, and an unmet one never blocks.
  */
 function startBlock(ctx) {
   const { dryRun, localize } = ctx;
   const refusal = dryRunStartRefusal(dryRun);
   if (!refusal) return null;
-  if (refusal.reason === 'iterative-not-ready') {
-    const blocker = dryRunStartBlocker(dryRun);
-    return blockedNote(blocker, localize);
-  }
-  return `${unmetSentence(ctx)} ${localize(K.unmetHint)}`;
+  return blockedNote(dryRunStartBlocker(dryRun), localize);
 }
 
 function startOf(ctx) {
@@ -159,7 +147,7 @@ export function previewStartModel({
   const noActionsKey = multi ? K.noActionsStep : K.noActionsRecipe;
   return {
     start: startOf(ctx),
-    prerequisites: previewPrerequisites({ dryRun, localize }),
+    prerequisites: previewPrerequisites({ dryRun, actorName, localize }),
     checks: previewCheckControls({
       plan,
       others: rollingPlans({ stepTerms, planFor }),

@@ -25,7 +25,6 @@ import {
   nextDryRunStep,
   startDryRunStep,
   takeDryRunAction,
-  treatDryRunRequirement,
   withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 
@@ -98,16 +97,13 @@ describe('the start refusal', () => {
     assert.deepEqual(refusal, runtimeRefusal(system, draft, IDRIN, UNION));
   });
 
-  it('deep-equals the runtime refusal for an unmet prerequisite, until each id is treated', () => {
+  it('lets an unmet prerequisite start, where the runtime refuses it', () => {
     const draft = requiring(['guild', 'steady']);
     const dry = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } });
-    const refusal = dryRunStartRefusal(dry);
-    assert.equal(refusal.reason, 'recipe-prerequisite-unmet');
-    assert.deepEqual(refusal, runtimeRefusal(system, draft, IDRIN, UNION));
-    const partly = treatDryRunRequirement(dry, 'guild', true);
-    assert.deepEqual(dryRunStartRefusal(partly).detail.prerequisiteIds, ['steady']);
-    const treated = treatDryRunRequirement(partly, 'steady', true);
-    assert.equal(dryRunStartRefusal(treated), null);
+    const runtime = runtimeRefusal(system, draft, IDRIN, UNION);
+    assert.equal(runtime.reason, 'recipe-prerequisite-unmet', 'the premise: a real craft refuses');
+    assert.equal(dryRunStartRefusal(dry), null, 'a simulation only warns');
+    assert.equal(startDryRunStep(dry).phase, 'running');
   });
 
   it('reads an id only the passed union holds as a blocker without it, none with it', () => {
@@ -119,7 +115,7 @@ describe('the start refusal', () => {
     const refusal = dryRunStartRefusal(
       withDryRunGate(dry, { system, recipe: draft, prerequisites: UNION })
     );
-    assert.equal(refusal.reason, 'recipe-prerequisite-unmet', 'the union is read, not the system');
+    assert.equal(refusal, null, 'the union is read, and an unmet id only warns');
     const lacking = dryRunStartRefusal(
       withDryRunGate(dry, { system, recipe: draft, prerequisites: [STEADY] })
     );
@@ -204,22 +200,15 @@ describe('the Setup card and the start gate', () => {
   const gated = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION3 } });
   const unmetRows = (dry) =>
     dryRunRequirements(dry)
-      .filter((row) => !row.met && !row.treated)
+      .filter((row) => !row.met)
       .map((row) => row.id);
 
-  it('lists the unmet ids the refusal names, in the same order, on step 1', () => {
-    const ids = dryRunStartRefusal(gated).detail.prerequisiteIds;
+  it('lists the unmet ids the runtime refusal names, in the same order, on any step', () => {
+    const ids = runtimeRefusal(system, draft, IDRIN, UNION3).detail.prerequisiteIds;
     assert.deepEqual(ids, ['guild', 'steady']);
     assert.deepEqual(unmetRows(gated), ids);
     assert.equal(dryRunRequirements(gated).length, 3, 'the met row shows too');
-  });
-
-  it('keeps every row after a treat or on step 2 while the refusal drops them', () => {
-    const treated = treatDryRunRequirement(gated, 'guild', true);
-    assert.deepEqual(unmetRows(treated), dryRunStartRefusal(treated).detail.prerequisiteIds);
-    assert.equal(dryRunRequirements(treated).length, 3);
     const later = { ...gated, stepIndex: 1 };
-    assert.equal(dryRunStartRefusal(later), null);
     assert.deepEqual(
       dryRunRequirements(later).map((row) => row.id),
       ['guild', 'easy', 'steady']

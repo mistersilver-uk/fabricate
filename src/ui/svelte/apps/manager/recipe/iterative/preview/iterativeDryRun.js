@@ -67,7 +67,6 @@ export function createDryRun({ terms, actor = null, seed, Twister, gate = null }
     last: null,
     ended: null,
     requestCount: 0,
-    treatedAsMet: [],
     rollDie: createPreviewRollDie(seed, Twister),
   };
 }
@@ -132,10 +131,9 @@ export function dryRunSkipsContributions(dryRun) {
 }
 
 /**
- * The recipe's Character Prerequisites as `{ id, name, known, met, treated }`, judged on the
- * character's live roll data against the gate's live union; an id it lacks is unmet and
- * not `known`, named by its id. `treated` holds only for an unmet one the GM treats as met.
- * With no union on the gate (`null`) nothing is judged.
+ * The recipe's Character Prerequisites as `{ id, name, known, met }`, judged on the character's
+ * live roll data against the gate's live union; an id it lacks is unmet and not `known`, named by
+ * its id. With no union on the gate (`null`) nothing is judged.
  */
 export function dryRunRequirements(dryRun) {
   const prerequisites = dryRun.gate?.prerequisites ?? null;
@@ -155,30 +153,16 @@ export function dryRunRequirements(dryRun) {
   const names = new Map(
     arrayOrEmpty(prerequisites).map((entry) => [String(entry?.id), entry?.name])
   );
-  const treated = new Set(arrayOrEmpty(dryRun.treatedAsMet));
   return ids.map((id) => ({
     id,
     name: names.get(id) || id,
     known: names.has(id),
     met: !unmet.has(id),
-    treated: unmet.has(id) && treated.has(id),
   }));
 }
 
 /** Whether the requirements gate the ready face: only step 1's start checks them. */
 export const dryRunGating = (dryRun) => dryRun.phase === 'ready' && dryRun.stepIndex === 0;
-
-/**
- * `dryRun` with the unmet requirement `id` treated as met when `on`, else not, while the
- * requirements gate the start; else `dryRun`.
- */
-export function treatDryRunRequirement(dryRun, id, on) {
-  if (!dryRunGating(dryRun)) return dryRun;
-  const row = dryRunRequirements(dryRun).find((entry) => entry.id === id);
-  if (!row || row.met || row.treated === on) return dryRun;
-  const others = arrayOrEmpty(dryRun.treatedAsMet).filter((entry) => entry !== id);
-  return { ...dryRun, treatedAsMet: on ? [...others, id] : others };
-}
 
 /** The readiness references: the live union, and the staged components and units when given. */
 const startReferences = (prerequisites, materials) => ({
@@ -197,9 +181,9 @@ function judgedSystem(system, prerequisites) {
 }
 
 /**
- * The runtime start refusal the ready step meets under the gate, or `null` when it may start: no gate
- * system, a Character Prerequisite unmet only on a later step or with no live union, or every unmet
- * Character Prerequisite treated as met (those ids are removed from `prerequisiteIds`).
+ * The runtime start refusal the ready step meets under the gate, or `null` when it may start. An
+ * unmet Character Prerequisite never refuses a simulation, which only warns of it, and with no gate
+ * system there is nothing to judge.
  */
 export function dryRunStartRefusal(dryRun) {
   const { system, recipe, prerequisites, materials } = gateOf(dryRun);
@@ -210,13 +194,7 @@ export function dryRunStartRefusal(dryRun) {
     prerequisites: prerequisites ?? [],
     references,
   });
-  if (refusal?.reason !== 'recipe-prerequisite-unmet') return refusal;
-  if (prerequisites == null || dryRun.stepIndex !== 0) return null;
-  const treated = new Set(arrayOrEmpty(dryRun.treatedAsMet));
-  const prerequisiteIds = arrayOrEmpty(refusal.detail.prerequisiteIds).filter(
-    (id) => !treated.has(id)
-  );
-  return prerequisiteIds.length > 0 ? { ...refusal, detail: { prerequisiteIds } } : null;
+  return refusal?.reason === 'recipe-prerequisite-unmet' ? null : refusal;
 }
 
 /**

@@ -175,6 +175,14 @@
         </OutcomeLadder>
       </div>
     </div>
+    {#if model.prerequisites?.warning}
+      <Notice
+        tone="warning"
+        title={model.prerequisites.warning.title}
+        detail={model.prerequisites.warning.detail}
+        data-iterative-preview-requirements-warning=""
+      />
+    {/if}
     {#if model.contributionsSkipped}
       <Notice
         tone="info"

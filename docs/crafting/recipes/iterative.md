@@ -939,26 +939,20 @@ Its note names the issue and the tab that fixes it, such as "This recipe has a b
 It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
 It also judges the Action Materials on the same basis as the press, using the components and currency units the Preview has staged.
 Warnings do not stop it, and the **Validation** tab lists them.
-On step 1 the button is also unavailable while the character fails a requirement you have not treated as met.
-Its note says the character doesn’t meet this recipe’s requirements.
-It then tells you to turn on **Treat as met** in Setup to simulate it anyway.
-A later step is never blocked by a requirement.
+A requirement the character fails never stops it.
+While step 1 is ready, a warning above the button names the requirements the character lacks and says they would be needed to craft the recipe for real.
 A start that cannot be worked out reads "Couldn’t start crafting", or "Couldn’t start the step", with the reason, and changes nothing.
 
 ### Requirements in the Preview
 
 The **Requirements** field of the **Simulate this recipe** card judges each requirement for the picked character on their current data.
-A row names the requirement and says whether it is met, with a check or a cross and a reading for screen readers.
+Each requirement is a chip, three to a row: a green chip with a check when it is met, and a red chip with a warning sign when it is not, with a reading for screen readers.
 A requirement the world no longer has reads "Unknown requirement" followed by its id, and it counts as unmet.
-A recipe that names such a requirement is blocked from starting.
+A recipe that names such a requirement is blocked from starting, which the Preview reports as a blocking issue rather than an unmet requirement.
 The Preview's note then says to fix it on the Requirements tab first.
 A requirement list that cannot be read shows a fault line and never reads as having none.
 
-While step 1 is ready, each unmet row offers **Treat as met**.
-Turn it on to simulate the recipe for a character who would be refused.
-A met row offers nothing.
-Once step 1 has started, a treated row reads **Treated as met**, is locked, and says "Checked only when step 1 starts."
-Changing the character or the recipe, or pressing **Restart**, clears every **Treat as met** choice.
+An unmet requirement never blocks the simulation, so you can preview a recipe for a character who could not craft it yet.
 
 ### Taking Actions
 

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Preview's Setup card: who the dry run is for, the recipe's requirements, what its check rolls,
-  Restart, and the notice that a terms change started the simulation over.
+  The Preview's Setup card: who the dry run is for, the recipe's requirements (met or unmet chips that
+  only inform), what its check rolls, Restart, and the notice that a terms change started the simulation over.
 
   Props:
   | prop | values | default | contract |
@@ -9,22 +9,20 @@
   | `actors` / `actorId` | `listPreviewActors()` rows / id \| `NO_ACTOR_ID` | `[]` / `NO_ACTOR_ID` | The roster and the chosen character. |
   | `checkSentence` | string | `''` | `previewCheckSentence`'s reading of the check. |
   | `checkOff` | boolean | `false` | The run's terms have the check off, so the sentence is the check-off one. |
-  | `prerequisites` | `previewPrerequisites()` output \| `null` | `null` | The Requirements row, its gate hint and any fault; `null` draws none. |
-  | `resetNotice` / `disabled` | booleans | `false` | Draws the reset notice; disables Restart, the picker and each toggle while a press is pending. |
+  | `prerequisites` | `previewPrerequisites()` output \| `null` | `null` | The Requirements row and any fault; `null` draws none. Each requirement is a met or unmet chip, three to a row. |
+  | `resetNotice` / `disabled` | booleans | `false` | Draws the reset notice; disables Restart and the picker while a press is pending. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
   Callbacks:
   - `onChooseActor(id)` and `onRestart()` — the controller's character change and Restart.
-  - `onTreatAsMet(id, on)` — an unmet requirement treated as met, or no longer.
 -->
 <script>
   import Button from '../../../../../components/Button.svelte';
+  import Chip from '../../../../../components/Chip.svelte';
   import InspectorCard from '../../../../../components/InspectorCard.svelte';
   import Notice from '../../../../../components/Notice.svelte';
-  import StatusToggle from '../../../../../components/StatusToggle.svelte';
   import PreviewAsPicker from '../../../checks/PreviewAsPicker.svelte';
   import FaultLine from '../../../iterative/FaultLine.svelte';
-  import PrerequisiteGlyph from '../PrerequisiteGlyph.svelte';
   import { NO_ACTOR_ID } from '../../../checks/previewActorId.js';
 
   let {
@@ -38,7 +36,6 @@
     text,
     onChooseActor = () => {},
     onRestart = () => {},
-    onTreatAsMet = () => {},
   } = $props();
 
   const uid = $props.id();
@@ -100,36 +97,22 @@
             data-iterative-preview-requirements=""
           >
             {#each prerequisites.rows as row (row.id)}
-              <div
-                class="iterative-preview-setup-requirement"
+              <Chip
+                tone={row.met ? 'positive' : 'danger'}
+                icon={row.met ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation'}
+                density="row"
+                truncate
+                title={row.name}
                 data-iterative-preview-requirement={row.id}
                 data-met={String(row.met)}
-                data-treated={row.treated ? '' : undefined}
               >
-                <PrerequisiteGlyph met={row.met} verdict={row.verdict} />
-                <span class="iterative-preview-setup-requirement-name">{row.name}</span>
-                {#if row.toggle}
-                  {#snippet treatName()}{row.toggle.label}{/snippet}
-                  <StatusToggle
-                    as={row.toggle.as}
-                    on={row.toggle.on}
-                    label={treatName}
-                    ariaLabel={row.toggle.name}
-                    {disabled}
-                    onclick={() => onTreatAsMet(row.id, !row.toggle.on)}
-                    data-iterative-preview-treat={row.toggle.as}
-                  />
-                {/if}
-              </div>
+                {row.name}<span class="visually-hidden" data-prerequisite-verdict=""
+                  >, {row.verdict}</span
+                >
+              </Chip>
             {/each}
           </div>
         {/if}
-        {#if prerequisites.hint}<p
-            class="iterative-preview-setup-hint"
-            data-iterative-preview-requirements-hint=""
-          >
-            {prerequisites.hint}
-          </p>{/if}
       </div>
     {/if}
     <span class="iterative-preview-setup-label"
@@ -190,42 +173,17 @@
     gap: var(--fab-space-1);
     min-width: 0;
   }
+  /* Three to a row, each chip held to a 12rem column so a long name ends in an ellipsis. */
   .iterative-preview-setup-requirements {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 12rem));
     gap: var(--fab-space-chip);
     min-width: 0;
   }
-  .iterative-preview-setup-requirement {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    min-width: 0;
-    box-sizing: border-box;
-    /* As tall as the Character select (its 26px portrait, 4px inset and border), and so as tall with the switch as without it: a met row never moves its neighbours. */
-    min-height: 36px;
-    padding: var(--fab-space-1) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
-    color: var(--fab-text-secondary);
-    font-size: 11.5px;
-  }
-  .iterative-preview-setup-requirement-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .iterative-preview-setup-check,
-  .iterative-preview-setup-hint {
+  .iterative-preview-setup-check {
     margin: 0;
     font-size: 11px;
     line-height: 1.5;
-  }
-  .iterative-preview-setup-check {
     color: var(--fab-text-secondary);
-  }
-  .iterative-preview-setup-hint {
-    color: var(--fab-text-muted);
   }
 </style>

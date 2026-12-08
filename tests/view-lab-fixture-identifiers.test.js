@@ -604,8 +604,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'modifier',
     'requirements-none',
     'requirements',
-    'requirements-treated',
-    'requirements-start-blocked',
+    'requirements-warning',
     'requirements-later-step',
     'prerequisite-card',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
