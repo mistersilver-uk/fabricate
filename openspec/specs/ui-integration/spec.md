@@ -91,7 +91,7 @@ Client settings:
 
 User settings (per user, per world):
 
-- `fabricate.progressiveResultOrder` (scope `user`; an awaited, replicated document write, not a fire-and-forget local preference — issue #651)
+- `fabricate.progressiveResultOrder` (scope `user`; an awaited, replicated document write, not a fire-and-forget local preference)
 
 Actor flags:
 
