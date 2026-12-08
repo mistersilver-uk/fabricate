@@ -288,7 +288,7 @@ function navDeclarationScope(sources, template) {
  * The step keys `runCaseSteps` dispatches on. Hoisted out of the step test so the drift check
  * below can compare them against the runner's own lists.
  */
-const VERBS = ['select', 'fill', 'scroll', 'upload', 'press'];
+const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover'];
 const PRESS_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ContextMenu', 'Enter', 'Space', 'Tab'];
 
 /**

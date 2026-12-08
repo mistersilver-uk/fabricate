@@ -45,6 +45,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
+    'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/DropTarget.svelte',
     'src/ui/svelte/apps/manager/BooksScrollsView.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/manager/BooksScrollsView.svelte'
@@ -182,6 +184,9 @@ describe('BooksScrollsView (mounted)', () => {
       const root = await harness.mount({ recipeItems: [makeItem()], visibilityMode: 'item', dropEnabled: true });
       const zone = root.querySelector('[data-books-scrolls-drop-zone]');
       assert.ok(zone, 'expected the creation drop-zone');
+      assert.ok(zone.matches('section.fab-drop-target.manager-books-scrolls-drop-zone'), 'the shared drop target');
+      assert.equal(zone.dataset.dropTarget, 'idle');
+      assert.ok(zone.getAttribute('aria-label'), 'the zone is a named region');
       assert.ok(
         root.querySelector('[data-books-scrolls-create]') === null,
         'the blank-dialog create button is gone'
@@ -190,6 +195,9 @@ describe('BooksScrollsView (mounted)', () => {
         root.querySelector('[data-books-scrolls-drop-error]') === null,
         'no error before any drop'
       );
+      harness.remount();
+      const gated = await harness.mount({ recipeItems: [], visibilityMode: 'item', dropEnabled: false });
+      assert.ok(gated.querySelector('[data-books-scrolls-drop-zone]').classList.contains('is-disabled'));
     });
 
     it('creates a recipe item from a dropped world Item uuid', async () => {
@@ -230,7 +238,7 @@ describe('BooksScrollsView (mounted)', () => {
       assert.deepEqual(dropped, [], 'a non-Item drop creates nothing');
       const errorNote = root.querySelector('[data-books-scrolls-drop-error]');
       assert.ok(errorNote, 'expected the inline error note');
-      assert.ok(root.querySelector('[data-books-scrolls-drop-zone]').classList.contains('is-error'));
+      assert.equal(root.querySelector('[data-books-scrolls-drop-zone]').dataset.dropTarget, 'rejected');
     });
 
     it('surfaces an error state on an unpersisted Item drop (type Item, no uuid)', async () => {

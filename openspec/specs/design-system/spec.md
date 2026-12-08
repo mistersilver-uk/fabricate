@@ -1723,6 +1723,8 @@ A record's ART is an icon chip, and an ACTOR's art — a person, a party, a vehi
 The two are separate entries rather than one tile taking a `kind` prop, because they differ in the corner and in what they draw with no artwork: a record's tile falls back to a GLYPH and an actor's to INITIALS.
 A dense cross-reference list row is the one exception: its 22px mark is the record tile even for an actor, because the portrait ladder has no 22px rung, so an actor there falls back to a glyph.
 
+A drop that links a game-world document, which the record keeps, is the link field; a drop the caller resolves into an action or a choice from its own list — create, import or choose — is the drop target.
+
 A choice between two to four named things is a segmented control, or option cards when each choice needs a sentence.
 A list's arrangement, list or grid, is the view toggle, which is that segmented control at its icon-only form over a closed pair; it is never a pair of pressed icon buttons, which announce two independent states for one choice.
 An on/off property of the record in its own editor, drawn as a card, is the toggle card — the settings-row toggle at card scale.
@@ -3398,6 +3400,27 @@ A mismatch fails unless it is carried at base or its site carries a reasoned `ra
 
 - **WHEN** a change adds `color: var(--fab-bg-1)`
 - **THEN** the gate fails and names the token, its role and the property's role
+
+### Requirement: A drop that starts an action lands on a drop target
+
+A surface whose drop the caller resolves into an action or a choice from its own list — create a record, import documents or choose one — MUST be drawn by `<DropTarget>` (`src/ui/svelte/components/DropTarget.svelte`), never by a hand-drawn dashed box at a call site.
+A drop that links a game-world document, which the record keeps, is a `<LinkField>` instead.
+At rest it is a 1px dashed `--fab-border-strong` edge at radius 9 on `--fab-surface-soft`, in a `banner` layout, a glyph chip beside the copy, or a `stack` layout, a glyph over the copy over the caller's controls.
+A drag over it turns the edge solid in the accent family and doubles it with a 1px inset ring, and a drop the caller refused draws the warning family with the alert glyph and a hint saying why, so neither state rests on colour alone; `data-drop-target` reads `idle`, `over` or `rejected`.
+It forwards the raw drag payload, and the caller guards and resolves it.
+It has no key path of its own, so a caller whose choice can be made from a list draws that list inside it.
+The Books & Scrolls creation zone, the component library's import zone and the Tool replacement's empty face draw through it.
+
+#### Scenario: A drag over a drop target changes its edge, not only its colour
+
+- **WHEN** a drag enters a drop target
+- **THEN** `data-drop-target` reads `over` and its dashed edge draws solid, doubled by an inset ring
+- **AND** leaving or dropping returns it to `idle`, or to `rejected` while the caller holds that verdict
+
+#### Scenario: A refused drop says why
+
+- **WHEN** a caller marks its last drop rejected
+- **THEN** the drop target draws the alert glyph in place of the caller's glyph and the caller's hint in the warning ink
 
 ### Requirement: The die tiles of a success-counting roll are one primitive
 

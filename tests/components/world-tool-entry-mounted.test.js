@@ -91,14 +91,11 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    // The shared world-modifier row. Both the Tool bonus
-    // list and the Checks Studio catalogue render it, so it is static in this tree's graph
-    // and an omission HANGS this suite rather than failing it.
+    // The shared world-modifier row the Tool bonus list renders: an omission hangs this suite.
     'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte',
-    // `ToolRequirementsTab` draws each of its two sections as a `ToolInheritCard`, so the
-    // card and the shared inherit row it wraps are in this tree's static graph.
+    // Each requirements section is a `ToolInheritCard` over the shared inherit row.
     'src/ui/svelte/apps/manager/tools/ToolInheritCard.svelte',
     'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
     'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -109,6 +106,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte',
     // The Breakage tab's two mode-argument controls.
     'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
+    'src/ui/svelte/components/DropTarget.svelte',
     'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
     // Every ingredient set is drawn in the set card.
     'src/ui/svelte/components/SetCard.svelte',
@@ -1425,7 +1423,7 @@ describe('the world Tool entry', () => {
       assert.ok(Boolean(card), 'the card renders for the mode that needs it');
       assert.equal(card.dataset.toolReplacementDrop, undefined);
       const zone = card.querySelector('[data-tool-replacement-drop]');
-      assert.ok(Boolean(zone), 'the empty face is a drop target');
+      assert.ok(zone?.matches('.fab-drop-target.is-stack'), 'the empty face is the drop target');
       assert.match(zone.textContent, /Drop a managed Component here/);
       assert.match(zone.textContent, /Click to search/);
     });
@@ -1459,6 +1457,7 @@ describe('the world Tool entry', () => {
         replacementTarget: { type: 'component', componentId: 'ingot' },
       });
       const tile = target.querySelector('[data-tool-replacement-tile]');
+      assert.ok(tile.matches('.fab-well') && !tile.parentElement.closest('.fab-well'), 'one well');
       const trigger = tile.querySelector('.manager-tool-replacement-component-trigger');
       assert.ok(Boolean(trigger), 'the tile holds the trigger the Foundry smoke clicks');
       assert.match(
@@ -1493,11 +1492,11 @@ describe('the world Tool entry', () => {
       zone.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
       await tick();
       assert.equal(zone.getAttribute('data-tool-replacement-drop'), 'over');
-      assert.ok(zone.classList.contains('is-over'), 'the over accent is drawn');
+      assert.equal(zone.dataset.dropTarget, 'over', 'the shared drop target draws its over face');
       zone.dispatchEvent(new Event('dragleave', { bubbles: true, cancelable: true }));
       await tick();
       assert.equal(zone.getAttribute('data-tool-replacement-drop'), 'idle');
-      assert.ok(!zone.classList.contains('is-over'), 'and cleared');
+      assert.equal(zone.dataset.dropTarget, 'idle', 'and clears it');
     });
 
     // THE DROP RESOLVES PURELY, against the option list the caller passed. Both Tool editors are

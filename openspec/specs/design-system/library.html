@@ -3363,6 +3363,78 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       Its note is the one clause drawn, and what a replaced source does is said in that card&rsquo;s subtitle.<span class="cite"><b>ComponentComplicationsSection.svelte</b> &middot; <b>WorldComponentEntrySourceCard.svelte</b> &middot; <b>ui-system-studio/spec.md</b> &ldquo;drag-only Item drop-zone&rdquo;</span></div>
   </div>
 
+  <div class="spec" data-status="shipped" data-status-DropTarget="shipped">
+    <div class="spec-head">
+      <h4>&lt;DropTarget&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">The dashed surface a drag lands on to start an action: create a record, import documents or choose one.
+        A drop that links a game-world document, which the record keeps, is a <code>&lt;LinkField&gt;</code>.</p>
+    </div>
+    <div class="stage">
+      <div class="unit" style="width:300px">
+        <span class="cap">banner · idle</span>
+        <div style="display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px dashed var(--fab-border-strong);border-radius:9px;background:var(--fab-surface-soft)">
+          <div class="k-ic s34"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div style="display:grid;gap:2px">
+            <div style="font-size:12px;font-weight:600;line-height:1.4;color:var(--fab-text-secondary)">Drop items to add components</div>
+            <div class="k-hint" style="color:var(--fab-text-muted)">World, compendium, pack or folder</div>
+          </div>
+        </div>
+      </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">banner · over</span>
+        <div style="display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px solid var(--fab-accent-border);box-shadow:inset 0 0 0 1px var(--fab-accent-border);border-radius:9px;background:var(--fab-accent-soft)">
+          <div class="k-ic s34" style="color:var(--fab-accent-text)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div style="display:grid;gap:2px">
+            <div style="font-size:12px;font-weight:600;line-height:1.4;color:var(--fab-text-secondary)">Drop items to add components</div>
+            <div class="k-hint" style="color:var(--fab-text-muted)">World, compendium, pack or folder</div>
+          </div>
+        </div>
+      </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">banner · rejected</span>
+        <div style="display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px dashed var(--fab-warning-border);border-radius:9px;background:var(--fab-warning-soft)">
+          <div class="k-ic s34" style="color:var(--fab-warning-text)"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg></div>
+          <div style="display:grid;gap:2px">
+            <div style="font-size:12px;font-weight:600;line-height:1.4;color:var(--fab-text-secondary)">Drop an item to create a recipe item</div>
+            <div class="k-hint" style="color:var(--fab-warning-text)">That drop was not an Item</div>
+          </div>
+        </div>
+      </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">stack · idle, with a picker</span>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px;border:1px dashed var(--fab-border-strong);border-radius:9px;background:var(--fab-surface-soft);text-align:center">
+          <svg class="i" aria-hidden="true" style="width:18px;height:18px;color:var(--fab-text-subtle)"><use href="#i-plus"/></svg>
+          <div style="font-size:12px;font-weight:600;line-height:1.4;color:var(--fab-text-secondary)">Drop a managed Component here</div>
+          <button class="k-btn" style="height:28px;min-height:28px;border-radius:7px">Click to search</button>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>idle</b> 1px dashed border-strong on surface-soft · radius 9 · padding 12 · the title at 12px / 600 in text-secondary, the hint in text-muted, each wrapping anywhere</li>
+          <li><b>banner</b> a 34px glyph chip beside the copy, 12px apart · <b>stack</b> an 18px text-subtle glyph over the copy over the caller&rsquo;s controls, centred, 8px apart, padding 16 by 12</li>
+          <li><b>over</b> a drag over the surface turns the dashed edge solid in accent-border, doubles it with a 1px inset accent-border ring, on accent-soft, and inks the glyph accent, so the edge style and weight carry the state without its colour</li>
+          <li><b>rejected</b> the caller&rsquo;s verdict on its last drop: warning-border on warning-soft, the alert glyph in place of the caller&rsquo;s, and the hint, in warning-text, saying why; a drag over a rejected surface draws <b>over</b></li>
+          <li><b>disabled</b> refuses a drop, draws no over face and dims to 0.55</li>
+          <li><b>keyboard</b> the surface is not a tab stop and has no key path of its own: a caller whose choice can be made from a list draws that list inside the surface, in tab order</li>
+          <li><b>names</b> a caller&rsquo;s <b>ariaLabel</b> names the surface as a region; the glyph is decorative; <code>data-drop-target</code> reads idle, over or rejected</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li><b>title · hint</b> the prompt and the line under it, already localized, each drawn only where passed · <b>icon</b> the idle glyph, download by default</li>
+          <li><b>layout</b> banner | stack · <b>rejected</b> · <b>disabled</b> · <b>ariaLabel</b></li>
+          <li><b>onDrop</b> (data) — the raw drag payload; the caller guards and resolves it · <b>onActiveChange</b> (active) — a drag entered or left</li>
+          <li><b>children</b> controls under the copy, spanning the banner&rsquo;s width and centred at their own width in a stack · <b>hintProps</b> hooks on the hint · <b>class</b> an extra root class · the rest spread lands on the root</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
   <div class="spec" data-status="shipped" data-status-ArtPicker="shipped">
     <div class="spec-head">
       <h4>&lt;ArtPicker&gt;</h4>

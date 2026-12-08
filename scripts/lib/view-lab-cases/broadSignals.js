@@ -210,11 +210,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'fabricate-journal-lifecycle-claim-retained',
     'fabricate-journal-lifecycle-history-multi-success',
   ]),
-  // The dense result rows, then one frame per selectable site: the Journal's Active
-  // runs, the gathering environments, tasks and events, a selected uncraftable recipe, the alchemy
-  // recipe and component rows, the alchemy chooser's cards, the inventory's inspected and
-  // bulk-selected cards, and the essence editor's inert preview card; then the crafting routes'
-  // dense product rows.
+  // The dense result rows, then one per selectable site: the Journal's Active runs, the gathering
+  // environments, tasks and events, a selected uncraftable recipe, the alchemy recipe and component
+  // rows and chooser cards, the inventory's inspected and bulk-selected cards, the essence editor's
+  // inert preview card, and the crafting routes' dense product rows.
   'src/ui/svelte/components/ListRow.svelte': Object.freeze([
     'fabricate-journal-lifecycle-ready-single',
     'fabricate-journal-lifecycle-finished-success',
@@ -302,10 +301,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-icon-picker-open',
     'published-standalone-in-window',
   ]),
-  // The most-used control in the app. The outcome tiers' Failure row is its formatted null endpoint.
-  // Then the two specimens that mount it through the published seam and the forms specimen, the
-  // companion forms specimen's dense rung, and the three that mount it with and without a Fabricate
-  // root above its target.
+  // The most-used control in the app; the outcome tiers' Failure row is its formatted null endpoint.
+  // Then the two published-seam specimens, the forms specimen, the companion forms' dense rung, and
+  // the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Stepper.svelte': Object.freeze([
     'manager-gathering-economy-actors',
     'manager-checks-parity-outcomes-multiply',
@@ -330,10 +328,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-leaves-specimen',
     'manager-published-medallion-text-specimen',
   ]),
-  // The manager's on/off switch, whose three frames are chosen per host rather than per
-  // state. Then the three specimens that mount it through the published seam, and the
-  // three that mount it with and without a Fabricate root above its target, and the
-  // labelled form the seam draws.
+  // The manager's on/off switch, three frames chosen per host rather than per state, then the three
+  // published-seam specimens, the three that mount it with and without a Fabricate root above its
+  // target, and the labelled form the seam draws.
   'src/ui/svelte/components/StatusToggle.svelte': Object.freeze([
     'manager-system-edit-normal',
     'coverage-mode-routed-check-checks',
@@ -380,11 +377,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-light',
     'published-standalone-in-window',
   ]),
-  // The manager's icon-only button: 36 callers, and the representative pair reaches
-  // only its neutral state, so the specimen that mounts it through the published seam
-  // shows every role, the two compact sizes and the keyboard-focused ghost-danger, and the forms
-  // specimen its small rungs. Then the three that mount it with and without a
-  // Fabricate root above its target.
+  // The manager's icon-only button: 36 callers, and the representative pair reaches only its neutral
+  // state, so the published-seam specimen shows every role, the two compact sizes and the
+  // keyboard-focused ghost-danger, and the forms specimen its small rungs; then the three that
+  // mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/IconButton.svelte': Object.freeze([
     'world-modifiers',
     'manager-environment-edit-blind-weights',
@@ -545,6 +541,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-component-complications-empty',
     'fabricate-journal-history-batch-empty-1240',
     'player-alchemy-workbench',
+  ]),
+  'src/ui/svelte/components/DropTarget.svelte': Object.freeze([
+    'manager-books-scrolls-normal',
+    'world-tool-entry-on-break-replace-drag-over',
   ]),
   // The link field: the world Tool screens, then at least one frame of each of its nine other hosts.
   'src/ui/svelte/components/ItemDropZone.svelte': Object.freeze([

@@ -259,6 +259,40 @@
     }
   },
   {
+    "spec": "<DropTarget>",
+    "cap": "banner · idle",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DropTarget.svelte",
+    "props": {
+      "title": "Drop items to add components",
+      "hint": "World, compendium, pack or folder",
+      "icon": "fas fa-plus"
+    }
+  },
+  {
+    "spec": "<DropTarget>",
+    "cap": "banner · rejected",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DropTarget.svelte",
+    "props": {
+      "title": "Drop an item to create a recipe item",
+      "hint": "That drop was not an Item",
+      "rejected": true
+    }
+  },
+  {
+    "spec": "<DropTarget>",
+    "cap": "stack · idle, with a picker",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DropTarget.svelte",
+    "props": {
+      "title": "Drop a managed Component here",
+      "icon": "fas fa-plus",
+      "layout": "stack"
+    },
+    "content": [{ "tag": "button", "attrs": { "type": "button" }, "text": "Click to search" }]
+  },
+  {
     "spec": "<ArtPicker>",
     "cap": "filled",
     "draws": ":scope > div > div",

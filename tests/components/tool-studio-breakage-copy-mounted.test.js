@@ -232,7 +232,7 @@ describe('Tool Studio breakage copy: repair and replacement', () => {
     const root = await replacing(SYSTEM);
     const target = root.querySelector('[data-tool-replacement-target]');
     assert.equal(
-      target.querySelector('.manager-kicker').textContent.trim(),
+      target.querySelector('.fab-kicker').textContent.trim(),
       localized(`${EDITOR}.ReplacementComponent`)
     );
     assert.equal(
