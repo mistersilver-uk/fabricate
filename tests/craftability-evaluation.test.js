@@ -1,5 +1,5 @@
 /**
- * Unit tests for T-082: evaluateCraftability() unified computation path. Covers: TC1: Fully
+ * Unit tests for evaluateCraftability() unified computation path. Covers: TC1: Fully
  * satisfied recipe — canCraft true, all ingredientStates satisfied TC2: Partially satisfied —
  * canCraft false, states identify shortages TC3: Unsatisfied — canCraft false, actor has nothing
  * TC4: Exact boundary — actor has exactly the required quantity TC5: Multiple component source
@@ -143,7 +143,7 @@ function makeRecipeManager() {
 /** Build a RecipeManager wired to a system that exposes named components. */
 function makeRecipeManagerWithSystem(systemId, components, tools = []) {
   // Mirror production: `_normalizeSystem` derives a component-linked tool's own source refs
-  // (issue 561) from its component via the SAME shared helper, so the tool matches owned
+  // from its component via the same shared helper, so the tool matches owned
   // items by source, not just name (routed through the real derive, not a re-implementation).
   const derivedTools = tools.map((tool) => {
     const clone = { ...tool };
@@ -831,8 +831,8 @@ test('TC9a: missing legacy essence states retain authored presentation metadata'
     type: essenceId,
     name: 'Restorative',
     icon: 'fas fa-heart',
-    // Issue 917 adds the GM-authored per-essence colour token to every essence projection; null
-    // (unauthored) renders as the theme accent, which is what every essence renders as today.
+    // The GM-authored per-essence colour token rides on every essence projection; null
+    // (unauthored) renders as the theme accent.
     colorToken: null,
     isEssence: true,
     need: 2,
@@ -1089,7 +1089,7 @@ test('evaluateShoppingRequirement unions all ingredient sets with the max need p
   assert.equal(byName.Iron.have, 0);
 });
 
-// Issue 551: tag- and currency-matched ingredient tiles resolve an image
+// Tag- and currency-matched ingredient tiles resolve an image
 
 /**
  * A tag-carrying inventory item: matched by its fabricate `tags` flag, and
@@ -1114,8 +1114,8 @@ function makeCurrencyIngredientData(unit, amount, quantity = 1) {
   return { match: { type: 'currency', unit, amount }, quantity };
 }
 
-test('issue 551: a satisfied tag-matched tile shows the held item image, and switches when option A is exhausted', () => {
-  const systemId = 'sys-551-switch';
+test('a satisfied tag-matched tile shows the held item image, and switches when option A is exhausted', () => {
+  const systemId = 'sys-option-switch';
   const set = makeIngredientSet([
     makeGroupData([makeTagIngredientData(['metal'], 1), makeTagIngredientData(['wood'], 1)]),
   ]);
@@ -1152,8 +1152,8 @@ test('issue 551: a satisfied tag-matched tile shows the held item image, and swi
   );
 });
 
-test('issue 551: a short-stocked tag group shows the first matching held item image', () => {
-  const systemId = 'sys-551-missing';
+test('a short-stocked tag group shows the first matching held item image', () => {
+  const systemId = 'sys-short-stock';
   const set = makeIngredientSet([makeGroupData([makeTagIngredientData(['metal'], 3)])]);
   const recipe = new Recipe({
     name: 'Missing Tag Recipe',
@@ -1179,9 +1179,8 @@ test('issue 551: a short-stocked tag group shows the first matching held item im
   );
 });
 
-test('issue 917: an unmatched tag group reports NO image so the tile draws its glyph', () => {
-  // This reverses the issue-551 expectation by design (issue 917 AC5).
-  const systemId = 'sys-917-tagfallback';
+test('an unmatched tag group reports NO image so the tile draws its glyph', () => {
+  const systemId = 'sys-tag-fallback';
   const set = makeIngredientSet([makeGroupData([makeTagIngredientData(['gem'], 1)])]);
   const recipe = new Recipe({
     name: 'Empty Tag Recipe',
@@ -1200,10 +1199,10 @@ test('issue 917: an unmatched tag group reports NO image so the tile draws its g
   );
 });
 
-test('issue 917: a matched item carrying the item-bag literal also reports NO image', () => {
+test('a matched item carrying the item-bag literal also reports NO image', () => {
   // The sentinel reaches a tile a second way: a matched item whose own `img` IS the
   // bag. Stripping only the unmatched path would still render the bag here.
-  const systemId = 'sys-917-bag-literal';
+  const systemId = 'sys-bag-literal';
   const set = makeIngredientSet([makeGroupData([makeTagIngredientData(['gem'], 1)])]);
   const recipe = new Recipe({
     name: 'Bag Literal Recipe',
@@ -1221,8 +1220,8 @@ test('issue 917: a matched item carrying the item-bag literal also reports NO im
   assert.equal(result.ingredientStates[0].img, null, 'the bag literal is a sentinel, not an image');
 });
 
-test('issue 551: a currency-matched tile shows a coin icon instead of a blank', () => {
-  const systemId = 'sys-551-currency';
+test('a currency-matched tile shows a coin icon instead of a blank', () => {
+  const systemId = 'sys-currency-tile';
   const set = makeIngredientSet([makeGroupData([makeCurrencyIngredientData('gp', 100)])]);
   const recipe = new Recipe({
     name: 'Currency Recipe',
@@ -1241,18 +1240,18 @@ test('issue 551: a currency-matched tile shows a coin icon instead of a blank', 
   assert.notEqual(result.ingredientStates[0].img, null);
 });
 
-// Issue 553: the displayed ingredient tile must match the option/item the engine actually consumes.
+// The displayed ingredient tile must match the option/item the engine actually consumes.
 
-test('issue 553: a component shared across two groups shows the option the engine consumes, not a re-derived one', () => {
+test('a component shared across two groups shows the option the engine consumes, not a re-derived one', () => {
   // Recipe: group1 options [A, B], group2 options [A, C]. Actor holds 1x A, 1x B, 1x C. Engine:
   // group1 takes A (A now exhausted); group2 cannot use A, falls through to C.
-  const systemId = 'sys-553-comp';
-  const compA = 'comp-553-a';
-  const compB = 'comp-553-b';
-  const compC = 'comp-553-c';
-  const srcA = 'Item.553-a-source';
-  const srcB = 'Item.553-b-source';
-  const srcC = 'Item.553-c-source';
+  const systemId = 'sys-shared-component';
+  const compA = 'comp-shared-a';
+  const compB = 'comp-shared-b';
+  const compC = 'comp-shared-c';
+  const srcA = 'Item.shared-a-source';
+  const srcB = 'Item.shared-b-source';
+  const srcC = 'Item.shared-c-source';
 
   const set = makeIngredientSet([
     makeGroupData([makeComponentIngredientData(compA, 1), makeComponentIngredientData(compB, 1)]),
@@ -1295,10 +1294,10 @@ test('issue 553: a component shared across two groups shows the option the engin
   assert.equal(result.ingredientStates[1].satisfied, true);
 });
 
-test('issue 553: two items sharing a tag show the item each group actually consumes', () => {
+test('two items sharing a tag show the item each group actually consumes', () => {
   // Two groups both satisfied by tag 'metal'; actor holds two DIFFERENT metal items. The engine
   // consumes metal-A for group1 (deducting it) and metal-B for group2.
-  const systemId = 'sys-553-tag';
+  const systemId = 'sys-shared-tag';
   const set = makeIngredientSet([
     makeGroupData([makeTagIngredientData(['metal'], 1)]),
     makeGroupData([makeTagIngredientData(['metal'], 1)]),
@@ -1336,7 +1335,7 @@ test('issue 553: two items sharing a tag show the item each group actually consu
   );
 });
 
-// Essence GROUP OPTIONS (issue 649): ingredient-tile name/icon + have/need, consumption through the
+// Essence group options: ingredient-tile name/icon + have/need, consumption through the
 // call site, and unknown-id activation validation.
 
 function makeEssenceOptionGroup(essenceId, amount, id = null) {
@@ -1380,13 +1379,13 @@ test('essence group tile resolves the essence NAME + icon (never the raw id) and
 
   const state = result.ingredientStates.find((s) => s.groupId === 'g-ess');
   assert.ok(state, 'the essence group has an ingredient tile');
-  // Finding 1: the raw essenceId (a generated id) must NOT appear in the description.
+  // The raw essenceId (a generated id) must NOT appear in the description.
   assert.equal(state.description, '2x Restorative essence', 'tile shows the resolved essence name');
   assert.ok(!state.description.includes(essenceId), 'the raw essence id never leaks into the tile');
   assert.equal(state.icon, 'fas fa-heart', 'the essence definition icon is carried on the tile');
   assert.equal(state.isEssence, true, 'the tile is marked for essence glyph rendering');
   assert.equal(state.img, null, 'the tile does not expose the synthetic aura image');
-  // Issue 917 renames the essence tile's numerator: `delivered` is the essence amount the resolved
+  // The essence tile's numerator is `delivered`: the essence amount the resolved
   // allocation actually supplies (capped at `need`, so a satisfied tile reads exactly 2/2), while
   // the uncapped amount held moves to `owned`.
   assert.equal(state.need, 2, 'need is the essence amount, not the option quantity');
@@ -1430,7 +1429,7 @@ test('a MISSING essence group tile shows the accumulated have and the essence am
 });
 
 test('consumption threads the component-aware resolver: a component-defined essence draws down via canCraft', () => {
-  // Finding 6: drive through the RecipeManager call site with a component-defined essence (no
+  // Drive through the RecipeManager call site with a component-defined essence (no
   // essence flag on the item).
   const systemId = 'sys-ess-consume';
   const essenceId = 'aether';
@@ -1462,12 +1461,12 @@ test('consumption threads the component-aware resolver: a component-defined esse
   assert.ok(satisfiableSet, 'a satisfiable set is reported');
 });
 
-// Issue 857: a by-TAG ingredient must match owned items whose MANAGED COMPONENT carries the tag.
+// A by-tag ingredient must match owned items whose managed component carries the tag.
 
-test('issue 857: a by-tag ingredient matches an owned item via its managed component tags', () => {
-  const systemId = 'sys-857-tag-component';
-  const compHerb = 'comp-857-herb';
-  const srcHerb = 'Item.857-herb-source';
+test('a by-tag ingredient matches an owned item via its managed component tags', () => {
+  const systemId = 'sys-tag-via-component';
+  const compHerb = 'comp-tagged-herb';
+  const srcHerb = 'Item.tagged-herb-source';
 
   // Recipe requires 3x anything tagged `plant`.
   const set = makeIngredientSet([makeGroupData([makeTagIngredientData(['plant'], 3)])]);
@@ -1506,10 +1505,10 @@ test('issue 857: a by-tag ingredient matches an owned item via its managed compo
   assert.equal(result.ingredientStates[0].need, 3);
 });
 
-test('issue 857: a tagMatch=all ingredient needs the resolved component to carry EVERY required tag', () => {
-  const systemId = 'sys-857-tag-all';
-  const srcBoth = 'Item.857-both-source';
-  const srcPartial = 'Item.857-partial-source';
+test('a tagMatch=all ingredient needs the resolved component to carry EVERY required tag', () => {
+  const systemId = 'sys-tag-all-match';
+  const srcBoth = 'Item.tagged-both-source';
+  const srcPartial = 'Item.tagged-partial-source';
 
   // Require ALL of {plant, fresh}.
   const set = makeIngredientSet([
@@ -1536,10 +1535,10 @@ test('issue 857: a tagMatch=all ingredient needs the resolved component to carry
   assert.equal(unsatisfied.canCraft, false, 'a component missing one required tag does NOT satisfy an all-rule');
 });
 
-test('issue 857: a by-tag ingredient stays unsatisfied when no owned component carries the tag', () => {
-  const systemId = 'sys-857-tag-mismatch';
-  const compStone = 'comp-857-stone';
-  const srcStone = 'Item.857-stone-source';
+test('a by-tag ingredient stays unsatisfied when no owned component carries the tag', () => {
+  const systemId = 'sys-tag-mismatch';
+  const compStone = 'comp-tagged-stone';
+  const srcStone = 'Item.tagged-stone-source';
 
   const set = makeIngredientSet([makeGroupData([makeTagIngredientData(['plant'], 1)])]);
   const recipe = new Recipe({
@@ -1582,7 +1581,7 @@ test('_validateEssenceReferences flags an essence OPTION referencing a deleted e
   );
 });
 
-// Issue 1493: a currency requirement states a COST, never a have/need ratio, and carries the reason
+// A currency requirement states a cost, never a have/need ratio, and carries the reason
 // when the world's currency cannot be resolved at all.
 
 /** A manager whose crafting system has currency ENABLED, over an injected world ladder. */
@@ -1600,8 +1599,8 @@ function makeCurrencyRecipe(systemId, options) {
 }
 
 
-test('issue 1493: an affordable currency requirement reports its COST and no held count', () => {
-  const systemId = 'sys-1493-afford';
+test('an affordable currency requirement reports its COST and no held count', () => {
+  const systemId = 'sys-cost-afford';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeCurrencyIngredientData('gp', 100)]);
 
@@ -1622,8 +1621,8 @@ test('issue 1493: an affordable currency requirement reports its COST and no hel
   assert.equal(state.issue, '', 'a resolvable ladder carries no reason');
 });
 
-test('issue 1493: an unaffordable currency requirement still reports the cost, not a 0/1 ratio', () => {
-  const systemId = 'sys-1493-poor';
+test('an unaffordable currency requirement still reports the cost, not a 0/1 ratio', () => {
+  const systemId = 'sys-cost-poor';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeCurrencyIngredientData('gp', 100)]);
 
@@ -1639,8 +1638,8 @@ test('issue 1493: an unaffordable currency requirement still reports the cost, n
   assert.equal(state.issue, '', 'a genuine shortfall is not a configuration reason');
 });
 
-test('issue 1493: a currency requirement the world cannot resolve carries the reason, not a shortfall', () => {
-  const systemId = 'sys-1493-broken';
+test('a currency requirement the world cannot resolve carries the reason, not a shortfall', () => {
+  const systemId = 'sys-cost-broken';
   const manager = makeCurrencyManager(systemId, UNSPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeCurrencyIngredientData('gp', 100)]);
 
@@ -1656,8 +1655,8 @@ test('issue 1493: a currency requirement the world cannot resolve carries the re
   assert.match(state.issue, /actor data path/, 'and it names what is unavailable');
 });
 
-test('issue 1493: the shopping requirement carries the same currency cost and reason', () => {
-  const systemId = 'sys-1493-shopping';
+test('the shopping requirement carries the same currency cost and reason', () => {
+  const systemId = 'sys-cost-shopping';
   const manager = makeCurrencyManager(systemId, UNSPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeCurrencyIngredientData('gp', 250)]);
 
@@ -1670,8 +1669,8 @@ test('issue 1493: the shopping requirement carries the same currency cost and re
   assert.match(state.issue, /Currency configuration is invalid/);
 });
 
-test('issue 1493: a non-currency requirement is not marked as currency and carries no reason', () => {
-  const systemId = 'sys-1493-item';
+test('a non-currency requirement is not marked as currency and carries no reason', () => {
+  const systemId = 'sys-cost-item';
   const manager = makeCurrencyManager(systemId, UNSPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeIngredientData('Item.plank', 2)]);
 
@@ -1686,11 +1685,11 @@ test('issue 1493: a non-currency requirement is not marked as currency and carri
   assert.equal(state.have, 2);
 });
 
-// Issue 1493 (revision 2): the SHOPPING projection must not re-derive a currency requirement's
+// The shopping projection must not re-derive a currency requirement's
 // verdict.
 
-test('issue 1493: the shopping requirement keeps the resolver verdict for an affordable cost', () => {
-  const systemId = 'sys-1493-shop-afford';
+test('the shopping requirement keeps the resolver verdict for an affordable cost', () => {
+  const systemId = 'sys-cost-shop-afford';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeCurrencyIngredientData('gp', 100)]);
 
@@ -1710,10 +1709,10 @@ test('issue 1493: the shopping requirement keeps the resolver verdict for an aff
   assert.equal(state.have, 0, 'the placeholder is untouched — it is not a coin balance');
 });
 
-test('issue 1493: the shopping requirement still reports a genuinely unaffordable cost', () => {
+test('the shopping requirement still reports a genuinely unaffordable cost', () => {
   // The control for the test above: passing the verdict through must not make every
   // currency requirement read satisfied.
-  const systemId = 'sys-1493-shop-poor';
+  const systemId = 'sys-cost-shop-poor';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeCurrencyIngredientData('gp', 100)]);
 
@@ -1727,10 +1726,10 @@ test('issue 1493: the shopping requirement still reports a genuinely unaffordabl
   assert.equal(state.satisfied, false);
 });
 
-test('issue 1493: a non-currency shopping state is still re-derived against the merged max need', () => {
+test('a non-currency shopping state is still re-derived against the merged max need', () => {
   // The other control: the currency exemption must not exempt anything else. A player
   // holding one plank against a two-plank requirement still reads short.
-  const systemId = 'sys-1493-shop-item';
+  const systemId = 'sys-cost-shop-item';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = makeCurrencyRecipe(systemId, [makeIngredientData('Item.plank', 2)]);
 
@@ -1744,11 +1743,11 @@ test('issue 1493: a non-currency shopping state is still re-derived against the 
   assert.equal(state.need, 2);
 });
 
-test('issue 1493: a currency cost never merges with an item requirement describing identically', () => {
+test('a currency cost never merges with an item requirement describing identically', () => {
   // Reachable, not hypothetical. An INCOMPLETE currency match (the misconfiguration this whole
   // issue is about) falls back to `Ingredient#getDescription()`, which reads "Unknown ingredient" —
   // and so does any option with no match at all.
-  const systemId = 'sys-1493-key';
+  const systemId = 'sys-cost-key';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = new Recipe({
     name: 'Ambiguous Recipe',
@@ -1775,11 +1774,11 @@ test('issue 1493: a currency cost never merges with an item requirement describi
   );
 });
 
-// Issue 1493 (revision 3): the shopping projection's currency EXEMPTION must exempt nothing else,
+// The shopping projection's currency exemption must exempt nothing else,
 // and its dedup key must keep every kind apart.
 
-test('issue 1493: the shopping projection restates an essence row owned amount as its have', () => {
-  const systemId = 'sys-1493-shop-essence';
+test('the shopping projection restates an essence row owned amount as its have', () => {
+  const systemId = 'sys-cost-shop-essence';
   const essenceId = 'restorative-2f1a';
   const components = [
     {
@@ -1819,12 +1818,12 @@ test('issue 1493: the shopping projection restates an essence row owned amount a
   assert.equal(state.satisfied, true, 'a player holding three cannot need to buy two');
 });
 
-test('issue 1493: an essence requirement never merges with an item requirement describing identically', () => {
+test('an essence requirement never merges with an item requirement describing identically', () => {
   // The `essence:` half of the same kind-qualified key as the currency test above, and reachable
   // the same way: an INCOMPLETE essence match (an option whose essence was never chosen) falls back
   // to `Ingredient#getDescription()`, which reads "Unknown ingredient" — and so does any option
   // with no match at all.
-  const systemId = 'sys-1493-essence-key';
+  const systemId = 'sys-cost-essence-key';
   const manager = makeCurrencyManager(systemId, SPENDABLE_GOLD_UNITS);
   const recipe = new Recipe({
     name: 'Ambiguous Essence Recipe',

@@ -42,8 +42,9 @@ export function stageStartState({ activeStep, recipeStep, system }) {
     system?.resolutionMode === 'iterative' ||
     (durationToSeconds(recipeStep?.timeRequirement) > 0 &&
       system?.requirements?.time?.enabled !== false);
-  // `locked` is the D-028 commit; `started` also covers a stage armed before it shipped,
-  // which cannot be begun again even though its plan was never locked.
+  // `locked` is the stage-start commit (`preparedConsumption`); `started` also covers a run whose
+  // `timeGate` was armed before that commit was recorded, which cannot be begun again even
+  // though its plan was never locked.
   const locked = Boolean(activeStep.preparedConsumption);
   const started = locked || Boolean(activeStep.timeGate);
   return { needed, locked, started, required: needed && !started };
@@ -71,8 +72,8 @@ function shippedRunActions({
   recoveryClaim,
   reconcileUncertain,
 }) {
-  // The stage-start boundary is a SEPARATE fact from whether the begin control is
-  // enabled (M15). `atStageStart` alone decides which control renders — the begin
+  // The stage-start boundary is a separate fact from whether the begin control is
+  // enabled. `atStageStart` alone decides which control renders — the begin
   // decision, not the ordinary primary — so gating `beginStep` on the player's own
   // unmade choice can never also make the control disappear and hand back an
   // enabled primary that the command refuses.

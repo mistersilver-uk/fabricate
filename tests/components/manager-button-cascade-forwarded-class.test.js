@@ -1,6 +1,6 @@
 /**
- * A popover trigger reaches the button cascade through the primitive, not a class string (issue
- * 2540). The nine `triggerClass` sites that wrote `fabricate-button` moved onto `triggerButton`,
+ * A popover trigger reaches the button cascade through the primitive, not a class string. The
+ * nine `triggerClass` sites that wrote `fabricate-button` moved onto `triggerButton`,
  * so the root and role come from `Button` and the caller's classes are forwarded as its `class`.
  */
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ function svelteSources(directory = 'src') {
   });
 }
 
-describe('2540 a popover trigger forwards its class onto the button primitive', () => {
+describe('a popover trigger forwards its class onto the button primitive', () => {
   before(harness.setup);
   after(harness.teardown);
 

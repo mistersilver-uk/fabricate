@@ -1,4 +1,4 @@
-/** The interactable config panel's failed load is a danger notice, never an empty (issue 1779). */
+/** The interactable config panel's failed load is a danger notice, never an empty. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * ONE PAGE HEADER PER MANAGER ROUTE (issue 1515).
+ * One page header per manager route.
  *   4. Each slice must still reach real manager markup — at least one `class="manager-*"` — so a
  *      slice that landed past the end of the template, or on a file whose classes were renamed
  *      wholesale, is reported rather than passing on an absence of markup.

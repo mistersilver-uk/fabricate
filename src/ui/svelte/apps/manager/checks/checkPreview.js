@@ -325,7 +325,7 @@ export async function runCheckPreview(plan, additionalDice = 0) {
 
 /**
  * The runner's arguments with the stepped dice placed through the engine's preview seam, which
- * reads and spends nothing (issue 2008); unchanged at zero and for a check that allows none.
+ * reads and spends nothing; unchanged at zero and for a check that allows none.
  */
 function simulatedArgs(plan, additionalDice) {
   const allowed = plan.evaluation?.pool?.additionalDice?.enabled === true;

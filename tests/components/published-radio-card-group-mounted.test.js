@@ -1,7 +1,7 @@
 /**
- * The published `RadioCardGroup` on Fabricate's real Svelte runtime (issue 2601), through a fresh
+ * The published `RadioCardGroup` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, under a Fabricate window root and the standalone
- * style root it is drawn under in a companion's own shell (issue 2679): the named fieldset and its
+ * style root it is drawn under in a companion's own shell: the named fieldset and its
  * native radios, each named by its option's `label` and sharing one name unique to the mount, a
  * press and a key with the one `value` its `onChange` takes, a declined change put back and an
  * accepted one drawn, the disabled forms, the reason, the `columns` coercion, the hidden legend,
@@ -183,10 +183,11 @@ describe('the published RadioCardGroup', () => {
     const { handle, props, fieldset, radios, card } = mountGroup();
     await settle();
     const root = fieldset();
-    assert.equal(handle.update({ ...props, legend: 'Breakage', value: 'immune' }), true);
+    const legend = 'Breakage';
+    assert.equal(handle.update({ ...props, legend, value: 'immune' }), true);
     await settle();
     assert.ok(fieldset() === root, 'the same fieldset node');
-    assert.equal(root.querySelector('legend').textContent, 'Breakage');
+    assert.equal(root.querySelector('legend').textContent, legend);
     assert.deepEqual(checkedValues(radios()), ['immune']);
     assert.ok(card('immune').classList.contains('is-active'));
     handle.destroy();
@@ -217,7 +218,7 @@ describe('the published RadioCardGroup', () => {
     const { handle, radio, card } = mountGroup();
     await settle();
     const reason = card('limited').querySelector('[data-radio-card-reason]');
-    assert.equal(reason.textContent, 'Coming soon');
+    assert.equal(reason.textContent, SOON[0].reason);
     assert.ok(radio('limited').disabled, 'the reason disables its radio natively');
     assert.ok(radio('limited').getAttribute('aria-describedby').split(' ').includes(reason.id));
     assert.ok(!radio('immune').disabled);
@@ -225,9 +226,9 @@ describe('the published RadioCardGroup', () => {
   });
 
   it('draws the named fieldset with no card and no radio for an empty options', async () => {
-    const { target, handle, fieldset, radios } = mountGroup({ options: [], value: '' });
+    const { target, handle, fieldset, radios, props } = mountGroup({ options: [], value: '' });
     await settle();
-    assert.equal(fieldset().querySelector('legend').textContent, 'When the tool breaks');
+    assert.equal(fieldset().querySelector('legend').textContent, props.legend);
     assert.equal(radios().length, 0, 'no radio');
     assert.ok(!target.querySelector('[data-radio-card-option]'), 'no card');
     handle.destroy();
@@ -280,14 +281,15 @@ describe('the published RadioCardGroup names', () => {
   });
 
   it('describes a radio by its description, and draws a label of markup as text', async () => {
+    const option = { value: 'a', label: '<b>Bold</b>', description: 'Said once.' };
     const { target, handle, radio } = mountGroup({
-      options: [{ value: 'a', label: '<b>Bold</b>', description: 'Said once.' }],
+      options: [option],
       value: 'a',
       disabledOptions: [],
     });
     await settle();
     const described = target.querySelector(`[id="${radio('a').getAttribute('aria-describedby')}"]`);
-    assert.equal(described?.textContent, 'Said once.');
+    assert.equal(described?.textContent, option.description);
     assert.ok(!target.querySelector('b'), 'no markup is parsed');
     handle.destroy();
   });
@@ -418,7 +420,7 @@ describe('an option’s example and badge on the published RadioCardGroup', () =
     const first = card('breakable');
     assert.equal(partIn(first, '[data-radio-card-example]').textContent, FLAGGED[0].example);
     const badge = partIn(first, '[data-radio-card-badge]');
-    assert.equal(badge.textContent, 'Risky');
+    assert.equal(badge.textContent, FLAGGED[0].badge.label);
     assert.ok(badge.classList.contains('is-warning'));
     const line = partIn(first, '.manager-resolution-option-line');
     assert.ok(
@@ -442,7 +444,7 @@ describe('an option’s example and badge on the published RadioCardGroup', () =
     const first = radio('breakable');
     const title = partIn(card('breakable'), '[data-tool-choice-title]');
     assert.equal(first.getAttribute('aria-labelledby'), title.id);
-    assert.equal(title.textContent, 'Breakable', 'the badge is not in the name');
+    assert.equal(title.textContent, FLAGGED[0].label, 'the badge is not in the name');
     assert.deepEqual(idsOf(first), [
       partIn(card('breakable'), '[data-radio-card-badge]').id,
       partIn(card('breakable'), '[data-tool-choice-description]').id,

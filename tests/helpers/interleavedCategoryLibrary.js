@@ -1,6 +1,5 @@
 /**
- * Round-robin the categories in `plan` (`[category, count][]`) into one flat category order (issue
- * 801).
+ * Round-robin the categories in `plan` (`[category, count][]`) into one flat category order.
  *
  * @param {[string, number][]} plan category → how many rows it holds.
  * @returns {string[]} the category of each row, in interleaved order.

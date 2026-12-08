@@ -55,7 +55,7 @@ export function assembleGatheringAuthoringBundle(system, gatheringEnvironments, 
 }
 
 /**
- * The whole world currency config (world scope since issue 1278), since recipe currency options
+ * The whole world currency config (world scope), since recipe currency options
  * and salvage requirements name its units by `id`.
  */
 export function assembleCurrencyAuthoringBundle(currencyConfig) {
@@ -65,7 +65,7 @@ export function assembleCurrencyAuthoringBundle(currencyConfig) {
 }
 
 /**
- * The whole world travel config (world scope since issue 1282), since environments name realms by
+ * The whole world travel config (world scope), since environments name realms by
  * `id`; each realm carries its own `sceneMappings`. A scene or region UUID the destination lacks is
  * preserved and reported by `importReferenceResolver`, never nulled.
  */
@@ -76,7 +76,7 @@ export function assembleTravelAuthoringBundle(travelConfig) {
 }
 
 /**
- * The world character libraries (issue 1308), each normalized separately: they share a setting key
+ * The world character libraries, each normalized separately: they share a setting key
  * for persistence only, so treating them as one aggregate could discard incoming modifiers.
  */
 export function assembleCharacterLibrariesAuthoringBundle(characterLibraries) {
@@ -93,7 +93,7 @@ export function assembleCharacterLibrariesAuthoringBundle(characterLibraries) {
 }
 
 /**
- * One system's world-scope entity slice (issue 1364), for any of the three scopes: `membership`
+ * One system's world-scope entity slice, for any of the three scopes: `membership`
  * filtered to `systemId`, and `entities` and `defaults` to the ids it names, so a member-less
  * reference does not travel (a refusal, not a prune). It is the array projection, since the
  * persisted membership key embeds the source system id, and `toolScope`'s world tool-breakage

@@ -1,6 +1,6 @@
 /**
- * Issue 884 — a recipe renders its OWN image at every GM manager surface, and never a containing
- * book's or scroll's artwork. THE PREMISE THAT CHANGED, AND THE ONE THAT DID NOT (issue 1506).
+ * A recipe renders its own image at every GM manager surface, and never a containing book's or
+ * scroll's artwork.
  */
 import { it } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2856). It mounts `SegmentedControl`s through
+  A View Lab specimen, not a Fabricate surface. It mounts `SegmentedControl`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does, each beside a caption
   of the companion's own: a reward choice on the `'panel'` surface whose options carry an
   `ariaLabel`, the `compact` density on the panel surface in the `accent` tone with its own-surface

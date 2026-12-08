@@ -1,5 +1,5 @@
 /**
- * The Manage Interactables row's source chip, mounted through the real root (issue 2335): a resolved
+ * The Manage Interactables row's source chip, mounted through the real root: a resolved
  * source is the neutral label, a configured source that no longer resolves is the warning
  * `Unresolved` chip carrying its id for pointer and assistive technology, and an unconfigured row
  * says `Needs configuration` and shows no id, no sentinel and a placeholder title.

@@ -11,9 +11,9 @@
 
   // Resolve each node's visual state. A step's own status wins; a time-gated
   // step gets the warning tone even when it is the active step, and the active index is
-  // otherwise highlighted as "current". This is a per-STEP vocabulary: it says which step is
-  // holding a clock, which is a different question from where the RUN stands, so D-029's merge
-  // of the run's `Waiting` badge into `In progress` (issue 1648) does not reach it.
+  // otherwise highlighted as "current". This is a per-step vocabulary: it says which step is
+  // holding a clock, which is a different question from where the run stands, so the run
+  // badge's single `In progress` reading for `Waiting` does not reach it.
   function nodeState(step, index) {
     const status = String(step?.status ?? 'pending');
     if (status === 'succeeded') return 'succeeded';

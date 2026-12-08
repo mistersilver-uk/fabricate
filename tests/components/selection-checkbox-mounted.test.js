@@ -1,4 +1,4 @@
-/* Issue 772 — the manager's ONE selection control. */
+/* The manager's one selection control. */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -160,24 +160,22 @@ describe('SelectionCheckbox — the two invariants a mounted test cannot see', (
     // custom property, declared inside `.fabricate-manager`, so outside the manager such a
     // declaration is invalid at computed-value time and the value silently falls back to
     // inheritance — nothing fails, it just looks wrong, and the trigger is exactly the
-    // reuse the extraction exists to enable. Issue 1399 retargeted this needle from the
-    // retired manager alias generation; `token-generation-gate.test.js` now owns THAT ban,
-    // and this one owns the area boundary, which the collapse narrowed but did not remove.
+    // reuse the extraction exists to enable. `token-generation-gate.test.js` owns the ban on the
+    // manager alias generation, and this one owns the area boundary.
     assert.equal(
       /--fab-manager-/.test(styles),
       false,
       'an area-agnostic primitive cannot reach an area-scoped manager property'
     );
-    // ── THE CHECKED INK IS PER SIZE.
-    assert.match(styles, /\.fab-selection-check\.is-checked \{[^}]*color: var\(--fab-bg-1\);/);
+    // ── THE CHECKED INK IS THE ON-ACCENT ROLE AT EVERY SIZE.
+    assert.match(styles, /\.fab-selection-check\.is-checked \{[^}]*color: var\(--fab-on-accent\);/);
     const onAccentRules = [...styles.matchAll(/([^\n{}]+)\{[^}]*--fab-on-accent[^}]*\}/g)].map(
       (match) => match[1].trim()
     );
     assert.deepEqual(
       onAccentRules,
-      ['.fab-selection-check.is-sm.is-checked'],
-      'only the small size may re-ink its tick; widening it re-colours two screens this ' +
-        'change did not measure'
+      ['.fab-selection-check.is-checked', '.fab-selection-check.is-sm.is-checked'],
+      'the tick on the accent fill reads the on-accent ink, and no other rule does'
     );
   });
 

@@ -1,6 +1,6 @@
-/** The issue-#543 player-facing Alchemy workbench coverage fixtures. */
+/** The player-facing Alchemy workbench coverage fixtures. */
 
-/** Seed the player-facing Alchemy workbench coverage fixtures (issue #543). */
+/** Seed the player-facing Alchemy workbench coverage fixtures. */
 export async function seedSmokeAlchemyFixtures(page, craftingSetup, crafterId) {
   return await page.evaluate(
     async ({ crafterId }) => {
@@ -29,7 +29,7 @@ export async function seedSmokeAlchemyFixtures(page, craftingSetup, crafterId) {
         { name: 'Verdant Tonic', img: 'icons/consumables/potions/flask-corked-blue.webp' },
         { name: 'Powdered Root', img: 'icons/consumables/plants/dried-herb-bundle-brown.webp' },
         { name: 'Soothing Balm', img: 'icons/consumables/potions/bottle-round-corked-red.webp' },
-        // Issue #752: the minimal alchemy-mode system's one signature — a reagent and the brew it
+        // The minimal alchemy-mode system's one signature — a reagent and the brew it
         // renders into.
         { name: 'Smoke Bench Reagent', img: 'icons/consumables/plants/grass-leaves-green.webp' },
         {
@@ -54,14 +54,14 @@ export async function seedSmokeAlchemyFixtures(page, craftingSetup, crafterId) {
       // ── System 1: Bubbling Cauldron (alchemy, reuses owned components) ───────
       const cauldron = await csm.createSystem({
         name: 'Bubbling Cauldron',
-        description: 'Issue #543: player alchemy workbench — combine herbs to discover brews.',
+        description: 'Player alchemy workbench — combine herbs to discover brews.',
       });
       if (!cauldron?.id) throw new Error('Alchemy fixtures: Bubbling Cauldron create failed');
       const cauldronId = cauldron.id;
       await csm.updateSystem(cauldronId, {
         resolutionMode: 'alchemy',
         enabled: true,
-        // Simple check mode (#554): a mandatory pass/fail check + a reserved failure
+        // Simple check mode: a mandatory pass/fail check + a reserved failure
         // result set. Exercises the check-gated workbench + the failure-group authoring.
         alchemy: {
           learnOnCraft: true,
@@ -105,7 +105,7 @@ export async function seedSmokeAlchemyFixtures(page, craftingSetup, crafterId) {
             results: [{ componentId: cauldronMap['Elixir of Vigor'], quantity: 1 }],
           },
           {
-            // Reserved failure result set (#554): produced on a failed Simple check.
+            // Reserved failure result set: produced on a failed Simple check.
             role: 'failure',
             name: '',
             results: [{ componentId: cauldronMap['Dragon Scale'], quantity: 1 }],
@@ -154,8 +154,7 @@ export async function seedSmokeAlchemyFixtures(page, craftingSetup, crafterId) {
       // ── System 2: Herbalist's Table (second alchemy discipline) ─────────────
       const herbalist = await csm.createSystem({
         name: "Herbalist's Table",
-        description:
-          'Issue #543: a second alchemy discipline so the workbench chooser offers a choice.',
+        description: 'A second alchemy discipline so the workbench chooser offers a choice.',
       });
       if (!herbalist?.id) throw new Error("Alchemy fixtures: Herbalist's Table create failed");
       const herbalistId = herbalist.id;
@@ -199,11 +198,10 @@ export async function seedSmokeAlchemyFixtures(page, craftingSetup, crafterId) {
       });
 
       // The minimal alchemy-mode system whose Crafting → Settings surface the manager
-      // alchemy-settings capture photographs (demonstrating #736's #713 half).
+      // alchemy-settings capture photographs.
       const bench = await csm.createSystem({
         name: 'Smoke Alchemy Bench',
-        description:
-          'Issue #752: minimal alchemy-mode system for the manager alchemy-settings capture.',
+        description: 'Minimal alchemy-mode system for the manager alchemy-settings capture.',
       });
       if (!bench?.id) throw new Error('Alchemy fixtures: Smoke Alchemy Bench create failed');
       const benchId = bench.id;

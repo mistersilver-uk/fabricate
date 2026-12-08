@@ -55,7 +55,7 @@ const noRoll = () => ({ engine: false, total: 0, diceGroups: [], resolvedFormula
 const cancelled = (data) => ({ success: false, cancelled: true, outcome: null, value: null, data });
 
 /**
- * `data.targetTerms` outside sum/over/fixed (issue 2005): the resolved target's terms, else its
+ * `data.targetTerms` outside sum/over/fixed: the resolved target's terms, else its
  * anchor, then the rolled tier's step, then the settled scalar benefits. Folded in order with
  * `preRolls` they reproduce `data.target`. A term is `{ kind, value, source?, label? }`, `label`
  * naming the tier of an adjustment. `data.targetSource` names the anchor's source; a character
@@ -110,7 +110,7 @@ function rolledTierTerm(grading, classifyInput) {
   return { kind: 'adjustment', value: grading.direction === 'under' ? 0 - step : step, ...label };
 }
 
-/** A routed result's trigger evidence: a forced disposition (issue 2080) and a real tier step. */
+/** A routed result's trigger evidence: a forced disposition and a real tier step. */
 function routedTriggerEvidence({ forcedDisposition, tierStepApplied }) {
   return {
     ...(forcedDisposition && { forcedOutcome: forcedDisposition }),
@@ -119,9 +119,9 @@ function routedTriggerEvidence({ forcedDisposition, tierStepApplied }) {
 }
 
 /**
- * The formula this module actually rolls and its modifier placement: the retired-placeholder shim
- * (issue 1094), then the library append for `evaluation`. One derivation, because the roll, the
- * display and the Checks Studio's odds enumerator must agree (issue 1097). `craftingModifier` is
+ * The formula this module actually rolls and its modifier placement: the retired-placeholder shim,
+ * then the library append for `evaluation`. One derivation, because the roll, the
+ * display and the Checks Studio's odds enumerator must agree. `craftingModifier` is
  * `null` where no term appends; `Roll` is a parameter so an injected engine drives both steps.
  * Tool contributions already sit in a sum/over formula and join the placement only.
  */
@@ -171,9 +171,9 @@ function resolveRolledCheck(
  * Evaluate a check formula to `{ engine, total, diceGroups, resolvedFormula }`: `engine: false`
  * without a dice engine, and a bad formula throws for the caller to wrap. Interactive behaviour
  * is opt-in: `interactive` with a `prompt` confirms with the player, and a pre-resolved
- * `rollDecision` (the prompt's shape minus `confirmed`, issue 859) stands in for the dialog so
+ * `rollDecision` (the prompt's shape minus `confirmed`) stands in for the dialog so
  * one answer drives N rolls. `modifierChoice` defers the `playerPicks` append until the prompt
- * returns (issues 770, 1055); otherwise `craftingModifier` appends before anything reads the
+ * returns; otherwise `craftingModifier` appends before anything reads the
  * formula. A cancelled prompt returns `cancelled: true` so the runner aborts with zero mutation.
  * Separately evaluated modifiers settle before the main roll and return their ordered placement.
  * `advantage` is the check's normalized advantage rule, the normalizer's default when absent.
@@ -182,7 +182,7 @@ export async function evaluateCheckRoll(formula, actor, options = {}) {
   // A count check rolls its structured pool, so its retained formula never reaches `Roll`.
   if (ownEvaluation(options).product === 'count') return evaluateCountCheckRoll(actor, options);
   if (typeof globalThis.Roll !== 'function') return noRoll();
-  // The retirement shim runs first, unconditionally (issue 1094): a surviving token never
+  // The retirement shim runs first, unconditionally: a surviving token never
   // reaches `Roll` or double-counts against the appended term.
   const authoredFormula = stripRetiredModifierPlaceholder(String(formula));
   // A formula the shim emptied is not a check. The usability readers already gate on it; this
@@ -220,7 +220,7 @@ export async function evaluateCheckRoll(formula, actor, options = {}) {
     { Roll: globalThis.Roll, rollData }
   );
 
-  // Construct, keep (issue 2007), then evaluate with no manual-fulfilment dialog mid-craft.
+  // Construct, keep, then evaluate with no manual-fulfilment dialog mid-craft.
   const { roll, kept } = await evaluateKeptRoll(effectiveFormula, rollData, decision.keep);
   const rolledTotal = Number(roll?.total);
   const total = Number.isFinite(rolledTotal) ? rolledTotal : 0;
@@ -245,7 +245,7 @@ export async function evaluateCheckRoll(formula, actor, options = {}) {
 /**
  * The flavor a pass/fail roll posts: outside sum/over/fixed it names the FINAL target, the
  * `flavorTarget` anchor with its settled benefits, as the prompt chip and the result's Target row
- * do (maintainer ruling M1). The suffix sits before any appended modifier label.
+ * do. The suffix sits before any appended modifier label.
  */
 function settledFlavor(options, flavor, evaluation, placement) {
   const anchor = options?.flavorTarget;
@@ -880,7 +880,7 @@ export async function runFormulaRouted({
   if (roll.exit) return roll.exit;
   const { total, diceGroups, resolvedFormula, rolled } = roll;
 
-  // The whole post-roll resolution, shared with the odds histogram (issue 1097).
+  // The whole post-roll resolution, shared with the odds histogram.
   const classifyInput = {
     type,
     total,
@@ -927,7 +927,7 @@ export async function runFormulaRouted({
       success,
       breakTools: classified.breakTools,
       diceGroups,
-      // Only on a real tier change (issue 975), and on a min-tier failure the tier it blocked.
+      // Only on a real tier change, and on a min-tier failure the tier it blocked.
       ...routedTriggerEvidence(classified),
       ...(classified.minTierFailed && {
         minTierFailed: true,

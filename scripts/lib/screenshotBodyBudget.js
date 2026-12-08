@@ -1,5 +1,5 @@
 /**
- * The PR-body budget for the managed screenshot block (issue 3195), and what stands in for the
+ * The PR-body budget for the managed screenshot block, and what stands in for the
  * frames past it: a counts line, a plain-text compact list, and an HTML index of every frame.
  */
 import { VIEW_LAB_CASE_FILES } from './viewLabCases.js';

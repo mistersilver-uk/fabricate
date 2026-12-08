@@ -1,7 +1,6 @@
 /**
- * Player-visible redaction pins for the crafting read path (issue 1075, under #1070). So the
- * behaviour is pinned against the PRE-SPLIT builder first, and every later commit has to keep these
- * assertions green.
+ * Player-visible redaction pins for the crafting read path. Any change to the listing
+ * builder has to keep these assertions green.
  */
 
 import assert from 'node:assert/strict';
@@ -30,7 +29,7 @@ const LIBRARY = Object.freeze([
   { id: 'c-slag', name: 'Cooled Slag', img: 'icons/slag.webp', difficulty: 3 },
   { id: 'c-warding-nail', name: 'Warding Nail', img: 'icons/nail.webp', difficulty: 4 },
   // Tags are authored on the COMPONENT definition, which is the only place Fabricate ever writes
-  // them (issue 857).
+  // them.
   {
     id: 'c-brine-salt',
     name: 'Brine Salt',
@@ -156,8 +155,7 @@ function forgeBuilder({
     craftingSystemManager,
     localize: (key) => key,
     nowWorldTime: () => 4200,
-    // The summary phase's held-quantity tallies resolve item identity through this seam (issue
-    // 1075).
+    // The summary phase's held-quantity tallies resolve item identity through this seam.
     resolveComponentForItem: (item, components) =>
       components.find((component) => component.name === item?.name) ?? null,
     ...(isSystemBlockedForRecipes && { isSystemBlockedForRecipes }),
@@ -470,7 +468,7 @@ const visible = (recipe) => ({ recipe, access: { visible: true, reason: 'ok' } }
 
 describe('crafting availability — a row says what the actor really holds', () => {
   it('reports a tag-matched recipe AVAILABLE from the component-authored tags', () => {
-    // The defect this pins (issue 857 read forwards): authored tags live on the managed component,
+    // The defect this pins: authored tags live on the managed component,
     // never on the owned item's flags.
     const view = playerView(
       forgeBuilder({ entries: [visible(brineRecipe())] }),

@@ -107,7 +107,7 @@ class FakeItem {
     return this;
   }
   // Applies ANY flattened payload key by dotted path rather than the hardcoded default
-  // stack-quantity one (issue 1024).
+  // stack-quantity one.
   async update(payload) {
     this._updates.push({ ...payload });
     for (const [key, value] of Object.entries(payload)) setProperty(this, key, value);
@@ -242,7 +242,7 @@ function buildRecipeManager({ ingredientSet, canCraft = true, missing = null }) 
   };
 }
 
-// `worldCurrency` is the issue-1278 world currency configuration.
+// `worldCurrency` is the world currency configuration.
 function setupGame(system, worldTime = 1000, worldCurrency = null) {
   globalThis.game = {
     fabricate: {
@@ -405,8 +405,7 @@ for (const boundary of ['prepared', 'gate']) {
   }
 }
 
-// 2c. The same START consumption under a CONFIGURED stack-quantity path (issue 1024, acceptance
-// criterion 6).
+// 2c. The same START consumption under a CONFIGURED stack-quantity path.
 
 const { configureItemStackQuantityPath, resetItemStackQuantityPath } = await import(
   '../src/systems/itemStackQuantity.js'
@@ -456,7 +455,7 @@ test('a timed step START decrements the CONFIGURED stack-quantity field, never d
 });
 
 // 2b. When the system's time requirements are DISABLED, a step's timeRequirement does NOT arm a
-// gate — the craft resolves immediately (issue 714).
+// gate — the craft resolves immediately.
 
 test('a timed step resolves immediately when requirements.time.enabled === false', async () => {
   const system = {
@@ -588,7 +587,7 @@ test('timed step FINISH produces results without the components present and comp
   assert.equal(history[0].status, 'succeeded');
   const consumed = history[0].steps[0].consumedIngredients;
   assert.equal(consumed.length, 1, 'run history records the consumed component');
-  // Issue 738: the timed FINISH path must persist the consume-time name/img/componentId (captured
+  // The timed FINISH path must persist the consume-time name/img/componentId (captured
   // into the START snapshot before the source items were deleted), exactly like the immediate craft
   // paths do via `runHistoryEvidence`'s `mapConsumedIngredientRef`.
   assert.equal(consumed[0].name, 'Wood', 'the timed-step run persists the consume-time name');
@@ -680,7 +679,7 @@ test('timed FINISH excludes partially consumed ingredient docs while revalidatin
 });
 
 // 3b. Disabling time requirements MID-RUN must still resume an already-armed gate — the flag gates
-// arming a NEW gate only, never re-consumes (issue 714)
+// arming a NEW gate only, never re-consumes
 
 test('an already-armed gate still resumes (no double consume) when time requirements are disabled mid-run', async () => {
   const system = {
@@ -898,7 +897,7 @@ async function maturedTimedCountCheck(pool) {
   };
 }
 
-test('QE10: a timed FINISH count refusal rolls, awards and spends nothing and stays resumable', async () => {
+test('a timed FINISH count refusal rolls, awards and spends nothing and stays resumable', async () => {
   const dice = installCountDice({ faces: [] });
   try {
     const world = await maturedTimedCountCheck({ threshold: '@skills.craft.value' });
@@ -921,7 +920,7 @@ for (const [name, pool, faces, rolled] of [
   ['a rolled count failure', { threshold: '8' }, [2, 3], ['2d10']],
   ['a zero-pool failure', { base: '0' }, [], []],
 ]) {
-  test(`QE10: ${name} at timed FINISH records failure without refund`, async () => {
+  test(`${name} at timed FINISH records failure without refund`, async () => {
     const dice = installCountDice({ faces });
     try {
       const world = await maturedTimedCountCheck(pool);
@@ -940,7 +939,7 @@ for (const [name, pool, faces, rolled] of [
   });
 }
 
-test('issue 2008: a refused spend at timed FINISH cancels with its reason and stays resumable', async (t) => {
+test('a refused spend at timed FINISH cancels with its reason and stays resumable', async (t) => {
   const utils = globalThis.foundry.utils;
   const previous = { getProperty: utils.getProperty, hasProperty: utils.hasProperty };
   t.after(() => Object.assign(utils, previous));
@@ -1072,13 +1071,13 @@ test('non-timed step still consumes at finish and produces results (regression g
   assert.equal(runManager.getRunHistory(craftingActor).length, 1, 'the completed run is archived');
 });
 
-// Collapsed multi-step chain (issue 710). When a system's multi-step feature is OFF, a recipe that
+// Collapsed multi-step chain. When a system's multi-step feature is OFF, a recipe that
 // still carries authored steps runs as ONE atomic craft action: its steps execute back-to-back in a
 // single craft() call, per-step time gates are summed into one gate, and mid-chain failure follows
 // the existing per-step failure policy.
 
 // A null `resultComponentId` gives the step a result group that EXISTS but awards nothing — the
-// shape issue 1907 legalised on a non-terminal step.
+// shape a non-terminal step is allowed to have.
 function collapsedStep({ id, ingredientSets, resultComponentId, timeRequirement = null }) {
   return {
     id,
@@ -1337,7 +1336,7 @@ test('an empty non-terminal result group awards nothing and the run advances to 
 
 test('a collapsed chain runs an empty first step and returns only the final result', async () => {
   // Multi-step feature OFF: both steps run back-to-back in ONE craft call. The empty first step
-  // (issue 1907) must still spend its materials and contribute nothing to the returned results.
+  // must still spend its materials and contribute nothing to the returned results.
   const system = collapsedSystem();
   setupGame(system, 1000);
 
@@ -1363,7 +1362,7 @@ test('a collapsed chain runs an empty first step and returns only the final resu
   assert.deepEqual(history[0].steps[0].createdResults, [], 'the empty step files no award receipt');
 });
 
-// START-phase currency SETTLEMENT (issue 902). A timed step consumes currency at START and records
+// START-phase currency SETTLEMENT. A timed step consumes currency at START and records
 // the consumption on the run.
 
 const { ActorPropertyCoinSpender } = await import('../src/systems/CoinSpenders.js');

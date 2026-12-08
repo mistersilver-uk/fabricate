@@ -1,5 +1,5 @@
 /**
- * The shared browse-list composable (issue 1716). The lifted state a view binds is a `$state`
+ * The shared browse-list composable. The lifted state a view binds is a `$state`
  * proxy in the app, so the fixture here is per-key reactive too: a plain object is read once and
  * cached by the first derived, which would make every liveness assertion vacuous. The fixture also
  * logs its writes, because one contract — the clamp that must write nothing at all — is observable

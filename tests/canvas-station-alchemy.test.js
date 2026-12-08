@@ -1,6 +1,6 @@
 /**
  * An activated canvas Tool station through the production app, facade, engine and lab Journal
- * authority for an alchemy brew (issue 2274): the station's Tool counts as present for the brew's
+ * authority for an alchemy brew: the station's Tool counts as present for the brew's
  * start and its immediate execute, rides each command's payload only, and is never persisted.
  */
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 /**
- * Which design-library units a PR's changed files reach (issue 2413): catalogue rows, fixtures,
+ * Which design-library units a PR's changed files reach: catalogue rows, fixtures,
  * component paths, manifest entries and `library.html` drawings, each hunk located by content, and
  * the lab's own machinery as one unit per catalogue section. Widening is a union, never a
  * replacement. Dependency-free, so the `select` job runs it with no packages installed.

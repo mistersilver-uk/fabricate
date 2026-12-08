@@ -10,7 +10,7 @@
   | `optionDataAttr` / `fill` / `iconOnly` / `class` | | `''` / `false` / `''` | the per-segment data-* hook name, whether segments share the track `flex: 1 1 0`, whether each renders its `icon` alone with the label clipped, and an extra class appended to the root's own |
   | `shape` \| `density` \| `tone` | `'pill'` \| `'compact'`/`'field'`/`'inline'` \| `'tag'`/`'accent'`/`'accent-soft'`/`'info'` | `''`/`'default'`/`''` | the construction, the scale and the paint, as variants on the primitive: the design system forbids a layout-context rule restyling a primitive's `font-*`, `border`, `border-radius` and `background`. `is-accent` is a prefix of `is-accent-soft`, so only a whole-token match tells the two apart; `info` is the solid fill of the info family, as `accent` is of the accent one. `tone="tag"` draws its own 22px track, and `density` `'inline'` / `'field'` beside it draw that track at 30px / 34px, bare: only the height, the type size and, at 34px, the corner follow the rung, never the well. |
   | `surface` | `'default'` \| `'panel'` | `'default'` | the ground the track is inset into: `'panel'` fills the track with `--fab-bg-0`, one step below a `--fab-bg-1` panel, on every density; the `pill` shape and the `tag` tone draw no track fill, so it draws nothing there. |
-  | `size` | `34` \| `'34'` | `''` | the track's height rung, as a number or its string: `34` pins the track at 34px, its segments filling it inside the density's padding; any other value, and the `tag` tone, keep the density's own height (issue 2856). |
+  | `size` | `34` \| `'34'` | `''` | the track's height rung, as a number or its string: `34` pins the track at 34px, its segments filling it inside the density's padding; any other value, and the `tag` tone, keep the density's own height. |
 
   Callbacks:
   - `onChange(value)` — the chosen option's `value`. When it returns, or throws, each radio is
@@ -130,7 +130,7 @@
     border-radius: 9px;
   }
 
-  /* Full-width variant (issue 643): the segments share the track equally. */
+  /* Full-width variant: the segments share the track equally. */
   .manager-segmented.is-fill {
     display: flex;
     width: 100%;
@@ -359,8 +359,9 @@
     color: inherit;
   }
 
-  /* SOFT ACCENT tone: colour only, pinned by `segmented-control-mounted.test.js`; the measurement is in the
-     issue, because `theme-colour-contract.test.js` scans prose too. `--fab-bg-1` for the idle fill is this epic's licensed departure (issue 676). */
+  /* Soft accent tone: colour only, pinned by `segmented-control-mounted.test.js`. The contrast
+     measurement stays out of this comment because `theme-colour-contract.test.js` scans prose
+     too. `--fab-bg-1` for the idle fill is a licensed departure from the specimen. */
   .manager-segmented.is-accent-soft .manager-segment.is-active {
     border-color: var(--fab-accent-border);
     background: var(--fab-accent-soft);

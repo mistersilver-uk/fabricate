@@ -1,8 +1,8 @@
 /**
- * The advantage rule at every check site (issue 2007): each site threads its own record to the
+ * The advantage rule at every check site: each site threads its own record to the
  * engine, the engine rolls only a button that record's offer includes whatever transport carried
- * it (MA8, MA9, MA15), and a prepared check rolls its prepare-time snapshot (MA16). A bonus die
- * and a count pool change act as the chosen button's one contribution (MA10 to MA14).
+ * it, and a prepared check rolls its prepare-time snapshot. A bonus die
+ * and a count pool change act as the chosen button's one contribution.
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
@@ -273,26 +273,26 @@ const SITES = [
 /** Each rule, the button asked for, and the one formula the check may roll for it. */
 const MATRIX = [
   {
-    row: 'mode off: Advantage rolls the authored formula (MA8)',
+    row: 'mode off: Advantage rolls the authored formula',
     advantage: { mode: 'off' },
     choice: 'advantage',
     formula: FORMULA,
   },
   {
-    row: 'two extra dice: the site threads its own rule (MA15)',
+    row: 'two extra dice: the site threads its own rule',
     advantage: { extraDice: 2 },
     choice: 'advantage',
     formula: '3d20kh1 + 3',
   },
   {
-    row: 'disadvantage not offered: it rolls normally (MA9)',
+    row: 'disadvantage not offered: it rolls normally',
     advantage: { offerDisadvantage: false },
     choice: 'disadvantage',
     formula: FORMULA,
   },
 ];
 
-// MA15: a site that omits its record rolls the default rule, `2d20kh1 + 3`, on two rows.
+// a site that omits its record rolls the default rule, `2d20kh1 + 3`, on two rows.
 describe('every check site threads its own advantage rule, and the engine enforces it', () => {
   for (const [site, roll] of SITES) {
     it(site, async () => {
@@ -310,7 +310,7 @@ describe('every check site threads its own advantage rule, and the engine enforc
     });
   }
 
-  it('the companion rolls under the default rule (ruling R2)', async () => {
+  it('the companion rolls under the default rule', async () => {
     const seams = {
       isElectedExecutor: () => true,
       hasDiceEngine: () => true,
@@ -330,8 +330,8 @@ describe('every check site threads its own advantage rule, and the engine enforc
   });
 });
 
-// MA16: a snapshot that shares the live rule, or an evaluator that re-reads it, rolls the edit.
-describe('a prepared check rolls its prepare-time rule (MA16)', () => {
+// a snapshot that shares the live rule, or an evaluator that re-reads it, rolls the edit.
+describe('a prepared check rolls its prepare-time rule', () => {
   const editToOff = (check) => {
     Object.assign(check.advantage, { mode: 'off', extraDice: 1 });
   };
@@ -385,7 +385,7 @@ function rollBonus({ evaluation, choice, expression = '1d6', bonus = null }) {
 }
 
 describe('a bonus die is one advantage contribution', () => {
-  it('sum/over rolls it in the main roll after the situational bonus (MA10)', async () => {
+  it('sum/over rolls it in the main roll after the situational bonus', async () => {
     const result = await rollBonus({ evaluation: OVER, choice: 'advantage', bonus: '2' });
     assert.equal(rolled.at(-1), '1d20 + 3 + (2) + (1d6)');
     assert.equal(result.resolvedFormula, '1d20 + 3 + (2) + (1d6)');
@@ -403,7 +403,7 @@ describe('a bonus die is one advantage contribution', () => {
     assert.deepEqual(result.modifierPlacement.preRolls, []);
   });
 
-  it('Disadvantage over subtracts the whole expression (MA11)', async () => {
+  it('Disadvantage over subtracts the whole expression', async () => {
     const result = await rollBonus({
       evaluation: OVER,
       choice: 'disadvantage',
@@ -414,7 +414,7 @@ describe('a bonus die is one advantage contribution', () => {
     assert.deepEqual([term.label, term.expression, term.negate], ['Disadvantage', '1d8 + 1', true]);
   });
 
-  it('Disadvantage under pre-rolls the expression unsigned and lowers the target by it (MA11)', async () => {
+  it('Disadvantage under pre-rolls the expression unsigned and lowers the target by it', async () => {
     const { modifierPlacement: placement } = await rollBonus({
       evaluation: UNDER,
       choice: 'disadvantage',
@@ -430,7 +430,7 @@ describe('a bonus die is one advantage contribution', () => {
     assert.equal(placement.targetDelta, -preRoll.total);
   });
 
-  it('Advantage under raises the target and leaves the rolled formula alone (MA12)', async () => {
+  it('Advantage under raises the target and leaves the rolled formula alone', async () => {
     const { modifierPlacement: placement, resolvedFormula } = await rollBonus({
       evaluation: UNDER,
       choice: 'advantage',
@@ -490,7 +490,7 @@ function countDecision(advantage, choice) {
 }
 
 describe('a counting check adds or removes dice on the pool', () => {
-  it('moves the pool by countDice either way, whatever the modifier destination (MA13)', async () => {
+  it('moves the pool by countDice either way, whatever the modifier destination', async () => {
     const advantaged = await countDecision({ countDice: 3 }, 'advantage');
     const disadvantaged = await countDecision({ countDice: 3 }, 'disadvantage');
     assert.deepEqual(
@@ -508,7 +508,7 @@ describe('a counting check adds or removes dice on the pool', () => {
     assert.equal(decision.placementPlan.poolDelta, 2);
   });
 
-  it('leaves the pool alone when the rule is off (MA14)', async () => {
+  it('leaves the pool alone when the rule is off', async () => {
     const decision = await countDecision({ countEnabled: false, countDice: 3 }, 'advantage');
     assert.equal(decision.placementPlan.poolDelta, 0);
     assert.deepEqual(decision.contributions.filter(fromAdvantage), []);

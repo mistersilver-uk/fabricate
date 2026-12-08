@@ -2124,13 +2124,13 @@
         "args": [
           {
             "name": "Smoke Award Forge",
-            "description": "Issue 1773: a reward the player picks."
+            "description": "A reward the player picks."
           }
         ],
         "result": {
           "id": "system-1",
           "name": "Smoke Award Forge",
-          "description": "Issue 1773: a reward the player picks.",
+          "description": "A reward the player picks.",
           "resolutionMode": "simple",
           "visibilityMode": "restricted",
           "features": {
@@ -2183,7 +2183,7 @@
         "result": {
           "id": "system-1",
           "name": "Smoke Award Forge",
-          "description": "Issue 1773: a reward the player picks.",
+          "description": "A reward the player picks.",
           "resolutionMode": "simple",
           "visibilityMode": "restricted",
           "features": {
@@ -2247,7 +2247,7 @@
         "result": {
           "id": "system-1",
           "name": "Smoke Award Forge",
-          "description": "Issue 1773: a reward the player picks.",
+          "description": "A reward the player picks.",
           "resolutionMode": "simple",
           "visibilityMode": "knowledge",
           "features": {
@@ -2691,13 +2691,13 @@
         "args": [
           {
             "name": "Smoke Reward Forge",
-            "description": "Issue 1773: currency and knowledge rewards."
+            "description": "Currency and knowledge rewards."
           }
         ],
         "result": {
           "id": "system-1",
           "name": "Smoke Reward Forge",
-          "description": "Issue 1773: currency and knowledge rewards.",
+          "description": "Currency and knowledge rewards.",
           "resolutionMode": "simple",
           "visibilityMode": "restricted",
           "features": {
@@ -2739,7 +2739,7 @@
         "result": {
           "id": "system-1",
           "name": "Smoke Reward Forge",
-          "description": "Issue 1773: currency and knowledge rewards.",
+          "description": "Currency and knowledge rewards.",
           "resolutionMode": "simple",
           "visibilityMode": "restricted",
           "features": {
@@ -2793,7 +2793,7 @@
         "result": {
           "id": "system-1",
           "name": "Smoke Reward Forge",
-          "description": "Issue 1773: currency and knowledge rewards.",
+          "description": "Currency and knowledge rewards.",
           "resolutionMode": "simple",
           "visibilityMode": "knowledge",
           "features": {
@@ -2829,7 +2829,7 @@
         "args": [
           {
             "name": "Smoke versioned lore",
-            "description": "Issue 1773 smoke.",
+            "description": "Reward kinds smoke.",
             "craftingSystemId": "system-1",
             "img": "icons/commodities/gems/gem-fragments-red.webp",
             "ingredientSets": [
@@ -2865,7 +2865,7 @@
         ],
         "result": {
           "name": "Smoke versioned lore",
-          "description": "Issue 1773 smoke.",
+          "description": "Reward kinds smoke.",
           "craftingSystemId": "system-1",
           "img": "icons/commodities/gems/gem-fragments-red.webp",
           "ingredientSets": [
@@ -2905,7 +2905,7 @@
         "args": [
           {
             "name": "Smoke versioned reward",
-            "description": "Issue 1773 smoke.",
+            "description": "Reward kinds smoke.",
             "craftingSystemId": "system-1",
             "img": "icons/commodities/gems/gem-fragments-red.webp",
             "ingredientSets": [
@@ -2956,7 +2956,7 @@
         ],
         "result": {
           "name": "Smoke versioned reward",
-          "description": "Issue 1773 smoke.",
+          "description": "Reward kinds smoke.",
           "craftingSystemId": "system-1",
           "img": "icons/commodities/gems/gem-fragments-red.webp",
           "ingredientSets": [
@@ -3023,7 +3023,7 @@
         "args": [
           {
             "name": "Smoke unversioned lore",
-            "description": "Issue 1773 smoke.",
+            "description": "Reward kinds smoke.",
             "craftingSystemId": "system-1",
             "img": "icons/commodities/gems/gem-fragments-red.webp",
             "ingredientSets": [
@@ -3059,7 +3059,7 @@
         ],
         "result": {
           "name": "Smoke unversioned lore",
-          "description": "Issue 1773 smoke.",
+          "description": "Reward kinds smoke.",
           "craftingSystemId": "system-1",
           "img": "icons/commodities/gems/gem-fragments-red.webp",
           "ingredientSets": [
@@ -3099,7 +3099,7 @@
         "args": [
           {
             "name": "Smoke unversioned reward",
-            "description": "Issue 1773 smoke.",
+            "description": "Reward kinds smoke.",
             "craftingSystemId": "system-1",
             "img": "icons/commodities/gems/gem-fragments-red.webp",
             "ingredientSets": [
@@ -3150,7 +3150,7 @@
         ],
         "result": {
           "name": "Smoke unversioned reward",
-          "description": "Issue 1773 smoke.",
+          "description": "Reward kinds smoke.",
           "craftingSystemId": "system-1",
           "img": "icons/commodities/gems/gem-fragments-red.webp",
           "ingredientSets": [

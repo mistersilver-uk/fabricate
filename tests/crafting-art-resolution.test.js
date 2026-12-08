@@ -1,6 +1,5 @@
 /**
- * THE FOUR-STEP ART DECISION THE RETIRED CRAFTING TILE OWNED (issue 1506). WHAT THESE CASES ARE
- * PROTECTING.
+ * The four-step art decision for a crafting tile: what these cases protect.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -14,7 +13,7 @@ import {
 const OWN_ART = 'icons/consumables/potions/bottle-round-corked-red.webp';
 const GLYPH = 'fa-solid fa-cube';
 
-describe('1506 the crafting art resolution — a tile with no glyph', () => {
+describe('the crafting art resolution — a tile with no glyph', () => {
   it('passes an authored path through unchanged', () => {
     assert.deepEqual(resolveCraftingArt(OWN_ART), { art: OWN_ART, icon: '' });
   });
@@ -38,7 +37,7 @@ describe('1506 the crafting art resolution — a tile with no glyph', () => {
   });
 });
 
-describe('1506 the crafting art resolution — a MATERIAL tile with a glyph', () => {
+describe('the crafting art resolution — a MATERIAL tile with a glyph', () => {
   it('still prefers a real authored image over the glyph', () => {
     assert.deepEqual(resolveCraftingArt(OWN_ART, GLYPH), { art: OWN_ART, icon: GLYPH });
   });
@@ -62,7 +61,7 @@ describe('1506 the crafting art resolution — a MATERIAL tile with a glyph', ()
   });
 });
 
-describe('1506 the crafting art resolution — the spread invariant', () => {
+describe('the crafting art resolution — the spread invariant', () => {
   it('leaves `art` empty exactly when the glyph is the face that renders', () => {
     const cases = [
       [OWN_ART, ''],

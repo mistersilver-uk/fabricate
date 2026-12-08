@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The rail's world section: its heading row, the four world scoped-entity catalogue leaves, the
-  Parties leaf, and the Travel, Rules & Resources and Downtime groups (issue 1717), rendered from
-  `managerWorldNavItems` and drawn by `NavSidebar`'s `rows` (issue 1777).
+  Parties leaf, and the Travel, Rules & Resources and Downtime groups, rendered from
+  `managerWorldNavItems` and drawn by `NavSidebar`'s `rows`.
 
   Props:
   | prop | values | default | contract |

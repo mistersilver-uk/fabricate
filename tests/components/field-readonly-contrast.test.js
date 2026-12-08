@@ -1,5 +1,5 @@
 /**
- * Issue 2938: the published `Field`'s read-only face is a dashed edge on no fill, read off the
+ * The published `Field`'s read-only face is a dashed edge on no fill, read off the
  * sheet. The control keeps its `--fab-text` ink and `--fab-border` edge, so its ink clears 4.5:1
  * and its keyboard ring 3:1 on the four grounds the Field group names in all seven themes, and
  * its edge falls short of 3:1 on each, so the dash and the fill are no contrast-bearing signal:

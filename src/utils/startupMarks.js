@@ -1,5 +1,5 @@
 /**
- * Explicit `performance.mark` boundaries around Fabricate's startup phases (issue 1073), so "ready
+ * Explicit `performance.mark` boundaries around Fabricate's startup phases, so "ready
  * time attributable to Fabricate" is a measured span rather than a guess. A module rather than
  * inline calls in `main.js` because the instrumentation must be incapable of breaking a boot — a
  * partial `performance`, an unopened end and a duplicate span are all no-ops — and because the mark

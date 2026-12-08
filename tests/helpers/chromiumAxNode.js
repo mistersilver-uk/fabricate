@@ -1,8 +1,9 @@
 /**
  * One element's node in Chromium's own accessibility tree, read over CDP rather than through
  * Playwright's snapshot: its role, name and whether it is ignored, and each descendant the tree
- * does not ignore, in tree order (issues 2856, 2858); `chromiumAxState` reads its role, name and
- * state properties instead (issue 2836), and `chromiumAxDescribed` its description, and `chromiumAxDescription` its description (issue 2899).
+ * does not ignore, in tree order; `chromiumAxState` reads its role, name and
+ * state properties instead, `chromiumAxDescribed` adds its description, and
+ * `chromiumAxDescription` reads the description alone.
  */
 async function axTreeOf(page, selector, read) {
   const session = await page.context().newCDPSession(page);
@@ -49,7 +50,7 @@ export function chromiumAxState(page, selector) {
   }));
 }
 
-/** The node's role, name and accessible description (issue 2895). */
+/** The node's role, name and accessible description. */
 export function chromiumAxDescribed(page, selector) {
   return axTreeOf(page, selector, (own) => ({
     role: own.role?.value,
@@ -57,7 +58,7 @@ export function chromiumAxDescribed(page, selector) {
     description: own.description?.value ?? '',
   }));
 }
-/** The node's accessible description, `''` where the tree computes none (issue 2899). */
+/** The node's accessible description, `''` where the tree computes none. */
 export function chromiumAxDescription(page, selector) {
   return axTreeOf(page, selector, (own) => own.description?.value ?? '');
 }

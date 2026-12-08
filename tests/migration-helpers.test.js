@@ -1,4 +1,4 @@
-/** Issue 1687 — the loop helpers every per-system migration walks its crafting-systems array with. */
+/** The loop helpers every per-system migration walks its crafting-systems array with. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

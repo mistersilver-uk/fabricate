@@ -8,9 +8,9 @@
   | `ariaLabel` | pre-localized string | `''` | REQUIRED; see the invariants. Dropped when empty rather than emitted blank. |
   | `icon` | Font Awesome class string | `''` | The glyph, drawn as a hidden `<i>`; empty draws none. |
   | `role` | `'neutral'` \| `'primary'` \| `'ghost'` \| `'danger'` \| `'ghost-danger'` | `'neutral'` | A closed subset of `Button`'s verb roles plus the ghost-danger compound; an unrecognised value renders neutral. Never an ARIA role. |
-  | `size` | `''` \| `'20'` \| `'22'` \| `'24'` \| `'26'` | `''` | The rung, named as a string as `Button`'s is: `''` is 34, `'26'` the banded Modal's close; `'20'` and `'22'` widen their pointer target to 24px (issue 2853); an unrecognised value draws 34. |
+  | `size` | `''` \| `'20'` \| `'22'` \| `'24'` \| `'26'` | `''` | The rung, named as a string as `Button`'s is: `''` is 34, `'26'` the banded Modal's close; `'20'` and `'22'` widen their pointer target to 24px; an unrecognised value draws 34. |
   | `tooltip` | pre-localized string | `ariaLabel` | The plain-text name shown on hover and keyboard focus; `''` shows none. |
-  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is (issue 2895). |
+  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is. |
   | `disabled` | boolean | `false` | Forwarded to the `<button>`. |
   | `onclick` | function | no-op | Forwarded, so a call site keeps its `event.stopPropagation()`. |
   | `children` | snippet | `undefined` | Content after the glyph, for a caller whose label is not an icon. |

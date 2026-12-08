@@ -1,5 +1,5 @@
 /**
- * Issue 2894 — the published `Pagination`'s `landmarks` and `perPageAriaLabel`, read in Chromium's
+ * The published `Pagination`'s `landmarks` and `perPageAriaLabel`, read in Chromium's
  * own accessibility tree on the markup the seam draws, under the module sheet: each pager's landmark
  * count, two by default and one under `'nav'`, the nav's name, the root's role once unnamed, and the
  * page-size radiogroup named by the caption or by `perPageAriaLabel`, the caption still drawn.

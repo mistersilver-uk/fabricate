@@ -1,11 +1,11 @@
 /**
- * The startup maintenance composition site (issue 1224), a module of its own because the boot
+ * The startup maintenance composition site, a module of its own because the boot
  * cannot load under `node --test` and the spec requires the pass list from "a pure, exported
  * builder that the composition site calls, so the omission is directly assertable".
  *
  * The valid-id sets are read from the live managers after both finished `initialize()`, as
  * whole-array reads that return the corpus or throw, so a set derived here is complete or the boot
- * failed (issue 1261): what `WHOLE_CORPUS_ID_BASIS` declares. `componentIdentityRemap` is computed
+ * failed: what `WHOLE_CORPUS_ID_BASIS` declares. `componentIdentityRemap` is computed
  * here per boot and spread over that shared constant, which the mutation-time cleanup also reads
  * and which has no `1.30.0` re-key window; `worldScopeRekeyPending.js` says why that currency
  * question fails closed. An omission warns, naming the labels and the deciding kinds, because

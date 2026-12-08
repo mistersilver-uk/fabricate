@@ -1,5 +1,5 @@
 /**
- * Browser-side performance capture for the Foundry perf profile (issue 1073): long tasks, heap
+ * Browser-side performance capture for the Foundry perf profile: long tasks, heap
  * samples, and the startup spans `src/utils/startupMarks.js` emits.
  */
 

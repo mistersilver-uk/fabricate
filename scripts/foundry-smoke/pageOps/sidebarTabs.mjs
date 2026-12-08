@@ -1,5 +1,5 @@
 /**
- * Sidebar reveals for the walk (issue 3025): a control is waited on inside its own sidebar panel,
+ * Sidebar reveals for the walk: a control is waited on inside its own sidebar panel,
  * and the panel is activated on every poll until the control shows, so an activation an overlay or
  * a re-render swallowed is repeated instead of leaving the wait on a hidden panel.
  */

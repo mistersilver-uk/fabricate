@@ -1,4 +1,4 @@
-// Where a portaled ACTION MENU panel sits, in host coordinates (issue 1477). The panel's box is an
+// Where a portaled action menu panel sits, in host coordinates. The panel's box is an
 // INPUT the caller measured; the geometry comes back as `right`, not `left`, because with
 // `left: auto` the panel still sizes to `max-content` and grows leftwards from the trigger.
 // Every value is relative to `host`, which the caller MUST also portal into (`util/overlayHost.js`).

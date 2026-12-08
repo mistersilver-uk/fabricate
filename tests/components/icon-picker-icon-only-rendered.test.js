@@ -1,6 +1,6 @@
 /**
- * The published `IconPicker`'s icon-only trigger and its captioned trigger's name (issues 2899,
- * 2905) in Chromium, mounted through the real seam in a Fabricate window under the module sheet:
+ * The published `IconPicker`'s icon-only trigger and its captioned trigger's name
+ * in Chromium, mounted through the real seam in a Fabricate window under the module sheet:
  * Chromium's own accessibility tree names a captioned trigger by `ariaLabel` and the caption it
  * draws, once, so its name holds its visible label (WCAG 2.5.3), and an icon-only trigger by
  * `ariaLabel` alone, described by the chosen glyph's caption (WCAG 4.1.2); a caption a narrow column cuts keeps its whole text in the name and the
@@ -95,7 +95,7 @@ async function tabTo(page, id) {
   }, trigger(id));
 }
 
-describe('the published IconPicker trigger’s name in Chromium’s tree (issue 2899)', () => {
+describe('the published IconPicker trigger’s name in Chromium’s tree', () => {
   it('names a captioned trigger by ariaLabel and its caption, once, and an icon-only one by ariaLabel alone', () =>
     inFixture('', async (page) => {
       const named = {};
@@ -142,7 +142,7 @@ describe('the published IconPicker trigger’s name in Chromium’s tree (issue 
     }));
 });
 
-describe('the published IconPicker icon-only trigger, rendered (issue 2905)', () => {
+describe('the published IconPicker icon-only trigger, rendered', () => {
   it('fits a narrow column whole, where the captioned trigger cuts its caption but names it whole', () =>
     inFixture('', async (page) => {
       const narrow = await triggerBox(page, 'narrow');

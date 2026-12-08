@@ -1,4 +1,4 @@
-/** End-to-end alchemy tier-4 craftability parity (issue 578). */
+/** End-to-end alchemy tier-4 craftability parity. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,7 +71,7 @@ class Tier4Item {
     return this._flags[key];
   }
   async delete() {
-    // Model Foundry's STRICT embedded delete (issue 917): `#preDeleteDocumentArray` resolves the id
+    // Model Foundry's strict embedded delete: `#preDeleteDocumentArray` resolves the id
     // with `{ strict: true }` and THROWS on a missing embedded id, so a duplicate consumption-plan
     // entry aborts mid-consumption rather than silently spending twice.
     if (this._deleted) throw new Error(`Item ${this.id} was already deleted`);
@@ -487,7 +487,7 @@ test('own-flag short-circuit: an item carrying its own essences brews even again
   assert.equal(result.results[0].name, 'Elixir');
 });
 
-// 6. Alchemy CONSUMPTION under the shared essence block (issue 917). Alchemy MATCHING is a separate
+// 6. Alchemy consumption under the shared essence block. Alchemy matching is a separate
 // code path, but alchemy CONSUMPTION shares `_resolveCraftSelection` ->
 // `resolveIngredientSelection` -> `_consumeIngredients` with standard crafting, and
 // `_consumeAlchemyExtraItems` mops up whatever the plan did not claim.

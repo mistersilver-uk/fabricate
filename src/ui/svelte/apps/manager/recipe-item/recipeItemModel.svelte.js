@@ -300,7 +300,7 @@ function createDraftLifecycle(inputs, state) {
       clearRecipeItemDraft();
       setActiveView('books-scrolls');
     },
-    // Create a recipe item from a dropped world/compendium Item (issue 844).
+    // Create a recipe item from a dropped world/compendium Item.
     async dropRecipeItem(uuid) {
       if (!uuid) return;
       const created = await store().addRecipeItemFromUuid?.(selectedSystemId(), uuid);

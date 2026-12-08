@@ -112,10 +112,9 @@
   // cancelled flag drops any stale response when the selection changes.
   let breakdown = $state(null);
   let dropsLoading = $state(false);
-  // The THIRD outcome of the lazy fetch (issue 1514). Clearing the breakdown on failure
-  // renders exactly what "this task has no drops" renders, so a broken services call and an
-  // empty drop table were the same picture and the player was told nothing. This flag is what
-  // lets `GatheringTaskDrops` tell them apart.
+  // The third outcome of the lazy fetch. Clearing the breakdown on failure renders exactly what
+  // "this task has no drops" renders, so a broken services call and an empty drop table would
+  // be the same picture. This flag lets `GatheringTaskDrops` tell them apart.
   let dropsError = $state(false);
 
   // Prefer the fully personalized success chance from the loaded breakdown (it
@@ -159,9 +158,9 @@
         if (cancelled) return;
         breakdown = null;
         dropsLoading = false;
-        // SURFACED rather than swallowed (issue 1514). What the player is owed here is the
-        // fact that the figures could not be worked out, which is a different sentence from
-        // "there is nothing to find" and was previously indistinguishable from it.
+        // Surfaced rather than swallowed. What the player is owed here is the fact that the
+        // figures could not be worked out, which is a different sentence from "there is
+        // nothing to find".
         dropsError = true;
       });
     return () => {
@@ -259,19 +258,15 @@
       <!--
         Player-facing depleted banner for a token-scoped node.
 
-        `Notice` NON-BLOCKING rather than `Callout` (issue 1514), and the current role is what
-        decides: this element carried `role="status"`, `Callout` emits `role="note"` or nothing
-        (`Callout.svelte:131`) and cannot express a live status region, while `Notice` renders
-        `role="status"` with `aria-live="polite"` whenever `blocking` is unset. The tone is still
-        carried by more than colour — the glyph and the title ink move with it.
+        A non-blocking `Notice` rather than a `Callout`, because the role decides: this banner is
+        a `role="status"` region, `Callout` emits `role="note"` or nothing and cannot express a
+        live status region, while `Notice` renders `role="status"` with `aria-live="polite"`
+        whenever `blocking` is unset. The tone is carried by more than colour — the glyph and
+        the title ink move with it.
 
-        The respawn ETA is the `detail` line. It was a `<span>` inside the copy stacked by a
-        column flex, which is the shape `detail` already draws, so the second line survives the
-        conversion; what does not is its own `data-gathering-node-respawn-eta` hook, because
-        `Notice` exposes its two hook pairs on the ROOT alone. The two shipped readers of that
-        hook are NEGATIVE assertions (`gathering-detail-mounted.test.js`), and an assertion that
-        can never fail is worse than none, so they are retargeted onto the detail line's TEXT in
-        the same commit rather than left to pass vacuously.
+        The respawn ETA is the `detail` line, the second line `Notice` draws under the title.
+        `Notice` exposes its two hook pairs on the root alone, so there is no separate
+        `data-gathering-node-respawn-eta` hook; tests read the detail line's text.
       -->
       <Notice
         tone="warning"
@@ -386,11 +381,5 @@
     font-weight: 600;
     background: var(--fab-warning-soft);
     border: 1px solid var(--fab-warning-border);
-  }
-
-  /* The shared requirements block renders as a bordered card in this column. */
-  .gathering-task-detail :global(.gathering-task-details) {
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
   }
 </style>

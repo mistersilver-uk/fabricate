@@ -161,14 +161,16 @@
     color: var(--fab-on-danger);
   }
 
-  /* Met and short pips keep their on-colours; every other pip takes the page ground (issue 2257). */
+  /* Met and short pips keep their on-colours; every other pip takes the page ground. */
   .is-partial .fab-slot-pip {
     background: var(--fab-warning);
+    /* ratchet-exempt(design-system): the run-detail requirement inks this pip with the page ground */
     color: var(--fab-bg-0);
   }
 
   .fab-slot-pip.is-candidate {
     background: var(--fab-accent);
+    /* ratchet-exempt(design-system): the run-detail requirement inks this pip with the page ground */
     color: var(--fab-bg-0);
   }
 

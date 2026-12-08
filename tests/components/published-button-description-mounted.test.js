@@ -1,5 +1,5 @@
 /**
- * The published `Button`'s and `IconButton`'s `description` (issue 2895) on Fabricate's real Svelte
+ * The published `Button`'s and `IconButton`'s `description` on Fabricate's real Svelte
  * runtime, under a Fabricate window root: the hidden element it draws inside the control and names
  * through `aria-describedby`, an id unique to each mount, a blank or non-string value that writes
  * none, `Button`'s composition with the caller's `aria-describedby`, held after `tooltip` while
@@ -131,10 +131,11 @@ for (const name of ['Button', 'IconButton']) {
       });
       await settle();
       const id = control().getAttribute('aria-describedby');
-      assert.equal(update({ description: 'Moves the date back 2 days' }), true);
+      const description = 'Moves the date back 2 days';
+      assert.equal(update({ description }), true);
       await settle();
       assert.equal(control().getAttribute('aria-describedby'), id, 'the same id');
-      assert.equal(described()[0].textContent, 'Moves the date back 2 days');
+      assert.equal(described()[0].textContent, description);
       assert.equal(update(), true);
       await settle();
       assert.ok(!control().hasAttribute('aria-describedby'));

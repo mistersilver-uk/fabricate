@@ -131,7 +131,7 @@ test('a relative multiply tier floors the already-floored anchor again', () => {
   }
 });
 
-test('QE14 boundaries: a roll of 28 misses Hard at 55×½ and meets Regular; exceed is strict', () => {
+test('boundaries: a roll of 28 misses Hard at 55×½ and meets Regular; exceed is strict', () => {
   const hard = multiplyTierThreshold(55, 0.5);
   const regular = multiplyTierThreshold(55, 1);
   assert.equal(compareToTarget(28, hard, 'meet', 'under'), false);
@@ -141,7 +141,7 @@ test('QE14 boundaries: a roll of 28 misses Hard at 55×½ and meets Regular; exc
   assert.equal(compareToTarget(26, hard, 'exceed', 'under'), true);
 });
 
-test('an activity target reports terms that fold back to it, fractional values included (issue 2005)', () => {
+test('an activity target reports terms that fold back to it, fractional values included', () => {
   const resolve = (adjustmentKind, override) =>
     resolveActivityTarget(
       { evaluation: attribute('@skills.craft.value', adjustmentKind) },
@@ -238,7 +238,7 @@ test('a missing path under sum/over refuses where reading it as 0 would pass eve
   assert.equal('target' in result, false);
 });
 
-test('F6: character values resolve the way Foundry replaceFormulaData reads roll data', () => {
+test('character values resolve the way Foundry replaceFormulaData reads roll data', () => {
   class Proficiency {
     toString() {
       return '3';
@@ -257,7 +257,7 @@ test('F6: character values resolve the way Foundry replaceFormulaData reads roll
   assert.equal(resolveAttribute('@{actor.level}', rollData).target, 7);
 });
 
-test('F10: deep-frozen roll data resolves without throwing or being mutated', () => {
+test('deep-frozen roll data resolves without throwing or being mutated', () => {
   class ActorData {
     get level() {
       return 4;

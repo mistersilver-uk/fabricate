@@ -58,7 +58,7 @@ export function serializedOperationResult(result, { secret = false, runId = '' }
     restoredCount: Number.isFinite(source.restoredCount) ? source.restoredCount : 0,
     consumed: source.consumed === true,
     // A stage that left a reward for the player to pick says so, so the crafting outcome can name
-    // it and open the run in the Journal (issue 1773).
+    // it and open the run in the Journal.
     ...((source.awardChoicePending === true || holdsUnsettledAwardChoice(run)) && {
       awardChoicePending: true,
     }),
@@ -69,8 +69,7 @@ export function serializedOperationResult(result, { secret = false, runId = '' }
       canExecuteImmediately: source.canExecuteImmediately === true,
     }),
     // Gathering refuses in its own vocabulary (`state` and the coded `blockedReasons`), where
-    // crafting uses `reason` and `message`; dropping them left a refusal no surface could word
-    // (issue 1759).
+    // crafting uses `reason` and `message`; dropping them left a refusal no surface could word.
     ...(Object.hasOwn(source, 'state') && { state: source.state ?? null }),
     ...(Object.hasOwn(source, 'blockedReasons') && {
       blockedReasons: Array.isArray(source.blockedReasons) ? source.blockedReasons : [],

@@ -1,9 +1,9 @@
 /**
- * The specimens the standalone style root's rendered admission test draws (issues 2456, 2679,
- * 2680): each widened entry's props, covering every value of the vocabularies that test reads from
- * the components, with the target width, slot content, nested mount and opening steps a specimen
- * states, its reach, and the computed properties the test compares element by element and on each
- * pseudo-element. An overlay entry's specimen with `open` steps is read with its open panel.
+ * The specimens the standalone style root's rendered admission test draws: each widened entry's
+ * props, covering every value of the vocabularies that test reads from the components, with the
+ * target width, slot content, nested mount and opening steps a specimen states, its reach, and
+ * the computed properties the test compares element by element and on each pseudo-element. An
+ * overlay entry's specimen with `open` steps is read with its open panel.
  */
 
 import {
@@ -210,7 +210,7 @@ const modal = (props, slots) => ({
 export const STANDALONE_SPECIMENS = Object.freeze({
   InspectorCard: Object.freeze({
     'card-filled': { props: { children: true }, reach: UNREACHABLE },
-    // Issue 2854: each published tone under the head it publishes.
+    // Each published tone under the head it publishes.
     ...Object.fromEntries(
       [
         ['warning', 'Over the limit'],
@@ -332,7 +332,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
         inert: true,
       }),
     },
-    // Issue 2849: the toolbar rung holding a count, the inline rung, and the withheld compact.
+    // The toolbar rung holding a count, the inline rung, and the withheld compact.
     'search-compact-withheld': {
       props: { placeholder: 'Any tag', ariaLabel: 'Search tags', density: 'compact' },
       reach: reach('input', '.fabricate-search', {
@@ -407,7 +407,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       slot: `${CAPTION}<input type="text" placeholder="Moonpetal tonic" aria-labelledby="standalone-field-caption">`,
       reach: reach('input', 'input', { inert: true }),
     },
-    // Issue 2848: each rung under the 38 default, with each face, the number type and the error.
+    // Each rung under the 38 default, with each face, the number type and the error.
     'field-size-26-number': {
       props: { as: 'div', children: true, size: 26, face: 'mono', type: 'number' },
       slot: `${CAPTION}<input type="number" value="12" aria-labelledby="standalone-field-caption">`,
@@ -428,13 +428,13 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       slot: `${CAPTION}<input type="text" placeholder="Moonpetal tonic" aria-labelledby="standalone-field-caption">`,
       reach: reach('input', 'input', { inert: true }),
     },
-    // Issue 2900: the centred figure field.
+    // The centred figure field.
     'field-align-center': {
       props: { as: 'div', children: true, type: 'number', align: 'center' },
       slot: `${CAPTION}<input type="number" value="1250" aria-labelledby="standalone-field-caption">`,
       reach: reach('input', 'input', { inert: true }),
     },
-    // Issue 2938: the read-only value, its control carrying the attribute the face needs.
+    // The read-only value, its control carrying the attribute the face needs.
     'field-readonly': {
       props: { as: 'div', children: true, readOnly: true },
       slot: `${CAPTION}<input type="text" value="Honoured" readonly aria-labelledby="standalone-field-caption">`,
@@ -444,12 +444,12 @@ export const STANDALONE_SPECIMENS = Object.freeze({
   Well: Object.freeze({
     'well-labelled': { props: { label: 'Chosen reagents', children: true }, reach: UNREACHABLE },
     'well-unlabelled': { props: { children: true }, reach: UNREACHABLE },
-    // Issue 3212: the title line, under the kicker.
+    // The title line, under the kicker.
     'well-titled': {
       props: { label: 'This session', title: 'The step has ended', children: true },
       reach: UNREACHABLE,
     },
-    // Issue 2854: each published tone.
+    // Each published tone.
     ...Object.fromEntries(
       ['warning', 'success', 'accent', 'info'].map((tone) => [
         `well-tone-${tone}`,
@@ -684,7 +684,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       })
     ),
   }),
-  // Issue 2901: the checked strip, the strip with none checked, and a subset with its own names.
+  // The checked strip, the strip with none checked, and a subset with its own names.
   TintSwatches: Object.freeze({
     'tint-swatches-checked': swatches({ value: 'rose' }, '[aria-checked="true"]'),
     'tint-swatches-unchecked': swatches({ value: '' }, '[data-manager-color-token="sage"]'),

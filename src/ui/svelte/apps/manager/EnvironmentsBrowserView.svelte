@@ -76,8 +76,8 @@
     onUpdateGatheringVocabularyValue = () => {},
     onDeleteGatheringVocabularyValue = () => {},
     // The suppressed props below (the image-picker wire plus the remaining Travel CRUD
-    // callbacks) have no reader in the retained World content. The PARTY callbacks are no
-    // longer among them: issue 1182 rebuilt World > Parties as a card list that renders
+    // callbacks) have no reader in the retained World content. The party callbacks are not
+    // among them: World > Parties is a card list that renders
     // create, enable and delete per card, so `onCreateParty`, `onSetPartyEnabled`,
     // `onDeleteParty`, `travelError` and `travelFieldErrors` are all forwarded to the live
     // Parties region below and carry no suppression. Deleting the remaining
@@ -92,7 +92,7 @@
     travelError = null,
     travelFieldErrors = {},
     travelActorOptions = [],
-    // The WORLD's realm library (issue 1282), read here only by the party override picker.
+    // The world's realm library, read here only by the party override picker.
     // Realm AUTHORING moved to World > Travel, which renders `GatheringRealmsTab` and
     // `GatheringMapLinksTab` straight from the Manager root.
     worldRealms = [],
@@ -115,7 +115,7 @@
     onClearStaleTravelActor = () => {},
     // eslint-disable-next-line no-unused-vars -- retained unwired Travel CRUD; see note above
     onDropStaleOverrideRealm = () => {},
-    // The lifted browse view-state (issue 1438); see the block below the destructure.
+    // The lifted browse view-state; see the block below the destructure.
     browserState = $bindable(null),
     // The two gathering child browsers' own lifted state, threaded straight through. They are
     // rendered HERE but owned by the root for the same reason this one is: their editor routes
@@ -124,7 +124,7 @@
     gatheringEventsBrowserState = $bindable(null),
   } = $props();
 
-  // The browse view-state is lifted (issue 1438): search, the four filter axes, the page and the
+  // The browse view-state is lifted: search, the four filter axes, the page and the
   // system-switch sentinel live on one object the root owns and binds, because opening an editor
   // route unmounts this component and a component-local sentinel would re-initialise to '' and
   // read the return as a switch. The vocabulary add-form drafts below stay local — a half-typed
@@ -246,8 +246,7 @@
       )
     )
   );
-  // The toolbar's four filter vocabularies, each label carried verbatim from the `<option>` text it
-  // replaced (issue 1510).
+  // The toolbar's four filter vocabularies.
   const statusSelectOptions = $derived([
     {
       value: 'all',
@@ -377,11 +376,11 @@
     return Boolean(environmentSceneImage(environment) || explicitImage);
   }
 
-  // The two commands that left the row's three-button cluster for the overflow menu (issue 1515).
+  // The two commands that left the row's three-button cluster for the overflow menu.
   // Edit stays an `<IconButton>` — it is the row's primary act — and Duplicate and Delete are
   // built as data so the shared `<ActionMenu>` owns the trigger, the portaled panel and the
   // keyboard contract that three loose buttons never had.
-  // THE MENU ITEMS NAME THE COMMAND, NOT THE ROW (issue 1515). `ActionMenu`'s `label` is both the
+  // The menu items name the command, not the row. `ActionMenu`'s `label` is both the
   // visible text and the `menuitem`'s accessible name, and the shipped callers that predate this
   // conversion — `ComponentBrowserInspector` and `environment/CompositionList` — both spell it as a
   // generic verb ("Delete component", "Move up"). The row is identified by the trigger the menu was
@@ -573,7 +572,7 @@
           ariaLabel={text('FABRICATE.Admin.Manager.Environment.SearchLabel', 'Search environments')}
         />
         <!-- Spans, not labels: a label forwards a caption click into the trigger and re-opens its
-             panel. Each trigger is named by its own aria-label (issue 1510). -->
+             panel. Each trigger is named by its own aria-label. -->
         <span class="manager-filter">
           <span>{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span>
           <Select
@@ -694,7 +693,7 @@
               >
             </EmptyState>
           {:else}
-            <!-- A LIST, NOT A TABLE (issue 1515): see `SystemsBrowserView` for the whole
+            <!-- A list, not a table: see `SystemsBrowserView` for the whole
                reasoning. The column strip stays as the VISUAL header over the shared grid and is
                `aria-hidden`, because a `columnheader` outside a `table` names nothing. -->
             <div

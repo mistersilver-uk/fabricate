@@ -1,4 +1,4 @@
-/** `uniqueRowKeys`: a unique `{#each}` key per result row, whatever its ids (issue 2169). */
+/** `uniqueRowKeys`: a unique `{#each}` key per result row, whatever its ids. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

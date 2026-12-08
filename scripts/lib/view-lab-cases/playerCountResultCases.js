@@ -1,6 +1,6 @@
 /**
- * Issue 2006's executed count evidence in the player's crafting result box, and the count
- * descriptor behind it. Each rolled state is deterministic by construction
+ * The executed count evidence in the player's crafting result box, and the count descriptor behind
+ * it. Each rolled state is deterministic by construction
  * (`tests/view-lab/countResultFixtures.js`), so its tiles and rows are known before it rolls.
  */
 
@@ -20,7 +20,7 @@ const RESULT_SOURCES = Object.freeze([
   CRAFTING_SHARED,
   CRAFTING_SIMPLE,
   /^src\/ui\/svelte\/apps\/crafting\/detail\/(?:RollResultBox|CheckEvidenceRows)\.svelte$/,
-  // The fact row's keyed form draws every evidence row, its sentences as prose (issue 2134).
+  // The fact row's keyed form draws every evidence row, its sentences as prose.
   /^src\/ui\/svelte\/apps\/journal\/JournalFactRow\.svelte$/,
   /^src\/ui\/presenters\/(?:checkDisplay|countDiceTiles|countEvidenceRows)\.js$/,
   /^src\/systems\/countDisplayEvidence\.js$/,
@@ -49,11 +49,11 @@ function rolledCase({ id, label, state, expectSelector, failed = false, ...rest 
   });
 }
 
-/** Buy one additional die on the standing prompt (issue 2008). */
+/** Buy one additional die on the standing prompt. */
 const BUY_ONE = Object.freeze({
   selector: `${SINGLE_PROMPT} [data-roll-prompt-additional-dice-stepper] [data-stepper-increment]`,
 });
-/** Frame 39: three d20s at or under 20, the third bought, so the last original tile is dashed. */
+/** Three d20s at or under 20, the third bought, so the last original tile is dashed. */
 const BOUGHT_TILES =
   ':has([data-dice-tile-marks~="qualified"]:not([data-dice-tile-marks~="bought"]))' +
   ':has(.fabricate-dice-tiles__tile:last-child[data-dice-tile-marks~="bought"])';
@@ -103,7 +103,7 @@ export function playerCountResultCases() {
         state: 'count-result-botch',
         failed: true,
         // Fabricate's own surfaces keep their theme, so the light frame also docks the chat card,
-        // on the left so the result box the case names stays in view (issue 2134).
+        // on the left so the result box the case names stays in view.
         ...(scheme === 'light' && { query: { colorScheme: 'light', chatLog: 'left' } }),
         ...(scheme === 'light' && {
           expectVisible:
@@ -129,7 +129,7 @@ export function playerCountResultCases() {
         ':not(:has([data-roll-total])):not(:has([data-check-count-tiles]))' +
         ROW('result', 'A pool reduced to zero fails automatically. Nothing was rolled.'),
     }),
-    // Frame 41: a situational −6 typed into the prompt reduces six dice to none, so the Pool row
+    // A situational −6 typed into the prompt reduces six dice to none, so the Pool row
     // names the penalty above the Result.
     rolledCase({
       id: 'player-crafting-roll-result-count-zero-penalty',
@@ -144,10 +144,10 @@ export function playerCountResultCases() {
         ROW('pool', 'Reduced to zero by a situational penalty of −6') +
         ROW('result', 'A pool reduced to zero fails automatically. Nothing was rolled.'),
     }),
-    // Issue 2008, frame 39: one bought die joins the pool, marked on the last original tile.
+    // One bought die joins the pool, marked on the last original tile.
     rolledCase({
       id: 'player-crafting-roll-result-count-bought',
-      label: 'Player app — success-counting result box with one bought die (prototype frame 39)',
+      label: 'Player app — success-counting result box with one bought die',
       state: 'count-result-bought',
       steps: [BUY_ONE],
       expectSelector:
@@ -187,10 +187,10 @@ export function playerCountResultCases() {
         ':not(:has([data-check-count-tiles])):not(:has([data-check-evidence-rows]))' +
         ':not(:has([data-dice-tiles-legend]))',
     }),
-    // The posted card states the summary the result box has no room for (frame 39's chat card).
+    // The posted card states the summary the result box has no room for.
     rolledCase({
       id: 'player-crafting-roll-result-count-bought-chat',
-      label: 'Player app — success-counting result card with one bought die (prototype frame 39)',
+      label: 'Player app — success-counting result card with one bought die',
       state: 'count-result-bought',
       steps: [BUY_ONE],
       query: { chatLog: '1' },
@@ -216,7 +216,7 @@ export function playerCountResultCases() {
         ':not(:has([data-check-count-tiles])):not(:has([data-check-evidence-rows]))',
     }),
     // A companion's interactive count request prompts on the standalone overlay, with no window;
-    // its subtitle names the actor alone, as a request carries no recipe or tier (issue 2134).
+    // its subtitle names the actor alone, as a request carries no recipe or tier.
     playerCase({
       id: 'player-crafting-roll-prompt-count-companion',
       label: 'Player app — a companion success-counting roll prompt on the standalone overlay',

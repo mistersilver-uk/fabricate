@@ -1,5 +1,5 @@
 /**
- * The published `ToggleCard` on Fabricate's real Svelte runtime (issue 2775), through a fresh seam
+ * The published `ToggleCard` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the card it draws, its
  * `sub` and `icon`, the switch it composes and the name that switch takes from `title`, a press and
  * its `onToggle`, an update that keeps the node and its focus, the `semantics` and `tone` closed sets, every
@@ -179,12 +179,13 @@ describe('the published ToggleCard draws', () => {
     const node = button();
     node.focus();
     const root = card();
-    assert.equal(handle.update(base({ title: 'Hidden tasks' })), true);
+    const title = 'Hidden tasks';
+    assert.equal(handle.update(base({ title })), true);
     await settle();
     assert.ok(card() === root && button() === node, 'the same nodes');
     assert.ok(document.activeElement === node, 'focus stays on the switch');
-    assert.equal(node.getAttribute('aria-label'), 'Hidden tasks');
-    assert.equal(root.querySelector('.manager-recipe-status-title').textContent, 'Hidden tasks');
+    assert.equal(node.getAttribute('aria-label'), title);
+    assert.equal(root.querySelector('.manager-recipe-status-title').textContent, title);
     handle.destroy();
   });
 });
@@ -200,7 +201,7 @@ describe('the published ToggleCard names', () => {
     handle.destroy();
   });
 
-  it('describes its switch by the sub line it draws, in both states (issue 2892)', async () => {
+  it('describes its switch by the sub line it draws, in both states', async () => {
     const { target, handle, button } = mountCard({ sub: SUB });
     await settle();
     const subLine = () => target.querySelector('.manager-recipe-status-sub');
@@ -208,10 +209,11 @@ describe('the published ToggleCard names', () => {
       target.ownerDocument.querySelector(`[id="${button().getAttribute('aria-describedby')}"]`);
     assert.ok(described() === subLine(), 'the drawn sub line');
     assert.equal(subLine().textContent.trim(), SUB);
-    assert.equal(handle.update(base({ on: true, sub: 'Spent as the stage starts.' })), true);
+    const sub = 'Spent as the stage starts.';
+    assert.equal(handle.update(base({ on: true, sub })), true);
     await settle();
     assert.ok(described() === subLine(), 'still the sub line while on');
-    assert.equal(subLine().textContent.trim(), 'Spent as the stage starts.');
+    assert.equal(subLine().textContent.trim(), sub);
     handle.destroy();
   });
 

@@ -12,7 +12,6 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
-const specPath = resolve(repoRoot, 'openspec/specs/ui-visual-style/spec.md');
 const productRoots = [
   resolve(repoRoot, 'src/ui'),
   resolve(repoRoot, 'styles')
@@ -55,47 +54,6 @@ function isAllowedGradientUse(filePath, source, index) {
 }
 
 describe('Flat UI style contract', () => {
-  it('enshrines a no-gradient flat style rule in the UI spec', () => {
-    const specSource = readFileSync(specPath, 'utf8');
-
-    assert.ok(
-      specSource.includes("must not use `linear-gradient`, `radial-gradient`, or `conic-gradient`"),
-      'the UI spec should explicitly forbid gradient backgrounds in product UI'
-    );
-    assert.ok(
-      specSource.includes('Use solid colors or RGBA fills'),
-      'the UI spec should require flat solid or RGBA surfaces'
-    );
-    assert.ok(
-      specSource.includes('blur-based glass effects'),
-      'the UI spec should reject blur-heavy glass styling for product UI surfaces'
-    );
-  });
-
-  // The typographic contract sits ALONGSIDE the flat-style rules in the same spec
-  // section (issue 643). It is asserted here, next to the three prose fragments above,
-  // precisely so a future edit cannot quietly reword one while adding the other.
-  it('enshrines the serif/mono typographic contract in the UI spec', () => {
-    const specSource = readFileSync(specPath, 'utf8');
-
-    assert.ok(
-      specSource.includes('### Typographic contract'),
-      'the UI spec should carry the typographic contract alongside the theme-token and spacing rules'
-    );
-    assert.ok(
-      specSource.includes('`--fab-font-serif`') && specSource.includes('`--fab-font-mono`'),
-      'the contract should name both font tokens'
-    );
-    assert.ok(
-      specSource.includes('self-hosted'),
-      'the fonts must be self-hosted — fabricate.css loads into every world, offline included'
-    );
-    assert.ok(
-      specSource.includes('font-variant-numeric: tabular-nums'),
-      'a mono numeric surface must use tabular figures so a value change cannot shift its neighbour'
-    );
-  });
-
   it('contains no gradients in product UI source files', () => {
     const offenders = productRoots
       .flatMap((rootPath) => collectProductFiles(rootPath))
@@ -120,6 +78,34 @@ describe('Flat UI style contract', () => {
       offenders,
       [],
       `product UI files should not contain unapproved gradients, but found: ${offenders.join(', ')}`
+    );
+  });
+
+  it('uses no blur-based glass in product UI source files', () => {
+    const blurPattern = /backdrop-filter\s*:|filter\s*:[^;]*\bblur\(/;
+    const offenders = productRoots
+      .flatMap((rootPath) => collectProductFiles(rootPath))
+      .filter((filePath) =>
+        blurPattern.test(
+          filePath === resolve(repoRoot, STYLESHEET_ENTRY)
+            ? readStylesheet()
+            : readFileSync(filePath, 'utf8')
+        )
+      )
+      .map((filePath) => relative(repoRoot, filePath))
+      .sort((a, b) => a.localeCompare(b));
+
+    assert.deepEqual(offenders, []);
+  });
+
+  it('loads every font face from the shipped font asset path', () => {
+    const urls = [...readStylesheet().matchAll(/@font-face\s*\{[^}]*\}/g)].flatMap(([block]) =>
+      [...block.matchAll(/url\(\s*["']?([^"')]+)/g)].map(([, url]) => url)
+    );
+    assert.ok(urls.length > 0, 'the sheet declares font faces');
+    assert.deepEqual(
+      urls.filter((url) => !url.startsWith('../assets/fonts/')),
+      []
     );
   });
 });

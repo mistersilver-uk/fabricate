@@ -1,9 +1,9 @@
 /**
- * The published `SearchField` on Fabricate's real Svelte runtime (issue 2453), through a fresh seam
+ * The published `SearchField` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the label root and its
  * one input, a typed query and the browser's clear reported through `onValueChange`, an `update`
  * drawn without a call back, the Enter guard inside a `<form>`, every refusal the entry adds, and
- * the standalone style root it is drawn under in a companion's own shell (issue 2679). The label
+ * the standalone style root it is drawn under in a companion's own shell. The label
  * root is held here because the static gates pin the rest landing to the default of the unpublished
  * `label`.
  * Limit: happy-dom draws no cancel button, clears nothing on Escape and submits no form on Enter,
@@ -202,10 +202,11 @@ describe('a query typed into the published SearchField', () => {
     const { handle, calls, input } = mountSearch();
     await settle();
     const node = input();
-    assert.equal(handle.update({ ...NAMED, value: 'salt', placeholder: 'Any word' }), true);
+    const placeholder = 'Any word';
+    assert.equal(handle.update({ ...NAMED, value: 'salt', placeholder }), true);
     await settle();
     assert.equal(input().value, 'salt');
-    assert.equal(input().getAttribute('placeholder'), 'Any word');
+    assert.equal(input().getAttribute('placeholder'), placeholder);
     assert.equal(handle.update({ ...NAMED }), true);
     await settle();
     assert.equal(input().value, 'salt', 'an omitted value keeps its current value');

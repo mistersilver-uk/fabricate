@@ -1,7 +1,7 @@
 /**
- * THE ONE-SHOT VERSION ADVANCES THAT CONSUME A MIGRATION'S OUTPUT (issue 1363), driven through the
- * real module entry: the stamps and the `1.30.0` remap are its exports, and the `1.34.0` essence
- * remap is reachable only through the `ready` startup sequence.
+ * THE ONE-SHOT VERSION ADVANCES THAT CONSUME A MIGRATION'S OUTPUT, driven through the real module
+ * entry: the stamps and the `1.30.0` remap are its exports, and the `1.34.0` essence remap is
+ * reachable only through the `ready` startup sequence.
  */
 
 import assert from 'node:assert/strict';

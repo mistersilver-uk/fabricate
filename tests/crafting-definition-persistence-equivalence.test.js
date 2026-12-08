@@ -1,6 +1,6 @@
 /**
- * Issue 1089 — the persistence seam must be INVISIBLE. 1. Write shape** (checked-in golden,
- * recorded from a pre-seam tree).
+ * The persistence seam must be invisible. Part 1, write shape: a checked-in golden,
+ * recorded from a pre-seam tree.
  */
 
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ before(async () => {
   run = await runCraftingDefinitionWriteScenario({ RecipeManager, CraftingSystemManager });
 });
 
-describe('persistence equivalence part 1 — write shape (issue 1089)', () => {
+describe('persistence equivalence part 1 — write shape', () => {
   it('issues the same writes, in the same order, against the same keys as the pre-seam tree', () => {
     const shape = summarizeWriteShape(run);
 
@@ -60,7 +60,7 @@ describe('persistence equivalence part 1 — write shape (issue 1089)', () => {
   });
 });
 
-describe('persistence equivalence part 2 — payload differential (issue 1089)', () => {
+describe('persistence equivalence part 2 — payload differential', () => {
   it('writes exactly what the pre-seam expression would have written, every time', () => {
     const { failures } = run.differential;
     assert.deepEqual(
@@ -87,7 +87,7 @@ describe('persistence equivalence part 2 — payload differential (issue 1089)',
   });
 });
 
-describe('persistence equivalence part 3 — round trip (issue 1089)', () => {
+describe('persistence equivalence part 3 — round trip', () => {
   it('re-hydrates and re-serializes the recipe corpus to exactly what was persisted', () => {
     assert.deepEqual(
       run.roundTrip.recipes.reserialized,

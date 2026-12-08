@@ -1,5 +1,5 @@
 /**
- * Issue 2854 — the published `InspectorCard`'s tones and head, and the published `Well`'s tones,
+ * The published `InspectorCard`'s tones and head, and the published `Well`'s tones,
  * measured in Chromium on the markup the seam draws: each tone's edge and fill over the card's and
  * the well's own rules, a toned well inside a Fabricate dialog among them; the head's title face,
  * its note's ink, its slots' places at 320px and the trailing slot wrapping beneath the heading at
@@ -66,7 +66,7 @@ const TOKENS = [
   ...TONES.flatMap((tone) => [`${tone}-border`, `${tone}-soft`]),
 ];
 
-describe('InspectorCard and Well tones and head, rendered (issue 2854)', () => {
+describe('InspectorCard and Well tones and head, rendered', () => {
   let browser;
   let tab;
 

@@ -1,5 +1,5 @@
 /**
- * The published `Pagination`'s `landmarks` and `perPageAriaLabel` (issue 2894) on Fabricate's real
+ * The published `Pagination`'s `landmarks` and `perPageAriaLabel` on Fabricate's real
  * Svelte runtime, under a Fabricate window root: `'nav'` leaves the root unnamed, so the nav is the
  * pager's one landmark, every other value draws both, and `perPageAriaLabel` names the page-size
  * radiogroup in place of the caption it must contain (M22), the caption still drawn.
@@ -85,6 +85,7 @@ const pagerProps = (overrides = {}) => ({
   onPageSizeChange() {},
   ...overrides,
 });
+const NAMES = pagerProps();
 
 /** A pager mounted with `overrides`, and readers of its root, nav, radiogroup and caption. */
 function mountPager(overrides = {}) {
@@ -105,8 +106,8 @@ describe('the published Pagination, landmarks', () => {
   it('names the region and the nav by default', async () => {
     const { handle, bar, nav } = mountPager();
     await settle();
-    assert.equal(bar().getAttribute('aria-label'), 'Recipe pages');
-    assert.equal(nav().getAttribute('aria-label'), 'Recipe page navigation');
+    assert.equal(bar().getAttribute('aria-label'), NAMES.ariaLabel);
+    assert.equal(nav().getAttribute('aria-label'), NAMES.navLabel);
     handle.destroy();
   });
 
@@ -115,7 +116,7 @@ describe('the published Pagination, landmarks', () => {
     await settle();
     assert.equal(bar().tagName, 'SECTION');
     assert.ok(!bar().hasAttribute('aria-label'), 'no region name');
-    assert.equal(nav().getAttribute('aria-label'), 'Recipe page navigation');
+    assert.equal(nav().getAttribute('aria-label'), NAMES.navLabel);
     handle.destroy();
   });
 
@@ -126,7 +127,7 @@ describe('the published Pagination, landmarks', () => {
     assert.equal(update({}), true);
     await settle();
     assert.ok(bar() === root, 'the same root');
-    assert.equal(root.getAttribute('aria-label'), 'Recipe pages');
+    assert.equal(root.getAttribute('aria-label'), NAMES.ariaLabel);
     handle.destroy();
   });
 
@@ -144,8 +145,8 @@ describe('the published Pagination, landmarks', () => {
     it(`draws both landmarks for ${JSON.stringify(value)}`, async () => {
       const { handle, bar, nav } = mountPager({ landmarks: value });
       await settle();
-      assert.equal(bar().getAttribute('aria-label'), 'Recipe pages');
-      assert.equal(nav().getAttribute('aria-label'), 'Recipe page navigation');
+      assert.equal(bar().getAttribute('aria-label'), NAMES.ariaLabel);
+      assert.equal(nav().getAttribute('aria-label'), NAMES.navLabel);
       handle.destroy();
     });
   }
@@ -158,7 +159,7 @@ describe('the published Pagination, perPageAriaLabel', () => {
     assert.equal(group().getAttribute('role'), 'radiogroup');
     assert.equal(group().getAttribute('aria-label'), GROUP_NAME);
     assert.ok(!group().hasAttribute('aria-labelledby'), 'the caption no longer names it');
-    assert.equal(caption().textContent, 'Per page');
+    assert.equal(caption().textContent, NAMES.perPageLabel);
     handle.destroy();
   });
 
@@ -183,9 +184,10 @@ describe('the published Pagination, perPageAriaLabel', () => {
   });
 
   it('takes a name holding the caption in another case', async () => {
-    const { handle, group } = mountPager({ perPageAriaLabel: 'Recipes per page' });
+    const perPageAriaLabel = 'Recipes per page';
+    const { handle, group } = mountPager({ perPageAriaLabel });
     await settle();
-    assert.equal(group().getAttribute('aria-label'), 'Recipes per page');
+    assert.equal(group().getAttribute('aria-label'), perPageAriaLabel);
     handle.destroy();
   });
 

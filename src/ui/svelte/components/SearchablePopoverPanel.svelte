@@ -15,7 +15,7 @@
     is the query field element, two-way because the parent's `inlineSearchTrigger` branch writes the
     same cell; `query` is the query value. `optionsList` is private — every reader of it moved here.
   - The compact presentation's rules root on this panel, so they live in this file's scoped block.
-  - The parent computes the one `status` (issue 1782): an error renders an alert and a wait with no
+  - The parent computes the one `status`: an error renders an alert and a wait with no
     row a loading line, either replacing the list, while a refinement keeps the rows under
     `aria-busy`. The header, query row and footer stay, so a footer commit is reachable in every
     state, and the polite live region is mounted for the panel's whole life, changing only its text.

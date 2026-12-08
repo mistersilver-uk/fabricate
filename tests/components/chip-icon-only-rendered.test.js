@@ -1,5 +1,5 @@
 /**
- * Issue 2858 — the published `Chip`'s icon-only form and `dashed` emphasis, measured in Chromium
+ * The published `Chip`'s icon-only form and `dashed` emphasis, measured in Chromium
  * on the markup the seam draws, under the chip's scoped styles: the 20px and 15px squares with the
  * glyph centred, under `truncate` and beside a blank label too; the role and name Chromium's own
  * accessibility tree, read over CDP, gives the icon-only chip, the named labelled chip and an

@@ -39,6 +39,7 @@ import { CASES as managerRecipesCases } from './view-lab-cases/managerRecipes.js
 import { CASES as managerSpecimensCases } from './view-lab-cases/managerSpecimens.js';
 import { CASES as managerSystemsCases } from './view-lab-cases/managerSystems.js';
 import { CASES as managerSystemToolsCases } from './view-lab-cases/managerSystemTools.js';
+import { CASES as managerWorldPartiesAddMemberCases } from './view-lab-cases/managerWorldPartiesAddMember.js';
 import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/managerWorldPartiesAndDowntime.js';
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
@@ -70,7 +71,7 @@ const UI_PATH_PATTERN = /^(src\/ui\/|styles\/)|\.(svelte|css)$/;
 const LAB_INFRASTRUCTURE_PATTERN =
   /^(tests\/view-lab\/|scripts\/lib\/view-lab-cases\/|scripts\/lib\/viewLab(?:Cases|Claims|ComputedCensus|LayoutAssertion|RenderPool|Shards|Steps)\.js$|scripts\/lib\/(?:foundryChromeSpec|radiusLadder)\.js$|scripts\/view-lab-(?:screenshots|shards)\.mjs$)/;
 
-/** The Primitive Lab's page and directory, which `npm run lab:check` verifies (issue 2377). */
+/** The Primitive Lab's page and directory, which `npm run lab:check` verifies. */
 const PRIMITIVE_LAB_PATTERN = /^tests\/view-lab\/primitives(?:\/|\.html$)/;
 
 /** The helper that enforces the opt-in responsive layout contract. */
@@ -92,14 +93,14 @@ const LAB_ITERATIVE_RUNS_PATH = 'tests/view-lab/world/labIterativeRuns.js';
 const LAB_CANVAS_STATION_PATH = 'tests/view-lab/labCanvasStation.js';
 const LAB_INTERACTABLES_PATH = 'tests/view-lab/world/labInteractables.js';
 
-/** The fixture content and the assembler that shapes it, as a diff names them (issue 1543). */
+/** The fixture content and the assembler that shapes it, as a diff names them. */
 const LAB_FIXTURE_PREMISE_PATHS = Object.freeze([
   'tests/view-lab/world/labContent.js',
   'tests/view-lab/world/labWorld.js',
 ]);
 
 /**
- * The world-shaping lab flags (issue 1543): each builds a world that LACKS something the default
+ * The world-shaping lab flags: each builds a world that LACKS something the default
  * fixture holds, so a frame that sets one asserts an absence a fixture edit can quietly fill.
  */
 export const WORLD_SHAPING_LAB_FLAGS = Object.freeze([
@@ -147,6 +148,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerIterative', managerIterativeCases),
   caseFile('managerIterativeSessionsAndChecks', managerIterativeSessionsAndChecksCases),
   caseFile('managerWorldPartiesAndDowntime', managerWorldPartiesAndDowntimeCases),
+  caseFile('managerWorldPartiesAddMember', managerWorldPartiesAddMemberCases),
   caseFile('managerWorldTravel', managerWorldTravelCases),
   caseFile('managerSystemTools', managerSystemToolsCases),
   caseFile('managerKnowledge', managerKnowledgeCases),
@@ -174,13 +176,13 @@ export function normalizePath(filePath) {
 
 /**
  * A changed set in normalized form, each module-sheet partial standing as `styles/fabricate.css`
- * by pattern (so a deleted or renamed one still maps), without repeats (issue 1711).
+ * by pattern (so a deleted or renamed one still maps), without repeats.
  */
 function logicalPaths(files) {
   return [...new Set(files.map((file) => logicalStylesheetPath(normalizePath(file))))];
 }
 
-/** Whether one path is the Primitive Lab's page or under its directory (issue 2382). */
+/** Whether one path is the Primitive Lab's page or under its directory. */
 export function isPrimitiveLabPath(filePath) {
   return PRIMITIVE_LAB_PATTERN.test(normalizePath(filePath));
 }
@@ -295,7 +297,7 @@ export function labQueryFor(viewCase) {
 /**
  * The surface a case photographs — the screen you can navigate to, as distinct from the state you
  * can drive that screen into. A case with no screen of its own, such as a specimen, is its own
- * surface, and its palette variants share its key: a palette is not a surface (issue 2837).
+ * surface, and its palette variants share its key: a palette is not a surface.
  */
 export function labSurfaceKey(viewCase) {
   const surface = canvasSurfaceOf(viewCase);
@@ -356,7 +358,7 @@ export const LAB_SURFACE_CASES = Object.freeze(chooseSurfaceRepresentatives());
 export const LAB_SURFACE_CASE_IDS = Object.freeze(LAB_SURFACE_CASES.map((viewCase) => viewCase.id));
 
 /**
- * Ids plus each one's palette variants (issue 2151), which render what their base renders. Surface
+ * Ids plus each one's palette variants, which render what their base renders. Surface
  * coverage is never passed through this: a palette is not a surface.
  */
 function withThemeVariantIds(ids) {
@@ -390,7 +392,7 @@ function selectRenderFileCases(renderFiles) {
 }
 
 /**
- * The cases a set of files that are neither render files nor lab inputs selects (issue 2153):
+ * The cases a set of files that are neither render files nor lab inputs selects:
  * exactly those whose `sourceMatches` name one. No render-file heuristic applies — no broad
  * signal, no surface coverage, no fallback — so a file no case names selects nothing.
  */
@@ -513,7 +515,7 @@ function rendersInPlayerWindow(viewCase) {
 
 /**
  * @param {object} viewCase A case.
- * @returns {boolean} True when it photographs one of the three GM canvas windows (issue 1520).
+ * @returns {boolean} True when it photographs one of the three GM canvas windows.
  */
 function rendersInCanvasWindow(viewCase) {
   return CANVAS_APPS.includes(viewCase.app);
@@ -590,7 +592,7 @@ const labActorLineRegions = memoized(() => parseLabActorTableRegions(labActorSou
  */
 const MOUNT_REGIONS = Object.freeze({
   'player-extension-params': rendersInPlayerWindow,
-  // The `canvasStation` param: only the frames that name a station read it (issue 2277).
+  // The `canvasStation` param: only the frames that name a station read it.
   'player-canvas-station': (viewCase) => Boolean(viewCase.query?.canvasStation),
   'lab-player-provider': rendersInPlayerWindow,
   'player-settle-stores': rendersInPlayerWindow,
@@ -1039,7 +1041,7 @@ const BROAD_SIGNAL_ATTRIBUTION = Object.freeze({
 const ATTRIBUTED_LAB_INPUTS = Object.freeze([
   ...CASE_FILE_INPUTS,
   // Surface coverage PLUS every case built on a world-shaping flag: a fixture edit can break the
-  // premise such a case photographs, and no surface frame would notice it (issue 1543).
+  // premise such a case photographs, and no surface frame would notice it.
   ...LAB_FIXTURE_PREMISE_PATHS.map((path) =>
     Object.freeze({
       path,
@@ -1215,7 +1217,7 @@ export function isLabInput(file) {
 
 /**
  * Whether the capture renders and publishes a changed set's frames: when it arms
- * `check-screenshots`, or when a case names one of its non-render files (issue 2153). A change to
+ * `check-screenshots`, or when a case names one of its non-render files. A change to
  * the lab's own inputs alone is verified but not rendered.
  */
 export function rendersCapture(files = []) {
@@ -1253,7 +1255,7 @@ export function mapChangedFilesToCases(files = [], { patches } = {}) {
 }
 
 /**
- * The cases a change names directly (issue 3195): those whose own `sourceMatches` name a changed
+ * The cases a change names directly: those whose own `sourceMatches` name a changed
  * product file, or whose literal a case-file patch touches. A subset of
  * {@link mapChangedFilesToCases} without theme variants, broad-signal, coverage or fallback ids.
  */

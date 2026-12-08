@@ -1,11 +1,12 @@
 /**
- * The Crafting Action editor's Check strip: its label and its place above the difficulty (issue 3210).
+ * The Crafting Action editor's Check strip: its label and its place above the difficulty.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createActionEditorHarness } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite } from './manager-mounted-shared.js';
 
@@ -20,16 +21,30 @@ const HIT = {
   fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true, start: 10 }],
 };
 
-const editor = createActionEditorHarness({ library: LIBRARY, routed: HIT, recipes: [] });
+const IT = 'FABRICATE.Admin.Manager.Iterative';
+const say = (key) => game.i18n.localize(key);
+const NAMED = '<b>Smithing</b> check';
+
+const editor = createActionEditorHarness(
+  { library: LIBRARY, routed: HIT, recipes: [] },
+  { text: say }
+);
 const { $ } = editor;
 const openEditor = (id, options = {}) => editor.open(id, options);
 
 describe('the Crafting Action editor Check strip', () => {
-  before(() => editor.load());
+  let restoreI18n;
+  before(async () => {
+    await editor.load();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
 
   afterEach(() => editor.close());
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('labels the strip with the Check Name, else Crafting check, and draws it above the difficulty', async () => {
     const kicker = () => {
@@ -38,12 +53,12 @@ describe('the Crafting Action editor Check strip', () => {
         .textContent;
     };
     await openEditor('strike');
-    assert.equal(kicker().trim(), 'Crafting check', 'an unnamed check');
+    assert.equal(kicker().trim(), rendered(`${IT}.CheckStripLabel`), 'an unnamed check');
     await editor.close();
     await openEditor('strike', {
       routed: {
         type: 'relative',
-        name: '<b>Smithing</b> check',
+        name: NAMED,
         rollFormula: '1d20',
         dc: 12,
         relativeOutcomes: [
@@ -55,10 +70,12 @@ describe('the Crafting Action editor Check strip', () => {
       },
     });
     assert.ok(
-      $('[data-iterative-check-fact="outcomes"]').textContent.includes('3 outcome tiers'),
-      'three tiers read 3 outcome tiers'
+      $('[data-iterative-check-fact="outcomes"]').textContent.includes(
+        rendered(`${IT}.CheckFactTiers`, { count: 3 })
+      ),
+      'three tiers read as a count of three'
     );
-    assert.equal(kicker().trim(), '<b>Smithing</b> check');
+    assert.equal(kicker().trim(), NAMED);
     const order = [
       '[data-iterative-check-note]',
       '[data-iterative-check-facts]',

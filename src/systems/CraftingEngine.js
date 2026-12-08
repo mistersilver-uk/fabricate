@@ -267,8 +267,8 @@ async function rollToolBonusExpression({ actor, expression }) {
   }
 }
 
-/** The winning alchemy match: the unique most-specific set under {@link signatureDominates}
- * (issue 774). No unique maximum fails safe to no-match, so the caller fizzles. */
+/** The winning alchemy match: the unique most-specific set under {@link signatureDominates}.
+ * No unique maximum fails safe to no-match, so the caller fizzles. */
 export function resolveMostSpecificSignatureMatch(candidates) {
   if (!Array.isArray(candidates) || candidates.length === 0) return { matched: false };
   const pick = (candidate) => ({
@@ -286,7 +286,7 @@ export function resolveMostSpecificSignatureMatch(candidates) {
   return maximal.length === 1 ? pick(maximal[0]) : { matched: false };
 }
 
-/** A human-readable reference for a Tool in a missing-tool diagnostic (issue 777): the tool's
+/** A human-readable reference for a Tool in a missing-tool diagnostic: the tool's
  * `label`/`name`, then the resolved managed-component name, and only then the raw component id. */
 function toolDisplayReference(tool, recipe = null, recipeManager = null) {
   const name = tool?.label || tool?.name;
@@ -297,7 +297,7 @@ function toolDisplayReference(tool, recipe = null, recipeManager = null) {
   return componentId || tool?.id || 'unknown';
 }
 
-/** One award's rolled-amount evidence (issue 1645): the persistable record, plus the live `Roll` and
+/** One award's rolled-amount evidence: the persistable record, plus the live `Roll` and
  * display fields only the chat card reads — an empty award has no item, so this row states its roll. */
 const rolledAwardEvidence = (result, rolled, amount, roll, { name, img }) => ({
   ...rolledAwardRecord(result, rolled, amount),
@@ -327,13 +327,13 @@ function resolveLiveInventoryItemsByUuid(actors, itemUuids) {
 }
 
 /** Stamp the durable per-system component identity on a crafted output before creation so the
- * matcher attributes it to its component despite `_stats.duplicateSource` chains (issue 539). */
+ * matcher attributes it to its component despite `_stats.duplicateSource` chains. */
 function stampCraftedComponentIdentity(itemData, systemId, componentId) {
   stampItemDataRoleIdentity(itemData, systemId, 'componentId', componentId);
 }
 
 /** Re-shape a progressive resolution's published `meta` into the award report
- * {@link planComplications} classifies stages against (issue 1286). A RENAME and nothing more. */
+ * {@link planComplications} classifies stages against. A rename and nothing more. */
 function awardFromResolutionMeta(meta) {
   return {
     awarded: Array.isArray(meta?.awardedResultIds) ? meta.awardedResultIds : [],
@@ -352,13 +352,13 @@ export class CraftingEngine {
     salvageRunManager = null,
     actorInventoryCoinSpender = null,
     actorPropertyCoinSpender = null,
-    // `getPlayerResultOrder` is read once at run start and captured onto the run record (issue
-    // 651), not routed through `resolutionModeService`, which many callers omit.
+    // `getPlayerResultOrder` is read once at run start and captured onto the run record,
+    // not routed through `resolutionModeService`, which many callers omit.
     {
       getPlayerResultOrder = () => null,
       getCraftingSystem = () => null,
       resolveItemUuid = async () => null,
-      // The world currency configuration (issue 1278); when absent the affordance resolver
+      // The world currency configuration; when absent the affordance resolver
       // falls back to the `game.fabricate` global.
       currencyConfigStore = null,
       // `rollDie(faces)`, the edge die an Iterative Attempt's effect dice and start formulas draw.
@@ -377,7 +377,7 @@ export class CraftingEngine {
     this.getCraftingSystem = getCraftingSystem;
     this.resolveItemUuid = resolveItemUuid;
     this.rollDie = rollDie;
-    // Declared here, installed post-construction (issue 1286). See `installComplicationDelivery`
+    // Declared here, installed post-construction. See `installComplicationDelivery`
     // for why, and `_complicationWriter` for the ambient fallback.
     this.complicationDeliveryWriter = null;
     this.versionedRunAuthority = null;
@@ -769,7 +769,7 @@ export class CraftingEngine {
       });
     } catch (error) {
       // A throw is a refusal too, so the run this call created is discarded: an active run with a
-      // `recoveryRequired` journal disables every control, cancel included (issue 1648).
+      // `recoveryRequired` journal disables every control, cancel included.
       return this._discardFailedVersionedStart(actor, run.id, error);
     }
     if (!opened.success) {
@@ -862,7 +862,7 @@ export class CraftingEngine {
               componentSourceActors: sourceActors,
             })
           : null;
-      // An undiscovered alchemy recipe is brewed only through the attested match (issue 2574).
+      // An undiscovered alchemy recipe is brewed only through the attested match.
       if (guard?.craftable !== true || guard.reason === 'alchemy-unrevealed') {
         return versionedFailure('Crafting is unavailable.');
       }
@@ -876,7 +876,7 @@ export class CraftingEngine {
   }
 
   /** For the first stage, run start is stage start, so the choice locks and the materials are
-   * spent here, for every first stage including an untimed one (issue 1648); the gate is armed
+   * spent here, for every first stage including an untimed one; the gate is armed
    * from the effective duration. */
   async _startFirstVersionedStage({ sourceActors, run, recipe, step, ...commit }) {
     return this._commitVersionedStageStart({
@@ -897,7 +897,7 @@ export class CraftingEngine {
   }
 
   /** Begin the current versioned stage: lock its choice, spend its materials and start its clock,
-   * in one act. Nothing else does any of the three, and none can be redone (D-026, D-028). */
+   * in one act. Nothing else does any of the three, and none can be redone. */
   async beginVersionedStage({
     viewer = null,
     actor,
@@ -1101,7 +1101,7 @@ export class CraftingEngine {
       if (trigger !== 'worldTime') {
         return versionedFailure('Begin this crafting stage before it can be resolved.');
       }
-      // D-010 is retained: a conservative automatic advance decides BEFORE it spends, so
+      // A conservative automatic advance decides before it spends, so
       // an unattended stage it cannot resolve is never started and never consumes.
       const blocker = this._automaticStageBlocker(run, recipe, step, selectedSet);
       if (blocker) {
@@ -1444,13 +1444,13 @@ export class CraftingEngine {
     return Number(game.time?.worldTime || 0) >= Number(gate.availableAt || 0);
   }
 
-  /** A stage whose choice is locked and whose materials are already spent (D-026/D-028). */
+  /** A stage whose choice is locked and whose materials are already spent. */
   _versionedStageStarted(run, stepIndex = run?.currentStepIndex) {
     return Boolean(run?.steps?.[stepIndex]?.preparedConsumption);
   }
 
   /** A stage armed by a release that consumed at execute: gated, with no start-phase consumption
-   * record. It resolves on the pre-D-026 path so a run already in flight still completes. */
+   * record. It resolves on the execute-time consumption path, so such a run still completes. */
   _versionedStageArmedBeforeStartCommit(run, stepIndex = run?.currentStepIndex) {
     const step = run?.steps?.[stepIndex];
     return Boolean(step?.timeGate) && !step?.preparedConsumption;
@@ -1475,8 +1475,8 @@ export class CraftingEngine {
     );
   }
 
-  /** The selection the stage will spend. Once the stage has started the PERSISTED plan is
-   * authoritative (D-028) and a late caller plan is ignored rather than refused. */
+  /** The selection the stage will spend. Once the stage has started the persisted plan is
+   * authoritative and a late caller plan is ignored rather than refused. */
   _lockedStageSelection(run, stepIndex, selectionPlan) {
     const persisted = run?.steps?.[stepIndex]?.selectionPlan ?? null;
     if (this._versionedStageStarted(run, stepIndex)) return persisted ?? {};
@@ -1851,7 +1851,7 @@ export class CraftingEngine {
       essenceAllocation
     );
     // The predicate the Journal projection reads, so an offered control and this refusal cannot
-    // name different causes (issue 1648).
+    // name different causes.
     const readiness = classifyStageReadiness({
       selection: craftSelection,
       inputsComplete: this._versionedSelectionInputsComplete(selectedSet, selectionPlan, step),
@@ -2227,7 +2227,7 @@ export class CraftingEngine {
   }
 
   /** The stage's INPUT effects: consume, spend, or — when a stage spent at start and its check
-   * failed under `consumeIngredientsOnFail: false` — return what it spent (issue 1648, F3). */
+   * failed under `consumeIngredientsOnFail: false` — return what it spent. */
   _versionedStageInputEffects({
     actor,
     prepared,
@@ -2278,8 +2278,9 @@ export class CraftingEngine {
     return effects;
   }
 
-  /** Return a failed stage's START-time spend. D-026 governs WHEN materials are spent, not whether
-   * a failed check keeps them, so `consumeIngredientsOnFail: false` still hands them back. */
+  /** Return a failed stage's start-time spend. Materials are spent when the stage starts, regardless
+   * of the check's outcome, so a failed check under `consumeIngredientsOnFail: false` still hands
+   * them back. */
   _versionedRefundEffect(actor, prepared, state) {
     const started = prepared.startedConsumption;
     const items = cloneJsonValue(started.consumedSummary) ?? [];
@@ -2309,7 +2310,7 @@ export class CraftingEngine {
   }
 
   _hydrateVersionedStageState(state, receipts) {
-    // A journal planned before issue 2574 may still carry the execute-side extras receipt.
+    // A journal planned before alchemy extras were consumed at stage start may still carry the execute-side extras receipt.
     const consumption = receipts['consume-alchemy-extras'] ?? receipts['consume-ingredients'];
     if (consumption) {
       const snapshots = consumption.consumedItems ?? consumption.items ?? [];
@@ -2664,7 +2665,7 @@ export class CraftingEngine {
     };
   }
 
-  /** Install the complication delivery writer (issue 1286), a post-construction seam like
+  /** Install the complication delivery writer, a post-construction seam like
    * `GatheringEngine#installBlindRunRelay`. Without it the writer falls back to
    * `game.fabricate.complicationDeliveryWriter`; with neither, GM requests are dropped. */
   installComplicationDelivery({ writer = null } = {}) {
@@ -2678,7 +2679,7 @@ export class CraftingEngine {
   }
 
   /**
-   * Fire the component complications a committed progressive award earned (issue 1286): the one
+   * Fire the component complications a committed progressive award earned: the one
    * guarded seam for the immediate craft, timed FINISH and salvage paths, after the award commits
    * and before the chat card posts, once per step resolution. Everything runs inside one `try`
    * because a complication is strictly downstream of the award, and the delivery writer owns the
@@ -2729,7 +2730,7 @@ export class CraftingEngine {
   }
 
   /** The crafting call site's adapter: the ordered stage list from the resolution service and the
-   * award from the resolution it just published (issue 1286). The `awardedResultIds` guard keeps
+   * award from the resolution it just published. The `awardedResultIds` guard keeps
    * a non-progressive resolution out, where every stage would classify as `unreached`. */
   async _fireCraftComplications({ actor, recipe, step, checkResult, resolutionMeta }) {
     const resolutionService =
@@ -2764,7 +2765,7 @@ export class CraftingEngine {
     });
   }
 
-  /** The reward pre-flight every craft entrance runs (issue 1773). */
+  /** The reward pre-flight every craft entrance runs. */
   _refusals() {
     return { refuseRewards: rewardRefusals(this._rewardSeams()) };
   }
@@ -2794,13 +2795,13 @@ export class CraftingEngine {
     });
   }
 
-  /** This craft's component resolver (issue 578): only an alchemy attempt supplies the tier-4-aware
+  /** This craft's component resolver: only an alchemy attempt supplies the tier-4-aware
    * {@link resolveAlchemySubmissionComponent}, so standard crafting never gains tier 4. */
   _alchemyComponentResolver(options) {
     return options?.isAlchemyAttempt === true ? resolveAlchemySubmissionComponent : undefined;
   }
 
-  /** A `meta.disposition` naming a crafting-system misconfiguration (issue 85): a GM authoring
+  /** A `meta.disposition` naming a crafting-system misconfiguration: a GM authoring
    * gap, not a rolled failure, so the craft aborts with zero mutation. */
   _isMisconfigurationDisposition(disposition) {
     return ['misconfiguration', 'unrouted-tier', 'error'].includes(disposition);
@@ -2808,7 +2809,7 @@ export class CraftingEngine {
 
   /**
    * Whether a `meta.disposition` names an authored failure output. An allowlist, never a
-   * fall-through (issue 1098): only `'fail'` (the `role: 'failure'` group) and `'failure'` (a
+   * fall-through: only `'fail'` (the `role: 'failure'` group) and `'failure'` (a
    * failure-marked `routedByCheck` tier), because `routedByCheck` reports `'success'` for any
    * non-keyword outcome and would hand a failed craft its success output.
    */
@@ -2839,13 +2840,13 @@ export class CraftingEngine {
       // without an owned item only when the tool's systemId matches, as ids are per system.
       presentTools:
         options?.presentTools && !Array.isArray(options.presentTools) ? options.presentTools : null,
-      // Per-group player option overrides (issue 552), threaded to both the craftability gate
+      // Per-group player option overrides, threaded to both the craftability gate
       // and the selection so display and consumption resolve the same option.
       ingredientOptionOverrides:
         options?.ingredientOptionOverrides && typeof options.ingredientOptionOverrides === 'object'
           ? options.ingredientOptionOverrides
           : null,
-      // The player's essence funding (issue 917), scoped to a step because item uuids are not,
+      // The player's essence funding, scoped to a step because item uuids are not,
       // and the run's step can move between building the payload and sending it.
       ingredientEssenceAllocation:
         options?.ingredientEssenceAllocation &&
@@ -2919,10 +2920,10 @@ export class CraftingEngine {
    * Attempt to craft an item using a recipe.
    *
    * @param {object|null} [options.ingredientOptionOverrides] Per-group option overrides keyed by
-   *   `group.id` (issue 552); a time-gated step applies them at START.
+   *   `group.id`; a time-gated step applies them at start.
    * @param {{stepId: string|null, ingredientSetId: string|null,
    *   allocation: Record<string, number>}|null} [options.ingredientEssenceAllocation] The
-   *   player's essence funding (issue 917), dropped wholesale when either id disagrees.
+   *   player's essence funding, dropped wholesale when either id disagrees.
    * @param {boolean} [options.interactive] Prompt with the confirm-roll dialog and post the roll;
    *   defaults false, and a dismissed prompt returns `cancelled: true` with zero mutation.
    * @returns {Promise<{success: boolean, results: Item[]|null, message: string, cancelled?: boolean}>}
@@ -3030,7 +3031,7 @@ export class CraftingEngine {
   }) {
     const executionRecipe = this._buildStepRecipeView(recipe, step);
 
-    // A timed alchemy attempt uses the tier-4-aware resolver too (issue 578), so a tier-4
+    // A timed alchemy attempt uses the tier-4-aware resolver too, so a tier-4
     // submission starts and its essences are snapshotted.
     const resolveComponent = this._alchemyComponentResolver(options);
 
@@ -3139,7 +3140,7 @@ export class CraftingEngine {
       null,
       resolveComponent
     );
-    // Enabled-ness is snapshotted at START with the quantities (issue 1036), so a mid-run GM
+    // Enabled-ness is snapshotted at start with the quantities, so a mid-run GM
     // toggle cannot change a craft whose inputs are gone.
     const essenceEnabled = this._snapshotEssenceEnabled(
       resolvedEssences,
@@ -3176,7 +3177,7 @@ export class CraftingEngine {
         results: null,
         message: `Step "${stepLabel}" is still in progress (${remaining}s remaining)`,
         // A START is a successful arming, not a failure; `success` stays false because nothing
-        // was produced, and the disposition tells the two apart (issue 966).
+        // was produced, and the disposition tells the two apart.
         disposition: 'timed-start',
       },
     };
@@ -3207,7 +3208,7 @@ export class CraftingEngine {
       prepared.resolvedEssences && typeof prepared.resolvedEssences === 'object'
         ? prepared.resolvedEssences
         : {};
-    // Enabled-ness comes from the START snapshot, never live (issue 1036).
+    // Enabled-ness comes from the start snapshot, never live.
     const essenceEnabled = this._resumedEssenceEnabled(prepared);
     const summary = Array.isArray(prepared.consumedSummary) ? prepared.consumedSummary : [];
     const consumedLiveItems = resolveLiveInventoryItemsByUuid(
@@ -3309,7 +3310,7 @@ export class CraftingEngine {
       } catch (breakageError) {
         console.error('Fabricate | Error during timed-step failure tool breakage:', breakageError);
       }
-      // The timed failure award awards what an immediate one would, from the START (issue 1098).
+      // The timed failure award awards what an immediate one would, from the start.
       const failureResults = await this._produceCraftingFailureResults({
         craftingActor,
         executionRecipe,
@@ -3360,7 +3361,7 @@ export class CraftingEngine {
     if (!checkResult.success) {
       // Matched Simple alchemy attempt (timed twin): produce the failure group and learn without
       // re-consuming. Keyed on the recipe's system, as `advanceCraftingRun` cannot carry
-      // `options.isAlchemyAttempt` (issue 966).
+      // `options.isAlchemyAttempt`.
       if (this._getAlchemyCheckMode(executionRecipe) === 'simple') {
         return this._finishAlchemySimpleFailure({
           craftingActor,
@@ -3415,7 +3416,7 @@ export class CraftingEngine {
       { precomputedEssences: resolvedEssences, essenceEnabled, runId: run?.id ?? null }
     );
 
-    // Timed misconfiguration (issue 85): inputs went at START, so this records a failure with no
+    // Timed misconfiguration: inputs went at start, so this records a failure with no
     // refund, never a zero-mutation abort. The predicate covers `unrouted-tier` too.
     if (this._isMisconfigurationDisposition(resolutionMeta?.disposition)) {
       const message = resolutionMeta.error || 'Crafting resolution failed';
@@ -3476,13 +3477,13 @@ export class CraftingEngine {
         componentSourceActors,
       });
       // Learn on match for a matured timed alchemy brew (gated inside `learnRecipeOnCraft`),
-      // keyed on the recipe's system for the reason above (issue 966).
+      // keyed on the recipe's system for the reason above.
       if (this._getAlchemyCheckMode(recipe) !== null) {
         await visibilityService.learnRecipeOnCraft(recipe, craftingActor);
       }
     }
 
-    // Component complications (issue 1286): the results exist and `completeStepSuccess`
+    // Component complications: the results exist and `completeStepSuccess`
     // archived the run, so the award is committed here as on the immediate path.
     const firedComplications = await this._fireCraftComplications({
       actor: craftingActor,
@@ -3520,7 +3521,7 @@ export class CraftingEngine {
   }
 
   /**
-   * The authored failure result for a failed crafting check (issue 1098), or nothing; both
+   * The authored failure result for a failed crafting check, or nothing; both
    * failure paths call it. `never` short-circuits before any group is selected, and
    * `perRecord`/`always` share {@link activityPermitsFailureResults}: the policy selects an
    * authored output, never fabricates one. Cost is not decided here; the caller applies
@@ -3799,7 +3800,7 @@ export class CraftingEngine {
 
     const consumedRunRefs = consumedItems.map(mapConsumedIngredientRef);
 
-    // A tier-4-aware essence snapshot over the consumed items (issue 578), so the failure group's
+    // A tier-4-aware essence snapshot over the consumed items, so the failure group's
     // effect transfer credits a tier-4 submission, as the timed twin does.
     const { resolvedEssences } = this._buildEssenceContext(
       consumedItems,
@@ -3833,7 +3834,7 @@ export class CraftingEngine {
    * against every enabled recipe's signature, keeping names and ingredients hidden.
    *
    * @param {Array<{item: object, componentId: string}>} submittedItems Pre-bucketed records from
-   *   {@link resolveAlchemySubmissions} (issue 572); their `componentId` is used, never re-derived.
+   *   {@link resolveAlchemySubmissions}; their `componentId` is used, never re-derived.
    */
   async craftAlchemy(craftingActor, componentSourceActors, submittedItems, options = {}) {
     if (options?.lifecycleVersion === 1 && !options?.[VERSIONED_EXECUTION_CONTEXT]) {
@@ -3972,7 +3973,7 @@ export class CraftingEngine {
       isAlchemyAttempt: true,
       alchemySubmittedItems: submissionItems,
       // A brew's recipe and set are discovered by matching, so any allocation on `options` was
-      // scoped to something else (issue 917).
+      // scoped to something else.
       ingredientEssenceAllocation: null,
     });
   }
@@ -3980,8 +3981,7 @@ export class CraftingEngine {
   /**
    * Match submitted items against every recipe signature in the system. Counting is by
    * occurrence: a stack arrives as one submission per unit, so stack quantities are never read,
-   * unlike {@link IngredientSet#resolveIngredientSelection}. Records arrive already bucketed
-   * (issue 572).
+   * unlike {@link IngredientSet#resolveIngredientSelection}. Records arrive already bucketed.
    */
   _matchAlchemySignature(submittedItems, recipes, components, signatureValidator, options = {}) {
     const system = options?.system;
@@ -3992,13 +3992,13 @@ export class CraftingEngine {
     const groupSatisfied = rule.groupMet;
 
     // A group is essence-only iff every one of its options is an essence match. When
-    // essences are disabled, such a group is inert (issue 649 group-granular rule).
+    // essences are disabled, such a group is inert.
     const isEssenceOnlyGroup = (group) => {
       const opts = Array.isArray(group?.options) ? group.options : [];
       return opts.length > 0 && opts.every((option) => option?.match?.type === 'essence');
     };
 
-    // Collect every matching set, then pick the unique most-specific one (issue 774): a superset
+    // Collect every matching set, then pick the unique most-specific one: a superset
     // submission can satisfy nested sets, and an incomparable tie fails safe.
     const candidates = [];
     for (const recipe of recipes) {
@@ -4013,7 +4013,7 @@ export class CraftingEngine {
         const hasEssences = essencesEnabled && Object.keys(setEssences).length > 0;
 
         if (!essencesEnabled) {
-          // Essences disabled (issue 649): evaluate only non-essence-only groups, skipping essence
+          // Essences disabled: evaluate only non-essence-only groups, skipping essence
           // options, so an all-essence-only set is unmatchable.
           const nonEssenceGroupIndexes = [];
           for (const [index, group] of groups.entries()) {
@@ -4115,9 +4115,9 @@ export class CraftingEngine {
   }
 
   /**
-   * The `{ componentId: units }` multiset from each record's collector-bucketed `componentId`
-   * (issue 572), so the dead-end key matches the signature {@link _matchAlchemySignature} used.
-   * One unit per record; records without an id are skipped.
+   * The `{ componentId: units }` multiset from each record's collector-bucketed `componentId`,
+   * so the dead-end key matches the signature {@link _matchAlchemySignature} used. One unit per
+   * record; records without an id are skipped.
    */
   _submittedComponentMultiset(submittedItems) {
     const multiset = {};
@@ -4150,8 +4150,8 @@ export class CraftingEngine {
 
   /**
    * Deduct a craft's currency spends after item consumption. Affordability was already gated, so
-   * a failure is logged, never refunded, and never aborts the craft. Returns the settlement
-   * (issue 902), which timed START persists for a cancel to reverse; never throws.
+   * a failure is logged, never refunded, and never aborts the craft. Returns the settlement,
+   * which a timed start persists for a cancel to reverse; never throws.
    */
   async _spendCraftCurrency(craftingActor, recipe, currencySpends) {
     if (!currencySpends?.length) return { valid: true, groups: [], settledSpends: [] };
@@ -4178,8 +4178,8 @@ export class CraftingEngine {
   }
 
   /**
-   * Refund the currency a craft spent at START; a failure is logged, never thrown. Fails closed
-   * (issue 902): a throwing refund reports total failure with no group detail.
+   * Refund the currency a craft spent at start; a failure is logged, never thrown. Fails closed:
+   * a throwing refund reports total failure with no group detail.
    */
   async _refundCraftCurrency(craftingActor, recipe, currencySpends) {
     if (!currencySpends?.length) return { valid: true, groups: [] };
@@ -4205,7 +4205,7 @@ export class CraftingEngine {
   }
 
   /**
-   * Recreate one consumed component on an actor (issue 848), like {@link _createSingleResult}:
+   * Recreate one consumed component on an actor, like {@link _createSingleResult}:
    * clone `registeredItemUuid`, set the quantity and stamp the component identity. Without a
    * component or source, a stand-in is built from the consume-time name/img.
    */
@@ -4251,7 +4251,7 @@ export class CraftingEngine {
     return created ?? null;
   }
 
-  /** Restore a step's START-snapshot ingredients to their source actors (issue 848), or to the
+  /** Restore a step's start-snapshot ingredients to their source actors, or to the
    * crafting actor when the source no longer resolves. */
   async _restoreConsumedIngredients(craftingActor, systemId, consumedSummary = []) {
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
@@ -4297,10 +4297,10 @@ export class CraftingEngine {
   }
 
   /**
-   * Reverse the START consumption of an in-progress run for every step consumed but not
-   * resolved: the shared primitive for player cancel (issue 848) and GM cancel (issue 847). It
+   * Reverse the start consumption of an in-progress run for every step consumed but not
+   * resolved: the shared primitive for player cancel and GM cancel. It
    * never touches the run record. Best-effort; `ok` reports a complete reversal, and
-   * `currencyRefund` is a value (issue 902), so read its `status`.
+   * `currencyRefund` is a value, so read its `status`.
    */
   async reverseRunConsumption(craftingActor, run) {
     const restored = [];
@@ -4349,7 +4349,7 @@ export class CraftingEngine {
   }
 
   /**
-   * Classify a reversal's currency refund (issue 902). `none` means it was never attempted, and
+   * Classify a reversal's currency refund. `none` means it was never attempted, and
    * is neither a success nor a failure; `partial` requires at least one group demonstrably back.
    */
   _currencyRefundOutcome({ attempted, failed, refundedGroups }) {
@@ -4416,7 +4416,7 @@ export class CraftingEngine {
       this.recipeManager.ingredientMatchesItem(recipe, ingredient, item, resolveComponent);
     if (typeof ingredientSet?.resolveIngredientSelection === 'function') {
       const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, this._currencySeams());
-      // An essence group option consumes items carrying that essence (issue 649).
+      // An essence group option consumes items carrying that essence.
       const resolveItemEssences =
         typeof this.recipeManager?._buildEssenceOptionResolver === 'function'
           ? this.recipeManager._buildEssenceOptionResolver(recipe, resolveComponent)
@@ -4442,7 +4442,7 @@ export class CraftingEngine {
 
   /**
    * The player's essence allocation if it was computed for the step and set this craft resolved,
-   * else null (issue 917). A mismatch drops it, never clamps it: item uuids carry no step, so a
+   * else null. A mismatch drops it, never clamps it: item uuids carry no step, so a
    * step-1 map applied to step 2 would steer the wrong consumption.
    */
   _scopedEssenceAllocation(payload, step, ingredientSet) {
@@ -4451,7 +4451,7 @@ export class CraftingEngine {
 
   /**
    * The missing-materials message when a player-supplied essence allocation does not fund the
-   * set, else null (issue 917). A short allocation is never topped up, and `canCraft` ran before
+   * set, else null. A short allocation is never topped up, and `canCraft` ran before
    * it applied, so without this the partial plan would be consumed and still awarded.
    */
   _allocationShortfallMessage(essenceAllocation, craftSelection, executionRecipe) {
@@ -4521,7 +4521,7 @@ export class CraftingEngine {
    * Validate that every required library Tool is present (a matching, non-broken item) on the
    * source actors, returning `{ tool, item, breakable }` pairs for usage and breakage.
    *
-   * A durable-identity match is preferred (issue 557); a presence-only match satisfies the gate
+   * A durable-identity match is preferred; a presence-only match satisfies the gate
    * alone and is `breakable: false`. A tool in the active canvas Tool's `presentTools` for the
    * same system is satisfied without an owned item (`virtual: true`), though an owned item wins.
    */
@@ -4573,11 +4573,11 @@ export class CraftingEngine {
     const toolItems = [];
     const presentScope = { presentTools, systemId: recipe?.craftingSystemId ?? null };
     const presentSet = resolvePresentComponentIds(presentScope);
-    // An item-sourced Tool station has no componentId to key on (issue 1119).
+    // An item-sourced Tool station has no componentId to key on.
     const presentToolSet = resolvePresentToolIds(presentScope);
 
     for (const tool of tools) {
-      // Prefer a durable-identity match (issue 557); a presence-only match only satisfies the
+      // Prefer a durable-identity match; a presence-only match only satisfies the
       // gate, as `breakable: false`, so with a decoy present the real tool is the one broken.
       const hasIdentityMatcher =
         typeof this.recipeManager?.toolMatchesItemByIdentity === 'function';
@@ -4661,10 +4661,10 @@ export class CraftingEngine {
    * Apply usage and breakage to matched tools through {@link applyToolUsageAndBreakage},
    * returning `usedTools` in the run-record item-ref shape.
    *
-   * Under `checkDriven` (issue 419) an `immune` tool leaves the forced set as `skippedImmune`,
+   * Under `checkDriven` an `immune` tool leaves the forced set as `skippedImmune`,
    * virtual tools are recorded as skipped, and a forced break carries `authority`/`reason`/
    * `triggerId`; under `toolSpecific` each tool's own mode decides. An item is used or broken
-   * only on a durable-identity match (issue 557), re-checked here before any `delete()`.
+   * only on a durable-identity match, re-checked here before any `delete()`.
    */
   async _applyToolBreakage(
     recipe,
@@ -4698,7 +4698,7 @@ export class CraftingEngine {
         }
         continue;
       }
-      // Durable-identity gate (issue 557), re-checked here so a presence-only item never reaches
+      // Durable-identity gate, re-checked here so a presence-only item never reaches
       // delete(); with no matcher the selection tag decides. A spared item is untouched.
       const identityMatcher = this.recipeManager?.toolMatchesItemByIdentity;
       const breakable =
@@ -4945,8 +4945,8 @@ export class CraftingEngine {
       throw unconfirmedHistoryError('Crafting result source is unavailable');
     }
 
-    // Resolved ONCE, before `setStackQuantity` and `receiptQuantity` read it. Zero is an EMPTY
-    // AWARD: no item is created, and the record is what states the roll (issue 1645).
+    // Resolved once, before `setStackQuantity` and `receiptQuantity` read it. Zero is an empty
+    // award: no item is created, and the record is what states the roll.
     const { amount, rolled, roll } = await resolveRolledAmount(result, craftingActor, {
       Roll: diceEngine(),
     });
@@ -4956,8 +4956,8 @@ export class CraftingEngine {
       setStackQuantity(itemData, amount);
     }
 
-    // Every CONTRIBUTING essence's property macro runs FIRST (issue 1036), in `essenceDefinitions`
-    // order, so the result's own macro is the LAST writer at any path the two share.
+    // Every contributing essence's property macro runs first, in `essenceDefinitions`
+    // order, so the result's own macro is the last writer at any path the two share.
     const essenceMacrosApplied = await this._runEssencePropertyMacros(itemData, {
       system: trustedSystem(recipe, result, this.recipeManager, systemManager),
       recipe,
@@ -4986,19 +4986,19 @@ export class CraftingEngine {
       macro
     );
     const resultMacroApplied = applyResultMacro(itemData, propertyUpdates, foundry.utils);
-    // The veto is the OR across every macro that applied a path (issue 1036), because
+    // The veto is the OR across every macro that applied a path, because
     // `createOrStackComponentItem` discards `itemData` when it stacks, losing every mutation.
     const hasPropertyUpdates = Boolean(essenceMacrosApplied || resultMacroApplied);
 
     // The durable component identity, so this output is not attributed to a sibling reached
-    // through `_stats.duplicateSource` (issue 539).
+    // through `_stats.duplicateSource`.
     stampCraftedComponentIdentity(itemData, recipe.craftingSystemId, managedItem?.id);
 
     // Both flags must be set, and a transferring output never merges into an existing stack.
     const transfersEffects =
       recipe.transferEffects === true && system?.features?.effectTransfer === true;
 
-    // Only a PLAIN component output stacks onto an existing item (issue 858): a managed component
+    // Only a plain component output stacks onto an existing item: a managed component
     // with no property-macro customization and no transferred effects.
     const awardedQuantity = receiptQuantity(amount ?? 1);
     const itemsIterable =
@@ -5043,7 +5043,7 @@ export class CraftingEngine {
 
   /**
    * Transfer active effects from each contributing essence's `sourceItemUuid` to the result item
-   * (spec 005 "Effect Transfer Semantics"). A disabled essence carries no behaviour (issue 1036)
+   * (spec 005 "Effect Transfer Semantics"). A disabled essence carries no behaviour
    * but still counts in essence arithmetic. Kept apart from the property-macro loop, whose
    * authorable order would reorder `effectsData`.
    */
@@ -5095,7 +5095,7 @@ export class CraftingEngine {
 
   /**
    * Whether an essence carries its behaviour onto this result: the one predicate behind effect
-   * transfer and the property macro (issue 1036). A timed craft reads the START snapshot, so a
+   * transfer and the property macro. A timed craft reads the start snapshot, so a
    * mid-run toggle cannot change it; a key absent from the snapshot reads the live definition.
    */
   _essenceCarriesBehaviour(definition, essenceId, essenceEnabled = null) {
@@ -5124,7 +5124,7 @@ export class CraftingEngine {
   }
 
   /**
-   * The START enabled-ness snapshot: one entry for every contributing essence (issue 1036).
+   * The start enabled-ness snapshot: one entry for every contributing essence.
    * Completeness matters because the `actor.setFlag` merge cannot delete a key inside a
    * surviving run, and a disabled-only map would look like the absent "evaluate live" map.
    */
@@ -5140,7 +5140,7 @@ export class CraftingEngine {
 
   /**
    * Run each contributing essence's property macro on the crafted item data before the result's
-   * own macro (issue 1036); called from `_createSingleResult`, so salvage awards run it too.
+   * own macro; called from `_createSingleResult`, so salvage awards run it too.
    * Ordered by `essenceDefinitions` library position, never `resolvedEssences` key order, and
    * applied per macro because returns are string paths. Gated on `features.propertyMacros` and
    * `features.essences`, with the context resolved once per result.
@@ -5318,8 +5318,8 @@ export class CraftingEngine {
 
     const mode = resolutionService?.getMode(recipe) || system?.resolutionMode || 'simple';
 
-    // Whether the active check can roll, asked once of the selector every GM surface asks
-    // (issue 1094), so a formula the retirement shim strips to empty behaves as a blank one.
+    // Whether the active check can roll, asked once of the selector every GM surface asks,
+    // so a formula the retirement shim strips to empty behaves as a blank one.
     const activeCheck = resolveActiveCraftingCheckFormula({ ...system, resolutionMode: mode });
 
     // Alchemy is driven by `alchemy.checkMode`, not `checksEnabled`, and dispatched entirely here:
@@ -5603,7 +5603,7 @@ export class CraftingEngine {
   }
 
   /**
-   * The deferred interactive `playerPicks` modifier-choice descriptor (issues 770, 1055, 1094),
+   * The deferred interactive `playerPicks` modifier-choice descriptor,
    * only for an interactive roll over a usable formula with at least two eligible modifiers;
    * otherwise `null`, so every other rule threads an identical `rollOptions`. `bySubject` defers
    * to the subject's author and is never prompted.
@@ -5630,7 +5630,7 @@ export class CraftingEngine {
   }
 
   /** Resolve the recipe icon for the interactive roll prompt: the recipe's OWN `img`, per
-   * `data-models/spec.md` `## Recipe` requirement 16 (issue 887). `resolveRecipeImage` treats
+   * `data-models/spec.md` `## Recipe` requirement 16. `resolveRecipeImage` treats
    * Foundry's generic item-bag as "no image", so the prompt icon never falls back to the bag. */
   _resolveRecipePromptImg(recipe) {
     return resolveRecipeImage(recipe);
@@ -5684,7 +5684,7 @@ export class CraftingEngine {
     return this._markEngineEvaluated(result);
   }
 
-  /** The active crafting check's `checkBreakage` block for the mode (issue 419), with alchemy
+  /** The active crafting check's `checkBreakage` block for the mode, with alchemy
    * following `alchemy.checkMode`. */
   _resolveCraftingCheckBreakage(system, recipe) {
     const resolutionService =
@@ -5700,7 +5700,7 @@ export class CraftingEngine {
     return check.simple?.checkBreakage ?? null;
   }
 
-  /** The salvage check's `checkBreakage` via {@link resolveSalvageCheck} (issues 419, 859); an
+  /** The salvage check's `checkBreakage` via {@link resolveSalvageCheck}; an
    * unsupported mode breaks nothing, as its config aborts `misconfigured` first. */
   _resolveSalvageCheckBreakage(system) {
     const { config, unsupportedMode } = resolveSalvageCheck(system);
@@ -5709,12 +5709,12 @@ export class CraftingEngine {
   }
 
   /** Resolve the salvage breakage decision via the shared {@link evaluateCheckBreakage} seam,
-   * bringing salvage to parity with crafting (issue 419). */
+   * bringing salvage to parity with crafting. */
   _resolveSalvageBreakageDecision(system, checkResult) {
-    // Through the world scope (issue 1363): the normalizer preserves absence, so a local
+    // Through the world scope: the normalizer preserves absence, so a local
     // `?? toolSpecific` would ignore an authored world authority.
     const authority = effectiveToolBreakageAuthority(system);
-    // Either-or authority (issue 419): only `checkDriven` lets a check break tools.
+    // Either-or authority: only `checkDriven` lets a check break tools.
     if (authority !== 'checkDriven') {
       return { forceBreak: false, triggerId: null, reason: null, authority };
     }
@@ -5723,13 +5723,13 @@ export class CraftingEngine {
     return { ...decision, authority };
   }
 
-  /** The crafting breakage decision via {@link evaluateCheckBreakage} (issue 419), plus the
+  /** The crafting breakage decision via {@link evaluateCheckBreakage}, plus the
    * system's `authority`: `toolSpecific` never breaks from a check, and only engine-evaluated
    * roll-formula results can force-break under `checkDriven`. */
   _resolveCraftingBreakageDecision(system, recipe, checkResult) {
-    // Through the world scope (issue 1363); see `_resolveSalvageBreakageDecision`.
+    // Through the world scope; see `_resolveSalvageBreakageDecision`.
     const authority = effectiveToolBreakageAuthority(system);
-    // Either-or authority (issue 419): only `checkDriven` lets a check break tools.
+    // Either-or authority: only `checkDriven` lets a check break tools.
     if (authority !== 'checkDriven') {
       return { forceBreak: false, triggerId: null, reason: null, authority };
     }
@@ -5750,8 +5750,8 @@ export class CraftingEngine {
     return this._getRecipeSystem(recipe)?.requirements?.time?.enabled !== false;
   }
 
-  /** True when a recipe must run as a COLLAPSED atomic chain (issue 710): it carries authored
-   * `steps[]` but its system has the multi-step feature OFF. The steps are never deleted, so
+  /** True when a recipe must run as a collapsed atomic chain: it carries authored
+   * `steps[]` but its system has the multi-step feature off. The steps are never deleted, so
    * re-enabling the feature restores the full flow. */
   _isCollapsedChain(recipe) {
     // Only a recipe with more than one authored step collapses.
@@ -5834,7 +5834,7 @@ export class CraftingEngine {
         craftingSystem: system,
         craftingActor,
         candidateIngredientSet: ingredientSet,
-        // The macro receives the anchor and returns the final number (issue 1096), so tier and
+        // The macro receives the anchor and returns the final number, so tier and
         // macro compose. Additive to a named bag, so existing macros are unaffected.
         anchorDc: anchor,
         evaluation: structuredClone(evaluation),
@@ -5853,7 +5853,7 @@ export class CraftingEngine {
    * Post the crafting summary chat message when `features.chatOutput` is on;
    * `ChatMessage.create` errors never propagate into `craft()`.
    *
-   * @param {Array|null} [params.firedComplications] The unredacted fired list (issue 1286),
+   * @param {Array|null} [params.firedComplications] The unredacted fired list,
    *   redacted via `complicationChatEntries`.
    */
   async _postCraftChatMessage({
@@ -5906,11 +5906,11 @@ export class CraftingEngine {
   }
 
   /**
-   * The salvage analogue of {@link _postCraftChatMessage} (issue 675), on `features.chatOutput`,
+   * The salvage analogue of {@link _postCraftChatMessage}, on `features.chatOutput`,
    * for a resolved success or a rolled failure.
    *
    * @param {boolean} [params.suppressed] Post nothing, because a bulk salvage posts one
-   *   aggregated card (issue 859).
+   *   aggregated card.
    * @param {Array|null} [params.firedComplications] The unredacted fired list, redacted here.
    */
   async _postSalvageChatMessage({
@@ -6011,7 +6011,7 @@ export class CraftingEngine {
   }
 
   /** The essence context for consumed items. Timed FINISH supplies `precomputedEssences`, used
-   * verbatim; `resolveComponent` is the alchemy resolver (issue 578). */
+   * verbatim; `resolveComponent` is the alchemy resolver. */
   _buildEssenceContext(
     consumedItems,
     recipe = null,
@@ -6073,7 +6073,7 @@ export class CraftingEngine {
   }
 
   /**
-   * Why the world currency configuration cannot be spent for this recipe, or `null` (issue 1493).
+   * Why the world currency configuration cannot be spent for this recipe, or `null`.
    * An unresolvable option is refused at selection, so without this the missing-items message
    * blames the player for a cost the system could not price. Used as a presence flag.
    */
@@ -6105,16 +6105,16 @@ export class CraftingEngine {
           line = `${need}x ${name}: have ${have}, need ${need}`;
         }
       }
-      // Currency gets component-style name resolution (issue 1410); `getDescription()` prints
+      // Currency gets component-style name resolution; `getDescription()` prints
       // `match.unit` verbatim, a raw id.
       if (
         !line &&
         ingredient?.match?.type === 'currency' &&
         getMatchHandler(ingredient.match).isComplete(ingredient.match)
       ) {
-        // The `getDescription` sentence with the unit resolved (issue 1410). Per issue 1493, a
-        // configuration reason replaces the shortfall framing, `: have N, need N` is dropped
-        // (occurrence counts, not coins), and the reason is not joined into the toast.
+        // The `getDescription` sentence with the unit resolved. A configuration
+        // reason replaces the shortfall framing, `: have N, need N` is dropped (occurrence
+        // counts, not coins), and the reason is not joined into the toast.
         const cost = formatCurrencyRequirement(ingredient.match, currencyUnits);
         if (currencyReason) {
           console.warn('Fabricate | Currency requirement could not be priced:', currencyReason);
@@ -6146,7 +6146,7 @@ export class CraftingEngine {
   }
 
   /** The recipe narrowed to one step via the shared {@link buildStepRecipeView}, as
-   * `CraftingListingBuilder` does (issue 917); the engine drops `toolBonusModes` and takes
+   * `CraftingListingBuilder` does; the engine drops `toolBonusModes` and takes
    * step-else-recipe precedence for routing and selection. */
   _buildStepRecipeView(recipe, step) {
     const view = buildStepRecipeView(recipe, step);
@@ -6178,16 +6178,16 @@ export class CraftingEngine {
 
   /**
    * The salvage pipeline for a component: validate, tool check, salvage check, failure policy,
-   * consume, create results, record the run. It performs no ownership check (issue 675): it
+   * consume, create results, record the run. It performs no ownership check: it
    * resolves `actorUuid` through `fromUuid` and mutates that actor's Items. The only gate is
    * `Fabricate#salvageComponent`, which takes an actor id, so no UI may plumb a uuid here.
    *
    * @param {object|null} [options.rollDecision] A pre-resolved roll decision so one prompt drives
-   *   every roll of a bulk run (issue 859).
+   *   every roll of a bulk run.
    * @param {boolean} [options.suppressChat] Suppress the per-item card for a bulk run, but not
    *   the roll's own `Roll#toMessage` (the Dice So Nice trigger).
    * @param {boolean} [options.deferComplicationDelivery] Fire complications but return the GM
-   *   requests on `complicationRequests` for one batched socket message (issue 1286).
+   *   requests on `complicationRequests` for one batched socket message.
    */
   async salvage(actorUuid, craftingSystemId, componentId, options = {}) {
     const ctx = await this._openSalvageContext(actorUuid, craftingSystemId, componentId, options);
@@ -6284,7 +6284,7 @@ export class CraftingEngine {
 
     const validation = validateSalvage(ctx, this.resolutionModeService);
     if (!validation.valid) {
-      // Issue 859's discriminator, so a caller does not read a config error as a rolled failure.
+      // The `misconfigured` discriminator keeps a caller from reading a config error as a rolled failure.
       ctx.refusal = salvageRefusal(
         `Invalid salvage configuration: ${validation.errors.join(', ')}`,
         { misconfigured: true }
@@ -6317,7 +6317,7 @@ export class CraftingEngine {
 
   /**
    * Items on an actor matching a managed component via the shared system-scoped resolver, else a
-   * case-sensitive exact name match (issue 557). Public because destroy must match exactly what
+   * case-sensitive exact name match. Public because destroy must match exactly what
    * salvage matches; the case-insensitive sibling matchers would delete the wrong items.
    */
   findComponentItems(actor, component, system) {
@@ -6333,7 +6333,7 @@ export class CraftingEngine {
       );
       if (byUuid.length > 0) return byUuid;
     }
-    // Name fallback (issues 540, 557), case-sensitive here unlike the read/craft sites.
+    // Name fallback, case-sensitive here unlike the read/craft sites.
     if (component.name) {
       return items.filter((item) =>
         matchComponentByName(item, component, { caseSensitive: true, systemId: system?.id })
@@ -6349,7 +6349,7 @@ export class CraftingEngine {
   }
 
   /** Consume a total quantity from component items, deleting drained items. Which items pay is
-   * {@link planFirstFitDrain} (issue 1342); only the writes, via `readStackQuantity`, live here.
+   * {@link planFirstFitDrain}; only the writes, via `readStackQuantity`, live here.
    * `actor` is unused. */
   async _consumeComponentItems(actor, items, quantity) {
     const snapshots = items.map((item) => ({ ...(item._source ?? item), original: item }));
@@ -6369,7 +6369,7 @@ export class CraftingEngine {
   }
 
   /** Every result in the resolved salvage groups: the created documents, plus the award records the
-   * run container needs. ONE implementation, TWO callers (issue 1098). */
+   * run container needs. One implementation, two callers. */
   async _awardSalvageResultGroups({
     actor,
     resultGroups,
@@ -6430,9 +6430,9 @@ export class CraftingEngine {
    * The salvage result groups for the mode and check result. On success (the default) `simple`
    * awards `resultGroups[0]` by index (the retain-one clamp puts the success group there),
    * `routed` routes by `outcomeRouting[outcome]` and `progressive` spends the budget. On
-   * `'failure'` (issue 1098) it takes the `role: 'failure'` group by role, never index, routes the
+   * `'failure'` it takes the `role: 'failure'` group by role, never index, routes the
    * failing tier, or returns `[]` for progressive. The caller owns the policy gate, and
-   * `salvageRun` carries the order captured at start (issue 651).
+   * `salvageRun` carries the order captured at start.
    */
   _resolveSalvageResultGroups(
     component,
@@ -6441,7 +6441,7 @@ export class CraftingEngine {
     salvageRun = null,
     disposition = 'success'
   ) {
-    // From the shared derivation (issue 859); legacy tokens are rewritten by the manager and the
+    // From the shared derivation; legacy tokens are rewritten by the manager and the
     // 1.4.0 migration, so an unsupported token is a config defect that awards nothing.
     const { mode, unsupportedMode } = resolveSalvageCheck(system);
     if (unsupportedMode) return [];
@@ -6460,7 +6460,7 @@ export class CraftingEngine {
       return allGroups.slice(0, 1);
     }
 
-    // Progressive has no failure tier to select, so it awards nothing on failure (issue 1098).
+    // Progressive has no failure tier to select, so it awards nothing on failure.
     if (mode === 'progressive' && failureAward) return [];
 
     if (mode === 'routed') {
@@ -6481,7 +6481,7 @@ export class CraftingEngine {
       if (!resolved) return [];
 
       // Progressive results are a quantity-less ordered list, each awarded once; `quantity: 1`
-      // and the dropped formula are forced here, never in the resolver (issues 676, 1645).
+      // and the dropped formula are forced here, never in the resolver.
       return [
         {
           ...resolved.group,
@@ -6499,10 +6499,10 @@ export class CraftingEngine {
   }
 
   /**
-   * A progressive salvage award's plan inputs (issue 1286): the awarded results plus the whole
+   * A progressive salvage award's plan inputs: the awarded results plus the whole
    * ordered list and the loop's stop report. Salvage does not zero the budget after a `partial`
-   * tail award, so the loop reports `partialResult` itself. `salvageRun` carries the START
-   * order; no run means authored order, with no settings fallback (issue 651).
+   * tail award, so the loop reports `partialResult` itself. `salvageRun` carries the start
+   * order; no run means authored order, with no settings fallback.
    */
   _resolveProgressiveSalvageAward(component, system, checkResult, salvageRun = null) {
     const allGroups = Array.isArray(component?.salvage?.resultGroups)
@@ -6533,8 +6533,8 @@ export class CraftingEngine {
   }
 
   /**
-   * The stage occurrences and award report a firing needs, or null when not progressive
-   * (issue 1286). Resolved at the resolve site and held until the award commits, because
+   * The stage occurrences and award report a firing needs, or null when not progressive.
+   * Resolved at the resolve site and held until the award commits, because
    * `completeRun` reassigns `salvageRun`; it reruns the pure award loop.
    */
   _progressiveSalvagePlanInputs(component, system, checkResult, salvageRun = null) {
@@ -6567,9 +6567,9 @@ export class CraftingEngine {
 
   /**
    * Run the salvage check for the active mode, dispatching on `(mode, checkUsable)` from
-   * {@link resolveSalvageCheck} (issue 859); a whitespace-only formula is "no check". Routed and
+   * {@link resolveSalvageCheck}; a whitespace-only formula is "no check". Routed and
    * progressive with no formula fail loudly; other modes with none are a no-op success. The
-   * check-modifier context is built once here (issue 1095), with the component as subject.
+   * check-modifier context is built once here, with the component as subject.
    */
   async _runSalvageCraftingCheck(
     component,
@@ -6653,8 +6653,8 @@ export class CraftingEngine {
 
   /**
    * The roll-options bag every salvage runner passes: {@link buildInteractiveRollOptions} plus a
-   * pre-resolved `rollDecision` only when truthy (issue 859), so a single-item bag is unchanged.
-   * `modifierChoice` (issue 1095) comes from
+   * pre-resolved `rollDecision` only when truthy, so a single-item bag is unchanged.
+   * `modifierChoice` comes from
    * {@link CraftingEngine#_buildInteractiveModifierChoice}, so `playerPicks` matches crafting.
    * A targeted runner passes its `check`, so a character-value target names its basis.
    */

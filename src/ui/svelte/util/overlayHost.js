@@ -1,4 +1,4 @@
-// Where a portaled overlay lives and what its coordinates are measured from (issues 1466, 1520).
+// Where a portaled overlay lives and what its coordinates are measured from.
 // INVARIANT: the coordinate origin and the portal target are the same element — both come from one
 // `acquireOverlayHost` call, and `overlayHostRect` measures a seam container by its host, because
 // computing them apart is what let them diverge (the defect this replaces). A class is eligible
@@ -54,7 +54,7 @@ export function resolveOverlayHost(node, { component = 'An overlay component' } 
 }
 
 // A published mount's overlay chain by its target, and each seam container by the chain that
-// made it, so an overlay opened inside another's panel joins that panel's chain (issue 2454).
+// made it, so an overlay opened inside another's panel joins that panel's chain.
 const chains = new WeakMap();
 const containerChains = new WeakMap();
 const owners = new WeakMap();
@@ -75,9 +75,9 @@ function chainAbove(node) {
   return null;
 }
 
-// Each acquired overlay by the element it was opened from, until it is released (issue 2660).
+// Each acquired overlay by the element it was opened from, until it is released.
 // An overlay acquired from itself is not stored; a `Modal` dialog is acquired from where it was
-// mounted, so one mounted inside another counts as opened from it (issue 2678).
+// mounted, so one mounted inside another counts as opened from it.
 const openedFrom = new Map();
 
 function recordOpener(overlay, anchor) {
@@ -89,7 +89,7 @@ function recordOpener(overlay, anchor) {
  * The host `overlay` portals into while open: under a registered published mount, the container
  * its chain holds for `overlay`, the same one until `releaseOverlayHost`; otherwise the class walk
  * from `anchor`. The nearest registered target above `anchor` wins. The chain is told
- * `options.anchor`, the element the panel is measured against, and `anchor` (issue 2884).
+ * `options.anchor`, the element the panel is measured against, and `anchor`.
  */
 export function acquireOverlayHost(overlay, anchor, options) {
   const chain = chainAbove(anchor);

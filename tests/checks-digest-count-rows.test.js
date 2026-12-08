@@ -1,4 +1,4 @@
-/** The Checks rail digest's counted rows read singular at exactly 1 (issue 3030). */
+/** The Checks rail digest's counted rows read singular at exactly 1. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

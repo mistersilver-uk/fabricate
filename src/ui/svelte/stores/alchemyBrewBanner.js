@@ -1,5 +1,5 @@
 /**
- * The Workbench's reading of one `submitAlchemyAttempt` reply (issue 2574). Statuses:
+ * The Workbench's reading of one `submitAlchemyAttempt` reply. Statuses:
  * `success` and `tiered-tier` for a passed brew; `produced-on-failure` for a failed check that
  * yielded results; `check-failed` for a failed check; `brewing` for a run waiting on world time;
  * `started` for a start the call did not resolve; `interrupted` for an execute that did not finish

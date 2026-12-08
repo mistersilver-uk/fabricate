@@ -1,6 +1,6 @@
 /**
  * An activated canvas Tool station through the production app, gathering facade, engine and lab
- * Journal authority (issue 2275): a versioned gathering's execute consults the station its own
+ * Journal authority: a versioned gathering's execute consults the station its own
  * command carries, so a run begun at a station resolves only while a station supplies its Tool.
  */
 import assert from 'node:assert/strict';

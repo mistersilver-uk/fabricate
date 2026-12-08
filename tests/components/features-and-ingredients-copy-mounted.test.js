@@ -1,5 +1,5 @@
 /**
- * Parity copy (issue 3208, 3211): Crafting Settings names the Property macros switch "Result macros"
+ * Parity copy: Crafting Settings names the Property macros switch "Result macros"
  * in an Iterative system only, and each multi-step Ingredients body is headed by an "Ingredients"
  * Kicker that a single-step recipe does not draw.
  */

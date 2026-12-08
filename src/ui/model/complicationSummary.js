@@ -1,5 +1,5 @@
 /**
- * The ONE localized trigger sentence for a component complication (issue 1286), built here because
+ * The one localized trigger sentence for a component complication, built here because
  * three surfaces render it. The translator is INJECTED and returns a TEMPLATE, so the module stays
  * loadable outside a live world and a missing key degrades to the English fallback instead of
  * `game.i18n.format`'s garbage. The operator glyph comes from `PREREQUISITE_OPERATORS`, never a

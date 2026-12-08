@@ -1,5 +1,5 @@
 /**
- * `SHARED_PRIMITIVES` membership is a decision no test derives (issue 1628): dropping an entry
+ * `SHARED_PRIMITIVES` membership is a decision no test derives: dropping an entry
  * alone leaves every mounted suite green, and a later hand-rolled suite then takes a silent
  * `# cancelled`. So membership is ratcheted by removal against the base commit: an entry the base
  * list carried and the working tree's does not fails, unless `JUSTIFIED_REMOVALS` records why.

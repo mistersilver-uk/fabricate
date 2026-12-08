@@ -1,4 +1,4 @@
-/** Mount the REAL converted player controls, and the three caption SHAPES, for issue 1511. */
+/** Mount the real converted player controls, and the three caption shapes. */
 import { mount } from 'svelte';
 
 import en from '../../../lang/en.json';

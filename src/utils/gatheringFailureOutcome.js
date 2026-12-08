@@ -1,7 +1,7 @@
 /**
- * A gathering task's FAILURE OUTCOME — the text or macro feedback a failed attempt dispatches
- * through `GatheringEngine._applyFailureFeedback` (issue 1098, CF8). Shared rather than inlined
- * because THREE whitelist rebuilds must emit it, the ENGINE-facing one included; two of the three
+ * A gathering task's failure outcome — the text or macro feedback a failed attempt dispatches
+ * through `GatheringEngine._applyFailureFeedback`. Shared rather than inlined
+ * because three whitelist rebuilds must emit it, the engine-facing one included; two of the three
  * persists the field perfectly and leaves it unread at roll time. Absence-preserving, and
  * deliberately NOT validating: a malformed value is PRESERVED for
  * `GatheringEngine.validateFailureOutcome` to report rather than silently dropped.

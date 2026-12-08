@@ -93,8 +93,8 @@ test('getTokenSceneUuid resolves V13 token shapes', () => {
   assert.equal(getTokenSceneUuid({}), null);
 });
 
-// Issue 1912: a player's start is evaluated on the ACTIVE GM's client, so the gate must judge the
-// REQUESTING viewer's viewed scene and that scene's tokens, never the evaluating client's canvas.
+// A player's start is evaluated on the active GM's client, so the gate must judge the
+// requesting viewer's viewed scene and that scene's tokens, never the evaluating client's canvas.
 
 test("the scene gate asks for the requesting viewer's scene, not the evaluating client's", () => {
   const viewer = { id: 'player', isGM: false, viewedScene: 'mines' };

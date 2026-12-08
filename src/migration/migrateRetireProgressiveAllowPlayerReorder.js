@@ -1,6 +1,6 @@
 /**
  * `1.17.0` — strip the retired system-level progressive `allowPlayerReorder` from all three check
- * blocks, the permission having moved onto the entities it describes (issue 651).
+ * blocks, the permission having moved onto the entities it describes.
  * A DEFENSIVE STRIP OF STORED DATA, not an export fix: the normalizer already drops the field on
  * read, but nothing rewrites the STORED payload until an unrelated save happens to. IT DELIBERATELY
  * DOES NOT SEED — both readers treat an absent key as `true`, so a seed would churn JSON for nothing.

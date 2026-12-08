@@ -122,7 +122,7 @@ function createDraftLifecycle(inputs, kind) {
   }
 
   // The pre-attempt clear sits after the composition-loss confirmation: a cancelled confirmation
-  // makes no attempt, so a standing failure stays on screen (issue 919).
+  // makes no attempt, so a standing failure stays on screen.
   async function save() {
     if (!gathering[fields.draft] || !selectedSystemId() || !gathering[fields.selectedId])
       return false;

@@ -1,4 +1,4 @@
-/** The linked-scene image the environment card and the centre header share (issue 1518). */
+/** The linked-scene image the environment card and the centre header share. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

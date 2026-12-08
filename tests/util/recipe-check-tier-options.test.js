@@ -1,4 +1,4 @@
-/** Issue 2005 (T6): the recipe Check tier labels follow the active check's evaluation. */
+/** The recipe Check tier labels follow the active check's evaluation. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -65,7 +65,7 @@ describe('the recipe Check tier options', () => {
     }
   });
 
-  it('name a count tier by its successes needed, never its DC (issue 2006)', () => {
+  it('name a count tier by its successes needed, never its DC', () => {
     const tiers = [
       { id: 'easy', name: 'Easy', dc: 8, successes: 2 },
       { id: 'one', name: 'One', dc: 10, successes: 1 },

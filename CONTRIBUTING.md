@@ -54,8 +54,10 @@ Not required for `npm test`, `npm run build`, or `npm run dev`.
 Its glob enumerates a fixed set of test directories (see the `test` script in `package.json`).
 A test placed in a directory the glob does not list is NOT gated, even though it passes when run directly with `node --test <file>`.
 When adding a test in a new directory, add that directory to the `test` script and confirm the total count rises under `npm test`.
-A mounted-component test that references a `.svelte` (or imported module) missing from its harness allowlist does not fail — it hangs and is reported as `# cancelled`, so after adding/rendering a component confirm `# cancelled 0`, not just `# fail 0` (see the implementer skill).
-The unit-test bar is `# cancelled 0` as well as `# fail 0`: a parallel run under machine load (a concurrent `npm ci` in another worktree, for instance) produces cancellations that read like failures, so on any cancellation re-run with `--test-concurrency=1` and account for the delta before diagnosing a real break.
+A mounted-component test that references a `.svelte` (or imported module) missing from its harness allowlist does not report `# fail` — it hangs and is reported as `# cancelled`, so after adding/rendering a component confirm `# cancelled 0`, not just `# fail 0` (see the implementer skill).
+The unit-test bar is `# cancelled 0` as well as `# fail 0`, and a cancelled test is a failure: `node --test` reports `# fail 0` beside `# cancelled N` and exits 1 when a suite's `before` hook cannot start.
+The usual causes are a Chromium revision that does not match the pinned Playwright, and a component missing from a harness allowlist.
+Run `npx playwright install chromium` and check the allowlists before any re-run.
 
 ## How releases work
 
@@ -543,6 +545,22 @@ For a `--no-ff` integration merge, title it `chore: merge <x> into <y>` (or keep
 - GitHub issue, PR, and comment bodies are written as normal prose with no manual line wrapping — one line per paragraph, and let GitHub soft-wrap.
 Do not hard-wrap at a fixed column, and do not apply the one-sentence-per-line rule here (GitHub renders single newlines as spaces, but unwrapped source is cleaner to read and edit).
 
+### PR size and merging
+
+Keep each PR at or under 1,200 changed lines (added plus deleted, generated fixtures and lockfiles excluded), and slice larger work vertically into PRs that each ship a working behaviour, recording any merge order in the PR body.
+
+Maintainers merge, never while a review round is open, and only through `scripts/merge-pr-safely.mjs`, which merges only when the merge guard finds no reason to refuse; agents never run it.
+
+```bash
+node scripts/merge-pr-safely.mjs --pr <n> --expect-head <sha> [--method squash|merge|rebase] [--repo <owner>/<name>] [--dry-run]
+```
+
+It authenticates as your own `gh` session (`gh auth login` or `GH_TOKEN`), never takes a token as an argument, and calls only `gh api` REST endpoints.
+It refuses, listing every applicable reason code, when `--expect-head` is missing, the PR is not open, is a draft or is not mergeable, the head is not `--expect-head`, the base branch is not an ancestor of the head, a check run or legacy status on the head is not green, a required check has no run or status, the head has no check run, or any `gh` call fails.
+Keep a PR with an open review round at draft, which is how the guard holds it.
+Otherwise it merges with the expected head as `sha`, so GitHub refuses a head that moved in between.
+`--dry-run` reports the decision without merging, and a refusal never merges.
+
 ## Linting & formatting
 
 Fabricate uses [ESLint](https://eslint.org/) (flat config in `eslint.config.js`) for JavaScript and Svelte static analysis, [Stylelint](https://stylelint.io/) (config in `stylelint.config.js`) for CSS, [Prettier](https://prettier.io/) for formatting, and [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) (config in `.markdownlint-cli2.jsonc`) for Markdown.
@@ -727,16 +745,21 @@ Fix the code, or, when the regression is legitimate, record why at the site with
 `lang-orphan` alone takes no marker, because `lang/en.json` cannot carry a comment, so an orphaned key is wired up or deleted.
 The marker sits on the offending line or in the comment lines right above it, and a family that measures a whole file or unit, such as `file-size` or `comment-share`, also accepts it in the file's head comment.
 A marker with an empty reason fails, and a reviewer reads every marker a diff adds.
+In the look-alike and token-role design-system gates a reasoned marker also excuses a site the base already had, so their carried counts hold only real offenders.
 A new `ratchet-exempt(design-system)` marker must also be added to `tests/components/design-system-exempt-allowlist.test.js` with its reason and the file's marker count, or that test fails.
+The look-alike and token-role design-system gates accept no marker in a file absent at base: a new file meets those gates outright.
 A shrink never fails: it is reported as a `shrank` diagnostic, and the next change is compared with the smaller figure.
 
 A stale `origin/main` can give a false positive: run `git fetch origin main`.
 When a ratchet names code you did not touch, your local `origin/main` usually predates the commit your branch started from, so the comparison counts other people's changes as yours.
 Locally, with no `origin/main` and no `RATCHET_BASE`, the ratchets skip and name that fix; in CI they fail instead, and `RATCHET_BASE=none` is the explicit opt-out the beta and release jobs use.
 
-## The View Lab (Foundry-free window captures)
+## The View Lab (window captures without a Foundry container)
 
-The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry, no Docker, and no world.
+The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry container, no Docker, and no world.
+It does need Foundry's own window chrome, harvested from the licensed release archive as described below.
+The CI `capture` job has that chrome for same-repo PRs.
+A session without it, which includes any cloud session, cannot render frames and takes them from CI instead.
 It exists because PR screenshot evidence should not cost a container boot and a twenty-minute walk.
 
 Every frame also passes a computed census (`scripts/lib/viewLabComputedCensus.js`) before its screenshot: a painted control or art tile at a ladder height must draw its band's corner, and no mono text may compute above weight 500.
@@ -955,7 +978,7 @@ Pass `--base origin/main` every time rather than trusting an empty plan.
 - Publishing patches the PR body, which fires an `edited` workflow run whose payload SHAs are frozen at that moment.
 That `edited` run's `lint-commits` can fail with "Invalid revision range", and its skipped jobs pollute the status contexts.
 Never rerun the `edited` run: let it settle, then fully rerun the original PUSH run so a fresh green result lands **last** in every context.
-- Judge PR state by the newest result per context (`gh pr view --json statusCheckRollup`), not the flat `gh pr checks` listing, which mixes the stale `edited`-run rows in with the fresh push-run rows.
+- Judge PR state by the newest result per check on the exact head (`gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?filter=latest&per_page=100'`), not a flat listing of every run, which mixes the stale `edited`-run rows in with the fresh push-run rows.
 
 ### Screenshot source
 

@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world ESSENCE CATALOGUE (issue 1372, epic 1357): one definition per quality — name, icon,
+  The world Essence Catalogue: one definition per quality — name, icon,
   colour, description — and nothing about what an essence DOES, which is a per-system rule. It
   composes `EntityCatalogueShell` and supplies the row meta run, the world-default card copy, the
   enabled roll-up card, the inspector's pinned foot action and its bulk face. The bulk face is
@@ -13,12 +13,13 @@
   to the bundle spread and subscribes every reader to an object new on every publish.
 -->
 <script>
-  import { localize, notifyError } from '../../../util/foundryBridge.js';
+  import { formatList, localize, notifyError } from '../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import Button from '../../../components/Button.svelte';
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
   import EssenceCatalogueBulkPanel from './EssenceCatalogueBulkPanel.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import {
     essenceColourCaption,
     essenceEffectSourceReferent,
@@ -33,7 +34,7 @@
     systems = [],
     onOpenEntry = () => {},
     onOpenSystemRules = () => {},
-    // The list's lifted view-state (issue 1438), owned by the manager root, which unmounts this page.
+    // The list's lifted view-state, owned by the manager root, which unmounts this page.
     browserState = $bindable(null),
   } = $props();
 
@@ -215,13 +216,12 @@
   /** The failed essences as the notice names them: three, then how many more. */
   function failedNames(failed, names) {
     const shown = failed.slice(0, 3).map((entityId) => names.get(entityId) ?? entityId);
-    const joined = shown.join(', ');
+    const joined = formatList(shown);
     if (failed.length <= 3) return joined;
-    return format(
-      'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedMore',
-      '{names}, and {more} more',
-      { names: joined, more: failed.length - 3 }
-    );
+    return localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedMore', {
+      names: joined,
+      more: failed.length - 3,
+    });
   }
 
   /** Names the essences that did not update; silent when every write landed. */
@@ -231,31 +231,23 @@
     const single = failed.length === 1;
     let message;
     if (every && single) {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAllOne',
-        '{name} could not be updated.',
-        {
-          name: failedNames(failed, names),
-        }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAllOne', {
+        name: failedNames(failed, names),
+      });
     } else if (every) {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAll',
-        'None of the {count} selected essences could be updated: {names}.',
-        { count: total, names: failedNames(failed, names) }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedAll', {
+        count: total,
+        names: failedNames(failed, names),
+      });
     } else if (single) {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedOne',
-        '{name} could not be updated. The other selected essences were updated.',
-        { name: failedNames(failed, names) }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailedOne', {
+        name: failedNames(failed, names),
+      });
     } else {
-      message = format(
-        'FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailed',
-        '{count} essences could not be updated: {names}. The other selected essences were updated.',
-        { count: failed.length, names: failedNames(failed, names) }
-      );
+      message = localize('FABRICATE.Admin.Manager.Scoped.Essence.BulkEdit.WriteFailed', {
+        count: failed.length,
+        names: failedNames(failed, names),
+      });
     }
     notifyError(message);
   }
@@ -366,16 +358,16 @@
       <span class="manager-scoped-essence-stat-value" data-scoped-essence-component-count={entry.id}
         >{Number(entry.componentCount) || 0}</span
       >
-      <span class="manager-scoped-essence-stat-label"
-        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatComponents', 'Components')}</span
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatComponents', 'Components')}</Kicker
       >
     </span>
     <span class="manager-scoped-essence-stat" data-scoped-essence-stat="recipes">
       <span class="manager-scoped-essence-stat-value" data-scoped-essence-recipe-count={entry.id}
         >{Number(entry.recipeCount) || 0}</span
       >
-      <span class="manager-scoped-essence-stat-label"
-        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatRecipes', 'Recipes')}</span
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatRecipes', 'Recipes')}</Kicker
       >
     </span>
     <span class="manager-scoped-essence-stat" data-scoped-essence-stat="systems">
@@ -388,8 +380,8 @@
           { count: Number(entry.membershipCount) || 0, total: systems.length }
         )}>{Number(entry.membershipCount) || 0}/{systems.length}</span
       >
-      <span class="manager-scoped-essence-stat-label"
-        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatSystems', 'Systems')}</span
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Scoped.Essence.StatSystems', 'Systems')}</Kicker
       >
     </span>
   </span>
@@ -447,6 +439,7 @@
     gap: 1px;
     min-width: 2.6rem;
     text-align: right;
+    white-space: nowrap;
   }
 
   .manager-scoped-essence-stat-value {
@@ -455,15 +448,6 @@
     font-size: 0.72rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .manager-scoped-essence-stat-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.46rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 

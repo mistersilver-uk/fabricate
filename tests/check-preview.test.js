@@ -1,4 +1,4 @@
-/** The Checks Studio's outcome-preview simulator (issue 1097). */
+/** The Checks Studio's outcome-preview simulator. */
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ function installRoll({ face = 9 } = {}) {
       return !/NaN|@/.test(String(formula));
     }
 
-    // Delegated to the RECORDING rather than modelled here (issue 1097): the joint
+    // Delegated to the recording rather than modelled here: the joint
     // histogram/simulator case below asks the enumerator's predicate a question, and a second
     // hand-written parse would grade it against this branch's own beliefs.
     static parse(formula, data) {
@@ -387,11 +387,11 @@ describe('checkPreview: the actor and record selection', () => {
     assert.equal(records[0].dc, 15);
   });
 
-  it('carries a DC, an adjustment and successes and NOTHING ELSE — a record is not an outcome (issue 1097)', () => {
+  it('carries a DC, an adjustment and successes and NOTHING ELSE — a record is not an outcome', () => {
     // The `difficulties` slot this used to emit was a seam for the progressive award-count
     // histogram, on the assumption that its ordered result difficulties would arrive on a record.
-    // The adjustment is what a character-value target reads instead of the DC (issue 2003), and
-    // the successes what a count check reads (issue 2004).
+    // The adjustment is what a character-value target reads instead of the DC, and
+    // the successes what a count check reads.
     for (const record of buildPreviewRecords({ check: ROUTED_DRAFT, defaultLabel: 'Default' })) {
       assert.deepEqual(Object.keys(record).toSorted(), [
         'adjustment',
@@ -441,20 +441,20 @@ describe('checkPreview: the terse breakdown line', () => {
     assert.equal(breakdown(result, { plan: OVER }), 'd20 9 +10', 'the actor name is optional');
   });
 
-  it('always signs a fixed DC’s remainder, "+0" included, with the true minus below zero (M4, M5)', () => {
+  it('always signs a fixed DC’s remainder, "+0" included, with the true minus below zero', () => {
     assert.equal(breakdown(d20(9), { plan: OVER }), 'd20 9 +0');
     assert.equal(breakdown(d20(6), { plan: OVER }), 'd20 9 −3');
     assert.equal(breakdown(d20(12), { plan: OVER }), 'd20 9 +3', 'positive control');
   });
 
-  it('joins roll-under faces with " + " and marks them raw, while a character over is not (M3)', () => {
+  it('joins roll-under faces with " + " and marks them raw, while a character over is not', () => {
     assert.equal(breakdown(threeD6(13), { plan: UNDER, actorName: 'Sera Vane' }), '5 + 5 + 3 · raw · Sera Vane');
     assert.equal(breakdown(threeD6(13), { plan: CHARACTER_OVER }), '5 + 5 + 3');
     assert.equal(breakdown(threeD6(15), { plan: CHARACTER_OVER }), '5 + 5 + 3 + 2');
     assert.equal(breakdown(threeD6(11), { plan: UNDER }), '5 + 5 + 3 − 2 · raw', 'the true minus');
   });
 
-  it('reads a count’s qualified and cancelled dice, or a pool reduced to zero (R6, R7)', () => {
+  it('reads a count’s qualified and cancelled dice, or a pool reduced to zero', () => {
     const rolled = { data: { total: -3, successes: 1, cancelled: 4, diceGroups: [] } };
     assert.equal(
       breakdown(rolled, { plan: COUNT, actorName: 'Idrin' }),
@@ -469,8 +469,8 @@ describe('checkPreview: the terse breakdown line', () => {
   });
 });
 
-// The histogram and the simulator must describe ONE formula (issue 1097). THIS IS THE CASE WHOSE
-// ABSENCE LET THE DEFECT SHIP.
+// The histogram and the simulator must describe one formula. This is the case whose
+// absence let the defect ship.
 describe('checkPreview: the histogram enumerates the formula the simulator rolls', () => {
   /** The inclusive range of totals an enumerated space reaches. */
   function domainOf(verdict) {
@@ -480,7 +480,7 @@ describe('checkPreview: the histogram enumerates the formula the simulator rolls
 
   /** A system whose crafting check applies one catalogued modifier worth a flat +2. */
   const SYSTEM_WITH_CATALOGUE = {
-    // `system.modifiers` since issue 1117: the ONE authored modifier library.
+    // `system.modifiers`: the one authored modifier library.
     modifiers: [{ id: 'mod-kit', label: 'Kit', expression: '2' }],
     craftingCheck: { defaultModifierPolicy: 'addAll', defaultModifierIds: ['mod-kit'] },
   };

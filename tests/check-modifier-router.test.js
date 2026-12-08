@@ -148,7 +148,7 @@ test('settlement rejects missing, repeated or non-finite results instead of losi
   ] }), /count pool/i);
 });
 
-test('a negated advantage expression keeps its roll unsigned and subtracts it (issue 2007)', () => {
+test('a negated advantage expression keeps its roll unsigned and subtracts it', () => {
   const bonus = { source: 'advantage', label: 'Disadvantage', form: 'expression', expression: '1d8 + 1', negate: true };
   const over = planModifierPlacement({ evaluation: sum('over'), contributions: [bonus] });
   assert.equal(over.appendTerms[0].negate, true);

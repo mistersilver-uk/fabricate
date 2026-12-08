@@ -1,5 +1,5 @@
 /**
- * The smallest world `installFoundryShim` accepts, for the Primitive Lab (issue 1487). A specimen
+ * The smallest world `installFoundryShim` accepts, for the Primitive Lab. A specimen
  * reads no system, recipe or actor, so the lab never boots `src/main.js` or runs a migration the
  * way `buildLabWorld()` does. The fields are exactly the `world.<field>` reads the shim makes.
  */

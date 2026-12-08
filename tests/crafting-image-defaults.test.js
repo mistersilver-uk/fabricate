@@ -21,7 +21,7 @@ describe('crafting image defaults', () => {
   });
 
   it('gives a material tile a glyph fallback that is NOT the recipe blueprint', () => {
-    // The blueprint is the recipe's fallback (issue 917). Reusing it for a component
+    // The blueprint is the recipe's fallback. Reusing it for a component
     // or tag requirement would tell the player their material is a recipe.
     assert.ok(DEFAULT_MATERIAL_GLYPH.startsWith('fa'), 'the material fallback is a glyph class');
     assert.notEqual(DEFAULT_MATERIAL_GLYPH, DEFAULT_CRAFTING_IMAGE);

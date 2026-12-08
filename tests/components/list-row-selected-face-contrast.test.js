@@ -1,5 +1,5 @@
 /**
- * Issue 2851 — the selected face a read-only `ListRow` draws, against the four grounds a published
+ * The selected face a read-only `ListRow` draws, against the four grounds a published
  * row is mounted on, in all seven themes: its fill is the translucent active wash, so each ink is
  * read over that wash flattened onto each ground. The name and the row's ink clear 4.5:1; a muted
  * name and the accent edge do not everywhere, which is why the row's text must carry the meaning.

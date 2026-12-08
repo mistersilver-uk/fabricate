@@ -1,6 +1,6 @@
 /** Resolve an injected store seam, given as the store or as a lazy getter (the production shape,
  * since `game.fabricate` is unpopulated at construction). A throwing getter answers `null`, an
- * unknown basis, rather than breaking the normalizer (issue 970). */
+ * unknown basis, rather than breaking the normalizer. */
 export function resolveStoreSeam(seam) {
   if (!seam) return null;
   try {

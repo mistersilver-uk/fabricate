@@ -1,4 +1,4 @@
-/** The payload `ComponentEditView` saves: each section flag decides which keys it writes (issue 2758). */
+/** The payload `ComponentEditView` saves: each section flag decides which keys it writes. */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -64,7 +64,7 @@ const tagToggle = (target, tag) =>
 const essenceIncrement = (target, id) =>
   target.querySelector(`[data-component-edit-essence="${id}"] [data-stepper-increment]`);
 
-describe('ComponentEditView — the save payload follows the section flags (issue 2758)', () => {
+describe('ComponentEditView — the save payload follows the section flags', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   // A throwing assertion must not leave a mounted tree for the next test.

@@ -1,4 +1,4 @@
-/** `grantRecipeKnowledge` — the companion contract's GM knowledge grant (issue 1289, T2). */
+/** `grantRecipeKnowledge` — the companion contract's GM knowledge grant. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -140,9 +140,9 @@ function assertNoWrites(actor, why) {
   assert.deepEqual(actor.updateCalls, [], `${why}: no update write`);
 }
 
-// Criterion 1 — a genuinely non-observable system refuses, and writes NOTHING
+// A genuinely non-observable system refuses, and writes nothing
 
-test('1289 C1 a non-observable system refuses knowledgeNotObservable with zero writes', async () => {
+test('a non-observable system refuses knowledgeNotObservable with zero writes', async () => {
   // Non-alchemy `item`: the reveal switch's `item` arm forces `knowledgeMode: 'item'`, so
   // `hasLearned` can never grant and a learned entry here is unobservable forever.
   const system = craftingSystem({ visibilityMode: 'item' });
@@ -165,9 +165,9 @@ test('1289 C1 a non-observable system refuses knowledgeNotObservable with zero w
   assert.deepEqual(persistedLearnedMap(actor), seed, 'the persisted map reads back unchanged');
 });
 
-// Criterion 2 — `global` alchemy with craft-time auto-learn OFF SUCCEEDS
+// `global` alchemy with craft-time auto-learn off succeeds
 
-test('1289 C2 a grant on GLOBAL alchemy with learnOnCraft off succeeds and writes the entry', async () => {
+test('a grant on GLOBAL alchemy with learnOnCraft off succeeds and writes the entry', async () => {
   // The alchemy switch's `default:` arm reads the learned map UNCONDITIONALLY; `learnOnCraft` gates
   // only the brew-discovery union.
   const system = craftingSystem({ resolutionMode: 'alchemy', visibilityMode: 'global' });
@@ -199,9 +199,9 @@ test('1289 C2 a grant on GLOBAL alchemy with learnOnCraft off succeeds and write
   assert.equal(access.visible, true, 'the granted recipe is revealed to its owner');
 });
 
-// Criterion 3 — mirror: flat `knowledge` over a residual `knowledge.mode: 'item'`
+// Mirror: flat `knowledge` over a residual `knowledge.mode: 'item'`
 
-test('1289 C3 flat knowledge over a residual item sub-mode succeeds, and the evaluator agrees', async () => {
+test('flat knowledge over a residual item sub-mode succeeds, and the evaluator agrees', async () => {
   // The state a migrated world reaches when the GM clicks "Knowledge":
   // `migrateVisibilityModeEnum` deliberately leaves the legacy block in place and
   // `setVisibilityMode` writes only `{ visibilityMode }`.
@@ -233,9 +233,9 @@ test('1289 C3 flat knowledge over a residual item sub-mode succeeds, and the eva
   assert.equal(access.visible, true, 'predicate and evaluator cannot drift apart');
 });
 
-// Criterion 4 — mirror: alchemy `item` / `restricted` with auto-learn off REFUSES
+// Mirror: alchemy `item` / `restricted` with auto-learn off refuses
 
-test('1289 C4 alchemy item/restricted with auto-learn off refuses, and the evaluator hides the entry', async () => {
+test('alchemy item/restricted with auto-learn off refuses, and the evaluator hides the entry', async () => {
   // `access` present with nobody granted, so the `restricted` arm genuinely hides the recipe
   // rather than falling through the legacy `visibility.restricted !== true` allowance.
   const recipe = { ...RECIPE, access: { playerIds: [], characterIds: [] } };
@@ -263,7 +263,7 @@ test('1289 C4 alchemy item/restricted with auto-learn off refuses, and the evalu
   }
 });
 
-test('1289 C4b alchemy item/restricted becomes observable the moment auto-learn is ON', async () => {
+test('alchemy item/restricted becomes observable the moment auto-learn is ON', async () => {
   // The union arm, which is what keeps the alchemy half of the predicate from collapsing to
   // "not restricted and not item".
   for (const visibilityMode of ['item', 'restricted']) {
@@ -280,9 +280,9 @@ test('1289 C4b alchemy item/restricted becomes observable the moment auto-learn 
   }
 });
 
-// Criterion 5 — idempotency, including a dot-expanded legacy id
+// Idempotency, including a dot-expanded legacy id
 
-test('1289 C5 an already-known recipe answers alreadyKnown with success true and zero writes', async () => {
+test('an already-known recipe answers alreadyKnown with success true and zero writes', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const actor = new GrantActor({
@@ -296,7 +296,7 @@ test('1289 C5 an already-known recipe answers alreadyKnown with success true and
   assertNoWrites(actor, 'an already-known recipe');
 });
 
-test('1289 C5 a DOT-EXPANDED legacy id is not re-granted, which a bare index would miss', async () => {
+test('a DOT-EXPANDED legacy id is not re-granted, which a bare index would miss', async () => {
   const dottedId = 'imported.recipe.id';
   const recipe = { ...RECIPE, id: dottedId };
   const system = craftingSystem({ visibilityMode: 'knowledge' });
@@ -318,9 +318,9 @@ test('1289 C5 a DOT-EXPANDED legacy id is not re-granted, which a bare index wou
   assertNoWrites(actor, 'a dot-expanded already-known id');
 });
 
-// Criterion 6 (the part this lane owns) — the recipe and system resolution gates
+// The recipe and system resolution gates
 
-test('1289 C6 an unknown recipe refuses recipeNotFound before any system or flag is touched', async () => {
+test('an unknown recipe refuses recipeNotFound before any system or flag is touched', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const actor = new GrantActor({ learned: {} });
@@ -341,7 +341,7 @@ test('1289 C6 an unknown recipe refuses recipeNotFound before any system or flag
   assertNoWrites(actor, 'an unknown recipe');
 });
 
-test('1289 C6 a recipe whose system does not resolve refuses systemNotFound', async () => {
+test('a recipe whose system does not resolve refuses systemNotFound', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const orphan = { ...RECIPE, craftingSystemId: 'system-gone' };
   const { seams } = harness({ system, recipes: [orphan] });
@@ -349,7 +349,7 @@ test('1289 C6 a recipe whose system does not resolve refuses systemNotFound', as
 
   const result = await grantRecipeKnowledge({ actor, recipeId: orphan.id }, seams);
 
-  // Asserted WHOLE, not by outcome alone (issue 1289).
+  // Asserted whole, not by outcome alone.
   assertContractResult(result, {
     success: false,
     outcome: COMPANION_OUTCOMES.systemNotFound,
@@ -359,9 +359,9 @@ test('1289 C6 a recipe whose system does not resolve refuses systemNotFound', as
   assertNoWrites(actor, 'an unresolvable system');
 });
 
-// Criterion 7 — the written shape, and `grantedBy` refusals
+// The written shape, and `grantedBy` refusals
 
-test('1289 C7 the granted entry is four SCALARS and round-trips through the entry reader', async () => {
+test('the granted entry is four SCALARS and round-trips through the entry reader', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const actor = new GrantActor({ learned: {} });
@@ -388,7 +388,7 @@ test('1289 C7 the granted entry is four SCALARS and round-trips through the entr
   );
 });
 
-test('1289 C7 a LABEL-LESS grant still carries granted: true, with grantedBy null', async () => {
+test('a LABEL-LESS grant still carries granted: true, with grantedBy null', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
 
@@ -403,7 +403,7 @@ test('1289 C7 a LABEL-LESS grant still carries granted: true, with grantedBy nul
   }
 });
 
-test('1289 C7 a non-string or over-long grantedBy REFUSES and writes nothing — not null', async () => {
+test('a non-string or over-long grantedBy REFUSES and writes nothing — not null', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const cases = [
@@ -431,7 +431,7 @@ test('1289 C7 a non-string or over-long grantedBy REFUSES and writes nothing —
   assert.deepEqual(tooLong.messageData, { max: GRANTED_BY_MAX_LENGTH });
 });
 
-test('1289 C7 exactly GRANTED_BY_MAX_LENGTH characters is accepted, one more is not', async () => {
+test('exactly GRANTED_BY_MAX_LENGTH characters is accepted, one more is not', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const actor = new GrantActor({ learned: {} });
@@ -447,7 +447,7 @@ test('1289 C7 exactly GRANTED_BY_MAX_LENGTH characters is accepted, one more is 
 
 // A refused write is reported, never thrown
 
-test('1289 a write Foundry refuses answers grantFailed rather than rejecting', async () => {
+test('a write Foundry refuses answers grantFailed rather than rejecting', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const actor = new GrantActor({ learned: {}, refuseWrites: true });
@@ -465,7 +465,7 @@ test('1289 a write Foundry refuses answers grantFailed rather than rejecting', a
   );
 });
 
-test('1289 every answer is FROZEN, so a caller cannot mutate the contract result', async () => {
+test('every answer is FROZEN, so a caller cannot mutate the contract result', async () => {
   const system = craftingSystem({ visibilityMode: 'knowledge' });
   const { seams } = harness({ system });
   const actor = new GrantActor({ learned: {} });

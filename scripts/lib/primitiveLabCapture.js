@@ -1,5 +1,5 @@
 /**
- * `npm run lab:capture` (issue 2413) below its CLI: target keys to capture requests, the frame
+ * `npm run lab:capture` below its CLI: target keys to capture requests, the frame
  * names, labels and notes, the deadline, and the browser half that resolves, boots, clips and
  * captures each unit over the pages, clock and writers it is handed.
  */

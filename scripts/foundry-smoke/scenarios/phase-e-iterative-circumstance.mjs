@@ -1,5 +1,5 @@
 /**
- * Phase E's circumstance probe (issue 3090), on a forge of its own: a run started in Steady (+3)
+ * Phase E's circumstance probe, on a forge of its own: a run started in Steady (+3)
  * takes a checked Crafting Session from the player's client, which posts `+ 3[Circumstance]` in its
  * roll, answers the circumstance it was worked in, advances the run to Hot on the constant roll of
  * 75, and reaches the GM as one run write; a free take then leaves Hot. Its system, ingot and

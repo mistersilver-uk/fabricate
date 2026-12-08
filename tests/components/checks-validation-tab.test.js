@@ -19,7 +19,7 @@ const repoRoot = resolve(__dirname, '../..');
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-checks-validation-',
-  // The ONE shared checks-tree manifest (issue 1095, BM9).
+  // The shared checks-tree manifest.
   rawModules: CHECKS_TREE_RAW_MODULES,
   compiledModules: CHECKS_TREE_COMPILED_MODULES,
   componentPath: 'src/ui/svelte/apps/manager/checks/ChecksValidationTab.svelte',
@@ -109,7 +109,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('draws an older issue as its short title over its sentence (issue 2082)', async () => {
+  it('draws an older issue as its short title over its sentence', async () => {
     const target = await harness.mount({
       sections: [unfinishedRoutedSection('crafting', '', '')],
     });
@@ -163,7 +163,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('names an invalid salvage override and an invalid gathering task override (issue 2078)', async () => {
+  it('names an invalid salvage override and an invalid gathering task override', async () => {
     const attributeMultiply = {
       product: 'sum',
       direction: 'under',
@@ -215,7 +215,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('draws a critical issue ABOVE the ticks of its own subsystem group (issue 1517)', async () => {
+  it('draws a critical issue ABOVE the ticks of its own subsystem group', async () => {
     // THE ONE ROUTE WHERE TWO KINDS OF ROW SHARE A GROUP.
     const target = await harness.mount({
       sections: [unfinishedRoutedSection('crafting', '1d20', '  ')],
@@ -246,7 +246,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('lists every issue row, blocking then warning, before the passes (issue 2130)', async () => {
+  it('lists every issue row, blocking then warning, before the passes', async () => {
     // A blocking tier, a ranking warning and a satisfied formula tick share one group.
     const target = await harness.mount({
       sections: [
@@ -279,7 +279,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('names a check with warnings and no blocking issue "Enabled with warnings" (issue 2130)', async () => {
+  it('names a check with warnings and no blocking issue "Enabled with warnings"', async () => {
     const target = await harness.mount({
       sections: [{ subsystem: 'crafting', mode: 'simple', check: { rollFormula: '' } }],
     });
@@ -298,7 +298,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('words the blocked and the unsaved hero as the prototype does (issue 2130)', async () => {
+  it('words the blocked and the unsaved hero as the prototype does', async () => {
     const heroText = (root) =>
       ['title', 'sub'].map((part) =>
         root.querySelector(`.manager-recipe-rail-summary-${part}`).textContent.trim()
@@ -320,7 +320,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('renders the tier-step target issues and their shared green tick (issue 975)', async () => {
+  it('renders the tier-step target issues and their shared green tick', async () => {
     const target = await harness.mount({
       sections: [tierStepTargetSection(['t1', '<=', 1, 'gone'], ['t2', '>=', 20, 'a'])],
     });
@@ -331,10 +331,9 @@ describe('ChecksValidationTab (mounted)', () => {
     for (const id of ['danglingTierStepTarget', 'multipleTierStepTargets']) {
       const issue = target.querySelector(`[data-issue="${id}"]`);
       assert.ok(issue, `${id} is listed`);
-      // The row title moved to the shared `EditorValidationSurface`'s own class when
-      // issue 1096 rebuilt this route on it. Retargeted rather than dropped: what this
+      // The row title carries the shared `EditorValidationSurface`'s own class. What this
       // line proves — that the id resolves to real copy instead of being echoed at the GM
-      // — is unchanged by which component renders the span.
+      // — holds whichever component renders the span.
       const title = issue.querySelector('.manager-recipe-val-title').textContent.trim();
       assert.notEqual(title, id, `${id} resolves to copy rather than echoing its own id`);
     }
@@ -389,7 +388,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('lists a transient warning naming the Preview-as actor without counting it (issue 2003)', async () => {
+  it('lists a transient warning naming the Preview-as actor without counting it', async () => {
     const section = {
       subsystem: 'crafting',
       mode: 'routed',
@@ -424,7 +423,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('lists the count pool faults route-only, and a count transient without counting it (issue 2004)', async () => {
+  it('lists the count pool faults route-only, and a count transient without counting it', async () => {
     const section = {
       subsystem: 'crafting',
       mode: 'simple',
@@ -456,7 +455,7 @@ describe('ChecksValidationTab (mounted)', () => {
         ['roll', 'checks-count-threshold'],
         ['roll', 'checks-count-tier-successes'],
       ],
-      'each count row addresses the control that clears it (issue 2006)'
+      'each count row addresses the control that clears it'
     );
     harness.remount();
 
@@ -480,10 +479,10 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('shows a fault once, as its issue, when several success-counting checks fail at once (issue 2083)', async () => {
-    // Four checks fail together here (issue 2004's success-counting pools can fail up to seven
-    // ways at once): before this fix each one drew a generic checklist row AND its own issue
-    // row, so a single set of real faults read as double its own count.
+  it('shows a fault once, as its issue, when several success-counting checks fail at once', async () => {
+    // Four checks fail together here (success-counting pools can fail up to seven
+    // ways at once): each one draws its own issue row and no generic checklist row, so a single
+    // set of real faults is not counted twice.
     const from = (value) => ({ enabled: true, faces: { kind: 'from', value } });
     const target = await harness.mount({
       sections: [
@@ -523,7 +522,7 @@ describe('ChecksValidationTab (mounted)', () => {
     assert.deepEqual(
       railCounts(target),
       { passing: 3, warnings: 1, blocking: 3 },
-      'one real warning and three real blockers (the unset tier blocks since issue 2006) — each once'
+      'one real warning and three real blockers (the unset tier blocks) — each once'
     );
     assert.deepEqual(
       tallyMatchingRail(target),
@@ -533,7 +532,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('blocks additional dice with no source beside the base-pool ceiling, View focusing the path (issue 2008)', async () => {
+  it('blocks additional dice with no source beside the base-pool ceiling, View focusing the path', async () => {
     const pool = (path) => ({
       die: 20,
       base: '2',
@@ -590,7 +589,7 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  it('blocks a list-entry path and a chat spend macro, View focusing each control (issue 2008)', async () => {
+  it('blocks a list-entry path and a chat spend macro, View focusing each control', async () => {
     const section = (additionalDice) => ({
       subsystem: 'crafting',
       mode: 'simple',
@@ -652,7 +651,7 @@ describe('ChecksValidationTab (mounted)', () => {
     }
   });
 
-  it('never renders a false-green pass beside a progressive roll-under blocker (issue 2106 review)', async () => {
+  it('never renders a false-green pass beside a progressive roll-under blocker', async () => {
     // `progressiveHigherIsBetter` had no `CHECK_TO_ISSUES` owner, so this used to render BOTH a
     // real critical `progressiveUnderUnsupported` row AND a separate green pass tick for the very
     // check that fault is about.
@@ -707,8 +706,8 @@ describe('ChecksValidationTab (mounted)', () => {
     harness.remount();
   });
 
-  // ── THE ROW ACTION'S TWO ADDRESSES (issue 1517) ─────────────────────────────────────────────
-  describe('the Checks validation row action addresses a control (issue 1517)', () => {
+  // ── The row action's two addresses ─────────────────────────────────────────────
+  describe('the Checks validation row action addresses a control', () => {
     const viewButton = (root, id) =>
       root.querySelector(`[data-issue="${id}"] .manager-recipe-val-view`);
 
@@ -759,8 +758,8 @@ describe('ChecksValidationTab (mounted)', () => {
   });
 });
 
-// ── A SUMMING FORMULA THAT COUNTS, AND ITS CONVERT (issue 2006, N21, N24) ─────────────────────
-describe('the free-text counting formula row (issue 2006)', () => {
+// ── A summing formula that counts, and its convert ─────────────────────
+describe('the free-text counting formula row', () => {
   before(async () => {
     await harness.setup();
   });
@@ -844,12 +843,12 @@ describe('the free-text counting formula row (issue 2006)', () => {
   });
 });
 
-// ── THE PAIR, AND THE HOST THAT JOINS IT (issue 1517) ───────────────────────────────────────
+// ── The pair, and the host that joins it ───────────────────────────────────────
 describeValidationAddressPairing({
   title: 'every Checks address the producer emits is carried by a real control',
   producerFile: 'checks/checksReadiness.js',
   tableName: 'CHECK_ISSUE_CONTROLS',
-  // From the two per-kind maps through the table, which names them by reference (issue 2006).
+  // From the two per-kind maps through the table, which names them by reference.
   tablePattern: /(const FACE_CONTROLS[\s\S]*?const CHECK_ISSUE_CONTROLS = Object\.freeze\(\{[\s\S]*?\n\}\);)/u,
   addressPattern: /'(checks-[^']+)'/gu,
   expectedAddressCount: 15,

@@ -1,5 +1,5 @@
 /**
- * The shared `Modal`'s dialog element as a focus target (issues 2661, 2662), in a real browser
+ * The shared `Modal`'s dialog element as a focus target, in a real browser
  * under the real sheet loaded in `layer(modules)` as Foundry loads it, so the component's unlayered
  * styles outrank it, in the manager and the player-app hosts, with and without `trapFocus`: a press
  * on its surface focuses it with no ring and its resting elevation, a later key draws no ring,

@@ -1,5 +1,5 @@
 /**
- * The cards' Action Materials (issue 3070, D-6): what each card draws of its materials, the
+ * The cards' Action Materials: what each card draws of its materials, the
  * option each one uses and what the press sends, the card's `materials` and `setup` notes over the
  * lab's material states, and the used-up chips a session row names.
  */

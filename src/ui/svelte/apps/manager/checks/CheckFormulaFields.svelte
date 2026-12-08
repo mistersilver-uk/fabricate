@@ -14,11 +14,11 @@
   the withholding is never mistaken for the malformed-input case. For the same reason THE RULE
   SENTENCE STOPS AT THE RULE. Controlled through `onChange`.
 
-  The card also carries the `Which way is better` axis and the `In the roll prompt` group (issue
-  2005). Under, the dice stay as rolled and modifiers raise the target, so the inset joins the
-  target chip and the modifier chips with `+` and joins nothing to the dice.
+  The card also carries the `Which way is better` axis and the `In the roll prompt` group. Under,
+  the dice stay as rolled and modifiers raise the target, so the inset joins the target chip and
+  the modifier chips with `+` and joins nothing to the dice.
 
-  `What the roll produces` (issue 2006) writes only `evaluation.product`. Counting replaces the
+  `What the roll produces` writes only `evaluation.product`. Counting replaces the
   input, its reading, the inset and the token row with `CheckCountPoolFields`; nothing is rewritten.
 -->
 <script>
@@ -47,7 +47,7 @@
     // Which rule combines them: `addAll` | `highest` | `bySubject` | `playerPicks`.
     modifierPolicy = 'addAll',
     // The activity's word for the thing a check is rolled for, for the `bySubject` sentence.
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The check's evaluation and comparison, and the under inset's target chip (`Target 12`, or the
     // character expression); a check with no target passes none. `underNote` is false where the
     // runtime refuses a roll-under check, so the note does not describe a roll that never happens.

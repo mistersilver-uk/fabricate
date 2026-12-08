@@ -1,8 +1,8 @@
 /**
- * The four `EditorTabs` capabilities issue 1779 adds — the tab-stop fallback, the per-tab name
+ * The four `EditorTabs` capabilities — the tab-stop fallback, the per-tab name
  * override, the per-tab description and the premium padlock, the last three read only under
  * `annotated` — plus the strip's own name, the modifier keys it leaves to the platform,
- * click-to-focus, Escape passing a strip that shows no description (issue 2627), the sheet rules
+ * click-to-focus, Escape passing a strip that shows no description, the sheet rules
  * that draw the description, and the scoped danger rules (spec.md "A tab strip always keeps a tab
  * stop, and names and describes a tab from its own entry").
  */
@@ -334,7 +334,7 @@ describe('a tab entry may carry a description', () => {
     }
   });
 
-  it('lets Escape pass with the pointer over a tab that carries no description (issue 2627)', async () => {
+  it('lets Escape pass with the pointer over a tab that carries no description', async () => {
     const root = await annotated({ tabs: [DESCRIBED[0], TABS[1]], activeTab: 'overview' });
     const reached = [];
     const onPage = (event) => {
@@ -352,7 +352,7 @@ describe('a tab entry may carry a description', () => {
     }
   });
 
-  it('listens on its document only while a description shows (issue 2627)', async () => {
+  it('listens on its document only while a description shows', async () => {
     const { document } = globalThis;
     const capturing = [];
     const spy = (method, sign) =>
@@ -377,7 +377,7 @@ describe('a tab entry may carry a description', () => {
     }
   });
 
-  it('binds its capturing listener on the document its tablist is in (issue 2627)', async () => {
+  it('binds its capturing listener on the document its tablist is in', async () => {
     const root = await annotated({ tabs: DESCRIBED, activeTab: 'overview' });
     const second = globalThis.document.implementation.createHTMLDocument('second');
     second.body.append(root);

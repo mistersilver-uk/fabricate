@@ -1,5 +1,5 @@
 /**
- * Sample statistics for the class-2 (machine-dependent) half of the benchmark harness (issue 1071).
+ * Sample statistics for the class-2 (machine-dependent) half of the benchmark harness.
  */
 
 /** A sorted copy of a non-empty sample set. */

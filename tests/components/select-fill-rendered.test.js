@@ -1,5 +1,5 @@
 /**
- * The published `Select`'s `fill` (issue 2904) in a real browser, mounted through the real seam
+ * The published `Select`'s `fill` in a real browser, mounted through the real seam
  * under the module sheet: a filled trigger is as wide as `target` at every width and `size`, in a
  * flex and a block target, in a companion's shell and in a Fabricate window, and keeps that width
  * as the user chooses a longer option, where an unfilled one changes; the long value ends in an
@@ -190,7 +190,7 @@ describe('the list a filled published Select opens', () => {
           );
           const { minWidth, maxWidth } = RUNGS[size];
           // The trigger's width within the band is the floor; the list grows past it only to draw a
-          // label whole (issue 1967), so a wider list clips no label or has reached the ceiling.
+          // label whole, so a wider list clips no label or has reached the ceiling.
           const floor = Math.min(Math.max(anchor.width, minWidth), maxWidth);
           assert.ok(panel.width >= floor - 0.5, `${id} list width ${panel.width} under ${floor}`);
           assert.ok(

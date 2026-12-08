@@ -1,6 +1,6 @@
 /**
  * A rendered region's DOM as one line per element, and the sentinel-delimited literal a suite pins
- * it in (issue 1717, shared by the rail and page-header censuses since issue 1720).
+ * it in, shared by the rail and page-header censuses.
  *
  * The defect a hand-split component produces is a correctly-shaped element fed the wrong prop, so
  * the census pins every element's tag, nesting depth, own text and every attribute name and value.

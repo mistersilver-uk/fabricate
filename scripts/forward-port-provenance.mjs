@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Change-provenance verifier for the forward-port's content gate (issue #1418). */
+/** Change-provenance verifier for the forward-port's content gate. */
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 

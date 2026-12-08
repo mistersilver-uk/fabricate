@@ -1,4 +1,4 @@
-/** The world identity registration planner for Essences and Tools (issue 2554): per distinct row id
+/** The world identity registration planner for Essences and Tools: per distinct row id
  * of each system it decides `create`, `adopt`, `registered` or `conflicting` against one persisted
  * scope payload, without writing it. Pure; the save chokepoint and the `1.36.0` migration share it.
  * Contract: `data-models/spec.md` § Scoped Entity Definitions requirements 17 and 17a. */
@@ -65,7 +65,7 @@ export function toolReferencesOf(parseUuid) {
 
 /** A Tool row's matchable references: its own, else its same-system component's, minus embedded
  * Item uuids, fail-closed. The one row reading registration, the `1.36.0` migration, copy-mode
- * import and `upsertTool` share (issue 2554). */
+ * import and `upsertTool` share. */
 export function toolRowReferences(row, system, parseUuid) {
   const components = system?.components; // ratchet-exempt(world-scope): basis — a Tool's sources fall back to its own system's component
   return toolSourceReferences(row, components).filter(

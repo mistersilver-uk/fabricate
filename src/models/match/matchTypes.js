@@ -106,7 +106,7 @@ const tagsHandler = {
     if (!features?.enableTags) return false;
     const requiredTags = Array.isArray(match?.tags) ? match.tags : [];
     // Tags live on the managed component; Fabricate never stamps `flags.fabricate.tags` on
-    // inventory items (issue 857).
+    // inventory items.
     const resolvedTags = Array.isArray(itemTags) ? itemTags : getFabricateFlag(item, 'tags', []);
     const matched =
       match?.tagMatch === 'all'

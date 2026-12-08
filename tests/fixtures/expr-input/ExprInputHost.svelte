@@ -1,4 +1,4 @@
-<!-- A caller holding the expression field's value, reporting every write it receives (issue 2465). -->
+<!-- A caller holding the expression field's value, reporting every write it receives. -->
 <script>
   import RollDataExpressionInput from '../../../src/ui/svelte/components/RollDataExpressionInput.svelte';
 

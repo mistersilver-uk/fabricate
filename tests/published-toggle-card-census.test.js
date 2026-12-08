@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `ToggleCard` (issue 2775): the
+ * The module sheet and every component style against the published `ToggleCard`: the
  * selectors that name its root class, which of them a published card can match, and where those
  * sit; the status-card parts it spells, which only a selector through its root or a pinned
  * ancestor may name; and the tone classes only `tone` writes.

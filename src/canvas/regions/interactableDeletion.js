@@ -1,5 +1,5 @@
 /**
- * Provenance-aware deletion for `fabricate.interactable` regions (issue 533).
+ * Provenance-aware deletion for `fabricate.interactable` regions.
  * `data-models/spec.md` § Region-level ownership & provenance-aware deletion owns all three rules:
  * the stamp at create, delete-only-what-Fabricate-added, and unknown provenance read as promoted.
  * The decision is PURE; {@link executeInteractableDeletion} is the thin edge that applies a plan.

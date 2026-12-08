@@ -129,7 +129,7 @@ function buildApiClasses(io) {
     CompendiumImporter,
     CraftingSystemExporter,
     HOOKS: FABRICATE_HOOKS,
-    // The named, versioned contract for behavioural consumption (issue 1289).
+    // The named, versioned contract for behavioural consumption.
     companion: COMPANION_CONTRACT,
   };
   Object.defineProperty(api, 'COMPANION', {
@@ -158,10 +158,10 @@ function buildExportSystem(fabricate) {
     const recipes = recipeManager.getRecipes({ craftingSystemId: systemId }).map((r) => r.toJSON());
     const version = game.modules?.get('fabricate')?.version || '0.0.0';
     // Like `adminStore.exportSystem`, the full environments and `gatheringConfig`, which the
-    // exporter slices; without them the export is lossy against the import (issue 642).
+    // exporter slices; without them the export is lossy against the import.
     const gatheringEnvironments = fabricate.gatheringEnvironmentStore?.list?.() ?? [];
     const gatheringConfig = getSetting(SETTING_KEYS.GATHERING_CONFIG) || {};
-    // The world slices (issues 1278, 1282, 1308, 1364): the system holds no copy, so an omitted
+    // The world slices: the system holds no copy, so an omitted
     // slice lands its costs, realms, gates or modifiers unresolvable, and an omitted scope slice
     // exports an empty roster, defaults and membership.
     const currencyConfig = fabricate.currencyConfigStore?.get?.() ?? {};
@@ -194,7 +194,7 @@ function buildImportSystem(fabricate) {
     const validation = CraftingSystemExporter.validateImportData(data);
     if (!validation.valid) throw new Error(`Invalid import data: ${validation.errors.join('; ')}`);
     const mode = options.copyMode ? 'copy' : 'keep';
-    // Copy mode requires it, or every incoming component mints a duplicate record (issue 1364).
+    // Copy mode requires it, or every incoming component mints a duplicate record.
     const worldEntityIndex = buildWorldEntityIndex(fabricate);
     const packData = CraftingSystemExporter.prepareForImport(data, mode, { worldEntityIndex });
     return fabricate.compendiumImporter.importFromPackData(packData, {
@@ -227,12 +227,12 @@ export function bindFabricateGlobal(fabricate, io) {
   game.fabricate.importSystemFromFile = buildImportSystem(fabricate);
 
   // Foundry keeps a module's RegionBehavior sub-type on disable, so it errors on every scene
-  // load (issue 535). This strips only what Fabricate owns, never a Region, behaviour or Token.
+  // load. This strips only what Fabricate owns, never a Region, behaviour or Token.
   game.fabricate.cleanupInteractables = () => runInteractableWorldCleanup();
 }
 
 /**
- * The destination roster a copy-mode import matches source references against (issue 1364). An
+ * The destination roster a copy-mode import matches source references against. An
  * absent store answers empty, so everything mints, which is correct for an unmigrated world.
  */
 function buildWorldEntityIndex(fabricate) {
@@ -331,7 +331,7 @@ export function buildMacroApi(io) {
     },
 
     openRecipeManager: () => {
-      // Rethrows (issue 1565), so a macro's `await` sees the original error beside the notice.
+      // Rethrows, so a macro's `await` sees the original error beside the notice.
       return openDeferredAppRethrowing(
         io.showCraftingSystemManagerApp,
         io.reportManagerLoadFailure

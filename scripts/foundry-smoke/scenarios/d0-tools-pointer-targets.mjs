@@ -119,7 +119,7 @@ export async function waitForToolEnabledState(page, systemId, toolId, expected) 
   }
 }
 
-// The foot pager renders ONLY where there is more than one page (issue 1373).
+// The foot pager renders only where there is more than one page.
 async function assertToolLibraryPagination(
   page,
   { expectedTotal, expectedPage = 1, expectScrollable, expectFooter = true, selectedToolId }
@@ -460,7 +460,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
       },
     }
   );
-  // `8 shown`, NOT `9 shown` (issue 1373).
+  // `8 shown`, not `9 shown`.
   await manager
     .locator('[data-tool-result-count]')
     .filter({ hasText: '8 shown' })
@@ -706,7 +706,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   const enabledInSystem = editor.locator('[data-tool-enabled] .fabricate-toggle');
   await assertPointerTarget(page, enabledInSystem, '[data-tool-enabled]', 'Enabled in system');
   // The per-system display label is a `ToolInheritCard` like every other overridable fact on this
-  // tab (issue 1373): blank is the inheriting state, which renders the world name read-only on a
+  // tab: blank is the inheriting state, which renders the world name read-only on a
   // globe row and no field at all, and the switch is what opens this system's own copy.
   const labelCard = editor.locator('[data-tool-rule-card="label"]');
   await labelCard.waitFor({ state: 'visible', timeout: 5000 });
@@ -1285,9 +1285,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     throw new Error('Recipe Tools policy-removal check unexpectedly dirtied the Recipe draft');
   }
 
-  // The trigger editor is the crafting route's triggers section (issue 1096). The tier-step target
-  // is addressed by the OUTCOME ID the Outcomes section renders, so that id is read first: the
-  // control is the shared `<Select>` since issue 1510 and its rows exist only while it is open.
+  // The trigger editor is the crafting route's triggers section. The tier-step target is addressed
+  // by the outcome id the Outcomes section renders, so that id is read first: the control is the
+  // shared `<Select>`, whose rows exist only while it is open.
   await openChecksActivity(page, 'crafting', 'outcomes');
   const firstOutcomeRow = page.locator('.fabricate-manager [data-outcome-row]').first();
   try {
@@ -1300,8 +1300,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   const targetTierId = await firstOutcomeRow.getAttribute('data-outcome-row');
   if (!targetTierId) throw new Error('Crafting check rendered no named outcome tier to step to');
   await openChecksActivity(page, 'crafting', 'triggers');
-  // Tier stepping is a per-trigger effect (issue 975), not the check-wide natural-stepping toggle
-  // this walk used to round-trip, so exercising it means authoring a trigger.
+  // Tier stepping is a per-trigger effect, not the check-wide natural-stepping toggle, so
+  // exercising it means authoring a trigger.
   const checksSave = page.locator('.fabricate-manager [data-checks-save]').first();
   const triggerCard = page.locator('.fabricate-manager [data-check-triggers]').first();
   await triggerCard.waitFor({ state: 'visible', timeout: 5000 });

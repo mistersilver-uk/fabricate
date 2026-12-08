@@ -1,5 +1,5 @@
 /**
- * The `no-restricted-properties` guard on the secure-context-only id API (issue 3032): every read
+ * The `no-restricted-properties` guard on the secure-context-only id API: every read
  * shape under `src/` is flagged, the `globalThis.fabricate` guard beside it survives, and tests
  * stay free to use the API.
  */

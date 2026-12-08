@@ -1,6 +1,6 @@
 /**
  * Pure helpers for the Foundry smoke summary: the run's verdict (`passed`), its split signals
- * (`stepFailures`, `consoleErrorCount`, `degraded` — issue #628, task 2.1), the console-error
+ * (`stepFailures`, `consoleErrorCount`, `degraded`), the console-error
  * waiver those signals are computed behind, and their interpretation.
  */
 
@@ -96,7 +96,7 @@ export function formatFailedStep(step) {
 /**
  * Decide the smoke run's terminal throw, mirroring the harness's final block. A console-error
  * outcome carries `errors`, a fresh copy of the captured list the harness may append to without
- * touching the list it persists (issue 1064).
+ * touching the list it persists.
  */
 export function evaluateSmokeOutcome(results) {
   const steps = Array.isArray(results?.steps) ? results.steps : [];
@@ -259,8 +259,8 @@ function collectSignalConditions(summary, steps, consoleErrors) {
 }
 
 /**
- * The verdict condition. `passed` is not a smoke signal — issue #628 split the signals out of it —
- * so it gets its own block, and its evidence is the other conditions when any tripped.
+ * The verdict condition. `passed` is not a smoke signal, so it gets its own block, and its evidence
+ * is the other conditions when any tripped.
  */
 function describeVerdictCondition(summary, hasSignalConditions) {
   return {
@@ -299,8 +299,7 @@ const ATTRIBUTION_PROCEDURE = [
 ];
 
 /**
- * Explain why a persisted smoke `summary.json` does not qualify as publishable screenshot evidence
- * (issue #1019).
+ * Explain why a persisted smoke `summary.json` does not qualify as publishable screenshot evidence.
  */
 export function explainSmokeSummaryRefusal(summary) {
   const steps = asEvidenceArray(summary?.steps);

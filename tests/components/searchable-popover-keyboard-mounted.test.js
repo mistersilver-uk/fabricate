@@ -1,4 +1,4 @@
-/** THE PICKER KEEPS DOM FOCUS ON ONE ELEMENT (issue 1503). */
+/** The picker keeps DOM focus on one element. */
 
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -20,7 +20,7 @@ const TAGS = [
   { id: 'cloth', label: 'Cloth', icon: 'fas fa-tag' },
 ];
 
-/** Four labels chosen so a typed prefix can be wrong in every way that matters (issue 1504). */
+/** Four labels chosen so a typed prefix can be wrong in every way that matters. */
 const TIERS = [
   { id: 'simple', label: 'Simple' },
   { id: 'routed', label: 'Routed by check' },
@@ -102,7 +102,7 @@ function search(panel, term) {
   return field;
 }
 
-/** Press a key AT A STATED CLOCK (issue 1504). */
+/** Press a key at a stated clock. */
 function pressKeyAt(key, at) {
   const realNow = Date.now;
   Date.now = () => at;
@@ -118,7 +118,7 @@ function searchWithCaret(panel, term, caret) {
   return placeCaret(search(panel, term), caret);
 }
 
-describe('1503 SearchablePopover — the listbox focus model', () => {
+describe('SearchablePopover — the listbox focus model', () => {
   before(harness.setup);
   after(harness.teardown);
 
@@ -533,7 +533,7 @@ describe('1503 SearchablePopover — the listbox focus model', () => {
     });
   });
 
-  // ── THE OPENING KEYS (issue 1504) ─────────────────────────────────────────────────────────
+  // ── the opening keys ─────────────────────────────────────────────────────────
   describe('the opening keys of a CLOSED trigger holder', () => {
     /** The search-suppressed shape, focused, panel shut — the state a GM tabs into. */
     async function mountClosedHolder(props = {}) {
@@ -602,7 +602,7 @@ describe('1503 SearchablePopover — the listbox focus model', () => {
     });
   });
 
-  // ── THE TYPE-AHEAD (issue 1504) ───────────────────────────────────────────────────────────
+  // ── the type-ahead ───────────────────────────────────────────────────────────
   describe('the type-ahead, whose primary case is a CLOSED trigger', () => {
     /** The search-suppressed shape, focused, with the panel shut — the state a GM tabs into. */
     async function mountClosedTrigger() {
@@ -1117,7 +1117,7 @@ describe('1503 SearchablePopover — the listbox focus model', () => {
     });
   });
 
-  describe('the grid form`s column count (issue 2459)', () => {
+  describe('the grid form`s column count', () => {
     const TEN = Array.from({ length: 10 }, (_, index) => ({
       id: `tile-${index + 1}`,
       label: `Tile ${index + 1}`,
@@ -1291,7 +1291,7 @@ describe('1503 SearchablePopover — the listbox focus model', () => {
     });
   });
 
-  describe('Tab and focus leaving the picker (issues 2598, 2676, 2702)', () => {
+  describe('Tab and focus leaving the picker', () => {
     const footer = createRawSnippet(() => ({
       render: () => '<div><button type="button" data-test-footer-stop>Done</button></div>',
     }));

@@ -1,8 +1,7 @@
 /**
- * What the manager's page header says on every route (issue 1720). The expected answers below are
+ * What the manager's page header says on every route. The expected answers below are
  * transcribed from the shell's own `viewKicker`, `viewTitle`, `viewSubtitle` and
- * `headerActionsLabel` as they stood at `b581be315`, before the move, so this is an oracle rather
- * than a re-reading of the module it tests.
+ * `headerActionsLabel`, so this is an oracle rather than a re-reading of the module it tests.
  *
  * The localizer here answers with the key, which is the fact this suite owns: a route wearing its
  * sibling's key renders plausible copy and is invisible to a string assertion. The rendered
@@ -214,7 +213,7 @@ const ROUTES = Object.freeze({
     kicker: '',
     title: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle',
     subtitle: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueSubtitle',
-    // Named for the Premium advert, the one thing its group can hold (issue 2220).
+    // Named for the Premium advert, the one thing its group can hold.
     actionsLabel: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueActions',
     actionsFamily: 'world',
   },
@@ -727,7 +726,7 @@ describe('headerModel', () => {
     assert.equal(copy('simple'), null, 'another mode keeps the shipped lede');
   });
 
-  it('heads Checks › Crafting in an iterative system with its per-session lede alone (issue 3087)', () => {
+  it('heads Checks › Crafting in an iterative system with its per-session lede alone', () => {
     const iterativeSystem = { name: SYSTEM_NAME, resolutionMode: 'iterative' };
     for (const view of ['checks-crafting', CHECKS_REDIRECT_VIEW]) {
       assert.deepEqual(answersOf(openModel(view, { selectedSystem: iterativeSystem }).model), {
@@ -753,7 +752,7 @@ describe('headerModel', () => {
     }
   });
 
-  it('ranks the circumstances clause second in the Sessions lede, on or off (issue 3090)', () => {
+  it('ranks the circumstances clause second in the Sessions lede, on or off', () => {
     const lede = (circumstances) =>
       iterativeHeaderCopy({
         currentView: 'iterative-sessions',
@@ -774,7 +773,7 @@ describe('headerModel', () => {
     );
   });
 
-  it('names the modifiers in one clause with the statuses, in the shipped copy too (issue 3088)', () => {
+  it('names the modifiers in one clause with the statuses, in the shipped copy too', () => {
     const lede = (text) =>
       iterativeHeaderCopy({
         currentView: 'iterative-sessions',

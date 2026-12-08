@@ -1,6 +1,6 @@
 /**
- * The pure presentation model behind the four TOOL screens of epic 1357 (issue 1373): the BREAK
- * MODE authored at world scope and overridable per system, plus the catalogue's sorts and search.
+ * The pure presentation model behind the four Tool screens: the break
+ * mode authored at world scope and overridable per system, plus the catalogue's sorts and search.
  * The tri-state selects on the AUTHORING LAYER (`source === 'system' ? systemAuthority :
  * 'inherit'`), because a REDUNDANT override is indistinguishable from an inherit by token alone.
  */

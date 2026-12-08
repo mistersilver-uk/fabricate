@@ -99,7 +99,7 @@ export function withDeadline(promise, ms, label) {
 
 /**
  * Wait until an in-page `predicate` returns truthy, polling on animation frames so a settled layout
- * is detected as soon as it quiesces instead of always paying a fixed wait (R4, #750).
+ * is detected as soon as it quiesces instead of always paying a fixed wait.
  */
 export async function waitForSettled(
   page,
@@ -467,7 +467,7 @@ export async function exerciseManagerPointerTargets(page, systemId) {
   await search.fill('');
   await page.waitForTimeout(250);
 
-  // The browse toolbar's status filter is a shared `<Select>` since issue 1510, so it is driven by
+  // The browse toolbar's status filter is a shared `<Select>`, so it is driven by
   // clicking its trigger and then its row; `selectOption` throws on a `<button role="combobox">`.
   const statusFilter = page
     .locator('.fabricate-manager .manager-filter .fabricate-select-trigger')
@@ -565,7 +565,7 @@ export async function exerciseManagerSystemEditPointerTargets(page, systemId) {
     .first()
     .fill('A field alchemy system for gathering herbs and brewing reliable remedies.');
   // The recipe-resolution-mode control lives in the Crafting Settings section
-  // (`data-crafting-resolution-mode-option`), not on the system-edit view (issue 511).
+  // (`data-crafting-resolution-mode-option`), not on the system-edit view.
   await softClick(page.locator('.fabricate-manager [data-edit-control="advanced-options"] input'), {
     trial: true,
   });
@@ -594,7 +594,7 @@ export async function exerciseManagerEnvironmentPointerTargets(page) {
   await search.fill('');
   await page.waitForTimeout(250);
 
-  // Both filters are shared `<Select>`s since issue 1510, addressed by the `aria-label` each
+  // Both filters are shared `<Select>`s, addressed by the `aria-label` each
   // trigger keeps; `selectOption` throws on a `<button role="combobox">`.
   const environmentFilter = (axis) =>
     page
@@ -669,7 +669,7 @@ export async function installNotificationHidingCss(page) {
  */
 /**
  * Wait for every Fabricate window (manager, shared app) and any dirty-draft
- * "Discard Changes" prompt to leave the DOM after a close sweep (R5, #750).
+ * "Discard Changes" prompt to leave the DOM after a close sweep.
  * Replaces the two blanket 500ms waits per `closeOpenApplications` attempt with
  * an event-driven detach check; the close usually completes well under 500ms.
  * The capped fallback preserves the old fixed pacing if a window is slow to go,
@@ -1058,7 +1058,7 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
       }
     }
 
-    // Delete the issue #489 craft-execution coverage systems (and any gather environments/items
+    // Delete the craft-execution coverage systems (and any gather environments/items
     // they own).
     if (
       Array.isArray(cleanupData.executionSystemIds) &&
@@ -1090,7 +1090,7 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
 
     // Delete the dedicated single-purpose systems: the broken one seeded for the
     // overview/banner captures, and the restricted-visibility one seeded for the recipe rail's
-    // access branch (issue 643).
+    // access branch.
     const singlePurposeSystemIds = [
       cleanupData.blockedSystemId,
       cleanupData.restrictedSystemId,

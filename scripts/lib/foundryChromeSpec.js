@@ -72,7 +72,7 @@ export const FOUNDRY_CHROME_SPEC = Object.freeze({
  * FOUNDRY_CHROME_SPEC} transcribes the window frame.
  */
 export const FOUNDRY_DIALOG_SPEC = Object.freeze({
-  /** `static DEFAULT_OPTIONS` (dialog.mjs:140-152). */
+  /** `static DEFAULT_OPTIONS`. */
   defaultOptions: Object.freeze({
     id: 'dialog-{id}',
     classes: Object.freeze(['dialog']),
@@ -111,7 +111,7 @@ export const FOUNDRY_DIALOG_SPEC = Object.freeze({
   factoryPosition: Object.freeze({ width: 400 }),
 });
 
-/** The two buttons `DialogV2.confirm` unshifts onto the caller's list (dialog.mjs:315-323). */
+/** The two buttons `DialogV2.confirm` unshifts onto the caller's list. */
 export function confirmDialogButtons({ yes = {}, no = {} } = {}) {
   return [
     { action: 'yes', label: 'COMMON.Yes', icon: 'fa-solid fa-check', callback: () => true, ...yes },
@@ -130,7 +130,7 @@ export function confirmDialogButtons({ yes = {}, no = {} } = {}) {
   ];
 }
 
-/** The single button `DialogV2.prompt` unshifts (`dialog.mjs:338-344`). */
+/** The single button `DialogV2.prompt` unshifts. */
 export function promptDialogButtons(ok = {}) {
   return [
     { action: 'ok', label: 'COMMON.Confirm', icon: 'fa-solid fa-check', default: true, ...ok },
@@ -141,28 +141,27 @@ export function promptDialogButtons(ok = {}) {
 export function resolveDialogChrome(config = {}) {
   const declared = config.window ?? {};
   return {
-    // dialog.mjs:143 — a `<dialog>`, not a `<div>`; `.application.dialog:not([open])` is
+    // A `<dialog>`, not a `<div>`; `.application.dialog:not([open])` is
     // `display: none`, so it is invisible until `show()`/`showModal()`.
     tag: FOUNDRY_DIALOG_SPEC.defaultOptions.tag,
     classes: frameClassesFor({
-      // dialog.mjs:142 `classes: ["dialog"]`, concatenated with the caller's.
+      // `classes: ["dialog"]`, concatenated with the caller's.
       classes: [...FOUNDRY_DIALOG_SPEC.defaultOptions.classes, ...(config.classes ?? [])],
-      // dialog.mjs:148 `frame: true`, which is what makes `application` get unshifted.
+      // `frame: true`, which is what makes `application` get unshifted.
       window: { frame: FOUNDRY_DIALOG_SPEC.defaultOptions.window.frame },
     }),
     window: {
-      // application.mjs:66-67 — DialogV2 overrides neither, so a dialog with no `window.title`
-      // renders an empty title bar and a hidden icon.
+      // `ApplicationV2` leaves `window.title` and `window.icon` empty and DialogV2 overrides
+      // neither, so a dialog with no `window.title` renders an empty title bar and a hidden icon.
       title: declared.title ?? '',
       icon: declared.icon ?? '',
-      // application.mjs:68-72.
       controls: declared.controls ?? [],
       resizable: declared.resizable ?? false,
       contentTag: declared.contentTag ?? 'section',
       contentClasses: declared.contentClasses ?? [],
     },
     position: {
-      // application.mjs:80-83 `width: "auto", height: "auto"`.
+      // `width: "auto", height: "auto"`.
       width: config.position?.width ?? 'auto',
       height: config.position?.height ?? 'auto',
     },

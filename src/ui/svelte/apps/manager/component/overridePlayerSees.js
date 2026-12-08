@@ -76,7 +76,7 @@ export function checkOverrideField(evaluation) {
 /**
  * Whether a kept `adjustmentOverride` breaks its kind's rule — the SAME rule
  * `checksReadiness.js`'s `adjustmentInvalidForKind` grades a check's own base and tier
- * adjustments by (issue 2078). Only an attribute target's override is graded; a fixed target's DC
+ * adjustments by. Only an attribute target's override is graded; a fixed target's DC
  * override has no kind to break.
  */
 export function overrideInvalidForKind({ attribute, kind, adjustmentOverride }) {

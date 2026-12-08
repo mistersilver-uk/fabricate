@@ -1,6 +1,6 @@
 /**
  * The essence block: every `match.type === 'essence'` option in one ingredient set, funded jointly
- * from the stacks the component/tag groups left in the ledger (issue 917).
+ * from the stacks the component/tag groups left in the ledger.
  */
 import { getFabricateFlag } from '../config/flags.js';
 import { clampAllocation, deliveredEssences, greedyAllocate } from '../utils/essenceAllocation.js';
@@ -155,7 +155,7 @@ function essenceCarriers(members, availableItems, remaining, resolveEssences, in
     : scannedEssenceCarriers(availableItems, remaining, resolveEssences, neededIds);
 }
 
-/** Carriers read off the pass index (issue 1083), which re-reads only the ledger per terminal. */
+/** Carriers read off the pass index, which re-reads only the ledger per terminal. */
 function indexedEssenceCarriers(indexedCarriers, remaining, neededIds) {
   return indexedCarriers.flatMap((carrier) => {
     const ownedUnits = Number(remaining.get(carrier.itemKey) || 0);

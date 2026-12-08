@@ -124,7 +124,7 @@ describe('SegmentedControl (mounted)', () => {
     );
   });
 
-  // ── The semantic variant ramp (issue 1286) ─────────────────────────────────────
+  // ── The semantic variant ramp ─────────────────────────────────────
   it('tints the active segment for EVERY declared variant, and paints each one', async () => {
     const options = [
       { value: 'minor', variant: 'info', label: 'Minor' },
@@ -197,7 +197,7 @@ describe('SegmentedControl (mounted)', () => {
     );
   });
 
-  // ── The icon-only variant (issue 1036) ──────────────────────────────────────────
+  // ── The icon-only variant ──────────────────────────────────────────
   it('adds is-icon-only to the track only when iconOnly is set', async () => {
     const plain = await harness.mount({ options: OPTIONS, value: 'destroyed', groupName: 'g' });
     assert.equal(
@@ -315,7 +315,7 @@ describe('SegmentedControl (mounted)', () => {
     );
   });
 
-  // ── The tag TONE (issue 1373) ───────────────────────────────────────────────────
+  // ── The tag tone ───────────────────────────────────────────────────
   it('adds is-tag to the track only when tone is set, and leaves the segments alone', async () => {
     const plain = await harness.mount({ options: OPTIONS, value: 'destroyed', groupName: 'g' });
     assert.equal(
@@ -376,14 +376,13 @@ describe('SegmentedControl (mounted)', () => {
     }
   });
 
-  // ── THE PILL SHAPE AND THE SOFT-ACCENT TONE (issue 1371) ───────────────────────────────
-  // The reference draws its entry filter (`proto:5457`, `All / With rules / Without`) as a RUN
-  // OF SEPARATE PILLS rather than as tiles inside a frame: no track fill, no track edge, radius
-  // 999 per segment, every segment at 600, the idle one a real tile on `--fab-bg-1` behind a
-  // `--fab-border` hairline and the chosen one soft accent. Two props, on the two axes this
-  // component already separates — `shape` for the construction, `tone` for the paint — because
-  // the shipped `tone="accent"` is the OTHER accent control (`proto:1558`, the cohort switch,
-  // solid fill on a bare idle segment) and both have to keep rendering.
+  // ── the pill shape and the soft-accent tone ────────────────────────────────────────────
+  // The pill shape draws a run of separate pills rather than tiles inside a frame: no track
+  // fill, no track edge, radius 999 per segment, every segment at 600, the idle one a real tile
+  // on `--fab-bg-1` behind a `--fab-border` hairline and the chosen one soft accent. Two props,
+  // on the two axes this component separates — `shape` for the construction, `tone` for the
+  // paint — because `tone="accent"` is the other accent control (the cohort switch, solid fill
+  // on a bare idle segment) and both have to keep rendering.
   it('adds is-pill to the track only when shape is set, and rounds only the segments', async () => {
     const plain = await harness.mount({ options: OPTIONS, value: 'destroyed', groupName: 'g' });
     assert.equal(
@@ -534,7 +533,7 @@ describe('SegmentedControl (mounted)', () => {
   });
 
   it('states the pill run and the soft accent in tokens, at the reference values', () => {
-    // `proto:5457` exactly: radius 999 per segment, `font: 600`.
+    // Radius 999 per segment, `font: 600`.
     const styleBlock = segmentedSource.slice(segmentedSource.indexOf('<style>'));
     const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const rule = (head, declaration) =>
@@ -610,8 +609,8 @@ describe('SegmentedControl (mounted)', () => {
   });
 });
 
-// Issue 2644: the per-mount name fallback, the re-sync after `onChange`, and the radio's clip.
-describe('SegmentedControl names its radios and puts the check back on value (issue 2644)', () => {
+// The per-mount name fallback, the re-sync after `onChange`, and the radio's clip.
+describe('SegmentedControl names its radios and puts the check back on value', () => {
   const radiosOf = (root) => [...root.querySelectorAll('input[type="radio"]')];
   const checkedOf = (root) => radiosOf(root).map((radio) => radio.checked);
   /** Checks `radio` and focuses it as the platform does on a key, then fires its `change`. */

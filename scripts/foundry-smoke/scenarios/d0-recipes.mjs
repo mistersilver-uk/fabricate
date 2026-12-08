@@ -56,8 +56,8 @@ export default {
       label: 'manager-recipes-normal',
     });
 
-    // --------------------------------------------------------------------- Issue 1010 — the
-    // recipe browser's bulk edit rail panel, in its three frames.
+    // --------------------------------------------------------------------- The recipe
+    // browser's bulk edit rail panel, in its three frames.
     await captureBulkEditFrame(ctx, {
       studio: RECIPE_BULK_EDIT_STUDIO,
       stepName: 'recipes-bulk-edit',
@@ -128,7 +128,7 @@ export default {
       },
     });
 
-    // The rich recipe row (issue 643) is the highest horizontal-overflow risk in the manager:
+    // The rich recipe row is the highest horizontal-overflow risk in the manager:
     // identity + I/O readout + check pill + lock + toggle + three actions on one line.
     await setManagerWindowSize(page, { width: 900, height: 700 });
     await assertRecipeRowsHittable(page, 'recipes narrow');
@@ -162,7 +162,7 @@ export default {
       await openManagerCraftingSection(page, 'recipes', 'recipes');
     }
 
-    // Issue 801 — the grouped-category continuation frame for the recipe library.
+    // The grouped-category continuation frame for the recipe library.
     await captureGroupedContinuationFrame(ctx, {
       stepName: 'recipes-grouped-continuation',
       failMessage: 'Recipes grouped continuation capture failed',
@@ -180,7 +180,7 @@ export default {
             const recipe = await rm.createRecipe(
               {
                 name: `Continuation Draught ${String(index).padStart(2, '0')}`,
-                description: 'Issue 801 grouped-pagination continuation fixture.',
+                description: 'Grouped-pagination continuation fixture.',
                 craftingSystemId: sysId,
                 ingredientSets: [
                   {
@@ -221,7 +221,7 @@ export default {
         }, ids),
     });
 
-    // Issue 806 — prove the editor round-trip preserves the browser's view-state
+    // Prove the editor round-trip preserves the browser's view-state
     // (category filter + collapsed group) rather than resetting it on the remount.
     await captureRecipeEditorRoundtrip(ctx, craftingSetup);
 
@@ -236,7 +236,7 @@ export default {
         .first()
         .waitFor({ state: 'visible', timeout: 5000 });
       // The Books & Scrolls surface is deliberately populated: the items seeded for "Brew
-      // Healing Potion" (issue 796) plus the two seeded for the Validation-tab captures (797).
+      // Healing Potion" plus the two seeded for the Validation-tab captures.
       await assertNoScreenshotOverlays(page);
       await screenshot(page, 'manager-books-scrolls-normal');
       await openManagerCraftingSection(page, 'settings', 'crafting-settings');
@@ -254,7 +254,7 @@ export default {
       process.stderr.write(`Crafting group surface capture failed: ${error.message}\n`);
     }
 
-    // Recipe-item editor → Validation tab (issue 797): brought to parity with the recipe
+    // Recipe-item editor → Validation tab, which matches the recipe
     // editor's Validation tab (summary card + Passing/Blocking count tiles + grouped bordered
     // rows with status pills).
     try {
@@ -293,7 +293,7 @@ export default {
       process.stderr.write(`Recipe-item validation capture failed: ${error.message}\n`);
     }
 
-    // Recipes → open the editor so the Overview tab's identity card is captured (#387).
+    // Recipes → open the editor so the Overview tab's identity card is captured.
     await openManagerRecipeEditor(page, 'Brew Healing Potion');
     await page
       .locator('.fabricate-manager [data-recipe-section="identity"]')
@@ -364,9 +364,8 @@ export default {
     await assertNoScreenshotOverlays(page);
     await screenshot(page, 'manager-recipe-edit-ingredients');
 
-    // Issue 684: the essence + currency-cost requirement rows sit below the fold of the
-    // viewport-sized frame above, so they were cropped out of every published frame while the
-    // caption still claimed them.
+    // The essence + currency-cost requirement rows sit below the fold of the viewport-sized frame
+    // above, so this frame scrolls them into view and captures them.
     const ingredientsTab = page
       .locator('.fabricate-manager [data-recipe-tab="ingredients"]')
       .first();
@@ -383,7 +382,7 @@ export default {
     await screenshot(page, 'manager-recipe-edit-ingredients-cost');
 
     // Return to the recipes browser, then open the check-routed recipe whose Validation tab
-    // carries both routed readiness warnings (issue 431 PR-2).
+    // carries both routed readiness warnings.
     await openManagerRecipeEditor(page, 'Routed Check Readiness');
     await page.locator('.fabricate-manager [data-recipe-tab-button="validation"]').first().click();
     await page
@@ -425,8 +424,8 @@ export default {
     await assertNoScreenshotOverlays(page);
     await screenshot(page, 'manager-recipe-edit-multistep');
 
-    // Results-tab coverage (issue 643): the most mode-dependent tab previously had zero
-    // screenshot coverage — which is why the multi-step Results structural bug shipped unseen.
+    // Results-tab coverage: the most mode-dependent tab, captured for a routed-check recipe and a
+    // multi-step one.
     await captureRecipeResultsTab(
       ctx,
       'Routed Check Readiness',
@@ -436,7 +435,7 @@ export default {
 
     // Multi-step: the per-step result content must be VISIBLE (the always-open
     // step accordion) — this is the frame that proves the multi-step Results
-    // renders something (the C1 fix), not an empty tab.
+    // renders something, not an empty tab.
     await captureRecipeResultsTab(
       ctx,
       'Multi-Step Alloy',
@@ -462,8 +461,7 @@ export default {
         .first();
       await disableDialog.waitFor({ state: 'visible', timeout: 10_000 });
       // Load-bearing proof this is the branch's collapse confirm (not a generic prompt): its
-      // body copy AND its 'Disable' confirm button (issue 710's fix commit wired that label
-      // onto the yes action).
+      // body copy and its 'Disable' confirm button, the label its yes action carries.
       await disableDialog
         .getByText('Their steps are kept and restored')
         .first()
@@ -660,7 +658,7 @@ export default {
         label: 'manager-recipe-edit-access-rail',
       });
       results.steps.push({ step: 'recipe-edit-access-rail', passed: true });
-      // The same restricted system's Access view itself (issue 942): the recipe list and its
+      // The same restricted system's Access view itself: the recipe list and its
       // grant inspector, which no other frame reaches. Its own try, so a miss here does not
       // report the editor's rail capture above as failed.
       try {

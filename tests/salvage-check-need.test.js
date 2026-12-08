@@ -27,7 +27,7 @@ test('prompt need distinguishes usable DC, no check, and no single target', () =
   assert.deepEqual(salvageCheckNeed({ mode: 'progressive', config: {}, checkUsable: true }), { kind: 'noSingleTarget' });
 });
 
-test('a count check shows no DC: it grades successes, not its retained DC (issue 2004)', () => {
+test('a count check shows no DC: it grades successes, not its retained DC', () => {
   const config = { dc: 15, evaluation: { product: 'count', direction: 'over', pool: { required: 3 } } };
   assert.equal(salvageDisplayDc({ mode: 'simple', config, component: { salvage: { dcOverride: 9 } } }), null);
   const need = (mode, component, extra = {}) =>
@@ -74,7 +74,7 @@ test('a summed roll-under row names its fixed target, and a character value has 
   assert.deepEqual(
     need({ product: 'count', direction: 'under', pool: { required: 2 } }),
     { kind: 'successes', count: 2, destination: 'pool' },
-    'a count row names its successes, not a DC (issue 2004)'
+    'a count row names its successes, not a DC'
   );
   assert.deepEqual(
     salvageCheckNeed({ mode: 'progressive', config: { evaluation: { direction: 'under' } }, checkUsable: true }),
@@ -82,7 +82,7 @@ test('a summed roll-under row names its fixed target, and a character value has 
   );
 });
 
-test('a routed FIXED tier bands its authored [start, end] through the shared netRange formatter (issue 2152)', () => {
+test('a routed FIXED tier bands its authored [start, end] through the shared netRange formatter', () => {
   const rows = [
     { id: 'o1', name: 'Fail', success: false, threshold: null, start: -2, end: -1, results: [] },
     { id: 'o2', name: 'Pass', success: true, threshold: null, start: 10, end: 20, results: [] },
@@ -108,7 +108,7 @@ test('a routed FIXED tier bands its authored [start, end] through the shared net
   );
 });
 
-test('a count check names its successes needed and the salvager\'s per-die test (issue 2006)', () => {
+test('a count check names its successes needed and the salvager\'s per-die test', () => {
   const localize = (key, data) => fill(shippedLocalize(key), data ?? {});
   const actor = { getRollData: () => ({ skills: { craft: { value: 7 } } }) };
   const target = (pool, { mode = 'simple', component = null, thresholdMode = 'meet' } = {}) =>

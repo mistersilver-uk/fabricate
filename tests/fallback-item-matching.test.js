@@ -1,4 +1,4 @@
-/** Tests for T-097: Runtime fallback item ID matching in RecipeManager. */
+/** Tests for runtime fallback item ID matching in RecipeManager. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -83,7 +83,7 @@ function setupGameFabricate(component) {
 
 // Tests
 
-test('T-097: primary UUID matches — existing behaviour unchanged', () => {
+test('primary UUID matches — existing behaviour unchanged', () => {
   const component = makeComponent({
     id: 'comp1',
     registeredItemUuid: 'Compendium.world.items.iron-ore',
@@ -102,7 +102,7 @@ test('T-097: primary UUID matches — existing behaviour unchanged', () => {
     'Should match via primary registeredItemUuid');
 });
 
-test('T-097: fallback ID matches when primary UUID fails (ingredient)', () => {
+test('fallback ID matches when primary UUID fails (ingredient)', () => {
   const component = makeComponent({
     id: 'comp1',
     registeredItemUuid: 'Compendium.world.items.new-iron-ore', // different from item's uuid
@@ -124,7 +124,7 @@ test('T-097: fallback ID matches when primary UUID fails (ingredient)', () => {
     'Should match via aliasItemUuids when primary UUID fails');
 });
 
-test('T-097: fallback ID checked for tools', () => {
+test('fallback ID checked for tools', () => {
   const component = makeComponent({
     id: 'mortar',
     name: 'Mortar and Pestle',
@@ -148,7 +148,7 @@ test('T-097: fallback ID checked for tools', () => {
     'Should match tool via aliasItemUuids using compendium source');
 });
 
-test('T-097: name match still works as last resort (no registeredItemUuid, no fallbacks)', () => {
+test('name match still works as last resort (no registeredItemUuid, no fallbacks)', () => {
   const component = makeComponent({
     id: 'comp1',
     name: 'Iron Ore',
@@ -167,7 +167,7 @@ test('T-097: name match still works as last resort (no registeredItemUuid, no fa
     'Should match via name when no registeredItemUuid and no fallbacks');
 });
 
-test('T-097: legacy UUID-only workflows unchanged (no aliasItemUuids field)', () => {
+test('legacy UUID-only workflows unchanged (no aliasItemUuids field)', () => {
   // Component without aliasItemUuids field at all (legacy data shape)
   const component = {
     id: 'comp1',

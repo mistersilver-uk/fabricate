@@ -1,6 +1,6 @@
 /**
- * `1.25.0` — seed `failureResultPolicy: 'never'` onto every check block that ALREADY EXISTS on disk
- * (issue 1098; spec § Failure-Result Policy Seed Migration owns every rule, its no-behaviour-change
+ * `1.25.0` — seed `failureResultPolicy: 'never'` onto every check block that already exists on disk
+ * (spec § Failure-Result Policy Seed Migration owns every rule, its no-behaviour-change
  * purpose and why the runner's before-any-load ordering is load-bearing).
  */
 

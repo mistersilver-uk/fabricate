@@ -3,7 +3,7 @@
   IoTable is the recipe detail's material-economy region and the composition root for the
   requirement surface: the slot rail with its single open chooser (the group's alternatives as
   tiles, then its held-stack picker or the shared essence pool when it has either) and the
-  consumption-plan panel, followed by three `DataTable`s (issue 1782): the legacy set-level essences,
+  consumption-plan panel, followed by three `DataTable`s: the legacy set-level essences,
   the tools and the produced outputs, each bounded and unpaged.
 
   Legacy set-level `ingredientSet.essences` are threshold-only and never consumed, so they
@@ -56,6 +56,8 @@
     formatList = localeFormatList,
     // DOM id namespace, so several rails (a multi-step list) never collide.
     idPrefix = 'fabricate-req',
+    // True inside a step's card, so the plan draws as a well one level down.
+    nested = false,
   } = $props();
 
   const slots = $derived(buildRequirementSlots(craftability, { chosenGroupIds }));
@@ -161,7 +163,7 @@
 {#snippet outputCell(item, column)}
   {#if item.kind === 'group'}
     {#if column.key === 'name'}
-      <!-- A choice group (issue 1773): who chooses and how many, over its alternatives. -->
+      <!-- A choice group: who chooses and how many, over its alternatives. -->
       <Well label={item.name}>
         <ul class="crafting-io-outputs">
           {#each item.members as member, memberIndex (member.name + memberIndex)}
@@ -216,11 +218,12 @@
         {onPickForMe}
         chooser={openStacks.length > 0 || poolOpen ? chooser : null}
       />
-      <ConsumptionPlanPanel {plan} {overshoots} {formatList} />
+      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} />
     </div>
   {/if}
 
   {#if essences.length > 0}
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="essences"
       heading={localize('FABRICATE.App.Crafting.Io.Essences')}
@@ -233,6 +236,7 @@
   {/if}
 
   {#if tools.length > 0}
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="tools"
       heading={localize('FABRICATE.App.Crafting.Io.Tools')}
@@ -245,6 +249,7 @@
   {/if}
 
   {#if outputs.length > 0}
+    <!-- DataTable has no frameless form, so inside a nested step card this table keeps its own frame. -->
     <DataTable
       data-io-group="outputs"
       heading={localize('FABRICATE.App.Crafting.Io.Output')}

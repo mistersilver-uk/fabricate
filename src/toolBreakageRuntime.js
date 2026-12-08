@@ -6,7 +6,7 @@ import { effectiveToolBreakageAuthority } from './systems/toolBreakageAuthority.
 import { untrimmedStringOrEmpty as stringOrEmpty } from './utils/scalars.js';
 
 /**
- * Before creation (issue 780), always the replacement's component id. `toolId` is co-stamped only
+ * Before creation, always the replacement's component id. `toolId` is co-stamped only
  * when exactly one tool links that component: the matcher reads `toolId`, and zero or several is
  * ambiguous. Shared by both replacement creators, so they cannot drift.
  */
@@ -231,7 +231,7 @@ export function evaluateCheckBreakageCondition(condition, checkResult) {
 }
 
 /**
- * The one pure trigger evaluator all three activities share (issue 419). Only an engine-evaluated
+ * The one pure trigger evaluator all three activities share. Only an engine-evaluated
  * result can force-break; the legacy per-tier `data.breakTools` always does; a configured trigger
  * fires only when it opts in and matches.
  */
@@ -323,7 +323,7 @@ export function createToolBreakageRuntime({
     });
   }
 
-  // The effective authority (issues 419, 1363); re-defaulting to `toolSpecific` here would make
+  // The effective authority; re-defaulting to `toolSpecific` here would make
   // an authored world authority inert.
   function resolveAuthority(system) {
     return effectiveToolBreakageAuthority(system);
@@ -351,7 +351,7 @@ export function createToolBreakageRuntime({
       const planned = [];
       for (const { tool, item, virtual, breakable } of matched.items) {
         const model = tool instanceof Tool ? tool : Tool.fromJSON(tool);
-        // A presence-only match (issue 557) must not be consumed, so it counts as virtual.
+        // A presence-only match must not be consumed, so it counts as virtual.
         const spared = breakable === false && !virtual && !!item;
         // A virtual match has no owned item; under checkDriven both are recorded as skipped.
         if (virtual || !item || spared) {
@@ -442,7 +442,7 @@ export function createToolBreakageRuntime({
       const evidence = [];
       for (const { tool: toolData, item, virtual, breakable } of matched.items) {
         const tool = toolData instanceof Tool ? toolData : Tool.fromJSON(toolData);
-        // A presence-only match (issue 557) must not be consumed, so it counts as virtual.
+        // A presence-only match must not be consumed, so it counts as virtual.
         const spared = breakable === false && !virtual && !!item;
         // A virtual match has no owned item; under checkDriven both are recorded as skipped.
         if (virtual || !item || spared) {

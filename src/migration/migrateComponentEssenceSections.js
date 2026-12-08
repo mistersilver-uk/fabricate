@@ -1,7 +1,7 @@
 /**
  * `1.32.0` — ELECT each world component's `essences` map and MARK every membership record's
- * `inherit.essences` switch (issue 1371; spec § Component Essence Sections owns why it is a THIRD
- * PASS and why THE GUARD IS PER ENTITY). Pure, idempotent, version-gated.
+ * `inherit.essences` switch (spec § Component Essence Sections owns why it is a third pass and
+ * why the guard is per entity). Pure, idempotent, version-gated.
  */
 
 import {

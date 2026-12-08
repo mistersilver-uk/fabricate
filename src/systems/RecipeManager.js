@@ -71,7 +71,7 @@ const FALLBACK_RECIPE_IMG = 'icons/sundries/documents/document-bound-white-tan.w
 // its glyph rather than a bag icon.
 const FALLBACK_COMPONENT_IMG = 'icons/svg/item-bag.svg';
 
-/** Whether a retained alchemy signature report's guard still describes the world (issue 1074). */
+/** Whether a retained alchemy signature report's guard still describes the world. */
 function signatureGuardsMatch(previous, next) {
   return (
     previous.recipesToken === next.recipesToken &&
@@ -98,7 +98,7 @@ function ownersOfRecipeEntry(entry) {
 }
 
 /** Why an import skipped a recipe: `invalid`, or `signature-conflict` when EVERY issue is an
- * alchemy signature collision (issue 1167). */
+ * alchemy signature collision. */
 function importConflictReason(issues) {
   const list = Array.isArray(issues) ? issues : [];
   const collisionOnly =
@@ -107,7 +107,7 @@ function importConflictReason(issues) {
 }
 
 /** The repository the manager builds when the caller injects none. The adapter takes a `corpus`
- * thunk because `game.settings.set` has no addressable element (issue 1089). */
+ * thunk because `game.settings.set` has no addressable element. */
 function buildDefaultRecipeRepository({ corpus }) {
   return new SettingsCraftingDefinitionRepository({
     settingKey: SETTING_KEYS.RECIPES,
@@ -176,18 +176,18 @@ function validationSeams(manager) {
 
 /** Manages recipe storage, retrieval, and CRUD operations */
 export class RecipeManager {
-  /** Every `deps` entry defaults to the `game.fabricate` globals or the settings-backed adapter
-   * (issues 1072, 1089), so existing constructions are unaffected. */
+  /** Every `deps` entry defaults to the `game.fabricate` globals or the settings-backed adapter,
+   * so existing constructions are unaffected. */
   constructor({
     getCraftingSystem = null,
     getCraftingSystemManager = null,
     repository = null,
-    // The world currency configuration (issue 1278); absent, the affordance resolver falls back.
+    // The world currency configuration; absent, the affordance resolver falls back.
     currencyConfigStore = null,
     characterLibrariesStore = null,
   } = {}) {
     this.currencyConfigStore = currencyConfigStore;
-    // The world character libraries (issue 1308); absent, the module registry is the fallback.
+    // The world character libraries; absent, the module registry is the fallback.
     this._characterLibrariesStore = characterLibrariesStore;
     this.recipes = new Map();
     this.initialized = false;
@@ -200,7 +200,7 @@ export class RecipeManager {
     });
     // The retained cohort, rebuilt lazily. Holds IDS, so only an add/remove/move invalidates it.
     this._cohortCache = null;
-    // The retained per-system alchemy signature reports (issue 1074), each with its guard.
+    // The retained per-system alchemy signature reports, each with its guard.
     /** @type {Map<string, {guard: object, report: object}>} */
     this._signatureReports = new Map();
     this.getCraftingSystem = typeof getCraftingSystem === 'function' ? getCraftingSystem : null;
@@ -211,7 +211,7 @@ export class RecipeManager {
     this._repository = repository ?? buildDefaultRecipeRepository({ corpus: () => this.recipes });
   }
 
-  /** The crafting-system manager collaborator (issue 1072), resolved per call and never cached:
+  /** The crafting-system manager collaborator, resolved per call and never cached:
    * `game.fabricate` is assembled during `ready`, after the managers are constructed. */
   _systemManager() {
     if (this._getCraftingSystemManager) return this._getCraftingSystemManager() ?? null;
@@ -219,7 +219,7 @@ export class RecipeManager {
   }
 
   /** The seam bag handed to the currency affordance layer, so the per-recipe probe reaches the
-   * injected collaborator rather than the `game.fabricate` global (issue 1072). */
+   * injected collaborator rather than the `game.fabricate` global. */
   _currencySeams() {
     return {
       getCraftingSystemManager: () => this._systemManager(),
@@ -228,7 +228,7 @@ export class RecipeManager {
   }
 
   /** A {@link SignatureValidator} source shared by the enable-time gate and the post-mutation
-   * reconciliation (issue 1072); the gate supplies its own `getRecipesForSystem`, because it
+   * reconciliation; the gate supplies its own `getRecipesForSystem`, because it
    * substitutes the candidate for its still-disabled stored copy. */
   _signatureSource(systemManager, getRecipesForSystem) {
     return {
@@ -248,8 +248,8 @@ export class RecipeManager {
     }
   }
 
-  /** Reject a recipe id that cannot serve as a durable-flag MAP KEY (issue 1143):
-   * `Document#update` dot-expands an `ObjectField`, so a dotted id becomes a SUBTREE. */
+  /** Reject a recipe id that cannot serve as a durable-flag map key:
+   * `Document#update` dot-expands an `ObjectField`, so a dotted id becomes a subtree. */
   _assertValidRecipeId(id) {
     if (!isSafeFlagKeySegment(id)) {
       throw new Error(
@@ -272,7 +272,7 @@ export class RecipeManager {
   }
 
   /**
-   * Persist a recipe mutation through the definition repository (issue 1089). Argument-less
+   * Persist a recipe mutation through the definition repository. Argument-less
    * `save()` is the whole-corpus write; `save({put|delete|batch})` names the records touched.
    *
    * > A named `save({put|delete|batch})` may only be issued for records the SAME operation
@@ -285,7 +285,7 @@ export class RecipeManager {
 
   /** Re-read the persisted recipes setting into the in-memory map — the un-guarded,
    * non-persisting refresh path for a replicated change on ANOTHER client. {@link corpusDelta}
-   * advances only the systems that moved and preserves container identity (issue 1078). */
+   * advances only the systems that moved and preserves container identity. */
   reload() {
     // Optional repository capability: `null` means the backend has no synchronous replicated
     // snapshot, so reloading is a no-op rather than a wrong answer.
@@ -296,7 +296,7 @@ export class RecipeManager {
   }
 
   /** Replace the in-memory corpus with a freshly read one, preserving as much identity as the
-   * delta licenses. Extracted from {@link RecipeManager#reload} for an async `loadAll()` (1232). */
+   * delta licenses. Used by {@link RecipeManager#reload}. */
   _adoptCorpus(savedRecipes) {
     const next = new Map();
     for (const recipe of savedRecipes) {
@@ -312,7 +312,7 @@ export class RecipeManager {
       const touched = new Set();
       for (const recipe of next.values()) touched.add(recipe?.craftingSystemId);
       // Also drops the cohort index, keyed on the map object. A reordering is attributable to no
-      // record, so no fact class can be ruled out and the delta routes BROADLY (issue 1078).
+      // record, so no fact class can be ruled out and the delta routes broadly.
       this._advanceRecipeRevision(...touched);
       this._advanceFactScopes([], ...touched);
       return true;
@@ -367,8 +367,8 @@ export class RecipeManager {
     });
 
     if (!validation.valid) {
-      // A structural/reference save failure carries coded, id-free issues the UI can localize
-      // (issue 595); `.message` keeps the headless English aggregate.
+      // A structural/reference save failure carries coded, id-free issues the UI can localize;
+      // `.message` keeps the headless English aggregate.
       throw new RecipePersistenceError('create', recipe.name, validation.issues);
     }
 
@@ -423,7 +423,7 @@ export class RecipeManager {
     });
 
     if (!validation.valid) {
-      // See createRecipe: a coded, id-free persistence error the UI can localize (issue 595), so
+      // See createRecipe: a coded, id-free persistence error the UI can localize, so
       // an ordinary save no longer leaks a set/group id into the toast.
       throw new RecipePersistenceError('update', updatedRecipe.name, validation.issues);
     }
@@ -438,11 +438,11 @@ export class RecipeManager {
     }
 
     // Attributed BEFORE the map write, while `recipe` is still the stored copy, so the domains
-    // come from the fields that actually moved (issue 1078 acceptance criterion 3).
+    // come from the fields that actually moved.
     const editedDomains = this._domainsForRecipeEdit(recipe, updatedRecipe);
     this.recipes.set(recipeId, updatedRecipe);
     // Both systems, because an edit that MOVES a recipe must also invalidate a consumer
-    // watching the system it left (issue 1076).
+    // watching the system it left.
     this._recordChange(editedDomains, recipe.craftingSystemId, updatedRecipe.craftingSystemId);
     if (options.persist !== false) {
       await this.save({ put: updatedRecipe });
@@ -457,14 +457,14 @@ export class RecipeManager {
     return updatedRecipe;
   }
 
-  /** Whether the activation gate would ACCEPT this recipe — the ONE predicate behind the pill,
-   * the pre-flight count and the bulk write's gate (issue 1010). It evaluates a CLONE with
+  /** Whether the activation gate would accept this recipe — the one predicate behind the pill,
+   * the pre-flight count and the bulk write's gate. It evaluates a clone with
    * `enabled: true`, because the validator scans only enabled recipes and would filter the
-   * candidate out of its OWN scan; a LOWER BOUND for collisions a BATCH itself creates. */
+   * candidate out of its own scan; a lower bound for collisions a batch itself creates. */
   canActivateRecipe(recipeOrId) {
     const stored = typeof recipeOrId === 'string' ? this.recipes.get(recipeOrId) : recipeOrId;
     if (!stored) {
-      // Id-free (issue 595): a stale id names nothing a GM could act on anyway.
+      // Id-free: a stale id names nothing a GM could act on anyway.
       const message = 'Recipe not found';
       return { valid: false, errors: [message], issues: [{ code: null, params: {}, message }] };
     }
@@ -473,10 +473,10 @@ export class RecipeManager {
     return this._validateRecipeForActivation(Recipe.fromJSON({ ...source, enabled: true }));
   }
 
-  /** Delete a recipe. This is the LEAF, and it does NOT cascade the recipe-item membership prune
-   * (issue 1132): {@link CraftingSystemManager#deleteRecipes} is the entry point that does, and
+  /** Delete a recipe. This is the leaf, and it does not cascade the recipe-item membership prune:
+   * {@link CraftingSystemManager#deleteRecipes} is the entry point that does, and
    * every GM-initiated delete routes through it bar `deleteSystem` and the importer's orphan
-   * prune. `cleanupFlags=false` and `persist=false` let a batch caller run ONE flag pass and ONE
+   * prune. `cleanupFlags=false` and `persist=false` let a batch caller run one flag pass and one
    * `save()` for the whole batch. */
   async deleteRecipe(recipeId, options = {}) {
     this._assertGM('delete recipe');
@@ -504,7 +504,7 @@ export class RecipeManager {
   }
 
   /** Delete a SET of recipes in ONE `recipes` world write, guarding the in-memory map against a
-   * refused write (issue 1132): the singular form deletes before it persists. */
+   * refused write: the singular form deletes before it persists. */
   async deleteRecipes(recipeIds, options = {}) {
     this._assertGM('delete recipes');
 
@@ -518,7 +518,7 @@ export class RecipeManager {
     const restorePoint = new Map(this.recipes);
     for (const id of removedIds) this.recipes.delete(id);
     // Whole records left, so every fact class they expressed is gone. Also the only
-    // entity-revision advance on this path, which before issue 1078 left every token stale.
+    // entity-revision advance on this path, so no token stays stale.
     this._recordChange(
       ALL_INVALIDATION_DOMAINS,
       ...new Set(removed.map((recipe) => recipe.craftingSystemId))
@@ -549,7 +549,7 @@ export class RecipeManager {
   }
 
   /** Run ONE bulk actor-flag cleanup pass after a batch of deletions. A batch caller MUST name
-   * what it removed (issue 1226): `removedRecipeIds` is the gated sweep's fallback. */
+   * what it removed: `removedRecipeIds` is the gated sweep's fallback. */
   async cleanupOrphanedRecipeFlags({ removedRecipeIds = [] } = {}) {
     await this._cleanupFlagsAfterRecipeMutation({ removedRecipeIds });
   }
@@ -590,7 +590,7 @@ export class RecipeManager {
     return this._bookkeeping.domainsForEdit(previous, next);
   }
 
-  /** The retained `craftingSystemId -> recipe id[]` cohort index (issue 1076). It stores IDS, so
+  /** The retained `craftingSystemId -> recipe id[]` cohort index. It stores ids, so
    * only an add, delete or move can invalidate it. */
   _recipeCohorts() {
     const token = this._bookkeeping.read(REVISION_SCOPES.recipes);
@@ -612,8 +612,8 @@ export class RecipeManager {
     return cohorts;
   }
 
-  /** The retained alchemy signature report for one system (issue 1074), reusable only when ALL
-   * THREE guard clauses hold — TOKENS, CONTAINERS, and the in-place MEMBERS clause. */
+  /** The retained alchemy signature report for one system, reusable only when all
+   * three guard clauses hold — tokens, containers, and the in-place members clause. */
   _alchemySignatureReport(systemId, systemManager) {
     const cached = this._signatureReports.get(systemId);
     const guard = this._captureSignatureReportGuard(systemId, systemManager, cached?.guard);
@@ -662,8 +662,8 @@ export class RecipeManager {
       let intact = true;
       for (const recipeId of cohort) {
         const recipe = this.recipes.get(recipeId);
-        // The truthy `enabled` test mirrors `SignatureValidator`'s own scan scope exactly (issue
-        // 1134): the guard must track the set the audit compiles, not the model's default.
+        // The truthy `enabled` test mirrors `SignatureValidator`'s own scan scope exactly: the
+        // guard must track the set the audit compiles, not the model's default.
         if (!recipe?.enabled) continue;
         if (previous[matched] !== recipe) {
           intact = false;
@@ -686,7 +686,7 @@ export class RecipeManager {
   getRecipes(filters = {}) {
     let recipes;
     // Start from the smallest indexed cohort rather than copying the whole corpus and filtering
-    // it down (issue 1076). Order is the map's insertion order in both branches.
+    // it down. Order is the map's insertion order in both branches.
     if (filters.craftingSystemId === undefined) {
       recipes = [...this.recipes.values()];
     } else {
@@ -830,11 +830,11 @@ export class RecipeManager {
     const currencyUnits = this._resolveNormalizedCurrencyUnits(recipe);
 
     // …and the reason the world's currency cannot be resolved, so a requirement refused for a
-    // CONFIGURATION reason can say so rather than reading as a shortfall (issue 1493).
+    // configuration reason can say so rather than reading as a shortfall.
     const currencyIssue = this._resolveCurrencyIssue(recipe);
 
     // Bind the component-aware essence resolver so an essence GROUP option can draw down items
-    // carrying that essence (issue 649).
+    // carrying that essence.
     const resolveItemEssencesForSet = this._buildEssenceOptionResolver(recipe, resolveComponent);
 
     // Attempt to find a satisfiable ingredient set, capturing both it and the first-set result
@@ -945,7 +945,7 @@ export class RecipeManager {
       currencyIssue
     );
 
-    // Per-group player-facing option/stack choices (issue 552). Empty unless a group offers a real
+    // Per-group player-facing option/stack choices. Empty unless a group offers a real
     // choice, so the common single-option case renders no selector.
     const ingredientChoices = this._buildIngredientChoices(
       recipe,
@@ -971,11 +971,11 @@ export class RecipeManager {
       state.choiceCount = choiceCountByGroup.get(state.groupId) ?? 0;
     }
 
-    // Display-only, and intentionally NOT threaded with the alchemy tier-4 resolver (issue 578):
+    // Display-only, and intentionally not threaded with the alchemy tier-4 resolver:
     // `missing.essences` is forced empty whenever canCraft is true.
     const essenceStates = buildEssenceStates(recipe, seams, displaySet, availableItems, features);
 
-    // The set's shared essence funding (issue 917). Null when the system has essences disabled or
+    // The set's shared essence funding. Null when the system has essences disabled or
     // the set authors no essence requirement.
     const essencePool = buildEssencePool(recipe, seams, displaySet, displaySelection, features);
 
@@ -1176,7 +1176,7 @@ export class RecipeManager {
   }
 
   /** The WORLD-scoped reason this recipe's currency cannot be resolved, or `''`. Without it a
-   * refusal for an unauthored ladder is indistinguishable from an unaffordable cost (issue 1493). */
+   * refusal for an unauthored ladder is indistinguishable from an unaffordable cost. */
   _resolveCurrencyIssue(recipe) {
     const context = resolveCurrencyContext(recipe, this._currencySeams());
     if (!context?.enabled) return '';
@@ -1482,8 +1482,8 @@ export class RecipeManager {
     return FALLBACK_RECIPE_IMG;
   }
 
-  /** Accumulate essences from all available items. `resolveComponent` is the alchemy-path resolver
-   * (issue 578), defaulting to {@link findMatchingComponent}. */
+  /** Accumulate essences from all available items. `resolveComponent` is the alchemy-path
+   * resolver, defaulting to {@link findMatchingComponent}. */
   _accumulateEssences(items, recipe = null, resolveComponent = findMatchingComponent) {
     return accumulateItemEssences(items, {
       components: this._getSystemComponents(recipe),
@@ -1494,7 +1494,7 @@ export class RecipeManager {
   }
 
   /** A per-item essence resolver bound to a recipe's system, for threading into
-   * `resolveIngredientSelection` so an essence GROUP option draws down carriers (issue 649). */
+   * `resolveIngredientSelection` so an essence group option draws down carriers. */
   _buildEssenceOptionResolver(recipe, resolveComponent = findMatchingComponent) {
     const components = this._getSystemComponents(recipe);
     const systemId = recipe?.craftingSystemId;
@@ -1509,7 +1509,7 @@ export class RecipeManager {
     return resolvedComponentsFor(system);
   }
 
-  /** Resolve the first-class Tools library for a recipe's crafting system (issue 561) — the single
+  /** Resolve the first-class Tools library for a recipe's crafting system — the single
    * source of truth the tool matchers resolve owned items against. */
   _getSystemTools(recipe) {
     const systemId = recipe?.craftingSystemId;
@@ -1563,7 +1563,7 @@ export class RecipeManager {
 
     await this.save();
     // No `removedRecipeIds`: an import only ADDS or REPLACES, so nothing was orphaned and the
-    // gate has nothing to fall back to (issue 1226). The sweep is a pure orphan hunt.
+    // gate has nothing to fall back to. The sweep is a pure orphan hunt.
     await this._cleanupFlagsAfterRecipeMutation();
     if (conflicts.length > 0) {
       ui.notifications.warn(this._formatImportConflictReport(conflicts));
@@ -1614,11 +1614,11 @@ export class RecipeManager {
     return validateRecipeForActivation(recipe, validationSeams(this));
   }
 
-  /** The ingredient-signature conflicts a candidate would participate in, as coded, id-free issues
-   * (issue 550), evaluated as though already stored and enabled so an unpersisted recipe is gated
-   * exactly like a stored one (issue 1167). Public because the editor asks this of a LIVE DRAFT on
-   * every keystroke (issue 1201); `systemId` is separable because a draft need not carry
-   * `craftingSystemId`. A conflict's `params` may be the SAME object the retained report holds —
+  /** The ingredient-signature conflicts a candidate would participate in, as coded, id-free
+   * issues, evaluated as though already stored and enabled so an unpersisted recipe is gated
+   * exactly like a stored one. Public because the editor asks this of a live draft on
+   * every keystroke; `systemId` is separable because a draft need not carry
+   * `craftingSystemId`. A conflict's `params` may be the same object the retained report holds —
    * treat it as read-only. */
   getSignatureConflicts(recipe, { systemId = recipe?.craftingSystemId } = {}) {
     if (!systemId) return [];
@@ -1632,10 +1632,10 @@ export class RecipeManager {
     const system = systemManager.getSystem(systemId);
     if (system?.resolutionMode !== 'alchemy') return [];
 
-    // The validator is enabled-scoped (issue 649), but the store copy is still disabled at the
+    // The validator is enabled-scoped, but the store copy is still disabled at the
     // enable transition, so the scan must evaluate the candidate in its place or miss the
     // conflict. `candidateConflicts` substitutes it against the retained report's compiled entries
-    // (issue 1074) instead of re-auditing the system, which made preparing N GM rows O(N^3).
+    // instead of re-auditing the system, which would make preparing N GM rows O(N^3).
     const report = this._alchemySignatureReport(systemId, systemManager);
     if (!report) return [];
 
@@ -1656,7 +1656,7 @@ export class RecipeManager {
 
   /** In an alchemy system, disable every enabled recipe participating in an ingredient signature
    * conflict, to reconcile after an essence/component deletion changes signatures. No-op for
-   * non-alchemy systems. The validator is enabled-scoped (issue 649), so a recipe whose sole
+   * non-alchemy systems. The validator is enabled-scoped, so a recipe whose sole
    * partner is already disabled STAYS enabled: the enabled residual is the collision-free set. */
   async disableSignatureConflicts(systemId) {
     const systemManager = this._systemManager();
@@ -1664,7 +1664,7 @@ export class RecipeManager {
     if (system?.resolutionMode !== 'alchemy') return [];
 
     // No candidate substitution here — this runs AFTER the mutation is stored — so the
-    // whole-system report answers it directly (issues 1072, 1074).
+    // whole-system report answers it directly.
     const report = this._alchemySignatureReport(systemId, systemManager);
     if (!report) return [];
 
@@ -1714,8 +1714,8 @@ export class RecipeManager {
     return validateTagPlaceholders(recipe, validationSeams(this));
   }
 
-  /** Reconcile the actor flags a recipe mutation orphaned, through the shared gate (issue 1226,
-   * `data-models/spec.md` § Valid Id Basis). What replaces an omitted corpus-derived sweep is a
+  /** Reconcile the actor flags a recipe mutation orphaned, through the shared gate
+   * (`data-models/spec.md` § Valid Id Basis). What replaces an omitted corpus-derived sweep is a
    * SUBJECT-TARGETED prune of exactly the ids this mutation removed. */
   async _cleanupFlagsAfterRecipeMutation({ removedRecipeIds = [] } = {}) {
     const runManager = game.fabricate?.getCraftingRunManager?.();

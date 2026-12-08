@@ -1,5 +1,5 @@
 /**
- * The standalone style root's admission clause for the published `Disclosure` (issue 2862), in
+ * The standalone style root's admission clause for the published `Disclosure`, in
  * Chromium: its specimens mounted through the real seam in happy-dom into the player window's
  * `.window-content` and into a bare ApplicationV2 one, their head and body slots filled as a
  * companion fills them, then drawn in one page per palette with `<html>` naming the other. Every

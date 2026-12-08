@@ -1,5 +1,5 @@
 /**
- * The published `Button`'s `size`, `icon`, `busy` and `type` (issue 2773) on Fabricate's real
+ * The published `Button`'s `size`, `icon`, `busy` and `type` on Fabricate's real
  * Svelte runtime, through a fresh seam registered with the adapter's own table, under a Fabricate
  * window root: the class each size writes, the glyph before the label, the busy face's ARIA and its
  * swallowed press, the type each value writes and the submit it makes, and what a value outside a

@@ -1,5 +1,5 @@
 /**
- * The standalone style root's admission clause (issues 2456, 2679, 2680), in Chromium: each
+ * The standalone style root's admission clause, in Chromium: each
  * widened entry's specimens mounted through the real seam in happy-dom into the player window's
  * `.window-content` and into a bare ApplicationV2 one, then drawn in one page per palette with
  * `<html>` naming the other palette. An open overlay's panel is drawn where the seam put it: in
@@ -53,7 +53,7 @@ import {
 } from '../helpers/standaloneRootMeasurement.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-/** The toned cards and wells of issue 2854, which draw nothing focusable either. */
+/** The toned cards and wells, which draw nothing focusable either. */
 const TONES = ['warning', 'success', 'accent', 'info'];
 const TONED_CARDS = TONES.map((tone) => `card-tone-${tone}`);
 const TONED_WELLS = TONES.map((tone) => `well-tone-${tone}`);
@@ -387,7 +387,7 @@ describe('the standalone specimen table', () => {
     }
   });
 
-  it('draws the titled well’s title line in both hosts (issue 3212)', async () => {
+  it('draws the titled well’s title line in both hosts', async () => {
     const titled = SPECIMENS.filter(({ id }) => id === 'well-titled');
     assert.equal(titled.length, 1, 'one titled well specimen');
     const markup = await mountSpecimens(titled);
@@ -396,7 +396,7 @@ describe('the standalone specimen table', () => {
       for (const [host, { target }] of Object.entries(markup[palette]['well-titled'])) {
         document.body.innerHTML = target;
         const line = document.body.querySelector('.fab-well-title');
-        assert.equal(line?.textContent, 'The step has ended', `${palette} ${host}`);
+        assert.equal(line?.textContent, titled[0].props.title, `${palette} ${host}`);
       }
     }
   });

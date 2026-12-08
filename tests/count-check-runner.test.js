@@ -1,5 +1,5 @@
 /**
- * Issue 2004 — a success-counting check at the runner: the refusals raised once a pre-roll
+ * A success-counting check at the runner: the refusals raised once a pre-roll
  * settles or while Foundry rolls, a cancelled prompt, and forcing, stepping, the minimum gate and
  * zero-pool tool breakage, over the core-faithful dice double.
  */

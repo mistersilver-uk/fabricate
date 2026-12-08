@@ -53,8 +53,7 @@ function printReport(result) {
     `\ncheck-svelte-warnings: ${result.warnings.length} Svelte compiler warning(s) across` +
       ` ${result.files} component(s). The bar is zero. Fix the code rather than suppressing the` +
       ' warning: five of the seven this gate was installed for were real accessibility defects' +
-      ' and one was a focus ring the compiler had silently pruned out of every shipped build' +
-      ' (issue 924).'
+      ' and one was a focus ring the compiler had silently pruned out of every shipped build.'
   );
 }
 

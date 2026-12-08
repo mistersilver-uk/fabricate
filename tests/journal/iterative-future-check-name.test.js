@@ -1,5 +1,5 @@
 /**
- * A future step's Check fact names the check (issue 3210): the routed check's name when it has one,
+ * A future step's Check fact names the check: the routed check's name when it has one,
  * else the formula, and never over a check that is off.
  */
 import assert from 'node:assert/strict';

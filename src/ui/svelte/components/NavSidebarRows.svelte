@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  `NavSidebar`'s `labelled` rows and groups, drawn from `managerNavItems.js` entries (issue 1777).
+  `NavSidebar`'s `labelled` rows and groups, drawn from `managerNavItems.js` entries.
   Its own file because `NavSidebar`'s scoped `<style>` would stamp its hash on every row here.
 
   Props:
@@ -16,7 +16,7 @@
     described by a visually hidden reason — pinned by `tests/components/nav-sidebar-mounted.test.js`.
   - A `tierGated` row draws the premium padlock after its marks, hidden from assistive technology;
     a `reveal` row, and the active row, scroll themselves into view within the nav, once each time
-    they start revealing (issues 1213, 3030).
+    they start revealing.
 -->
 <script>
   let { entries = [], itemClass = '', groupClasses = {}, childClasses = {} } = $props();
@@ -46,7 +46,7 @@
   }
 
   // Moves that scroller's own `scrollTop` and only when the row is clipped, so a row already in
-  // view does not scroll (issue 3030). A row with no box (a collapsed rail hides its sub-items)
+  // view does not scroll. A row with no box (a collapsed rail hides its sub-items)
   // has nothing to reveal, and a pinned block over the scroller's top edge hides what is beneath it.
   function scrollNavTo(node) {
     const nav = node.closest('.manager-nav');
@@ -103,7 +103,7 @@
     <i class={item.icon} aria-hidden="true"></i>
     <span class="manager-nav-label" id={item.labelId}>{item.label}</span>
     <!-- A record count, an issue badge naming its unit and an unsaved marker of its own shape stay
-         distinguishable; "Soon" is a word, not a count (issue 1515). -->
+         distinguishable; "Soon" is a word, not a count. -->
     {#each item.markers as marker (marker.kind)}
       {#if marker.kind === 'count'}
         <!-- The unit sits inside the count, so the collapsed rail that hides the count hides it too. -->
@@ -125,7 +125,7 @@
       {:else if marker.kind === 'planned'}
         <span class="manager-nav-planned">{marker.text}</span>
       {:else if marker.kind === 'premium'}
-        <!-- The chip is muted, never removed, once a companion holds the surface (issue 1185). -->
+        <!-- The chip is muted, never removed, once a companion holds the surface. -->
         <span
           class={`manager-nav-premium ${marker.installed ? 'is-installed' : ''}`}
           id={marker.domId}

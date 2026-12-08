@@ -1,5 +1,5 @@
 /**
- * The published `StatBox`'s `children` slot (issue 2841): the band is drawn only while the slot is
+ * The published `StatBox`'s `children` slot: the band is drawn only while the slot is
  * requested, after the figure and label and before the note in both layouts; a published `FillBar`
  * mounted in it adds no role, name or text, so the box is read once; an update that changes the
  * layout, tone or note keeps the slot and what the companion drew there; and the key refuses what
@@ -96,7 +96,7 @@ describe('a published FillBar mounted in the band', () => {
       [],
       'nothing in the box carries a role or a name'
     );
-    assert.equal(box.textContent.replaceAll(/\s+/gu, ' ').trim(), 'Progress 42%');
+    assert.equal(box.textContent.replaceAll(/\s+/gu, ' ').trim(), `${TILE.label} ${TILE.value}`);
     track.destroy();
     handle.destroy();
   });

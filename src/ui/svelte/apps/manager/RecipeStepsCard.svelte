@@ -4,7 +4,7 @@
   multi-step recipe. Each step's header shows its editable duration control (the
   smoke-pinned `[data-recipe-duration-trigger]`) and a delete button (both owned by
   RecipeStepAccordion); the expanded body carries the always-visible inline
-  five-column duration steppers (prototype §5.1) plus the step's name and
+  five-column duration steppers, as the prototype draws them, plus the step's name and
   description. Order and identity are set here; a step's ingredients, results, and
   tools are authored on their own tabs.
 
@@ -26,7 +26,7 @@
 
   let {
     steps = [],
-    // Whether the system applies time requirements (issue 714). When off, the
+    // Whether the system applies time requirements. When off, the
     // per-step duration editors (accordion trigger + expanded steppers) are hidden.
     timeRequirementsEnabled = true,
     // The iterative route model in an iterative system, else `null`; `recipe` is the staged draft.
@@ -114,7 +114,7 @@
     footer={multiStepOff ? undefined : footer}
   >
     {#snippet body(step, index)}
-      <!-- A caller-owned wrapper inside the list's body (issue 1512): the body element is the
+      <!-- A caller-owned wrapper inside the list's body: the body element is the
            primitive's, and a rule keyed on it behind this card's class would put an application
            root in front of a class the primitive writes. -->
       <div class="manager-recipe-steps-editor">

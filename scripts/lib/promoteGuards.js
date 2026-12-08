@@ -1,4 +1,4 @@
-/** Promotion-time release guards for `.github/workflows/promote-to-public.yml` (issue #716). */
+/** Promotion-time release guards for `.github/workflows/promote-to-public.yml`. */
 
 import { resolveChannelConfig } from '../release-s3.js';
 

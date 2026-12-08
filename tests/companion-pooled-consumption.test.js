@@ -1,4 +1,4 @@
-/** `consumePooledHoldings`' behaviour — the pooled holdings CONSUME (issue 1342, Phase 5). */
+/** `consumePooledHoldings`' behaviour — the pooled holdings consume. */
 
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * A version-1 brew's start inputs, derived on the GM from the canonical submission (issue 2574):
+ * A version-1 brew's start inputs, derived on the GM from the canonical submission:
  * the signature matcher's per-option rule, the complete selection plan, and the requirement set
  * the start funds from the submitted units alone.
  */
@@ -11,12 +11,12 @@ import { stageIngredientSet } from './automaticStageBlocker.js';
 import { CraftingLifecycleExecutionError } from './CraftingLifecycleExecutor.js';
 import { readStoredStackQuantity } from './itemStackQuantity.js';
 
-/** The unfunded refusal is a lang key, so the banner and toast localize it (issue 2574). */
+/** The unfunded refusal is a lang key, so the banner and toast localize it. */
 const UNFUNDED_MESSAGE = 'FABRICATE.App.Journal.Reason.AlchemySubmissionUnfunded';
 
 /**
  * The matcher's rule over `{ item, componentId }` records: counting is per occurrence, by the
- * collector's component id (issue 572), and a unit counts towards every option it fits.
+ * collector's component id, and a unit counts towards every option it fits.
  * An essence option is amount-based and ignored under `skipEssence`.
  */
 export function submissionOptionRule({ submittedItems, components, signatureValidator, system }) {

@@ -151,7 +151,7 @@ const JOURNAL_STORE_SHAPE = {
 describe('journalStore', () => {
   before(async () => {
     compiler = createSvelteModuleCompiler('fabricate-journal-');
-    // The store's real import graph, walked rather than restated (issue 1286).
+    // The store's real import graph, walked rather than restated.
     ({ createJournalStore } = await compiler.loadWithClosure(
       'src/ui/svelte/stores/journalStore.svelte.js'
     ));
@@ -169,7 +169,7 @@ describe('journalStore', () => {
     assert.deepEqual(storeMemberKinds(store), shape);
   });
 
-  it('1773: chooseAward sends the picks as one chooseAward command and remembers the settled run', async () => {
+  it('chooseAward sends the picks as one chooseAward command and remembers the settled run', async () => {
     const owed = run({ id: 'owed', lifecycleContract: 'current', actions: { chooseAward: true } });
     const setup = makeServices({ listing: baseListing({ activeRuns: [owed], history: [] }) });
     const store = await loadedStore(setup);
@@ -183,7 +183,7 @@ describe('journalStore', () => {
     assert.equal(store.awardChoiceSettled('owed'), true, 'the crafting outcome stops naming it');
   });
 
-  it('1773: a run owing a reward is counted and filtered under Ready, whatever its own status', async () => {
+  it('a run owing a reward is counted and filtered under Ready, whatever its own status', async () => {
     const activeRuns = [
       run({ id: 'owed-closed', derivedStatus: 'succeeded', awardChoicePending: true }),
       run({ id: 'owed-live', derivedStatus: 'inProgress', awardChoicePending: true }),
@@ -789,7 +789,7 @@ describe('journalStore', () => {
     assert.deepEqual(setup.calls.notify, [expected], 'a refused command is never silent');
   });
 
-  // Issue 3033: the engine's sentence can name a tool or ingredient the recipe hides.
+  // The engine's sentence can name a tool or ingredient the recipe hides.
   it("words a redacted run's refusal by its code, never by the engine's sentence", async () => {
     const refusal = { success: false, message: 'Missing required tool (Qzx-Tool)', blocker: 'toolRequired' };
     const begin = { atStageStart: true, beginStep: true, cancel: true };
@@ -860,7 +860,7 @@ describe('journalStore', () => {
     }
   });
 
-  // Issue 2008: the authority refused the bought dice, so nothing was spent or rolled.
+  // The authority refused the bought dice, so nothing was spent or rolled.
   it('words an additional-dice refusal by its reason, never the generic error', async () => {
     const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1 });
     const setup = makeServices({
@@ -883,7 +883,7 @@ describe('journalStore', () => {
     assert.equal(store.commandError.message, expected);
   });
 
-  // Issue 2008: dice spent before the stage refused are never refunded, so the player is told.
+  // Dice spent before the stage refused are never refunded, so the player is told.
   it('warns of bought dice a roll spent before its stage could not complete', async () => {
     const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1 });
     const setup = makeServices({
@@ -1129,7 +1129,7 @@ describe('journalStore', () => {
     assert.equal(store.busyRunId, '', 'busy flag cleared');
   });
 
-  // Issue 900: the active GM executes a legacy cancel, so it can be refused with only a `reason`.
+  // The active GM executes a legacy cancel, so it can be refused with only a `reason`.
   it('words a legacy cancel refusal as one localized toast with no command error or Retry', async () => {
     const setup = makeServices({ cancelResult: { success: false, reason: 'active-gm-missing' } });
     const store = await loadedStore(setup);

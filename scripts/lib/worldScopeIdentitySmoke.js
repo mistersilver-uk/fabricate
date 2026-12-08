@@ -1,4 +1,4 @@
-/** The `1.30.0` world-scope identity-flag smoke fixture (issue 1363, acceptance criterion 6c). */
+/** The `1.30.0` world-scope identity-flag smoke fixture. */
 
 /** The doubly-nested durable-flag container every role leaf lives under. */
 const FLAG_NAMESPACE = 'fabricate';

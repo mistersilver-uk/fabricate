@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The GM Knowledge surface (issue 785): a three-pane rail · roster · detail audit
+  The GM Knowledge surface: a three-pane rail · roster · detail audit
   of the party's RUNTIME recipe knowledge for the selected crafting system. It is
   the play-state counterpart to Books & Scrolls (which authors recipe items) and
   Access (which grants visibility), and it operates on per-character OWNED COPIES,
@@ -24,7 +24,7 @@
   Props:
    - knowledge: the top-level `viewState.knowledge` projection (or null). Its `loading` flag sets
      `aria-busy` on this root and draws a loading panel in both panes; its `error` flag draws a
-     danger notice in the detail pane and leaves the roster its search field alone (issue 1969).
+     danger notice in the detail pane and leaves the roster its search field alone.
    - selectedSystemName: kicker copy.
    - onSelectActor(actorId)
    - onExpend(actorId, itemId) / onDelete(actorId, itemId) / onErase(actorId, recipeId)
@@ -56,7 +56,7 @@
     onErase = () => {},
     onResetSystem = () => {},
     onResetAll = () => {},
-    // ── THE ROSTER SEARCH IS LIFTED (issue 1438) ─────────────────────────────────────────
+    // ── The roster search is lifted ─────────────────────────────────────────
     // The roster is a controlled child and this view has always owned its term, which is the
     // right level for every in-surface interaction: selecting a character, expending, erasing
     // and resetting all keep this component mounted. What it does NOT survive is leaving the
@@ -360,7 +360,7 @@
 </main>
 
 <style>
-  /* The failure notice's slot (issue 1969). `<Notice>` declares `margin: 0` and the detail pane has
+  /* The failure notice's slot. `<Notice>` declares `margin: 0` and the detail pane has
      no padding, so this rule is the caller's layout: the detail header's own gutter. */
   .manager-knowledge-error-slot {
     padding: var(--fab-space-3) var(--fab-space-4);

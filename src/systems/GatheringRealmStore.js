@@ -24,7 +24,7 @@ export class GatheringRealmValidationError extends Error {
 }
 
 /**
- * The WORLD travel configuration store (issue 1282): the realm library, the reveal mode and
+ * The world travel configuration store: the realm library, the reveal mode and
  * the modifier visibility, persisted to the `travelConfig` world setting.
  *
  * Realms are geography. The same valley is the same valley whichever crafting system a

@@ -1,5 +1,5 @@
 /*
- * WHERE A PORTALED OVERLAY ACTUALLY LANDS, measured in a real browser (issue 1466).
+ * Where a portaled overlay actually lands, measured in a real browser.
  * ── THE FIXTURE IS REAL CODE, DELIBERATELY ───────────────────────────────────────────────────
  * `tests/fixtures/overlay-host/` is served by a Vite dev server with the real Svelte plugin, so
  * the components are imported from `src/` and compiled exactly as the build compiles them, and
@@ -65,7 +65,7 @@ const SELECTORS = Object.freeze({
     trigger: 'button.manager-travel-trigger',
     panel: '.fabricate-picker-popover',
   }),
-  // THE overflow action menu (issue 1477). `container` is the SHORT `overflow: auto` column the
+  // The overflow action menu. `container` is the SHORT `overflow: auto` column the
   // trigger sits inside — the fixture's stand-in for `.manager-environment-tab-panel` — and is
   // measured so the clipping half of the conversion is asserted rather than assumed.
   menu: Object.freeze({
@@ -73,8 +73,8 @@ const SELECTORS = Object.freeze({
     panel: '.fabricate-action-menu-panel',
     container: '.clipping-column',
   }),
-  // `ActorSelectTopBar`, the primitive's first player-window adopter (issue 1475). `container` is
-  // the element the panel used to be positioned INSIDE — the bar — and is measured so the clipping
+  // `ActorSelectTopBar`, the primitive's first player-window adopter. `container` is
+  // the element the panel is positioned inside — the bar — and is measured so the clipping
   // half of the conversion can be asserted rather than assumed.
   actorbar: Object.freeze({
     trigger: 'button.actor-bar-trigger',
@@ -93,7 +93,7 @@ const SELECTORS = Object.freeze({
     trigger: '.manager-color-picker-trigger',
     panel: '.fabricate-color-picker-popover',
   }),
-  // `RecipeDurationEditor` (issue 1500). Manager-only.
+  // `RecipeDurationEditor`. Manager-only.
   // `.fabricate-manager .manager-recipe-duration-popover`, so it is a manager surface rather than
   // a shared primitive and there is no player-app reading to take.
   duration: Object.freeze({
@@ -154,7 +154,7 @@ async function openOverlayIn({ host, component = 'popover' }) {
           const node = document.querySelector(`.${cls}`);
           rootPositions[cls] = node ? getComputedStyle(node).position : null;
         }
-        // A HIT TEST rather than a rect comparison, for the CLIPPING question (issue 1475).
+        // A hit test rather than a rect comparison, for the clipping question.
         let panelHit = null;
         if (panelNode) {
           const rect = panelNode.getBoundingClientRect();
@@ -231,7 +231,7 @@ function assertPanelIsAtItsTrigger(measured, where) {
   );
 }
 
-describe('1466 a portaled overlay is positioned against the host it was portaled into', () => {
+describe('a portaled overlay is positioned against the host it was portaled into', () => {
   it('every declared application root is a positioned element', async () => {
     // `.fabricate-manager` in the manager window, `.fabricate-app` in the player window.
     const managerRoots = (await openOverlayIn({ host: 'manager' })).rootPositions;
@@ -251,7 +251,7 @@ describe('1466 a portaled overlay is positioned against the host it was portaled
       'these classes are declared in `OVERLAY_HOST_ROOT_CLASSES` but are not positioned ' +
         'elements, so an absolutely positioned panel appended to one does NOT use it as its ' +
         'containing block — its coordinates would be measured from one element and interpreted ' +
-        'against another, which is the exact defect issue 1466 removed:\n  ' +
+        'against another, which is the exact defect the host fix removed:\n  ' +
         unpositioned.map(([cls, position]) => `.${cls}: ${position ?? 'not rendered'}`).join('\n  ')
     );
   });
@@ -288,18 +288,17 @@ describe('1466 a portaled overlay is positioned against the host it was portaled
     assert.ok(
       measured.consoleErrors.some((line) => line.includes('outside every Fabricate application')),
       'nothing was reported when the overlay was mounted outside every application root. That ' +
-        'is the silent degradation this change exists to remove: the panel still draws, merely ' +
+        'is a silent degradation: the panel still draws, merely ' +
         `unclipped, so without a report nobody finds out. Logged: ${JSON.stringify(measured.consoleErrors)}`
     );
   });
 
-  // ── THE SHARED DIRECTORY, BOTH HALVES (issue 1470) ─────────────────────────────────────────
+  // ── The shared directory, both halves ─────────────────────────────────────────
   // These three live in `src/ui/svelte/components/`, whose premise is that a component there works
-  // wherever it is mounted. Issue 1466 gave them the right HOST; until issue 1470 they still had
-  // no rule that positioned them outside the manager, so the panel landed in the correct host and
-  // drew `position: static` — a resolved host and an unpositioned panel, which is a worse failure
-  // than either alone because the coordinates are now computed against something real and then
-  // ignored.
+  // wherever it is mounted. Each needs the right host and a rule that positions it outside the
+  // manager: without the rule the panel lands in the correct host and draws `position: static`
+  // — a resolved host and an unpositioned panel, which is a worse failure than either alone
+  // because the coordinates are computed against something real and then ignored.
   for (const [component, label] of [
     ['icon', 'IconPicker'],
     ['source', 'EssenceSourceSelector'],
@@ -326,7 +325,7 @@ describe('1466 a portaled overlay is positioned against the host it was portaled
     });
   }
 
-  // ── THE FIRST PLAYER-WINDOW ADOPTER (issue 1475) ───────────────────────────────────────────
+  // ── The first player-window adopter ───────────────────────────────────────────
   // Everything above measures a PRIMITIVE mounted in a host. This measures a shipped SURFACE:
   it('the actor picker lands at its trigger in the player window', async () => {
     const measured = await openOverlayIn({ host: 'app', component: 'actorbar' });
@@ -361,10 +360,9 @@ describe('1466 a portaled overlay is positioned against the host it was portaled
     );
   });
 
-  // ── THE SIXTH COPY (issue 1500) ────────────────────────────────────────────────────────────
-  // `RecipeDurationEditor` carried the same hand-written positioning pass as the five above and
-  // was the one of the six with no row here, so the consolidation onto `anchoredPopover` had no
-  // browser reading of it at all.
+  // ── The duration editor ────────────────────────────────────────────────────────────────────
+  // `RecipeDurationEditor` positions through `anchoredPopover` like the five above, so it needs
+  // a browser reading of its own.
   // Manager host only, and that is a measurement rather than an omission: the panel's
   // `position: absolute` comes from `.fabricate-manager .manager-recipe-duration-popover` in
   // `styles/fabricate.css`, so a player-app row would red at the `position` clause on the shipped
@@ -380,7 +378,7 @@ describe('1466 a portaled overlay is positioned against the host it was portaled
     assert.deepEqual(measured.consoleErrors, [], 'the duration editor reported a missing host');
   });
 
-  // ── THE OVERFLOW ACTION MENU (issue 1477) ──────────────────────────────────────────────────
+  // ── The overflow action menu ──────────────────────────────────────────────────
   // Everything above measures a PICKER. This measures the ACTION MENU, and it asks one question
   // the picker cases cannot: does the panel ESCAPE the scrolling column its trigger sits in.
   it('the action menu lands at its trigger inside the manager', async () => {

@@ -1,7 +1,7 @@
 /**
- * The published `Chip`'s `emphasis`, `icon`, `mono`, `struck` (issue 2772) and `truncate` (issue
- * 2817) on Fabricate's real Svelte runtime, through a fresh seam registered with the adapter's own
- * table, into a companion target under no Fabricate ancestor: the class each key writes beside the
+ * The published `Chip`'s `emphasis`, `icon`, `mono`, `struck` and `truncate` on Fabricate's real
+ * Svelte runtime, through a fresh seam registered with the adapter's own table, into a companion
+ * target under no Fabricate ancestor: the class each key writes beside the
  * root, the glyph drawn before the label, the label wrapper `truncate` draws, what a value outside
  * a closed set draws, and an `update` that rewrites them.
  */

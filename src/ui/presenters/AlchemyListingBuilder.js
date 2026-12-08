@@ -64,7 +64,7 @@ export class AlchemyListingBuilder {
    * @param {Function} [deps.resolveComponentForItem] - `(item, components, systemId) =>
    *   component|null`. A SNAPSHOT collaborator, not a builder one: this builder never calls it.
    *   It is supplied so the per-pass snapshot built here is the same complete value the
-   *   crafting and visibility passes build (issue 1228), rather than a half of one that would
+   *   crafting and visibility passes build, rather than a half of one that would
    *   answer `available: false` for every recipe if a later consumer read its tallies.
    *   Injected rather than imported — see `passInventorySnapshot`'s header.
    */
@@ -122,13 +122,13 @@ export class AlchemyListingBuilder {
 
     // Every enabled alchemy system that owns recipes, resolved ONCE with its cohort. The
     // cohort used to be re-read per system by the enabled filter and again by the summary;
-    // the pass snapshot below needs the union of them anyway (issue 1228).
+    // the pass snapshot below needs the union of them anyway.
     const enabledSystems = this._enabledAlchemySystems();
 
-    // ONE snapshot for the whole pass, discarded when this returns (issue 1228). Every
+    // One snapshot for the whole pass, discarded when this returns. Every
     // `_isRevealed` below routes through it, so an `item`-visibility-mode discipline resolves
-    // its held books ONCE instead of re-enumerating every source actor's whole inventory per
-    // recipe — the issue 1077 defect this builder still carried. It is built from EVERY enabled
+    // its held books once instead of re-enumerating every source actor's whole inventory per
+    // recipe. It is built from every enabled
     // alchemy system's cohort, not just the active one, because the chooser summaries evaluate
     // reveal for all of them and the candidate superset must cover every legacy book link any
     // of those recipes' matchers could see.
@@ -246,7 +246,7 @@ export class AlchemyListingBuilder {
    *
    * The cohort is RETURNED rather than rediscovered because the enabled filter, the chooser
    * summary and the active listing loop all needed it and each used to ask the recipe manager
-   * for its own copy (issue 1228).
+   * for its own copy.
    *
    * @returns {Array<{system: object, recipes: object[]}>}
    */
@@ -299,9 +299,8 @@ export class AlchemyListingBuilder {
    * panel for item/Manual modes. No undiscovered recipe identity leaks.
    *
    * `recipes` is the cohort {@link _enabledAlchemySystems} already resolved and `snapshot` the
-   * per-pass inventory snapshot (issue 1228) — this used to re-read the cohort and evaluate
-   * every reveal with no snapshot at all, which is one full inventory walk per recipe per
-   * chooser card on an `item`-visibility-mode discipline.
+   * per-pass inventory snapshot, so no reveal re-reads the cohort or walks the inventory
+   * once per recipe per chooser card on an `item`-visibility-mode discipline.
    */
   _systemSummary({
     system,
@@ -365,7 +364,7 @@ export class AlchemyListingBuilder {
         viewer,
         craftingActor,
         componentSourceActors,
-        // The per-pass snapshot (issue 1228). A pure read optimisation — omit it and the
+        // The per-pass snapshot. A pure read optimisation — omit it and the
         // evaluation is byte-for-byte what it was, at one whole inventory walk per recipe.
         snapshot,
       });
@@ -422,7 +421,7 @@ export class AlchemyListingBuilder {
     for (const actor of sources) {
       const items = actor?.items ? [...actor.items] : [];
       for (const item of items) {
-        // Bucket-once (issue 572): the SAME composed, system-scoped resolver the
+        // Bucket-once: the same composed, system-scoped resolver the
         // submission collector uses, threading `system?.id` so a durable
         // `roles[systemId].componentId` item the player drags is attributed here to
         // the same component the collector and engine credit — never a divergent
@@ -508,8 +507,8 @@ export class AlchemyListingBuilder {
       return resolved.length > 0 ? resolved : null;
     }
 
-    // First-class shape (issue 649): an essence-only set is one whose EVERY group is a
-    // SINGLE-OPTION essence group (exactly what the 1.17.0 migration produces). A mixed
+    // First-class shape: an essence-only set is one whose every group is a
+    // single-option essence group (exactly what the 1.17.0 migration produces). A mixed
     // set, or a group with an OR of essences, cannot be verified client-side, so it
     // fails safe to null (the store then offers no auto-fill).
     const essenceMap = {};
@@ -630,7 +629,7 @@ export class AlchemyListingBuilder {
    * against the system's `essenceDefinitions`, dropping zero/invalid quantities and
    * falling back to the raw id when a definition is missing.
    *
-   * `colorToken` carries the GM-authored per-essence colour (issue 917) alongside the
+   * `colorToken` carries the GM-authored per-essence colour alongside the
    * icon; null (unauthored) renders in the theme accent, which is how every essence
    * chip renders today.
    */
@@ -662,7 +661,7 @@ export class AlchemyListingBuilder {
    *  - tiered → the TOP SUCCESS TIER's assigned group (routed outcome-tier order),
    *    falling back to the first non-failure group when no tier is routed yet.
    * The projected result is the group's first COMPONENT result, resolved to its component: a
-   * currency or knowledge reward names no item to headline (issue 1773).
+   * currency or knowledge reward names no item to headline.
    */
   _projectResult(recipe, set, system, components) {
     const groups = Array.isArray(recipe?.resultGroups) ? recipe.resultGroups : [];
@@ -717,10 +716,8 @@ export class AlchemyListingBuilder {
       const option = options[0];
       if (option?.match && option.match.type !== 'component') return null;
       const componentId = this._optionComponentId(option);
-      // An EXISTENCE test, not a projection — but still a full library walk per group per
-      // revealed recipe (`recipes x groups x components`), and it stayed on that footing
-      // longer than its neighbours only because it is spelled `.every(c => !(c.id === id))`
-      // rather than `.find(...)` and so was invisible to the site sweep (issue 1202).
+      // An existence test, not a projection, answered from the definition index rather than a
+      // library walk per group per revealed recipe.
       if (!componentId || !findById(getDefinitionIndex(components), componentId)) return null;
       const quantity = Math.max(1, Number(option?.quantity) || 1);
       multiset[componentId] = (multiset[componentId] || 0) + quantity;

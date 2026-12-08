@@ -1,6 +1,6 @@
 /**
- * The FAILURE-RESULT POLICY (issue 1098), one per activity check: may a FAILED check produce a
- * result at all. Orthogonal to the failure CONSUMPTION axis, which answers what a failure COSTS.
+ * The failure-result policy, one per activity check: may a failed check produce a
+ * result at all. Orthogonal to the failure consumption axis, which answers what a failure costs.
  * The policy SELECTS an authored failure output and never FABRICATES one, so `perRecord` and
  * `always` share {@link permitsFailureResults} and differ only as declarations of intent. A new
  * system defaults to `perRecord` and an unrecognized value reads as `perRecord`; the 1.25.0 seed

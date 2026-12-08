@@ -36,7 +36,7 @@
     onUpdateRecipe = () => {},
   } = $props();
 
-  // ratchet-exempt(text-helper): moved verbatim out of RecipeOverviewTab (issue 2513 T5)
+  // ratchet-exempt(text-helper): the same `text` helper RecipeOverviewTab carries, kept verbatim
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;

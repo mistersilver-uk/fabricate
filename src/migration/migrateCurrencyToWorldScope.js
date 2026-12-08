@@ -1,6 +1,6 @@
 /**
  * `1.26.0` — lift the currency configuration to world scope, leaving a system only whether it
- * PARTICIPATES (issue 1278). Pure, idempotent, version-gated; spec § Currency World-Scope Migration
+ * participates. Pure, idempotent, version-gated; spec § Currency World-Scope Migration
  * owns the id-keyed union and the scalar adoption. A world runs exactly ONE game system, so two
  * crafting systems cannot meaningfully disagree about how actors store coins. THE IDEMPOTENCE GUARD
  * IS LOAD-BEARING: a second run must never re-merge stale system blocks over a GM-edited ladder.

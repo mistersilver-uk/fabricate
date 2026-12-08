@@ -1,5 +1,5 @@
 <!--
-  A d100 gathering task's Components card (issue 1522): a name search, a tag typeahead and a paged
+  A d100 gathering task's Components card: a name search, a tag typeahead and a paged
   grid of draggable component cards a GM drops onto a drop rule row. The search, tag picks and page
   are bound from the view, so they survive a tab switch.
 -->
@@ -50,7 +50,7 @@
       (componentPageIndex + 1) * componentPageSize
     )
   );
-  // A card's linked source document resolves on demand (issue 1081), and nothing else here mounts
+  // A card's linked source document resolves on demand, and nothing else here mounts
   // `ComponentsBrowserView`, so this card asks for its own page.
   $effect(() => {
     for (const card of paginatedComponentCards) card?.hydrate?.()?.catch?.(() => {});

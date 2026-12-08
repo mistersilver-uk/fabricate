@@ -1,5 +1,5 @@
 /**
- * The system-level field normalizers (issue 1713): free pure functions the `CraftingSystemManager`
+ * The system-level field normalizers: free pure functions the `CraftingSystemManager`
  * delegates to for the feature flags, the visibility strategy, the teaser, requirements and alchemy
  * sub-configs. Internal to that aggregate — a private continuation of the `_normalizeSystem`
  * chokepoint, reached only through the manager, so nothing else imports it.
@@ -9,10 +9,9 @@ import { resolveResolutionModeAlias } from '../resolutionModeAvailability.js';
 export function normalizeFeatures(system = {}) {
   const features = system.features || {};
   const has = (k) => Object.prototype.hasOwnProperty.call(features, k);
-  // `complexRecipes` was removed as a feature (#102): recipe-control visibility
-  // derives from resolution mode, not a persistent flag. It survives ONLY as a
-  // legacy compatibility INPUT that seeds `multiStepRecipes` for old systems
-  // saved before the rename; it is no longer emitted as a normalized feature.
+  // Recipe-control visibility derives from resolution mode, not a persistent flag. The legacy
+  // `complexRecipes` key is accepted as an input that seeds `multiStepRecipes` for systems saved
+  // before the rename; it is not emitted as a normalized feature.
   const authoredMultiStep = has('multiStepRecipes')
     ? features.multiStepRecipes === true
     : has('complexRecipes')
@@ -40,7 +39,7 @@ export function normalizeFeatures(system = {}) {
     salvage: has('salvage') ? features.salvage === true : true,
     chatOutput: has('chatOutput') ? features.chatOutput === true : true,
     // Whether a player self-cancelling an in-progress craft gets their consumed
-    // ingredients + spent currency back (issue 848). Default ON for a forgiving
+    // ingredients + spent currency back. Default on for a forgiving
     // experience, but a GM may forfeit inputs on cancel by setting it false — an
     // explicit false is honoured, mirroring the `features.salvage` default-on toggle.
     refundOnPlayerCancel: has('refundOnPlayerCancel')
@@ -49,7 +48,7 @@ export function normalizeFeatures(system = {}) {
   };
 }
 
-// Flat system-level visibility STRATEGY enum (issue 511): `visibilityMode` ∈ {global,
+// Flat system-level visibility strategy enum: `visibilityMode` ∈ {global,
 // restricted, item, knowledge} gates the whole Crafting authoring surface, with unknown or
 // missing reading as `knowledge`.
 export function normalizeVisibilityMode(value) {
@@ -119,9 +118,9 @@ export function normalizeRequirements(requirements = {}) {
   };
 }
 
-/** Normalize the per-system currency block, which since issue 1278 is ONLY the participation
- * flag, because a world runs one Foundry game system and so has one way actors store coins.
- * This whitelist rebuild sheds the pre-1278 sibling keys, which the 1.26.0 migration lifts into
+/** Normalize the per-system currency block, which is the participation flag alone,
+ * because a world runs one Foundry game system and so has one way actors store coins.
+ * This whitelist rebuild sheds the legacy sibling keys, which the 1.26.0 migration lifts into
  * the world config before any system write. */
 export function normalizeCurrencyConfig(currency = {}) {
   return { enabled: currency?.enabled === true };
@@ -144,8 +143,8 @@ export function normalizeAlchemyConfig(config, resolutionMode) {
   const checkMode = ['none', 'simple', 'tiered'].includes(c.checkMode) ? c.checkMode : 'none';
   return {
     checkMode,
-    // Defaults ON (issue 966). Alchemy's `global` visibility mode reveals a recipe ONLY from
-    // `learnedRecipes`, which only this flag ever writes, so an absent flag left the most
+    // Defaults on. Alchemy's `global` visibility mode reveals a recipe only from
+    // `learnedRecipes`, which only this flag ever writes, so an absent flag would leave the most
     // permissive-sounding mode revealing nothing. An explicitly stored `false` is honoured.
     learnOnCraft: c.learnOnCraft !== false,
     consumeOnFail: c.consumeOnFail !== false,

@@ -1,5 +1,5 @@
 /**
- * The admin store's tool-draft behaviour corpus (issue 1708): the draft's published keys, the
+ * The admin store's tool-draft behaviour corpus: the draft's published keys, the
  * number of out-of-band publishes per op, the tool-persist call log with full arguments, and the
  * validation and dirty answers. The draft publishes outside `refresh()`, so the publish count is
  * part of the contract rather than an implementation detail.

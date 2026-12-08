@@ -1,4 +1,4 @@
-// Per-folder collector for folder-aware bulk import (issue 771). The app's flat collectors discard
+// Per-folder collector for folder-aware bulk import. The app's flat collectors discard
 // the folder PROVENANCE the mapping UI needs, so this groups the same drops one row per distinct
 // source folder — the dropped folder and each nested subfolder — for a per-folder category and tags.
 // Two facts drive the compendium path on v13/v14: membership is read from `pack.index[].folder`, a
@@ -86,9 +86,9 @@ export function hasRealFolderGroups(groups) {
   return Array.isArray(groups) && groups.some((group) => group.folderId);
 }
 
-// The shared commit loop behind the import mapping modal (issue 771), with the `systemManager`
+// The shared commit loop behind the import mapping modal, with the `systemManager`
 // injected so it is testable against a real `CraftingSystemManager`.
-// The WHOLE run is persisted by ONE `save()` at the end (issue 1086): each `save()` replaces the
+// The whole run is persisted by one `save()` at the end: each `save()` replaces the
 // entire `craftingSystems` world setting and replicates it to every client, so the per-item write
 // this used to issue made a folder import quadratic in corpus size. Both collaborator calls run
 // with `persist: false` and this function owns the single terminal write.
@@ -128,7 +128,7 @@ export async function applyFolderImportDecisions(systemManager, systemId, decisi
         // Applied to EVERY imported id, including a skipped (already-existing) one: re-dropping a
         // folder deliberately re-categorizes its items. Import stages only the two axes it owns and
         // supplies neither `essences` nor `difficulty`, so the primitive's presence guard is false
-        // for both and an import never clears a component's essences or DC (issue 772).
+        // for both and an import never clears a component's essences or DC.
         const applied = await systemManager.applyBulkEditToComponents(
           systemId,
           importedIds,

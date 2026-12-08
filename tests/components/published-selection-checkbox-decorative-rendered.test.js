@@ -1,5 +1,5 @@
 /**
- * Issue 2881 — the published `SelectionCheckbox`'s decorative form and success tone, measured in
+ * The published `SelectionCheckbox`'s decorative form and success tone, measured in
  * Chromium on the markup the seam draws in a companion's shell, each decorative box inside the
  * companion's own `<button aria-pressed>` row beside its own text: Chromium's tree gives the row
  * its role, name and pressed state and the box nothing, the decorative box keeps its 16, 20 and

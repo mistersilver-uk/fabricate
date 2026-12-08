@@ -18,10 +18,15 @@ export function focusControl(target, selector) {
 
 /**
  * Run `empty()` on a mounted catalogue whose selection is ticked, then hold the contract: the
- * polite region was empty before, the keyboard ends on the list toolbar, and the region says the
- * selection was cleared once the focus utterance has had its turn.
+ * polite region was empty before, the keyboard ends on the list toolbar, and the region says
+ * `sentence` once the focus utterance has had its turn. The English default serves the suites
+ * still mounted without keyed copy.
  */
-export async function expectEmptiedSelectionReport(target, empty) {
+export async function expectEmptiedSelectionReport(
+  target,
+  empty,
+  { sentence = 'Selection cleared.' } = {}
+) {
   const region = () => target.querySelector(REGION);
   const toolbar = target.querySelector(TOOLBAR);
   assert.ok(Boolean(region()), 'the frame renders its report region');
@@ -33,7 +38,7 @@ export async function expectEmptiedSelectionReport(target, empty) {
   flushSync();
 
   assert.ok(document.activeElement === toolbar, 'focus is re-homed on the list toolbar');
-  assert.equal(region().textContent.trim(), 'Selection cleared.');
+  assert.equal(region().textContent.trim(), sentence);
 }
 
 /** Whether, after `untick()` empties the selection, the frame reported nothing and moved nothing. */

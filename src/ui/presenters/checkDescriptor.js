@@ -1,5 +1,5 @@
 /**
- * The player check card's target line for a summed check other than sum/over/fixed (issue 2005):
+ * The player check card's target line for a summed check other than sum/over/fixed:
  * `Target {T} · stay at or under` or `· meet or beat`, and for a character value the character's
  * name, the typed formula, its value and the adjustment, separated by middots as the prompt's line
  * is. Roll-under names the target with the applied flat modifiers, as the prompt chip does, and a
@@ -34,7 +34,7 @@ function selectedTier(config, recipe) {
 }
 
 /**
- * `{ successesNeeded }` for a count check before any macro, never a DC (issue 2006): the recipe
+ * `{ successesNeeded }` for a count check before any macro, never a DC: the recipe
  * tier's non-null `successes`, else the pool's. Empty for a sum check, a progressive or routed
  * fixed-range check, which grade against no count, and a macro-set count.
  */

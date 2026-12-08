@@ -21,7 +21,7 @@
   // The inspector is tab-specific: Overview always shows the environment summary
   // (never a selected record); Tasks/Events show the selected record of their
   // own kind, so a stale cross-tab selection never leaks between tabs. Every pane is
-  // read-only (issue 1522), so this rail is handed no writer.
+  // read-only, so this rail is handed no writer.
   const recordKind = $derived(activeTab === 'events' ? 'event' : 'task');
   const recordEntry = $derived(
     (() => {

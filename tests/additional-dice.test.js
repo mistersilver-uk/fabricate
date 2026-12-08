@@ -1,4 +1,4 @@
-/** Additional dice's read, spend, limit, reach and offer (issue 2008, AD1–AD11). */
+/** Additional dice's read, spend, limit, reach and offer. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, beforeEach, test } from 'node:test';
@@ -194,7 +194,7 @@ test('spend refusals pick the labelled form, and a macro source names its spend 
   assert.match(keys('resourceChanged', { source: 'macro' }), /\.ResourceChangedUnlabelled$/);
 });
 
-test('readStoredResource reads _source, never prepared data, and nested overrides (AD2)', () => {
+test('readStoredResource reads _source, never prepared data, and nested overrides', () => {
   const actor = fakeActor({ stored: 2, prepared: 9 });
   assert.deepEqual(readStoredResource(actor, PATH), { value: 2, overridden: false });
   const overridden = fakeActor({ overrides: { system: { resources: { ap: { value: 4 } } } } });
@@ -202,20 +202,20 @@ test('readStoredResource reads _source, never prepared data, and nested override
   assert.deepEqual(readStoredResource(actor, '  '), { value: undefined, overridden: false });
 });
 
-test('a path budget is the floored stored amount for the given user (AD2, AD7)', async () => {
+test('a path budget is the floored stored amount for the given user', async () => {
   const actor = fakeActor({ stored: 2.7, prepared: 9 });
   assert.deepEqual(await pathBudget(actor), { ok: true, source: 'path', path: PATH, available: 2 });
   assert.deepEqual(actor.modifyCalls, [{ user, action: 'update' }]);
 });
 
-test('reads of -1, "3", NaN, Infinity or an absent value are unreadable (AD7)', async () => {
+test('reads of -1, "3", NaN, Infinity or an absent value are unreadable', async () => {
   for (const stored of [-1, '3', NaN, Infinity, ABSENT, null]) {
     const budget = await pathBudget(fakeActor({ stored }));
     assert.deepEqual(budget, { ok: false, reason: 'resourceUnreadable' }, String(stored));
   }
 });
 
-test('a path budget refuses in order: missing, unreadable, overridden, not writable (AD2)', async () => {
+test('a path budget refuses in order: missing, unreadable, overridden, not writable', async () => {
   const missing = await resolveAdditionalDiceBudget({ additionalDice: pathPolicy(' '), user });
   assert.equal(missing.reason, 'sourceMissing');
   const overrides = { system: { resources: { ap: { value: 4 } } } };
@@ -239,7 +239,7 @@ test('a forced unavailable reason refuses before any read', async () => {
   assert.equal(probe.reads.length, 0);
 });
 
-test('a macro budget runs the script read macro with the payload and floors it (AD7)', async () => {
+test('a macro budget runs the script read macro with the payload and floors it', async () => {
   probe.available = 2.7;
   const payload = { actor: { id: 'a' }, rolls: 1 };
   const budget = await resolveAdditionalDiceBudget({ additionalDice: macroPolicy(), payload });
@@ -258,7 +258,7 @@ test('a macro budget runs the script read macro with the payload and floors it (
   }
 });
 
-test('a macro budget refuses a blank UUID, a missing, throwing or non-script read macro (AD6)', async () => {
+test('a macro budget refuses a blank UUID, a missing, throwing or non-script read macro', async () => {
   const blank = await resolveAdditionalDiceBudget({
     additionalDice: macroPolicy('Macro.read', ''),
   });
@@ -271,7 +271,7 @@ test('a macro budget refuses a blank UUID, a missing, throwing or non-script rea
   assert.deepEqual(probe.ran, [], 'a chat macro never runs');
 });
 
-test('the path write subtracts from the in-queue re-read, not the prompt-time amount (AD1)', async () => {
+test('the path write subtracts from the in-queue re-read, not the prompt-time amount', async () => {
   const actor = fakeActor({ stored: 5 });
   const budget = await pathBudget(actor);
   actor._source.system.resources.ap.value = 3;
@@ -281,13 +281,13 @@ test('the path write subtracts from the in-queue re-read, not the prompt-time am
   assert.equal(actor._source.system.resources.ap.value, 2);
 });
 
-test('the write reads _source, not the prepared value (AD2)', async () => {
+test('the write reads _source, not the prepared value', async () => {
   const actor = fakeActor({ stored: 2, prepared: 9 });
   await spendAdditionalDice({ budget: await pathBudget(actor), dice: 1, actor, user });
   assert.deepEqual(actor.updates, [{ [PATH]: 1 }]);
 });
 
-test('an undefined update result refuses spendRefused (AD3)', async () => {
+test('an undefined update result refuses spendRefused', async () => {
   const actor = fakeActor({ update: 'veto' });
   const spent = await spendAdditionalDice({
     budget: await pathBudget(actor),
@@ -298,7 +298,7 @@ test('an undefined update result refuses spendRefused (AD3)', async () => {
   assert.deepEqual(spent, { ok: false, reason: 'spendRefused' });
 });
 
-test('a rejected update or another acknowledging object refuses spendRefused (AD4)', async () => {
+test('a rejected update or another acknowledging object refuses spendRefused', async () => {
   for (const update of ['reject', 'other']) {
     const actor = fakeActor({ update });
     const budget = await pathBudget(actor);
@@ -307,7 +307,7 @@ test('a rejected update or another acknowledging object refuses spendRefused (AD
   }
 });
 
-test('a system that clamps the write refuses spendUnconfirmed (AD4)', async () => {
+test('a system that clamps the write refuses spendUnconfirmed', async () => {
   const actor = fakeActor({ stored: 3, update: 'clamp' });
   const spent = await spendAdditionalDice({
     budget: await pathBudget(actor),
@@ -358,7 +358,7 @@ async function raceTwoSpends(actor, holds) {
   return { waiting, spent: await Promise.all(spends) };
 }
 
-test('concurrent spends of one resource are serialized per client (AD5)', async () => {
+test('concurrent spends of one resource are serialized per client', async () => {
   const holds = [hold(), hold()];
   const actor = fakeActor({ stored: 2, holds });
   const both = await raceTwoSpends(actor, holds);
@@ -417,7 +417,7 @@ test('a macro spend re-reads, then runs the script spend macro with dice and del
   assert.equal(probe.spends.length, 1, 'no spend after a short re-read');
 });
 
-test('a falsy, throwing or non-script spend macro refuses spendRefused (AD6)', async () => {
+test('a falsy, throwing or non-script spend macro refuses spendRefused', async () => {
   const budget = await resolveAdditionalDiceBudget({ additionalDice: macroPolicy() });
   probe.spent = 0;
   assert.equal((await spendAdditionalDice({ budget, dice: 1 })).reason, 'spendRefused');
@@ -428,7 +428,7 @@ test('a falsy, throwing or non-script spend macro refuses spendRefused (AD6)', a
   assert.deepEqual(probe.ran, [], 'a chat spend macro never runs');
 });
 
-test('the limit is the lower of max and the floored per-roll share (AD8)', () => {
+test('the limit is the lower of max and the floored per-roll share', () => {
   assert.equal(boundAdditionalDice({ max: 3, available: 4, rolls: 2 }), 2);
   assert.equal(boundAdditionalDice({ max: 3, available: 5, rolls: 3 }), 1);
   assert.equal(boundAdditionalDice({ max: 1, available: 5 }), 1);
@@ -458,7 +458,7 @@ test('the per-die most reads qualifying, cancelling and exploding faces', () => 
 const judge = (reach, { base = 2, poolDelta = 0, zeroPoolFails = true, ...rest } = {}) =>
   resolveAdditionalDiceReach({ pool: { base, poolDelta, zeroPoolFails }, reach, ...rest });
 
-test('reach reads explode: recursive never caps the needed count, once doubles (AD9)', () => {
+test('reach reads explode: recursive never caps the needed count, once doubles', () => {
   const recursive = judge(reachOf({ explode: explodeOn(false) }, { needed: 5 }), { limit: 1 });
   assert.equal(recursive.normal.unreachable, false);
   assert.equal(recursive.normal.shortfall, 3);
@@ -467,7 +467,7 @@ test('reach reads explode: recursive never caps the needed count, once doubles (
   assert.equal(once(5).unreachable, true);
 });
 
-test('the shortfall settles bought dice through the pool rules, never the clamped pool (AD11)', () => {
+test('the shortfall settles bought dice through the pool rules, never the clamped pool', () => {
   const reach = { needed: 2, perDieMost: 1, explode: 'off', rescued: false };
   const floored = judge(reach, { base: 1, poolDelta: -2, zeroPoolFails: false, limit: 5 });
   assert.equal(floored.normal.shortfall, 3);
@@ -476,7 +476,7 @@ test('the shortfall settles bought dice through the pool rules, never the clampe
   assert.equal(zero.normal.unreachable, false);
 });
 
-test('each footer action is its own attempt (R1)', () => {
+test('each footer action is its own attempt', () => {
   const reach = { needed: 3, perDieMost: 1, explode: 'off', rescued: false };
   const deltas = { disadvantage: -1, normal: 0, advantage: 1 };
   const judged = judge(reach, { deltas, limit: 0 });
@@ -493,7 +493,7 @@ test('each footer action is its own attempt (R1)', () => {
   assert.equal(judge(reach, { limit: 1 }).normal.blocked, false);
 });
 
-test('an unliftable zero pool blocks even when rescued or the needed count is unknown (R4)', () => {
+test('an unliftable zero pool blocks even when rescued or the needed count is unknown', () => {
   const pool = { base: 1, poolDelta: -3, limit: 1 };
   for (const reach of [
     { needed: null, perDieMost: 1, explode: 'off', rescued: false },
@@ -525,7 +525,7 @@ test('a pending contribution counts least for the shortfall and most for reach',
   assert.deepEqual([unknown.shortfall, unknown.unreachable], [null, false]);
 });
 
-test('a null reach judges nothing (R3)', () => {
+test('a null reach judges nothing', () => {
   const judged = judge(null, { base: 0, deltas: { normal: 0, advantage: 1 } });
   for (const action of ['normal', 'advantage']) {
     assert.deepEqual(judged[action], {
@@ -544,7 +544,7 @@ const diceTrigger = (operator, value, extra = {}) => ({
   ...extra,
 });
 
-test('only a trigger the pool can fire rescues an unreachable attempt (AD10)', () => {
+test('only a trigger the pool can fire rescues an unreachable attempt', () => {
   const unreachable = { needed: 3, perDieMost: 1, explode: 'off' };
   const blocked = (triggers, routed = false) =>
     judge({ ...unreachable, rescued: reachOf({}, { triggers, routed }).rescued }).normal.blocked;

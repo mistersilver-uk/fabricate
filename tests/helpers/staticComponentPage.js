@@ -1,4 +1,4 @@
-/** A static page for a computed-CSS gate over a component's mounted markup (issue 2465). */
+/** A static page for a computed-CSS gate over a component's mounted markup. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

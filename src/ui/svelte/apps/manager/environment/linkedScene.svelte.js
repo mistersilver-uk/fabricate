@@ -2,7 +2,7 @@ import { sceneDocumentImage } from '../../../util/sceneImages.js';
 
 /**
  * The linked scene's name and thumbnail, resolved from `uuid()` through core `fromUuid`, which the
- * Overview's Linked scene card and the rail's summary both read (issue 1522). `missing` is true once
+ * Overview's Linked scene card and the rail's summary both read. `missing` is true once
  * the resolution settles with no document. Call it while a component initialises: the resolution
  * is that component's effect, and a stale answer is dropped.
  */

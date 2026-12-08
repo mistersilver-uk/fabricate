@@ -1,11 +1,11 @@
 /**
  * The gathering award seam: result rows to award sources, then stacked or created Items. The
- * load-bearing part is the stack guard (issue 556), which never folds an award into an item
+ * load-bearing part is the stack guard, which never folds an award into an item
  * resolving to a different component through a transitive `_stats.duplicateSource`.
  */
 
 import { stampItemDataRoleIdentity } from './config/flags.js';
-// On the configured stack-quantity path (issue 1024), deliberately NOT consolidated onto
+// On the configured stack-quantity path, deliberately NOT consolidated onto
 // `createOrStackComponentItem`: the absent-field default and stack-match resolution both differ.
 import { hasStackQuantity, setStackQuantity } from './systems/itemStackQuantity.js';
 import { resolveRolledAmount } from './systems/rolledAmountResolver.js';
@@ -33,7 +33,7 @@ export function resolveGatheringSystemComponents(system, craftingSystemManager) 
 
 /**
  * `componentId` is non-null only when the award resolved through a managed component, which the
- * identity stamp keys off (issue 780). An unresolvable `itemUuid` falls back to the component.
+ * identity stamp keys off. An unresolvable `itemUuid` falls back to the component.
  */
 export function resolveGatheringResultAward(result, system, craftingSystemManager) {
   if (result?.itemUuid) {
@@ -123,7 +123,7 @@ export function gatheringRunItemRef(actor, item, quantity = null, componentId = 
 }
 
 /**
- * What `plan()` rolled, so plan and award are one roll (issue 1645). Keyed on the row id, since
+ * What `plan()` rolled, so plan and award are one roll. Keyed on the row id, since
  * `create()` may get an equal clone of the task.
  */
 function plannedAmounts() {
@@ -144,7 +144,7 @@ function plannedAmounts() {
 }
 
 /** The creation payload for one award: the source's data at the award's stack quantity, stamped
- *  with the component identity the resolver supplied (issue 780), never `source.id`. */
+ *  with the component identity the resolver supplied, never `source.id`. */
 function awardItemData({ source, componentId }, system) {
   const itemData = source.toObject?.() ?? {
     name: source.name ?? 'Gathered Item',
@@ -169,7 +169,7 @@ function stampQuantity(target) {
 /**
  * Group the resolved awards by the document each lands on. An award folds onto an earlier target
  * only where `findStackableMatch` would have matched it, which never folds into an item resolving
- * to a different component (issue 556) nor gear without a stack quantity; a new item is matched
+ * to a different component nor gear without a stack quantity; a new item is matched
  * through the data its earlier award will create.
  */
 function awardTargets({ actor, system, resolved, components }) {

@@ -10,7 +10,7 @@ import {
   omitReconstructibleDefaults,
 } from './reconstructibleDefaults.js';
 
-/** Fields the constructor rebuilds exactly from absence (issue 1135). */
+/** Fields the constructor rebuilds exactly from absence. */
 export const INGREDIENT_SET_OMITTED_WHEN_DEFAULT = {
   name: isEmptyString,
   essences: isEmptyMap,
@@ -154,7 +154,7 @@ export class IngredientSet {
     }).resolve(availableItems, matcher, options);
   }
 
-  /** Omits reconstructible defaults and the write-retired `ingredients` alias (issue 1135). */
+  /** Omits reconstructible defaults and does not emit the `ingredients` alias. */
   toJSON() {
     return omitReconstructibleDefaults(
       {

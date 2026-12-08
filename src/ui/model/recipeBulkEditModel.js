@@ -1,5 +1,5 @@
 /**
- * Pure staging model for the GM recipe browser's bulk edit (issue 1010) — the mirror of
+ * Pure staging model for the GM recipe browser's bulk edit — the mirror of
  * `componentBulkEditModel.js`, sharing only `bulkSelectionModel.js`. Every helper returns a NEW
  * draft and reads no Foundry global. Only the check tier carries a `…Staged` flag, because its edit
  * object must distinguish an ABSENT `checkTierId` key from `checkTierId: null`; `''` means "leave

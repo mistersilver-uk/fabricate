@@ -1,5 +1,5 @@
 /**
- * The module entry's boot contract (issue 1715), observed from a real boot: the facade's
+ * The module entry's boot contract, observed from a real boot: the facade's
  * descriptors and key sets, the ordered hook registrations, the composition phase order, the socket
  * router, the deprecation log and the keybinding registrations. It reads no `src/` text and is
  * frozen once regenerated.
@@ -71,7 +71,7 @@ const COMPOSED_FIELDS = Object.freeze([
 /** Prototype members whose call position orders the composition root. */
 const COMPOSED_CALLS = Object.freeze(['registerSettings', '_runMigrations']);
 
-/** The world stores both managers derive their basis from, and the drift audit reads (1359). */
+/** The world stores both managers derive their basis from, and the drift audit reads. */
 const ORDERED_STORES = Object.freeze([
   'componentScopeStore',
   'essenceScopeStore',
@@ -478,7 +478,7 @@ async function measureBootContract({ init, ready, loadModule }) {
   ]);
   const runtime = await loadModule('/src/bootstrap/gatheringRuntime.js');
   const [socketListener] = socketListeners.get('module.fabricate') ?? [];
-  // M3, not M1's `not registered`: `main.js` imported the adapter, which registered the runtime.
+  // Not a `not registered` refusal: `main.js` imported the adapter, which registered the runtime.
   const uiRefusal = thrownMessage(() => facade.api.ui.mount('\u{0}', {}));
 
   return {

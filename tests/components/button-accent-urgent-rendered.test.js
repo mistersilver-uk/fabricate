@@ -1,5 +1,5 @@
 /**
- * Issue 2841 — the published `Button`'s `accent` and `urgent` roles in Chromium, on the markup the
+ * The published `Button`'s `accent` and `urgent` roles in Chromium, on the markup the
  * seam draws, under the module sheet: each face at rest and under the pointer as the cascade
  * resolves it, beside the neutral baseline; the disabled face both take; the busy dimming; the
  * keyboard ring 2px clear of the urgent tile; and forced colours, in a light and a dark scheme,
@@ -34,7 +34,7 @@ const TOKENS = Object.freeze([
   '--fab-on-accent',
 ]);
 
-describe('the published Button accent and urgent roles, rendered (issue 2841)', () => {
+describe('the published Button accent and urgent roles, rendered', () => {
   let browser;
   let tab;
 

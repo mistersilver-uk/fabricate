@@ -1,5 +1,5 @@
 /**
- * `SetCard` (issue 2512): the set's name and kebab, the reserved and bare forms, and where focus
+ * `SetCard`: the set's name and kebab, the reserved and bare forms, and where focus
  * goes when a set is removed. `createRawSnippet` is imported by path so the snippets share the
  * mounted component's runtime.
  */
@@ -12,6 +12,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { commonText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -34,22 +35,26 @@ const COMPILED_MODULES = [
   'src/ui/svelte/components/SetCard.svelte',
 ];
 
-const harness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-set-card-',
-  rawModules: RAW_MODULES,
-  compiledModules: COMPILED_MODULES,
-  componentPath: 'src/ui/svelte/components/SetCard.svelte',
-});
+const harness = withKeyedI18n(
+  createMountedComponentHarness({
+    repoRoot,
+    tmpPrefix: 'fabricate-set-card-',
+    rawModules: RAW_MODULES,
+    compiledModules: COMPILED_MODULES,
+    componentPath: 'src/ui/svelte/components/SetCard.svelte',
+  })
+);
 
 const HOST_PATH = 'tests/fixtures/set-card/SetCardListHost.svelte';
-const listHarness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-set-card-list-',
-  rawModules: RAW_MODULES,
-  compiledModules: [...COMPILED_MODULES, HOST_PATH],
-  componentPath: HOST_PATH,
-});
+const listHarness = withKeyedI18n(
+  createMountedComponentHarness({
+    repoRoot,
+    tmpPrefix: 'fabricate-set-card-list-',
+    rawModules: RAW_MODULES,
+    compiledModules: [...COMPILED_MODULES, HOST_PATH],
+    componentPath: HOST_PATH,
+  })
+);
 
 const snippet = (html) => createRawSnippet(() => ({ render: () => html }));
 
@@ -87,11 +92,13 @@ describe('SetCard: the name field', () => {
   afterEach(() => harness.remount());
 
   it('draws the kicker, the named field and the rest spread after the class', async () => {
+    const kicker = 'Ingredient set';
+    const nameLabel = 'Ingredient set name';
     const target = await harness.mount({
-      kicker: 'Ingredient set',
+      kicker,
       name: 'Gold',
       namePlaceholder: 'Set 1',
-      nameLabel: 'Ingredient set name',
+      nameLabel,
       nameProps: { 'data-recipe-set-field': 'name' },
       class: 'is-extra',
       'data-recipe-set': '',
@@ -99,23 +106,30 @@ describe('SetCard: the name field', () => {
     const card = target.querySelector('.fabricate-set-card');
     assert.ok(card.classList.contains('is-extra'), 'the caller class extends the root');
     assert.ok(card.hasAttribute('data-recipe-set'), 'a rest hook reaches the root');
-    assert.equal(card.querySelector('.fab-kicker').textContent, 'Ingredient set');
+    assert.equal(card.querySelector('.fab-kicker').textContent, kicker);
     const field = card.querySelector('input.fabricate-set-card-name');
     assert.equal(field.value, 'Gold');
-    assert.equal(field.getAttribute('aria-label'), 'Ingredient set name');
+    assert.equal(field.getAttribute('aria-label'), nameLabel);
     assert.equal(field.getAttribute('placeholder'), 'Set 1');
     assert.equal(field.getAttribute('data-recipe-set-field'), 'name');
   });
 
   it('names the field for its kicker by default, and titles it with the full name', async () => {
-    let target = await harness.mount({ kicker: 'Result set', name: 'A very long blade name' });
+    const name = 'A very long blade name';
+    let target = await harness.mount({ kicker: 'Result set', name });
     let field = target.querySelector('input.fabricate-set-card-name');
-    assert.equal(field.getAttribute('aria-label'), 'Result set name');
-    assert.equal(field.getAttribute('title'), 'A very long blade name');
+    assert.equal(
+      field.getAttribute('aria-label'),
+      commonText('SetCard.NameLabel', { kicker: 'Result set' })
+    );
+    assert.equal(field.getAttribute('title'), name);
     harness.remount();
     target = await harness.mount({ kicker: 'Ingredient set', namePlaceholder: 'Set 2' });
     field = target.querySelector('input.fabricate-set-card-name');
-    assert.equal(field.getAttribute('aria-label'), 'Ingredient set name');
+    assert.equal(
+      field.getAttribute('aria-label'),
+      commonText('SetCard.NameLabel', { kicker: 'Ingredient set' })
+    );
     assert.ok(!field.hasAttribute('title'), 'an unnamed set has no title to repeat');
   });
 
@@ -240,7 +254,10 @@ describe('SetCard: the kebab', () => {
       },
     });
     const trigger = target.querySelector('[data-set-card-actions]');
-    assert.equal(trigger.getAttribute('aria-label'), 'Actions for Gold');
+    assert.equal(
+      trigger.getAttribute('aria-label'),
+      commonText('SetCard.Actions', { name: 'Gold' })
+    );
     await openMenu(target);
     assert.ok(
       Boolean(target.querySelector('[role="menuitem"][data-recipe-duplicate="ingredient-set"]'))
@@ -260,7 +277,7 @@ describe('SetCard: the kebab', () => {
     });
     assert.equal(
       target.querySelector('[data-set-card-actions]').getAttribute('aria-label'),
-      'Actions for Set 2'
+      commonText('SetCard.Actions', { name: 'Set 2' })
     );
     harness.remount();
     target = await harness.mount({ name: 'Gold', nameLabel: 'Set name' });
@@ -293,7 +310,7 @@ describe('SetCard: the reserved and bare forms', () => {
     assert.equal(name.textContent, 'On a failed check');
     assert.ok(Boolean(name.querySelector('i.fa-lock')), 'the lock says which sets are reserved');
     const badge = card.querySelector('[data-set-card-reserved]');
-    assert.equal(badge.textContent, 'reserved role');
+    assert.equal(badge.textContent, commonText('SetCard.ReservedRole'));
     assert.ok(badge.classList.contains('is-danger'), 'the badge takes the danger tone');
     assert.ok(
       card.querySelector('.fabricate-set-card-sources').nextElementSibling.contains(badge),

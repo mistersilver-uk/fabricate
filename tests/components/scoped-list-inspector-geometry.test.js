@@ -32,7 +32,7 @@ const frameCss = scopedComponentCss(resolve(repoRoot, FRAME));
 const shellCss = scopedComponentCss(resolve(repoRoot, SHELL));
 /** The unavailable warning is a `<p>`, so without its own sheet it measures a UA margin. */
 const calloutCss = scopedComponentCss(resolve(repoRoot, 'src/ui/svelte/components/Callout.svelte'));
-/** The selection band's own children (issue 1373, maintainer feedback round 4). */
+/** The selection band's own children. */
 const selectionToolbarCss = scopedComponentCss(
   resolve(repoRoot, 'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte')
 );
@@ -75,18 +75,18 @@ const NARROW_WINDOW_PX = 900;
 const CATALOGUE_WINDOW_PX = 1280;
 /** The world Tools Catalogue's own corpus size: eleven records over a ten-row page. */
 const SELECTION_ROW_COUNT = 11;
-/** Rows ticked, matching the maintainer's own reproduction and the `-bulk` lab case. */
+/** Rows ticked, matching the `-bulk` lab case. */
 const SELECTION_TICKS = 4;
 /** The world catalogues' short select-all caption, which both of them pass. */
 const SELECT_ALL_SHORT = 'All';
-/** `--fab-space-3`: the gutter the list column's boxed children keep inside its flush edges (M21). */
+/** `--fab-space-3`: the gutter the list column's boxed children keep inside its flush edges. */
 const GUTTER_PX = 12;
 
 const laneInspectorBody = createRawSnippet(() => ({
   render: () => `<p data-lane-inspector-body>The lane's own panel.</p>`,
 }));
 
-/** A lane's `bulk` panel, standing in for `ToolCatalogueBulkPanel` (issue 1373, round 4). */
+/** A lane's `bulk` panel, standing in for `ToolCatalogueBulkPanel`. */
 const laneBulkBody = createRawSnippet(() => ({
   render: () => `<p data-lane-bulk-body>The lane's own bulk panel.</p>`,
 }));
@@ -105,22 +105,21 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-scoped-list-geometry-',
   rawModules: [
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
     'src/ui/svelte/stores/worldScopeProjection.js',
-    // Issue 1392 (epic 1357, PR 7a): `worldScopeProjection.js` counts the World Vocabulary's
-    // per-entry references now, so its own static closure reaches the vocabulary core and the
-    // shipped counter. The harness validates this closure and names the miss, unlike the
-    // hand-rolled trees elsewhere.
+    // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
+    // static closure reaches the vocabulary core and the shipped counter. The harness validates
+    // this closure and names the miss, unlike the hand-rolled trees elsewhere.
     'src/systems/worldVocabulary.js',
     'src/ui/model/vocabularyUsage.js',
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js',
     'src/systems/componentScope.js',
@@ -137,10 +136,11 @@ const harness = createMountedComponentHarness({
     'src/utils/bulkSelectionModel.js',
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/model/scopedEntityListModel.js',
-    // The frame's lifted view-state (issue 1438).
+    // The frame's lifted view-state.
     'src/ui/model/managerBrowserViewState.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/Callout.svelte',
     'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -150,7 +150,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/Medallion.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure, spread rather than copied.
+    // The shared `<Select>`'s whole compiled closure, spread rather than copied.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     FRAME,
@@ -158,7 +158,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/scoped/MembershipActions.svelte',
     'src/ui/svelte/apps/manager/scoped/SystemRulesRoster.svelte',
     'src/ui/svelte/apps/manager/IconFactRow.svelte',
-    // The shared frame's membership filter is a segmented track since issue 1373.
+    // The shared frame's membership filter is a segmented track.
     'src/ui/svelte/components/SegmentedControl.svelte',
     SHELL,
   ],
@@ -362,10 +362,10 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     });
     shortMarkup = shortTarget.innerHTML;
 
-    // THE LEAD FIXTURE (issue 1373, maintainer feedback round 2). `listLead` renders inside the
-    // list's own scroller, above the first row, and it had NO separation from whatever follows
-    // it: the drop zone touched the `No tools yet` hero on an empty catalogue and butted straight
-    // against the first row on a populated one. Those read as two defects and are one gap.
+    // The lead fixture. `listLead` renders inside the list's own scroller, above the first row,
+    // and needs separation from whatever follows it: the drop zone must not touch the
+    // `No tools yet` hero on an empty catalogue or butt straight against the first row on a
+    // populated one. Those are one gap.
     const leadTarget = await harness.mount({
       scope: projectWorldScopeEntity({
         entityType: 'component',
@@ -427,12 +427,11 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     await harness.setProps({});
     shortPagedMarkup = pagedTarget.innerHTML;
 
-    // ── THE SELECTION FIXTURE (issue 1373, maintainer feedback round 3) ──────────────────────
-    // The toolbar the maintainer photographed: a world catalogue's own configuration — no
-    // membership filter and the short `All` caption — over eleven records with four ticked, at
-    // the lab's own window width. In that state the row carries four MORE controls than at rest
-    // (the divider, `4 selected`, `Select all 11 results` and `Clear`), and the shipped row wrapped
-    // `Asc` onto a second line by itself with the result count stranded beside it.
+    // ── the selection fixture ──────────────────────
+    // A world catalogue's own configuration (no membership filter, the short `All` caption)
+    // over eleven records with four ticked, at the lab's own window width. In that state the
+    // row carries four more controls than at rest (the divider, `4 selected`,
+    // `Select all 11 results` and `Clear`).
     const selectionTarget = await harness.mount({
       scope: projectWorldScopeEntity({
         entityType: 'tool',
@@ -459,7 +458,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
       inspectorBody: laneInspectorBody,
       bulk: laneBulkBody,
     });
-    // THE SAME TOOLBAR AT REST, CAPTURED BEFORE THE FIRST TICK (issue 1373, round 4). The claim
+    // The same toolbar at rest, captured before the first tick. The claim
     // the band exists to make is that the filter row's composition does not depend on selection
     // state, and that is a COMPARISON — a selected row measured on its own cannot state it. One
     // mount produces both halves, so the two markups differ in nothing but the ticks.
@@ -543,13 +542,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     return result;
   }
 
-  /**
-   * Measure one short-list probe's column.
-   *
-   * @param {string} productMarkup
-   * @param {number} windowWidth
-   * @param {number} hostHeight
-   */
+  /** Measures one short-list probe's column. */
   async function measureShortColumn(productMarkup, windowWidth, hostHeight) {
     const context = await browser.newContext({
       viewport: { width: windowWidth, height: hostHeight },
@@ -565,7 +558,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
       return {
         rendered: true,
         hasPagination: Boolean(pagination),
-        // The border box: the column carries no inset (M21), so its foot child fills to it.
+        // The border box: the column carries no inset, so its foot child fills to it.
         columnBottom: column.getBoundingClientRect().bottom,
         rowsBottom: rowsRegion.getBoundingClientRect().bottom,
         paginationBottom: pagination ? pagination.getBoundingClientRect().bottom : 0,
@@ -580,7 +573,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
   }
 
   /**
-   * Measure the list toolbar's filter row as a FLEX LINE COUNT (issue 1373, round 3).
+   * Measure the list toolbar's filter row as a flex line count.
    *
    * @param {string} productMarkup
    * @param {number} windowWidth
@@ -780,7 +773,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
   });
 
   it('SEPARATES the list lead from whatever follows it, by more than the row rhythm', async () => {
-    // FINDING 1, MEASURED RATHER THAN LOOKED AT. The gap belongs BELOW the lead and is stated
+    // The gap belongs below the lead and is stated
     // once there, so all three things that can follow it — the filtered hero, the empty hero and
     // the `<ul>` — inherit it. Measured against the list's OWN row gap rather than a pixel
     // literal: the claim is that a drop zone is a different kind of thing from the rows under it
@@ -840,7 +833,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     );
   });
 
-  it('keeps the unavailable warning on the gutter, its wrapper flush to the column (issue 2373)', async () => {
+  it('keeps the unavailable warning on the gutter, its wrapper flush to the column', async () => {
     const box = await measureUnavailable(WIDE_WINDOW_PX);
     assert.equal(box.rendered, true, 'the unavailable wrapper or its callout is absent');
     assert.deepEqual(box.gutter, [GUTTER_PX, GUTTER_PX], 'one gutter on each side of the warning');
@@ -850,7 +843,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     );
   });
 
-  it('puts one gutter, not two, between a column lead and the unavailable warning (issue 2373)', async () => {
+  it('puts one gutter, not two, between a column lead and the unavailable warning', async () => {
     const box = await measureUnavailable(WIDE_WINDOW_PX, unavailableLeadMarkup);
     assert.equal(box.rendered, true, 'the unavailable wrapper or its callout is absent');
     assert.ok(box.leadTop !== null, 'NON-VACUITY: the column lead rendered above the warning');
@@ -926,7 +919,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
       footPadding: GUTTER_PX,
     },
   ]) {
-    it(`runs the ${view} list column edge to edge, its rows on the gutter (M21, issue 2373)`, async () => {
+    it(`runs the ${view} list column edge to edge, its rows on the gutter`, async () => {
       const box = await measureFlushColumn(markupOf(), view);
       assert.equal(box.rendered, true, 'the column, its toolbar, its rows or a row did not render');
       assert.deepEqual(box.padding, [0, 0, 0, 0], 'the list column carries no inset');
@@ -953,7 +946,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
       );
       assert.ok(box.footClass.includes(foot), `NON-VACUITY: the foot is \`${box.footClass}\``);
       if (foot === 'fabricate-pagination') {
-        assert.equal(box.pagerFill, box.bg1, 'the pager fill is --fab-bg-1 on this route (M4)');
+        assert.equal(box.pagerFill, box.bg1, 'the pager fill is --fab-bg-1 on this route');
       }
       assert.ok(
         Math.abs(box.footGap) <= EPSILON_PX,
@@ -967,7 +960,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
     });
   }
 
-  it("lets no route repaint the pager: its fill is the primitive's --fab-bg-1 everywhere (M4)", () => {
+  it("lets no route repaint the pager: its fill is the primitive's --fab-bg-1 everywhere", () => {
     const rules = [...fabricateCss.matchAll(/([^{}]*)\{([^{}]*)\}/gu)];
     const bare = (selector) => selector.replaceAll(/\/\*[\s\S]*?\*\//gu, '').trim();
     const repaints = rules
@@ -1054,16 +1047,15 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
   });
 
   it('keeps the list toolbar on ONE line once rows are selected', async () => {
-    // FINDING 2 OF ROUND 3, MEASURED RATHER THAN LOOKED AT. Selecting four rows adds a divider,
-    // `4 selected`, `Select all 11 results` and `Clear` to a row that already carries the
-    // select-all box, the search field, `SORT BY`, the key select, the direction toggle and the
-    // result count — and the shipped row wrapped, stranding `Asc` alone on a second line with
-    // `11 of 11 tools` pushed right of it. Every UNSELECTED frame of the same screen draws that
-    // toolbar as one row, and so does the reference (`proto:1970`), so the wrap is a state the
+    // Selecting four rows adds a divider, `4 selected`, `Select all 11 results` and `Clear` to a
+    // row that already carries the select-all box, the search field, `SORT BY`, the key select,
+    // the direction toggle and the result count. The row must stay on one line rather than strand
+    // `Asc` alone on a second line with `11 of 11 tools` pushed right of it. Every unselected
+    // frame of the same screen draws that toolbar as one row, so a wrap would be a state the
     // screen enters rather than a width it ran out of.
     const box = await measureToolbarLines(selectionMarkup, CATALOGUE_WINDOW_PX);
     assert.equal(box.rendered, true, 'the selection fixture rendered no list filter row');
-    // THE PRECONDITION IS NOW THE SELECTION ITSELF.
+    // The precondition is the selection itself.
     assert.equal(
       box.band.rendered,
       true,
@@ -1088,13 +1080,11 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
   });
 
   it('gives the selection its own BAND under an unchanged filter row', async () => {
-    // ── THE DESIGN'S OWN CONSTRUCTION (issue 1373, maintainer feedback round 4) ───────────────
-    // Round 3 stopped the wrap by shrinking the search field to about 150px whenever rows were
-    // selected. It worked and it is not what the reference does. `proto:1970` is the tool
-    // catalogue's filter row — search, `Sort by`, the sort select, the direction toggle and the
-    // count, with NO selection affordance in it at all — and `proto:591`-`597` puts the selection
-    // state in a SEPARATE band directly beneath that row, rendered only while a selection is
-    // active and painted `--accent-soft` inside an `--accent-border` edge.
+    // ── the selection sits in its own band under the filter row ───────────────────────────────
+    // The filter row holds search, `Sort by`, the sort select, the direction toggle and the count,
+    // with no selection affordance in it at all. The selection state is in a separate band
+    // directly beneath that row, rendered only while a selection is active and painted
+    // `--accent-soft` inside an `--accent-border` edge.
     const resting = await measureToolbarLines(selectionRestingMarkup, CATALOGUE_WINDOW_PX);
     const selected = await measureToolbarLines(selectionMarkup, CATALOGUE_WINDOW_PX);
     assert.equal(resting.rendered, true, 'the resting fixture rendered no list filter row');
@@ -1107,7 +1097,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
       selected.band.display,
       'contents',
       'the selection register is still flattened into the filter row with `display: contents`, ' +
-        'so it is a set of loose controls in that row rather than the band `proto:592` draws'
+        'so it is a set of loose controls in that row rather than a band beneath it'
     );
     assert.ok(
       selected.band.height > 0 && selected.band.width > 0,
@@ -1119,21 +1109,21 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
         `${selected.rowBottom}px: it is not BENEATH the row`
     );
 
-    // 2 · AND IT IS PAINTED. `proto:592` fills it `--accent-soft` and edges it
-    // `--accent-border` on all four sides — a tinted card, not the hairline-topped continuation
-    // of the filter row that shipped. Both are read from the resolved cascade rather than from
+    // 2 · and it is painted. The band is filled `--accent-soft` and edged
+    // `--accent-border` on all four sides — a tinted card, not a hairline-topped continuation
+    // of the filter row. Both are read from the resolved cascade rather than from
     // the source text, because a rule that compiles to a selector matching nothing reads exactly
     // like the rule that works.
     assert.notEqual(
       selected.band.background,
       'rgba(0, 0, 0, 0)',
-      'the band has no fill, so it is not the tinted card `proto:592` draws'
+      'the band has no fill, so it is not a tinted card'
     );
     assert.notEqual(
       selected.band.borderBottomWidth,
       '0px',
       `the band is edged only on top (${selected.band.borderTopWidth} / ` +
-        `${selected.band.borderBottomWidth}), which is the shipped separator rule rather than ` +
+        `${selected.band.borderBottomWidth}), which is a separator rule rather than ` +
         'the enclosed band'
     );
 
@@ -1147,7 +1137,7 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
       selected.rowHolds,
       { pageBox: false, count: false, results: false, clear: false },
       'the filter row still carries selection controls, so its composition still depends on ' +
-        'selection state — which is exactly what `proto:1970` does not do'
+        'selection state'
     );
 
     // 4 · THE TWO TEXT ACTIONS ARE AT THE TRAILING EDGE.
@@ -1171,9 +1161,9 @@ describe("the catalogue shell's inspector column, measured in a real browser", (
         'so the free space is SPLIT between two auto margins rather than sitting ahead of the pair'
     );
 
-    // 5 · AND THE ROW IS THE SAME ROW. The item count and the search field's rendered width are
-    // the two things round 3 moved, so they are the two things pinned: a 150px field under a
-    // selection and a full-width one at rest is the state this replaces.
+    // 5 · and the row is the same row. The item count and the search field's rendered width are
+    // what a selection could change, so they are the two things pinned: a 150px field under a
+    // selection against a full-width one at rest would fail.
     assert.equal(
       selected.itemCount,
       resting.itemCount,

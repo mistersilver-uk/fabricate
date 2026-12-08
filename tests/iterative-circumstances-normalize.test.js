@@ -1,4 +1,4 @@
-/** The persisted Circumstances, step allow-list and circumstance rule (`data-models`, issue 3017). */
+/** The persisted Circumstances, step allow-list and circumstance rule (`data-models`). */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

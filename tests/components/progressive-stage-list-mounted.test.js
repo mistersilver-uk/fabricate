@@ -1,5 +1,5 @@
 /**
- * `ProgressiveStageList` (issue 2511), the ordered stage list the recipe and salvage editors share:
+ * `ProgressiveStageList`, the ordered stage list the recipe and salvage editors share:
  * each caller's hooks land on the same elements, `disabled` is one switch, Edit renders only for a
  * resolved component, the band follows the activity filter and the adder is the list's footer.
  */
@@ -86,6 +86,9 @@ const SALVAGE = Object.freeze({
   editDataAttr: 'data-salvage-result-edit',
 });
 
+const DC_LABEL = 'DC';
+const DC_UNSET = 'No difficulty';
+
 async function mountList(wiring, extra = {}) {
   const calls = [];
   const record =
@@ -98,8 +101,8 @@ async function mountList(wiring, extra = {}) {
     componentOptions: COMPONENTS,
     catalogue: componentCatalogue(COMPONENTS),
     itemLabel: (stage) => COMPONENTS.find((c) => c.id === stage.componentId)?.name || '',
-    dcLabel: 'DC',
-    dcUnsetLabel: 'No difficulty',
+    dcLabel: DC_LABEL,
+    dcUnsetLabel: DC_UNSET,
     editLabel: 'Edit',
     onOpenComponent: record('open'),
     onRemove: (stage) => record('remove')(stage.id),
@@ -131,7 +134,7 @@ describe('ProgressiveStageList: each caller’s hooks', () => {
     );
     const dc = first.querySelector('.manager-progressive-stage-dc');
     assert.equal(dc.getAttribute('data-recipe-result-difficulty'), '12');
-    assert.equal(dc.textContent.trim(), 'DC 12');
+    assert.equal(dc.textContent.trim(), `${DC_LABEL} 12`);
     const edit = first.querySelector('.manager-progressive-stage-edit');
     assert.equal(edit.getAttribute('data-recipe-result-edit'), 'cmp-herb');
     assert.equal(edit.getAttribute('data-keyboard-focus'), 'true');
@@ -144,7 +147,7 @@ describe('ProgressiveStageList: each caller’s hooks', () => {
     );
     assert.equal(
       second.querySelector('.manager-progressive-stage-dc').textContent.trim(),
-      'No difficulty'
+      DC_UNSET
     );
     assert.ok(!target.querySelector('[data-salvage-result], [data-salvage-result-component]'));
   });
@@ -203,7 +206,7 @@ describe('ProgressiveStageList: disabled', () => {
 });
 
 describe('ProgressiveStageList: Edit, band and adder', () => {
-  // Salvage used to draw a dead Edit link with an empty name here (issue 2511's one deviation).
+  // Salvage draws no Edit link with an empty name here.
   it('RED: hides Edit for a stage whose component resolves to no option', async () => {
     const { target } = await mountList(SALVAGE, {
       items: [{ id: 'st-gone', componentId: 'cmp-deleted' }],

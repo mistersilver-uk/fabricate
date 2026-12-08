@@ -1,4 +1,4 @@
-/** The one page-window model behind every GM library pager (issue 1036). */
+/** The one page-window model behind every GM library pager. */
 
 function numeric(value, fallback = 0) {
   const parsed = Number(value);

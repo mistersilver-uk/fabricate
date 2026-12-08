@@ -1,5 +1,5 @@
 /**
- * What the published-component mounted suites share (issue 2448): the harness lists of the seam,
+ * What the published-component mounted suites share: the harness lists of the seam,
  * its adapter and every shipped entry's import closure, and the target helpers. Each list is
  * one frozen literal with no nested bracket, because
  * `tests/components/mounted-harness-primitive-allowlist.test.js` reads a roster's paths as text.
@@ -126,7 +126,7 @@ export function companionTarget(shells) {
   return target;
 }
 
-/** The standalone style root a mount wrote in `target`, asserted the only element there (issue 2456). */
+/** The standalone style root a mount wrote in `target`, asserted the only element there. */
 export function standaloneRootIn(target) {
   assert.equal(target.children.length, 1, 'one element in target');
   const root = target.firstElementChild;
@@ -182,7 +182,7 @@ const UNLOADED = Object.freeze(
 
 /**
  * A fresh seam over the shipped manifest, registered with the adapter's own `components` table and
- * the suite's `loaders`, since no suite resolves the adapter's own `import()` (issue 2455).
+ * the suite's `loaders`, since no suite resolves the adapter's own `import()`.
  */
 export function shippedSeam({
   createPublishedComponents,

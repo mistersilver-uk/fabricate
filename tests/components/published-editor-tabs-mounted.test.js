@@ -1,7 +1,7 @@
 /**
- * The published `EditorTabs` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `EditorTabs` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root and the standalone style
- * root it is drawn under in a companion's own shell (issue 2679): the tablist and its native tab
+ * root it is drawn under in a companion's own shell: the tablist and its native tab
  * buttons, the ids built from `idStem` that a companion's panels answer, each tab named by its
  * `label`, a press and the four keys its group names with the one `id` its `onSelect` takes, focus
  * moved first and the selection drawn only on the companion's `update`, `activePanelOnly`, every
@@ -164,11 +164,11 @@ describe('the published EditorTabs', () => {
   });
 
   it('draws one tablist named by ariaLabel, holding one typed tab button for each item, marked for keyboard focus', async () => {
-    const { target, handle, tablist, tabs } = mountStrip();
+    const { target, handle, tablist, tabs, props } = mountStrip();
     await settle();
     assert.equal(target.children.length, 1, 'the tablist is the only element in target');
     assert.ok(target.firstElementChild === tablist());
-    assert.equal(tablist().getAttribute('aria-label'), 'Reagent sections');
+    assert.equal(tablist().getAttribute('aria-label'), props.ariaLabel);
     assert.deepEqual(
       tabs().map((node) => [node.localName, node.getAttribute('type'), node.dataset.keyboardFocus]),
       TABS.map(() => ['button', 'button', 'true'])
@@ -295,12 +295,13 @@ describe('the published EditorTabs names', () => {
     });
     await settle();
     const node = tab('inputs');
-    assert.equal(node.textContent.trim(), 'Inputs <b>now</b>');
+    assert.equal(node.textContent.trim(), props.tabs[0].label);
     assert.ok(!target.querySelector('b'), 'never parsed as markup');
-    handle.update({ ...props, tabs: [{ id: 'inputs', label: 'Reagents in' }] });
+    const renamed = { id: 'inputs', label: 'Reagents in' };
+    handle.update({ ...props, tabs: [renamed] });
     await settle();
     assert.ok(tab('inputs') === node, 'the same tab');
-    assert.equal(node.textContent.trim(), 'Reagents in');
+    assert.equal(node.textContent.trim(), renamed.label);
     handle.destroy();
   });
 
@@ -319,7 +320,7 @@ describe('the published EditorTabs names', () => {
     node.dispatchEvent(new Event('mouseenter'));
     node.focus();
     await settle();
-    assert.equal(node.textContent.trim(), 'Inputs', 'the label alone');
+    assert.equal(node.textContent.trim(), TABS[0].label, 'the label alone');
     assert.ok(!node.hasAttribute('aria-label'), 'no name of its own');
     assert.ok(!node.hasAttribute('aria-describedby'), 'no description');
     assert.equal(target.querySelectorAll('i').length, 2, 'the two glyphs, and no padlock');
@@ -376,7 +377,7 @@ describe('a tab’s count on the published EditorTabs', () => {
       const { handle, tabs } = mountStrip({ tabs: withCounts(value) });
       await settle();
       assert.deepEqual(countsOf(tabs()).at(0), [null, null, null]);
-      assert.equal(tabs()[0].textContent.trim(), 'Inputs');
+      assert.equal(tabs()[0].textContent.trim(), TABS[0].label);
       handle.destroy();
     });
   }
@@ -467,7 +468,7 @@ describe('a selection on the published EditorTabs', () => {
   it('draws the named tablist with no tab for an empty tabs, then the first tab as the tab stop once an update gives some', async () => {
     const { handle, props, tablist, tabs } = mountStrip({ tabs: [], activeTab: '' });
     await settle();
-    assert.equal(tablist().getAttribute('aria-label'), 'Reagent sections');
+    assert.equal(tablist().getAttribute('aria-label'), props.ariaLabel);
     assert.equal(tabs().length, 0, 'no tab');
     assert.equal(handle.update({ ...props, tabs: TABS }), true);
     await settle();
@@ -562,7 +563,7 @@ describe('a selection on the published EditorTabs', () => {
       tab('outputs').click();
       await settle();
       assert.deepEqual(reports, [[CALLBACK_REPORT, 'EditorTabs', 'onSelect', failure]]);
-      assert.equal(tab('outputs').textContent.trim(), 'Outputs', 'the strip is still drawn');
+      assert.equal(tab('outputs').textContent.trim(), TABS[1].label, 'the strip is still drawn');
       assert.equal(handle.update({ ...props, onSelect() {} }), true);
       handle.destroy();
     });

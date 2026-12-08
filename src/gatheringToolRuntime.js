@@ -7,7 +7,7 @@ export function resolvePresentComponentIds({ presentTools, systemId } = {}) {
 }
 
 /**
- * The `toolId` twin (issue 1119), since `upsertTool` nulls `componentId` for any item source.
+ * The `toolId` twin, since `upsertTool` nulls `componentId` for any item source.
  * The same per-system guard applies.
  */
 export function resolvePresentToolIds({ presentTools, systemId } = {}) {
@@ -94,7 +94,7 @@ export function matchGatheringTools({ actor, system, task, tools = [], craftingS
   for (const tool of tools) {
     // Attempt validation: a broken tool counts as unavailable (missing).
     const available = items.filter(candidate => !isToolBroken(candidate));
-    // Prefer a durable-identity match, the only kind that may be consumed (issue 557); else a
+    // Prefer a durable-identity match, the only kind that may be consumed; else a
     // presence-only match tagged `breakable: false`.
     const identityItem = available.find(candidate => identityMatcher(syntheticRecipe, tool, candidate)) || null;
     const item = identityItem || available.find(candidate => matcher(syntheticRecipe, tool, candidate)) || null;
@@ -187,7 +187,7 @@ function resolveToolMatcher(craftingSystemManager) {
 }
 
 /**
- * Which owned item may be consumed or destroyed (issue 557). Fail-safe: with no matcher it answers
+ * Which owned item may be consumed or destroyed. Fail-safe: with no matcher it answers
  * `() => false`, sparing every candidate.
  */
 function resolveToolIdentityMatcher(craftingSystemManager) {

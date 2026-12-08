@@ -1,5 +1,5 @@
 /**
- * The published `FillBar`'s `neutralBand` (issue 2863) on Fabricate's real Svelte runtime, through
+ * The published `FillBar`'s `neutralBand` on Fabricate's real Svelte runtime, through
  * a fresh seam registered with the adapter's own table: while `origin` is `center`, a reading no
  * further from zero than the band, its edge included, draws neutral and one beyond it by sign;
  * zero is neutral at any band; a band that is not a finite number of zero or more reads 0 and

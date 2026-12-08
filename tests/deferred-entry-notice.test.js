@@ -1,5 +1,5 @@
 /**
- * THE DEFERRED-ENTRY NOTICES (issue 1565) — the whole of what `src/main.js` cannot be made to prove
+ * The deferred-entry notices — the whole of what `src/main.js` cannot be made to prove
  * about them. `src/main.js` statically imports CSS, so no test can import it; every existing guard
  * over it reads its SOURCE TEXT.
  */
@@ -340,8 +340,8 @@ test('openDeferredApp reports and resolves; openDeferredAppRethrowing reports an
     'a successful open returns the app’s own result'
   );
   assert.equal(swallowing.notified.length, 0, 'and reports nothing');
-  // Nothing awaits the header button's handler, so a rethrow here is the unhandled rejection
-  // this change exists to replace.
+  // Nothing awaits the header button's handler, so a rethrow here would be an unhandled
+  // rejection.
   assert.equal(await openDeferredApp(failing, swallowing.report), undefined);
   assert.equal(swallowing.notified.length, 1);
 

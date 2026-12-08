@@ -1,4 +1,4 @@
-/** `Field`, the manager's labelled `.fabricate-field` column, RENDERED (issue 1428). */
+/** `Field`, the manager's labelled `.fabricate-field` column, RENDERED. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -88,7 +88,7 @@ afterEach(() => {
   radioHarness.remount();
 });
 
-describe('RadioCardGroup emits the namespace root its rules are anchored on (issue 1509)', () => {
+describe('RadioCardGroup emits the namespace root its rules are anchored on', () => {
   /* THE ONE ASSERTION IN THIS REPOSITORY THAT READS THE RADIO CARD'S RENDERED ROOT. */
   it('writes `fabricate-option-cards` on the fieldset `Field` renders for it', async () => {
     const root = await radioHarness.mount({
@@ -236,7 +236,7 @@ describe('Field (mounted, through its real callers)', () => {
   });
 });
 
-describe('RadioCardGroup names each radio by its title and describes it by what renders (issue 2467)', () => {
+describe('RadioCardGroup names each radio by its title and describes it by what renders', () => {
   const body = createRawSnippet((option) => ({
     render: () => `<span class="probe-body">${option().value}</span>`,
   }));

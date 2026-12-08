@@ -1,5 +1,5 @@
 /**
- * The published `Disclosure` on Fabricate's real Svelte runtime (issue 2862), through a fresh seam
+ * The published `Disclosure` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table: the heading and its one button, `aria-expanded` and
  * `aria-controls`, the body hidden and kept, a press and its `onToggle`, `level`, `disabled`, the
  * head and body slots, the head's rule that nothing inside it is focusable, the refusals the entry
@@ -374,7 +374,8 @@ describe("the published Disclosure's heading element", () => {
   it('draws a new heading and button, its head slot intact, when an update changes level, and keeps both otherwise', async () => {
     const { handle, heading, button, region } = mountCard({ level: 3 });
     await settle();
-    handle.slot('head').append('Ironwrights’ Guild');
+    const name = 'Ironwrights’ Guild';
+    handle.slot('head').append(name);
     const [before, body] = [button(), region()];
     assert.equal(handle.update(base({ level: 3, open: true })), true);
     await settle();
@@ -385,7 +386,7 @@ describe("the published Disclosure's heading element", () => {
     assert.ok(heading().firstElementChild === button());
     assert.ok(button() !== before, 'the button is drawn again');
     assert.ok(button().contains(handle.slot('head')), 'the same head slot, moved into it');
-    assert.equal(button().textContent, 'Ironwrights’ Guild');
+    assert.equal(button().textContent, name);
     assert.ok(region() === body, 'the body element is kept');
     handle.destroy();
   });
@@ -401,10 +402,11 @@ describe('the head and body slots of the published Disclosure', () => {
     assert.equal(body.localName, 'div');
     assert.ok(button().contains(head), 'the head lies in the button');
     assert.ok(region().contains(body), 'the body lies in the controlled element');
-    head.append('Ironwrights’ Guild', document.createElement('span'));
-    head.lastChild.textContent = ' Honoured';
+    const [name, standing] = ['Ironwrights’ Guild', ' Honoured'];
+    head.append(name, document.createElement('span'));
+    head.lastChild.textContent = standing;
     await settle();
-    assert.equal(button().textContent, 'Ironwrights’ Guild Honoured', 'the head is the name');
+    assert.equal(button().textContent, `${name}${standing}`, 'the head is the name');
     assert.deepEqual(faultsOf(), []);
     handle.destroy();
   });
@@ -414,7 +416,8 @@ describe('the head and body slots of the published Disclosure', () => {
     await settle();
     const input = document.createElement('input');
     handle.slot('body').append(input);
-    input.value = 'Standing note';
+    const typed = 'Standing note';
+    input.value = typed;
     assert.equal(handle.update(base({ open: false })), true);
     await settle();
     assert.ok(region().hidden && region().contains(input), 'hidden, still holding the field');
@@ -422,7 +425,7 @@ describe('the head and body slots of the published Disclosure', () => {
     assert.equal(handle.update(base({ open: true })), true);
     await settle();
     assert.ok(handle.slot('body').firstChild === input, 'the same field');
-    assert.equal(input.value, 'Standing note');
+    assert.equal(input.value, typed);
     handle.destroy();
   });
 

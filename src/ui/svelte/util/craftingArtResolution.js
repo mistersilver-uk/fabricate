@@ -1,4 +1,4 @@
-// A crafting tile's `{ art, icon }` for the import-free `<Medallion>` (issue 1506). Exactly one of
+// A crafting tile's `{ art, icon }` for the import-free `<Medallion>`. Exactly one of
 // the pair renders — `art` is empty only when the glyph shows — so a call site spreads it blind.
 
 import { DEFAULT_CRAFTING_IMAGE, GENERIC_ITEM_IMAGE } from './craftingImageDefaults.js';

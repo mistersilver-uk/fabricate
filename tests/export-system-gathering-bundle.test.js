@@ -1,8 +1,8 @@
 /**
- * Regression guard for issue #642: the PUBLIC `game.fabricate.exportSystem()` dropped the gathering
- * authoring bundle because its `buildExportPayload(...)` call passed only three arguments,
- * defaulting `gatheringEnvironments` to `[]` and `gatheringConfig` to `{}`. Both shipped export
- * paths are driven: the published API and the Manager's admin store.
+ * Regression guard: the public `game.fabricate.exportSystem()` keeps the gathering authoring
+ * bundle, so its `buildExportPayload(...)` call must pass `gatheringEnvironments` and
+ * `gatheringConfig` rather than defaulting them to `[]` and `{}`. Both shipped export paths are
+ * driven: the published API and the Manager's admin store.
  */
 
 import test from 'node:test';

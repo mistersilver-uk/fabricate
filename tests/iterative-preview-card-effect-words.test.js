@@ -1,5 +1,5 @@
 /**
- * The Recipe Preview card's effect words (issue 3211): a refused card states its effects in the
+ * The Recipe Preview card's effect words: a refused card states its effects in the
  * card's own delta form when they are plain, and a card that applies a status states it.
  */
 import assert from 'node:assert/strict';

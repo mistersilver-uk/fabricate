@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR4: the signals around a pending award choice and the readers of a choice group:
+ * The signals around a pending award choice and the readers of a choice group:
  * the award face's rows, the run's reward attention and state notice, the closed guidance, the
  * chat card's sentence, the group preview and the outcome signature.
  */
@@ -46,7 +46,7 @@ const choice = (extra = {}) => ({
   ...extra,
 });
 
-test('1773 V&A 13: the rows cap the picks at the ceiling and never pick an unclaimable tile', () => {
+test('the rows cap the picks at the ceiling and never pick an unclaimable tile', () => {
   const upTo = choice();
   assert.deepEqual(nextAwardPicks(upTo, [], 'gem'), ['gem']);
   assert.deepEqual(nextAwardPicks(upTo, ['gem'], 'coin'), ['gem', 'coin']);
@@ -58,7 +58,7 @@ test('1773 V&A 13: the rows cap the picks at the ceiling and never pick an uncla
   assert.deepEqual(nextAwardPicks(anyOne, ['gem'], 'coin'), ['coin'], 'any one of moves the pick');
 });
 
-test('1773 V&A 13: the award slot disables only past the ceiling under up to N, never under any one of', () => {
+test('the award slot disables only past the ceiling under up to N, never under any one of', () => {
   const capped = awardSlot(choice(), ['gem', 'coin'], localize);
   assert.deepEqual(
     capped.alternatives.map(({ id, disabled, selected }) => ({ id, disabled, selected })),
@@ -92,7 +92,7 @@ test('1773 V&A 13: the award slot disables only past the ceiling under up to N, 
   );
 });
 
-test('1773: a rolled N reads as its resolved number, and confirm is named for what it claims', () => {
+test('a rolled N reads as its resolved number, and confirm is named for what it claims', () => {
   const rolled = choice({ count: 2, countRoll: { formula: '1d3', total: 2 } });
   assert.match(
     awardKicker(rolled, localize),
@@ -110,7 +110,7 @@ test('1773: a rolled N reads as its resolved number, and confirm is named for wh
   assert.match(confirmLabel(none, [], localize), /AwardChoice\.Forfeit/);
 });
 
-test('1773: a reward owed outranks every other attention and states its own notice', () => {
+test('a reward owed outranks every other attention and states its own notice', () => {
   const owed = {
     awardChoicePending: true,
     awaitingChoice: true,
@@ -133,7 +133,7 @@ test('1773: a reward owed outranks every other attention and states its own noti
 const noticeFor = (extra) =>
   runStateNotice({ awardChoicePending: true, awardChoices: [choice()], ...extra }, localize);
 
-test('1773: the reward notice and attention are worded for what this viewer can do', () => {
+test('the reward notice and attention are worded for what this viewer can do', () => {
   const read = (extra) => {
     const notice = noticeFor(extra);
     return [notice.title, notice.detail].map((key) => key.replace(/^.*\.Notice\./, ''));
@@ -158,7 +158,7 @@ test('1773: the reward notice and attention are worded for what this viewer can 
   assert.match(label({ awardChoiceBlocker: 'active-gm-missing' }), /Status\.awaitingReward$/);
 });
 
-test('1773: the closed guidance waits on the reward rather than calling the run closed', () => {
+test('the closed guidance waits on the reward rather than calling the run closed', () => {
   const run = { status: 'succeeded', awardChoicePending: true, steps: [] };
   assert.match(
     presentHistory(run, localize).closed,
@@ -166,7 +166,7 @@ test('1773: the closed guidance waits on the reward rather than calling the run 
   );
 });
 
-test('1773: a stage that left a pick states "A reward awaits your choice" on its card', async () => {
+test('a stage that left a pick states "A reward awaits your choice" on its card', async () => {
   const { cards } = await craftWithGroup(pickGroup());
   const { extraRows } = rolledAwardChatParts(cards[0].createdResults);
   assert.deepEqual(
@@ -189,7 +189,7 @@ const group = (extra = {}) => ({
   ...extra,
 });
 
-test('1773 V&A 16: a group signs its settings and alternatives, and never as an empty component', () => {
+test('a group signs its settings and alternatives, and never as an empty component', () => {
   const sign = (...results) => resultSignature([{ id: 'set', results }]);
   assert.doesNotMatch(sign(group()), /^:1$/, 'a carrier does not sign :1');
   assert.notEqual(sign(group()), sign({ componentId: 'gem', quantity: 2 }));
@@ -238,7 +238,7 @@ test('1773 V&A 16: a group signs its settings and alternatives, and never as an 
   );
 });
 
-test('1773: the group preview reads who chooses and how many, over its alternatives', () => {
+test('the group preview reads who chooses and how many, over its alternatives', () => {
   const rows = (...results) =>
     resultOutputRows([{ results }], {
       system: { components: [{ id: 'gem', name: 'Gem', img: 'gem.webp' }] },
@@ -260,7 +260,7 @@ test('1773: the group preview reads who chooses and how many, over its alternati
   assert.equal(rolled.name, 'FABRICATE.App.Crafting.Io.GroupRolledUpTo{"count":"1d3"}');
 });
 
-test('3081: a resting step and an empty supply rank under the reward and the choice, above the start', () => {
+test('a resting step and an empty supply rank under the reward and the choice, above the start', () => {
   const resting = { iterative: { rest: { readyAt: 5000, label: 'Tempering' } } };
   const empty = {
     iterative: {
@@ -289,7 +289,7 @@ test('3081: a resting step and an empty supply rank under the reward and the cho
   assert.equal(runAttentionPresentation(starting, 100).kind, 'start');
 });
 
-test('3081: a resting step reads its rest as authored, and "is over" once world time reaches it', () => {
+test('a resting step reads its rest as authored, and "is over" once world time reaches it', () => {
   const resting = { iterative: { rest: { readyAt: 5000, label: 'Slow TEMPERING' } } };
   const pending = runAttentionPresentation(resting, 4999);
   assert.equal(pending.data.label, 'Slow TEMPERING', 'never lowercased');
@@ -304,7 +304,7 @@ test('3081: a resting step reads its rest as authored, and "is over" once world 
   );
 });
 
-test('3081: no sessions is not a badge on an unlimited, unreadable or unworked supply', () => {
+test('no sessions is not a badge on an unlimited, unreadable or unworked supply', () => {
   const run = (policy, nextSession = 4) => ({
     iterative: {
       nextSession,

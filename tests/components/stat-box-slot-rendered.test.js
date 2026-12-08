@@ -1,5 +1,5 @@
 /**
- * Issue 2841 — the published `StatBox`'s `children` band in Chromium, on the markup the seam draws
+ * The published `StatBox`'s `children` band in Chromium, on the markup the seam draws
  * with a published thin `FillBar` mounted in it, as a companion's progress tile does: the band and
  * the bar span the box's content width in both layouts, `--fab-space-2` below the figure and label
  * and above the note, the bar draws its 4px track, a second child sits `--fab-space-1` below the
@@ -49,7 +49,7 @@ async function drawn(props, bars) {
   return markup;
 }
 
-describe('the published StatBox band, rendered (issue 2841)', () => {
+describe('the published StatBox band, rendered', () => {
   let browser;
   let tab;
 

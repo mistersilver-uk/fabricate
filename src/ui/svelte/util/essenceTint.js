@@ -1,4 +1,4 @@
-// An essence's colour as the PLAYER app spends it (issue 1036). An unusable token folds to `''`,
+// An essence's colour as the player app spends it. An unusable token folds to `''`,
 // not to a default — unlike `normalizeManagerColorToken`, where a colour is CHOSEN rather than
 // reported — and the style is then `undefined`, so Svelte omits the attribute and CSS's own paints.
 export function essenceTintToken(rawToken) {

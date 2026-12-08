@@ -1,5 +1,5 @@
 /**
- * The published `Modal`'s `scrim` (issue 2859) on Fabricate's real Svelte runtime, through a fresh
+ * The published `Modal`'s `scrim` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table: `'dim'` draws one hidden scrim with no `tabindex`
  * as the dialog's previous sibling in the container the overlay chain holds, every other value
  * draws none, an update adds and removes it while the dialog is open, it never sets `aria-modal`,
@@ -189,14 +189,14 @@ describe('a press on the published Modal scrim', () => {
     ['right', 2],
     ['middle', 1],
   ]) {
-    it(`calls nothing for a ${name}-button press on it, and keeps focus (issue 2879)`, () => {
+    it(`calls nothing for a ${name}-button press on it, and keeps focus`, () => {
       const modal = mountModal({ scrim: 'dim', trapFocus: true });
       assert.equal(press(scrims()[0], scrims()[0], { button }), true);
       assert.deepEqual(modal.closes.calls, []);
     });
   }
 
-  it('calls nothing for a drag from it into the dialog or from the dialog onto it (issue 2879)', () => {
+  it('calls nothing for a drag from it into the dialog or from the dialog onto it', () => {
     const modal = mountModal({ scrim: 'dim' });
     const header = dialog().querySelector('.manager-modal-header');
     press(scrims()[0], header);

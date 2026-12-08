@@ -1,7 +1,7 @@
 /**
- * The drift guard for "does this environment compose this library record" (issue #1321). Over both:
- * a record disabled in the library (`enabled === false`) composes nowhere, so a force can never
- * revive one.
+ * The drift guard for "does this environment compose this library record". It holds over both
+ * modes: a record disabled in the library (`enabled === false`) composes nowhere, so a force can
+ * never revive one.
  */
 
 import assert from 'node:assert/strict';
@@ -321,7 +321,7 @@ describe('the case matrix', () => {
         // exempted: a library-disabled record composes nowhere; a record whose only listing is
         // `disabled*Ids` composes nowhere either (automatic excludes it, manual has no pick to
         // admit it); and `DF` — excluded AND forced — composes nowhere because exclude wins over
-        // force in automatic and manual reads neither list (issue 1315).
+        // force in automatic and manual reads neither list.
         const oneSided = {
           false: 'a library-disabled record',
           D: 'a disabled-only listing',
@@ -389,8 +389,8 @@ describe('the shared predicate itself', () => {
   });
 });
 
-// Site 1 — the engine. `GatheringRichStateService.composeEnvironment` is what actually runs for
-// players, so it is the arm the other six exist to agree with.
+// The engine. `GatheringRichStateService.composeEnvironment` is what actually runs for
+// players, so it is the arm the other consumers in this file exist to agree with.
 
 function makeEngine(config) {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
@@ -405,7 +405,7 @@ function makeEngine(config) {
   });
 }
 
-describe('site 1 — GatheringRichStateService.composeEnvironment', () => {
+describe('engine — GatheringRichStateService.composeEnvironment', () => {
   it('composes exactly the records the rule admits', () => {
     // The real service, the real setting seam, the real composed output.
     for (const mode of MODES) {
@@ -454,7 +454,7 @@ function makeAdminStoreFor(mode) {
   return { store: createAdminStore(services), dialogs, environment: environments[0] };
 }
 
-describe('site 2 — environmentComposition.classifyCompositionRecords, through viewState', () => {
+describe('view state — environmentComposition.classifyCompositionRecords', () => {
   /** Every classified row for one mode's environment, keyed by record id. */
   async function classifiedRowsFor(mode) {
     const { store } = makeAdminStoreFor(mode);
@@ -470,7 +470,7 @@ describe('site 2 — environmentComposition.classifyCompositionRecords, through 
   }
 
   it('classifies each record into a vocabulary state the rule would compose', async () => {
-    // Claim one of two: the STATE is right (issue 1315).
+    // Claim one of two: the STATE is right.
     for (const mode of MODES) {
       const rowsById = await classifiedRowsFor(mode);
       assertMatrixArm(
@@ -483,7 +483,7 @@ describe('site 2 — environmentComposition.classifyCompositionRecords, through 
   });
 
   // Claim two: the store projects the state through the same set this suite does. What this second
-  // claim can and cannot prove, stated honestly (issue 1321): the set it projects through is
+  // claim can and cannot prove, stated honestly: the set it projects through is
   // structure, and the matrix below is the behaviour of that projection.
   defineStructureContract(
     'the store projects `composed` through the COMPOSED set, not the included one',
@@ -527,7 +527,7 @@ describe('site 2 — environmentComposition.classifyCompositionRecords, through 
   });
 });
 
-describe('site 3 — adminStore._environmentComposesGatheringRecord, through the library impact path', () => {
+describe('library impact — adminStore._environmentComposesGatheringRecord', () => {
   it('names an environment as affected exactly where the rule composes', async () => {
     // `deleteGatheringLibraryTask` / `deleteGatheringLibraryEvent` ask
     // `_gatheringLibraryRecordUsages` which environments surface the record, and that walks
@@ -557,7 +557,7 @@ describe('site 3 — adminStore._environmentComposesGatheringRecord, through the
   });
 });
 
-// Site 4 — the enable gate. Since issue 1315 it has two branches and no mode-blind guard: manual
+// The enable gate. It has two branches and no mode-blind guard: manual
 // asks its own picked list, which is exactly what manual composes, and automatic delegates to the
 // predicate.
 
@@ -600,7 +600,7 @@ function soleRecordEnvironment(entry, { decoys = false } = {}) {
   };
 }
 
-describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
+describe('enable gate — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
   it('agrees with the rule on every task case', () => {
     let config = {};
     const store = makeEnvironmentStore(() => config);
@@ -637,7 +637,7 @@ describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
 
   it('asks each mode its own gate question, with no mode-blind guard left', () => {
     // Reported, not absorbed. Each of these is a case where the gate says "this environment has a
-    // task source" and the predicate says "this record does not compose" (issue 1315).
+    // task source" and the predicate says "this record does not compose".
     let config = {};
     const store = makeEnvironmentStore(() => config);
     const nonComposing = (mode, membership) =>
@@ -650,8 +650,8 @@ describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
           entry.membership === membership
       );
 
-    // Guard 1 used to fire in AUTOMATIC mode, where `enabledTaskIds` is ignored by composition
-    // (issue 1321).
+    // In automatic mode a stale `enabledTaskIds` allow-list must not count as a task source,
+    // because composition ignores it.
     const staleAllowList = nonComposing('automatic', 'E');
     config = { systems: { [SYSTEM_ID]: { tasks: [staleAllowList.record] } } };
     assert.equal(EXPECTED.get(staleAllowList.id), false, 'the record does not compose');
@@ -661,9 +661,9 @@ describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
       'and the gate agrees: a stale automatic-mode allow-list is not a task source'
     );
 
-    // Guard 1 in MANUAL mode is no longer a divergence at all, and that is a consequence of the
+    // In manual mode the gate and the predicate cannot diverge, which is a consequence of the
     // rule worth pinning: manual mode composes exactly `enabled*Ids` with no match filter, so a
-    // picked record that stopped matching still composes and the gate and the predicate agree.
+    // picked record that does not match still composes and the gate and the predicate agree.
     const pickedNotMatching = nonComposing('manual', 'E');
     config = { systems: { [SYSTEM_ID]: { tasks: [pickedNotMatching.record] } } };
     assert.equal(
@@ -674,13 +674,12 @@ describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
     assert.equal(
       store._environmentHasTaskSource(soleRecordEnvironment(pickedNotMatching)),
       true,
-      'and the gate agrees, so guard 1 in manual mode is coarse about nothing'
+      'and the gate agrees, so the manual-mode check is not coarser than the predicate'
     );
 
-    // Guard 2 was the divergence issue #1315 CREATED, and closed in the same change: it fired on a
-    // manual-mode `forcedTaskIds`, and a manual-mode force composes nothing whatsoever now, so it
-    // would have let an environment be enabled while composing no task at all — the failure the
-    // gate exists to prevent, in its own words.
+    // A manual-mode `forcedTaskIds` must not count as a task source: a manual-mode force composes
+    // nothing whatsoever, so counting it would let an environment be enabled while composing no
+    // task at all — the failure the gate exists to prevent, in its own words.
     const manualForce = CASES.find(
       (entry) =>
         entry.kind === 'task' &&
@@ -716,9 +715,8 @@ describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
       'and the fallback finds it, so a force-only automatic environment can be enabled'
     );
 
-    // And the divergence the spec amendment records: after conversion the automatic arm of the
-    // gate DOES consult `disabledTaskIds`, so an environment whose only matching task is excluded
-    // no longer reports a task source. This is the behaviour change task 2 reported.
+    // The automatic arm of the gate DOES consult `disabledTaskIds`, so an environment whose only
+    // matching task is excluded reports no task source.
     const excluded = CASES.find(
       (entry) =>
         entry.kind === 'task' &&
@@ -736,9 +734,9 @@ describe('site 4 — GatheringEnvironmentStore._composesAnyLibraryTask', () => {
   });
 });
 
-// Site 6 — the fake in `tests/stores/admin-store-environments.test.js`.
+// The fake in `tests/stores/admin-store-environments.test.js`.
 
-describe('site 6 — the admin-store-environments fake enable gate', () => {
+describe('fake gate — the admin-store-environments fake enable gate', () => {
   it('CANNOT be invoked from here, and this is the arm that says so', () => {
     // `validateEnvironmentForFakeCreate` is a module-private `function` in a `.test.js` that
     // exports nothing, and there is no cross-suite import anywhere in `tests/`.
@@ -755,7 +753,7 @@ describe('site 6 — the admin-store-environments fake enable gate', () => {
     );
     assert.ok(
       !collapsed.includes('environment.forcedTaskIds.length > 0)'),
-      'and the fake no longer treats a force list as a task source in either mode'
+      'and the fake does not treat a force list as a task source in either mode'
     );
     assert.ok(
       collapsed.includes(
@@ -809,9 +807,9 @@ describe('site 6 — the admin-store-environments fake enable gate', () => {
   });
 });
 
-// Site 7 — `resolveDraw`, the View Lab's blind/targeted run seeder.
+// `resolveDraw`, the View Lab's blind/targeted run seeder.
 
-describe('site 7 — labRunStates.resolveDraw', () => {
+describe('lab draw — labRunStates.resolveDraw', () => {
   it('draws exactly the pool candidates the rule composes', () => {
     // `resolveDraw` has no task library, so its candidate pool is the environment's own
     // `enabledTaskIds ∪ forcedTaskIds` and it calls the predicate with `matches: true` for every
@@ -900,7 +898,7 @@ function seamIds(id, kind) {
 
 /**
  * The DELETED `gatheringTaskAllowedInEnvironment` / `activeGatheringTaskEnvironmentCount` rule
- * (`CraftingSystemManagerRoot.svelte`, site 9 before this change), reproduced here for one purpose:
+ * (`CraftingSystemManagerRoot.svelte`), reproduced here for one purpose:
  * to prove the seam's answers are not merely correct but DIFFERENT, and different in the two
  * specific directions the defect ran in.
  */
@@ -990,9 +988,8 @@ describe('the seam — activeEnvironmentsForRecord against the real lab world', 
 
   it('composes a manual environment as exactly its picked list, matching or not', () => {
     // `hb-env-thicket` is MANUAL. It held its whole composed set in `forcedTaskIds` and no
-    // `enabledTaskIds` at all, because manual mode used to filter by match and a force was the only
-    // way past that filter; issue #1315 removed the filter, and the world migration folds forced
-    // into enabled, so the authored fixture now carries the folded shape.
+    // `enabledTaskIds` at all; manual mode has no match filter and the world migration folds
+    // forced into enabled, so the authored fixture carries the folded shape.
     const thicket = LAB_ENVIRONMENTS.find((entry) => entry.id === 'hb-env-thicket');
     assert.equal(thicket.compositionMode, 'manual');
     assert.deepEqual(
@@ -1012,8 +1009,7 @@ describe('the seam — activeEnvironmentsForRecord against the real lab world', 
 
   it('an answer can move without its integer moving, which is why membership is asserted', () => {
     // The case that makes a count-based criterion useless: one environment before, one after, and
-    // not the same one. An assertion on `.length` here passes while the answer changed completely
-    // (issue 1315).
+    // not the same one. An assertion on `.length` here passes while the answer changed completely.
     const record = { id: 'r', name: 'R', enabled: true };
     const environments = [
       { id: 'env-stale-auto', compositionMode: 'automatic', enabledTaskIds: ['someone-else'] },
@@ -1035,8 +1031,8 @@ describe('the seam — activeEnvironmentsForRecord against the real lab world', 
   });
 
   it('fixes the event fact, which was `enabledEventIds` membership and nothing else', () => {
-    // Site 10 was match-blind, mode-blind, forced-blind, `disabledEventIds`-blind and did not even
-    // filter disabled environments.
+    // The deleted count is match-blind, mode-blind, forced-blind and `disabledEventIds`-blind:
+    // it does not even filter disabled environments.
     assert.deepEqual(deletedEventCountRule(labRecord('hb-event-wolves')), ['hb-env-thicket']);
     assert.equal(seamIds('hb-event-wolves', 'event').length, 3, 'the event fact moves 1 to 3');
     assert.deepEqual(deletedEventCountRule(labRecord('hb-event-storm')).length, 3);
@@ -1156,11 +1152,9 @@ describe('the seam — the conditions axis', () => {
   });
 });
 
-// The vocabulary. The three exported sets are the second half of the "one home" this change
-// creates, and their exact membership is asserted here because that is what replaces the guard
-// retired with `tests/components/environment-editor.test.js:497`'s source regex — a positive import
-// assertion restores non-vacuity, but not the "these four are NOT in the included set" half at
-// `:498-499`.
+// The vocabulary. The three exported sets are the second half of the "one home" for
+// composition state, and their exact membership is asserted here because a positive import assertion
+// proves non-vacuity but not the "these four are NOT in the included set" half.
 
 describe('the composition-state vocabulary', () => {
   it('is exactly eight states', () => {
@@ -1183,7 +1177,7 @@ describe('the composition-state vocabulary', () => {
       'includedByMatch',
       'includedNotMatching',
     ]);
-    // The retired `:498-499` guard, restored as a positive assertion.
+    // None of the four non-composing states is in the included set.
     for (const absent of ['excluded', 'candidate', 'notMatching', 'libraryDisabled']) {
       assert.ok(
         !ENVIRONMENT_INCLUDED_COMPOSITION_STATES.has(absent),
@@ -1193,8 +1187,7 @@ describe('the composition-state vocabulary', () => {
   });
 
   it('the COMPOSED subset is exactly four states, and DOES carry includedNotMatching', () => {
-    // It grew from three to four with issue #1315: manual mode has no match filter, so a picked
-    // record that does not match COMPOSES.
+    // Manual mode has no match filter, so a picked record that does not match COMPOSES.
     assert.deepEqual([...ENVIRONMENT_COMPOSED_COMPOSITION_STATES].toSorted(byCodeUnit), [
       'explicitlyIncluded',
       'forceIncluded',
@@ -1202,13 +1195,13 @@ describe('the composition-state vocabulary', () => {
       'includedNotMatching',
     ]);
     assert.ok(ENVIRONMENT_COMPOSED_COMPOSITION_STATES.has('includedNotMatching'));
-    // The two sets now hold the same four members, and that is a COINCIDENCE of this vocabulary,
+    // The two sets hold the same four members, and that is a coincidence of this vocabulary,
     // not an identity: "shown in the Included list" and "composes at runtime" are different
     // questions and the next state to join either one can part them again.
     assert.deepEqual(
       [...ENVIRONMENT_INCLUDED_COMPOSITION_STATES].toSorted(byCodeUnit),
       [...ENVIRONMENT_COMPOSED_COMPOSITION_STATES].toSorted(byCodeUnit),
-      'the included and composed sets happen to agree today; they are still two sets'
+      'the included and composed sets happen to agree; they are still two sets'
     );
     assert.notEqual(
       ENVIRONMENT_INCLUDED_COMPOSITION_STATES,
@@ -1310,7 +1303,7 @@ describe('the vocabulary consumers that cannot import it', () => {
     );
     const stale = issues.find((issue) => issue.id === 'staleIncluded');
     assert.ok(stale, 'the issue is raised');
-    // `info`, and NOT `blocks: 'enable'` (issue #1315).
+    // `info`, and NOT `blocks: 'enable'`.
     assert.equal(stale.severity, 'info');
     assert.ok(!stale.blocks, 'a composing record never blocks enable');
     assert.equal(stale.recordId, 'stale');

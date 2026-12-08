@@ -116,7 +116,7 @@ describe('evaluateSystemValidation — composition', () => {
     assert.equal(report.blocksSystem, false, 'a per-recipe gap is not a system blocker');
   });
 
-  it('flags a choice group in a progressive system’s result set (issue 1773)', () => {
+  it('flags a choice group in a progressive system’s result set', () => {
     const choice = {
       id: 'cg',
       alternatives: [
@@ -132,7 +132,7 @@ describe('evaluateSystemValidation — composition', () => {
     assert.ok(issues('simple').every(({ code }) => code !== 'choiceGroupInProgressive'));
   });
 
-  it('surfaces the #431 routed warnings for a check-mode recipe (projection + routing context)', () => {
+  it('surfaces the routed warnings for a check-mode recipe (projection + routing context)', () => {
     // A routed check system with two success tiers; the recipe has TWO result groups (so mapping is
     // required) both routed to tier "hit" only — so tier "crit" is unproduced AND nothing would
     // surface these warnings unless the aggregator passes the routing context
@@ -162,9 +162,9 @@ describe('evaluateSystemValidation — composition', () => {
     const report = evaluateSystemValidation(system, { recipes: [recipe] });
 
     const unproduced = report.issues.find((issue) => issue.code === 'unproducedOutcomeTier');
-    assert.ok(unproduced, 'expected the #431 unproduced-tier warning to surface');
+    assert.ok(unproduced, 'expected the unproduced-tier warning to surface');
     assert.equal(unproduced.severity, 'warning');
-    assert.equal(unproduced.blocks, undefined, 'the #431 routed warning stays a warning');
+    assert.equal(unproduced.blocks, undefined, 'the routed warning stays a warning');
     assert.equal(unproduced.kind, 'recipe');
   });
 
@@ -193,11 +193,11 @@ describe('evaluateSystemValidation — composition', () => {
     const report = evaluateSystemValidation(system, { recipes: [recipe] });
     assert.ok(
       report.issues.some((issue) => issue.code === 'unroutedResultGroup'),
-      'expected the #431 unrouted-result-group warning to surface'
+      'expected the unrouted-result-group warning to surface'
     );
   });
 
-  it('does not surface #431 routed warnings for a single-result-group check-mode recipe', () => {
+  it('does not surface routed warnings for a single-result-group check-mode recipe', () => {
     const system = makeSystem({
       resolutionMode: 'routedByCheck',
       craftingCheck: {
@@ -225,7 +225,7 @@ describe('evaluateSystemValidation — composition', () => {
     );
   });
 
-  // Issue 2513: a result set no ingredient set reaches surfaces under ingredient routing only.
+  // A result set no ingredient set reaches surfaces under ingredient routing only.
   it('surfaces an unreachable result set under routedByIngredients alone, with its message', () => {
     const unreachableFor = (resolutionMode) => {
       const system = makeSystem({
@@ -262,7 +262,7 @@ describe('evaluateSystemValidation — composition', () => {
     }
   });
 
-  // Issue 2511: the routed warnings read the routing model over the policy-offered tiers.
+  // The routed warnings read the routing model over the policy-offered tiers.
   it('reads a failure-tier assignment as routed only where the policy offers that tier', () => {
     const recipe = makeRecipe({
       id: 'r-failure-tier',
@@ -316,7 +316,7 @@ describe('evaluateSystemValidation — composition', () => {
     assert.equal(salvage.blocks, 'visibility');
   });
 
-  it('does NOT fault a normalized single-success Simple config with a reserved failure group (issue 764)', () => {
+  it('does NOT fault a normalized single-success Simple config with a reserved failure group', () => {
     // The clamp emits `[success, reserved-failure]`; validation counts SUCCESS groups, so
     // this valid shape must not raise the `invalidSalvage` visibility critical.
     const component = {
@@ -336,7 +336,7 @@ describe('evaluateSystemValidation — composition', () => {
     assert.equal(salvage, undefined, 'a valid one-success-group config raises no salvage issue');
   });
 
-  it('never surfaces the internal component id as the salvage issue label (issue 611)', () => {
+  it('never surfaces the internal component id as the salvage issue label', () => {
     // An UNNAMED component previously fell back to its internal id for both the
     // rendered entityName and the message string; the entityId (used only for
     // deep-link navigation) still carries the id, but no user-facing label may.
@@ -594,7 +594,7 @@ describe('evaluateSystemValidation — system blockers set blocksSystem', () => 
     assert.ok(report.issues.every((issue) => issue.code !== 'multiStepInAlchemy'));
   });
 
-  it('alchemy ingredient-signature collision (subsumes #99)', () => {
+  it('alchemy ingredient-signature collision', () => {
     const system = makeSystem({ resolutionMode: 'alchemy', features: {} });
     // Two recipes whose single ingredient set expands to the same component → an
     // ambiguous signature collision in alchemy mode.
@@ -717,7 +717,7 @@ describe('computeSystemVisibility', () => {
   });
 });
 
-// Alchemy: Global visibility with discovery-by-brewing switched off (issue 966)
+// Alchemy: Global visibility with discovery-by-brewing switched off
 
 describe('alchemyGlobalNoDiscovery', () => {
   function alchemySystem(alchemy, overrides = {}) {
@@ -744,7 +744,7 @@ describe('alchemyGlobalNoDiscovery', () => {
   });
 
   it('scopes the claim to what a player can reach, because a GM grant is a second writer', () => {
-    // Issue 1289 makes `game.fabricate.grantRecipeKnowledge` a SECOND writer of `learnedRecipes`,
+    // `game.fabricate.grantRecipeKnowledge` is a SECOND writer of `learnedRecipes`,
     // and the alchemy `default:` reveal arm reads that map unconditionally — `learnOnCraft` gates
     // only the brew-discovery union.
     const system = alchemySystem({ learnOnCraft: false }, { visibilityMode: 'global' });

@@ -1,6 +1,6 @@
 /**
  * Regression gate: no module under `src/**` may re-hardcode the dnd5e/pf2e player-character actor
- * type (issue 1024).
+ * type.
  */
 
 import { describe, it } from 'node:test';
@@ -120,7 +120,7 @@ describe('the actor-type literal gate can actually fail', () => {
       ].join('\n'),
       'src/fake/prose.svelte': [
         '<script>',
-        "  // filter was actor.type === 'character' before issue 1024",
+        "  // filter was actor.type === 'character' before the rename",
         '  const rows = actors.filter((actor) => actor.isPlayerCharacter);',
         '</script>',
       ].join('\n'),

@@ -40,7 +40,7 @@ export function maximisedTotal(formula, Roll = diceEngine()) {
 }
 
 /** The rollability floor an amount expression must clear, as validation errors; `Roll` is injected,
- *  and the gathering data boundary applies the same floor through this one function (issue 1645). */
+ *  and the gathering data boundary applies the same floor through this one function. */
 export function quantityFormulaErrors(quantityFormula, Roll) {
   if (!quantityFormula || typeof Roll !== 'function') return [];
   const maximum = maximisedTotal(quantityFormula, Roll);

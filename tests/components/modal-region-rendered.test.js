@@ -1,5 +1,5 @@
 /**
- * The shared `Modal`'s width rungs, header glyph and placement in a companion's region (issue 2818),
+ * The shared `Modal`'s width rungs, header glyph and placement in a companion's region,
  * in a real browser under the real sheet: `size` draws 500px, 560px and 620px and nothing else,
  * clamped to the browser window; `icon` draws a hidden glyph before the title; and a dialog hosted
  * in a region through the real overlay chain draws no scrim, is centred in the region only where

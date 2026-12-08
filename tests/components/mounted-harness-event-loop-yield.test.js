@@ -5,7 +5,7 @@ import { createMountedComponentHarness } from '../helpers/svelte-component-harne
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// The mount-time event-loop yield (issue 1278 fallout). Happy DOM memoizes `querySelector`
+// The mount-time event-loop yield. Happy DOM memoizes `querySelector`
 // results behind `WeakRef`s and V8 keeps a WeakRef's target strongly reachable for the rest of
 // the job that read it, so a suite whose tests never await anything real pins every torn-down
 // DOM tree — and its whole Svelte component graph — inside one turn. Left unyielded, the

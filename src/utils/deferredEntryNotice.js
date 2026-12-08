@@ -1,5 +1,5 @@
 /**
- * Telling a client it is running a STALE ENTRY SCRIPT (issue 1565). Foundry serves the module's
+ * Telling a client it is running a stale entry script. Foundry serves the module's
  * entry at a stable URL, so a cache in front of it can hand back an earlier build whose hashed
  * chunks are gone. Two signals, because they fail at different moments:
  * {@link buildDeferredChunkFailureNotice} (a window) or {@link buildDeferredPartFailureNotice} (a

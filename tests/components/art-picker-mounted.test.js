@@ -1,4 +1,4 @@
-/** `ArtPicker`, identity art picked as a picture (issue 1522). */
+/** `ArtPicker`, identity art picked as a picture. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -161,7 +161,7 @@ describe('ArtPicker — the task editor sizes it through its one custom property
     ],
   });
 
-  // The identity art on Overview and the depleted marker in the node card (issue 1522).
+  // The identity art on Overview and the depleted marker in the node card.
   for (const part of ['GatheringTaskOverviewTab', 'GatheringTaskNodesCard']) {
     defineStructureContract(
       `the ${part} picker carries the sizing class`,

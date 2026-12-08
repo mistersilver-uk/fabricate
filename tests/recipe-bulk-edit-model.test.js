@@ -1,6 +1,6 @@
 /**
- * Issue 1010 — the recipe browser's pure bulk staging model. Everything the recipe bulk edit can be
- * reasoned about without a DOM lives in `src/ui/model/recipeBulkEditModel.js`; the Svelte surfaces are
+ * The recipe browser's pure bulk staging model. Everything the recipe bulk edit can be reasoned
+ * about without a DOM lives in `src/ui/model/recipeBulkEditModel.js`; the Svelte surfaces are
  * wiring.
  */
 import assert from 'node:assert/strict';
@@ -32,7 +32,7 @@ const books = (draft) => ({ bookAdd: draft.bookAdd, bookRemove: draft.bookRemove
 /** A projected recipe row, carrying only the two fields the forecast reads. */
 const row = (id, enabled, enableBlocked) => ({ id, name: id, enabled, enableBlocked });
 
-describe('recipe bulk edit model (issue 1010) — the staged draft', () => {
+describe('recipe bulk edit model — the staged draft', () => {
   it('createRecipeBulkDraft returns a FRESH, wholly unstaged draft each call', () => {
     const first = createRecipeBulkDraft();
     const second = createRecipeBulkDraft();

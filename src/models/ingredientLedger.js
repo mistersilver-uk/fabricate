@@ -5,7 +5,7 @@
 // Foundry-free: the configured path is pushed into `itemStackQuantity.js` (`data-models`).
 import { readStackQuantity } from '../systems/itemStackQuantity.js';
 
-/** Node/subset budget for the item-level backtracking assignment search (issue 663). */
+/** Node/subset budget for the item-level backtracking assignment search. */
 export const INGREDIENT_SEARCH_NODE_CAP = 200_000;
 
 export function itemKeyOf(item) {
@@ -16,7 +16,7 @@ export function itemKeyOf(item) {
 export function seedRemaining(availableItems) {
   const remaining = new Map();
   for (const item of availableItems) {
-    // The configured stack-quantity path enters here, and the whole plan follows (issue 1024).
+    // The configured stack-quantity path enters here, and the whole plan follows.
     remaining.set(itemKeyOf(item), readStackQuantity(item));
   }
   return remaining;

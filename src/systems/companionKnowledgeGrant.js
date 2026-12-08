@@ -1,5 +1,5 @@
 /**
- * `game.fabricate.grantRecipeKnowledge`: the companion GM knowledge grant (issue 1289), an
+ * `game.fabricate.grantRecipeKnowledge`: the companion GM knowledge grant, an
  * unbounded write with no owned book, copy or learn budget.
  * A free function, not a `RecipeVisibilityService` method: that live service is handed out
  * ungated, so any player could grant themselves recipes. It reaches no `_` member of it.
@@ -7,7 +7,7 @@
  * `grantedBy` and already-known, in that order. Book membership, owned copy, Required Knowledge
  * and the per-book character gate are deliberately not enforced (a GM override).
  * Never throws: a `stable` member answers a result, including `grantFailed`.
- * `grantRecipeKnowledgeEntry` is the effect-path primitive (issue 1954); it carries no marker.
+ * `grantRecipeKnowledgeEntry` is the effect-path primitive; it carries no marker.
  */
 
 import { FABRICATE_FLAG_NAMESPACE, LEARNED_RECIPES_FLAG_KEY } from '../config/flags.js';
@@ -30,7 +30,7 @@ function readLearnedMap(actor, readFlag) {
 /** Where the learned map lives in a document's `_source`. */
 const LEARNED_SOURCE_PATH = `flags.${FABRICATE_FLAG_NAMESPACE}.fabricate.${LEARNED_RECIPES_FLAG_KEY}`;
 
-/** Idempotency by entry, never `learnedMap[id]`: a dotted id is dot-expanded (issue 1143). */
+/** Idempotency by entry, never `learnedMap[id]`: a dotted id is dot-expanded. */
 function knownIn(learnedMap, recipeId) {
   return readLearnedRecipeEntries(learnedMap).has(String(recipeId));
 }
@@ -112,7 +112,7 @@ export async function grantRecipeKnowledge(
 const settled = (status, intent, receipt, failure) => ({ status, intent, receipt, failure });
 
 /**
- * Grant one validated recipe on the effect path (issue 1954), answering `{ status, intent,
+ * Grant one validated recipe on the effect path, answering `{ status, intent,
  * receipt, failure }`. Already known is `applied` with no write and a null intent; otherwise
  * `applied` only when the learned entry is in the returned `_source`. `null` or `undefined` wrote
  * nothing; a learned-map read that throws is `knownFailure`, a write throw or a missing entry is

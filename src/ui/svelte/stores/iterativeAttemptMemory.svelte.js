@@ -1,5 +1,5 @@
 /**
- * What one Journal window remembers about each workpiece it has seen (issue 3011, D-3): the ids it
+ * What one Journal window remembers about each workpiece it has seen: the ids it
  * minted, the attempt count each step began from, whether it resumed the piece, the one notice its
  * last press left, and the verdict a step's end froze. Every value is rendered copy or an id.
  */

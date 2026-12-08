@@ -26,6 +26,7 @@
 -->
 <script>
   import EmptyState from '../../components/EmptyState.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import SearchablePopover from '../../components/SearchablePopover.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { dragDrop } from '../../actions/dragDrop.js';
@@ -100,7 +101,7 @@
   // THREE reasons in precedence order, mirroring `PartyAddMemberPanel`: an empty world and a world
   // whose actors are all of an unconfigured type are different problems with different fixes, and
   // collapsing them tells a GM staring at a world full of actors to search harder. TWO live here
-  // (issue 1373) because both are facts about the WORLD; the SEARCH MISS is a fact about the
+  // because both are facts about the world; the search miss is a fact about the
   // control and is `SearchablePopover`'s own predicate, which is what makes the distinction
   // `openspec/specs/design-system/spec.md` requires hold at all 24 call sites.
   const pickerEmptyHint = $derived(
@@ -168,9 +169,9 @@
 
 {#if party}
   <div class="manager-party-actor-panel">
-    <div class="manager-party-actor-eyebrow">
+    <Kicker data-manager-party-actor-eyebrow="">
       {text('FABRICATE.Admin.Manager.World.Parties.TravelActor.Eyebrow', 'Travel actor')}
-    </div>
+    </Kicker>
 
     <button
       type="button"
@@ -302,15 +303,6 @@
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  .manager-party-actor-eyebrow {
-    color: var(--fab-text-subtle);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   /* The slot BOTH tile states occupy, so the panel does not resize on link/unlink. `height: auto`

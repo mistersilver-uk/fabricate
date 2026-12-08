@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Component Catalogue (issue 1371, epic 1357). IT COMPOSES `EntityCatalogueShell` AND
-  BUILDS NO SECOND LIST; what this file owns is the component-shaped configuration around it.
-  THE ROW CARRIES TWO REACH STATS AND, SINCE M30, ITS ESSENCE CHIPS — the stats are reach facts
+  The world Component Catalogue. It composes `EntityCatalogueShell` and
+  builds no second list; what this file owns is the component-shaped configuration around it.
+  The row carries two reach stats and its essence chips — the stats are reach facts
   rather than behaviour facts, so neither is a chip, and the chips, the toolbar's essence select
   and the bulk panel's `n/N` all read one map through `componentWorldEssenceMap`. THE STANDING
   NOTE IS NARROWER THAN "NOTHING HERE IS READ": the world `category` IS consumed, while the name,
@@ -14,6 +14,8 @@
   import Chip from '../../../components/Chip.svelte';
   import EssenceChip from '../components/EssenceChip.svelte';
   import Button from '../../../components/Button.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import Well from '../../../components/Well.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import EntityCatalogueShell from './EntityCatalogueShell.svelte';
   import { componentCategoryFilter } from './componentCategoryFilter.js';
@@ -47,7 +49,7 @@
     systemId = '',
     // THE GAME-WORLD ITEM ROSTER, for the create zone and for a row with no description of its own.
     worldItems = [],
-    // THE WORLD ESSENCE CATALOGUE'S ROSTER (M25, M30), whose order the chips and filter follow.
+    // The world essence catalogue's roster, whose order the chips and filter follow.
     worldEssences = [],
     onOpenEntry = () => {},
     onOpenSystemRules = null,
@@ -86,7 +88,7 @@
   const TITLE_FALLBACK = 'Component catalogue';
 
   /**
-   * THE ROW'S LEADING TILE (`proto:600`): a borderless slate square. A MODULE CONSTANT rather
+   * The row's leading tile: a borderless slate square. A module constant rather
    * than an inline literal, because a fresh object every render re-runs the frame's merge and
    * re-diffs every medallion on every keystroke. No `tint`: a world category is a bare string.
    */
@@ -106,13 +108,13 @@
       )?.name ?? ''
     )
   );
-  // THE BULK INSETS OFFER THE WORLD VOCABULARY AND NOTHING ELSE (M18): the union of what the
+  // The bulk insets offer the world vocabulary and nothing else: the union of what the
   // records carry offered the SYSTEMS' categories as the world's, and missed unapplied tags.
   const categoryOptions = $derived(worldVocabularyComponentCategories(scope));
   // THE SOURCE FILTER TAKES THE ITEM ROSTER: `Broken link` is a RESOLUTION question.
   const filters = $derived([
     ...componentSourceFilters({ worldItems }, phrase),
-    // THE ESSENCE, THEN CATEGORY, FILTERS FOLLOW THE SOURCE SELECT ON THE LEAD ROW (M30, issue 2440).
+    // The essence, then category, filters follow the source select on the lead row.
     ...componentEssenceFilter({ essences: worldEssences, systems }, phrase),
     ...componentCategoryFilter({ categories: categoryOptions, entries }, phrase),
     ...componentMembershipScopeFilter({ systemId, systemName: addressedSystemName }, phrase),
@@ -228,7 +230,7 @@
           await attemptWrite(failed, entityId, () => actions?.setWorldTags?.(entityId, next));
         }
       }
-      // THE ESSENCE AXIS WRITES THE WORLD SECTION, ONE RECORD AT A TIME (M31): the section is
+      // The essence axis writes the world section, one record at a time: the section is
       // REPLACED, so the plan merges over each record's current map and skips an unchanged one.
       for (const { entityId, essences } of componentBulkEssencePlan(
         entityIds,
@@ -253,7 +255,7 @@
    */
   async function deleteBulk(entityIds, clearSelection) {
     if (bulkDeleting || bulkApplying) return;
-    // ONLY WHAT THE PLAN SAYS MAY GO (epic decision 7). The control stays ENABLED per requirement
+    // Only what the plan says may go. The control stays enabled per requirement
     // 16, so the refusal is enforced HERE too: a rule a GM can walk into may not live in a label.
     const { deletable } = componentBulkDeletePlan(entries, entityIds);
     if (deletable.length === 0) {
@@ -276,7 +278,7 @@
 
 <!--
   THE THREE PRIMITIVE SEAMS THIS SCREEN CONSUMES, each wired below rather than restyled in place
-  so the essence and tool catalogues do not move: `rowMedallion` (`proto:600`'s borderless tile),
+  so the essence and tool catalogues do not move: `rowMedallion` (the prototype's borderless tile),
   `rosterRecessed`, and `autoSelectFirst`.
 -->
 <main class="manager-main" data-scoped-page="world-components" aria-label={catalogueTitle}>
@@ -361,7 +363,7 @@
 
 <!--
   THE LIST'S FIRST ELEMENT: the surface that makes a component, and NOTHING beside it, on THIS
-  screen because a world component is a world record. THE ZONE TAKES THE WHOLE ROW (M13).
+  screen because a world component is a world record. The zone takes the whole row.
 -->
 {#snippet componentCreateZone()}
   <ItemDropZone
@@ -411,9 +413,9 @@
 
 {#snippet componentInspectorBody(entry)}
   <div class="manager-world-component-inspector">
-    <!-- TWO INSET CARDS AND NOTHING ELSE: `Used by` belongs on the ENTRY's rail, the zero-member
+    <!-- Two wells and nothing else: `Used by` belongs on the entry's rail, the zero-member
          sentence is the roster's own empty state, and the disclosure was clipped by the foot. -->
-    <section class="manager-scoped-inspector-inset" data-world-component-source-card={entry.id}>
+    <Well data-world-component-source-card={entry.id}>
       <p class="manager-micro-label">
         {text('FABRICATE.Admin.Manager.Scoped.Component.SourceIdentity', 'Source identity')}
       </p>
@@ -424,9 +426,9 @@
       <p class="manager-world-component-inspector-note" data-world-component-alias-note>
         {componentAliasNote(entry, phrase)}
       </p>
-    </section>
+    </Well>
 
-    <section class="manager-scoped-inspector-inset" data-world-component-tag-card={entry.id}>
+    <Well data-world-component-tag-card={entry.id}>
       <div class="manager-world-component-inspector-head">
         <p class="manager-micro-label">
           {text('FABRICATE.Admin.Manager.Scoped.Component.GlobalTags', 'Global tags')}
@@ -467,7 +469,7 @@
         data-world-component-global-tags={entry.id}
       >
         <!--
-          THE WORLD TAG IS A LIT MICRO PILL, AND IT TAKES BOTH OF `Chip`'S AXES (`proto:757`):
+          The world tag is a lit micro pill, and it takes both of `Chip`'s axes:
           `emphasis="lit"` is the PAINT and `density="list"` the SCALE, the shipped one rather
           than a new value a pixel from it. NOT `tag-run`, which is a CONTROL; this is a badge.
         -->
@@ -484,7 +486,7 @@
       <p class="manager-world-component-inspector-note" data-world-component-tag-note={entry.id}>
         {componentGlobalTagNote(entry, phrase)}
       </p>
-    </section>
+    </Well>
   </div>
 {/snippet}
 
@@ -502,7 +504,7 @@
 {/snippet}
 
 <!--
-  THE NAME LINE'S TWO PILLS (`proto:601`). It renders INSIDE the identity `<button>`, so neither
+  The name line's two pills. It renders inside the identity `<button>`, so neither
   may be interactive; the frame's own badge answered a different question.
 -->
 {#snippet componentRowNameTrailing(entry)}
@@ -510,7 +512,7 @@
   {@const broken = componentSourceBroken(entry, worldItems)}
   <span class="manager-world-component-row-source" data-world-component-row-source-pill={entry.id}>
     <!--
-      THE BARE FACE (`proto:601`): an UNBORDERED stadium, against a shipped pill that measured six
+      The bare face: an unbordered stadium, against a shipped pill that measured six
       lines against it — all declared inside the primitive's UNLAYERED scoped block, which no
       page rule could beat. IT KEEPS THE TONE, and takes `density="list"` for its height floor.
     -->
@@ -524,7 +526,7 @@
   {#if broken}
     <!--
       THE ONE EXCEPTION FLAG THE REFERENCE PUTS IN THIS SLOT. It does NOT take `emphasis="bare"`:
-      `proto:3893` draws the flag with a REAL edge, and one that lost it would read as the badge
+      the prototype draws the flag with a real edge, and one that lost it would read as the badge
       beside it. `density="list"` FOR THE PAIR.
     -->
     <span class="manager-world-component-row-flag" data-world-component-row-flag={entry.id}>
@@ -536,10 +538,10 @@
 {/snippet}
 
 <!--
-  THE ROW'S ESSENCE CHIPS (M30): the prototype's catalogue row draws none, so this is a ruled
+  The row's essence chips: the prototype's catalogue row draws none, so this is a ruled
   extra, and it wears the rules row's chip exactly so a GM reads one chip on both screens. It
   renders through the frame's opt-in `rowMeta`, which lands before `rowTrailing`'s stat columns
-  and outside the identity button. IT IS `EssenceChip`, NOT A HAND-ROLLED `Chip` (M29): the
+  and outside the identity button. It is `EssenceChip`, not a hand-rolled `Chip`: the
   hand-rolled run dropped the one part nobody restates, the COLOUR.
 -->
 {#snippet componentRowEssences(entry)}
@@ -558,7 +560,7 @@
 {/snippet}
 
 <!--
-  THE TRAILING STAT CLUSTER (`proto:606`-`608`): two right-aligned columns, each a mono numeral
+  The trailing stat cluster: two right-aligned columns, each a mono numeral
   over a micro-label, where a sentence inside the identity button was unscannable down a list. It
   renders through `rowTrailing` because the row's second line is now the DESCRIPTION.
 -->
@@ -573,7 +575,8 @@
         >
         <span
           class="manager-world-component-row-stat-label"
-          data-world-component-row-stat-label={stat.id}>{stat.label}</span
+          data-world-component-row-stat-label={stat.id}
+          ><Kicker as="span">{stat.label}</Kicker></span
         >
       </span>
     {/each}
@@ -584,7 +587,7 @@
   /* STATIC class names, so `lint:svelte:warnings` stays at zero. The flattened ROW state is NOT
      here and cannot be: those rows are the frame's, so a page-scoped rule never matches them. */
 
-  /* THE ROW'S TWO STAT COLUMNS (`proto:606`-`608`): right-aligned and 60px at minimum, with
+  /* The row's two stat columns: right-aligned and 60px at minimum, with
      `tabular-nums` to stop them jittering as the list re-sorts. */
   .manager-world-component-row-stats {
     display: inline-flex;
@@ -613,15 +616,10 @@
   }
 
   .manager-world-component-row-stat-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.5rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
-  /* THE ROW'S ESSENCE CHIP RUN (M30), restated because the frame's meta column is a WRAPPING
+  /* The row's essence chip run, restated because the frame's meta column is a wrapping
      flex: the run itself never wraps, so many essences widen the column rather than the row. */
   .manager-world-component-row-essences {
     display: inline-flex;
@@ -644,18 +642,6 @@
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  /* THE INSPECTOR'S TWO INSETS, each a well lifted out of the pane. ITS PADDING SNAPS: the
-     reference's 10/11px is on no published step, and the scale is mandatory for padding. */
-  .manager-scoped-inspector-inset {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-world-component-inspector-head {

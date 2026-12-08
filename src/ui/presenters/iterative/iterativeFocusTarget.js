@@ -1,5 +1,5 @@
 /**
- * Where focus goes after a press settles (issue 3011): the pressed card while it is enabled,
+ * Where focus goes after a press settles: the pressed card while it is enabled,
  * else the begin control, else the first enabled card, else the first control of the detail pane.
  * `cards` defaults to the run's own; pass the cards as the view shows them.
  */

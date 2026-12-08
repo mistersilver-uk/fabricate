@@ -1,5 +1,5 @@
 /**
- * The published component seam, `game.fabricate.api.ui` (issue 2426): a companion mounts a
+ * The published component seam, `game.fabricate.api.ui`: a companion mounts a
  * Fabricate primitive into an element it owns and gets back `{ update, destroy, slot, value }`.
  * It draws its own content in a content slot, is told of a contained fault through `onFault`
  * and of a press through a callback prop, sets an ARIA attribute on a control through an `aria`
@@ -78,7 +78,7 @@ const CONDITIONAL_KINDS = new Set(['data', 'text', 'callback']);
 /**
  * Whether a key's `requiredWhen` is sound: a string naming another `data` key of the entry that is
  * neither `required` nor `requiredWhen` itself, on a key of a conditional kind that states no
- * `required` (issue 2452).
+ * `required`.
  */
 function isSoundGuard(entry, spec, key) {
   const name = spec.requiredWhen;
@@ -104,8 +104,8 @@ function standaloneRootFault({ name, root, standaloneRoot }) {
 }
 
 /**
- * Whether a key's `contains` is sound: on a `data` key, naming a `text` key (issue 2852) or a
- * `required` `data` key (issue 2894).
+ * Whether a key's `contains` is sound: on a `data` key, naming a `text` key or a
+ * `required` `data` key.
  */
 function isSoundContains(entry, spec) {
   const name = spec.contains;
@@ -119,7 +119,7 @@ function isSoundContains(entry, spec) {
 
 /**
  * Whether a key's `itemContains` is sound: on a `data` key, a plain object pairing each item
- * member name with another member's name (issue 2856).
+ * member name with another member's name.
  */
 function isSoundItemContains(entry, spec) {
   const pairs = spec.itemContains;
@@ -134,7 +134,7 @@ function isSoundItemContains(entry, spec) {
 
 /**
  * Whether a key's `waivedBy` is sound: on a `required` `text` or `data` key, distinct names of other
- * `data` keys of the entry, none itself `required` (issue 2858).
+ * `data` keys of the entry, none itself `required`.
  */
 function isSoundWaiver(entry, spec, key) {
   const names = spec.waivedBy;
@@ -156,7 +156,7 @@ function isSoundWaiver(entry, spec, key) {
 
 /**
  * Whether a key's `waivedWhen` is sound: on a `required` key of a conditional kind, naming another
- * `data` key of the entry that is neither `required` nor `requiredWhen` itself (issue 2881).
+ * `data` key of the entry that is neither `required` nor `requiredWhen` itself.
  */
 function isSoundWaivingFlag(entry, spec, key) {
   const name = spec.waivedWhen;

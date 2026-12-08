@@ -1,6 +1,6 @@
 <!--
-  A routed gathering task's check override card (issue 1522). One field, picked by the check's
-  evaluation (R3, issue 2005): `dcOverride` under a fixed target, `adjustmentOverride` under a
+  A routed gathering task's check override card. One field, picked by the check's
+  evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
   character value, `successesOverride` under a count; null uses the system's. A dormant field is
   kept and named by its own notice. Writes through `onUpdateTask`.
 -->
@@ -37,7 +37,7 @@
   const dcOverrideValue = $derived(task?.dcOverride ?? null);
   const adjustmentOverrideValue = $derived(task?.adjustmentOverride ?? null);
   const successesOverrideValue = $derived(task?.successesOverride ?? null);
-  // A kind switch can leave a kept override invalid with no re-typing to catch it (issue 2078).
+  // A kind switch can leave a kept override invalid with no re-typing to catch it.
   const overrideInvalid = $derived(
     overrideInvalidForKind({
       attribute: overrideAttribute,
@@ -83,7 +83,7 @@
     <Field as="div" class="manager-task-dc-field">
       <span>{overrideCopy.label}</span>
       {#if overrideField === 'successesOverride'}
-        <!-- An integer 0–20, the range the normalizer keeps; no presets (R3). -->
+        <!-- An integer 0–20, the range the normalizer keeps; no presets. -->
         <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
         <Stepper
           value={successesOverrideValue}

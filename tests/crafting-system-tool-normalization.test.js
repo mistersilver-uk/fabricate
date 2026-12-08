@@ -11,7 +11,7 @@ globalThis.foundry = {
     getProperty: () => undefined
   }
 };
-// `updateSystem` calls `_assertGM`, so the stub user must be a GM (issue 1374): the clear
+// `updateSystem` calls `_assertGM`, so the stub user must be a GM: the clear
 // round trip below drives the REAL `updateSystem`, not a normalizer call.
 globalThis.game = { user: { isGM: true } };
 
@@ -181,9 +181,9 @@ test('_normalizeSystem round-trips tools through normalization (re-normalize is 
   assert.deepEqual(twice.tools, once.tools);
 });
 
-// issue 561: first-class tool source refs + name/img snapshot preservation
+// First-class tool source refs + name/img snapshot preservation
 
-test('_normalizeTool preserves source refs + name/img snapshot and never clobbers label (C3)', () => {
+test('_normalizeTool preserves source refs + name/img snapshot and never clobbers label', () => {
   const manager = makeManager();
   const tool = manager._normalizeTool({
     id: 't1',
@@ -212,7 +212,7 @@ test('_normalizeTool preserves source refs + name/img snapshot and never clobber
   assert.deepEqual(twice, tool);
 });
 
-// issue 419: immune breakage mode, toolBreakage.authority, checkBreakage
+// Immune breakage mode, toolBreakage.authority, checkBreakage
 
 test('_normalizeToolBreakage reads legacy immune forward exactly like the Tool model', () => {
   const manager = makeManager();
@@ -311,7 +311,6 @@ test('_normalizeSystem preserves the complete canonical Tool shape and strips Ki
   assert.equal('kind' in tool, false);
 });
 
-// THE FLIP (issue 1363, epic 1357, PR 3).
 test('_normalizeSystem emits NO toolBreakage key at all when none was authored', () => {
   const manager = makeManager();
   const system = manager._normalizeSystem({ id: 's', name: 'S' });
@@ -345,7 +344,7 @@ test('_normalizeSystem preserves a checkDriven toolBreakage.authority', () => {
   assert.deepEqual(system.toolBreakage, { authority: 'checkDriven' });
 });
 
-// THE ABSENCE ROUND TRIP (issue 1374, epic 1357). The world-scope write path now treats any
+// The absence round trip. The world-scope write path treats any
 // argument that is neither authority token as a CLEAR of the per-system override, and writes `{
 // toolBreakage: {} }`.
 
@@ -486,7 +485,7 @@ test('_normalizeUnifiedTriggers drops a crit keyed to a modified pool, and is id
   assert.deepEqual(twice, once, 'normalization is idempotent');
 });
 
-// issue 975: `tierStep`, the third trigger effect alongside outcome + breakTools
+// `tierStep`, the third trigger effect alongside outcome + breakTools
 
 const INERT_TIER_STEP = Object.freeze({ mode: 'none', steps: 1, tierId: null });
 
@@ -697,7 +696,7 @@ test('_normalizeSimpleCraftingCheck carries a unified checkBreakage block and dr
   assert.equal(simple.checkBreakage.triggers[0].breakTools, true);
 });
 
-// Issue 560 — normalizers accept BOTH the legacy source-uuid field names and the renamed names,
+// Normalizers accept BOTH the legacy source-uuid field names and the renamed names,
 // emitting the new names (no silent drop of the renamed fields).
 
 test('_normalizeTool preserves the renamed source fields from a NEW-named input', () => {

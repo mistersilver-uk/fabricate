@@ -1,5 +1,5 @@
 /**
- * Filter and sort for the shared scoped-entity list shells (issue 1380, epic 1357): the pure half
+ * Filter and sort for the shared scoped-entity list shells: the pure half
  * answering which projected entries a list shows and in what order, reading no Foundry global.
  * Selection reduction stays in `bulkSelectionModel.js` and page arithmetic in
  * `browserPagination.js`. Its real job is the per-entry search index memo.

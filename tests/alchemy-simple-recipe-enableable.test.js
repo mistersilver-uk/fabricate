@@ -1,4 +1,4 @@
-/** Regression guard for issue 548 — "new Simple alchemy recipe cannot be enabled". */
+/** Regression guard: "new Simple alchemy recipe cannot be enabled". */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ const SYSTEM_ID = 'alchemy-sys';
 
 /**
  * A crafting system in alchemy mode with the DEFAULT check mode (`none`) a system is seeded with
- * when it switches to alchemy — the configuration under which #548 was reported.
+ * when it switches to alchemy.
  */
 function buildAlchemySystem(overrides = {}) {
   return {
@@ -57,9 +57,9 @@ function buildProviderlessAlchemyRecipe(extra = {}) {
   });
 }
 
-// Guard 1 — the core #548 acceptance: enable-able WITHOUT any provider.
+// Guard 1 — the core acceptance: enable-able without any provider.
 
-test('issue 548 (resolved by 554): a provider-less authored Simple alchemy recipe passes the activation gate', () => {
+test('a provider-less authored Simple alchemy recipe passes the activation gate', () => {
   const service = buildService(buildAlchemySystem());
   const recipe = buildProviderlessAlchemyRecipe();
 
@@ -82,7 +82,7 @@ test('issue 548 (resolved by 554): a provider-less authored Simple alchemy recip
 // Guard 2 — duplication (adminStore.duplicateRecipe) must not propagate an invalid state: the copy
 // is likewise enable-able and stays provider-less.
 
-test('issue 548: duplicating a provider-less Simple alchemy recipe yields an equally enable-able copy', () => {
+test('duplicating a provider-less Simple alchemy recipe yields an equally enable-able copy', () => {
   const service = buildService(buildAlchemySystem());
   const original = buildProviderlessAlchemyRecipe();
 
@@ -105,7 +105,7 @@ test('issue 548: duplicating a provider-less Simple alchemy recipe yields an equ
 // contract, pinned from the activation angle to complement resolution-mode-validation.test.js which
 // pins it at the service layer).
 
-test('issue 548 (554 retirement): a leftover resultSelection.provider does not gate activation', () => {
+test('a leftover resultSelection.provider does not gate activation', () => {
   const service = buildService(buildAlchemySystem());
   // A legacy recipe still carrying a stray provider before migration strips it.
   const recipe = buildProviderlessAlchemyRecipe({

@@ -1,5 +1,5 @@
 /**
- * Issue 2838: the `FillBar`'s track edge and fill under `forced-colors: active`, sampled in
+ * The `FillBar`'s track edge and fill under `forced-colors: active`, sampled in
  * Chromium in the real cascade of the module sheet and the component's scoped block. The user
  * agent repaints every background to the ground, so a bar paints its own: the `thin` track keeps a
  * 1px edge in the system text colour, and every fill (single, stacked, caller-coloured, centred)
@@ -172,7 +172,7 @@ after(async () => {
 
 const same = (a, b) => a.join(',') === b.join(',');
 
-describe('FillBar under forced colours, rendered (issue 2838)', () => {
+describe('FillBar under forced colours, rendered', () => {
   it('has a ground and a text colour that differ, so the samples mean something', () => {
     assert.ok(!same(forced.text, forced.ground), `${forced.text} against ${forced.ground}`);
   });

@@ -1,4 +1,4 @@
-/** One-call version-1 brewing through `submitAlchemyAttempt` (issue 2574). */
+/** One-call version-1 brewing through `submitAlchemyAttempt`. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

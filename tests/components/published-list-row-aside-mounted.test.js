@@ -1,5 +1,5 @@
 /**
- * The published `ListRow`'s `aside` content slot (issue 2793) on Fabricate's real Svelte runtime,
+ * The published `ListRow`'s `aside` content slot on Fabricate's real Svelte runtime,
  * through a fresh seam registered with the adapter's own table, under a Fabricate window root: the
  * `<div>` slot element on the row's own line beneath its content, the button's description, its
  * detach and re-attach on `update`, the one row and slot kept while `onOpen` comes and goes, a
@@ -93,8 +93,10 @@ function mountRow(props = {}, fabUi = ui()) {
   };
 }
 
+const LINE = 'Stage 2 of 3, due at dusk';
+
 /** Appends the companion's one element, holding a line of text, to the row's slot element. */
-function drawLine(handle, text = 'Stage 2 of 3, due at dusk') {
+function drawLine(handle, text = LINE) {
   const line = handle.slot('aside').ownerDocument.createElement('p');
   line.textContent = text;
   handle.slot('aside').append(line);
@@ -129,7 +131,7 @@ describe('the published ListRow aside', () => {
     const described = button().getAttribute('aria-describedby');
     assert.ok(described, 'the button names a description');
     assert.equal(host().id, described, 'the aside’s host');
-    assert.equal(host().textContent.trim(), 'Stage 2 of 3, due at dusk');
+    assert.equal(host().textContent.trim(), LINE);
     assert.equal(target.querySelectorAll('button, a, input, [tabindex]').length, 1);
     assert.ok(!host().contains(button()), 'the aside is outside the button');
     handle.destroy();

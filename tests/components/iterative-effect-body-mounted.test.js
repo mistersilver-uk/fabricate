@@ -8,18 +8,20 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
+import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/iterative/EffectBody.svelte';
-const text = (_key, fallback) => fallback;
+const text = (key) => game.i18n.localize(key);
 const OUTCOMES = [
   { id: 'miss', name: 'Miss' },
   { id: 'hit', name: 'Hit' },
 ];
 
 let View;
+let restoreI18n;
 let mounted = null;
 let target = null;
 let held = null;
@@ -76,6 +78,7 @@ const base = (when = { combine: 'all' }, extra = {}) => ({
 describe('EffectBody forwards its controls to change', () => {
   before(async () => {
     View = await managerComponent(VIEW);
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -86,7 +89,10 @@ describe('EffectBody forwards its controls to change', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    return disposeManagerSuite();
+  });
 
   it('writes the description, and emptying it leaves the key absent', async () => {
     await open(base());
@@ -107,6 +113,18 @@ describe('EffectBody forwards its controls to change', () => {
     await open(held);
     await press('[data-iterative-effect-compare-clear]');
     assert.deepStrictEqual(held.when, { combine: 'all' });
+  });
+
+  it('reads an effect with no combine as All', async () => {
+    await open(base({}));
+    assert.ok($('[data-iterative-effect-combine="all"]').classList.contains('is-active'));
+    assert.ok(!$('[data-iterative-effect-combine="any"]').classList.contains('is-active'));
+    assert.ok(
+      mentions(
+        $('[data-iterative-effect-footnote]').textContent,
+        'FABRICATE.Admin.Manager.Iterative.WhenFootAll'
+      )
+    );
   });
 
   it('leaves checkOutcomeIds absent once the last tier is unticked', async () => {

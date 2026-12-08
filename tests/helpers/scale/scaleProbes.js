@@ -1,4 +1,4 @@
-/** Instrumentation probes for the deterministic scale guards (issue 1072). */
+/** Instrumentation probes for the deterministic scale guards. */
 
 import { createOperationCounters } from './scaleCounters.js';
 
@@ -7,7 +7,7 @@ export { createOperationCounters };
 /**
  * Wrap an object so named method calls are counted, WITHOUT mutating it.
  *
- * `countCalls` (issue 1071) patches a method onto the instance itself, which is right for a
+ * `countCalls` patches a method onto the instance itself, which is right for a
  * collaborator the harness constructed and owns. A guard instead wraps an object it is
  * about to inject — often a real `CraftingSystemManager` shared with other fixtures — so
  * the probe must leave the original untouched. `Object.create(target)` delegates every

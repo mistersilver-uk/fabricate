@@ -1,4 +1,4 @@
-/* The rendered manager shell collects a split component's style parts with it (issue 2317). */
+/* The rendered manager shell collects a split component's style parts with it. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';

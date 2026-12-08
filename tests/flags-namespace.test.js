@@ -184,7 +184,7 @@ test('getFabricateFlag fails closed but setFabricateFlag surfaces an invalid sco
   );
 });
 
-// stampItemDataRoleIdentity (issue 780): the shared write-side stamp behind every creation site
+// stampItemDataRoleIdentity: the shared write-side stamp behind every creation site
 // that needs a durable per-system identity leaf.
 
 test('stampItemDataRoleIdentity builds the doubly-nested roles path', () => {
@@ -245,7 +245,7 @@ test('stampItemDataRoleIdentity co-stamps componentId and toolId under one syste
   });
 });
 
-// Forced deletion (issue 1842): one helper spells the deletion for whichever build is running.
+// Forced deletion: one helper spells the deletion for whichever build is running.
 
 forEachDeletionForm('forcedDeletionEntry spells the deletion for the running build', (deletion) => {
   deletion.apply();
@@ -309,7 +309,7 @@ test('a non-function ForcedDeletion falls back to the V13 form', (t) => {
   }
 });
 
-// Forced replacement (issue 2012): one helper spells the wholesale write for the running build.
+// Forced replacement: one helper spells the wholesale write for the running build.
 
 forEachReplacementForm('forcedReplacementEntry spells the replacement for the running build', (form) => {
   form.apply();

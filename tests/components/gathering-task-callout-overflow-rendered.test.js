@@ -1,5 +1,5 @@
 /**
- * Issues 2559 and 2751: a long blocked-reason callout stays inside its chip, and so inside a narrow
+ * A long blocked-reason callout stays inside its chip, and so inside a narrow
  * task row, and keeps its glyph and the start of its text, ending in an ellipsis. An unmapped code
  * falls back to the reason's own message, which a provider or a translation can make far longer
  * than the chip. Measured in Chromium on the text itself, not the chip's box.
@@ -112,7 +112,7 @@ const measure = () =>
     };
   });
 
-describe('gathering task row callout overflow, rendered (issue 2559)', () => {
+describe('gathering task row callout overflow, rendered', () => {
   it('clips a long callout inside its chip and the row, never past either edge', async () => {
     const found = await measure();
     assert.ok(
@@ -132,7 +132,7 @@ describe('gathering task row callout overflow, rendered (issue 2559)', () => {
     assert.equal(found.text, LONG_LABEL);
   });
 
-  it('keeps the leading glyph and the start of the text, and ends in an ellipsis (issue 2751)', async () => {
+  it('keeps the leading glyph and the start of the text, and ends in an ellipsis', async () => {
     const found = await measure();
     assert.ok(
       found.glyph.left >= found.chip.left - 0.01 && found.glyph.right <= found.chip.right + 0.01,

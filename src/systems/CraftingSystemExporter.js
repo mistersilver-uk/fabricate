@@ -117,7 +117,7 @@ export function validateImportData(rawData) {
     errors.push('"gatheringConfig" field must be an object');
   }
 
-  // Travel authoring bundle shape (present after migration, issue 1282).
+  // Travel authoring bundle shape (present after migration).
   if (
     data.travelConfig !== undefined &&
     (typeof data.travelConfig !== 'object' || Array.isArray(data.travelConfig))
@@ -125,7 +125,7 @@ export function validateImportData(rawData) {
     errors.push('"travelConfig" field must be an object');
   }
 
-  // The world-scope slices (issue 1364) are checked against the RAW payload: the 5 to 6 upcast
+  // The world-scope slices are checked against the raw payload: the 5 to 6 upcast
   // replaces an unreadable slice with a derived one, so a malformed slice would pass unseen and
   // quietly create no memberships.
   for (const key of Object.values(WORLD_SCOPE_SLICE_KEYS)) {
@@ -152,7 +152,7 @@ export function validateImportData(rawData) {
   }
 
   // Legacy system realms (and the pre-1.1.0 `gatheringRegions` key) are checked RAW, since the
-  // upcast hoists and discards them; realms ride the envelope since issue 1282.
+  // upcast hoists and discards them; realms ride the envelope.
   const legacySystemRealms = rawData.system?.gatheringRealms ?? rawData.system?.gatheringRegions;
   if (legacySystemRealms !== undefined && !Array.isArray(legacySystemRealms)) {
     errors.push('System "gatheringRealms" field must be an array');
@@ -312,9 +312,9 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   return prepared;
 }
 
-/** Copy mode's rebinds, in order: recipe ids eagerly, so reference resolution sees them (issue
- * 701); containers; components by match-or-mint, slices included (issue 1364); then the one Tool
- * re-key (issue 2554). */
+/** Copy mode's rebinds, in order: recipe ids eagerly, so reference resolution sees them;
+ * containers; components by match-or-mint, slices included; then the one Tool
+ * re-key. */
 function rebindCopyIdentifiers(prepared, worldEntityIndex, report) {
   rebindCopyRecipeIds(prepared);
   rebindCopyContainerIds(prepared);
@@ -363,7 +363,7 @@ function stripTransitionalAliases(system) {
   return system;
 }
 
-/** Every check block that can carry a progressive sub-object (issue 1097). */
+/** Every check block that can carry a progressive sub-object. */
 const PROGRESSIVE_CHECK_KEYS = ['craftingCheck', 'salvageCraftingCheck', 'gatheringCraftingCheck'];
 
 /**

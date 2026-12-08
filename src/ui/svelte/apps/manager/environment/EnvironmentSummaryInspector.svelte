@@ -21,7 +21,7 @@
     environment?.compositionMode === 'manual' ? 'manual' : 'automatic'
   );
   const readiness = $derived(evaluateEnvironmentReadiness(environment || {}, composition || {}));
-  // THE SAME TWO NUMBERS THE VALIDATION TAB AND THE TAB BADGE REPORT (issue 1517), through the
+  // The same two numbers the Validation tab and the tab badge report, through the
   // one accessor all three read. Counting severities here made this card the third answer to one
   // question: an `info` note appeared in the tab's Warnings tile and nowhere on this chip.
   const validationCounts = $derived(countReadiness(readiness));
@@ -29,7 +29,7 @@
   const warning = $derived(validationCounts.warnings);
 
   const sceneUuid = $derived(String(environment?.sceneUuid || ''));
-  // Read-only (issue 1522): the link is authored on the Overview tab's Linked scene card.
+  // Read-only: the link is authored on the Overview tab's Linked scene card.
   const scene = linkedScene(() => sceneUuid);
   const sceneLabel = $derived(
     scene.missing
@@ -110,7 +110,7 @@
       'Validation summary'
     )}
   </h3>
-  <!-- THE CHIPS NAME THE POPULATION THEY COUNT (issue 1517). They read `Critical` and `Warning`,
+  <!-- The chips name the population they count. They read `Critical` and `Warning`,
        the domain's SEVERITY words, while counting two severities out of three — so an `info` note
        appeared in neither chip and the Validation tab's own rail contradicted this card. They now
        report the same two numbers the rail and the tab badge do, through the one accessor, and

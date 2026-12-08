@@ -1,4 +1,4 @@
-/** The GM Knowledge mutation collaborator (issue 785). */
+/** The GM Knowledge mutation collaborator. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

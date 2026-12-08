@@ -30,7 +30,7 @@ function stage(id, componentId) {
 
 // The pure boundary
 
-describe('1286: attachStageComplications — the player forecast', () => {
+describe('attachStageComplications — the player forecast', () => {
   const shrapnel = complication({ id: 'x1', name: 'Shrapnel' });
   const curse = complication({ id: 'x2', name: 'Curse', visibility: 'gmOnly' });
   const components = [
@@ -159,7 +159,7 @@ describe('1286: attachStageComplications — the player forecast', () => {
   });
 });
 
-describe('1286: markFiredStageComplications — the resolved tense', () => {
+describe('markFiredStageComplications — the resolved tense', () => {
   const shrapnel = complication({ id: 'x1', name: 'Shrapnel' });
   const curse = complication({ id: 'x2', name: 'Curse', visibility: 'gmOnly' });
   const byId = componentIndex([{ id: 'iron', name: 'Iron', complications: [shrapnel, curse] }]);
@@ -373,7 +373,7 @@ function salvageViewModel(system) {
   return listing.rows.find((row) => row.componentId === 'anvil')?.salvage ?? null;
 }
 
-describe('1286: InventoryListingBuilder publishes the player complication forecast', () => {
+describe('InventoryListingBuilder publishes the player complication forecast', () => {
   it('attaches the forecast to the stage that produces the component', () => {
     const salvage = salvageViewModel(
       salvageSystemWith({ complications: [complication({ id: 'x1', name: 'Shrapnel' })] })
@@ -444,7 +444,7 @@ describe('1286: InventoryListingBuilder publishes the player complication foreca
     assert.deepEqual(
       Object.keys(none.stages[0]),
       ['id', 'componentId', 'name', 'img', 'difficulty', 'threshold'],
-      'and the stage row carries exactly the pre-1286 key set'
+      'and the stage row carries exactly the listed keys'
     );
   });
 
@@ -501,7 +501,7 @@ function target(actorId, componentId = 'anvil') {
   };
 }
 
-describe('1286: BulkSalvageService.forecast — the pre-run projection', () => {
+describe('BulkSalvageService.forecast — the pre-run projection', () => {
   const shrapnel = complication({ id: 'x1', name: 'Shrapnel' });
   const curse = complication({ id: 'x2', name: 'Curse', visibility: 'gmOnly' });
 
@@ -629,7 +629,7 @@ describe('1286: BulkSalvageService.forecast — the pre-run projection', () => {
 // failing it.
 // The exact set holds static, re-exported and `import()` specifiers alike.
 defineStructureContract(
-  '1286: progressiveStageComplications.js imports the pure player projection and nothing else',
+  'progressiveStageComplications.js imports the pure player projection and nothing else',
   'src/utils/progressiveStageComplications.js',
   { importSpecifiers: [['', ['./complicationPlan.js']]] }
 );

@@ -1,4 +1,4 @@
-// Source contract for .github/workflows/deploy-docs.yml (issue 1734): a pull request touching the
+// Source contract for .github/workflows/deploy-docs.yml: a pull request touching the
 // docs builds the Jekyll site, strictly, and can never deploy it.
 
 import assert from 'node:assert/strict';
@@ -76,7 +76,7 @@ test('the build job holds only read scope; write scope stays on the deploy job',
   assert.equal(jobs.deploy.permissions.pages, 'write');
 });
 
-/** The step that fails the build when a Kramdown attribute rendered as literal text (issue 1734). */
+/** The step that fails the build when a Kramdown attribute rendered as literal text. */
 function kramdownStep() {
   const index = jobs.build.steps.findIndex((step) => /docs\/_site/.test(step.run));
   assert.notEqual(index, -1, 'the build job checks the built site for rendered attributes');

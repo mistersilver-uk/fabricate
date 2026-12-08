@@ -1,4 +1,4 @@
-/** The two scoped-entity patterns whose whole contract is a STRUCTURAL absence (issue 1362). */
+/** The two scoped-entity patterns whose whole contract is a structural absence. */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
@@ -15,14 +15,13 @@ const SCOPED_RAW_MODULES = [
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
   'src/ui/svelte/stores/worldScopeProjection.js',
-  // Issue 1392 (epic 1357, PR 7a): `worldScopeProjection.js` counts the World Vocabulary's
-  // per-entry references now, so its own static closure reaches the vocabulary core and the
-  // shipped counter. The harness validates this closure and names the miss, unlike the
-  // hand-rolled trees elsewhere.
+  // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
+  // static closure reaches the vocabulary core and the shipped counter. The harness validates
+  // this closure and names the miss, unlike the hand-rolled trees elsewhere.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
   'src/utils/componentCategories.js',
-  // #1663: the ONE implementation behind both category shims; imports nothing.
+  // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
   'src/utils/recipeCategories.js',
   'src/systems/componentScope.js',
@@ -32,16 +31,16 @@ const SCOPED_RAW_MODULES = [
   'src/systems/SettingsBackedStore.js',
   'src/systems/scopedDefinitionStore.js',
   'src/utils/scalars.js',
-  // Issue 1370: the store now derives the DELETE half of the read union's key rule from the
+  // The store derives the delete half of the read union's key rule from the
   // one lifted-identity field list in the tree, which lives beside the migration that wrote it.
   'src/systems/worldScopeEntityGrouping.js',
 ];
 
 /**
  * The class the shipped no-state primitive actually renders.
- * Named once and asserted from BOTH directions below, because the version of this that read
- * `.manager-empty-state` matched nothing in the repository and therefore could never fail —
- * acceptance criterion 5's "no group chrome" half was decorative for the whole of PR 5.
+ * Named once and asserted from both directions below, because a selector such as
+ * `.manager-empty-state` matches nothing in the repository and so can never fail, which would
+ * make the "no group chrome" half decorative.
  */
 const EMPTY_STATE_SELECTOR = '.manager-empty';
 
@@ -148,7 +147,7 @@ describe('MembershipActions (mounted)', () => {
   });
 
   /**
-   * THE REMOVE SENTENCE IS THE ENTITY TYPE'S, NOT THE CALLER'S (issue 1371 r10, r9-cat finding 5b).
+   * The remove sentence is the entity type's, not the caller's.
    */
   it('announces the RECIPE CASCADE for a component, and not for an essence or a tool', async () => {
     const noteFor = (root) => {
@@ -229,7 +228,7 @@ describe('InheritRow (mounted)', () => {
     const rows = [...root.querySelectorAll('[data-scoped-inherit-row]')];
     assert.deepEqual(
       rows.map((row) => row.getAttribute('data-scoped-inherit-row')),
-      ['category', 'essences'] // issue 1371 r18 (M31): category and the world essence section
+      ['category', 'essences'] // category and the world essence section
     );
     // No header, no divider, no empty state.
     // `.manager-empty` IS THE SHIPPED CLASS. This read `.manager-empty-state`, which occurs
@@ -252,7 +251,7 @@ describe('InheritRow (mounted)', () => {
     const rows = [...root.querySelectorAll('[data-scoped-inherit-row]')].map((row) =>
       row.getAttribute('data-scoped-inherit-row')
     );
-    // FOUR since `1.31.0` (issue 1373).
+    // A tool lane has four sections.
     assert.deepEqual(rows, ['breakage', 'onBreak', 'prerequisites', 'bonus']);
     for (const seeded of SCOPED_SEEDED_SECTIONS.tool) {
       assert.equal(
@@ -290,9 +289,8 @@ describe('InheritRow (mounted)', () => {
     // ON IS OVERRIDDEN. The switch means "this system sets its own".
     assert.deepEqual(
       toggles.map((toggle) => toggle.getAttribute('aria-pressed')),
-      // FOUR rows, because issue 1373 gave a tool `prerequisites` and `bonus` alongside the two
-      // breakage sections, and the `states` assertion above counts the same four. The DIRECTION
-      // is issue 1372's: only the overridden row is pressed.
+      // Four rows: a tool has `prerequisites` and `bonus` alongside the two breakage sections, and
+      // the `states` assertion above counts the same four. Only the overridden row is pressed.
       ['true', 'false', 'false', 'false']
     );
     // And the CLASS the sheet paints from, which is what a frame actually shows.
@@ -319,10 +317,10 @@ describe('InheritRow (mounted)', () => {
     // `.manager-status-toggle-label` is `overflow: hidden` inside a compact switch, so the
     // sentence truncated to a meaningless first word — and the row already states the section,
     // the state and the inherited value.
-    // It names the OVERRIDE, not the fallback, because ON is overridden (issue 1372). The
-    // reassurance that the override is RETAINED did not go away with the old wording: it is in
-    // the section NOTE — "Turn off to fall back to {name}." — which is where the corpus states
-    // it, and this still asserts that nothing anywhere says the override is thrown away.
+    // It names the override, not the fallback, because ON is overridden. The reassurance that
+    // the override is retained is in the section note — "Turn off to fall back to {name}." —
+    // which is where the corpus states it, and this asserts that nothing anywhere says
+    // the override is thrown away.
     const toggle = root.querySelector('[data-scoped-inherit-toggle]');
     const label = toggle.getAttribute('aria-label').toLowerCase();
     assert.match(label, /override/);

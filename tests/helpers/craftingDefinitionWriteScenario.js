@@ -1,6 +1,6 @@
 /**
  * A scripted, non-trivial corpus mutation run over the two crafting managers, which observes three
- * independent things about every `game.settings` write it provokes (issue 1089).
+ * independent things about every `game.settings` write it provokes.
  */
 
 /** Setting keys, inlined so the helper runs against a bare `src` export of any tree. */

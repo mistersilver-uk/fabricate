@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The page header's action group for the gathering family of routes: the library's two tabbed
-  creates and the environment, task and event editors (issue 1720).
+  creates and the environment, task and event editors.
 
   Props:
   | prop | values | default | contract |
@@ -151,7 +151,7 @@
     ></i>
     <span>{text('FABRICATE.Admin.Manager.Environment.Tasks.Save', 'Save task')}</span>
   </Button>
-  <!-- The same failed-save alert the recipe item editor draws, in the same place (issue 919). -->
+  <!-- The same failed-save alert the recipe item editor draws, in the same place. -->
   {#if gatheringTaskSaveError}
     <p class="manager-header-save-error" role="alert" data-gathering-task-save-error>
       {gatheringTaskSaveError}
@@ -193,7 +193,7 @@
     ></i>
     <span>{text('FABRICATE.Admin.Manager.Environment.Events.Save', 'Save event')}</span>
   </Button>
-  <!-- The same failed-save alert the recipe item editor draws, in the same place (issue 919). -->
+  <!-- The same failed-save alert the recipe item editor draws, in the same place. -->
   {#if gatheringEventSaveError}
     <p class="manager-header-save-error" role="alert" data-gathering-event-save-error>
       {gatheringEventSaveError}

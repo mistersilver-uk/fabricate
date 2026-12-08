@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  InventorySalvagePanel is the player's salvage surface (issue 675) — the first one
-  Fabricate has ever had. It lives INLINE in the inspector; there is no modal.
+  InventorySalvagePanel is the player's salvage surface. It lives inline in the inspector;
+  there is no modal.
 
   Structure: tool-block note (when a tool blocks the action) -> mode banner -> read-only
   roll summary (after resolution only) -> the per-mode body -> the footer note. The
@@ -27,6 +27,7 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Callout from '../../../components/Callout.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import SalvageMisconfiguredBody from './salvage/SalvageMisconfiguredBody.svelte';
   import SalvageProgressiveBody from './salvage/SalvageProgressiveBody.svelte';
@@ -54,24 +55,24 @@
   const mode = $derived(salvage?.mode ?? 'simple');
   const checkUsable = $derived(salvage?.checkUsable === true);
   const misconfigured = $derived(salvage?.misconfigured === true);
-  // Required-tool disclosure (issue 777). The states are decided builder-side (scoped to
+  // Required-tool disclosure. The states are decided builder-side (scoped to
   // the target salvage actor); this component never re-derives tool matching. The section
   // shows whenever any tool is required — independent of mode AND of `misconfigured`, a
   // prerequisite is worth disclosing in every state.
   const toolStates = $derived(Array.isArray(salvage?.toolStates) ? salvage.toolStates : []);
   const hasToolRequirements = $derived(toolStates.length > 0);
-  // The builder's discriminator (issue 764): the misconfigured body dispatches on it, so
+  // The builder's discriminator: the misconfigured body dispatches on it, so
   // a Simple multi-group misconfig renders Simple-specific copy rather than routed copy.
   const misconfiguredReason = $derived(salvage?.misconfiguredReason ?? null);
   // The ribbon is up: the attempt resolved and awarded. "Salvage again" resets.
   const committed = $derived(result?.state === 'success');
   // Salvaging the last copy leaves nothing to break down again. The ribbon still
   // shows what was recovered, but the way back to rolling must be withheld because
-  // there is no stock left to salvage (issue 675 defect). `depleted` is the store's
+  // there is no stock left to salvage. `depleted` is the store's
   // post-salvage remaining, threaded in.
   const canSalvageAgain = $derived(!depleted);
 
-  // Names the acting participation when the card spans more than one system (issue 766), so
+  // Names the acting participation when the card spans more than one system, so
   // the player knows which system's salvage this panel drives. Empty for a single-system
   // card, where there is no ambiguity.
   const actingSystemLabel = $derived(
@@ -128,7 +129,7 @@
             : 'FABRICATE.App.Inventory.Salvage.BannerNoCheckTitle'
     )
   );
-  // A roll-under or character-value check names its target, never a DC (issue 2005).
+  // A roll-under or character-value check names its target, never a DC.
   const bannerRule = $derived(
     mode === 'simple' && checkUsable && salvage?.target?.rule
       ? salvage.target.rule
@@ -148,7 +149,7 @@
   // reroll, which is the surprise worth warning about. Without one there is nothing to
   // roll and nothing to lose. One note for both said neither.
   //
-  // A missing required tool SUPERSEDES the cost note (issue 777): the block is the more
+  // A missing required tool supersedes the cost note: the block is the more
   // actionable fact, so it is stated at the top of the panel, nearest the header action
   // it disables, and the footer is not drawn.
   const footerNote = $derived(
@@ -168,9 +169,9 @@
     </p>
   {/if}
   {#if actingSystemLabel}
-    <Kicker data-inventory-salvage-acting-system="">{actingSystemLabel}</Kicker>
+    <Kicker size="9" data-inventory-salvage-acting-system="">{actingSystemLabel}</Kicker>
   {/if}
-  <!-- SUPPRESSED when misconfigured (issue 764). The banner derives a mode/usability
+  <!-- Suppressed when misconfigured. The banner derives a mode/usability
        tone — for a Simple no-check config that is the green "you'll recover this" ramp —
        which contradicts the misconfigured body sitting directly beneath it. The
        misconfigured body IS the banner in that state. -->
@@ -184,7 +185,7 @@
     />
   {/if}
 
-  <!-- Required-tool disclosure (issue 777), positioned after the banner and before the
+  <!-- Required-tool disclosure, positioned after the banner and before the
        roll summary. Rendered whenever a tool is required — independent of mode AND of
        `misconfigured`: a prerequisite is worth disclosing in every state. -->
   {#if hasToolRequirements}
@@ -223,43 +224,30 @@
   {#if committed}
     <!-- ONE box. The reset is an inline text button INSIDE the ribbon, not a second
          full-width control stacked beneath it: "Salvage again" is a quiet way back, not
-         a second call to action competing with the result it sits under.
-
-         HAND-ROLLED, AND REFUSED RATHER THAN CONVERTED (issue 1514). This is a just-happened
-         success and `Notice tone="success"` paints exactly that, so the ROUTING is right and
-         the CONTENT MODEL is what refuses it. The ribbon's trailing slot holds two different
-         things in its two states, and the primitive can hold neither:
-
-           - `Salvage again` is an inline UNDERLINED text link in `--fab-success-text`, and
-             `Notice`'s `action` renders `.fab-notice-button` — a 28px bordered tile on
-             `--fab-surface-soft` in `--fab-text-secondary`. That is precisely the "second
-             call to action competing with the result" the paragraph above refuses by name;
-           - the depleted state's note is a `<span>`, not an action at all, and `Notice`
-             declares no `children` prop, so it has NO slot to render into.
-
-         Half the ribbon's states would therefore have nowhere to go. What would close it is a
-         children slot, or a `link`-shaped action variant — either belongs on the primitive, in
-         a change that builds one. -->
-    <p class="salvage-ribbon" data-inventory-salvage-ribbon role="status">
-      <i class="fas fa-circle-check" aria-hidden="true"></i>
-      <span class="salvage-ribbon-text">{localize('FABRICATE.App.Inventory.Salvage.Ribbon')}</span>
-      {#if canSalvageAgain}
-        <button
-          type="button"
-          class="salvage-again"
-          data-inventory-salvage-again
-          onclick={() => onReset?.()}
+         a second call to action competing with the result it sits under. -->
+    <InspectorCard tone="success" data-inventory-salvage-ribbon="" role="status">
+      <div class="salvage-ribbon">
+        <i class="fas fa-circle-check" aria-hidden="true"></i>
+        <span class="salvage-ribbon-text">{localize('FABRICATE.App.Inventory.Salvage.Ribbon')}</span
         >
-          {localize('FABRICATE.App.Inventory.Salvage.Again')}
-        </button>
-      {:else}
-        <!-- Nothing left to break down: state it plainly instead of inviting an
+        {#if canSalvageAgain}
+          <button
+            type="button"
+            class="salvage-again"
+            data-inventory-salvage-again
+            onclick={() => onReset?.()}
+          >
+            {localize('FABRICATE.App.Inventory.Salvage.Again')}
+          </button>
+        {:else}
+          <!-- Nothing left to break down: state it plainly instead of inviting an
              impossible re-roll. -->
-        <span class="salvage-depleted-note" data-inventory-salvage-depleted>
-          {localize('FABRICATE.App.Inventory.Salvage.Depleted')}
-        </span>
-      {/if}
-    </p>
+          <span class="salvage-depleted-note" data-inventory-salvage-depleted>
+            {localize('FABRICATE.App.Inventory.Salvage.Depleted')}
+          </span>
+        {/if}
+      </div>
+    </InspectorCard>
   {:else if !toolBlocked}
     <!-- A ruled row closing the panel: what pressing the header's action costs. -->
     <div class="salvage-footer">
@@ -348,13 +336,6 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    box-sizing: border-box;
-    margin: 0;
-    min-height: 44px;
-    padding: var(--fab-space-3) var(--fab-space-4);
-    border: 1px solid var(--fab-success-border);
-    border-radius: 11px;
-    background: var(--fab-success-soft);
     color: var(--fab-success-text);
     font-size: 12.5px;
     font-weight: 700;

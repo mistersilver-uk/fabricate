@@ -1,5 +1,5 @@
 /**
- * The seeded generator behind every scale fixture (issue 1071). There is exactly ONE seeded PRNG in
+ * The seeded generator behind every scale fixture. There is exactly one seeded PRNG in
  * this repository and it already lives in `tests/view-lab/foundry/labRandom.js`.
  */
 import { installLabRandom } from '../../view-lab/foundry/labRandom.js';

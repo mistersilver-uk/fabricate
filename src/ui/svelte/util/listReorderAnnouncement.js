@@ -1,4 +1,4 @@
-// ONE sentence for "this row moved" (issue 1311). The Move up/down chevrons reflow a manager
+// One sentence for "this row moved". The Move up/down chevrons reflow a manager
 // settings list in place, so without sight of it the move is observable only through a polite live
 // region — and the sentence is one product statement, not a per-page one. Each page still owns its
 // own region, because a page cannot announce into a sibling route; only the wording is shared.

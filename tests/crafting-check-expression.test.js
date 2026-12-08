@@ -188,7 +188,7 @@ describe('findRangeConflicts', () => {
   });
 });
 
-// the retired check-modifier placeholder (issue 1094). The recorded oracle and the refusal corpus
+// The retired check-modifier placeholder's recorded oracle and the refusal corpus
 // are SHARED (`tests/helpers/ retiredPlaceholderOracle.js`), not restated here.
 
 describe('describeRetiredModifierPlaceholder: the ADDITIVE predicate', () => {
@@ -472,11 +472,11 @@ describe('stripRetiredModifierPlaceholder', () => {
   });
 });
 
-// the module-placement invariant (AF1). The shim lives in `craftingCheckExpression.js` and not in
+// The module-placement invariant. The shim lives in `craftingCheckExpression.js` and not in
 // `checkRoll.js` for one reason: the usability readers must call it, and `checkRoll.js` already
 // imports FROM `checkModifierResolver.js`, so siting it there closes the cycle `checkRoll.js ->
 // checkModifierResolver.js -> checkRoll.js`.
-describe('the retirement shim module placement (AF1)', () => {
+describe('the retirement shim module placement', () => {
   // Exact sets, so static, re-exported and `import()` specifiers all count.
   defineStructureContract(
     'keeps craftingCheckExpression.js a ZERO-import leaf',
@@ -484,7 +484,7 @@ describe('the retirement shim module placement (AF1)', () => {
     { importSpecifiers: [['', []]], exports: ['stripRetiredModifierPlaceholder'] }
   );
 
-  // Importing checkRoll.js from either reader closes the cycle AF1 names.
+  // Importing checkRoll.js from either reader closes the import cycle.
   const LEAF = '../utils/craftingCheckExpression.js';
   const readers = ['src/systems/checkModifierResolver.js', 'src/systems/salvageCheckUsability.js'];
   for (const reader of readers) {

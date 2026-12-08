@@ -31,7 +31,7 @@ export function presentMaterials(items, localize) {
 
 /**
  * The settled currency spends of one stage, as label/value rows. A currency-only ingredient set
- * is authorable (D-031), so this is the third receipt field — beside materials and essence — that
+ * is authorable, so this is the third receipt field — beside materials and essence — that
  * the live and terminal readings of one record MUST render identically.
  *
  * A non-positive or unnamed amount is dropped: a record that settled nothing is not a payment.
@@ -46,7 +46,7 @@ export function presentCurrencySpends(spends, localize) {
     }));
 }
 
-/** The amount a credit's roll states, or '' for a fixed amount (issue 1645). */
+/** The amount a credit's roll states, or '' for a fixed amount. */
 function rolledText(rolled, localize) {
   return named(rolled?.formula) && finite(rolled?.total)
     ? localize('FABRICATE.App.Journal.RolledAmount', {
@@ -65,7 +65,7 @@ const grantLabel = (grant, localize) =>
 const grantRecipe = (grant) => (named(grant?.recipeName) ? grant.recipeName : grant?.recipeId);
 
 /**
- * One stage's currency credits and knowledge grants as label/value rows (issue 1773), as its
+ * One stage's currency credits and knowledge grants as label/value rows, as its
  * currency spends are: a credit under its label with its amount, roll and reason as segments that
  * wrap between rather than within, and a grant saying whether its recipe was learned or already
  * known. `quantity` is what it banked.
@@ -114,7 +114,7 @@ function checkText(check, localize) {
   if (check.count) return formatCountRoll(check.count, localize);
   const total = finite(check.total) ? check.total : check.value;
   if (!finite(total)) return '';
-  // Outside sum/over/fixed the executed target and margin, never a DC (issue 2005).
+  // Outside sum/over/fixed the executed target and margin, never a DC.
   const graded = formatGradedRoll(
     {
       formula: named(check.formula) ? check.formula : '',
@@ -138,7 +138,7 @@ function checkText(check, localize) {
 
 /**
  * The recorded essence contribution of one stage: what each carrier gave, and the authored
- * amounts it was measured against. Shared with the ACTIVE started stage (issue 1648, M21), so
+ * amounts it was measured against. Shared with the active started stage, so
  * a stage's essence reads the same before and after its run finishes.
  */
 export function presentEssenceSpend(stage, localize) {

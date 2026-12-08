@@ -1,6 +1,6 @@
 /**
- * What `EditorTabs` renders for every shipped shape of entry (issue 1779), pinned against a golden
- * recorded from the primitive before that issue edited it, so a new capability that leaks into an
+ * What `EditorTabs` renders for every shipped shape of entry, pinned against a golden
+ * recorded from the primitive without the per-tab capabilities, so one that leaks into an
  * entry naming none of it reds here.
  */
 import assert from 'node:assert/strict';

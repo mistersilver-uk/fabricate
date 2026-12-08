@@ -1,9 +1,9 @@
 /**
- * Issue 2601: the published `Callout`'s inks over each tone's translucent fill, in all seven
+ * The published `Callout`'s inks over each tone's translucent fill, in all seven
  * themes, on the four grounds its group names. The title, an item's lead and the glyphs clear their
  * floors at every tone on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2`, and the title
  * not on `--fab-bg-3`; the muted body's shortfalls off the danger tone are pinned ratio for ratio, the
- * danger body inks `--fab-text-secondary` and clears 4.5:1 on all four grounds (issue 2876), and a published
+ * danger body inks `--fab-text-secondary` and clears 4.5:1 on all four grounds, and a published
  * `Button`'s ring clears 3:1 on every fill. Every ink and fill is read off the shipped rules.
  */
 import assert from 'node:assert/strict';

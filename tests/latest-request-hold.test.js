@@ -1,4 +1,4 @@
-/** The optimistic hold a radio group's async caller draws while its save is in flight (issue 2601). */
+/** The optimistic hold a radio group's async caller draws while its save is in flight. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

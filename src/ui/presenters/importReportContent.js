@@ -3,7 +3,7 @@
  * import `summary` plus an injected `localize(key, data?)` and returns a plain
  * data structure (headline, per-kind grouped reported rows, handled counts,
  * empty-state flag). The DialogV2 in the app shell only renders this output (and
- * owns HTML-escaping, F4); keeping assembly pure makes it unit-testable without a
+ * owns HTML-escaping); keeping assembly pure makes it unit-testable without a
  * smoke run.
  */
 

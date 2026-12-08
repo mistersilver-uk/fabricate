@@ -1,4 +1,4 @@
-/** IoTable (issue 917) as the requirement surface's COMPOSITION ROOT. */
+/** IoTable as the requirement surface's composition root. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
@@ -93,7 +93,7 @@ describe('IoTable mounted behavior', () => {
     assert.ok(target.querySelector('[data-io-group="outputs"]'));
   });
 
-  it('1773: previews a choice group as its caption over its alternatives', async () => {
+  it('previews a choice group as its caption over its alternatives', async () => {
     const members = [
       { name: 'Gem', img: null, qty: 2 },
       { name: 'Gold', kind: 'currency', glyph: 'fa-solid fa-coins', qty: 3, amountText: '3 gp' },
@@ -104,6 +104,7 @@ describe('IoTable mounted behavior', () => {
     });
     const group = target.querySelector('[data-io-output="group"]');
     assert.equal(group.querySelector('.fab-well').getAttribute('aria-label'), 'You choose one of…');
+    assert.equal(group.querySelectorAll(':scope .fab-well').length, 1, 'the pills sit in the group Well and draw no Well of their own');
     assert.deepEqual(
       [...group.querySelectorAll('.crafting-io-output-name')].map((node) => node.textContent),
       ['Gem', 'Gold']
@@ -210,7 +211,7 @@ describe('IoTable mounted behavior', () => {
     assert.equal(panel.getAttribute('aria-labelledby'), 'fabricate-slot-g-herb');
   });
 
-  // Issue 2142: choosing an essence alternative must not strand the player in the pool.
+  // Choosing an essence alternative must not strand the player in the pool.
   it('shows the alternatives with the pool beneath for a group whose chosen option is an essence', async () => {
     const target = await harness.mount({
       craftability: essenceChoiceCraftability(),
@@ -378,8 +379,8 @@ describe('IoTable mounted behavior', () => {
     );
   });
 
-  // Issue 1506: the have/need tag retired into the shared chip. Its six sites passed `success`
-  // for a satisfied reading, and `Chip` does not paint a tone under that name — it drops it, with
+  // The have/need tag is the shared chip. Passing `success`
+  // for a satisfied reading paints nothing: `Chip` has no tone under that name — it drops it, with
   // no class and no error — so a satisfied essence row would have read as an untoned default chip.
   it('draws the have/need readings as chips, in the tones the map routes them to', async () => {
     const target = await harness.mount({
@@ -464,7 +465,7 @@ describe('IoTable mounted behavior', () => {
     assert.ok(!target.querySelector('[data-recipe-section="essence-pool"]'));
   });
 
-  // Issue 1782: the three groups are `DataTable`s, each headed, row-headed by its name column.
+  // The three groups are `DataTable`s, each headed, row-headed by its name column.
   describe('the essence, tool and output tables', () => {
     const IO = 'FABRICATE.App.Crafting.Io';
     const groupOf = (target, name) => target.querySelector(`[data-io-group="${name}"]`);

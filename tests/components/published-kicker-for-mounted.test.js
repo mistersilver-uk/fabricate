@@ -1,5 +1,5 @@
 /**
- * The published `Kicker`'s `for` (issue 2933) on Fabricate's real Svelte runtime, through a fresh
+ * The published `Kicker`'s `for` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, into a companion target under no Fabricate
  * ancestor: a non-blank string draws a `<label>` carrying `for`, whatever `as` says, a value
  * outside that draws the `as` host with no attribute, an `update` moves the host and the

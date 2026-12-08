@@ -1,5 +1,5 @@
 /**
- * The page operations Phase E's chat card cases share (issues 2005 and 2006): seed a one-recipe
+ * The page operations Phase E's chat card cases share: seed a one-recipe
  * forge, rewrite its check per case, craft interactively, answer the prompt with a public roll,
  * and collect exactly the messages that craft created.
  */
@@ -200,7 +200,7 @@ export function craftAndCollect(page, { recipeId, crafterId }) {
       // The card and its roll post in either order, so wait for the card and then for the created
       // messages to hold still for a second. A refusal posts nothing and never will, so it gets
       // the short deadline; the public craft refuses with `success: false` and no `misconfigured`
-      // flag (issue 2005's versioned lifecycle), so key on the answer's success, not that flag.
+      // flag, so key on the answer's success, not that flag.
       const deadline = Date.now() + (answer?.success === false ? 3000 : 10_000);
       while (created().every((m) => !m.content?.includes('fabricate-craft-chat'))) {
         if (Date.now() > deadline) break;
@@ -263,7 +263,7 @@ export function withinTime(promise, ms, what) {
 /**
  * Answer the prompt with a public roll, since only a public card states its evidence, first
  * typing `bonus` into the situational-bonus field when one is given. `choice` picks the footer
- * button by its `data-action` (issue 2007's `advantage`/`disadvantage`/`normal`/`roll`); the
+ * button by its `data-action` (`advantage`/`disadvantage`/`normal`/`roll`); the
  * default finds the one submit button, whichever of those it is labelled.
  */
 export async function rollPublicly(page, { bonus = '', choice = null } = {}) {
@@ -305,8 +305,8 @@ async function withTargetDiagnostics(target, act) {
 /**
  * The rolls the messages `messageIds` name actually carry, read back through `game.messages.get`
  * (which reconstructs each via `Roll.fromData`) rather than the live objects `craftAndCollect`
- * captured — issue 2007's proof that the round trip preserves the keep transform's formula and
- * dice, and issue 1516's that a rolled amount's total survives it.
+ * captured — the proof that the round trip preserves the keep transform's formula and dice, and
+ * that a rolled amount's total survives it.
  */
 export async function readBackAllRolls(page, messageIds) {
   return await page.evaluate(

@@ -1,5 +1,5 @@
 /**
- * adminStore — GM Knowledge surface (issue 785). 1. The whole-world `actors × items` scan must
+ * adminStore — GM Knowledge surface. 1. The whole-world `actors × items` scan must
  * never join `refresh()` (invoked by ~40 mutation paths) and must be a total no-op while the
  * surface is closed.
  */
@@ -265,7 +265,7 @@ describe('adminStore knowledge publication', () => {
     );
   });
 
-  it('projects rows, roll-ups and the D8 party-pool hazard for the selected character', async () => {
+  it('projects rows, roll-ups and the party-pool hazard for the selected character', async () => {
     const harness = await settled(makeHarness());
     await harness.store.setKnowledgeActive(true);
     const knowledge = knowledgeOf(harness.store);

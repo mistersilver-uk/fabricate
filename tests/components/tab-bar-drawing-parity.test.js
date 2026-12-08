@@ -1,6 +1,6 @@
 /**
- * Issue 2464: the `<TabBar>` entry draws the tab the family rule ships, and that rule is the only
- * one that draws a tab. Declarations are read as written, with spacing tokens resolved.
+ * The `<TabBar>` entry draws the tab the family rule ships, and that rule is the only one that
+ * draws a tab. Declarations are read as written, with spacing tokens resolved.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * Issue 2422 - the manager's title band holds one height whether or not the PREMIUM mark and the
+ * The manager's title band holds one height whether or not the premium mark and the
  * status line are drawn. Mounted through the real `AppTitleBar` and measured in
  * Chromium under the manager sheet.
  */
@@ -38,7 +38,7 @@ const STATES = Object.freeze({
   longNarrow: { premiumInstalled: true, statusLabel: LONG_CAPTION },
 });
 
-describe('2422 the manager title band keeps its height', () => {
+describe('the manager title band keeps its height', () => {
   const markup = {};
   const heights = {};
   let long;

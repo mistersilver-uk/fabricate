@@ -1,5 +1,5 @@
 /**
- * The pure presentation model behind the four component screens of epic 1357: no persistence, no
+ * The pure presentation model behind the four component screens: no persistence, no
  * render, no Foundry global, and every string through a caller-supplied localizer. A category note
  * branches on the world value, never the switch, since an unauthored world default applies
  * nothing; shared-system counts clamp at zero. It imports one leaf, because mounted suites copy
@@ -79,7 +79,7 @@ export function componentGlobalTagNote(entry, phrase) {
 
 /**
  * The catalogue's source filter: WHICH KIND of address a record names, and whether it dangles.
- * Four options, the reference's own (`proto:579`), routed through {@link componentSourceKind} and
+ * Four options, the reference's own, routed through {@link componentSourceKind} and
  * {@link componentSourceBroken} so it holds no third opinion. It takes the Item roster because
  * resolution needs one; a call site with none hands `[]`, answering "not known to be broken".
  */
@@ -88,7 +88,7 @@ export function componentSourceFilters({ worldItems = [] } = {}, phrase) {
     {
       id: 'source-type',
       label: phrase('FABRICATE.Admin.Manager.Scoped.Component.FilterSource', 'Source item'),
-      // BESIDE THE SEARCH FIELD (`proto:579`), stated because the membership descriptor states its own.
+      // Beside the search field, stated because the membership descriptor states its own.
       toolbarRow: 'lead',
       options: [
         {
@@ -134,13 +134,13 @@ function nameOf(entry) {
 }
 
 /**
- * THE ORDER THE THREE SOURCE KINDS SORT IN, as a rank rather than a string compare: comparing
- * LOCALIZED labels would make row order follow the client's language (`proto:5150`).
+ * The order the three source kinds sort in, as a rank rather than a string compare: comparing
+ * localized labels would make row order follow the client's language.
  */
 const SOURCE_KIND_ORDER = Object.freeze({ pack: 0, world: 1, none: 2 });
 
 /**
- * The catalogue's ONE lane sort, by the KIND of source address a record names (`proto:5228`). A
+ * The catalogue's one lane sort, by the kind of source address a record names. A
  * REVERSIBLE PAIR sharing one `optionId`, because the frame greys its direction toggle for a key
  * it holds a single descriptor for, and the reference pairs all three of its keys with one.
  */
@@ -165,7 +165,7 @@ export function componentSorts(phrase) {
 }
 
 /**
- * The row's two reach stats, as a VALUE over a LABEL rather than a sentence (`proto:606`-`608`):
+ * The row's two reach stats, as a value over a label rather than a sentence:
  * a column of numerals is scannable where a run of sentences is not. Neither is a chip — a chip
  * beside a name reads as behaviour, and a component's behaviour is a membership fact.
  */
@@ -191,7 +191,7 @@ export function componentRowStats(entry, systemCount, phrase) {
   };
 }
 
-/** The row's pill, in the reference's two words (`proto:601`); the inspector line's own states. */
+/** The row's pill, in the reference's two words; the inspector line's own states. */
 export function componentSourceType(entry, text) {
   const kind = componentSourceKind(entry);
   if (kind === 'none') {
@@ -236,7 +236,7 @@ export function componentSourceBroken(entry, worldItems) {
 }
 
 /**
- * The catalogue's SYSTEM-RELATIVE membership filter, as a lane descriptor. `proto:578`-`586`'s
+ * The catalogue's system-relative membership filter, as a lane descriptor. The prototype's
  * four options extend the frame's closed world vocabulary with a system-relative pair, so they
  * are a lane FILTER rather than a second vocabulary. The system-relative pair is withheld with no system in scope.
  */
@@ -285,7 +285,7 @@ export function componentMembershipScopeFilter({ systemId, systemName }, phrase)
     {
       id: 'membership',
       label,
-      // THE REFERENCE LABELS THIS ONE VISIBLY (`proto:579`) and the source select not at all.
+      // The reference labels this one visibly and the source select not at all.
       microLabel: label,
       toolbarRow: 'filters',
       options,
@@ -339,7 +339,7 @@ export function componentWorldCategoryNote(entry, phrase) {
   return componentWorldSectionNote(entry, 'category', phrase);
 }
 
-/** The entry's essence note (M31): the same two counted clauses over the `essences` section. */
+/** The entry's essence note: the same two counted clauses over the `essences` section. */
 export function componentWorldEssenceNote(entry, phrase) {
   return componentWorldSectionNote(entry, 'essences', phrase);
 }
@@ -472,14 +472,14 @@ export function componentWorldEssencesAuthored(worldEssences) {
 }
 
 /**
- * Whether the rules editor's essence inherit choice is offered (M31): withheld over an unauthored
+ * Whether the rules editor's essence inherit choice is offered: withheld over an unauthored
  * world, since the switch resolves the in-system map either way. An EMPTY map does offer it.
  */
 export function componentEssenceInheritOffered(worldEssences) {
   return componentWorldEssencesAuthored(worldEssences);
 }
 
-/** The system-scope essence note (M31), in {@link componentCategoryNote}'s three branches. */
+/** The system-scope essence note, in {@link componentCategoryNote}'s three branches. */
 export function componentEssenceNote({ worldEssences, inheriting, systemName }, phrase) {
   if (!componentWorldEssencesAuthored(worldEssences)) {
     return {
@@ -614,7 +614,7 @@ export function componentDeleteNote(systemNames, phrase) {
 }
 
 /** Which of a bulk selection can be deleted, and which systems hold the rest: the entry's own
- * refusal (epic decision 7), applied per record and read off the join rows so it names them. */
+ * refusal, applied per record and read off the join rows so it names them. */
 export function componentBulkDeletePlan(entries, entityIds) {
   const wanted = new Set((Array.isArray(entityIds) ? entityIds : []).map((id) => String(id ?? '')));
   const deletable = [];
@@ -696,7 +696,7 @@ export function componentBulkDeleteNote(plan, phrase) {
 }
 
 /**
- * The rules list's cohort filter, as `SegmentedControl` options. TWO SEGMENTS (`proto:1558`): the
+ * The rules list's cohort filter, as `SegmentedControl` options. Two segments: the
  * dropped `Overriding` was a PREDICATE over the member cohort, which is why it carried no count.
  * The count is the segment's `badge`, so a label with `({n})` cannot render the number twice.
  * `text(key, fallback)` localizes each `label` here, because `SegmentedControl` takes it already localized.
@@ -717,8 +717,8 @@ export function componentMembershipFilters({ members, world }, text) {
 }
 
 /**
- * The rules list's count line. TWO SENTENCES, because the reference writes two (`proto:1069`,
- * `proto:1556`): widened to the world corpus the shown count no longer means the same thing. It is
+ * The rules list's count line. Two sentences, because the reference writes two: widened to the
+ * world corpus, the shown count does not mean the same thing. It is
  * computed over the RENDERED cohort in both, since counting the member page read `0-0 of 0`.
  */
 export function componentCohortCountText({ allWorld, shown, total, mine, all }, phrase) {
@@ -806,7 +806,7 @@ export function offeredWorldComponentCategories(vocabulary) {
 }
 
 /**
- * The world category NAMES the World Vocabulary store publishes (M18), from
+ * The world category names the World Vocabulary store publishes, from
  * `scope.worldVocabulary.categories`; a scope without the field offers nothing, the truthful
  * answer for an unknown vocabulary. The corpus union it replaced listed the SYSTEMS' categories.
  */
@@ -815,7 +815,7 @@ export function worldVocabularyComponentCategories(scope) {
 }
 
 /**
- * The world tag NAMES the store publishes (M18) — the twin of
+ * The world tag names the store publishes — the twin of
  * {@link worldVocabularyComponentCategories}. The corpus union it replaced failed both ways: a
  * migrated record's tag read as the world's, and a world tag nothing applied was not offered.
  */
@@ -835,7 +835,7 @@ export function componentBulkMembershipModes(phrase) {
     {
       id: 'add',
       action: 'addToSystem',
-      // THE DIRECTIONAL GLYPHS ARE THE MODEL'S (`proto:622`-`623`): direction is the one thing about
+      // The directional glyphs are the model's: direction is the one thing about
       // this control that must survive a monochrome render.
       icon: 'fas fa-arrow-right-to-bracket',
       label: phrase('FABRICATE.Admin.Manager.Scoped.Component.BulkAddTo', 'Add to'),
@@ -864,7 +864,7 @@ export function componentBulkMembershipModes(phrase) {
 export function componentBulkWriteCount({ selected, systems, category, tags, essences = 0 }) {
   const rows = Number(selected) || 0;
   const systemCount = Number(systems) || 0;
-  // The essence axis counts ONE world write per changed record (M31), the plan's own length.
+  // The essence axis counts one world write per changed record, the plan's own length.
   return (
     rows * systemCount + (category ? rows : 0) + (tags ? rows : 0) + (Number(essences) || 0)
   );
@@ -872,8 +872,8 @@ export function componentBulkWriteCount({ selected, systems, category, tags, ess
 
 /**
  * The bulk dock's primary label, which NAMES THE WRITE rather than counting edits:
- * `design-system/spec.md:434` requires a bulk commit action to name the records it writes to. The
- * unstaged state is an instruction (`proto:685`). FLAT, with early returns, for the complexity gate.
+ * `design-system/spec.md` requires a bulk commit action to name the records it writes to. The
+ * unstaged state is an instruction, as the prototype draws it. Flat, with early returns, for the complexity gate.
  */
 export function componentBulkApplyLabel(
   { count, mode, systems, category, tags, writes, essences = false },
@@ -882,7 +882,7 @@ export function componentBulkApplyLabel(
   const selected = Number(count) || 0;
   const systemCount = Number(systems) || 0;
   const membership = systemCount > 0 && (mode === 'add' || mode === 'remove');
-  // THE ESSENCE AXIS ALONE names its write the way the category axis does (M25); combined with
+  // The essence axis alone names its write the way the category axis does; combined with
   // any other axis it falls through to the record count below.
   if (essences && !membership && !category && !tags) {
     return phrase(
@@ -945,8 +945,8 @@ export function componentBulkApplyLabel(
   );
 }
 
-// THE BULK PANEL'S ESSENCE AXIS (M25). A world component has NO world-level essence value under
-// M25 — essences are each system's own rules — so this axis writes into every selected component's
+// The bulk panel's essence axis. A world component has no world-level essence value on this axis
+// — essences are each system's own rules — so this axis writes into every selected component's
 // rules in every system holding it. The three helpers below are pure over the raw roster the root
 // already hands the page, so the page never reaches into a system to decide what to write.
 
@@ -970,7 +970,7 @@ function carriedEssencesOf(rules) {
 
 /**
  * How many of the selection already carry each essence — the `n` of the inset's `n/N`, read off
- * each record's WORLD MAP (M31) through the same {@link componentWorldEssenceMap} the chips and
+ * each record's world map through the same {@link componentWorldEssenceMap} the chips and
  * the filter read, so the count cannot disagree with the rows beside it.
  */
 export function componentBulkEssenceCarried(entityIds, { entries = [], systems = [] } = {}) {
@@ -982,7 +982,7 @@ export function componentBulkEssenceCarried(entityIds, { entries = [], systems =
   return counts;
 }
 
-/** The staged map merged into a record's current map (`proto:4239`): positive SETS, zero STRIPS. */
+/** The staged map merged into a record's current map: positive sets, zero strips. */
 export function mergeStagedEssences(carried, staged) {
   const merged = { ...carried };
   for (const [id, raw] of Object.entries(staged ?? {})) {
@@ -996,9 +996,9 @@ export function mergeStagedEssences(carried, staged) {
 
 /**
  * The writes an essence instruction makes: ONE `updateWorldDefaultSection(entityId, 'essences',
- * map)` per selected record whose world map would change, in selection order (M31). The world
+ * map)` per selected record whose world map would change, in selection order. The world
  * record carries an `essences` SECTION (`data-models/spec.md` `### Component scope` requirement
- * 2a); M25's in-system route persisted where no world screen could read it. Each merge's base is
+ * 2a), which world screens read, unlike a component's in-system rules. Each merge's base is
  * the record's CURRENT world map, and an unchanged record is skipped.
  */
 export function componentBulkEssencePlan(entityIds, staged, { entries = [], systems = [] } = {}) {
@@ -1285,7 +1285,7 @@ export function componentCategorySourceText(systemRow, phrase) {
 
 /**
  * The `Salvage in {system}` heading, split around its token so the view can wrap the system name
- * as its own node (`proto:1263`). The parts JOIN to the string the single-string form produced, so
+ * as its own node. The parts join to the string the single-string form produced, so
  * a screen reader hears the same sentence and a translation may reorder or drop the token.
  */
 export function componentSalvageInLabel(systemName, text) {
@@ -1364,14 +1364,14 @@ export function componentRulesSubtitle({ systemName, category, salvageModeLabel 
   );
 }
 
-// THE ROW'S ESSENCES AND THE TOOLBAR'S ESSENCE FILTER (M30) both read ONE map per world component,
-// {@link componentWorldEssenceMap}, so the filter and the chips can never disagree. THE MAP IS THE
-// WORLD RECORD'S `essences` SECTION (M31): values beside `category`, inherited by every system
+// The row's essences and the toolbar's essence filter both read one map per world component,
+// {@link componentWorldEssenceMap}, so the filter and the chips can never disagree. The map is the
+// world record's `essences` section: values beside `category`, inherited by every system
 // with rules unless it overrides, `undefined` while unauthored and `{}` as an authored "none". A
 // record with no section falls back to the union of its per-system values.
 
 /**
- * The essence filter's two PREDICATE values (`proto:5533`). The per-essence values are the world
+ * The essence filter's two predicate values. The per-essence values are the world
  * catalogue's IDS, so these take a form no authored id can spell; `all` is the frame's own neutral.
  */
 export const COMPONENT_ESSENCE_FILTER_ANY = '__any';
@@ -1424,8 +1424,8 @@ export function componentEssenceChips(map, essences) {
 }
 
 /**
- * The catalogue's essence filter: the rules list's option set (`proto:5533`) over the WORLD essence
- * catalogue, applying its predicates (`proto:5477`-`5479`). WITHHELD over an empty roster, and it
+ * The catalogue's essence filter: the rules list's option set over the world essence
+ * catalogue, applying its predicates. Withheld over an empty roster, and it
  * reads the same list the chips draw, so a row with no chip never passes `Carries any essence`.
  */
 export function componentEssenceFilter({ essences = [], systems = [] } = {}, phrase) {

@@ -1,4 +1,4 @@
-/* Issue 1286 — the manager root's wiring for the component complications section. */
+/* The manager root's wiring for the component complications section. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -28,7 +28,7 @@ function elementCall(tag) {
 
 const componentEditViewCall = () => elementCall('ComponentEditView');
 
-describe('1286 the manager root wires the complications section', () => {
+describe('the manager root wires the complications section', () => {
   it('passes the whole progressive-activity bag, not just the salvage axis it could derive', () => {
     const call = componentEditViewCall();
     assert.match(call, /\{complicationActivities\}/, 'the editor is handed the activity bag');
@@ -72,7 +72,7 @@ describe('1286 the manager root wires the complications section', () => {
   });
 
   it('passes the existing script-macro projection to both studios rather than minting a second one', () => {
-    // Both studios name a stage complication's macro and trigger from these lists (issue 2446).
+    // Both studios name a stage complication's macro and trigger from these lists.
     for (const call of [componentEditViewCall(), elementCall('RecipeEditView')]) {
       assert.match(
         call,
@@ -110,7 +110,7 @@ describe('1286 the manager root wires the complications section', () => {
     assert.ok(
       !/updates\.(tags|essences|salvage|category)\b/.test(body),
       'nothing in the save path enumerates fields — an allowlist here is how a new field ' +
-        'gets authored, shown, and silently discarded (issues 651, 676)'
+        'gets authored, shown, and silently discarded'
     );
   });
 });

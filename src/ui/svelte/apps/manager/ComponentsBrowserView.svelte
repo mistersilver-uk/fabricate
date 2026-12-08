@@ -46,7 +46,7 @@
     systemId = '',
     // eslint-disable-next-line no-unused-vars -- deliberately reader-less; see the note below
     selectedSystemResolutionMode = 'simple',
-    // Whether the system is progressive on ANY axis that reads `component.difficulty` (issue 772);
+    // Whether the system is progressive on any axis that reads `component.difficulty`;
     // gated on the crafting mode alone, the row's DC badge vanished on a salvage-only system. It has
     // no reader here and is kept as a NEGATIVE CONTROL for the re-gate mounted test.
     difficultyAxisProgressive = false,
@@ -56,10 +56,10 @@
     onSelectComponent = () => {},
     onDropComponent = () => {},
     onEditComponent = () => {},
-    // Told AFTER the toolbar's Clear has emptied the selection (issue 1157): the clear stays this
+    // Told after the toolbar's Clear has emptied the selection: the clear stays this
     // browser's, but emptying the selection unmounts the panel and the button that was pressed.
     onSelectionCleared = null,
-    // The filter / sort / group / paginate view-state (issue 676), lifted by the manager root and
+    // The filter / sort / group / paginate view-state, lifted by the manager root and
     // bound here so it survives the editor round-trip.
     browserState = $bindable(null),
   } = $props();
@@ -80,7 +80,7 @@
   const list = createBrowserListState({
     state: () => ui,
     resetAxes: { categoryFilter: 'all', essenceFilter: 'all', pageIndex: 0 },
-    // The selection is scoped to this system; the root drops the staged draft at zero (issue 772).
+    // The selection is scoped to this system; the root drops the staged draft at zero.
     onSystemSwitch: () => selection.reset(),
   });
 
@@ -204,7 +204,7 @@
     )
   );
   // The expensive half of a component card — linked source document, "Missing" badge, live
-  // description fallback — is resolved for the PAGE and nothing else (issue 1081). `hydrate()` is
+  // description fallback — is resolved for the page and nothing else. `hydrate()` is
   // memoized per card and is called off the card rather than through the projection's helper: that
   // store module would enter every mounted suite rendering this tree, where a module missing from
   // the harness allowlist HANGS the suite as `# cancelled`.
@@ -221,12 +221,12 @@
   });
   // Grouped over the cohort WINDOW, not the model's page, so the headers describe the rows drawn.
   // `categoryTotals` stays the model's: a header states its bucket's size in the whole FILTERED
-  // cohort (issue 676).
+  // cohort.
   const groups = $derived(
     ui.groupByCategory ? groupComponentsByCategory(memberWindow, model.categoryTotals) : []
   );
 
-  // Bulk selection (issue 772). `pageIds` is the set of RENDERED MEMBER row ids: ghost rows carry no
+  // Bulk selection. `pageIds` is the set of rendered member row ids: ghost rows carry no
   // selection box, because the prune below drops every id the system has no component for.
   const filteredIds = $derived(filteredComponents.map((item) => item.id));
   const pageIds = $derived(
@@ -278,8 +278,7 @@
       label: sortLabel(key),
     }))
   );
-  // The two filter lists, each label carried verbatim from the `<option>` text it replaced
-  // (issue 1510).
+  // The two filter lists.
   const categorySelectOptions = $derived([
     {
       value: 'all',
@@ -397,8 +396,8 @@
     onSearchChange('');
   }
 
-  // Progressive-difficulty parity with the component editor (issue 651, re-gated for issue 772),
-  // shown on any axis reading `component.difficulty`. It reads "None" where the axis is on and the
+  // Progressive-difficulty parity with the component editor, shown
+  // on any axis reading `component.difficulty`. It reads "None" where the axis is on and the
   // component has no difficulty.
   const showProgressiveDifficulty = $derived(difficultyAxisProgressive === true);
 
@@ -488,7 +487,7 @@
   aria-label={text('FABRICATE.Admin.Manager.Nav.ComponentRules', 'Component Rules')}
 >
   <!-- `.manager-main` here is a four-track grid for this head, the toolbar, the list and the pager,
-    so a fifth direct child collapses the toolbar's track. The drop zone stays under ruling M2. -->
+    so a fifth direct child collapses the toolbar's track. -->
   <div class="manager-component-head">
     <section
       class="manager-component-drop-zone"
@@ -521,7 +520,7 @@
     switch that widens it; row two carries the selection register, the two VIEW controls and the
     count. The active-filter CHIP row is gone: each filter shows its state in the control that set it.
   -->
-  <!-- `tabindex="-1"` makes this landmark a FOCUS TARGET without making it a tab stop (issue 1157).
+  <!-- `tabindex="-1"` makes this landmark a focus target without making it a tab stop.
        The manager root lands the keyboard here when an action empties the bulk selection. -->
   <FilterBar
     class="manager-component-toolbar"
@@ -532,7 +531,7 @@
   >
     <div class="manager-component-filter-row">
       <!--
-        ONE 38px SHELL ACROSS THE ROW (issue 1782): the search is 38 by default and each filter takes
+        One 38px shell across the row: the search is 38 by default and each filter takes
         `Select`'s `form` rung, the same box; the second row's sort keeps `toolbar`.
       -->
       <!-- The capture registry's narrowing hook: a case that has to reach a specific component types
@@ -805,7 +804,7 @@
   }
 
   /* The register's `Select all` takes the solid secondary ink rather than the shared register's muted
-     alpha of it (UX F-K). IT CANNOT BE WRITTEN IN `styles/fabricate.css`: `BulkSelectionToolbar`
+     alpha of it. It cannot be written in `styles/fabricate.css`: `BulkSelectionToolbar`
      states this ink in its own scoped block, which Svelte injects UNLAYERED, while the sheet is
      imported at `layer(modules)`, so a sheet-authored override would match and silently lose. It is
      scoped to THIS register rather than to `.fab-bulk-selection-all`, which the Recipe Studio and the

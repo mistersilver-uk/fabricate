@@ -1,5 +1,5 @@
 /**
- * The singular component delete dialog's sentence (issues 1156, 1129, 3070): one of three branches
+ * The singular component delete dialog's sentence: one of three branches
  * over the recipes it rewrites and disables, then, when Crafting Actions keep a material naming the
  * component, how many and which. The content is HTML, so each name passes the caller's `escape`;
  * every other value is a number.

@@ -1,7 +1,7 @@
 /**
- * System scope: the iterative recipe editor's Preview tab (issue 3013), a dry run of the staged
+ * System scope: the iterative recipe editor's Preview tab, a dry run of the staged
  * draft over the `workpiece` Ironworks and its Preview recipes, or its `materials` state, whose
- * `stoke` and `normalise` use up Action Materials (issue 3070). There is no `-materials` ready case:
+ * `stoke` and `normalise` use up Action Materials. There is no `-materials` ready case:
  * every ready face shows the Used up strip, so `-materials-cards` is the frame that proves the state.
  */
 
@@ -23,7 +23,7 @@ const RUN_SOURCES = Object.freeze([
   /^src\/ui\/presenters\/iterative\/attemptCheckKind\.js$/,
   /^src\/ui\/svelte\/apps\/crafting\/detail\/CheckEvidenceRows\.svelte$/,
 ]);
-/** The cards and the ledger a material case draws (issue 3070), claimed without the check's rows. */
+/** The cards and the ledger a material case draws, claimed without the check's rows. */
 const MATERIAL_SOURCES = Object.freeze([
   ...PREVIEW_SOURCES,
   /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|AttemptLedger)\.svelte$/,
@@ -35,7 +35,7 @@ const PREVIEW_TAB_SOURCES = Object.freeze([
 ]);
 
 const PREVIEW = '[data-iterative-preview]';
-/** The Preview's linked and missing result-macro lines, each one element (issue 3020). */
+/** The Preview's linked and missing result-macro lines, each one element. */
 const MACRO_LINKED = `${PREVIEW} [data-iterative-preview-macro-line]:not([data-iterative-preview-macro-missing])`;
 const MACRO_MISSING = `${PREVIEW} [data-iterative-preview-macro-missing]`;
 const START = `${PREVIEW} [data-iterative-preview-start]`;
@@ -46,7 +46,7 @@ const NEXT = `${PREVIEW} [data-iterative-preview-next]`;
 const CARD = (actionId) =>
   `${PREVIEW} [data-iterative-action="${actionId}"] .fabricate-list-row-open`;
 const MODE = (mode) => `${PREVIEW} [data-iterative-preview-mode-option="${mode}"]`;
-/** An outcome button of the open chooser, which is portaled out of the Preview (issue 3144). */
+/** An outcome button of the open chooser, which is portaled out of the Preview. */
 const OUTCOME = (outcome) => `.fabricate-popover [data-iterative-preview-outcome="${outcome}"]`;
 const CHOOSER_BODY = '.fabricate-popover-body';
 const FIRST_OUTCOME = `${CHOOSER_BODY} > :first-child`;
@@ -107,7 +107,7 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('next-ready')]: [HIT, HIT, 'next'],
   [id('finished')]: [HIT, HIT, 'next', HIT, HIT],
   [id('failed')]: [MISS, MISS, MISS],
-  // Issue 3184: Sear ends step 1 leaving Molten at 1 session; one Grind then ends step 2 in failure.
+  // Sear ends step 1 leaving Molten at 1 session; one Grind then ends step 2 in failure.
   [id('failed-carried')]: [{ action: 'sear' }, 'next', { action: 'grind' }],
   [id('narrow')]: [HIT, HIT, 'next', HIT],
   [id('used')]: [{ action: 'stoke' }, { action: 'stoke' }],
@@ -117,14 +117,14 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('against')]: [{ action: 'stoke' }],
   [id('circumstance-bonus')]: [{ action: 'hammer' }],
   [id('circumstance-log')]: [{ action: 'stoke' }, { action: 'stoke' }],
-  // Issue 3020: two Hammer successes end each step, the second on Longsword's fine edge.
+  // Two Hammer successes end each step, the second on Longsword's fine edge.
   [id('macro')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
-  // Issue 3088: Stoke under the Bellows Modifier.
+  // Stoke under the Bellows Modifier.
   [id('modifier')]: [{ action: 'stoke' }],
-  // Issue 3088: step 1 treated as met, then two Hammer successes and Next.
+  // Step 1 treated as met, then two Hammer successes and Next.
   [id('requirements-later-step')]: [HIT, HIT, 'next'],
 });
 
@@ -192,7 +192,7 @@ function previewCase({
 /** A press case's steps: its press script, then any `after` steps. */
 const script = (row, after = []) => [...scriptSteps(PREVIEW_PRESS_SCRIPTS[id(row)]), ...after];
 
-/** Idrin, the lab character who is no guild crafter, and the unmet row's Treat as met (issue 3088). */
+/** Idrin, the lab character who is no guild crafter, and the unmet row's Treat as met. */
 const AS_IDRIN = previewAsActor('lab-actor-idrin', CHARACTER);
 const TREAT = `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat]`;
 
@@ -306,7 +306,7 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}[data-iterative-preview-mode="choose"] [data-iterative-preview-check="chosen"]`,
     expectCenterHit: [MODE('roll'), MODE('choose'), CARD('hammer')],
   }),
-  // Issue 3144: Choose asks on each click, so these frames hold the dialog open on a card.
+  // Choose asks on each click, so these frames hold the dialog open on a card.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-choose-tiers',
     label: 'Manager — Recipe edit iterative preview, the outcome chooser open on Hammer',
@@ -381,7 +381,7 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="ended"]:has([data-iterative-preview-next])`,
     expectCenterHit: [NEXT],
   }),
-  // Issue 3081: Longsword's first step rests as "Tempering", which its End states.
+  // Longsword's first step rests as "Tempering", which its End states.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-rest-end',
     steps: script('rest-end', [
@@ -401,7 +401,7 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"]`,
     expectCenterHit: [START],
   }),
-  // Issue 3211: step 2 running, Produces marking its success and its failure set Now.
+  // Step 2 running, Produces marking its success and its failure set Now.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-next-running',
     steps: script('next-ready', [
@@ -510,7 +510,7 @@ export const CASES = Object.freeze([
     expectCenterHit: [CARD('stoke')],
     sourceMatches: MATERIAL_SOURCES,
   }),
-  // Issue 3089: the active statuses under Counters, and "· then" in the sessions.
+  // The active statuses under Counters, and "· then" in the sessions.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-statuses',
     steps: script('statuses', [{ selector: `${PREVIEW} [data-iterative-statuses]`, scroll: true }]),
@@ -543,7 +543,7 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}:has([data-iterative-ledger-used]) [data-iterative-preview-used="counted"]`,
     sourceMatches: MATERIAL_SOURCES,
   }),
-  // Issue 3087: the Preview over the iterative check lab states, on Tempered Blade and Heavy Hinge.
+  // The Preview over the iterative check lab states, on Tempered Blade and Heavy Hinge.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-check-off',
     label: 'Manager — Recipe edit iterative preview, check off',
@@ -570,7 +570,7 @@ export const CASES = Object.freeze([
     recipes: null,
     expectSelector: `${PREVIEW} [data-iterative-preview-against]`,
   }),
-  // Issue 3090: the head's circumstance picker, a rolled check's bonus and the log's circumstance.
+  // The head's circumstance picker, a rolled check's bonus and the log's circumstance.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-circumstance',
     label: 'Manager — Recipe edit iterative preview, circumstance picker',
@@ -602,7 +602,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/iterative\/attemptCheckKind\.js$/,
     ],
   }),
-  // Issue 3020: the ended step's result-macro line over Longsword's fine edge.
+  // The ended step's result-macro line over Longsword's fine edge.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-macro',
     steps: script('macro'),
@@ -643,7 +643,7 @@ export const CASES = Object.freeze([
       { container: PREVIEW, target: MACRO_MISSING },
     ],
   }),
-  // Issue 3088: the step start's contributions, then a Modifier applied when its action is taken.
+  // The step start's contributions, then a Modifier applied when its action is taken.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-start-rules',
     label: 'Manager — Recipe edit iterative preview, the step start’s contributions',
@@ -661,7 +661,7 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger-adjusted]`,
     sourceMatches: MATERIAL_SOURCES,
   }),
-  // Issue 3088: the Setup card's Requirements row for Idrin, who is no guild crafter.
+  // The Setup card's Requirements row for Idrin, who is no guild crafter.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-requirements-none',
     label: 'Manager — Recipe edit iterative preview, no requirements',
@@ -703,7 +703,7 @@ export const CASES = Object.freeze([
     steps: [...AS_IDRIN, { selector: TREAT }, ...script('requirements-later-step')],
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"] [data-iterative-preview-requirement]`,
   }),
-  // Issue 3088: Stoke's card names the prerequisite Idrin fails, with no Treat as met for it.
+  // Stoke's card names the prerequisite Idrin fails, with no Treat as met for it.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-prerequisite-card',
     label: 'Manager — Recipe edit iterative preview, a card needing a prerequisite',

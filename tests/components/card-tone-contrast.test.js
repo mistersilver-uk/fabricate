@@ -1,5 +1,5 @@
 /**
- * Issue 2854: the published `InspectorCard`'s and `Well`'s tones over the seven themes, on the four
+ * The published `InspectorCard`'s and `Well`'s tones over the seven themes, on the four
  * grounds their groups name, read off the shipped rules. The card's title and its toned note clear
  * 4.5:1 on every tone's fill, a toned well's label too, and a published `Button`'s ring 3:1; the
  * muted ink a companion's own small text takes falls short where pinned, and so does every tone's

@@ -1,6 +1,6 @@
 /**
- * The clauses a published control's keyboard ring is held to under a `fabricate` root (issue
- * 2601): the module ring and the control's own rule each draw the accent 2px wide and 2px clear,
+ * The clauses a published control's keyboard ring is held to under a `fabricate` root: the
+ * module ring and the control's own rule each draw the accent 2px wide and 2px clear,
  * and the accent clears 3:1 in all seven themes on the four grounds a control's group names and
  * on each of `stacks`, a translucent ground top first as `shortfalls` reads one, and falls short on
  * `--fab-bg-3` in two. Read off the sheet: a frame shows one theme only.

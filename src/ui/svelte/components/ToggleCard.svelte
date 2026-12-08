@@ -23,7 +23,7 @@
     second. The switch announces `aria-pressed` by default and `role="switch"` with
     `aria-checked` under `semantics="switch"`, as `StatusToggle` states.
   - A non-blank `sub` is the switch's description through `aria-describedby`, unless a non-blank
-    `toggleTitle` is, as its native `title`, because `aria-describedby` would displace it (issue 2892).
+    `toggleTitle` is, as its native `title`, because `aria-describedby` would displace it.
   - THE SWITCH ITSELF IS `<StatusToggle>`, a composition rather than a competing primitive: this
     card owns icon, title, sub-line and the card's own state class, and the shared switch owns the
     track, the knob and the reading.

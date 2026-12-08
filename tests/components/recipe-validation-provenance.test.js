@@ -1,5 +1,5 @@
 /**
- * The iterative recipe Validation tab's provenance rows, mounted (issue 3205): the Requirements
+ * The iterative recipe Validation tab's provenance rows, mounted: the Requirements
  * pass, one Results row per result set, the issue row that replaces the pass, and a never-produced
  * set as a warning the tiles count.
  */
@@ -11,6 +11,7 @@ import {
   countRecipeReadiness,
   evaluateRecipeReadiness,
 } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
+import { recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import { RECIPE_VALIDATION_TAB_HARNESS } from '../helpers/recipeValidationTabHarness.js';
 import { repoRoot } from '../helpers/sourceScan.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -21,6 +22,7 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-recipe-validation-provenance-',
   ...RECIPE_VALIDATION_TAB_HARNESS,
 });
+withKeyedI18n(harness);
 
 const success = { end: 'success', rules: [] };
 const failure = { end: 'failure' };
@@ -87,13 +89,26 @@ describe('RecipeValidationTab iterative provenance (mounted)', () => {
   });
 
   it('passes Requirements with the names, and lists each set by step and route under Results', async () => {
-    const { groupOf, titleOf } = await mountWith(SEED, {
-      prerequisiteNames: ['Proficient with Smith’s Tools'],
-    });
-    assert.equal(titleOf('iterativeRequirements'), 'Requires Proficient with Smith’s Tools');
+    const prerequisiteNames = ['Proficient with Smith’s Tools', 'Forge access'];
+    const { groupOf, titleOf } = await mountWith(SEED, { prerequisiteNames });
+    assert.equal(
+      titleOf('iterativeRequirements'),
+      recipeText('Validation.CheckIterativeRequires', { names: prerequisiteNames.join(', ') })
+    );
     assert.equal(groupOf('iterativeRequirements').dataset.validationGroup, 'requirements');
-    assert.equal(titleOf('iterativeResultSet:0:0'), 'Steel scrap: produced by step 1 route 1');
-    assert.equal(titleOf('iterativeResultSet:1:1'), 'Longsword: produced by step 2 route 3');
+    const produced = (name, n, m) =>
+      recipeText('Validation.CheckIterativeResultSetProduced', {
+        name,
+        sources: recipeText('Validation.CheckIterativeResultSetStepRoute', { n, m }),
+      });
+    assert.equal(
+      titleOf('iterativeResultSet:0:0'),
+      produced(SEED.steps[0].resultGroups[0].name, 1, 1)
+    );
+    assert.equal(
+      titleOf('iterativeResultSet:1:1'),
+      produced(SEED.steps[1].resultGroups[1].name, 2, 3)
+    );
     for (const id of [
       'iterativeResultSet:0:0',
       'iterativeResultSet:1:0',
@@ -107,7 +122,10 @@ describe('RecipeValidationTab iterative provenance (mounted)', () => {
 
   it('says any character can attempt a recipe without prerequisites', async () => {
     const { titleOf } = await mountWith(SEED, { prerequisiteNames: [] });
-    assert.equal(titleOf('iterativeRequirements'), 'Any character can attempt it');
+    assert.equal(
+      titleOf('iterativeRequirements'),
+      recipeText('Validation.CheckIterativeAnyCharacter')
+    );
     harness.remount();
   });
 
@@ -135,7 +153,12 @@ describe('RecipeValidationTab iterative provenance (mounted)', () => {
       evaluateRecipeReadiness(SEED, { iterative: iterativeReadinessInput([], SEED) })
     );
     const { target, groupOf, titleOf, readiness } = await mountWith(recipe);
-    assert.equal(titleOf('iterativeResultSet:1:1'), 'Longsword is never produced');
+    assert.equal(
+      titleOf('iterativeResultSet:1:1'),
+      recipeText('Validation.CheckIterativeResultSetNeverProduced', {
+        name: recipe.steps[1].resultGroups[1].name,
+      })
+    );
     assert.ok(
       groupOf('iterativeResultSet:1:1').querySelector(
         '[data-check="iterativeResultSet:1:1"].is-warn'

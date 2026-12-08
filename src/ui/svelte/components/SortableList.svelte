@@ -3,7 +3,7 @@
   editing body, and whose adder is the list's own footer. It IS the `library.html` `<SortableList>`
   specimen, whose Svelte API block is the published prop contract — read against this file's
   `$props()`, both ways, by `tests/sortable-list-source-contract.test.js` — and it implements
-  `design-system/spec.md`'s "An ordered row opens in place to its editing body" (issue 1512).
+  `design-system/spec.md`'s "An ordered row opens in place to its editing body".
 
   Snippets: `row(item, index)` between the badge and the trailing cluster, `body(item, index)`
   below the row's line, and `footer` as the list's own last child.
@@ -16,7 +16,7 @@
   - The row is never a button: no `role`, no `tabindex`, no `onclick`, because a whole-row button
     would nest this list's own grip, chevrons, disclosure and delete.
   - A collapsed body stays in the DOM under `hidden` and `inert` — one switch,
-    `KEEP_COLLAPSED_BODY`, with no prop, per the maintainer's ruling of 2026-09-09.
+    `KEEP_COLLAPSED_BODY`, with no prop.
   - A move reads the name first, returns focus to the control that initiated it (the grip for its
     arrow keys, the pressed chevron for a rocker click, the grip when that chevron has disabled
     itself at an end) and only then writes the live region, which is not announced otherwise.
@@ -37,8 +37,8 @@
   import { localize } from '../util/foundryBridge.js';
   import { reorderAnnouncementText } from '../util/listReorderAnnouncement.js';
 
-  // One switch, no prop: a choice offered per call site is how two defensible behaviours became
-  // accidental (maintainer ruling, 2026-09-09; issue 1512).
+  // One switch, no prop: a choice offered per call site lets two defensible behaviours become
+  // accidental.
   const KEEP_COLLAPSED_BODY = true;
 
   let {
@@ -118,7 +118,7 @@
   }
 
   // Disclosure is not render state: under `alwaysOpen` every body renders, and `is-expanded` fires
-  // the accent the specimen reserves for the row a GM opened (issue 1512).
+  // the accent the specimen reserves for the row a GM opened.
   function isDisclosed(item) {
     return Boolean(expandable) && !alwaysOpen && expandedId === idOf(item);
   }
@@ -144,9 +144,9 @@
     return map && typeof map === 'object' ? map : {};
   }
 
-  // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each converted
-  // surface addresses its delete by a hook of its own (issue 1512). A `title` is retired, because
-  // the delete's tooltip is its name (issue 2541).
+  // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each
+  // surface addresses its delete by a hook of its own. A `title` is not set, because the
+  // delete's tooltip is its name.
   function removeAttributes(item) {
     const map = removeData(item);
     const attributes = map && typeof map === 'object' ? { ...map } : {};

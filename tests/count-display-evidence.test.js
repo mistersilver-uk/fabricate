@@ -1,5 +1,5 @@
 /**
- * Issue 2006 — a count roll's executed display input: each source's settled benefit counted once,
+ * A count roll's executed display input: each source's settled benefit counted once,
  * signed as it moved its destination, and reported only to a caller that reports its visibility.
  */
 import assert from 'node:assert/strict';
@@ -101,7 +101,7 @@ test('a fixed-range routed count card states no Needed row, since its ranges gra
   assert.ok(card('relative').includes('needed'), 'a relative ladder states its required count');
 });
 
-test('bought dice are never a modifier term, and the display names them only when bought (issue 2008)', () => {
+test('bought dice are never a modifier term, and the display names them only when bought', () => {
   const bought = { source: 'additionalDice', label: 'Momentum', form: 'scalar', value: 2 };
   assert.deepEqual(countPlacementTerms(toPool, [scalar('library', 1), bought]), {
     pool: [{ source: 'library', value: 1 }],

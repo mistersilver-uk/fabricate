@@ -1,9 +1,8 @@
 /**
- * The module sheet and every component style against the published `EditorTabs` (issue 2601): the
- * 18 selectors that name its root class, which of them a published strip can match (a tab's
- * `count`, issue 2896, reaches the record-count rule), where those
- * sit and what they draw, the bare `button` rules its tabs also take, and the classes its file
- * spells on the root and on a tab.
+ * The module sheet and every component style against the published `EditorTabs`: the 18 selectors
+ * that name its root class, which of them a published strip can match (a tab's `count` reaches the
+ * record-count rule), where those sit and what they draw, the bare `button` rules its tabs also
+ * take, and the classes its file spells on the root and on a tab.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, reads no
  * rule that styles the glyph by the classes `icon` writes without naming the root, and takes on
  * trust that no extension target sits under one of `STRIP.ancestors` or inside the tablist, which

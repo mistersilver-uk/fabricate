@@ -1,4 +1,4 @@
-/** Issue #701 — copy-mode recipe-id regeneration + recipe-book membership remap. */
+/** Copy-mode recipe-id regeneration + recipe-book membership remap. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -80,7 +80,7 @@ function makeMockRecipeManager() {
   };
 }
 
-test('#701 copy-mode regenerates recipe ids and remaps book membership to them', () => {
+test('copy-mode regenerates recipe ids and remaps book membership to them', () => {
   const prepared = prepareForImport(buildMembershipPayload(), 'copy', emptyCopyOptions());
 
   const newIds = prepared.recipes.map((r) => r.id);
@@ -104,7 +104,7 @@ test('#701 copy-mode regenerates recipe ids and remaps book membership to them',
   assert.ok(!membership.includes(newIds[2]), 'a non-member recipe is not spuriously added');
 });
 
-test('#701 a faithful copy import reports zero broken RECIPE_ITEM references', async () => {
+test('a faithful copy import reports zero broken RECIPE_ITEM references', async () => {
   const prepared = prepareForImport(buildMembershipPayload(), 'copy', emptyCopyOptions());
   const { unresolvedReferences } = await resolveImportReferences(
     {
@@ -121,7 +121,7 @@ test('#701 a faithful copy import reports zero broken RECIPE_ITEM references', a
   assert.equal(brokenMembership.length, 0, 'no membership entry dangles after the copy transform');
 });
 
-test('#701 end-to-end: an imported copy persists books whose recipeIds resolve to the copy', async () => {
+test('end-to-end: an imported copy persists books whose recipeIds resolve to the copy', async () => {
   const prepared = prepareForImport(buildMembershipPayload(), 'copy', emptyCopyOptions());
   const systemManager = makeMockSystemManager();
   const recipeManager = makeMockRecipeManager();
@@ -143,7 +143,7 @@ test('#701 end-to-end: an imported copy persists books whose recipeIds resolve t
   assert.equal(brokenMembership.length, 0, 'the import report shows zero broken book memberships');
 });
 
-test('#701 a genuinely dangling membership entry is preserved verbatim and reported', async () => {
+test('a genuinely dangling membership entry is preserved verbatim and reported', async () => {
   const prepared = prepareForImport(buildMembershipPayload({ danglingId: 'recipe-ghost' }), 'copy', emptyCopyOptions());
 
   const membership = prepared.system.recipeItemDefinitions[0].recipeIds;
@@ -167,7 +167,7 @@ test('#701 a genuinely dangling membership entry is preserved verbatim and repor
   assert.equal(reported[0].referenceValue, 'recipe-ghost');
 });
 
-test('#701 keep-mode preserves recipe ids and book membership verbatim', () => {
+test('keep-mode preserves recipe ids and book membership verbatim', () => {
   const prepared = prepareForImport(buildMembershipPayload(), 'keep');
 
   assert.deepEqual(

@@ -76,8 +76,8 @@
   // Validation badge is always present: a danger count, or the tick, whose `name` is its only
   // readable name.
   //
-  // THE TICK IS NEUTRAL, NOT POSITIVE (issue 1373). It rendered as a filled success disc — the
-  // loudest badge in a strip whose only genuinely loud state is the danger COUNT beside it, and
+  // The tick is neutral, not positive: a filled success disc would be the
+  // loudest badge in a strip whose only genuinely loud state is the danger count beside it, and
   // green is already this screen's `Enabled` tone. The reference draws the passing badge in the
   // same outlined neutral treatment every other tab badge wears and reserves the tinted one for
   // the blocking count, so a GM scanning the strip sees a mark only where there is something to

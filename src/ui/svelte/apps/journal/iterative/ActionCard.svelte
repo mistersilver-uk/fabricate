@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the ListRow and Chip members, shared by the live workpiece and the recipe Preview rather than offered as a vocabulary member -->
 <!--
-  One Crafting Action of the live step (issue 3011): a card `ListRow` whose press takes one
+  One Crafting Action of the live step: a card `ListRow` whose press takes one
   Iterative Attempt, naming the action, its note and each cost and hazard it applies.
 
   Props:

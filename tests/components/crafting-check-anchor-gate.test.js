@@ -1,4 +1,4 @@
-/** THE ANCHOR GATE (issue 1096). */
+/** The anchor gate. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -8,6 +8,7 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -18,7 +19,7 @@ const harness = createMountedComponentHarness({
     ...CHECKS_TREE_RAW_MODULES,
     'src/utils/rollExpressionAverage.js',
     'src/utils/rollFormulaRollability.js',
-    // The DC-macro card joined the routed tree with issue 1096's dcMode work.
+    // The DC-macro card is part of the routed tree, through its dcMode.
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/model/macroReference.js',
@@ -75,7 +76,7 @@ async function render({ type, resolutionMode }) {
 
 function anchoredSurfaces(target) {
   return {
-    // The DC-SOURCE CHOOSER is part of the anchored set now (issue 1096).
+    // The DC-source chooser is part of the anchored set.
     dcSource: target.querySelector('[data-dc-mode-option="dynamic"]') !== null,
     difficulty: target.querySelector('[data-check-difficulty-card]') !== null,
     tiers: target.querySelector('[data-routed-tiers]') !== null,
@@ -86,7 +87,7 @@ function anchoredSurfaces(target) {
 const ALL_SHOWN = { dcSource: true, difficulty: true, tiers: true, previewAgainst: true };
 const ALL_WITHHELD = { dcSource: false, difficulty: false, tiers: false, previewAgainst: false };
 
-describe('the anchor gate is exactly a routed-check mode AND fixed (issues 1096, 3009)', () => {
+describe('the anchor gate is exactly a routed-check mode AND fixed', () => {
   it('withholds all three anchored surfaces on routedByCheck + fixed', async () => {
     const target = await render({ type: 'fixed', resolutionMode: 'routedByCheck' });
     assert.deepEqual(
@@ -155,5 +156,42 @@ describe('the anchor gate is exactly a routed-check mode AND fixed (issues 1096,
       target.querySelector('[data-dc-mode-option="dynamic"]'),
       'nor with the DC-source chooser, which the same gate governs'
     );
+  });
+});
+
+describe('CraftingCheckEditor names its record by the localized crafting noun', () => {
+  let restore;
+  before(() => {
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => restore());
+
+  it('fills the difficulty copy with the crafting noun when none is passed', async () => {
+    const target = await render({ type: 'relative', resolutionMode: 'routedByCheck' });
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting');
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc', { record })
+      )
+    );
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc', { owner: record })
+      )
+    );
+  });
+
+  it('names the record, not a tier, in the fixed source of a screen with no tier table', async () => {
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Gathering');
+    const target = await harness.mount({
+      value: check('relative'),
+      resolutionMode: 'routedByCheck',
+      showTiers: false,
+      recordNoun: record,
+      section: '',
+    });
+    const key = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+    assert.ok(target.textContent.includes(rendered(`${key}.SourceFixedDescOverride`, { record })));
+    assert.ok(!mentions(target.textContent, `${key}.SourceFixedDesc`));
   });
 });

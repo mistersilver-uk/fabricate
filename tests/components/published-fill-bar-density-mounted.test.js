@@ -1,5 +1,5 @@
 /**
- * The published `FillBar`'s `density` (issue 2821) on Fabricate's real Svelte runtime, through a
+ * The published `FillBar`'s `density` on Fabricate's real Svelte runtime, through a
  * fresh seam registered with the adapter's own table, into a companion target under no Fabricate
  * ancestor: `thin` draws the borderless 4px track, `compact` and `default` keep theirs, a value
  * outside the set draws the default track, an `update` rewrites and removes it, and `BandedBar`,

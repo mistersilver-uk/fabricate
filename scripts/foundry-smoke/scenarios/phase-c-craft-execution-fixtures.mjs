@@ -1,6 +1,6 @@
-/** The issue-#489 craft-execution coverage fixtures: one crafting system per execution mode. */
+/** The craft-execution coverage fixtures: one crafting system per execution mode. */
 
-/** Seed the craft-execution coverage fixtures for issue #489. */
+/** Seed the craft-execution coverage fixtures. */
 export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, crafterId) {
   return await page.evaluate(
     async ({ arcaneSystemId, mysticHerbComponentId, crafterId }) => {
@@ -26,14 +26,14 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         { name: 'Smoke Bracket', img: 'icons/commodities/metal/fragments-steel-barbed.webp' },
         { name: 'Smoke Relic', img: 'icons/commodities/treasure/crown-gold-laurel-wreath.webp' },
         { name: 'Smoke Shard', img: 'icons/commodities/gems/gem-fragments-red.webp' },
-        // Issue 777: the required-tools salvage subject (see the salvage config below).
+        // The required-tools salvage subject (see the salvage config below).
         { name: 'Smoke Toolchest', img: 'icons/containers/chest/chest-wooden-tied-white.webp' },
-        // simple system — multi-option ingredient recipe (issue #552): two
+        // Simple system — multi-option ingredient recipe: two
         // interchangeable coil components the crafter holds + the woven result.
         { name: 'Smoke Copper Coil', img: 'icons/commodities/metal/fragments-steel-barbed.webp' },
         { name: 'Smoke Bronze Coil', img: 'icons/commodities/metal/ingot-engraved-silver.webp' },
         { name: 'Smoke Filigree', img: 'icons/commodities/metal/ingot-gold.webp' },
-        // Simple system — the requirement-rail / shared essence pool fixtures (issue 917).
+        // Simple system — the requirement-rail / shared essence pool fixtures.
         {
           name: 'Smoke Duskcrystal',
           img: 'icons/magic/water/barrier-ice-crystal-wall-faceted-blue.webp',
@@ -52,9 +52,9 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         { name: 'Smoke Bar', img: 'icons/commodities/metal/ingot-plain-steel.webp' },
         { name: 'Smoke Masterwork Blade', img: 'icons/weapons/swords/sword-guard-blue.webp' },
         { name: 'Smoke Standard Blade', img: 'icons/weapons/swords/greatsword-blue.webp' },
-        // Progressive system — three result stages with distinct difficulties (issue 651).
+        // Progressive system — three result stages with distinct difficulties.
         { name: 'Smoke Clay', img: 'icons/commodities/stone/clay-grey.webp' },
-        // Issue 675: the progressive-salvage subject.
+        // The progressive-salvage subject.
         {
           name: 'Smoke Cracked Amphora',
           img: 'icons/containers/kitchenware/vase-clay-painted-blue-gold.webp',
@@ -65,7 +65,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
           img: 'icons/commodities/stone/paver-tile-blue.webp',
         },
         { name: 'Smoke Glazed Amphora', img: 'icons/containers/kitchenware/jug-clay-brown.webp' },
-        // Issue 766: one physical world item registered as a salvageable component in two crafting
+        // One physical world item registered as a salvageable component in two crafting
         // systems (the simple forge and the progressive forge).
         { name: 'Smoke Air Shard', img: 'icons/commodities/gems/pearl-turquoise.webp' },
       ];
@@ -104,8 +104,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       // ── 2. SIMPLE system (+ breakage / limitedUses / negative-gating / salvage) ─
       const simpleSystem = await csm.createSystem({
         name: 'Smoke Simple Forge',
-        description:
-          'Issue #489: simple-mode crafts, tool breakage, and salvage execution coverage.',
+        description: 'Simple-mode crafts, tool breakage, and salvage execution coverage.',
       });
       const simpleSystemId = simpleSystem.id;
       const simpleMap = await registerComponents(simpleSystemId, [
@@ -119,24 +118,24 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         'Smoke Bracket',
         'Smoke Relic',
         'Smoke Shard',
-        // Issue 777: the required-tools salvage subject — salvaging it needs the Mallet
+        // The required-tools salvage subject — salvaging it needs the Mallet
         // (which the crafter holds) and the Anvil (which it does not), so the player-salvage-
         // tools frame shows one available and one unavailable required-tool row.
         'Smoke Toolchest',
-        // Multi-option ingredient recipe (issue #552) components.
+        // Multi-option ingredient recipe components.
         'Smoke Copper Coil',
         'Smoke Bronze Coil',
         'Smoke Filigree',
-        // Issue 917: the shared essence pool's carriers + the fixed rail requirement.
+        // The shared essence pool's carriers + the fixed rail requirement.
         'Smoke Duskcrystal',
         'Smoke Tidebloom',
         'Smoke Starmote',
         'Smoke Runeplate',
-        // Issue 766: also registered in the progressive forge below — one physical stack,
+        // Also registered in the progressive forge below — one physical stack,
         // two systems, one collapsed card.
         'Smoke Air Shard',
       ]);
-      // Issue 766: Smoke Air Shard salvage in the simple forge (simple mode, yields Smoke Shard).
+      // Smoke Air Shard salvage in the simple forge (simple mode, yields Smoke Shard).
       await csm.updateItem(simpleSystemId, simpleMap['Smoke Air Shard'], {
         salvage: {
           enabled: true,
@@ -163,12 +162,12 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       await csm.updateSystem(simpleSystemId, {
         resolutionMode: 'simple',
         salvageResolutionMode: 'simple',
-        // Issue 765: unlock explicit multi-step authoring so the simple system can host
+        // Unlock explicit multi-step authoring so the simple system can host
         // a stepped recipe (the player-crafting-multistep screenshot subject).
         features: { multiStepRecipes: true, essences: true },
-        // Issue 917: authored tag vocabulary for 'Smoke Sigil Etching' (acceptance criterion 5).
+        // Authored tag vocabulary for 'Smoke Sigil Etching'.
         itemTags: ['smoke-voidbound'],
-        // Three authored essences (issue 917).
+        // Three authored essences.
         essenceDefinitions: [
           {
             id: 'smoke-star-essence',
@@ -224,7 +223,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
           },
         ],
       });
-      // Issue 917: per-unit essence yields on the pool's carriers.
+      // Per-unit essence yields on the pool's carriers.
       const simpleCarrierEssences = {
         'Smoke Duskcrystal': { 'smoke-star-essence': 2, 'smoke-tide-essence': 2 },
         'Smoke Tidebloom': { 'smoke-star-essence': 1, 'smoke-tide-essence': 1 },
@@ -252,7 +251,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
           ],
         },
       });
-      // Issue 777: required-tools salvage subject.
+      // Required-tools salvage subject.
       await csm.updateItem(simpleSystemId, simpleMap['Smoke Toolchest'], {
         salvage: {
           enabled: true,
@@ -374,11 +373,10 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       });
       await rm.updateRecipe(negativeToolRecipe.id, { toolIds: [anvilToolId] });
 
-      // Multi-option ingredient recipe (issue #552): a component OR authored essence choice.
+      // Multi-option ingredient recipe: a component or authored essence choice.
       const multiOptionRecipe = await rm.createRecipe({
         name: 'Smoke Weave Filigree',
-        description:
-          'Simple-mode craft with one component-or-essence ingredient choice (issue #552).',
+        description: 'Simple-mode craft with one component-or-essence ingredient choice.',
         craftingSystemId: simpleSystemId,
         img: 'icons/commodities/metal/ingot-gold.webp',
         ingredientSets: [
@@ -589,7 +587,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         ],
       });
 
-      // (3) The item-bag defect (acceptance criterion 5). The tag names nothing any seeded component
+      // (3) The item-bag defect. The tag names nothing any seeded component
       // carries, so the tile has no inventory item to borrow an image from and must render its glyph.
       await rm.createRecipe({
         name: 'Smoke Sigil Etching',
@@ -629,11 +627,10 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         ],
       });
 
-      // Explicit multi-step simple recipe (issue 765): the reported defect.
+      // Explicit multi-step simple recipe.
       await rm.createRecipe({
         name: 'Smoke Raise Tent',
-        description:
-          'Simple-mode multi-step craft (issue #765): step 1 cuts planks, step 2 raises the frame.',
+        description: 'Simple-mode multi-step craft: step 1 cuts planks, step 2 raises the frame.',
         craftingSystemId: simpleSystemId,
         // A Foundry core raster already exercised by this fixture (the crate world item)
         // so the recipe thumbnail never 404s in the capture.
@@ -691,7 +688,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       // ── 3. ROUTED-BY-INGREDIENTS system (multi-set → differing groups) ──────
       const ingredientRouterSystem = await csm.createSystem({
         name: 'Smoke Ingredient Router',
-        description: 'Issue #489: routedByIngredients multi-set routing coverage.',
+        description: 'routedByIngredients multi-set routing coverage.',
       });
       const ingredientRouterSystemId = ingredientRouterSystem.id;
       const routerMap = await registerComponents(ingredientRouterSystemId, [
@@ -762,7 +759,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       // ── 4. ROUTED-BY-CHECK system (multi-group → different tiers) ───────────
       const checkRouterSystem = await csm.createSystem({
         name: 'Smoke Check Router',
-        description: 'Issue #489: routedByCheck multi-group tier routing coverage.',
+        description: 'routedByCheck multi-group tier routing coverage.',
       });
       const checkRouterSystemId = checkRouterSystem.id;
       const checkMap = await registerComponents(checkRouterSystemId, [
@@ -834,7 +831,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       // ── 5. PROGRESSIVE system (single deterministic advance) ────────────────
       const progressiveSystem = await csm.createSystem({
         name: 'Smoke Progressive Forge',
-        description: 'Issue #489: progressive budget-vs-difficulty completion coverage.',
+        description: 'Progressive budget-vs-difficulty completion coverage.',
       });
       const progressiveSystemId = progressiveSystem.id;
       const progressiveMap = await registerComponents(
@@ -844,9 +841,9 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
           'Smoke Brick',
           'Smoke Kiln-Fired Ceramic Roofing Tile',
           'Smoke Glazed Amphora',
-          // Issue 675: the ONLY progressive-salvage fixture in the repo.
+          // The only progressive-salvage fixture in the repo.
           'Smoke Cracked Amphora',
-          // Issue 766: the SAME world item already registered in the simple forge — so one
+          // The same world item already registered in the simple forge — so one
           // owned copy resolves to a component in both systems and collapses to one card.
           'Smoke Air Shard',
         ],
@@ -884,7 +881,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
           // single advance awards it (progressive is budget-vs-difficulty, not tiered).
           progressive: { rollFormula: '1d20 + 20', awardMode: 'equal' },
         },
-        // Issue 675 — salvage's own mode and check block, authored independently of the recipe's
+        // Salvage's own mode and check block, authored independently of the recipe's
         // above.
         salvageResolutionMode: 'progressive',
         salvageCraftingCheck: {
@@ -927,7 +924,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
           ],
         },
       });
-      // Issue 766: Smoke Air Shard salvage in the progressive forge (simple mode here for a
+      // Smoke Air Shard salvage in the progressive forge (simple mode here for a
       // deterministic capture, yielding Smoke Brick).
       await csm.updateItem(progressiveSystemId, progressiveMap['Smoke Air Shard'], {
         salvage: {
@@ -976,7 +973,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         ],
       });
 
-      // Flag-OFF sibling (issue 651): the same three stages with the GM's reorder permission
+      // Flag-off sibling: the same three stages with the GM's reorder permission
       // withheld, so the player stage list renders its fixed state (no grips, no move buttons,
       // ordinals + difficulty retained, "Order set by your GM." line).
       await rm.createRecipe({
@@ -1013,12 +1010,12 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         ...invCopies('Smoke Plank', 5), // simple(1) + breakage(1) + limitedUses(2) crafts; negative consumes none
         ...invCopies('Smoke Mallet', 1), // breakageChance tool
         ...invCopies('Smoke Chisel', 1), // limitedUses tool (broken by crafting maxUses times)
-        // Two copies (issue 675), not one.
+        // Two copies, not one.
         ...invCopies('Smoke Relic', 2), // salvageable component
-        ...invCopies('Smoke Toolchest', 1), // issue 777: required-tools salvage subject
-        ...invCopies('Smoke Copper Coil', 1), // multi-option recipe alternative A (#552)
-        ...invCopies('Smoke Bronze Coil', 1), // multi-option recipe alternative B (#552)
-        // Issue 917 — the shared essence pool's ledger, in deliberate quantities.
+        ...invCopies('Smoke Toolchest', 1), // required-tools salvage subject
+        ...invCopies('Smoke Copper Coil', 1), // multi-option recipe alternative A
+        ...invCopies('Smoke Bronze Coil', 1), // multi-option recipe alternative B
+        // The shared essence pool's ledger, in deliberate quantities.
         ...invCopies('Smoke Duskcrystal', 1), // dual carrier (Star 2, Tide 2)
         ...invCopies('Smoke Tidebloom', 1), // dual carrier (Star 1, Tide 1)
         ...invCopies('Smoke Starmote', 1), // single-essence contrast carrier (Star 1)
@@ -1029,10 +1026,10 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
         ...invCopies('Smoke Ingot B', 1), // routedByIngredients set B (asserted NOT produced)
         ...invCopies('Smoke Bar', 1), // routedByCheck stock
         ...invCopies('Smoke Clay', 1), // progressive stock
-        ...invCopies('Smoke Cracked Amphora', 1), // progressive-salvage subject (#675)
-        // Issue 766: ONE physical copy registered in BOTH forges. It must collapse to a
-        // SINGLE card (quantity ×1, counted once — never ×2) with a system selector.
-        ...invCopies('Smoke Air Shard', 1), // multi-system collapse subject (#766)
+        ...invCopies('Smoke Cracked Amphora', 1), // progressive-salvage subject
+        // One physical copy registered in both forges. It must collapse to a
+        // single card (quantity ×1, counted once — never ×2) with a system selector.
+        ...invCopies('Smoke Air Shard', 1), // multi-system collapse subject
       ]);
 
       // A dropRate:100 d100 task under a scene-less manual environment so the rc/ci
@@ -1077,7 +1074,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
 
       const environmentStore = game.fabricate.getGatheringEnvironmentStore();
       // rc/ci gather env: manual composition picks ONLY the guaranteed task (it composes exactly
-      // `enabledTaskIds`, issue 1315) and no events, so the always-run inventory-delta assertion
+      // `enabledTaskIds`) and no events, so the always-run inventory-delta assertion
       // cannot be perturbed by a hazardous event.
       const rcGatherEnvironment = await environmentStore.create({
         craftingSystemId: arcaneSystemId,
@@ -1098,8 +1095,7 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
       const hazardEnvironment = await environmentStore.create({
         craftingSystemId: arcaneSystemId,
         name: 'Smoke Hazard Grove',
-        description:
-          'Scene-less environment that composes the hazardous Bramble Snare event for #489.',
+        description: 'Scene-less environment that composes the hazardous Bramble Snare event.',
         img: 'icons/magic/nature/root-vine-thorned-fire-purple.webp',
         enabled: true,
         selectionMode: 'targeted',

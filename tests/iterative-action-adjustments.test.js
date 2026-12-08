@@ -1,7 +1,7 @@
 /**
- * Action Adjustments, the GM's "Modifiers", at attempt time (#3018 D-3, `proto:4399-4409`): which
+ * Action Adjustments, the GM's "Modifiers", at attempt time: which
  * adjustments match, their order and floor, what they never touch, their evidence on the entry,
- * and how they compose with Workpiece Statuses (#3016) and circumstances (#3017).
+ * and how they compose with Workpiece Statuses and circumstances.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -94,7 +94,7 @@ const valueOf = (result, counterId) =>
 const fuelPaid = (amount, adjustments, options = {}) =>
   0 - paidOf(resolved({ costs: [cost('burn', 'fuel', amount)], adjustments, ...options }), 'fuel');
 
-describe('which adjustments match (proto:4399-4401)', () => {
+describe('which adjustments match', () => {
   const halve = (from) => modifier('half', 'multiply', 'cost', '0.5', { from });
 
   it('matches every action, a category the action holds and the action id', () => {
@@ -164,7 +164,7 @@ describe('which adjustments match (proto:4399-4401)', () => {
   });
 });
 
-describe('the order and the floor (proto:4403)', () => {
+describe('the order and the floor', () => {
   it('adds and subtracts in authored order, then multiplies, whatever the authored order', () => {
     const adjustments = [
       modifier('double', 'multiply', 'cost', '2'),
@@ -219,7 +219,7 @@ describe('the order and the floor (proto:4403)', () => {
 });
 
 describe('what adjustments never touch', () => {
-  it('leaves a set effect alone (proto:4458)', () => {
+  it('leaves a set effect alone', () => {
     const result = resolved({
       effects: [effect('fix', 'ember', 'set', '7')],
       adjustments: [
@@ -417,7 +417,7 @@ const withStatuses = (statuses = []) => ({
   stateExtra: { statuses },
 });
 
-// Convention 7 cross tests (#3016 × #3018).
+// Cross tests of Modifiers with Workpiece Statuses.
 describe('Modifiers with Workpiece Statuses', () => {
   const halveWhileMolten = modifier('molten', 'multiply', 'cost', '0.5', {
     when: { combine: 'all', rules: [statusIn('molten')] },
@@ -488,7 +488,7 @@ describe('Modifiers with Workpiece Statuses', () => {
   });
 });
 
-// Convention 7 cross tests (#3017 × #3018).
+// Cross tests of Modifiers with circumstances.
 describe('Modifiers with circumstances', () => {
   const inStorm = modifier('storm', 'add', 'cost', '1', {
     when: {

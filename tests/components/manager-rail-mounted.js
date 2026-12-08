@@ -46,11 +46,11 @@ const { mountManager, openRecipeEditor } = createManagerMounts({
   adoptStore: () => {},
 });
 
-// ── The rail's rendered DOM, pinned per reachable state (issue 1717) ─────────────────────────
+// ── The rail's rendered DOM, pinned per reachable state ─────────────────────────
 // The extraction forwards about sixty bindings by hand across two component levels, so the defect
 // it can produce is a correctly-shaped element fed the wrong prop; only a census of attribute
 // values sees that. The walk and the literal writer live in `tests/helpers/domCensus.js`, which the
-// page-header census shares (issue 1720).
+// page-header census shares.
 const CENSUS_REGENERATE =
   'UPDATE_RAIL_CENSUS=1 node --conditions=browser --test tests/components/manager-mounted.test.js';
 const CENSUS_FILE = resolve(import.meta.dirname, 'manager-rail-mounted.js');
@@ -461,8 +461,8 @@ export function registerRailCases() {
   });
 
 
-  // What issue 1185 took off the titlebar is asserted by its absence: each would return silently.
-  it('renders the titlebar and its resolution status, without the chrome issue 1185 removed', () => {
+  // The chrome removed from the titlebar is asserted by its absence: each would return silently.
+  it('renders the titlebar and its resolution status, without the removed chrome', () => {
     useShippedLocalization();
     mountManager();
 
@@ -558,7 +558,7 @@ export function registerRailCases() {
     assert.ok(target.querySelector('.manager-main'));
     assert.ok(target.querySelector('.manager-inspector'));
     assert.equal(target.querySelectorAll('.manager-system-row').length, 2);
-    // The strip is `aria-hidden` and carries no `columnheader` since issue 1515.
+    // The strip is `aria-hidden` and carries no `columnheader`.
     const systemsHead = target.querySelector('.manager-table-head');
     assert.equal(systemsHead.getAttribute('aria-hidden'), 'true');
     assert.deepEqual(
@@ -570,11 +570,10 @@ export function registerRailCases() {
     assert.equal(target.querySelectorAll('.manager-system-row[role="listitem"]').length, 2);
     assert.equal(target.querySelectorAll('.manager-count-cluster').length, 0);
     assert.ok(target.querySelector('.manager-breadcrumbs'));
-    // ONE PAGE HEADER, EYEBROW INCLUDED (issue 1515). The library used to draw its own
-    // `manager-section-header` — `Browse` / `System library` / a second hint — directly under the
-    // shell's. The eyebrow survives as the shell's `<Kicker>`; the second title does not, and the
-    // lede is the library's own actionable sentence rather than the generic one that described
-    // what a crafting system IS.
+    // One page header, eyebrow included. The library draws no `manager-section-header` of its
+    // own (`Browse` / `System library` / a second hint) under the shell's. The eyebrow is the
+    // shell's `<Kicker>`; there is no second title, and the lede is the library's own actionable
+    // sentence rather than the generic one that described what a crafting system is.
     assert.ok(
       !target.querySelector('.manager-header .manager-heading > .manager-kicker'),
       'the shell eyebrow is the shared Kicker primitive, not the manager class it replaces'
@@ -607,16 +606,16 @@ export function registerRailCases() {
         'Tool Rules',
         'Checks',
         'Gathering',
-        // The four world scoped-entity leaves (issue 1362).
+        // The four world scoped-entity leaves.
         'Component catalogue',
         'Tags & Categories',
         'Essence Catalogue',
         'Tools Catalogue',
-        // No 'Downtime' (issue 1257): the World > Downtime group is gated behind
+        // No 'Downtime' here: the World > Downtime group is gated behind
         // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
         'Parties',
-        // World > Travel (issue 1282) and World > Currency (issue 1278) sit under Parties and
-        // are UNGATED, like Downtime.
+        // World > Travel and World > Currency sit under Parties and
+        // are ungated, like Downtime.
         'Realms & travel',
         'Rules & Resources',
         'Downtime',
@@ -645,7 +644,7 @@ export function registerRailCases() {
       0,
       'the standalone Overview nav item should be removed'
     );
-    // NO ZERO BADGE (issue 1373). The rail states counts where there is something to count.
+    // No zero badge. The rail states counts where there is something to count.
     const toolsNav = navButton('Tool Rules');
     assert.ok(!toolsNav.querySelector('.manager-nav-count'), 'no zero count badge on Tool Rules');
     assert.ok(target.textContent.includes('Alchemy'));
@@ -677,7 +676,7 @@ export function registerRailCases() {
     );
   });
 
-  it('keeps the Crafting group available and hides Graph with experimental features off (issue 745)', async () => {
+  it('keeps the Crafting group available and hides Graph with experimental features off', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -715,7 +714,7 @@ export function registerRailCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
   });
 
-  // ── THE LIFTED BROWSE VIEW-STATE (issue 1438) ────────────────────────────────────────
+  // ── The lifted browse view-state ────────────────────────────────────────
   const LIFTED_BROWSE_SURFACES = [
     {
       name: 'the system library',
@@ -790,7 +789,7 @@ export function registerRailCases() {
       open: async () => {
         navButton('Tool Rules').click();
       },
-      // Sentence case since issue 1373's parity pass.
+      // Sentence case.
       searchLabel: 'Search tools',
       term: 'Hammer',
       leave: () => navButton('Essence Rules').click(),
@@ -806,7 +805,7 @@ export function registerRailCases() {
       },
       searchLabel: 'Search recipe categories',
       term: 'Poti',
-      // A ROUTE trip since issue 1915: the three vocabularies mount together, so there is no tab
+      // A route trip: the three vocabularies mount together, so there is no tab
       // to switch to and the whole screen is what unmounts. The sibling panel is still checked,
       // because three panels on one screen share a slot registry and only ONE of them may hold
       // this term.
@@ -951,7 +950,7 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The status filter is a shared `<Select>` named by its caption (issue 1510).
+    // The status filter is a shared `<Select>` named by its caption.
     const statusFilter =
       '[data-gathering-tasks-browser] .fabricate-select-trigger[aria-labelledby$="-status-filter"]';
     // `active` rather than `disabled`: both are non-default.
@@ -1000,11 +999,11 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The FOUR the issue names, all four declared in `GatheringTaskEditView.svelte`. The
+    // The four searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
     // manager root's own `Search character modifiers to add` box is NOT one of them — it is the
     // shell's modifier picker, a different surface with a different owner, and asserting on it
     // here would have measured something this component does not control.
-    // Each on the tab that draws it (issue 1522), so the terms also cross a tab switch.
+    // Each on the tab that draws it, so the terms also cross a tab switch.
     const EDITOR_SEARCHES = [
       ['Search component names', 'results'],
       ['Search component tags', 'results'],
@@ -1044,7 +1043,7 @@ export function registerRailCases() {
     }
   });
 
-  it('shows the Crafting group unconditionally and gates only Graph on experimental features (issue 745)', async () => {
+  it('shows the Crafting group unconditionally and gates only Graph on experimental features', async () => {
     // Experimental OFF (the shipped default).
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -1087,7 +1086,7 @@ export function registerRailCases() {
     assert.equal(graph.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
     assert.ok(
       !graph.querySelector('.manager-nav-count'),
-      'and the placeholder word is not drawn through the record-count vehicle (issue 1515)'
+      'and the placeholder word is not drawn through the record-count vehicle'
     );
   });
 
@@ -1108,7 +1107,7 @@ export function registerRailCases() {
     const parent = target.querySelector('#manager-nav-crafting');
     assert.ok(parent, 'Crafting parent renders when experimental on');
     assert.equal(parent.getAttribute('aria-expanded'), 'false');
-    // Parent total = 2 recipes + 2 books & scrolls items in the default fixture (issue 643).
+    // Parent total = 2 recipes + 2 books & scrolls items in the default fixture.
     assert.equal(parent.querySelector('.manager-nav-count').textContent.trim(), '4');
     const toggle = target.querySelector('#manager-nav-crafting + .manager-nav-toggle');
     assert.equal(toggle.getAttribute('aria-controls'), 'manager-crafting-submenu');
@@ -1121,8 +1120,8 @@ export function registerRailCases() {
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
     assert.equal(parent.getAttribute('aria-expanded'), 'true');
-    // The row announces itself as the current page on a route inside its own group; this is the
-    // replacement for the source pin `recipe-edit-placeholder.test.js` retired (issue 1717).
+    // The row announces itself as the current page on a route inside its own group; this
+    // replaces the source pin that `recipe-edit-placeholder.test.js` held.
     assert.equal(parent.getAttribute('aria-current'), 'page');
     const submenu = target.querySelector('#manager-crafting-submenu');
     assert.ok(submenu, 'crafting submenu renders when expanded');
@@ -1133,8 +1132,8 @@ export function registerRailCases() {
       'Collapse crafting menu'
     );
     // The Crafting sub-tabs are a conditional set keyed on the system's
-    // visibilityMode (issue 511, PR-B) plus, for Knowledge, its resolutionMode
-    // (issue 785). The default fixture has no visibilityMode (→ 'knowledge') and a
+    // visibilityMode plus, for Knowledge, its resolutionMode.
+    // The default fixture has no visibilityMode (→ 'knowledge') and a
     // resolutionMode of 'alchemy', so BOTH Knowledge disjuncts are true: Access is
     // hidden, Books & Scrolls is shown, and Knowledge appears in every mounted
     // manager test. Order is Recipes · Books & Scrolls · Knowledge · Settings.
@@ -1215,7 +1214,7 @@ export function registerRailCases() {
   });
 
   it('names the Gathering sub-tab in the trail, and the group above it navigates', async () => {
-    // FOUR SCREENS UNDER ONE NAME (issue 1328). Gathering is Environments, Tasks.
+    // Four screens under one name: Gathering is Environments, Tasks.
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -1257,7 +1256,7 @@ export function registerRailCases() {
     );
   });
 
-  // ── Rail group expand / collapse (issue 1185) ──────────────────────────────────────────
+  // ── Rail group expand / collapse ──────────────────────────────────────────
   describe('rail group expansion is independent, sticky, and locked only by an active sub-tab', () => {
     // The five groups, each with the disclosure that opens it.
     const RAIL_GROUPS = [
@@ -1532,8 +1531,8 @@ export function registerRailCases() {
 
   // The rail's assistive-technology contract lives in attribute values that no screenshot renders.
   // The states are its reachable shapes: every group open on one of its own routes and every leaf
-  // kind current, so each row's active, current, count and lock attributes are pinned by value
-  // (issue 1777). The Downtime submenu is pinned by `tests/components/manager-downtime-mounted.js`.
+  // kind current, so each row's active, current, count and lock attributes are pinned by value.
+  // The Downtime submenu is pinned by `tests/components/manager-downtime-mounted.js`.
   it('emits the same rail DOM, attribute for attribute, in each of its states', async () => {
     const openAfter = (storeOptions, ...presses) => async () => {
       mountManager([], { gatheringRealmsEnabled: true, ...storeOptions });
@@ -1650,7 +1649,7 @@ export function registerRailCases() {
     assert.deepEqual(
       observed,
       RAIL_CENSUS,
-      'the rail’s emitted DOM moved. This change is behaviour-preserving, so the expected ' +
+      'the rail’s emitted DOM moved. A refactor leaves it unchanged, so the expected ' +
         'answer is that nothing did. If it moved deliberately, re-derive the literal with ' +
         `${CENSUS_REGENERATE} and say in the commit what moved and why.`
     );
@@ -1659,7 +1658,7 @@ export function registerRailCases() {
   // The gathering reset is the one expansion writer that carries a value rather than an open, and
   // it is reached by a system switch, not by a route move: the effect returns early unless the
   // selected system changed. Normalised to an unconditional open it would leave the group standing
-  // open on a route that is not its own, which nothing else in this suite observes (issue 1717).
+  // open on a route that is not its own, which nothing else in this suite observes.
   it('closes the Gathering group when the GM switches to another system off a gathering route', async () => {
     useShippedLocalization();
     mountManager([], {
@@ -1701,7 +1700,7 @@ export function registerRailCases() {
     assert.equal(gatheringParent().getAttribute('aria-expanded'), 'false');
   });
 
-  // Leaving a library's route clears its search (issue 1462)
+  // Leaving a library's route clears its search
   describe('route-scoped library search clear', () => {
     function clearCallCount(calls) {
       return calls.filter((call) => call[0] === 'clearLibrarySearches').length;
@@ -1770,9 +1769,8 @@ export function registerRailCases() {
 
     it('Recipes -> Access clears the library searches', async () => {
       // Access binds the same recipe search pair as the recipe browser and renders its own
-      // box, so this is a real behaviour change on a surface nobody reported. It is the
-      // maintainer's own rule applied literally: the search is preserved for the browser's
-      // detail editor and for nothing else, and Access is a sibling library.
+      // box. The search is preserved for the browser's detail editor and for nothing else,
+      // and Access is a sibling library, so leaving for it clears the searches.
       const calls = [];
       await openRecipeLibrary(calls, { selectedSystemOverrides: { visibilityMode: 'restricted' } });
       const outcome = await clickForClearDelta(calls, () => craftingSubitem('Access'), 'Access');

@@ -1,5 +1,5 @@
 /**
- * Issue 2847: the published `Notice`'s contrast at all five tones, `accent` among them, read from
+ * The published `Notice`'s contrast at all five tones, `accent` among them, read from
  * its own rules over the seven themes, as the ui-extension-points "Notice" group states it: the
  * title, the detail, the action's label and the dismiss glyph at rest and under the pointer, the
  * button tile, and the accent ring, over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface`, `--fab-bg-2`

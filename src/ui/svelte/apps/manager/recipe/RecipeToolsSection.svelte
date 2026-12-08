@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Required-tools section for a single recipe scope (recipe-level for single-step
-  recipes, one step for multi-step, or the multi-step global card). Rebuilt to the
-  GM Recipe Studio prototype (issue 643 §D): a tool row is a medallion + name +
+  recipes, one step for multi-step, or the multi-step global card). It follows the
+  GM Recipe Studio prototype: a tool row is a medallion + name +
   a subtle `×`, the add-button is a dashed accent pill, and the empty state is a
   single centered dashed panel. Tool behavior belongs to Tool Studio, so Recipe
   rows carry identity only.
@@ -45,8 +45,8 @@
   // `toolStudio.js`'s `toolDisplayName`/`toolDisplayImage`: authored label, then the
   // registration display SNAPSHOT (`name`/`img`), then the linked managed component,
   // then the fallback. The snapshot rung is load-bearing — a first-class item-sourced
-  // tool carries `componentId: null` (issue 561), so a component-only resolver renders
-  // "Unnamed tool" and the item-bag sentinel for a fully-populated tool (issue 976).
+  // tool carries `componentId: null`, so a component-only resolver renders
+  // "Unnamed tool" and the item-bag sentinel for a fully-populated tool.
   // `componentName`/`componentImg` arrive pre-flattened from `recipeToolsLibrary`, so
   // this re-derives the canonical ordering rather than importing the helper; the shared
   // precedence table in `tests/helpers/toolDisplayPrecedenceCases.js` pins them equal.

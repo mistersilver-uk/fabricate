@@ -1,6 +1,6 @@
 /**
- * The world identity snapshot drift detector (issue 1363). The `1.30.0` migration leaves every
- * identity in two copies, equal at migration time, and either side can move since issue 1371; it
+ * The world identity snapshot drift detector. The `1.30.0` migration leaves every
+ * identity in two copies, equal at migration time, and either side can move; it
  * reports a divergence, never a direction. The active GM runs it once per session after the scope
  * stores load and before any manager exists, as an informational notice: a disclosure, since the
  * read union already resolves every divergence safely. It repairs and writes nothing, and the
@@ -10,8 +10,8 @@
  * `replaceItemSource`, `updateItem`, `applyBulkEditToComponents`, `addRecipeItemFromUuid` and
  * `refreshComponentMetadataForUpdatedItem`, bound unconditionally to the `updateItem` hook.
  * Snapshot writers: the world entry editors (`worldScopeActions.updateEntity`), a component import
- * (`flushWorldComponentRegistrations`) and Essence and Tool registration in `save` (issue 2554).
- * The in-system list is NOT PR 2's "five mutation-time bypass sites", the basis concern. Contract:
+ * (`flushWorldComponentRegistrations`) and Essence and Tool registration in `save`.
+ * The in-system list is not the "five mutation-time bypass sites" of the basis concern. Contract:
  * `data-models/spec.md` § Scoped Entity Definitions requirement 15.
  */
 

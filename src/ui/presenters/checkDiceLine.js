@@ -1,5 +1,5 @@
 /**
- * A result chat card's dice line (issue 2005, frames 37 and 38): the executed formula with each
+ * A result chat card's dice line: the executed formula with each
  * die's kept faces, then its total, and for a roll-under check that the dice were compared as
  * rolled. Read from the display projection only; '' when the record kept no formula.
  */
@@ -33,7 +33,7 @@ function depthAt(formula, offset) {
 /**
  * The `)` index closing the innermost bracket around the dice term spanning `start`..`end`, when
  * that bracket's only content besides whitespace IS the term — the shape `(1d6)` the advantage or
- * disadvantage bonus die is appended in (issue 2141). A second operand, a function argument
+ * disadvantage bonus die is appended in. A second operand, a function argument
  * (`min(1d4, 3)`), or flavour carried inside the same brackets (`(1d4[fire])`) makes the group
  * compound, and a compound group cannot be annotated faithfully, so this returns -1 for either.
  */
@@ -159,7 +159,7 @@ function withPathNames(formula, typed) {
   return named + formula.slice(cursor);
 }
 
-/** Each flavoured term named in words, as frame 37 names them: `7[Modifiers]` reads `7 modifiers`. */
+/** Each flavoured term named in words: `7[Modifiers]` reads `7 modifiers`. */
 function withTermNames(formula, localize) {
   const modifiers = localize(KEYS.modifiers) ?? KEYS.modifiers;
   return formula.replaceAll(FLAVOUR, (flavour, label) => {

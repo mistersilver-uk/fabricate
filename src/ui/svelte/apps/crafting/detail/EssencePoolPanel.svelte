@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  EssencePoolPanel adapts `craftability.essencePool` onto the shared `EssencePool` (issue 1644): one
+  EssencePoolPanel adapts `craftability.essencePool` onto the shared `EssencePool`: one
   allocation funds every essence requirement in the set, one bar per essence and one carrier list.
   A carrier's stepper maxes at `ownedUnits` (`capAtHeld`), the units left after the set's
   non-essence plan has claimed, so the player can over-fund deliberately but never infeasibly.

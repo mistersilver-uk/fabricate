@@ -1,5 +1,5 @@
 /**
- * The manager browser views' lifted-list wiring, one factory per seam (issue 1716). Every input
+ * The manager browser views' lifted-list wiring, one factory per seam. Every input
  * is a thunk, because a caller's `ui` object and filtered list are `$derived` and must be read
  * inside this module's own `$derived.by` to subscribe across the boundary.
  */
@@ -9,7 +9,7 @@ import { DEFAULT_BROWSER_PAGE_SIZE } from '../../../model/managerBrowserViewStat
 
 /**
  * The crafting-system switch sentinel. The equality guard is what keeps a remount at the same
- * system from reading as a switch (issue 806); `state().systemId` is written last so
+ * system from reading as a switch; `state().systemId` is written last so
  * `onSystemSwitch` observes the outgoing system, and `resetAxes` names only the axes to reset.
  */
 export function createBrowserListState({ state, resetAxes = {}, onSystemSwitch } = {}) {

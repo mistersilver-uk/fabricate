@@ -56,7 +56,7 @@ export function resolveMarkerHidden(system) {
 }
 
 /**
- * Concealed: UNCONFIGURED (issue 342), DISABLED, or HIDDEN. Shared by {@link shouldPromptOnEnter}
+ * Concealed: unconfigured, disabled, or hidden. Shared by {@link shouldPromptOnEnter}
  * and {@link resolveMarkerHidden} so the two cannot drift.
  */
 function isConcealed(system) {

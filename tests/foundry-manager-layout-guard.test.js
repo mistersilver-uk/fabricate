@@ -119,14 +119,14 @@ test('a summarised record with count 0 counts as missing', () => {
 
 test('expectedSelectorsForManagerSurface returns the pinned selectors for a mapped label', () => {
   assert.deepEqual(expectedSelectorsForManagerSurface('recipes normal'), ['.manager-recipe-row']);
-  // Issue 676: the component editor is a single scrolling column with no rail.
+  // The component editor is a single scrolling column with no rail.
   assert.deepEqual(expectedSelectorsForManagerSurface('component edit normal'), [
     '.manager-component-edit-view',
     '.manager-component-identity-strip',
   ]);
 });
 
-test('the Knowledge surface pins its owned-copy row at BOTH widths (issue 785)', () => {
+test('the Knowledge surface pins its owned-copy row at BOTH widths', () => {
   // The narrow label is measured at ~880px — deliberately above the 831px collapse,
   // the band where three columns still hold and the detail pane is at its narrowest.
   assert.deepEqual(expectedSelectorsForManagerSurface('knowledge normal'), [

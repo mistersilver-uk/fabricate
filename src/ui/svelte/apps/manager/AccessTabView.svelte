@@ -27,6 +27,7 @@
   import SearchField from '../../components/SearchField.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
   import Select from '../../components/Select.svelte';
+  import Well from '../../components/Well.svelte';
 
   let {
     recipes = [],
@@ -98,7 +99,7 @@
   }
 
   // Both vocabularies carry their `<option>` text verbatim, the category rows included: the
-  // `name (count)` join is what a GM read before the conversion (issue 1510).
+  // `name (count)` join is the form a GM reads in the control.
   const categorySelectOptions = $derived([
     { value: 'all', label: text('FABRICATE.Admin.Manager.Recipe.CategoryAll', 'All categories') },
     ...(recipeCategories || []).map((category) => ({
@@ -130,7 +131,7 @@
       inputProps={{ 'data-access-search': '' }}
     />
     <!-- Both wrappers are a `<span>` rather than the `<label>` they were: `Select.svelte`'s host
-         invariant, and each trigger keeps the `aria-label` its select carried (issue 1510). -->
+         invariant, and each trigger keeps the `aria-label` its select carried. -->
     <span class="manager-filter">
       <span>{text('FABRICATE.Admin.Manager.Recipe.Category', 'Category')}</span>
       <Select
@@ -209,9 +210,8 @@
         the markup does not already say. (Note the compiler does NOT report that one —
         `a11y_no_redundant_roles` fires for `<nav role="navigation">` and
         `<button role="button">`, but Svelte 5.56 exempts `<ul role="list">`, because the
-        redundancy is a documented Safari/VoiceOver workaround. Verified, because the
-        issue-924 delta asserted the opposite. It is dropped on the merits, not to placate
-        a gate.)
+        redundancy is a documented Safari/VoiceOver workaround. It is dropped on the merits,
+        not to placate a gate.)
 
         `aria-current`, not `aria-pressed`. This is single-select master-detail: a row
         cannot be un-pressed, and selecting another silently un-presses the first, so
@@ -226,44 +226,50 @@
         {#each paginatedRecipes as recipe (recipe.id)}
           {@const granted = grantCount(recipe) > 0}
           <li class="manager-access-row-item">
-            <button
-              type="button"
-              class={`manager-access-row ${isSelectedRecipe(recipe) ? 'is-selected' : ''}`}
-              aria-current={isSelectedRecipe(recipe) ? 'true' : undefined}
-              data-access-row={recipe.id}
-              onclick={() => onSelectRecipe(recipe.id)}
+            <Well
+              flush
+              tone={isSelectedRecipe(recipe) ? 'accent' : ''}
+              class="manager-access-row-well"
             >
-              <!-- The shared tile, at the art ladder's 38. Its `art` is the ONE shared recipe-image
-                   chokepoint, so a row still shows the recipe's own artwork and never a
-                   containing book's. -->
-              <Medallion art={resolveRecipeImage(recipe)} alt="" icon="fas fa-scroll" size={38} />
-              <span class="manager-access-copy">
-                <span class="manager-access-heading">
-                  <span class="manager-access-name" title={recipe.name}>{recipe.name}</span>
-                  <Chip class="manager-access-category">{categoryLabel(recipe)}</Chip>
+              <button
+                type="button"
+                class={`manager-access-row ${isSelectedRecipe(recipe) ? 'is-selected' : ''}`}
+                aria-current={isSelectedRecipe(recipe) ? 'true' : undefined}
+                data-access-row={recipe.id}
+                onclick={() => onSelectRecipe(recipe.id)}
+              >
+                <!-- The shared tile, at the art ladder's 38. Its `art` is the ONE shared recipe-image
+                     chokepoint, so a row still shows the recipe's own artwork and never a
+                     containing book's. -->
+                <Medallion art={resolveRecipeImage(recipe)} alt="" icon="fas fa-scroll" size={38} />
+                <span class="manager-access-copy">
+                  <span class="manager-access-heading">
+                    <span class="manager-access-name" title={recipe.name}>{recipe.name}</span>
+                    <Chip class="manager-access-category">{categoryLabel(recipe)}</Chip>
+                  </span>
+                  {#if granted}
+                    <Chip
+                      tone="active"
+                      icon="fas fa-users"
+                      class="manager-access-grant-chip"
+                      data-access-grant={recipe.id}
+                    >
+                      <span>{grantChipLabel(recipe)}</span>
+                    </Chip>
+                  {:else}
+                    <Chip
+                      tone="danger"
+                      icon="fas fa-lock"
+                      class="manager-access-grant-chip"
+                      data-access-grant={recipe.id}
+                    >
+                      <span>{text('FABRICATE.Admin.Manager.Access.NoAccess', 'No access')}</span>
+                    </Chip>
+                  {/if}
                 </span>
-                {#if granted}
-                  <Chip
-                    tone="active"
-                    icon="fas fa-users"
-                    class="manager-access-grant-chip"
-                    data-access-grant={recipe.id}
-                  >
-                    <span>{grantChipLabel(recipe)}</span>
-                  </Chip>
-                {:else}
-                  <Chip
-                    tone="danger"
-                    icon="fas fa-lock"
-                    class="manager-access-grant-chip"
-                    data-access-grant={recipe.id}
-                  >
-                    <span>{text('FABRICATE.Admin.Manager.Access.NoAccess', 'No access')}</span>
-                  </Chip>
-                {/if}
-              </span>
-              <i class="fas fa-chevron-right manager-access-chevron" aria-hidden="true"></i>
-            </button>
+                <i class="fas fa-chevron-right manager-access-chevron" aria-hidden="true"></i>
+              </button>
+            </Well>
           </li>
         {/each}
       </ul>
@@ -303,22 +309,24 @@
     display: flex;
   }
 
+  .manager-access-row-item > :global(.manager-access-row-well) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The `Well` draws the box and its accent tone marks the selected row; the button inside it is
+     the full-width control and draws none of its own. */
   .manager-access-row {
     display: flex;
     align-items: center;
     gap: var(--fab-space-3);
     width: 100%;
     padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
+    border: 0;
+    border-radius: inherit;
+    background: none;
     text-align: left;
     cursor: pointer;
-  }
-
-  .manager-access-row.is-selected {
-    border-color: var(--fab-accent);
-    background: var(--fab-surface-active);
   }
 
   .manager-access-copy {
@@ -344,7 +352,7 @@
     white-space: nowrap;
   }
 
-  /* Both are `Chip`s (issue 883), so this component's scoping hash is not on them.
+  /* Both are `Chip`s, so this component's scoping hash is not on them.
      Reach them through `:global`, nested under a selector that DOES carry the hash. */
   .manager-access-heading :global(.manager-access-category) {
     flex: 0 0 auto;

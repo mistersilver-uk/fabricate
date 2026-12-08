@@ -1,5 +1,5 @@
 /**
- * The gathering workspace's route model (issue 1721). The view state, route and gates sit in a
+ * The gathering workspace's route model. The view state, route and gates sit in a
  * `SvelteMap` behind their thunks, as the shell's `$derived` values do, so a change after
  * construction reaches the model's own deriveds. Each reconciler is called by hand where the
  * shell's `$effect` would run it.

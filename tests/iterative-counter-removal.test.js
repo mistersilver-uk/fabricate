@@ -1,5 +1,5 @@
 /**
- * `counterRemovalPatch` (issue 3010): removing a Counter Instance prunes its id from every hide and
+ * `counterRemovalPatch`: removing a Counter Instance prunes its id from every hide and
  * lock list in the same patch, once no other instance names that counter.
  */
 import assert from 'node:assert/strict';

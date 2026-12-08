@@ -1,4 +1,4 @@
-/** Issues 2047 and 2492: an unchecked selection control's outline and a switch's off face are one token each, 3:1 on their surface. */
+/** An unchecked control's outline and a switch's off face are one token each, 3:1 on their surface. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -100,7 +100,7 @@ test('a filled unchecked control clips its fill, so the outline composites over 
   );
 });
 
-/** The switch's off face, read from the rule that declares it (issue 2492). */
+/** The switch's off face, read from the rule that declares it. */
 const SWITCH = '.fabricate-toggle.fabricate-toggle';
 const SWITCH_OFF = `${SWITCH}.is-off`;
 const SWITCH_ON = `${SWITCH}.is-on`;

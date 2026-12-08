@@ -1,5 +1,5 @@
 /**
- * `RecipeRoutingCard` (issue 2513): set and tier re-points through the scope writers, the no-op
+ * `RecipeRoutingCard`: set and tier re-points through the scope writers, the no-op
  * on an explicit target, the adders, gap, policy and below-minimum rows, the forced-failure hint,
  * the fallback note, the borrowed scope, and one overview per step.
  */
@@ -10,6 +10,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { scopeWrites } from '../../src/ui/svelte/apps/manager/recipe/recipeRoutingEdits.js';
 import { routedMinimum } from '../../src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { rendered } from '../helpers/localizedCopy.js';
+import { recipeMentions, recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import {
   chooseSelectOption,
   closeSelectPanel,
@@ -57,6 +59,8 @@ const harness = createMountedComponentHarness({
   ],
   componentPath: CARD,
 });
+withKeyedI18n(harness);
+const CARD_COPY = 'RoutingCard.';
 
 before(() => harness.setup());
 after(() => harness.teardown());
@@ -176,7 +180,11 @@ describe('RecipeRoutingCard writes', () => {
     const summary = view.row('set:s-gold').querySelector('.fabricate-routing-overview-summary');
     assert.equal(summary.textContent, 'Gold Ingot ×2');
     assert.equal(summary.getAttribute('title'), 'Gold Ingot ×2');
-    assert.ok(view.row('set:s-silver').textContent.includes('default'));
+    assert.ok(
+      view
+        .row('set:s-silver')
+        .textContent.includes(rendered('FABRICATE.Common.RoutingOverview.Default'))
+    );
     chooseSelectOption(view.root, view.trigger('set:s-silver'), 'g-ring');
     assert.equal(view.log.recipe.at(-1).ingredientSets[1].resultGroupId, 'g-ring');
     harness.remount();
@@ -212,7 +220,10 @@ describe('RecipeRoutingCard check rows', () => {
     assert.equal(gap.dataset.routingOverviewKind, 'gap');
     assert.ok(!gap.querySelector('.fabricate-select-trigger'), 'a gap row has no select');
     const action = gap.querySelector('[data-routing-gap-action]');
-    assert.equal(action.getAttribute('aria-label'), 'Edit outcome tiers to close the gap at 15');
+    assert.equal(
+      action.getAttribute('aria-label'),
+      recipeText(`${CARD_COPY}GapAction`, { values: gaps[0].from })
+    );
     const list = view.root.querySelector('[data-recipe-routing-edit-tiers]');
     for (const button of [action, list]) {
       assert.ok(Boolean(button.querySelector('i.fa-star[aria-hidden="true"]')), 'a star glyph');
@@ -237,9 +248,9 @@ describe('RecipeRoutingCard check rows', () => {
     const view = await mountCard({ recipe: checkRecipe(), minimum });
     const blocked = (key) => view.row(key).querySelector('.fabricate-routing-overview-blocked');
     assert.equal(view.row('tier:t-ruined').dataset.routingOverviewBlocked, 'policy');
-    assert.equal(blocked('tier:t-ruined').textContent, 'routing not permitted by this system');
+    assert.equal(blocked('tier:t-ruined').textContent, recipeText(`${CARD_COPY}BlockedPolicy`));
     assert.equal(view.row('tier:t-rough').dataset.routingOverviewBlocked, 'below-minimum');
-    assert.equal(blocked('tier:t-rough').textContent, 'below this recipe’s minimum success tier');
+    assert.equal(blocked('tier:t-rough').textContent, recipeText(`${CARD_COPY}BlockedMinimum`));
     assert.equal(view.row('tier:t-std').dataset.routingOverviewKind, 'source');
   });
 
@@ -247,14 +258,16 @@ describe('RecipeRoutingCard check rows', () => {
     let view = await mountCard({ recipe: checkRecipe(), tiers: TIERS, minimum });
     const ruined = view.row('tier:t-ruined');
     assert.equal(ruined.dataset.routingOverviewKind, 'source');
-    assert.ok(ruined.textContent.includes('only on a forced failure'));
+    assert.ok(ruined.textContent.includes(recipeText(`${CARD_COPY}ForcedFailure`)));
     assert.ok(
-      ruined.querySelector('.fabricate-select-trigger').textContent.includes('Awards nothing')
+      ruined
+        .querySelector('.fabricate-select-trigger')
+        .textContent.includes(recipeText(`${CARD_COPY}AwardsNothing`))
     );
     harness.remount();
 
     view = await mountCard({ recipe: checkRecipe(), tiers: TIERS });
-    assert.ok(!view.row('tier:t-ruined').textContent.includes('only on a forced failure'));
+    assert.ok(!recipeMentions(view.row('tier:t-ruined').textContent, `${CARD_COPY}ForcedFailure`));
   });
 
   it('strikes the higher-start tier under a roll-under minimum', async () => {
@@ -281,7 +294,7 @@ describe('RecipeRoutingCard notes and scopes', () => {
     const note = view.root.querySelector('[data-recipe-routing-fallback-note]');
     assert.ok(Boolean(note), 'the note shows');
     assert.equal(note.getAttribute('role'), 'note');
-    assert.ok(note.textContent.includes('Routed by default'));
+    assert.ok(note.textContent.includes(recipeText(`${CARD_COPY}FallbackTitle`)));
     for (const key of ['tier:t-master', 'tier:t-fine', 'tier:t-std']) {
       assert.ok(describedBy(view.root, key).split(' ').includes(note.id), key);
     }
@@ -319,8 +332,9 @@ describe('RecipeRoutingCard notes and scopes', () => {
 
   it('draws one overview per step, headed only when there are several', async () => {
     const step = (id, name) => ({ id, name, ingredientSets: SETS, resultGroups: SET_GROUPS });
+    const steps = [step('st-1', 'Smelt'), step('st-2', '')];
     let view = await mountCard({
-      recipe: { id: 'r4', steps: [step('st-1', 'Smelt'), step('st-2', '')] },
+      recipe: { id: 'r4', steps },
       provider: 'ingredientSet',
     });
     const scopes = [...view.root.querySelectorAll('[data-recipe-routing-scope]')];
@@ -330,11 +344,11 @@ describe('RecipeRoutingCard notes and scopes', () => {
     );
     assert.deepEqual(
       scopes.map((scope) => scope.querySelector(':scope h4 > .fab-kicker')?.textContent),
-      ['Smelt', 'Step 2']
+      [steps[0].name, `${recipeText('StepLabel')} 2`]
     );
     assert.equal(
       scopes[1].querySelector('.fabricate-routing-overview-list').getAttribute('aria-label'),
-      'Step 2'
+      `${recipeText('StepLabel')} 2`
     );
     harness.remount();
 
@@ -345,7 +359,7 @@ describe('RecipeRoutingCard notes and scopes', () => {
     );
     assert.equal(
       view.root.querySelector('.fabricate-routing-overview-list').getAttribute('aria-label'),
-      'Routing'
+      recipeText(`${CARD_COPY}Title`)
     );
   });
 

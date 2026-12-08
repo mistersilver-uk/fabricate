@@ -4,7 +4,7 @@
   ordered list, each stage consuming its difficulty before the next is produced — so
   the order decides what the player actually recovers.
 
-  Its stage list is the shared `SortableList` (issue 2381) with the crafting tab's
+  Its stage list is the shared `SortableList` with the crafting tab's
   `ProgressiveStageRow` in its `stacked` layout plus a `stateChip` snippet. One list is
   what keeps salvage's a11y triad — grip drag and keys, rocker, live region — identical
   to crafting's, and what keeps `canReorder: false` DROPPING the grip and the rocker
@@ -25,7 +25,7 @@
   record. A stage still claiming to await a roll directly beneath a success ribbon is a
   contradiction the player would have to resolve for us.
 
-  Each stage may also carry a COMPLICATION BAND (issue 1286): what the GM has said can go
+  Each stage may also carry a complication band: what the GM has said can go
   wrong when this result is produced, and — once the run has resolved — which of those
   actually happened. The data rides on the stage row, published by
   `InventoryListingBuilder._buildSalvage` and marked by `markFiredStageComplications`, so
@@ -145,8 +145,7 @@
 </script>
 
 <!-- The house chip primitive, not a fourth hand-rolled one: `Chip` is what the Journal
-     (a player surface) and the manager already use, and since issue 1506 it is the only
-     one — the status pill this snippet used to render retired into it. -->
+     (a player surface) and the manager already use. -->
 {#snippet stateChip(stage)}
   {@const state = stateOf(stage)}
   {@const pill = STATES[state]}
@@ -168,11 +167,10 @@
     It sits here, below the roll summary, because after a roll it is the rule that
     explains the row states directly beneath it.
   -->
-  <!-- NEUTRAL, not info (issue 1505): the mode banner above derives `info` in progressive mode,
-       the only mode this body renders in, so tinting this strip too would spend the colour twice
-       and read the two boxes as a matched pair rather than a headline and its explanation. The
-       rule the conversion deleted refused that fill in terms, and the sentence below is an
-       invariant of the mode rather than a note about live state. -->
+  <!-- Neutral, not info: the mode banner above derives `info` in progressive mode, the only
+       mode this body renders in, so tinting this strip too would spend the colour twice and read
+       the two boxes as a matched pair rather than a headline and its explanation. The sentence
+       below is an invariant of the mode rather than a note about live state. -->
   <Callout
     tone="neutral"
     icon="fas fa-arrow-down-long"
@@ -185,17 +183,23 @@
        Only with a RECORD, though — a runless salvage cannot count what it awarded, and a
        "0 of 4 recovered" derived from an absent record is a lie, not a default. -->
   <p class="salvage-body-title">
-    <Kicker as="span">{localize('FABRICATE.App.Inventory.Salvage.OrderedResultsTitle')}</Kicker>
+    <Kicker as="span" size="9"
+      >{localize('FABRICATE.App.Inventory.Salvage.OrderedResultsTitle')}</Kicker
+    >
     {#if !resolved}
       <span class="salvage-body-hint" data-inventory-salvage-roll-hint>
-        {localize('FABRICATE.App.Inventory.Salvage.RollToResolve')}
+        <Kicker as="span" size="9"
+          >{localize('FABRICATE.App.Inventory.Salvage.RollToResolve')}</Kicker
+        >
       </span>
     {:else if hasRecord}
       <span class="salvage-body-hint" data-inventory-salvage-recovered-count>
-        {localize('FABRICATE.App.Inventory.Salvage.RecoveredCount', {
-          recovered: recoveredCount,
-          total: stages.length,
-        })}
+        <Kicker as="span" size="9">
+          {localize('FABRICATE.App.Inventory.Salvage.RecoveredCount', {
+            recovered: recoveredCount,
+            total: stages.length,
+          })}
+        </Kicker>
       </span>
     {/if}
   </p>
@@ -264,14 +268,11 @@
     gap: var(--fab-space-2);
   }
 
-  /* The section eyebrow's ROW, matching its two sibling bodies — and the three copies of the
-     type it used to restate are one `Kicker` now, which is the drift that component exists to
-     end.
-THE ROW ONLY (issue 1514). The eyebrow itself is the shared `Kicker` now, which declares
-     every type property this rule used to — the size, the weight, the tracking, the transform
-     and the ink — so what is left here is what was genuinely the CALLER's: the flex row that
-     places the label beside its trailing figure, and the `line-height` that sets THAT figure's
-     leading. The kicker declares its own 1.3 and is unaffected by the inherited value. */
+  /* The section eyebrow's row, matching its two sibling bodies. The eyebrow itself is the shared
+     `Kicker`, which declares every type property — the size, the weight, the tracking, the
+     transform and the ink — so this rule holds the flex row that places the label beside its
+     trailing figure, and the `line-height` that sets that figure's leading. The kicker declares
+     its own 1.3 and is unaffected by the inherited value. */
   .salvage-body-title {
     display: flex;
     align-items: center;
@@ -280,18 +281,9 @@ THE ROW ONLY (issue 1514). The eyebrow itself is the shared `Kicker` now, which 
     line-height: 1;
   }
 
-  /* THE TRANSFORM AND THE TRACKING ARE DECLARED HERE NOW, and that is a repair rather than an
-     addition (issue 1514). This span never had either: it INHERITED them from the eyebrow rule
-     on `.salvage-body-title`, which the conversion moved onto `Kicker`. Measured in the View Lab
-     before it was noticed — the hint fell from 89.52px to 55.64px wide, because "Roll to
-     resolve" had silently stopped being "ROLL TO RESOLVE". Restated at the values it rendered. */
+  /* The hint is a `Kicker`; this wrapper only pushes it to the row's far edge. */
   .salvage-body-hint {
     margin-left: auto;
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--fab-text-subtle);
   }
 
   /* A positioning wrapper only — the chip inside is the shared `Chip`, which owns every

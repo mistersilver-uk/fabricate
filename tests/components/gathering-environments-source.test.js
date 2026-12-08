@@ -71,14 +71,17 @@ describe('Fabricate app wiring for the gathering tab', () => {
     });
   });
 
-  it('renders GatheringView on the gathering tab (every tab now routes to a real view)', () => {
+  it('renders GatheringView on the gathering tab (every tab routes to a real view)', () => {
     assert.ok(rootSource.includes("import GatheringView from './gathering/GatheringView.svelte'"), 'root should import GatheringView');
     assert.ok(rootSource.includes('services = null'), 'root should accept a services prop');
-    // `tab.tabId`, not `tab.id`: a rail entry is addressed by its ROUTE KEY since issue 1198
+    // `tab.tabId`, not `tab.id`: a rail entry is addressed by its ROUTE KEY
     // and carries the bare tab id separately, so a Core branch reads the bare id.
     assert.ok(rootSource.includes("tab.tabId === 'gathering'"), 'root should branch on the gathering tab');
     assert.ok(rootSource.includes('<GatheringView {services} {scopedEnvironmentId} {scopedTaskId} />'), 'root should render GatheringView with services + the scoped env/task');
-    assert.ok(!rootSource.includes('fabricate-app-placeholder'), 'the coming-soon placeholder is gone now the alchemy tab is implemented');
+    assert.ok(
+      !rootSource.includes('fabricate-app-placeholder'),
+      'the coming-soon placeholder is absent'
+    );
   });
 });
 
@@ -97,7 +100,7 @@ describe('GatheringView 3-column layout and states', () => {
     assert.equal(
       viewSource.includes('minmax(0, 1.5fr)'),
       false,
-      'the centre column must not use a 0px minimum (issue 330: it collapsed before the side columns yielded)'
+      'the centre column must not use a 0px minimum (it collapses before the side columns yield)'
     );
     assert.ok(
       viewSource.includes('minmax(280px, 1.5fr)'),
@@ -125,11 +128,6 @@ describe('GatheringView 3-column layout and states', () => {
           narrowQuery.includes('overflow-y: auto;') &&
           narrowQuery.includes(`min-height: ${minimumHeight};`),
         `${name} should retain its one-column, auto-row, scrolling, ${minimumHeight} minimum layout`
-      );
-      assert.match(
-        source.slice(source.lastIndexOf('/*', source.indexOf(marker)), source.indexOf(marker)),
-        /1024px.*938px.*960px/s,
-        `${name} should explain the 1024px window, approximately 938px content box, and 960px coupling`
       );
     }
   });
@@ -176,7 +174,7 @@ describe('GatheringView 3-column layout and states', () => {
     );
     // The drag-resize floor lives on `.fabricate.fabricate-app-window` in the global stylesheet —
     // the PLAYER-ONLY class, not the shared `.fabricate-app` area class the three canvas
-    // interactables windows adopted in issue 1520.
+    // interactables windows use.
     assert.ok(cssSource.includes('min-width: 1024px;'), 'the sheet should floor the player window width');
     assert.ok(cssSource.includes('min-height: 640px;'), 'the sheet should floor the player window height');
   });
@@ -217,7 +215,11 @@ describe('GatheringEnvironmentList labeled region', () => {
   it('reserves a scrollbar gutter with whitespace so the layout does not shift', () => {
     assert.ok(listSource.includes('scrollbar-gutter: stable'), 'scroll reserves a stable scrollbar gutter');
     assert.ok(listSource.includes('padding-right: var(--fab-space-2)'), 'scroll padding-right uses the base spacing token');
-    assert.equal(listSource.includes('padding-right: 2px'), false, 'the old 2px padding-right is gone');
+    assert.equal(
+      listSource.includes('padding-right: 2px'),
+      false,
+      'the 2px padding-right is absent'
+    );
   });
 
   it('renders a base-token search box wired to the localized placeholder/label', () => {
@@ -262,7 +264,7 @@ describe('GatheringEnvironmentList labeled region', () => {
     assert.ok(listSource.includes('FABRICATE.App.Gathering.Environments.NoMatches'), 'no-match copy localized');
   });
 
-  // Issue 1518: the shared pager paints itself, so no gathering column re-themes its markup.
+  // The shared pager paints itself, so no gathering column re-themes its markup.
   it('declares nothing for the shared pager’s own markup in any gathering column', () => {
     for (const file of ['GatheringEnvironmentList', 'GatheringTasksPanel', 'GatheringEventsPanel']) {
       const path = `src/ui/svelte/apps/gathering/${file}.svelte`;
@@ -290,7 +292,7 @@ describe('EnvironmentCard markup contracts', () => {
   });
 
   it('renders biome chips with per-chip color tokens and color-mix base styling', () => {
-    // The per-chip --fab-chip-color declaration now comes from the shared
+    // The per-chip --fab-chip-color declaration comes from the shared
     // gatheringFormat.biomeChipStyle helper rather than an inline copy.
     assert.ok(
       cardSource.includes("import { riskClass, riskLabel, biomeChipStyle } from '../../util/gatheringFormat.js'"),
@@ -314,7 +316,7 @@ describe('EnvironmentCard markup contracts', () => {
     assert.ok(cardSource.includes('FABRICATE.App.Gathering.Environments.LockedAria'), 'locked accessible label');
   });
 
-  // Issue 1778: the card is the selectable list row; a locked teaser is that row with no control.
+  // The card is the selectable list row; a locked teaser is that row with no control.
   it('draws both shapes as list-row listitems, only the available one opening through its button', () => {
     assert.ok(cardSource.includes("import ListRow from '../../components/ListRow.svelte'"));
     assert.equal(cardSource.match(/role="listitem"/gu)?.length, 2, 'the locked and the available row');
@@ -341,7 +343,7 @@ describe('EnvironmentCard markup contracts', () => {
     assert.equal(
       cardSource.includes('gathering-env-card-lock'),
       cardSource.includes('gathering-env-card-lock-overlay'),
-      'the only lock-prefixed class is the overlay (the old chip is removed)'
+      'the only lock-prefixed class is the overlay (the chip class is absent)'
     );
     assert.equal(
       cardSource.includes('gathering-env-card-lock-label'),

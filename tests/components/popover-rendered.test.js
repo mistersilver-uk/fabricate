@@ -1,5 +1,5 @@
 /**
- * The published `Popover` (issue 2861) in a real browser, mounted through the real seam under the
+ * The published `Popover` in a real browser, mounted through the real seam under the
  * module sheet: it opens on the side it states while its content fits, flips to the other side at
  * either viewport edge, lines its start or end edge up with the anchor's, is clamped 8px inside
  * the viewport, caps its height to the room it takes and scrolls inside, and follows its anchor as
@@ -593,7 +593,7 @@ describe('the published Popover in a companion’s modal dialog', () => {
       assert.deepEqual(state, { closes: 1, dialogCloses: 0, open: true });
     }));
 
-  it('with no overlayHost draws the panel on a layer inside the modal dialog, where it takes the pointer (issue 2884)', () =>
+  it('with no overlayHost draws the panel on a layer inside the modal dialog, where it takes the pointer', () =>
     inFixture('host=dialog', async (page) => {
       const { host } = await boxes(page);
       assert.equal(host, 'fabricate fabricate-standalone-overlay');

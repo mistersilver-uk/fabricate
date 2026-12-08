@@ -1,5 +1,5 @@
 /**
- * The standalone style root's admission clause for the published `Popover` (issue 2861), in
+ * The standalone style root's admission clause for the published `Popover`, in
  * Chromium: its specimens mounted open through the real seam in happy-dom, each beside a companion
  * anchor, into the player window's `.window-content` and into a bare ApplicationV2 one, then drawn
  * in one page per palette with `<html>` naming the other. The panel is drawn where the seam put

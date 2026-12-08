@@ -42,7 +42,7 @@
   } from './recipeOverviewSelectOptions.js';
 
   let {
-    // The resolution-mode callout, rendered as this tab's heading block (issue 1522).
+    // The resolution-mode callout, rendered as this tab's heading block.
     modeCallout = undefined,
     recipe = null,
     name = '',
@@ -127,7 +127,7 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // The caption ids the three demoted select wrappers point their triggers at (issue 1510), minted
+  // The caption ids the three select wrappers point their triggers at, minted
   // per INSTANCE rather than as three more fixed literals: a recipe editor can be open beside
   // another one, and two triggers sharing a caption id would name both controls the same.
   const instanceId = $props.id();
@@ -187,7 +187,7 @@
     onSetCategory(chosen);
   }
 
-  // The four option vocabularies (issue 1510), mapped beside this file rather than in it.
+  // The four option vocabularies, mapped beside this file rather than in it.
   const categorySelectOptions = $derived(
     buildCategoryOptions(categoryOptions, (category) => getRecipeCategoryLabel(category, localize))
   );
@@ -257,7 +257,7 @@
     <!-- A <div>, not a <label>: Select.svelte's host invariant — a caption click would dismiss
          then re-open the portaled panel. The caption names the trigger with aria-labelledby; the
          wrapper stays because the micro-label treatment and the cell hooks are the studio's, not
-         the primitive's (issue 1510). -->
+         the primitive's. -->
     <div class="manager-recipe-field" data-recipe-field-category>
       <span class="manager-recipe-micro-label" id={categoryCaptionId}
         >{text('FABRICATE.Admin.Manager.Recipe.Category', 'Category')}</span

@@ -37,7 +37,7 @@ export function recipePageSlice(recipes, page, pageSize, pageCount) {
 }
 
 /**
- * The ids a reader could still learn. Gate-blocked recipes are excluded (issue 544) so a
+ * The ids a reader could still learn. Gate-blocked recipes are excluded so a
  * "Learn all" never sends one the runtime will refuse, which would halt the batch mid-way.
  */
 export function unlearnedRecipeIds(recipes) {

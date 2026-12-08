@@ -33,7 +33,7 @@ export function evaluateEnvironmentReadiness(environment = {}, composition = {})
     || Boolean(trimmed(environment?.risk));
   const hasCompositionMode = environment?.compositionMode === 'manual' || environment?.compositionMode === 'automatic' || environment?.compositionMode === undefined;
   const hasAvailableTask = Number(counts.availableTasks || 0) > 0;
-  // The store's tally of `includedNotMatching` rows. Since issue 1315 those rows COMPOSE
+  // The store's tally of `includedNotMatching` rows. Those rows compose
   // (manual mode has no match filter), so this is "how many picked records do not match" —
   // a note, not a fault, which is why the issue it raises is `info` rather than `critical`.
   const includedNotMatching = Number(counts.includedNotMatchingTasks || 0) + Number(counts.includedNotMatchingEvents || 0);
@@ -60,7 +60,7 @@ export function evaluateEnvironmentReadiness(environment = {}, composition = {})
   if (active && !hasAvailableTask) {
     issues.push({ id: 'activeNoComposition', severity: 'critical', blocks: 'enable' });
   }
-  // `info`, NOT `critical` (issue 1315). Manual mode composes exactly the GM's picked
+  // `info`, not `critical`. Manual mode composes exactly the GM's picked
   // list with no match filter, so a picked record that does not match still runs — it is a
   // deliberate choice, not stale state. Raising a critical error here told the GM to undo
   // the thing the product's own contract invites, which is worse than not checking at all.
@@ -69,7 +69,7 @@ export function evaluateEnvironmentReadiness(environment = {}, composition = {})
   // no `blocks: 'enable'` (it never did) and must not gain one — this state composes, so it
   // cannot be a reason to refuse enabling.
   //
-  // This literal STAYS a literal (issue 1321). Its neighbours in the editor now import
+  // This literal stays a literal. Its neighbours in the editor import
   // `ENVIRONMENT_INCLUDED_COMPOSITION_STATES` from `src/systems/gatheringComposition.js`;
   // this one deliberately does not, for two reasons. It tests a SINGLE state rather than
   // membership of a set, so there is no set to share — and this module's contract, stated
@@ -108,7 +108,7 @@ export function countIssues(issues = [], severity) {
 }
 
 /**
- * THE ONE READING OF A READINESS RESULT (issue 1517).
+ * The one reading of a readiness result.
  *
  * Three screens report this environment's validation state — the Validation tab's counts rail,
  * the editor tab strip's badge and the summary inspector's two chips — and before this function
@@ -156,7 +156,7 @@ export function countReadiness(readiness = {}) {
 /**
  * Whether anything refuses to let this environment be enabled.
  *
- * THE VERDICT'S OWN QUESTION, and it is not a severity ranking (issue 1517). `noAvailableTasks`
+ * The verdict's own question, and it is not a severity ranking. `noAvailableTasks`
  * is `critical` on an active environment and `warning` on a disabled one — the same missing
  * task, graded by how loud it needs to be — but it carries `blocks: 'enable'` in both states,
  * because an environment with no available task cannot be enabled either way. Reading the verdict

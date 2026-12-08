@@ -1,6 +1,5 @@
 /**
- * The Component Rules editor's identity callout (issue 676, AC3; rebuilt for issue 1371's
- * maintainer parity round 4).
+ * The Component Rules editor's identity callout.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { COMPONENT_SCOPE_LEAF_MODULES } from '../helpers/componentScopeMountModules.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
@@ -22,11 +22,11 @@ const harness = createMountedComponentHarness({
     ...COMPONENT_SCOPE_LEAF_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     'src/utils/componentCategories.js',
-    // #1663: the ONE implementation behind both category shims; imports nothing.
+    // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the harness omits
+    // The manager's one chip. A `.svelte` the tree renders but the harness omits
     // HANGS the suite rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/Medallion.svelte',
@@ -35,6 +35,11 @@ const harness = createMountedComponentHarness({
   ],
   componentPath: 'src/ui/svelte/apps/manager/component/ComponentIdentityStrip.svelte',
 });
+
+const COMP = 'FABRICATE.Admin.Manager.Component';
+const SYSTEM = 'Mythwright Forge';
+const SWAPPED_NAME = 'Silver Ore';
+let restoreI18n;
 
 const LINKED = {
   id: 'c1',
@@ -54,20 +59,26 @@ function track(overrides = {}) {
       component: { ...LINKED },
       hasWorldEntry: true,
       memberCount: 3,
-      systemName: 'Mythwright Forge',
+      systemName: SYSTEM,
       onOpenWorldEntry: (id) => opened.push(id),
       ...overrides,
     },
   };
 }
 
-describe('ComponentIdentityStrip — the reference callout (issue 1371, parity round 4)', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+describe('ComponentIdentityStrip — the reference callout', () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('preserves BOTH data-component-edit-section hooks the smoke harness hard-waits on', async () => {
-    // `scripts/foundry-test-run.mjs:10274-10275` waits on "identity" AND "source". The "source"
-    // wait aborts Phase D0 before EVERY downstream frame, and a failing smoke step is never
+    // `scripts/foundry-test-run.mjs` waits on "identity" and "source". The "source"
+    // wait aborts the smoke run before every downstream frame, and a failing smoke step is never
     // waivable. None of this is visible to `npm test` — hence this pin.
     const { props } = track();
     const target = await harness.mount(props);
@@ -79,7 +90,7 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
   it('resolves the "source" hook in the state that WITHHOLDS the exit', async () => {
     // The half of the hook contract a happy-path fixture cannot see. The exit is withheld for a
     // component with no catalogue entry, so a hook parked on that button would resolve in the
-    // common case and abort Phase D0 the first time a legacy world reached this screen.
+    // common case and abort the smoke run the first time a legacy world reached this screen.
     const { props } = track({ hasWorldEntry: false });
     const target = await harness.mount(props);
     assert.ok(
@@ -91,21 +102,21 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
   });
 
   it('draws ONE callout: the name, the World catalogue pill, the note and one exit', async () => {
-    // Gap-list rows 129 and 131. Two stacked cards became one.
+    // The banner is one callout, not two stacked cards.
     const { props } = track();
     const target = await harness.mount(props);
 
     assert.equal(
       target.querySelector('[data-component-edit-field="name"]').textContent.trim(),
-      'Iron Ore'
+      LINKED.name
     );
     assert.equal(
       target.querySelector('[data-component-world-pill]').textContent.trim(),
-      'World catalogue'
+      localized(`${COMP}.WorldCataloguePill`)
     );
-    assert.match(
-      target.querySelector('[data-component-identity-note]').textContent,
-      /2 other systems[\s\S]*Mythwright Forge alone/,
+    assert.equal(
+      target.querySelector('[data-component-identity-note]').textContent.trim(),
+      rendered(`${COMP}.SharedNoteEditor`, { count: 2, system: SYSTEM }),
       'the attribution sentence clamps to OTHER systems and names the one being edited'
     );
     assert.equal(
@@ -117,7 +128,7 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
   });
 
   it('states no sharing for a component one system holds, and counts one other for two', async () => {
-    // Issue 2218: an imported component starts held by its system alone.
+    // An imported component starts held by its system alone.
     const noteFor = async (memberCount) => {
       const target = await harness.mount(track({ memberCount }).props);
       const note = target.querySelector('[data-component-identity-note]').textContent.trim();
@@ -127,20 +138,23 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
 
     assert.equal(
       await noteFor(1),
-      'Name, image and description are authored in the world catalogue. Everything below belongs to Mythwright Forge alone.'
+      rendered(`${COMP}.SharedNoteEditorNone`, { system: SYSTEM })
     );
-    assert.match(await noteFor(2), /shared with 1 other system\. Everything below/);
+    assert.equal(
+      await noteFor(2),
+      rendered(`${COMP}.SharedNoteEditorOne`, { count: 1, system: SYSTEM })
+    );
   });
 
   it('and that pill is the reference MICRO scale, taken from the primitive', async () => {
-    // `proto:1313` draws it at `padding: 2px 8px`, a stadium corner and `600 9px`.
+    // The reference draws it at `padding: 2px 8px`, a stadium corner and `600 9px`, which is
     // `Chip`'s shipped `density="list"` to within the one pixel of vertical padding that
     // component's docblock records. The class is the assertion because the geometry is declared
     // in `Chip.svelte`'s scoped block and nowhere else: a caller that restated it in the global
     // sheet would be INERT, which is exactly what the deleted
     // `.manager-chip.manager-component-world-pill` rule was — that sheet is imported at
     // `layer(modules)` and the primitive's block is unlayered, so all six of its declarations
-    // lost, and this round's `compare` measured every one of them landing on the default.
+    // lose and every one of them lands on the default.
     const { props } = track();
     const target = await harness.mount(props);
     const pill = target.querySelector('[data-component-world-pill]');
@@ -156,12 +170,11 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
   });
 
   it('and it is a FLAT PLATE in the info family, not a wash on a panel of that family', async () => {
-    // `proto:1313` draws this badge INSIDE the reference's info-soft callout and does not tint
+    // The reference draws this badge inside its info-soft callout and does not tint
     // it: a flat `--bg1` surface behind an info hairline with info ink, so it reads as a
     // separate surface sitting ON the panel. `tone="info"` alone cannot say that — it would put
-    // an info-soft fill on an info-soft callout, which the parity run MEASURED equal rather
-    // than estimated equal, and the badge would dissolve into the card. That is gap-list row
-    // 131, and it is why this pill shipped toneless for a round.
+    // an info-soft fill on an info-soft callout, and the badge would
+    // dissolve into the card, which is why this pill carries no tone.
     const { props } = track();
     const target = await harness.mount(props);
     const pill = target.querySelector('[data-component-world-pill]');
@@ -182,8 +195,7 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
   });
 
   it('has no source drop target, no source kebab and no premise note', async () => {
-    // The removal, stated. Every one of these was a per-capability case in this suite before
-    // parity round 4; the source Item is authored on the world entry now.
+    // The source Item is authored on the world entry, so the strip draws none of these.
     const { props } = track();
     const target = await harness.mount(props);
     assert.ok(!target.querySelector('[data-component-edit-action="replace-source"]'));
@@ -212,9 +224,9 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
     const target = await harness.mount(props);
     assert.ok(!target.querySelector('[data-component-world-pill]'));
     assert.ok(!target.querySelector('[data-component-identity-note]'));
-    assert.match(
-      target.querySelector('[data-component-identity-unlinked-hint]').textContent,
-      /Mythwright Forge’s own/,
+    assert.equal(
+      target.querySelector('[data-component-identity-unlinked-hint]').textContent.trim(),
+      rendered(`${COMP}.Identity.NoCatalogueEntry`, { system: SYSTEM }),
       'a component the world corpus has no record of is not claimed to be shared'
     );
     harness.remount();
@@ -226,23 +238,23 @@ describe('ComponentIdentityStrip — the reference callout (issue 1371, parity r
     const first = await harness.mount(props);
     assert.equal(
       first.querySelector('[data-component-edit-field="name"]').textContent.trim(),
-      'Iron Ore',
+      LINKED.name,
       'the control reading, before the swap'
     );
     const swapped = await harness.mount({
       ...props,
-      component: { ...LINKED, name: 'Silver Ore' },
+      component: { ...LINKED, name: SWAPPED_NAME },
     });
     assert.equal(
       swapped.querySelector('[data-component-edit-field="name"]').textContent.trim(),
-      'Silver Ore',
+      SWAPPED_NAME,
       'the callout follows the live prop'
     );
     harness.remount();
   });
 });
 
-describe('ComponentIdentityStrip — source fields never enter the draft (issue 676, AC3)', () => {
+describe('ComponentIdentityStrip — source fields never enter the draft', () => {
   it('the editor never carries source fields through isDirty/draftSignature/buildUpdates', () => {
     // A SOURCE-TEXT assertion on purpose. The failure this guards is invisible at
     // runtime: staging a swap into the draft still "works" — it just skips the durable

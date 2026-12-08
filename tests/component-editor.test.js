@@ -59,7 +59,7 @@ test('buildComponentEditorState exposes tag and essence sections when essences a
     { tag: 'fire', checked: true },
     { tag: 'flora', checked: false }
   ]);
-  // `enabled` is part of the row shape (issue 1036): the option list is a whitelist rebuild, so a
+  // `enabled` is part of the row shape: the option list is a whitelist rebuild, so a
   // field it does not name is invisible to the add-new offer filter no matter how correct the
   // persisted field is.
   assert.deepEqual(state.essenceOptions, [
@@ -68,7 +68,7 @@ test('buildComponentEditorState exposes tag and essence sections when essences a
   ]);
 });
 
-test('1036/2: buildEditableEssenceOptions carries a FALSE enabled onto its option row', () => {
+test('buildEditableEssenceOptions carries a FALSE enabled onto its option row', () => {
   const system = makeSystem({
     features: { itemTags: false, essences: true },
     essenceDefinitions: [

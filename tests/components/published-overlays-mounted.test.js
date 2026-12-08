@@ -1,5 +1,5 @@
 /**
- * The published seam's overlay host chain on Fabricate's real Svelte runtime (issue 2454), drawn
+ * The published seam's overlay host chain on Fabricate's real Svelte runtime, drawn
  * through the test-only overlay probe: the `overlayHost` option, a disconnected option falling
  * through, the nearest overlay root, the seam's standalone layer with its theme and its count, a
  * press inside the container reaching `onChoose`, and `destroy` and a fault leaving no panel,
@@ -492,7 +492,7 @@ describe('destroy and a fault close every open overlay', () => {
   });
 });
 
-describe('the overlays a published mount opened (issue 2660)', () => {
+describe('the overlays a published mount opened', () => {
   const shipped = () =>
     shippedSeam({
       createPublishedComponents,

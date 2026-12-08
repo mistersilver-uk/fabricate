@@ -1,4 +1,4 @@
-/** The manager page header: its trail, identity heading and action ladder, per route (issue 1720). */
+/** The manager page header: its trail, identity heading and action ladder, per route. */
 
 import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ const { mountDowntimeManager, mountManager, openRecipeEditor } = createManagerMo
   },
 });
 
-// ── The page header's rendered DOM, pinned per reachable state (issue 1720) ──────────────────
+// ── The page header's rendered DOM, pinned per reachable state ───────────────────────────────
 // The walk, the delta and the literal writer are `tests/helpers/domCensus.js`, shared with the
 // nav rail's census.
 const CENSUS_REGENERATE =
@@ -68,7 +68,7 @@ async function settleHeader() {
 const managerView = () => target.querySelector('.fabricate-manager').dataset.managerView;
 
 /**
- * The one `<header>` on screen, found by `PageHeader`'s root (issue 1777). The Tool Studio route
+ * The one `<header>` on screen, found by `PageHeader`'s root. The Tool Studio route
  * draws its own through the same primitive, so the selector reaches both and the count is what
  * says which.
  */
@@ -81,7 +81,7 @@ function headerCensus(host) {
 }
 
 /**
- * The page header's D10 frame, checked per state so a census regeneration cannot accept its loss:
+ * The page header's frame, checked per state so a census regeneration cannot accept its loss:
  * the trail is the header's own child, and its actions and action chips stand on the 38 rung.
  *
  * @returns {{buttons: number, chips: number}} how many controls the state put on the rung
@@ -2295,8 +2295,8 @@ export function registerHeaderCases() {
     assert.deepEqual(
       observed,
       HEADER_CENSUS,
-      'the page header’s emitted DOM moved. This change is behaviour-preserving, so the expected ' +
-        'answer is that nothing did. If it moved deliberately, re-derive the literal with ' +
+      'the page header’s emitted DOM moved. The expected answer is that nothing did. If it ' +
+        'moved deliberately, re-derive the literal with ' +
         `${CENSUS_REGENERATE} and say in the commit what moved and why.`
     );
   });
@@ -2330,7 +2330,7 @@ function recordingSettings(answer = async () => {}) {
   };
 }
 
-/** The Premium crafting-icons advert (issue 2220), on the two routes that carry it. */
+/** The Premium crafting-icons advert, on the two routes that carry it. */
 function registerPremiumIconsAdCases() {
   it('leads the Component Rules group, before Add from catalogue, as a labelled group', async () => {
     await mountComponentRulesAdvert();

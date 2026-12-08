@@ -1,5 +1,5 @@
 /**
- * Issue 2139 — the player listing's "check can't roll" verdict and the versioned descriptor's
+ * The player listing's "check can't roll" verdict and the versioned descriptor's
  * `CHECK_TARGET_INVALID` refusal are one decision: the listing asks `craftingCheckRefuses`, the
  * engine `_versionedCheckTarget`, and both must agree on every row of this table.
  */

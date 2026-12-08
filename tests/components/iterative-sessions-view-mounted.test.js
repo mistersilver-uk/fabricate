@@ -1,5 +1,5 @@
 /**
- * The Sessions screen (issue 3081), mounted over the real route model and library section: the
+ * The Sessions screen, mounted over the real route model and library section: the
  * policy writes, the character table's draft of deltas, its Save and both Retries, the refresh on
  * a supply-only `updateActor` and on a world-time tick, and the route-exit guard of unsaved rows.
  */
@@ -22,6 +22,7 @@ import {
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { SESSION_SAVE_IDLE } from '../../src/ui/svelte/stores/adminSessionSupplySection.js';
 import { makeHooks } from '../helpers/foundryBridgeEnv.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
@@ -30,7 +31,8 @@ const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.j
 const HOUR = 3600;
 const NOW = 100 * HOUR;
 const BOTH = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
-const text = (_key, fallback) => fallback;
+const SESSIONS = 'FABRICATE.Admin.Manager.Iterative.Sessions';
+const text = (key) => game.i18n.localize(key);
 
 /** Brenna and Idrin hold entries, Wren none (so `start`), and Idrin is played by Ana. */
 const ACTORS = () =>
@@ -45,6 +47,8 @@ const ACTORS = () =>
     ],
     ['wren', { name: 'Wren Ashby', playerName: '', entry: undefined }],
   ]);
+
+const nameOf = (actorId) => ACTORS().get(actorId).name;
 
 let View;
 let createRoute;
@@ -188,9 +192,11 @@ const captionOf = () =>
 const stepUp = (id) => press(`[data-iterative-supply-row="${id}"] [data-stepper-increment]`);
 
 describe('the Sessions screen', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -203,51 +209,103 @@ describe('the Sessions screen', () => {
     await new Promise((resolve) => setImmediate(resolve));
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   it('draws one supply card with the source, the Game time well and the table, and no page header', async () => {
     await open();
     assert.ok(!$('header'), 'the shell draws the header; the screen draws none');
     assert.ok(!$('h1'));
     assert.ok($('[data-iterative-supply-mode="both"]').classList.contains('is-active'));
-    assert.match(
-      $('[data-iterative-supply-summary]').textContent,
-      /every 8 hours of game time \(banking up to 5\), and you can grant more/
+    assert.equal(
+      $('[data-iterative-supply-summary]').textContent.trim(),
+      rendered(`${SESSIONS}.SummaryBothBanked`, {
+        every: BOTH.every,
+        unit: localized(`${SESSIONS}.UnitHours`),
+        bankLimit: BOTH.bankLimit,
+      })
     );
     assert.ok(Boolean($('[data-iterative-supply-card] .fab-well [data-iterative-supply-every]')));
     assert.deepEqual([countOf('brenna'), countOf('idrin'), countOf('wren')], [2, 4, 3]);
-    assert.match(rowOf('idrin').textContent, /played by Ana/);
-    assert.equal(dirtyText(), 'No changes');
+    assert.ok(
+      rowOf('idrin').textContent.includes(
+        rendered(`${SESSIONS}.PlayedBy`, { player: ACTORS().get('idrin').playerName })
+      )
+    );
+    assert.ok(!mentions(rowOf('brenna').textContent, `${SESSIONS}.PlayedBy`), 'no player, no line');
+    assert.equal(dirtyText(), rendered(`${SESSIONS}.NoChanges`));
     assert.equal(
       $('[data-iterative-supply-table] .fabricate-data-table-count').textContent.trim(),
-      '3 of 3 characters',
+      rendered(`${SESSIONS}.TableCount`, { shown: 3, total: 3 }),
       'the rows shown are counted once, in the caption'
     );
     assert.equal($('[data-iterative-supply-table] .fabricate-search-count').textContent, '');
   });
 
+  it('words each source and its bank limit in the summary, one unit in the singular', async () => {
+    const unit = (name) => localized(`${SESSIONS}.${name}`);
+    const cases = [
+      [{ mode: 'none' }, rendered(`${SESSIONS}.SummaryNone`)],
+      [{ mode: 'gm' }, rendered(`${SESSIONS}.SummaryGm`)],
+      [
+        { mode: 'time', every: 6, unit: 'hours', bankLimited: true, bankLimit: 7 },
+        rendered(`${SESSIONS}.SummaryTimeBanked`, {
+          every: 6,
+          unit: unit('UnitHours'),
+          bankLimit: 7,
+        }),
+      ],
+      [
+        { mode: 'time', every: 1, unit: 'hours', bankLimited: false, bankLimit: 7 },
+        rendered(`${SESSIONS}.SummaryTime`, { every: 1, unit: unit('UnitHour') }),
+      ],
+      [
+        { mode: 'both', every: 3, unit: 'days', bankLimited: false, bankLimit: 7 },
+        rendered(`${SESSIONS}.SummaryBoth`, { every: 3, unit: unit('UnitDays') }),
+      ],
+      [
+        { mode: 'both', every: 1, unit: 'days', bankLimited: true, bankLimit: 7 },
+        rendered(`${SESSIONS}.SummaryBothBanked`, {
+          every: 1,
+          unit: unit('UnitDay'),
+          bankLimit: 7,
+        }),
+      ],
+    ];
+    for (const [policy, expected] of cases) {
+      await open({ policy });
+      assert.equal($('[data-iterative-supply-summary]').textContent.trim(), expected, policy.mode);
+      unmount(mounted);
+      mounted = null;
+      target.remove();
+    }
+  });
+
   it('reads the rows a search matches over the whole roster, in the caption only', async () => {
     await open({ roster: rosterOf(36, 4) });
-    assert.equal(captionOf(), '36 of 36 characters');
+    const caption = (shown) => rendered(`${SESSIONS}.TableCount`, { shown, total: 36 });
+    assert.equal(captionOf(), caption(36));
     await search('forge');
-    assert.equal(captionOf(), '4 of 36 characters');
+    assert.equal(captionOf(), caption(4));
     await search('nobody');
-    assert.equal(captionOf(), '0 of 36 characters');
+    assert.equal(captionOf(), caption(0));
     await search('');
-    assert.equal(target.textContent.split('of 36 characters').length - 1, 1, 'stated once');
+    assert.equal(target.textContent.split(caption(36)).length - 1, 1, 'stated once');
   });
 
   it('reads a roster of one in the singular and an empty roster with no search', async () => {
     await open({ roster: rosterOf(1) });
-    assert.equal(captionOf(), '1 of 1 character');
+    assert.equal(captionOf(), rendered(`${SESSIONS}.TableCountOne`, { shown: 1 }));
     await search('nobody');
-    assert.equal(captionOf(), '0 of 1 character');
+    assert.equal(captionOf(), rendered(`${SESSIONS}.TableCountOne`, { shown: 0 }));
     await search('');
     unmount(mounted);
     mounted = null;
     target.remove();
     await open({ roster: [] });
-    assert.equal(captionOf(), '0 of 0 characters');
+    assert.equal(captionOf(), rendered(`${SESSIONS}.TableCount`, { shown: 0, total: 0 }));
     assert.ok(!$('[data-iterative-supply-search]'), 'no search on an empty roster');
   });
 
@@ -291,11 +349,14 @@ describe('the Sessions screen', () => {
     assert.ok(!rowOf('idrin').classList.contains('is-tone-info'));
     const undo = rowOf('brenna').querySelector('[data-iterative-supply-undo]');
     assert.equal(undo.disabled, false);
-    assert.equal(undo.getAttribute('aria-label'), 'Undo change to Brenna Ashfall (back to 2)');
-    assert.equal(dirtyText(), '1 unsaved');
+    assert.equal(
+      undo.getAttribute('aria-label'),
+      rendered(`${SESSIONS}.Undo`, { name: nameOf('brenna'), count: 2 })
+    );
+    assert.equal(dirtyText(), rendered(`${SESSIONS}.Unsaved`, { count: 1 }));
     assert.equal(
       rowOf('idrin').querySelector('[data-iterative-supply-undo]').getAttribute('aria-label'),
-      'No change to undo for Idrin Vale'
+      rendered(`${SESSIONS}.NoUndo`, { name: nameOf('idrin') })
     );
     await press('[data-iterative-supply-row="brenna"] [data-iterative-supply-undo]');
     assert.equal(countOf('brenna'), 2);
@@ -307,12 +368,12 @@ describe('the Sessions screen', () => {
     await open();
     await search('ash');
     const add = $('[data-iterative-supply-add-all]');
-    assert.equal(add.textContent.trim(), '+1 to these 2');
-    assert.equal(captionOf(), '2 of 3 characters', 'the caption counts');
+    assert.equal(add.textContent.trim(), rendered(`${SESSIONS}.AddShown`, { count: 2 }));
+    assert.equal(captionOf(), rendered(`${SESSIONS}.TableCount`, { shown: 2, total: 3 }));
     await press('[data-iterative-supply-add-all]');
     await search('');
     assert.deepEqual([countOf('brenna'), countOf('idrin'), countOf('wren')], [3, 4, 4]);
-    assert.equal(dirtyText(), '2 unsaved');
+    assert.equal(dirtyText(), rendered(`${SESSIONS}.Unsaved`, { count: 2 }));
     await press('[data-iterative-supply-discard]');
     assert.deepEqual([countOf('brenna'), countOf('wren')], [2, 3]);
     await search('zz');
@@ -344,7 +405,12 @@ describe('the Sessions screen', () => {
     const notice = $('[data-iterative-supply-failed="actor-not-found"]');
     assert.ok(notice?.classList.contains('is-danger'), 'under a danger Notice naming the reason');
     assert.equal(notice.getAttribute('role'), 'alert', 'assertive: it reports a failed Save');
-    assert.match(notice.textContent, /Idrin Vale’s sessions weren’t saved\./, 'naming the row');
+    assert.ok(
+      notice.textContent.includes(
+        rendered(`${SESSIONS}.FailedNamedOne`, { name: nameOf('idrin') })
+      ),
+      'naming the row'
+    );
     assert.equal(
       notice.nextElementSibling,
       $('[data-iterative-supply-table]'),
@@ -372,7 +438,11 @@ describe('the Sessions screen', () => {
     await stepUp('brenna');
     await press('[data-iterative-supply-save]');
     assert.equal($('[data-iterative-supply-save]').getAttribute('aria-busy'), 'true');
-    assert.equal($('[data-iterative-supply-save]').textContent.trim(), 'Saving…');
+    assert.equal(
+      $('[data-iterative-supply-save]').textContent.trim(),
+      localized(`${SESSIONS}.Saving`)
+    );
+    assert.ok(!mentions($('[data-iterative-supply-save]').textContent, `${SESSIONS}.Save`));
   });
 
   it('names every character a Save left unsaved', async () => {
@@ -380,10 +450,40 @@ describe('the Sessions screen', () => {
     await stepUp('brenna');
     await stepUp('wren');
     await press('[data-iterative-supply-save]');
-    assert.match(
-      $('[data-iterative-supply-failed]').textContent,
-      /2 characters’ sessions weren’t saved: Brenna Ashfall,? and Wren Ashby\./
+    const names = game.i18n
+      .getListFormatter({ style: 'long', type: 'conjunction' })
+      .format([nameOf('brenna'), nameOf('wren')]);
+    assert.ok(
+      $('[data-iterative-supply-failed]').textContent.includes(
+        rendered(`${SESSIONS}.FailedNamed`, { count: 2, names })
+      )
     );
+  });
+
+  it('counts the characters a Save left unsaved when the roster no longer holds them', async () => {
+    const { actors, section } = await open({ answers: [new Error('socket closed')] });
+    await stepUp('brenna');
+    await press('[data-iterative-supply-save]');
+    actors.delete('brenna');
+    section.refreshSessionRoster();
+    await settle();
+    const failed = () => $('[data-iterative-supply-failed]').textContent;
+    assert.ok(failed().includes(localized(`${SESSIONS}.FailedOne`)), 'one character');
+    assert.ok(!mentions(failed(), `${SESSIONS}.FailedNamedOne`), 'no name to give');
+  });
+
+  it('counts several unsaved characters the roster no longer holds, naming none', async () => {
+    const { actors, section } = await open({ answers: [new Error('socket closed')] });
+    await stepUp('brenna');
+    await stepUp('wren');
+    await press('[data-iterative-supply-save]');
+    actors.delete('brenna');
+    actors.delete('wren');
+    section.refreshSessionRoster();
+    await settle();
+    const failed = $('[data-iterative-supply-failed]').textContent;
+    assert.ok(failed.includes(rendered(`${SESSIONS}.Failed`, { count: 2 })));
+    assert.ok(!mentions(failed, `${SESSIONS}.FailedNamed`), 'no names to list');
   });
 
   it('draws no search, "+1" or Save over an empty roster', async () => {
@@ -401,7 +501,7 @@ describe('the Sessions screen', () => {
     await stepUp('brenna');
     await choose('data-iterative-supply-mode', 'time');
     assert.equal(calls.updates.at(-1).sessionSupply.mode, 'time');
-    assert.equal(dirtyText(), 'No changes');
+    assert.equal(dirtyText(), rendered(`${SESSIONS}.NoChanges`));
     assert.equal(countOf('brenna'), 2);
   });
 
@@ -444,7 +544,7 @@ describe('the Sessions screen', () => {
     ]);
     assert.equal(discarded.result, true);
     await settle();
-    assert.equal(dirtyText(), 'No changes');
+    assert.equal(dirtyText(), rendered(`${SESSIONS}.NoChanges`));
     unmount(mounted);
     target.remove();
     await open({ confirm: 'save' });
@@ -583,7 +683,7 @@ describe('the Sessions screen', () => {
     await stepUp('brenna');
     assert.equal(await runRouteExitGuard(leaveGuard(), 'recipes'), false);
     await settle();
-    assert.equal(dirtyText(), '1 unsaved');
+    assert.equal(dirtyText(), rendered(`${SESSIONS}.Unsaved`, { count: 1 }));
     assert.equal(ctx.calls.sent.length, 0);
   });
 

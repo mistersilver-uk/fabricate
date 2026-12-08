@@ -1,4 +1,4 @@
-/** World Component registration for an imported component (issue 2218): the decision for one
+/** World Component registration for an imported component: the decision for one
  * in-system record and the single `fabricate.componentScope` write a run flushes. It reads no
  * crafting system, so a caller passes the in-system rows in. Contract: `data-models/spec.md`
  * § Component scope requirement 6. */

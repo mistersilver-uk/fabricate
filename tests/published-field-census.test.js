@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `Field` (issue 2601): the
+ * The module sheet and every component style against the published `Field`: the
  * selectors that name its root class, which of them a published field can match, where those sit
  * and what they draw, and the classes its file spells on the root. Two family rules name the field
  * itself, its column and a child `<span>` caption, the second unreachable in a published mount; the
@@ -32,9 +32,9 @@ import {
 } from './helpers/publishedComponentGate.js';
 
 /**
- * The published field's root: the classes its `size`, `face`, `type` and `invalid` write on it
- * (issue 2848), its `align` (issue 2900) and its `readOnly` (issue 2938), and the classes under which a rule redraws a field of Fabricate's own or the
- * control inside it.
+ * The published field's root: the classes its `size`, `face`, `type`, `invalid`, `align` and
+ * `readOnly` write on it, and the classes under which a rule redraws a field of Fabricate's own or
+ * the control inside it.
  */
 const FORM_CLASSES = Object.freeze({
   size: ['is-size-26', 'is-size-28', 'is-size-30', 'is-size-34'],
@@ -57,7 +57,6 @@ const FIELD = Object.freeze({
     'manager-drop-editor-card',
     'manager-character-modifier-row-card',
     'manager-economy-regen-grid',
-    'manager-import-mapping-controls',
     'manager-currency-strategy',
     'manager-currency-subunit-builder',
   ]),
@@ -89,7 +88,7 @@ const FIELD_SLOT_CHROME = Object.freeze([
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}`,
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}`,
   `${LIBRARY}: .fabricate-field.fabricate-field textarea`,
-  // The disabled face, which the two box rules above would otherwise out-rank (issue 3015).
+  // The disabled face, which the two box rules above would otherwise out-rank.
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}:disabled`,
   `${LIBRARY}: .fabricate-field.fabricate-field textarea:disabled`,
   `${LIBRARY}: .fabricate-field :is(input, textarea):focus`,
@@ -100,7 +99,7 @@ const FIELD_SLOT_CHROME = Object.freeze([
   'styles/fabricate-manager-recipe-editor.css: .fabricate-field.fabricate-field small',
 ]);
 
-/** The nineteen rules the six form keys' classes draw on a control in the slot (issues 2848, 2900 and 2938). */
+/** The nineteen rules the six form keys' classes draw on a control in the slot. */
 const NUMBER = ".fabricate-field.fabricate-field.is-type-number input[type='number']";
 const FIELD_FORM_CHROME = Object.freeze([
   ...FORM_CLASSES.size.map(
@@ -132,16 +131,16 @@ const ringOf = (rows, written) =>
   rows.filter((row) => row.written === written).map(({ rule }) => declarationsOf(rule));
 
 describe('the module sheet and every component style against the published Field', () => {
-  // The 68: the two family rules, the nineteen slot-chrome rules and the nineteen form rules;
-  // fifteen caller rules under a pinned ancestor, four of them in components; and thirteen on a
+  // The 67: the two family rules, the nineteen slot-chrome rules and the nineteen form rules;
+  // fourteen caller rules under a pinned ancestor, three of them in components; and thirteen on a
   // class no published key writes, ten of them in components.
-  it('reaches a published field through its two family rules, nineteen slot-chrome rules and nineteen form rules, of 68 that name its root', () => {
+  it('reaches a published field through its two family rules, nineteen slot-chrome rules and nineteen form rules, of 67 that name its root', () => {
     const census = shippedCensus(FIELD, 'Field');
     assert.deepEqual(
       writtenOf(reachingOf(census)),
       [...FIELD_FAMILY_RULES, ...FIELD_SLOT_CHROME, ...FIELD_FORM_CHROME].sort(byName)
     );
-    assert.equal(census.length, 68, 'the census of every selector naming the root');
+    assert.equal(census.length, 67, 'the census of every selector naming the root');
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
     assert.equal(inPartials, 54, 'the partials were read');
     assert.deepEqual(

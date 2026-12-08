@@ -1,7 +1,7 @@
 /**
  * The rich GM Interactable config panel: its shell's structure contract, its root's, and the
- * behaviour of the three seams whose contract is an order in time rather than a shape (issue 1697
- * retired this file's source-text pins). The pure view logic lives in
+ * behaviour of the three seams whose contract is an order in time rather than a shape.
+ * The pure view logic lives in
  * `interactable-config-view.test.js` and `interactable-config-actions.test.js`.
  */
 
@@ -42,7 +42,7 @@ import {
 
 const APP = 'src/ui/InteractableConfigApp.svelte.js';
 const ROOT = 'src/ui/svelte/apps/InteractableConfigRoot.svelte';
-/** The primitives this panel adopted (issue 1520). */
+/** The primitives this panel uses. */
 const NOTICE = 'src/ui/svelte/components/Notice.svelte';
 const STATUS_TOGGLE = 'src/ui/svelte/components/StatusToggle.svelte';
 const SELECT = 'src/ui/svelte/components/Select.svelte';
@@ -216,7 +216,7 @@ describe('InteractableConfigApp shell', () => {
   });
 
   defineStructureContract(
-    'delete decides scope via the pure ownership plan and applies it (issue 533)',
+    'delete decides scope via the pure ownership plan and applies it',
     seam('deleteInteractable'),
     {
       calls: [
@@ -256,7 +256,7 @@ describe('InteractableConfigApp shell', () => {
   });
 
   defineStructureContract(
-    'configures the source through the pure planner + the GM-routed write seam (issue 342)',
+    'configures the source through the pure planner + the GM-routed write seam',
     seam('configureSource'),
     {
       calls: ['_assertGM', 'planConfigureSource', 'writeBehavior', '_refresh'],
@@ -372,7 +372,7 @@ describe('InteractableConfigApp behaviour-write wrap (BUG: Disable/Lock no-op)',
     assert.deepEqual(updates, [{ system: { state: { locked: true } } }], 'wrapped under system, not raw state');
   });
 
-  // The order is the contract, and no contract row can state it (issue 1697). A row proves the
+  // The order is the contract, and no contract row can state it. A row proves the
   // right functions are named in the right seam; it cannot prove the marker reconcile waits for
   // the behaviour write to settle and then re-resolves, rather than reading a captured snapshot.
   // The app class imports a `.svelte` root Node cannot parse, so the module graph is loaded with
@@ -489,7 +489,7 @@ describe('InteractableConfigApp behaviour-write wrap (BUG: Disable/Lock no-op)',
     assert.equal(tile.hidden, false);
   });
 
-  describe('testAsPlayer needs a controlled token that has an actor (issue 1004)', () => {
+  describe('testAsPlayer needs a controlled token that has an actor', () => {
     let requests;
     let warnings;
     let realRequest;
@@ -615,7 +615,7 @@ describe('InteractableConfigRoot body', () => {
     { imports: ['../util/foundryBridge.js'], names: ['localize'], spells: ['FABRICATE.Canvas.Interactable.Config.'] }
   );
 
-  // EVERY LOCATOR THE SMOKE USES IS STILL EMITTED (issue 1520).
+  // Every locator the smoke uses is still emitted.
   it('still emits every data-interactable-* locator the Foundry smoke drives', () => {
     const locators = prefixedTokensIn(SMOKE_SOURCE, 'data-interactable-(?!manager-|browser-)');
     assert.ok(
@@ -639,7 +639,7 @@ describe('InteractableConfigRoot body', () => {
     attributes: [['class', 'fabricate-interactable-config']],
   });
 
-  // AN OPTION PANEL IS NEVER NARROWER THAN THE TRIGGER IT DROPS FROM (issue 1520 review).
+  // An option panel is never narrower than the trigger it drops from.
   defineStructureContract(
     'declares the cap as this window`s own width, so it never binds and the trigger decides',
     ROOT,
@@ -699,7 +699,7 @@ describe('InteractableConfigRoot body', () => {
     { calls: ['clamp'], reads: ['Math.max', 'Math.min'], names: ['triggerWidth', 'minWidth', 'maxWidth'] }
   );
 
-  // THE PANEL'S STYLING CONTRACT, STATED FORWARD (issue 1520).
+  // The panel's styling contract.
   it('renders the shared control primitives and keeps only its own layout classes', () => {
     assertWindowContract({ componentFile: ROOT, contract: CONFIG_PANEL_CONTRACT });
   });
@@ -740,7 +740,7 @@ describe('InteractableConfigRoot body', () => {
     );
   });
 
-  // And each switch reaches the `aria-pressed` branch (issue 1520 review). `StatusToggle` renders
+  // And each switch reaches the `aria-pressed` branch. `StatusToggle` renders
   // one of three hosts off its `as` prop, and only the default `button` host writes
   // `aria-pressed`: `as="checkbox"` renders a real checkbox and `as="indicator"` a
   // `<span role="img">`, neither of which announces a pressed state at all.
@@ -763,7 +763,7 @@ describe('InteractableConfigRoot body', () => {
     }
   });
 
-  // The two controls that declined the conversion, labelled by state (issue 1625).
+  // The two controls that declined the conversion, labelled by state.
   defineStructureContract('keeps Disabled and Locked as state-labelled pressed buttons, state on aria-pressed', ROOT, {
     spells: [
       'FABRICATE.Canvas.Interactable.Config.StateDisabled',
@@ -819,7 +819,7 @@ describe('InteractableConfigRoot body', () => {
   });
 
   defineStructureContract(
-    'pins the "Needs configuration" identity state + the picker write-through (issue 342)',
+    'pins the "Needs configuration" identity state + the picker write-through',
     ROOT,
     {
       reads: [
@@ -832,7 +832,7 @@ describe('InteractableConfigRoot body', () => {
       writes: ['data-interactable-identity-section'],
       spells: ['FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigTitle'],
       renders: ['Notice'],
-      // The failed load is the panel's other notice (issue 1779), so the banner is located by its hook.
+      // The failed load is the panel's other notice, so the banner is located by its hook.
       rendersTimes: [[{ at: 'Notice', where: ['data-interactable-needs-config', ''] }, 1]],
       gives: [
         { at: 'Notice', where: ['data-interactable-needs-config', ''], attribute: 'tone', is: 'warning' },
@@ -871,7 +871,7 @@ describe('InteractableConfigRoot body', () => {
     { property: [['warning', 'fas fa-triangle-exclamation']] }
   );
 
-  defineStructureContract('disambiguates same-named systems in the source picker (issue 346)', ROOT, {
+  defineStructureContract('disambiguates same-named systems in the source picker', ROOT, {
     imports: ['../util/systemDisambiguation.js'],
     callsWith: [
       ['buildSystemLabelMap', 'systemOptions'],

@@ -22,7 +22,7 @@ const productRoots = [
   resolve(repoRoot, 'styles')
 ];
 const allowedExtensions = new Set(['.js', '.svelte', '.css']);
-// The READ corpus is deliberately wider than `productRoots` above (issue 1499). Tokens are read
+// The READ corpus is deliberately wider than `productRoots` above. Tokens are read
 // from outside `src/ui` — `src/config/playerCharacterTypesMenu.js` does — and from `.mjs`, which
 // `allowedExtensions` omits.
 const readCorpusRoots = [resolve(repoRoot, 'src'), resolve(repoRoot, 'styles')];
@@ -56,9 +56,8 @@ const themePaletteAnchors = Object.freeze({
   'hearth-herb': ['#161C19', '#1F2924', '#2B3831', '#53695E', '#F1E9D8', '#C8A36E', '#9BB79E', '#AFC7A4', '#B98378'],
   'starglass-arcana': ['#121824', '#1A2232', '#243147', '#40506B', '#F2ECFF', '#9FC5E8', '#C7A6E6', '#9DC9BD', '#C78A96'],
   sovereign: ['#0A0E1A', '#101627', '#182036', '#2A3550', '#F2EAD6', '#CFC198', '#E4C066', '#81BE96', '#C96E66'],
-  // `foundry-native` carries a TENTH anchor. `#BC8963` was this palette's accent AND its
-  // warning, byte-identical, so one anchor pinned two roles and the accent could be re-pointed
-  // without moving an anchor at all (issue 1096 re-pointed it to `#D9B06D`). Both are listed:
+  // `foundry-native` carries a tenth anchor: `#D9B06D` is its accent and `#BC8963` its warning,
+  // two distinct values, so each role is pinned by its own anchor. Both are listed:
   'foundry-native': ['#0C0A14', '#111018', '#30282F', '#2E2833', '#F3F3F5', '#BC8963', '#D9B06D', '#706B70', '#617054', '#A16C60']
 });
 
@@ -81,7 +80,7 @@ function collectProductFiles(rootPath, extensions = allowedExtensions) {
   return files;
 }
 
-/** A partial is read as part of the module sheet, never on its own (issue 1711). */
+/** A partial is read as part of the module sheet, never on its own. */
 function isStylesheetPart(fullPath) {
   return STYLESHEET_PART_PATTERN.test(relative(repoRoot, fullPath).replaceAll('\\', '/'));
 }
@@ -97,7 +96,8 @@ function lineNumber(source, index) {
 function isInsideApprovedThemeBlock(filePath, source, index) {
   if (filePath !== cssPath) return false;
 
-  const productStylesStart = source.indexOf('/* ==========================================');
+  // The theme block ends where the first product rule begins.
+  const productStylesStart = source.indexOf('.fabricate :where(.window-content) h1');
   return productStylesStart !== -1 && index < productStylesStart;
 }
 
@@ -315,7 +315,7 @@ describe('Theme colour contract', () => {
     );
   });
 
-  // Issue 1782: a banded fill is a ramp key or a semantic tone, so the ramp's tokens are the whole
+  // A banded fill is a ramp key or a semantic tone, so the ramp's tokens are the whole
   // of what a fill can paint. A token this module emits that no theme declares paints nothing.
   it('declares every token the drop-rate ramp emits, and the banded bars mix no colour', () => {
     const css = readStylesheet();
@@ -338,10 +338,16 @@ describe('Theme colour contract', () => {
       'src/ui/svelte/apps/gathering/ChanceBar.svelte',
       'src/ui/svelte/components/BandedBar.svelte',
     ]) {
-      // ratchet-exempt(source-pin): issue 1782 V&A 4 names this absence; a mix is invisible to a mount
+      // ratchet-exempt(source-pin): a mix is invisible to a mount
       const source = readFileSync(resolve(repoRoot, path), 'utf8');
       assert.doesNotMatch(source, /color-mix\(/u, `${path} names a theme token instead of a mix`);
     }
+  });
+
+  it('anchors the end of the theme block on one product rule', () => {
+    const source = readStylesheet();
+    const anchor = '.fabricate :where(.window-content) h1';
+    assert.equal(source.split(anchor).length - 1, 1);
   });
 
   it('keeps product UI colour literals inside theme token declarations', () => {
@@ -355,7 +361,7 @@ describe('Theme colour contract', () => {
     );
   });
 
-  // Issue 1770: `mythwright` bases its ladder on `0 0 0`, not on `--fab-bg-0`, so the invariant is
+  // `mythwright` bases its ladder on `0 0 0`, not on `--fab-bg-0`, so the invariant is
   // one base per theme and ladder, never a fixed derivation.
   it('expresses each overlay ladder of every theme from one base triple', () => {
     const css = readStylesheet();
@@ -375,7 +381,7 @@ describe('Theme colour contract', () => {
     }
   });
 
-  it('reports a ladder with two bases and a rung that no longer reads as rgb', () => {
+  it('reports a ladder with two bases and a rung that does not read as rgb', () => {
     const twoBases = '--fab-overlay-dark-05: rgb(0 0 0 / 5%);\n--fab-overlay-dark-10: rgb(1 1 1 / 10%);';
     const hexRung = '--fab-overlay-dark-05: rgb(0 0 0 / 5%);\n--fab-overlay-dark-10: #000;';
     const commented = '/* --fab-overlay-dark-10: rgb(9 9 9 / 10%); */\n--fab-overlay-dark-05: rgb(0 0 0 / 5%);';

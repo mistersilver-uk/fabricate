@@ -43,10 +43,10 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-journal-view-',
   rawModules: [
-    // The Workpiece view an active iterative run draws (issue 3011).
+    // The Workpiece view an active iterative run draws.
     ...WORKPIECE_VIEW_RAW_MODULES,
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // Issue 1644: a candidate and its slot tile keep focus across a pending command.
+    // A candidate and its slot tile keep focus across a pending command.
     'src/ui/svelte/util/focusWhenEnabled.js',
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...ITERATIVE_ATTEMPT_RAW_MODULES,
@@ -56,26 +56,26 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/formatDuration.js',
     'src/ui/presenters/worldTimeLabel.js',
-    // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
+    // The shared authority-refusal wording the Journal panels and stores read.
     'src/ui/presenters/journalRunReasons.js',
     'src/systems/foundryCalendar.js',
     'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
-    // Issue 1773: a reward row's glyph.
+    // A reward row's glyph.
     'src/ui/presenters/resultKindGlyphs.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',
-    // Issue 1773: the award face's rows.
+    // The award face's rows.
     'src/ui/presenters/awardChoiceRows.js',
     'src/ui/svelte/apps/journal/runDetailPresentation.js',
-    // The roll line signs an executed margin with the shared formatter (issue 2005).
+    // The roll line signs an executed margin with the shared formatter.
     'src/utils/checkAdjustmentFormat.js',
     'src/utils/scalars.js',
     'src/ui/svelte/apps/journal/stageHeading.js',
     'src/ui/svelte/apps/journal/runRecovery.js',
-    // The run kinds the store filters by and the kind filter draws and counts (issue 1644).
+    // The run kinds the store filters by and the kind filter draws and counts.
     'src/ui/svelte/util/journalRunKinds.js',
-    // The real store the kind filter drives (issue 1518), and its raw closure.
+    // The real store the kind filter drives, and its raw closure.
     'src/ui/presenters/additionalDicePrompt.js',
     'src/systems/additionalDiceReach.js',
     'src/utils/fillPlaceholders.js',
@@ -131,7 +131,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/RunDetail.svelte', 'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte', 'src/ui/svelte/apps/journal/RunSummary.svelte', 'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
     'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
     'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/RecoveryEvidence.svelte', 'src/ui/svelte/apps/journal/ThisRun.svelte',
-    // The run-type multi-select and the box its rows draw (issue 1644).
+    // The run-type multi-select and the box its rows draw.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/apps/journal/JournalView.svelte',
@@ -438,7 +438,7 @@ describe('JournalView mounted behavior', () => {
     assert.match(outcomes[2].textContent, /progress/i);
   });
 
-  // Issue 3011, D-12: the lab's iterative workpieces as the real builder lists them.
+  // The lab's iterative workpieces as the real builder lists them.
   it('lists a workpiece boundary as Step done and an iterative record with its session count', async () => {
     installWorkpieceEnv();
     const { active, history } = workpieceRuns('iterative-list');
@@ -711,7 +711,7 @@ describe('JournalView mounted behavior', () => {
     assert.equal(target.querySelector('[data-segment-badge="4"]').textContent, '4');
   });
 
-  // Issue 1648, D-029/M19. The filter vocabulary must not diverge from the badge vocabulary.
+  // The filter vocabulary must not diverge from the badge vocabulary.
   it('offers All / Ready / In progress / Paused, with the merged count on the merged tab', async () => {
     const run = makeCraftingRun();
     const { store, calls } = makeJournal({
@@ -1010,7 +1010,7 @@ describe('JournalView mounted behavior', () => {
       assert.ok(
         row.querySelector(':scope .fabricate-list-row-meta > [data-yield-reading]') &&
           !row.querySelector('.fabricate-list-row-detail'),
-        'outside perRow the evidence is a sentence under the name (issue 2257 D15)'
+        'outside perRow the evidence is a sentence under the name'
       );
       assert.equal(row.className.includes('is-cleared'), false, 'an unknown outcome is not a hit');
       assert.equal(row.className.includes('is-missed'), false, 'nor a miss');
@@ -1047,7 +1047,7 @@ describe('JournalView mounted behavior', () => {
     assert.equal(run.gatheringYield.rollModel, 'perRow');
     assert.equal(run.gatheringYield.roll, null, 'the record has no root roll to share');
     const target = await mountHistory(run);
-    // #1648 A8: two INDEPENDENT rolls.
+    // Two independent rolls.
     assert.equal(
       target.querySelector('[data-yield-scale] .fab-yield-heading > .fab-kicker').textContent,
       `${HISTORY}ScalePerRow`
@@ -1063,7 +1063,7 @@ describe('JournalView mounted behavior', () => {
         (row) =>
           row.querySelector('.fabricate-list-row-detail') && !row.querySelector('[data-yield-reading]')
       ),
-      'a perRow row keeps its dense inline reading (issue 2257 D15)'
+      'a perRow row keeps its dense inline reading'
     );
     const evidence = 'exactly three fields: an effective roll equal to the raw roll adds nothing';
     assert.deepEqual(
@@ -1153,7 +1153,7 @@ describe('JournalView mounted behavior', () => {
     const ruleHint = (root) => root.querySelector('[data-outcome-ladder] .fab-outcome-hint').textContent;
     assert.match(ruleHint(routedTarget), /Yields\.RoutedRule$/u);
 
-    // Issue 2005: a roll-under or character-value ladder states its own selection rule.
+    // A roll-under or character-value ladder states its own selection rule.
     for (const [ladderRule, key] of [
       ['under', /Yields\.RoutedRuleUnder$/u],
       ['underStrict', /Yields\.RoutedRuleUnderStrict$/u],
@@ -1370,7 +1370,7 @@ describe('JournalView mounted behavior', () => {
     store.viewedStageIndex = 1;
     const futureTarget = await harness.mount({ services: makeServices(store) });
     assert.ok(!futureTarget.querySelector('[data-journal-summary]'));
-    // D-025: a future stage states the time it NEEDS in words; only a live countdown is H:M:S.
+    // A future stage states the time it needs in words; only a live countdown is H:M:S.
     assert.match(
       futureTarget.querySelector('[data-stage-card]').textContent,
       /Duration\.HourMany:\{"count":2\}/u
@@ -1405,7 +1405,7 @@ describe('JournalView mounted behavior', () => {
     assert.ok(!cleared.querySelector('[data-journal-command-error]'));
   });
 
-  it('records the window a retry came from as the host of the roll it starts (issue 2053)', async () => {
+  it('records the window a retry came from as the host of the roll it starts', async () => {
     const { activeRollPromptOrigin } = await harness.loadRawModule(
       'src/ui/svelte/util/rollPromptOrigin.js'
     );
@@ -1430,8 +1430,8 @@ describe('JournalView mounted behavior', () => {
   });
 
   it('offers the GM the release on the very run whose own evidence is uncertain', async () => {
-    // M27: the run holding the uncertain effect reports `recoveryRequired` from its OWN
-    // evidence, so the notice that describes it used to answer `claim: null` and withhold the
+    // The run holding the uncertain effect reports `recoveryRequired` from its own
+    // evidence, so the notice that describes it must not answer `claim: null` and withhold the
     // one control that can clear the claim blocking the world. It is the run a GM opens first.
     const run = makeCraftingRun({
       lifecycleContract: 'current', lifecycleVersion: 1,
@@ -1721,7 +1721,7 @@ describe('JournalView mounted behavior', () => {
       assert.ok(document.activeElement === kindTrigger(target), 'focus is back on the trigger');
     });
 
-    it('reaches "Show all run types" by Tab from the open trigger, and moves on from it (issue 2702)', async () => {
+    it('reaches "Show all run types" by Tab from the open trigger, and moves on from it', async () => {
       const { target } = await mountStore();
       await showOnly(target, ['salvage']);
       const showAll = openKinds(target).querySelector('[data-journal-kind-show-all]');
@@ -1781,7 +1781,7 @@ describe('JournalView mounted behavior', () => {
   });
 });
 
-describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)', () => {
+describe('JournalView under a Session Supply and a Post-goal Rest', () => {
   before(async () => {
     await harness.setup();
   });

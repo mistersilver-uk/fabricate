@@ -1,7 +1,7 @@
 /**
  * The Gathering Settings tab's two condition panels, Times of day and Weather conditions, as a GM
  * drives them: the toggle, the current-value select, the add form, the value pills, and the add
- * forms a crafting-system switch clears (issue 2431).
+ * forms a crafting-system switch clears.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -99,7 +99,7 @@ async function pickAnotherAddIcon(kind) {
   assert.notEqual(addIcon(kind), before, `the ${kind} add icon changed`);
 }
 
-describe('the Gathering Settings condition panels (issue 2431 characterization)', () => {
+describe('the Gathering Settings condition panels, characterized', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });

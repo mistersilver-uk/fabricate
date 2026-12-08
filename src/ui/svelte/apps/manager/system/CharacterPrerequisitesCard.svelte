@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Character prerequisites (issue 544) — the editor for the world's library of reusable
+  Character prerequisites — the editor for the world's library of reusable
   pass/fail conditions (property path + comparison + value) the GM attaches to gate
   actions: learning a recipe, wielding a tool. One item open at a time. The collapsed
   header shows the name and a live `@path op value` preview; the expanded body edits
@@ -8,11 +8,9 @@
   false / exists) hide the value field.
 
   It is the whole body of World > Rules & Resources > Character prerequisites, whose page
-  shell (`world/WorldPrerequisitesTab.svelte`) adds only the reorder live region. It was a
-  collapsible card on the System Settings tab until issue 1311; the collapse toggle went
-  with the move, because on that tab collapsing yielded space to the sibling cards below it
-  and as a whole route there is nothing to make room for. The "every system" scope chip went
-  the same way: the World rail states the scope itself now.
+  shell (`world/WorldPrerequisitesTab.svelte`) adds only the reorder live region. It has no
+  collapse toggle, because as a whole route there is no sibling card to make room for, and no
+  "every system" scope chip, because the World rail states the scope itself.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -35,16 +33,16 @@
     onAdd = async () => null,
     onUpdate = async () => {},
     onDelete = async () => {},
-    // Manual reorder (issue 768). Called with (fromIndex, toIndex, name); the caller
+    // Manual reorder. Called with (fromIndex, toIndex, name); the caller
     // owns the store op and the polite announcement of the new position, which belongs
     // to the route rather than to this card. Array order IS the persisted order, so no
     // new field is threaded.
     onReorder = async () => {},
     onSeedPresets = async () => {},
-    // Cross-library copy (issue 768). When set, each row shows a "Copy to Modifiers"
-    // button that hands the RAW entry back to the caller, which owns the mapping, the
-    // destination store add and — since the destination became a sibling route in issue
-    // 1311 — the navigation to it.
+    // Cross-library copy. When set, each row shows a "Copy to Modifiers"
+    // button that hands the raw entry back to the caller, which owns the mapping, the
+    // destination store add and — because the destination is a sibling route — the navigation
+    // to it.
     onCopyToModifier = null,
     // The caller requests opening a freshly-copied entry in edit mode; the nonce
     // forces the effect to re-fire even when the id-run is unchanged.
@@ -85,10 +83,13 @@
   // THE OPERATOR VOCABULARY, mapped once for the shared `<Select>` rather than per row. The
   // labels are carried verbatim from the `<option>` text this replaced, including the `symbol ·
   // label` join a valueless operator does not take, so nothing a GM reads changes.
-  const operatorOptions = PREREQUISITE_OPERATORS.map((operator) => ({
-    value: operator.id,
-    label: operator.valueless ? operator.label : `${operator.symbol} · ${operator.label}`,
-  }));
+  const operatorOptions = PREREQUISITE_OPERATORS.map((operator) => {
+    const words = localize(operator.labelKey);
+    return {
+      value: operator.id,
+      label: operator.valueless ? words : `${operator.symbol} · ${words}`,
+    };
+  });
 
   // The caption id, per ROW rather than per component: the library renders one of these per
   // prerequisite, and two triggers pointing at one caption would name both controls the same.
@@ -290,8 +291,8 @@
                       />
                     </div>
                   </Field>
-                  <!-- A `Field as="div"` RATHER THAN THE `as="label"` THIS WAS (issue 1510). The
-                       select is the shared `<Select>` now, so the control is a `<button>` opening
+                  <!-- A `Field as="div"` rather than `as="label"`. The
+                       select is the shared `<Select>`, so the control is a `<button>` opening
                        a portaled panel — and a `<label>` forwards a caption click into it, which
                        from the open state dismisses the panel on `mousedown` and re-opens it on
                        the forwarded click. The caption keeps its class and its `visually-hidden`
@@ -345,11 +346,10 @@
 </section>
 
 <style>
-  /* THE WIDTH THE ELEMENT-TYPED SHEET RULE NO LONGER SUPPLIES (issue 1510).
-     `.fabricate-field.fabricate-field select { width: 100% }` painted this control until it became
-     a `<button>`, and `.fabricate-select-trigger` declares no width at all by design — a
-     trigger's box belongs to the row it sits in. Without this rule the button hugs its value, so
-     the operator control measured 72.91px on "is false", 92.28px on "≥ · at least" and 109.66px
+  /* The width of the operator control. `.fabricate-select-trigger` declares no width at all by
+     design, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
+     `<button>`; a trigger's box belongs to the row it sits in. Without this rule the button hugs
+     its value, so the operator control measured 72.91px on "is false", 92.28px on "≥ · at least" and 109.66px
      on "≠ · not equals" inside a 218px column, and picking a different comparison visibly
      re-flowed the path and value fields beside it. Measured in Chromium against the fixture's
      declared Arial face; the same three values render at one width with it.

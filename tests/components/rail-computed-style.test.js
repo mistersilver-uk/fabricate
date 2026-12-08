@@ -1,4 +1,4 @@
-/** Issue 1782 — the library `<Rail>`'s rhythm and kicker type, measured in a real browser. */
+/** The library `<Rail>`'s rhythm and kicker type, measured in a real browser. */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import test, { after, before } from 'node:test';

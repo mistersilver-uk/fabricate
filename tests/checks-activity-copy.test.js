@@ -1,4 +1,4 @@
-/** The Checks route's per-activity words (issue 2006 moved them out of `ChecksView.svelte`). */
+/** The Checks route's per-activity words. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

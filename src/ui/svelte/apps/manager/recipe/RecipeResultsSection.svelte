@@ -56,7 +56,7 @@
     // Progressive systems award this group's results in order; forwarded to the group card.
     progressive = false,
     // Whether this scope is the recipe, or the TERMINAL step of a multi-step recipe. Only a
-    // terminal scope must produce, so an empty group elsewhere is legal (issue 1907). Defaults
+    // terminal scope must produce, so an empty group elsewhere is legal. Defaults
     // true so a caller with no step concept keeps today's danger-toned empty panel.
     isTerminalStep = true,
     onAssignIngredientSet = () => {},

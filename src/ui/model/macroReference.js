@@ -1,4 +1,4 @@
-/** Resolving a linked Macro for an authoring surface (issue 1036). */
+/** Resolving a linked Macro for an authoring surface. */
 
 /** Why a dropped macro was refused. */
 export const MACRO_DROP_REJECTED_MISSING = 'missing';
@@ -63,7 +63,7 @@ export function resolveMacroDoc(uuid, onResolved) {
 
 /**
  * Own the subscribe, the re-read on a change to one of `fields`, cancelling a stale read and
- * `Hooks.off`, for a `read(uuid, cb)` resolver. Returns one cleanup (issue 3020).
+ * `Hooks.off`, for a `read(uuid, cb)` resolver. Returns one cleanup.
  */
 function followMacro(uuid, fields, read, onResolved) {
   const linked = String(uuid || '').trim();
@@ -89,14 +89,14 @@ function followMacro(uuid, fields, read, onResolved) {
 
 /**
  * `resolveMacroName`, kept current: the name is read again when Foundry updates or deletes the
- * linked Macro, so a rename shows without relinking (issue 3020). The link stays the uuid.
+ * linked Macro, so a rename shows without relinking. The link stays the uuid.
  * Returns one cleanup that cancels a pending read and drops the hook subscriptions.
  */
 export function watchMacroName(uuid, onResolved) {
   return followMacro(uuid, ['name'], resolveMacroName, onResolved);
 }
 
-/** `watchMacroName` for `{ name, img, missing }`: an img change re-reads too (issue 3147). */
+/** `watchMacroName` for `{ name, img, missing }`: an img change re-reads too. */
 export function watchMacroDoc(uuid, onResolved) {
   return followMacro(uuid, ['name', 'img'], resolveMacroDoc, onResolved);
 }

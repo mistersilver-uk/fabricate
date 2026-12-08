@@ -1,5 +1,5 @@
 /**
- * The filter behind every "omitted when default" table (issues 1087, 1135): a write-side reduction
+ * The filter behind every "omitted when default" table: a write-side reduction
  * with no migration and no change in meaning. A key is omittable only where no reader tells
  * absence from the default, audited per field (`data-models/spec.md` Recipe requirement 18).
  * Dependency-free: the mounted harnesses copy it raw, and a missing import cancels the suite.

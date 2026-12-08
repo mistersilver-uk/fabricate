@@ -2,7 +2,7 @@
 <!--
   The gathering, travel and environment inspector rail: the branch chain that picks the task,
   event, rules or travel leaf, and the two states it owns itself — the selected
-  environment's summary and the empty-library setup card (issue 1707).
+  environment's summary and the empty-library setup card.
 
   Every reader and writer arrives as a prop from the shell, which still owns the state; the
   one `bind:` prop is the character-modifier search term, shared by both subjects.

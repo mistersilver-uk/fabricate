@@ -1,5 +1,5 @@
 /**
- * The published `Typeahead` in Chromium (issue 2860), mounted live through a fresh seam on the
+ * The published `Typeahead` in Chromium, mounted live through a fresh seam on the
  * adapter's own runtime by `tests/fixtures/published-typeahead/`: the list's box against the field
  * beneath it, flipped above it at the viewport's foot, at its floor beside a narrow field and at
  * its height cap; hittable over a clipping, isolating ancestor in a Fabricate window, a Manager

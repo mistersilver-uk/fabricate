@@ -1,5 +1,5 @@
 /**
- * `adminStore.applyRecipeBulkEdit(recipeIds, edit)` (issue 1010) — the store-public surface over
+ * `adminStore.applyRecipeBulkEdit(recipeIds, edit)` — the store-public surface over
  * `CraftingSystemManager.applyBulkEditToRecipes`. The core contract under test is the UNPRUNED
  * forward.
  */
@@ -67,7 +67,7 @@ function buildStore({ applyImpl, worldHasSystems = true } = {}) {
   return { store: createAdminStore(services), calls, errors, recipes };
 }
 
-describe('adminStore.applyRecipeBulkEdit (issue 1010)', () => {
+describe('adminStore.applyRecipeBulkEdit', () => {
   it('calls the set-apply primitive with the selected system id and the staged edit', async () => {
     const { store, calls } = buildStore();
     await store.selectSystem('sys1');

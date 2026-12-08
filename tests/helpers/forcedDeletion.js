@@ -1,5 +1,5 @@
 /**
- * Doubles for Foundry's forced-deletion forms (issue 1842): V13's `-=<key>: null` and V14's
+ * Doubles for Foundry's forced-deletion forms: V13's `-=<key>: null` and V14's
  * `foundry.data.operators.ForcedDeletion` at the bare key; and for its forced-replacement forms,
  * V13's `==<key>: value` and V14's `ForcedReplacement.create(value)` at the bare key.
  */

@@ -1,7 +1,7 @@
 /**
- * The pure, row-agnostic selection model shared by the GM manager's bulk-edit browsers (issues 772
- * and 1010), extracted so the second studio is not the copy SonarCloud's new-code duplication gate
- * counts. Only the SELECTION is one concept; the staged drafts stay per-studio mirrors.
+ * The pure, row-agnostic selection model shared by the GM manager's bulk-edit browsers, so the
+ * second studio is not the copy SonarCloud's new-code duplication gate counts. Only the
+ * selection is one concept; the staged drafts stay per-studio mirrors.
  * `cycleTriStateStaging` is here for the same duplication reason — it is the leave → add → remove
  * machine, parameterised on two list keys and ignorant of the nouns. It imports NOTHING, because
  * every mounted-Svelte suite naming it inherits its closure, and every helper returns a NEW `Set`.

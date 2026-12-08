@@ -1,5 +1,5 @@
 /**
- * Test doubles for a resource an actor stores (issue 2008): core's dotted `foundry.utils`
+ * Test doubles for a resource an actor stores: core's dotted `foundry.utils`
  * property readers, and an actor whose `_source` holds the resource its `update` writes.
  */
 

@@ -1,4 +1,4 @@
-/** Bring a Playwright page to a joined, Fabricate-ready Gamemaster session (issues #1088, #2007). */
+/** Bring a Playwright page to a joined, Fabricate-ready Gamemaster session. */
 
 import {
   acceptLicenseIfPresent,

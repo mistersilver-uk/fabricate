@@ -1,5 +1,5 @@
 /**
- * The computed census every View Lab frame passes before its screenshot (issue 1523): a painted
+ * The computed census every View Lab frame passes before its screenshot: a painted
  * control or art tile at a ladder height draws its band's corner, and no mono text computes above
  * 500. It reads what the browser resolved, so an inherited weight or a host rule is judged too.
  */

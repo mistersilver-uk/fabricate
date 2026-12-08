@@ -20,7 +20,7 @@
     saving = false,
     onAdd = () => {},
     onRemove = () => {},
-    // ── THE TWO PICKERS' VIEW-STATE IS LIFTED (issue 1438) ───────────────────────────────
+    // ── The two pickers' view-state is lifted ───────────────────────────────
     // Both searches and both pages live on an object World > Travel's owner holds, because
     // collapsing the realm row unmounts this editor and the Realms tab unmounts underneath it.
     browserState = $bindable(null),
@@ -46,7 +46,7 @@
 
   // "Which environments is this realm still missing" is a question about ONE realm, so the two
   // terms and pages reset when the realm changes. The sentinel lives on the lifted object for
-  // the reason issue 1036 recorded for the studios: a component-local one re-initialises on
+  // the reason the studios do the same: a component-local one re-initialises on
   // every mount, so re-expanding the same row would read as a realm change and clear the state
   // the lift exists to preserve.
   $effect(() => {

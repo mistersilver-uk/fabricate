@@ -1,5 +1,5 @@
 /**
- * Issue 3210 — the routed check's strip drawn in Chromium, from the facts `routedCheckStripModel`
+ * The routed check's strip drawn in Chromium, from the facts `routedCheckStripModel`
  * builds: each detail line sits under its value and wraps inside its fact with no horizontal
  * overflow at 880px and at a narrow card, a long tier-name list included, and the strip keeps its
  * own 1px frame. The real Check card's difficulty `Well` keeps the well geometry inside the card.
@@ -43,7 +43,7 @@ const CASES = Object.freeze({
   'token-280': [relative(['Failure', 'X'.repeat(60), 'Success']), 280],
 });
 
-describe('the routed check strip, drawn (issue 3210)', () => {
+describe('the routed check strip, drawn', () => {
   let browser;
   let page;
 
@@ -144,7 +144,7 @@ describe('the routed check strip, drawn (issue 3210)', () => {
   });
 });
 
-describe('the difficulty Well inside the Check card, drawn (issue 3210)', () => {
+describe('the difficulty Well inside the Check card, drawn', () => {
   const SECTION = 'src/ui/svelte/apps/manager/iterative/ActionCheckSection.svelte';
   const STYLED = [
     'src/ui/svelte/components/Well.svelte',

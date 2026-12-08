@@ -1,6 +1,6 @@
 /**
  * The run journal's words for a crafting check: the step label, the anchor it grades against and
- * the header's mode. A success-counting check (issue 2006) names its successes needed and die,
+ * the header's mode. A success-counting check names its successes needed and die,
  * never its retained formula or a DC, and an executed count reads its net against the check's own
  * successes needed.
  */
@@ -28,7 +28,7 @@ const MODE_LABEL_KEYS = Object.freeze({
 
 /**
  * The header's mode label key, `fallback`'s for an unknown mode, else null. `simple` reads
- * "Standard (DC)" only for a check graded against a DC; `dcLess` reads "Standard" (issue 2133).
+ * "Standard (DC)" only for a check graded against a DC; `dcLess` reads "Standard".
  */
 export function journalModeLabelKey(mode, { dcLess = false, fallback = null } = {}) {
   const known = Object.hasOwn(MODE_LABEL_KEYS, mode) ? mode : fallback;
@@ -64,7 +64,7 @@ export function activeModeLabelKey({ mode, config }) {
  * `{ net, required, zeroPool }` from persisted count evidence. A pass/fail margin is taken from
  * the check's own count, so `required` is `total − margin`. A routed margin is taken from its
  * matched tier, so `required` is the current `need`'s count, as the step label states it, only
- * while the record agrees with it (issue 2133); a fixed range or a drifted record states none.
+ * while the record agrees with it; a fixed range or a drifted record states none.
  */
 export function executedCount(data, need = null) {
   const net = Number.isFinite(data?.total) ? data.total : null;
@@ -99,9 +99,9 @@ export function recordedNumber(value) {
   return typeof value === 'string' && value.trim() === '' ? null : laxNumberOrNull(value);
 }
 
-/** Outside sum/over/fixed a roll names its executed target and margin, never a DC (issue 2005). */
+/** Outside sum/over/fixed a roll names its executed target and margin, never a DC. */
 export function executedTargetFields(data, need = null) {
-  // A count's `target` is a per-die face: its line reads its net and required count (issue 2006).
+  // A count's `target` is a per-die face: its line reads its net and required count.
   if (data.product === 'count') {
     return { target: null, margin: null, count: executedCount(data, need) };
   }

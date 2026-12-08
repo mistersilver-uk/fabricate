@@ -1,4 +1,4 @@
-/** The GM warning for rows a save could not link to the world catalogue (issue 2554): one toast
+/** The GM warning for rows a save could not link to the world catalogue: one toast
  * per system naming at most five rows, each `(systemId, entityType, rowId)` once per client
  * session, with the full list in the console. Never blocks the save. */
 import {

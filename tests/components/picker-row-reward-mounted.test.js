@@ -1,5 +1,5 @@
 /**
- * A reward row (issue 1773): a named currency result opens its naming body, says plainly when it
+ * A reward row: a named currency result opens its naming body, says plainly when it
  * is empty and stays complete without it; a knowledge result draws no amount and one help line;
  * neither appears on an ingredient row; and a currency result rolls its amount as a component does.
  * A knowledge row is read-only where learning is unobservable and says so where its recipe is gone,
@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { fromValue, toValue } from '../../src/ui/svelte/components/pickerRowKinds.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   RESULT_ROW_COMPILED_MODULES,
@@ -19,6 +20,8 @@ import {
   TYPEAHEAD_RUNE_MODULES,
 } from '../helpers/svelte-component-harness.js';
 
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
+let restoreI18n;
 const ROW_PATH = 'src/ui/svelte/components/PickerRow.svelte';
 
 const harness = createMountedComponentHarness({
@@ -70,8 +73,14 @@ async function type(field, text) {
 
 const closing = (target) => target.querySelector('[data-recipe-reward-closing]').textContent.trim();
 
-before(() => harness.setup());
-after(() => harness.teardown());
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('PickerRow: the currency naming body', () => {
@@ -81,12 +90,13 @@ describe('PickerRow: the currency naming body', () => {
     assert.ok(body, 'a named currency result opens the body');
     assert.equal(body.querySelector('[data-recipe-reward-label]').value, '');
     assert.equal(body.querySelector('[data-recipe-reward-reason]').value, '');
-    assert.equal(closing(target), 'No description — the player just sees Gold.');
+    const goldName = CATALOGUE.currency[0].label;
+    assert.equal(closing(target), rendered(`${RECIPE}.RewardNoDescription`, { unit: goldName }));
     assert.equal(values.length, 0, 'an empty body writes nothing: the row is complete');
 
     await type(body.querySelector('[data-recipe-reward-label]'), 'Wages');
     assert.equal(fromValue(GOLD, values.at(-1)).label, 'Wages');
-    assert.equal(closing(target), 'The player sees: Wages');
+    assert.equal(closing(target), rendered(`${RECIPE}.RewardPlayerSees`, { text: 'Wages' }));
 
     await type(target.querySelector('[data-recipe-reward-reason]'), 'Paid for the pelts');
     assert.deepEqual(fromValue(GOLD, values.at(-1)), {
@@ -94,11 +104,17 @@ describe('PickerRow: the currency naming body', () => {
       label: 'Wages',
       reason: 'Paid for the pelts',
     });
-    assert.equal(closing(target), 'The player sees: Wages · Paid for the pelts');
+    assert.equal(
+      closing(target),
+      rendered(`${RECIPE}.RewardPlayerSees`, { text: 'Wages · Paid for the pelts' })
+    );
 
     await type(target.querySelector('[data-recipe-reward-label]'), '');
     assert.ok(!Object.hasOwn(fromValue(GOLD, values.at(-1)), 'label'), 'a blank label goes');
-    assert.equal(closing(target), 'The player sees: Gold · Paid for the pelts');
+    assert.equal(
+      closing(target),
+      rendered(`${RECIPE}.RewardPlayerSees`, { text: `${goldName} · Paid for the pelts` })
+    );
   });
 
   it('opens on no ingredient row, no unnamed currency, and no component result', async () => {
@@ -152,15 +168,14 @@ describe('PickerRow: a knowledge result', () => {
     const { target } = await mountReward(LORE);
     assert.equal(
       target.querySelector('.manager-recipe-option-chosen-name').textContent,
-      'Forge Sword'
+      CATALOGUE.knowledge[0].label
     );
     assert.ok(!target.querySelector('[data-stepper-input]'), 'a recipe is taught once');
     assert.ok(!target.querySelector('[data-recipe-option-amount-mode]'), 'and never rolled');
     assert.ok(!target.querySelector(BODY), 'it opens no naming body');
     assert.equal(
       target.querySelector('[data-recipe-knowledge-hint]').textContent.trim(),
-      'Crafting this teaches the recipe. Players see its name in the results only if they can ' +
-        'already see that recipe; otherwise they see “Unknown recipe”.'
+      localized(`${RECIPE}.KnowledgeResultHint`)
     );
   });
 
@@ -170,8 +185,8 @@ describe('PickerRow: a knowledge result', () => {
       { catalogue: { ...CATALOGUE, knowledge: [] } }
     );
     const field = target.querySelector('[data-recipe-option-search]');
-    assert.equal(field.placeholder, 'No recipes to teach');
-    assert.equal(field.getAttribute('aria-label'), 'Search recipes...');
+    assert.equal(field.placeholder, localized(`${RECIPE}.NoRecipesToTeach`));
+    assert.equal(field.getAttribute('aria-label'), localized(`${RECIPE}.RecipeSearchPlaceholder`));
     assert.ok(
       target.querySelector('.manager-recipe-option-name-field[data-recipe-option-knowledge]'),
       'the field marks its kind'
@@ -184,21 +199,17 @@ describe('PickerRow: a knowledge result its system cannot honour', () => {
     const { target } = await mountReward(LORE, { readonlyKinds: ['knowledge'] });
     assert.equal(
       target.querySelector('[data-recipe-knowledge-readonly]').textContent.trim(),
-      'Forge Sword',
+      CATALOGUE.knowledge[0].label,
       'the taught recipe stays visible'
     );
     assert.equal(
       target.querySelector('[data-recipe-knowledge-disabled]').textContent.trim(),
-      'Learning off'
+      localized(`${RECIPE}.KnowledgeDisabledTag`)
     );
     assert.ok(!target.querySelector('[data-recipe-option-search]'), 'nothing to re-point');
     const hint = target.querySelector('[data-recipe-knowledge-hint]');
     assert.equal(hint.dataset.recipeKnowledgeHint, 'learning-off');
-    assert.equal(
-      hint.textContent.trim(),
-      'Players on this system never see learned recipes, so this row cannot be awarded until a ' +
-        'visibility mode that reveals learned recipes is chosen.'
-    );
+    assert.equal(hint.textContent.trim(), localized(`${RECIPE}.KnowledgeDisabledHint`));
   });
 
   it('names a taught recipe its system no longer holds as missing, beside the row’s remove', async () => {
@@ -206,17 +217,16 @@ describe('PickerRow: a knowledge result its system cannot honour', () => {
     const face = target.querySelector('[data-recipe-option-missing="r-gone"]');
     assert.equal(
       face?.querySelector('.manager-recipe-req-tag').textContent.trim(),
-      'Missing recipe'
+      localized(`${RECIPE}.MissingRecipe`)
     );
     assert.ok(!target.querySelector('[data-recipe-option-search]'), 'never an unnamed search');
     assert.ok(target.querySelector('[data-recipe-remove="result-item"]'), 'and it can be removed');
-    const hint =
-      'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.';
+    const hint = localized(`${RECIPE}.MissingRecipeHint`);
     assert.equal(
       face.outerHTML.replace(/picker-row-unknown-\d+/, 'picker-row-unknown-N'),
       '<span class="manager-recipe-option-name-field" data-recipe-option-knowledge="" ' +
         'data-recipe-option-missing="r-gone"><span class="manager-recipe-req-tag is-disabled" ' +
-        `title="${hint}">Missing recipe</span> <span hidden="" id="picker-row-unknown-N">${hint}` +
+        `title="${hint}">${localized(`${RECIPE}.MissingRecipe`)}</span> <span hidden="" id="picker-row-unknown-N">${hint}` +
         '</span></span>',
       'the knowledge face draws as it did before component and currency gained theirs'
     );

@@ -1,7 +1,7 @@
 /**
  * Edge coverage for the active-GM Foundry glue in `interactableSocketBridge.js`: the three mutation
  * seams reachable over the shared `module.fabricate` socket (`applyInteractableBehaviorUpdate`,
- * `applyInteractableVisualUpdate`, `applyInteractableVisualDelete`) (issue 593).
+ * `applyInteractableVisualUpdate`, `applyInteractableVisualDelete`).
  */
 
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -246,7 +246,7 @@ describe('applyInteractableVisualDelete ownership guard', () => {
   });
 });
 
-// Sender authentication (issue 593): handleInteractableSocketMessage gates the privileged edges on
+// Sender authentication: handleInteractableSocketMessage gates the privileged edges on
 // the server-attested socket SENDER (the trusted 2nd callback arg), not the receiver alone.
 
 const GM_ID = 'gm1';
@@ -277,7 +277,7 @@ const NON_GM_SENDER = { senderId: 'player1', isSenderGM: (id) => id === GM_ID };
 // A GM sender.
 const GM_SENDER = { senderId: GM_ID, isSenderGM: (id) => id === GM_ID };
 
-describe('handleInteractableSocketMessage sender authentication (issue 593)', () => {
+describe('handleInteractableSocketMessage sender authentication', () => {
   it('refuses a NON-GM VISUAL_DELETE against a genuinely-linked tile (no delete, warns)', async () => {
     const doc = makeVisual(OWNED_VISUAL_FLAGS);
     installActiveGmWorld({ visual: doc, linkedBehavior: makeLinkedBehavior(VISUAL_UUID) });
@@ -337,7 +337,7 @@ describe('handleInteractableSocketMessage sender authentication (issue 593)', ()
     assert.equal(warnings.length, 1);
   });
 
-  it('blocks the full #534 3-message chain replayed from a NON-GM sender (foreign tile untouched)', async () => {
+  it('blocks the full 3-message chain replayed from a NON-GM sender (foreign tile untouched)', async () => {
     // The foreign target tile the attacker wants to delete. It carries no genuine
     // link; the behaviour is a real fabricate.interactable the attacker discovered.
     const foreignTile = makeVisual({});
@@ -410,7 +410,7 @@ describe('handleInteractableSocketMessage sender authentication (issue 593)', ()
       NON_GM_SENDER
     );
     await Promise.resolve();
-    assert.equal(behavior.calls.length, 1, 'the issue-302 scoped-pool decrement is applied');
+    assert.equal(behavior.calls.length, 1, 'the scoped-pool decrement is applied');
     assert.deepEqual(behavior.calls[0], { system: { node: { current: 2 } } });
   });
 

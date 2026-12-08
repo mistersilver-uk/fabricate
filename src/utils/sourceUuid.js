@@ -75,12 +75,12 @@ function claimsAny(definition, uuids) {
 }
 
 /** A snapshot's registered and origin uuids: the claims a find-existing may match, since an alias
- * it records is a compendium source that does not resolve (issue 2246). */
+ * it records is a compendium source that does not resolve. */
 function primaryClaims(snapshot) {
   return [snapshot?.registeredItemUuid, snapshot?.originItemUuid].filter(Boolean);
 }
 
-// Whether a durable id naming `named` is an inherited marker (issues 2217, 2246): `named` claims
+// Whether a durable id naming `named` is an inherited marker: `named` claims
 // none of the uuids in `own`, and the source is a clone, or its compendium source is not one of
 // `snapshot`'s primary claims (a derivative, or a source that does not resolve) and `named` does
 // not carry its stored name. A clone's name is not read.
@@ -93,7 +93,7 @@ function isInheritedMarker(named, source, snapshot, own) {
   return !name || name !== normalizeMatchName(named.name);
 }
 
-/** The definition a registration source already has (issue 2217): a durable id its flags carry,
+/** The definition a registration source already has: a durable id its flags carry,
  * then a claim on its own uuid, then any reference in `claimed`, by default `snapshot`'s registered
  * and origin uuids. A durable id is skipped when `isInheritedMarker` holds for the one it names. */
 export function findRegisteredDefinition(
@@ -116,7 +116,7 @@ export function findRegisteredDefinition(
   );
 }
 
-/** A re-registration neither adds nor releases a compendium-source claim (issue 2217): when
+/** A re-registration neither adds nor releases a compendium-source claim: when
  * `existing` claims the source's own uuid, a claim it lacks is withheld from `snapshot` and one it
  * holds stays as an alias once the origin moves off it. Any other pairing answers `snapshot`. */
 export function settleCompendiumClaim(snapshot, existing, source) {
@@ -228,7 +228,7 @@ export function resolveComponentForItem(item, components, systemId) {
   return findBySourceRefs(getDefinitionIndex(candidates), itemRefs);
 }
 
-/** The Tool analogue of {@link resolveComponentForItem} (issue 561). */
+/** The Tool analogue of {@link resolveComponentForItem}. */
 export function resolveToolForItem(item, tools, systemId) {
   if (!item || typeof item !== 'object') return null;
   const candidates = Array.isArray(tools) ? tools : [];
@@ -255,7 +255,7 @@ export function itemResolvesToTool(item, tool, tools, systemId) {
   return resolved != null && resolved.id === tool.id;
 }
 
-/** The narrow durable-identity gate for destructive tool selection (issue 561). */
+/** The narrow durable-identity gate for destructive tool selection. */
 export function itemIsToolByDurableIdentity(item, tool, tools, systemId) {
   if (!item || typeof item !== 'object') return false;
   if (!tool || tool.id == null) return false;

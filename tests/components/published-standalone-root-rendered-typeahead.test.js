@@ -1,5 +1,5 @@
 /**
- * The standalone style root's admission clause for the published `Typeahead` (issue 2860), in
+ * The standalone style root's admission clause for the published `Typeahead`, in
  * Chromium: its specimens mounted through the real seam in happy-dom into the player window's
  * `.window-content` and into a bare ApplicationV2 one, one of them with a query typed and a row
  * made active so its list is open, then drawn in one page per palette with `<html>` naming the

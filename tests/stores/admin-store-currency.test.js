@@ -1,4 +1,4 @@
-/** The admin store's WORLD currency actions (issue 1278). */
+/** The admin store's WORLD currency actions. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
@@ -292,7 +292,7 @@ describe('adminStore world currency actions', () => {
 
 });
 
-/** The derived world-currency validation report (issue 1493). */
+/** The derived world-currency validation report. */
 describe('adminStore world currency validation', () => {
   it('publishes the report as a TOP-LEVEL sibling, leaving worldCurrency a four-key CurrencyConfig', async () => {
     const { store } = await setupCurrencyStore();

@@ -1,6 +1,6 @@
 /**
  * A summing check whose typed formula counts successes, and the staged Convert that rebuilds it as
- * a structured count (issue 2006). Pure and Foundry-free; the accepted grammar is the subset of
+ * a structured count. Pure and Foundry-free; the accepted grammar is the subset of
  * Foundry V13.351 and V14.367 die modifiers whose count this Studio reproduces exactly.
  */
 import { countFacePredicates, extremeFace } from '../../../../../systems/countEvaluation.js';
@@ -116,7 +116,7 @@ export function parseCountingFormula(formula) {
   return { die, base: /^\d+$/.test(pool) ? String(Number(pool)) : pool, threshold, ...rules };
 }
 
-/** The count a DC becomes, `dc + 1` where the summed check passed only above it (ruling R1). */
+/** The count a DC becomes, `dc + 1` where the summed check passed only above it. */
 const requiredFrom = (dc, exceed) => Number(dc) + (exceed ? 1 : 0);
 const inRange = (value) => Number.isInteger(value) && value >= 0 && value <= 20;
 
@@ -185,7 +185,7 @@ function convertedRule(current, parsed) {
 
 /**
  * The check Convert stages: a count with the parsed pool, direction and per-die test, and the
- * DCs copied as successes needed (`+1` for `exceed`, ruling R1) onto the check and every tier
+ * DCs copied as successes needed (`+1` for `exceed`) onto the check and every tier
  * with none authored. The formula, DCs, overrides and the rest of the pool are kept.
  */
 export function convertCountingFormula(check) {

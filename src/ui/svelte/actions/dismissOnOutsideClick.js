@@ -63,12 +63,12 @@ function primaryPress(outside) {
 /**
  * Svelte action that calls a callback when a mousedown occurs outside the
  * bound node, or when Escape is pressed while the action is enabled. Both are
- * heard on the node's own document, and a node is told by `nodeType` (issue 2454).
+ * heard on the node's own document, and a node is told by `nodeType`.
  * With `dismissOn: 'click'` a press calls it only as the primary button's `click` fires, and only
- * when that button went down and came up outside, each judged as it happened (issue 2879).
+ * when that button went down and came up outside, each judged as it happened.
  * While enabled, `onDetached` is called once when the node leaves that document, read when a
  * mutation is delivered, so a removal and re-insertion in one run of script calls nothing; a node
- * attached while disconnected is not watched, nor is a document the node moves to (issue 2671).
+ * attached while disconnected is not watched, nor is a document the node moves to.
  * A node inside a shadow root is reported when that root's host leaves the document, and not when
  * the removal happens inside the root; a later mutation elsewhere in the document reports it.
  * `onFocusLeave` is called for a focusout from inside to a node outside, never for a `null` one.
@@ -194,8 +194,8 @@ export function dismissOnOutsideClick(node, options = {}) {
 
 /**
  * `dismissOnOutsideClick` for a panel that owns the Escape that closes it: the key's default is
- * prevented, so a modal dialog around the panel stays open and only a second Escape closes it
- * (issue 2917). `Modal` keeps the plain action, whose Escape is judged by its own dialog.
+ * prevented, so a modal dialog around the panel stays open and only a second Escape closes it.
+ * `Modal` keeps the plain action, whose Escape is judged by its own dialog.
  *
  * @param {HTMLElement} node
  * @param {Parameters<typeof dismissOnOutsideClick>[1]} [options]

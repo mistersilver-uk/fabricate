@@ -1,5 +1,5 @@
 <!--
-  A View Lab specimen, not a Fabricate surface (issue 2601). It mounts one `RadioCardGroup`
+  A View Lab specimen, not a Fabricate surface. It mounts one `RadioCardGroup`
   through the page-session seam `game.fabricate.api.ui` binds, as a companion does: a tool's
   breakage choice of three cards, Breakable (with an example line and an accent Default badge),
   Immune, and Limited uses disabled with its reason. Its
@@ -7,7 +7,7 @@
   value on the ground's `data-lab-option-cards-chosen`, which nothing else writes. Every word is a
   companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it for
   `?specimen=published-option-cards` only. A second group beneath it mounts the same options with
-  `activation: 'manual'` (issue 2889), echoing its choice on `data-lab-option-cards-manual-chosen`.
+  `activation: 'manual'`, echoing its choice on `data-lab-option-cards-manual-chosen`.
 
   Each ground is one 420px column on `--fab-bg-2`; a group's target is a plain block. A case
   addresses the automatic ground by `data-lab-option-cards` and its target by

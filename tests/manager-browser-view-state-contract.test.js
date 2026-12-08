@@ -1,6 +1,5 @@
 /**
- * Source contract: WHICH manager state is lifted, which is deliberately not, and who owns it (issue
- * 1438). WHY A SOURCE CONTRACT BESIDE THE BEHAVIOURAL TESTS
+ * Source contract: which manager state is lifted, which is deliberately not, and who owns it.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,7 +26,7 @@ function boundSlots(source) {
   );
 }
 
-describe('the lifted manager browser view-state is wired end to end (issue 1438)', () => {
+describe('the lifted manager browser view-state is wired end to end', () => {
   it('mints a registry whose every slot is a plain object with no shared identity', () => {
     const first = createManagerBrowserViewStates();
     const second = createManagerBrowserViewStates();
@@ -55,9 +54,8 @@ describe('the lifted manager browser view-state is wired end to end (issue 1438)
     const duplicates = boundNames.filter((name, index) => boundNames.indexOf(name) !== index);
     assert.deepEqual(duplicates, [], 'a slot bound twice would let two surfaces share one filter');
 
-    // THE CLAUSE THAT CATCHES THE SILENT HALF. A minted-but-unbound slot leaves its surface on
-    // the local fallback — working, untested, and still carrying the defect this change exists
-    // to remove.
+    // The clause that catches the silent half. A minted-but-unbound slot leaves its surface on
+    // the local fallback — working, untested, and still carrying the unlifted state.
     assert.deepEqual(
       [...boundNames].sort((a, b) => a.localeCompare(b)),
       Object.keys(createManagerBrowserViewStates()).sort((a, b) => a.localeCompare(b)),
@@ -80,7 +78,7 @@ describe('the lifted manager browser view-state is wired end to end (issue 1438)
       `${MANAGER_DIR}/KnowledgeView.svelte`,
       `${MANAGER_DIR}/GrantAccessInspector.svelte`,
       `${MANAGER_DIR}/scoped/EntityListInspectorFrame.svelte`,
-      // The three studios issues 643, 676 and 1036 lifted before this one.
+      // The three studios that already own their view state.
       `${MANAGER_DIR}/ComponentsBrowserView.svelte`,
       `${MANAGER_DIR}/EssenceBrowserView.svelte`,
       `${MANAGER_DIR}/RecipesBrowserView.svelte`,
@@ -107,7 +105,7 @@ describe('the lifted manager browser view-state is wired end to end (issue 1438)
       [`${MANAGER_DIR}/EnvironmentsBrowserView.svelte`, 'gatheringTasksBrowserState'],
       [`${MANAGER_DIR}/EnvironmentsBrowserView.svelte`, 'gatheringEventsBrowserState'],
       [`${MANAGER_DIR}/GatheringRealmsTab.svelte`, 'realmEnvironmentsBrowserState'],
-      // The shared vocabulary panel (issue 1915) is a pass-through on BOTH routes: it sorts
+      // The shared vocabulary panel is a pass-through on both routes: it sorts
       // from the slot and hands the same object to `VocabularyPanel`, which owns the search.
       [`${MANAGER_DIR}/VocabularyShellPanel.svelte`, 'browserState'],
       [`${MANAGER_DIR}/TagsCategoriesView.svelte`, 'recipeCategoryBrowserState'],
@@ -164,11 +162,11 @@ const SESSION_SCOPED_STATE = [
   [
     'EssenceBrowserView',
     'membershipFilter',
-    'issue 1372 ruled it component-local: returning to a list showing entities the edited system does not hold reads as data loss',
+    'returning to a list showing entities the edited system does not hold reads as data loss',
   ],
 ];
 
-describe('state that must NOT be lifted stays with its mount (issue 1438)', () => {
+describe('state that must NOT be lifted stays with its mount', () => {
   it('detects a lifted declaration, so the clauses below are not vacuous', () => {
     // Prove the matcher can FAIL before trusting eleven passes from it.
     const local = "  let armedToken = $state('');";
@@ -212,7 +210,6 @@ describe('state that must NOT be lifted stays with its mount (issue 1438)', () =
 });
 
 test('the two store-backed searches stay in the store, because they are not view filters', () => {
-  // The decision this change had to make, pinned where a future "tidy-up" will read it.
   const store = sourceOf('src/ui/svelte/stores/adminStore.js');
   assert.ok(
     store.includes("const itemSearch = writable('')"),
@@ -233,7 +230,7 @@ test('the two store-backed searches stay in the store, because they are not view
     store.includes('get(itemSearch)'),
     'the refresh must still read the term when it assembles item cards'
   );
-  // AND THE COUNTER-CLAIM THE BRIEF FOR THIS CHANGE CARRIED: neither is world state.
+  // Neither search term is world state.
   assert.ok(
     !/(setSetting|services\.setSetting)\([^)]*(itemSearch|recipeSearch)/.test(store),
     'neither search term may be persisted to a setting'

@@ -1,5 +1,5 @@
 /**
- * Operation counters — the class-1, machine-invariant half of the benchmark harness (issue 1071).
+ * Operation counters — the class-1, machine-invariant half of the benchmark harness.
  */
 
 /** A counter bag. Keys are created on first use, so a case only pays for what it names. */
@@ -75,7 +75,7 @@ const ITERATOR_ENUMERATORS = ['keys', 'values'];
 
 /**
  * Layer "every ENUMERATION of this array is counted" on top of {@link countingCandidates}'
- * "every PREDICATE invocation is counted" (issue 1204, second pass; shared for issue 1202).
+ * "every predicate invocation is counted".
  *
  * {@link countingCandidates} counts only the predicate-taking subset (`find` / `filter` /
  * `some` / `every` / `map` / …), which means the single most common way to walk an array in
@@ -168,7 +168,7 @@ export function countingEnumerations(array, counters, { key, entriesKey }) {
  * Wrap an actor-like object so every read of `items` is counted.
  *
  * Two counters, because they answer different questions. `<key>Reads` is how many times a
- * path re-derived the inventory — the per-recipe re-flattening #1077 targets — and
+ * path re-derived the inventory — the per-recipe re-flattening — and
  * `<key>Scanned` is the total item objects that cost, which is the term that actually grows
  * with held-inventory size.
  *

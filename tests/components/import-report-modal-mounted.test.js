@@ -1,9 +1,10 @@
-/** Issue 877 — the post-import reference report. */
+/** The post-import reference report. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
 import { pressPointer } from '../helpers/pointerPress.js';
@@ -22,16 +23,18 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/portal.js',
     'src/ui/svelte/util/modalFocus.js',
     'src/ui/svelte/actions/scrim.js',
-    // The shared portal-host resolver (issue 1466).
+    // The shared portal-host resolver.
     'src/ui/svelte/util/overlayHost.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    // The manager's one chip. A `.svelte` the tree renders but the
     // harness omits HANGS the suite (# cancelled) rather than failing it.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/Modal.svelte',
-    // THE manager's labelled push-button (issue 1118). The footer Close renders it.
+    // The manager's labelled push-button. The footer Close renders it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/apps/manager/ImportReportModal.svelte',
@@ -133,12 +136,13 @@ describe('ImportReportModal (mounted)', () => {
       modal().querySelector('.manager-modal-subtitle').textContent.trim(),
       REPORTED_CONTENT.headline
     );
-    // The old raw-HTML report used <h2> per kind; the card head is an <h4> inside a card.
+    // Each kind's head is an <h4> inside its well, never an <h2>.
     assert.ok(modal().querySelector('h2') === null);
   });
 
-  it('renders one bordered card per reference kind, each carrying its own count', async () => {
+  it('renders one well per reference kind, each carrying its own count', async () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
+    for (const group of groups()) assertWell(group, 'a reference kind');
     assert.deepEqual(
       groups().map((group) => group.getAttribute('data-import-report-group')),
       ['sourceItem', 'recipeItem']
@@ -210,7 +214,7 @@ describe('ImportReportModal (mounted)', () => {
     assert.equal(closed, 2);
   });
 
-  it('traps focus: in on open at the close control, Tab wraps, Escape closes, focus returns (issue 2682)', async () => {
+  it('traps focus: in on open at the close control, Tab wraps, Escape closes, focus returns', async () => {
     await assertTrapsFocus({
       open: (onClose) => harness.mount({ open: true, content: REPORTED_CONTENT, onClose }),
       close: () => harness.setProps({ open: false }),
@@ -220,7 +224,7 @@ describe('ImportReportModal (mounted)', () => {
     });
   });
 
-  it('returns focus to the manager window on close when nothing held focus as it opened (issue 2682)', async () => {
+  it('returns focus to the manager window on close when nothing held focus as it opened', async () => {
     await new Promise((settle) => document.defaultView.requestAnimationFrame(settle));
     document.activeElement?.blur?.();
     assert.ok(document.activeElement === document.body, 'nothing holds focus');
@@ -252,7 +256,7 @@ describe('ImportReportModal (mounted)', () => {
     const root = modal();
     assert.ok(!root.querySelector('form'), 'no form wraps body and footer without onSubmit');
     assert.ok(!root.querySelector('.manager-modal-footer').classList.contains('is-equal'));
-    // Maintainer rulings 2026-09-28: Modal draws one frame, the library's banded Modal.
+    // Modal draws one frame, the library's banded Modal.
     assert.ok(root.querySelector('.manager-modal-body > .manager-import-report-list'), 'in a padded body');
     const close = root.querySelector('[data-manager-modal-close]');
     assert.ok(close.classList.contains('is-size-26'), 'the banded frame’s 26px close');

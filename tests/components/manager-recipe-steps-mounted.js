@@ -1,7 +1,7 @@
 /**
  * The recipe editor's step handlers as the root runs them: add, reorder, update, delete, enter
  * multi-step and revert to single-step, each driven from the rendered control and read back from the
- * `updateRecipe` payload Save commits (issue 3010, P4). A non-iterative recipe, `confirmRecipeAction`
+ * `updateRecipe` payload Save commits. A non-iterative recipe, `confirmRecipeAction`
  * stubbed for both outcomes; then an iterative system, whose step config moves with the steps and
  * whose editor offers no multi-set adder.
  */
@@ -18,13 +18,14 @@ import {
   managerComponents,
   settle,
   settleBetweenTests,
+  swapI18n,
   titledIconButtons,
 } from './manager-mounted-shared.js';
 
 let Component;
 let mounted;
 let target;
-let formatBefore;
+let restoreFormat = null;
 
 const queries = createManagerQueries(() => target);
 const { openRecipeEditor } = createManagerMounts({
@@ -94,8 +95,8 @@ export function registerRecipeStepsCases() {
 
   afterEach(async () => {
     const titled = titledIconButtons();
-    if (formatBefore) globalThis.game.i18n.format = formatBefore;
-    formatBefore = null;
+    restoreFormat?.();
+    restoreFormat = null;
     if (mounted) {
       unmount(mounted);
       mounted = null;
@@ -108,8 +109,7 @@ export function registerRecipeStepsCases() {
 
   /** Make `localize(key, data)` show its data, so a confirm payload's interpolation is pinned. */
   function showFormatData() {
-    formatBefore = globalThis.game.i18n.format;
-    globalThis.game.i18n.format = (key, data) => `${key}|${JSON.stringify(data)}`;
+    restoreFormat = swapI18n({ format: (key, data) => `${key}|${JSON.stringify(data)}` });
   }
 
   describe('recipe step handlers on the root mount', () => {

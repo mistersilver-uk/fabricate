@@ -1,4 +1,4 @@
-/** The Checks Studio's success-counting preview: records, abstention, odds and readout (issue 2004). */
+/** The Checks Studio's success-counting preview: records, abstention, odds and readout. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -364,7 +364,7 @@ describe('count odds', () => {
     assert.equal(refused.reason, ODDS_REASONS.preRollNotEnumerable);
   });
 
-  it('keeps a free-text success-counting sum formula out of the count odds (MC22)', () => {
+  it('keeps a free-text success-counting sum formula out of the count odds', () => {
     const draft = { rollFormula: '2d20cs<=10', dc: 1, thresholdMode: 'meet', checkBreakage: { triggers: [] } };
     const odds = oddsFor(plan({ draft, actor: null }));
     assert.equal(odds.reason, ODDS_REASONS.dieModifiers);
@@ -375,7 +375,7 @@ describe('count odds', () => {
 describe('the count readout', () => {
   it('marks every face the runner rolled, explosions included, and agrees with its net', async () => {
     // 8 10 1 3 9 2, the 10 explodes into a 10, which explodes into a 1: each explosion's die is
-    // drawn straight after the die that rolled it (issue 2006).
+    // drawn straight after the die that rolled it.
     const { result, readout } = await rolled(plan({ draft: SMITHING }), [8, 10, 1, 3, 9, 2, 10, 1]);
     assert.equal(result.data.total, 2);
     assert.deepEqual(
@@ -456,7 +456,7 @@ describe('the count readout', () => {
       [2, 4, 6]
     );
     assert.deepEqual([readout.total, readout.totalValue], ['−3', -3]);
-    assert.equal(readout.medallion.value, '−3', 'the true minus (M4)');
+    assert.equal(readout.medallion.value, '−3', 'the true minus');
     assert.equal(readout.count.botch, true);
     assert.deepEqual(
       readout.count.dice.tiles.map((tile) => tile.marks.join(' ')),
@@ -517,7 +517,7 @@ describe('the count readout', () => {
     );
   });
 
-  it('tests each die of a counting progressive check by its comparison (issue 2067)', async () => {
+  it('tests each die of a counting progressive check by its comparison', async () => {
     const evaluation = count({ die: 6, base: '3', threshold: '5', required: 1 });
     const draft = (thresholdMode) => ({ evaluation, thresholdMode, checkBreakage: { triggers: [] } });
     const value = async (thresholdMode) =>

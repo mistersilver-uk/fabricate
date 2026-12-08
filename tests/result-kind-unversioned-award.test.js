@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR1: the unversioned craft settles its rewards right after its items, through the
+ * The unversioned craft settles its rewards right after its items, through the
  * real `craft()` and run manager. A credit's marker names the run, and a reward write that fails
  * leaves the stage recording each credit it confirmed as a credit, never as a blank Item row.
  */
@@ -48,7 +48,7 @@ function creditWorld({ credits = [credit('c1', 3)], refuseCredit = null, spec = 
   return world;
 }
 
-test('1773: an unversioned credit carries its run id on the marker', async () => {
+test('an unversioned credit carries its run id on the marker', async () => {
   const world = creditWorld();
   const result = await world.craft();
   assert.equal(result.success, true, result.message);
@@ -65,7 +65,7 @@ test('1773: an unversioned credit carries its run id on the marker', async () =>
   ]);
 });
 
-test('1773 V&A 3: a reward write that fails leaves the confirmed credit a credit, not an Item row', async () => {
+test('a reward write that fails leaves the confirmed credit a credit, not an Item row', async () => {
   const world = creditWorld({ credits: [credit('c1', 3), credit('c2', 1)], refuseCredit: 2 });
   await assert.rejects(world.craft(), (error) => error.code === 'HISTORY_EFFECT_UNCERTAIN');
   assert.equal(world.craftingActor.system.currency.gp, 8, 'the first credit stands');
@@ -99,7 +99,7 @@ test('1773 V&A 3: a reward write that fails leaves the confirmed credit a credit
   assert.deepEqual(awards.receipt.currencies, [{ unit: 'gp', amount: 3 }]);
 });
 
-test('1773: an alchemy failure that pays from its failure group records the credit', async () => {
+test('an alchemy failure that pays from its failure group records the credit', async () => {
   const world = creditWorld({
     credits: [],
     spec: {

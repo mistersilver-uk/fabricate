@@ -1,5 +1,5 @@
 /**
- * Issue 917 — `EssenceDefinition.colorToken` persistence. `_normalizeEssenceDefinition` has TWO
+ * `EssenceDefinition.colorToken` persistence. `_normalizeEssenceDefinition` has TWO
  * branches (the legacy bare-string shorthand and the object form) and BOTH are whitelist rebuilds
  * that drop any key they do not name.
  */
@@ -68,7 +68,7 @@ test('an unrecognized token is retained rather than discarded', () => {
   assert.equal(definition.colorToken, 'chartreuse');
 });
 
-test('the tints added at issue 2352 persist unchanged, with no migration', () => {
+test('the `verdant` and `--fab-tag-azure` tints normalize to their bare tokens, with no migration', () => {
   const definitions = normalizeEssences([
     { id: 'moss', colorToken: 'verdant' },
     { id: 'tide', colorToken: '--fab-tag-azure' },

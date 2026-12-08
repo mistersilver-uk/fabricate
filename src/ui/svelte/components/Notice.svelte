@@ -10,7 +10,7 @@
   | `title` / `detail` / `icon` | already-localized strings / Font Awesome classes | `''` | The sentence that names what happened, the optional second line saying what to do next, and a leading glyph whose per-tone default is used when unset. |
   | `action` | `{ label, onClick?, description? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. |
   | `dismissable` / `dismissLabel` / `blocking` | boolean / string / boolean | `false` / `''` / `false` | An opt-in dismiss control and its accessible name, where dismissal is this component's own state, final for the mount, and the notice leaves the DOM; and `role="alert"` when `blocking`, `role="status"` with `aria-live="polite"` otherwise. |
-  | `assertive` | `true` | `false` | The published `role="alert"` (issue 2855): only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
+  | `assertive` | `true` | `false` | The published `role="alert"`: only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
 
   Callbacks:
   - `onAction(event)` — called on each press of the action button when `action.onClick` is not a
@@ -47,16 +47,16 @@
     host's `.app button` rule would otherwise set, for the same reason; the pair is held equal to
     the module ring by `tests/published-component-controls.test.js`.
 
-  Ten recorded deviations from the specimen's stated API: `action.description` (issue 2006), for
+  Ten recorded deviations from the specimen's stated API: `action.description`, for
   an action whose effect its verb alone does not state; the `accent` tone, whose title and glyph
   take `--fab-accent-text` because the accent itself measures 4.48:1 in `ironblood-forge`, under AA;
   `font-variant-numeric: tabular-nums` on the detail; `icon`, load-bearing because two shipped states
   resolve to the same tone; the rest spread, whose hooks carry no behaviour; the body's 12rem
-  basis capped at its text, which wraps the action beneath it in a narrow host (issue 1773);
-  `onAction`, a top-level callback beside `action.onClick` (issue 2452); the action button's
-  default role at every tone, where the danger specimen draws the danger role (issue 2452); and
-  `onDismiss` (issue 2452), because a dismissal that removes a focused control without telling the
-  caller breaks the "Fabricate moves no focus" contract. The tenth is `assertive` (issue 2855).
+  basis capped at its text, which wraps the action beneath it in a narrow host;
+  `onAction`, a top-level callback beside `action.onClick`; the action button's default role at
+  every tone, where the danger specimen draws the danger role; and `onDismiss`, because a
+  dismissal that removes a focused control without telling the caller breaks the "Fabricate
+  moves no focus" contract. The tenth is `assertive`.
 -->
 <script>
   import { untrack } from 'svelte';
@@ -161,7 +161,7 @@
     align-items: flex-start;
     /* Wrapping carries the evidence band, and the action once the body would fall under its
        12rem basis: the glyph and the controls are `flex: none`, so a wide notice keeps one
-       row while a narrow one drops its action beneath the body (issues 1648, 1773). */
+       row while a narrow one drops its action beneath the body. */
     flex-wrap: wrap;
     gap: var(--fab-space-3);
     /* The specimen's gap is BETWEEN THE COLUMNS, so the band keeps the space-2 it
@@ -185,11 +185,10 @@
     text-align: center;
   }
 
-  /* A BAND, NOT A COLUMN (issue 1648). Evidence is a grid of rows, and inside
-     `.fab-notice-body` it began after the glyph column and its gap, so a "Run completed"
-     card indented its consumed/produced lists while the stage card beside it did not. It
-     is a flex sibling now, with a 100% basis that wraps it onto its own line at the
-     notice's own padding box. */
+  /* A band, not a column. Evidence is a grid of rows, and inside `.fab-notice-body` it would
+     begin after the glyph column and its gap, so a "Run completed" card would indent its
+     consumed/produced lists while the stage card beside it did not. It is a flex sibling, with
+     a 100% basis that wraps it onto its own line at the notice's own padding box. */
   .fab-notice-evidence {
     display: grid;
     flex: 1 1 100%;

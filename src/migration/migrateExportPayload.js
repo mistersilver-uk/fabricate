@@ -32,7 +32,7 @@ import { buildWorldTravelConfig, stripSystemTravelConfig } from './migrateTravel
 import { applyUnifiedModifierLibrary } from './migrateUnifyModifierLibraries.js';
 import { migrateWorldScopeEntities, SCOPE_PAYLOAD_KEYS } from './migrateWorldScopeEntities.js';
 
-/** Upcast legacy componentId-only Tools through the world-side `1.15.0` transform (issue 561). */
+/** Upcast legacy componentId-only Tools through the world-side `1.15.0` transform. */
 function upcastLegacyTools(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || !Array.isArray(system.tools)) return;
@@ -48,28 +48,28 @@ function deriveMaxModifierPicks(migrated) {
 }
 
 /** Stamp the old always-break alchemy default through the `1.35.0` transform; an authored
- * `breakToolsOnFail` always wins (issue 2100). */
+ * `breakToolsOnFail` always wins. */
 function deriveAlchemyBreakToolsOnFailDefault(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
   applyAlchemyBreakToolsOnFailDefault(system);
 }
 
-/** Strip the retired placeholder through `1.21.0`; its counts are discarded (issue 1094). */
+/** Strip the retired placeholder through `1.21.0`; its counts are discarded. */
 function retireCraftingModToken(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
   applyRetireCraftingModToken(system);
 }
 
-/** Lift the catalogue through `1.22.0`; its order is SYMMETRY, not necessity (issue 1095). */
+/** Lift the catalogue through `1.22.0`; its order is symmetry, not necessity. */
 function liftCheckModifierCatalogue(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
   applySystemCheckModifierCatalogue(system);
 }
 
-/** Merge both libraries through `1.23.0`, AFTER the lift — order is observable (issue 1117). */
+/** Merge both libraries through `1.23.0`, after the lift — order is observable. */
 function unifyModifierLibraries(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
@@ -78,7 +78,7 @@ function unifyModifierLibraries(migrated) {
   applyUnifiedModifierLibrary(system, systemConfig);
 }
 
-/** Lift a pre-1278 export's currency block through the world path's own function. */
+/** Lift a pre-`1.26.0` export's currency block through the world path's own function. */
 function liftCurrencyToWorldScope(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
@@ -94,7 +94,7 @@ function liftCurrencyToWorldScope(migrated) {
   migrated.system = stripSystemCurrencyConfig([system])[0];
 }
 
-/** Lift a pre-1282 export's realm library through the shared function. */
+/** Lift a pre-`1.27.0` export's realm library through the shared function. */
 function liftTravelToWorldScope(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
@@ -115,7 +115,7 @@ function liftTravelToWorldScope(migrated) {
   migrated.system = stripSystemTravelConfig([system])[0];
 }
 
-/** Lift a pre-1308 export's character libraries and drop the system's copies. */
+/** Lift a pre-`1.28.0` export's character libraries and drop the system's copies. */
 function liftCharacterLibrariesToWorldScope(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
@@ -138,7 +138,7 @@ function liftCharacterLibrariesToWorldScope(migrated) {
   migrated.system = stripSystemCharacterLibraries([system])[0];
 }
 
-/** Through `1.29.0` itself; the automatic clear is keyed on the bundle's version (issue 1315). */
+/** Through `1.29.0` itself; the automatic clear is keyed on the bundle's version. */
 function foldManualCompositionForces(migrated, { clearAutomaticForces }) {
   const environments = migrated?.gatheringEnvironments;
   if (!Array.isArray(environments)) return;
@@ -197,7 +197,7 @@ function scopeSliceToEnvelopeShape(payload) {
 }
 
 /**
- * Schema 5 to 6: derive the world-scope slices through `1.30.0` itself (issue 1364), not a lift,
+ * Schema 5 to 6: derive the world-scope slices through `1.30.0` itself, not a lift,
  * branch-independent and last, discarding its `systems`, `recipes` and `gatheringConfig`. The world
  * tool-breakage authority is dropped: a hand-edited payload never reaches the export assembler.
  */
@@ -228,8 +228,7 @@ function deriveWorldScopeEntitySlices(migrated) {
     ...input,
   });
 
-  // Step 3b: the shared `1.32.0` election, or a bundle exported between the two arrives
-  // unswitched (issue 1371).
+  // Step 3b: the shared `1.32.0` election, or a bundle exported between the two arrives unswitched.
   migrateComponentEssenceSections({
     systems: [system],
     componentScope: result?.[SCOPE_PAYLOAD_KEYS.components],
@@ -260,7 +259,7 @@ function deriveWorldScopeEntitySlices(migrated) {
 /**
  * Schema 6: the shipped `1.34.0` merge, branch-independent and after
  * {@link deriveWorldScopeEntitySlices}. Unlike a `1.30.0` re-key map, this map is applied
- * (§ Migration of older exports requirement 12, issue 1654).
+ * (spec § Migration of older exports).
  */
 function mergeEquivalentBundleEssences(migrated) {
   const system = migrated?.system;
@@ -313,7 +312,7 @@ function mergeEquivalentBundleEssences(migrated) {
   migrated[WORLD_SCOPE_UPCAST_REPORT_KEY] = report;
 }
 
-/** Through `1.25.0`; a present key is never overwritten (issue 1098). */
+/** Through `1.25.0`; a present key is never overwritten. */
 function seedFailureResultPolicy(migrated) {
   const system = migrated?.system;
   if (!system || typeof system !== 'object' || Array.isArray(system)) return;
@@ -323,7 +322,7 @@ function seedFailureResultPolicy(migrated) {
 /**
  * Through `1.33.0`, so imported subject picks keep rolling. After
  * `liftCharacterLibrariesToWorldScope`, and keyed on the bundle's version, unlike every sibling
- * (§ Migration of older exports, § Round-trip integrity, issue 1608).
+ * (§ Migration of older exports, § Round-trip integrity).
  */
 function seedSubjectModifierMarks(migrated) {
   const system = migrated?.system;
@@ -336,7 +335,7 @@ function seedSubjectModifierMarks(migrated) {
 }
 
 /**
- * Fixed thresholds, never the current marker, so a schema bump reclassifies no bundle (issue 1618).
+ * Fixed thresholds, never the current marker, so a schema bump reclassifies no bundle.
  * Schema `6` is the first written by a build that carried `1.29.0`; the seed arrived in `1.33.0`
  * without a bump, so its threshold is the nearest marker, not the schema that introduced it.
  */

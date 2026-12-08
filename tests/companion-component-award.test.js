@@ -1,5 +1,5 @@
 /**
- * `awardComponents`' behaviour — the Component Award the companion contract publishes (issue 1301).
+ * `awardComponents`' behaviour — the Component Award the companion contract publishes.
  */
 
 import assert from 'node:assert/strict';
@@ -177,9 +177,9 @@ async function runAward({ actor, awards, systemId = SYSTEM.id, callSite = 'gmAct
 /** `{ componentId, quantity }`, the only two keys an entry may carry. */
 const entry = (componentId, quantity) => ({ componentId, quantity });
 
-// AC-3 / AC-4 / AC-5 — the answer shape, and what `placements` distinguishes
+// The answer shape, and what `placements` distinguishes
 
-describe('AC-3 — partial success is expressed, and the total is a VALUE', () => {
+describe('partial success is expressed, and the total is a VALUE', () => {
   it('answers partiallyAwarded with a summed total and one record per entry, in order', async () => {
     const components = [makeComponent('c0'), makeComponent('c2'), makeComponent('c4')];
     const { result, calls } = await runAward({
@@ -195,7 +195,7 @@ describe('AC-3 — partial success is expressed, and the total is a VALUE', () =
     );
     assert.equal(result.placements[1].outcome, COMPANION_OUTCOMES.componentNotFound);
     assert.equal(result.placements[3].outcome, COMPANION_OUTCOMES.invalidQuantity);
-    // The value the criterion exists for: a lane that trusted a caller total, or returned a
+    // The value this test exists for: a lane that trusted a caller total, or returned a
     // boolean, or aborted at entry 1, cannot produce 6 here.
     assert.equal(result.awarded, 6, '3 + 1 + 2, summed from what the writes returned');
     assert.equal(
@@ -206,7 +206,7 @@ describe('AC-3 — partial success is expressed, and the total is a VALUE', () =
   });
 });
 
-describe('AC-4 — the loop ACCUMULATES rather than aborting at the first failure', () => {
+describe('the loop ACCUMULATES rather than aborting at the first failure', () => {
   it('writes for both surviving entries after entry 0 refuses', async () => {
     const components = [makeComponent('c1'), makeComponent('c2')];
     const { result, calls } = await runAward({
@@ -221,7 +221,7 @@ describe('AC-4 — the loop ACCUMULATES rather than aborting at the first failur
   });
 });
 
-describe('AC-5 — attempted-and-failed is distinguishable from never-attempted', () => {
+describe('attempted-and-failed is distinguishable from never-attempted', () => {
   it('(a) answers awardFailed with a FULL placement list when everything was attempted', async () => {
     const { result } = await runAward({
       components: [],
@@ -247,9 +247,9 @@ describe('AC-5 — attempted-and-failed is distinguishable from never-attempted'
   });
 });
 
-// AC-6 — the request key set is CLOSED, at both levels
+// The request key set is closed, at both levels
 
-describe('AC-6 — a HOSTILE request cannot widen the answer, the seam call or the payload', () => {
+describe('a HOSTILE request cannot widen the answer, the seam call or the payload', () => {
   it('answers identically and hands the seam an identical, gate-owned bag', async () => {
     const components = [makeComponent('c1')];
     const gateResolvedActor = makeAwardActor();
@@ -319,9 +319,9 @@ describe('AC-6 — a HOSTILE request cannot widen the answer, the seam call or t
   });
 });
 
-// AC-7 / AC-8 — the carve-out is unreachable, and the module cannot reach past its seams
+// The carve-out is unreachable, and the module cannot reach past its seams
 
-describe('AC-7 — the published carve-out is unreachable, so a stable member cannot throw', () => {
+describe('the published carve-out is unreachable, so a stable member cannot throw', () => {
   it('refuses an unresolvable component WITHOUT calling the resolver seam', async () => {
     const { result, calls } = await runAward({ components: [], awards: [entry('missing', 1)] });
 
@@ -345,11 +345,11 @@ describe('AC-7 — the published carve-out is unreachable, so a stable member ca
   });
 });
 
-// AC-8 — the import list is a PROPERTY, not a spelling. Admitting `./CraftingEngine.js` would let
+// The import list is a property, not a spelling. Admitting `./CraftingEngine.js` would let
 // the module reach a live engine past the very seam every stacking assertion here depends on. The
 // exact set holds static, re-exported and `import()` specifiers alike.
 defineStructureContract(
-  'AC-8 — imports from EXACTLY four modules, and reads no Foundry global',
+  'imports from EXACTLY four modules, and reads no Foundry global',
   'src/systems/companionComponentAward.js',
   {
     importSpecifiers: [
@@ -368,10 +368,10 @@ defineStructureContract(
 );
 
 // ---------------------------------------------------------------------------
-// AC-9 (D0) — a stable member neither throws nor lies, at five sites
+// A stable member neither throws nor lies, at five sites
 // ---------------------------------------------------------------------------
 
-describe('AC-9 (D0) — a write is judged by what it RETURNED, at five sites', () => {
+describe('a write is judged by what it RETURNED, at five sites', () => {
   const THREE = [entry('c0', 1), entry('c1', 2), entry('c2', 3)];
   const components = [makeComponent('c0'), makeComponent('c1'), makeComponent('c2')];
 
@@ -476,10 +476,10 @@ describe('AC-9 (D0) — a write is judged by what it RETURNED, at five sites', (
 });
 
 // ---------------------------------------------------------------------------
-// AC-15 / AC-16 / AC-17 — non-idempotency, the election, and the gate order
+// Non-idempotency, the election, and the gate order
 // ---------------------------------------------------------------------------
 
-describe('AC-15 — non-idempotency is a pinned PROPERTY, not a docs sentence', () => {
+describe('non-idempotency is a pinned PROPERTY, not a docs sentence', () => {
   it('awards 3 then 6 across two identical calls', async () => {
     const component = makeComponent('c1');
     // An EXPLICIT stored value, and `0` deliberately: a finite stored zero is kept as a base,
@@ -499,7 +499,7 @@ describe('AC-15 — non-idempotency is a pinned PROPERTY, not a docs sentence', 
   });
 });
 
-describe('AC-16 — the election gate is ZERO WRITES, not merely an outcome token', () => {
+describe('the election gate is ZERO WRITES, not merely an outcome token', () => {
   it('refuses a broadcast from an unelected client without touching anything', async () => {
     const stack = makeItem('owned', { stored: 2 });
     const { result, calls } = await runAward({
@@ -530,7 +530,7 @@ describe('AC-16 — the election gate is ZERO WRITES, not merely an outcome toke
   });
 });
 
-describe('AC-17 — the two published gate-order consequences hold one member over', () => {
+describe('the two published gate-order consequences hold one member over', () => {
   const GM_USER = { id: 'user-gm', isGM: true };
 
   function standUp({ ready = true, actors = [] } = {}) {
@@ -577,10 +577,10 @@ describe('AC-17 — the two published gate-order consequences hold one member ov
 });
 
 // ---------------------------------------------------------------------------
-// AC-18 — every outcome, at BOTH levels, in this member's OWN words
+// Every outcome, at both levels, in this member's own words
 // ---------------------------------------------------------------------------
 
-describe('AC-18 — the driven vocabulary equals the declared vocabulary, at both levels', () => {
+describe('the driven vocabulary equals the declared vocabulary, at both levels', () => {
   /**
    * Drive every outcome this member can answer with, at both levels, and collect them.
    *
@@ -720,7 +720,7 @@ describe('AC-18 — the driven vocabulary equals the declared vocabulary, at bot
 });
 
 // ---------------------------------------------------------------------------
-// AC-21 to AC-25 — the quantity, the two branches, and the carry map
+// The quantity, the two branches, and the carry map
 // ---------------------------------------------------------------------------
 
 /**
@@ -791,7 +791,7 @@ describe('the stack-quantity path is resolved ONCE, across a mid-call reconfigur
   });
 });
 
-describe('AC-21 (D0) — the create path writes the quantity onto the PAYLOAD', () => {
+describe('the create path writes the quantity onto the PAYLOAD', () => {
   it('authors the count at the configured path, as well as passing awardedQuantity', async () => {
     const { calls } = await runAward({
       components: [makeComponent('c1')],
@@ -806,7 +806,7 @@ describe('AC-21 (D0) — the create path writes the quantity onto the PAYLOAD', 
   });
 });
 
-describe('AC-22 (D0) — the stack write is judged by its OWN return, with no re-read', () => {
+describe('the stack write is judged by its OWN return, with no re-read', () => {
   const components = [makeComponent('c1')];
 
   it('(a) a resolved update stacks base + quantity, at the configured path', async () => {
@@ -873,9 +873,9 @@ describe('AC-22 (D0) — the stack write is judged by its OWN return, with no re
   });
 
   it('(e) a write Foundry ACCEPTED but a re-read cannot see still counts as awarded', async () => {
-    // The second mutation AC-22 names, and the one its other four cells cannot catch: implement
-    // verification as a pre-read/post-read inequality and this cell flips to `awardFailed` —
-    // which D4a publishes as RETRY-SAFE, so its failure mode is a DOUBLE AWARD.
+    // The second mutation the stack-write tests name, and the one its other four cells cannot
+    // catch: implement verification as a pre-read/post-read inequality and this cell flips to
+    // `awardFailed`, which the contract publishes as retry-safe, so its failure mode is a double award.
     //
     // No concurrency is needed to reach it. `readStoredStackQuantity` reads the PREPARED
     // document rather than `_source` — the divergence `probeStackQuantityPath`'s own
@@ -912,7 +912,7 @@ describe('AC-22 (D0) — the stack write is judged by its OWN return, with no re
   });
 });
 
-describe('AC-23 — multiUnitUnsupported refuses rather than under-awarding', () => {
+describe('multiUnitUnsupported refuses rather than under-awarding', () => {
   const NO_QUANTITY = () => ({ toObject: () => ({ name: 'Plain', type: 'weapon', system: {} }) });
 
   it('(a) refuses a multi-unit award onto a source item with no quantity field', async () => {
@@ -973,7 +973,7 @@ describe('AC-23 — multiUnitUnsupported refuses rather than under-awarding', ()
   });
 });
 
-describe('AC-24 — the quantity domain is ENUMERATED, not approximated', () => {
+describe('the quantity domain is ENUMERATED, not approximated', () => {
   const REFUSED = [
     ['zero', 0],
     ['a negative', -1],
@@ -1015,7 +1015,7 @@ describe('AC-24 — the quantity domain is ENUMERATED, not approximated', () => 
   }
 });
 
-describe('AC-25 — a duplicate componentId in ONE request produces one item', () => {
+describe('a duplicate componentId in ONE request produces one item', () => {
   it('stacks the second entry onto the item the first created', async () => {
     const actor = makeAwardActor();
     const { result, calls } = await runAward({
@@ -1035,15 +1035,15 @@ describe('AC-25 — a duplicate componentId in ONE request produces one item', (
       "entry 1's write went to the item entry 0 created"
     );
     assert.equal(result.placements[1].stacked, true);
-    assert.equal(result.awarded, 5, 'the fact this criterion exists to protect');
+    assert.equal(result.awarded, 5, 'the fact this test exists to protect');
   });
 });
 
 // ---------------------------------------------------------------------------
-// AC-26 / AC-27 — the awards list, and the placement records
+// The awards list, and the placement records
 // ---------------------------------------------------------------------------
 
-describe('AC-26 — awards validation is a REFUSAL, never a vacuous success', () => {
+describe('awards validation is a REFUSAL, never a vacuous success', () => {
   const REFUSED = [
     ['an empty list', []],
     ['null', null],
@@ -1077,7 +1077,7 @@ describe('AC-26 — awards validation is a REFUSAL, never a vacuous success', ()
   });
 });
 
-describe('AC-27 — placement records echo the caller and are DEEPLY frozen', () => {
+describe('placement records echo the caller and are DEEPLY frozen', () => {
   it('echoes componentId and requested, derives stacked, and freezes every level', async () => {
     const stack = makeItem('owned', { stored: 1 });
     const { result } = await runAward({
@@ -1120,11 +1120,11 @@ describe('AC-27 — placement records echo the caller and are DEEPLY frozen', ()
   });
 });
 
-// AC-30 — the contract's prose cannot silently contradict its own table. A deliberate prose pin
-// (issue 1933 retains it): the member counts are code and tested, but whether the comments restate
+// The contract's prose cannot silently contradict its own table. A deliberate prose pin:
+// the member counts are code and tested, but whether the comments restate
 // them truthfully has no code equivalent.
 
-describe('AC-30 — the member-count prose is checked, in two halves', () => {
+describe('the member-count prose is checked, in two halves', () => {
   const CONTRACT_SOURCE = readFileSync(
     new URL('../src/systems/companionContract.js', import.meta.url),
     'utf8'
@@ -1144,7 +1144,7 @@ describe('AC-30 — the member-count prose is checked, in two halves', () => {
 
   it('(a) carries none of the phrases this change falsified', () => {
     // ABSENCE ONLY. A presence assertion would red on an innocent reword and its only remedy would
-    // be editing the assertion — which is exactly how a criterion becomes the next stale record.
+    // be editing the assertion — which is exactly how a test becomes the next stale record.
     for (const phrase of [
       'ten members',
       'Exactly ONE of the ten',
@@ -1153,7 +1153,7 @@ describe('AC-30 — the member-count prose is checked, in two halves', () => {
       'two comments in',
       'the one route that lets a component award STACK',
       'ten TUPLES',
-      // Falsified by the two pooled members (issue 1342).
+      // Falsified by the two pooled members.
       'the twelve members',
       'twelve TUPLES',
       'all SIX `stable` members',
@@ -1204,7 +1204,7 @@ describe('AC-30 — the member-count prose is checked, in two halves', () => {
       COMPONENT_AWARD_MESSAGE_KEYS,
       CURRENCY_CREDIT_MESSAGE_KEYS,
       // The pooled pair targets a SET of actors, which is still targeting an actor: both answer
-      // `noActor`, so both belong in the count the prose claims (issue 1342).
+      // `noActor`, so both belong in the count the prose claims.
       POOLED_HOLDINGS_READ_MESSAGE_KEYS,
       POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS,
     ].filter((table) => table[COMPANION_OUTCOMES.noActor] !== undefined).length;
@@ -1247,9 +1247,9 @@ describe('AC-30 — the member-count prose is checked, in two halves', () => {
   });
 });
 
-// AC-31 — the carry map is PER CALL
+// The carry map is per call
 
-describe('AC-31 — the duplicate-componentId carry map is per CALL, never module scope', () => {
+describe('the duplicate-componentId carry map is per CALL, never module scope', () => {
   it('never takes one actor’s item as another actor’s stack target', async () => {
     const components = [makeComponent('c1')];
     const first = makeAwardActor();

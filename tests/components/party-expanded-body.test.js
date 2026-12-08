@@ -10,7 +10,6 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
-// Migrated off the hand-rolled compiler (issue 1182).
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-party-body-',
@@ -32,10 +31,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/dragDrop.js',
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883) and ONE no-state primitive (issue 785).
+    // The manager's one chip and one no-state primitive.
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/Button.svelte',
+    ...['Kicker', 'Well', 'ListRow', 'Medallion'].map(
+      (name) => `src/ui/svelte/components/${name}.svelte`
+    ),
     'src/ui/svelte/components/SearchablePopover.svelte',
     'src/ui/svelte/components/SearchablePopoverPanel.svelte',
     'src/ui/svelte/apps/manager/RealmOverridePicker.svelte',
@@ -70,11 +72,10 @@ function member(overrides = {}) {
   return { uuid: 'Actor.a', name: 'Alara', img: '', stale: false, ...overrides };
 }
 
-// Issue 1024: the projection the manager app hands down carries an `isPlayerCharacter`
-// BOOLEAN and no longer carries a raw `type` — that field is dropped precisely because
-// it is what an `actor.type === 'character'` filter grows back out of. The fixtures
-// mirror the real projection, so a component that went back to reading `type` would
-// filter everything out rather than pass.
+// The projection the manager app hands down carries an `isPlayerCharacter` boolean and no raw
+// `type` — that field is dropped precisely because it is what an `actor.type === 'character'`
+// filter grows back out of. The fixtures mirror the real projection, so a component that read
+// `type` would filter everything out rather than pass.
 const actors = [
   { uuid: 'Actor.a', id: 'a', name: 'Alara', img: 'icons/a.webp', isPlayerCharacter: true },
   { uuid: 'Actor.b', id: 'b', name: 'Bromm', img: '', isPlayerCharacter: true },
@@ -260,7 +261,8 @@ describe('PartyExpandedBody (mounted)', () => {
     const drawer = row.querySelector('[data-manager-party-move-drawer="Actor.a"]');
     assert.ok(Boolean(drawer), 'the drawer expands inside the row, not in a portal');
     assert.ok(row.classList.contains('is-moving'), 'the row reads as selected while it is open');
-    assert.match(drawer.querySelector('.manager-party-move-eyebrow').textContent, /Move Alara to/);
+    const eyebrow = drawer.querySelector('[data-manager-party-move-eyebrow]');
+    assert.match(eyebrow.textContent, /Move Alara to/);
 
     const metas = Array.from(drawer.querySelectorAll('.manager-party-move-target-meta')).map(
       (node) => node.textContent.trim()
@@ -335,17 +337,15 @@ describe('PartyExpandedBody (mounted)', () => {
     root.querySelector('[data-manager-party-add-open="p1"]').click();
     flushSync();
 
-    const rows = Array.from(root.querySelectorAll('.manager-party-add-candidate'));
+    const rows = Array.from(root.querySelectorAll('[data-manager-party-candidate]'));
     const byName = Object.fromEntries(
       rows.map((row) => [
-        row.querySelector('.manager-party-add-name').textContent.trim(),
-        row.querySelector('.manager-party-add-meta').textContent.trim(),
+        row.querySelector('.fabricate-list-row-name').textContent.trim(),
+        row.querySelector('.fabricate-list-row-meta').textContent.trim(),
       ])
     );
-    // The NPC and the UNPROJECTED actor are both excluded by the STRICT
-    // `isPlayerCharacter === true` test. The unprojected one is what makes this fail under
-    // a `!== false` test (issue 1024) — the NPC alone cannot, because both predicates
-    // reject an explicit `false`.
+    // The NPC and the UNPROJECTED actor are both excluded by the STRICT `isPlayerCharacter === true`
+    // test; only the unprojected one fails under `!== false`, which an explicit `false` cannot.
     assert.deepEqual(Object.keys(byName).sort(), ['Alara', 'Bromm']);
     assert.equal(byName.Alara, 'In no party');
     assert.equal(byName.Bromm, 'In Scouts — adding moves them');
@@ -412,15 +412,13 @@ describe('PartyExpandedBody (mounted)', () => {
   });
 
   it('splits the "no actors configured" reason across EmptyState\'s title and body', async () => {
-    // Issue 1035: the reason used to fuse two sentences into one string. Scoped to
-    // `.manager-party-add-panel .manager-empty` — the actual container this panel
-    // renders into, not the sibling travel-actor picker's `.manager-travel-popover`.
+    // The reason is two sentences, not one fused string, in this panel's own empty state.
     const root = await mountBody({
       actorOptions: [{ uuid: 'Actor.n', name: 'Nasty NPC', isPlayerCharacter: false }],
     });
     root.querySelector('[data-manager-party-add-open="p1"]').click();
     flushSync();
-    const panel = root.querySelector('.manager-party-add-panel .manager-empty');
+    const panel = root.querySelector('[data-manager-party-add] .manager-empty');
     assert.ok(Boolean(panel), 'the empty state renders');
     const title = panel.querySelector('h3');
     const detail = panel.querySelector('p');
@@ -441,7 +439,7 @@ describe('PartyExpandedBody (mounted)', () => {
     search.value = 'zzz';
     search.dispatchEvent(new window.Event('input', { bubbles: true }));
     flushSync();
-    const panel = root.querySelector('.manager-party-add-panel .manager-empty');
+    const panel = root.querySelector('[data-manager-party-add] .manager-empty');
     assert.ok(Boolean(panel), 'the empty state renders');
     const title = panel.querySelector('h3');
     assert.ok(Boolean(title), 'renders a title');
@@ -577,7 +575,7 @@ describe('PartyExpandedBody (mounted)', () => {
         { uuid: 'Actor.v', name: 'Vosk', img: '', isPlayerCharacter: true },
         { uuid: 'Actor.b', name: 'Bromm', img: '', isPlayerCharacter: true },
         { uuid: 'Actor.w', name: 'The Ashfall Wagon', img: '', isPlayerCharacter: false },
-        // The issue-1024 regression guard.
+        // The unprojected actor, which carries no `isPlayerCharacter`.
         { uuid: 'Actor.u', name: 'Unprojected Ancient', img: '' },
       ],
     });
@@ -728,7 +726,7 @@ describe('PartyExpandedBody (mounted)', () => {
     // CHARACTERIZATION, and deliberately so: the popover's own Escape handler is on the
     // portaled dialog, which this field — a sibling of the trigger, in a different subtree
     // from the portaled panel — never reaches. Dismissal comes instead from
-    // `dismissOnOutsideClick.js:47-56`, a DOCUMENT-level capture-phase keydown the picker
+    // `dismissOnOutsideClick.js`, a DOCUMENT-level capture-phase keydown the picker
     // root registers in every mode. That is what makes the delta's "Escape dismissal is
     // inherited" claim true here, and it is invisible in this file without this test.
     assert.ok(!root.querySelector('.manager-travel-popover'), 'Escape dismissed the picker');

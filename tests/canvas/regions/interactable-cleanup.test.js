@@ -1,4 +1,4 @@
-/** Uninstall-safe world cleanup for `fabricate.interactable` behaviours + markers (issue 535). */
+/** Uninstall-safe world cleanup for `fabricate.interactable` behaviours + markers. */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

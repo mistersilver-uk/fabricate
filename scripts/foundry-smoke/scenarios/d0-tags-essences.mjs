@@ -12,8 +12,8 @@ export default {
   consumes: [],
   async run(ctx) {
     const { page, results, screenshot } = ctx;
-    // 1280x1000 since issue 1915: the screen draws all three vocabularies at once, at the same
-    // frame the world screen it now shares a shell with is captured at.
+    // 1280x1000: the screen draws all three vocabularies at once, at the same frame the world
+    // screen it shares a shell with is captured at.
     await setManagerWindowSize(page, { width: 1280, height: 1000 });
     await page.locator(railSelector('manager-nav-tags')).click();
     await page
@@ -35,10 +35,9 @@ export default {
       label: 'manager-tags-categories-normal',
     });
 
-    // Tags & Categories → Item tags panel, scrolled to its seeded rows (issue #752 — evidence
-    // for #735's row rendering).
+    // Tags & Categories → Item tags panel, scrolled to its seeded rows.
     try {
-      // No tab to open since issue 1915: the tag vocabulary is the full-width panel beneath the
+      // No tab to open: the tag vocabulary is the full-width panel beneath the
       // 2-up category grid, and it is addressed by its own panel hook.
       const itemTagsPanel = page
         .locator('.fabricate-manager [data-vocabulary-panel="componentTags"]')

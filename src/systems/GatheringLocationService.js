@@ -21,7 +21,7 @@ export class GatheringLocationService {
 
   /**
    * `{ resolved, source, realms, realmIds, staleRealmIds, partyId }` for one party, independent
-   * of any crafting system (issue 1282); the per-system gate is in
+   * of any crafting system; the per-system gate is in
    * `GatheringEngine._locationBlockedReasons`.
    */
   resolveCurrentRealms({ partyId } = {}) {

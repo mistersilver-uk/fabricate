@@ -1,5 +1,5 @@
 /**
- * The published `Callout` on Fabricate's real Svelte runtime (issue 2601), through a fresh seam
+ * The published `Callout` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, into a companion target under no Fabricate ancestor:
  * its two roots, a `p` for `text` alone and a `note` otherwise, its tones and the neutral it draws
  * for any other, its own ink and fill, its glyphs, the `actions` content slot inside the strip, an
@@ -193,7 +193,7 @@ describe('the published Callout draws its note', () => {
     const points = [...list.querySelectorAll(':scope > [role="listitem"]')];
     assert.equal(points.length, 2);
     assert.ok(Boolean(points[0].querySelector('i.fa-leaf[aria-hidden="true"]')), 'its glyph');
-    assert.equal(points[0].querySelector('.manager-callout-item-lead').textContent, 'Moonpetal');
+    assert.equal(points[0].querySelector('.manager-callout-item-lead').textContent, items[0].lead);
     assert.ok(!points[1].querySelector('i'), 'no glyph where the item gives none');
     assert.ok(!points[1].querySelector('.manager-callout-item-lead'), 'no lead where none');
     handle.destroy();
@@ -205,7 +205,7 @@ describe('the published Callout draws its note', () => {
     await settle();
     const points = [...root().querySelectorAll(':scope [role="list"] > [role="listitem"]')];
     assert.equal(points.length, 1, 'only the object draws a point');
-    assert.equal(points[0].textContent.trim(), 'Moonpetal: returns one');
+    assert.equal(points[0].textContent.trim(), `${kept.lead} ${kept.text}`);
     handle.destroy();
     await settle();
     assert.deepEqual(reports, [], 'no render failure');

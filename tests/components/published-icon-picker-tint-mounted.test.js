@@ -1,5 +1,5 @@
 /**
- * The published `IconPicker`'s `tint` (issue 2841) on Fabricate's real Svelte runtime, through a
+ * The published `IconPicker`'s `tint` on Fabricate's real Svelte runtime, through a
  * fresh seam registered with the adapter's own table, under a Fabricate window root: each of
  * `--fab-tag-*` key the palettes declare, `Avatar`'s thirteen tint keys, tints the trigger's glyph alone, through one class and the
  * `--fab-tag-*` colour it names, any other value tints nothing and nothing is coerced, an update

@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The recipe-step adapter over `components/SortableList.svelte` (issue 1512). What survives here is
+  The recipe-step adapter over `components/SortableList.svelte`. What survives here is
   what is genuinely about a step — its name and description and its duration control — rendered
   through the list's `row` snippet; the geometry, the reorder affordances, the delete, the
   disclosure and the accordion state are the shared list's.
@@ -9,8 +9,8 @@
   `onReorderSteps`, and the requirement tabs pass it false so neither is drawn. Deleting a step
   removes its ingredients, results and tools too, so the parent confirms.
 
-  The chevron is the only opener (maintainer ruling, 2026-09-09): clicking the step's copy no longer
-  expands it, because a whole-row toggle would nest the row's own grip, rocker and delete in a
+  The chevron is the only opener: clicking the step's copy does not
+  expand it, because a whole-row toggle would nest the row's own grip, rocker and delete in a
   button. Ingredients, Results and Tools pass `alwaysOpen`, because a single-expand accordion on a
   tab whose whole subject is the body showed nothing by default; only the non-iterative Overview
   steps card opens one step at a time. With `onUpdateStep` the row's time chip
@@ -30,7 +30,7 @@
     steps = [],
     reorderable = false,
     alwaysOpen = false,
-    // Whether the system applies time requirements (issue 714). When false the editable duration
+    // Whether the system applies time requirements. When false the editable duration
     // trigger is hidden and only the read-only chip shows.
     timeRequirementsEnabled = true,
     onReorderSteps = () => {},

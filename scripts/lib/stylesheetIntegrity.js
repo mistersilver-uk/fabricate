@@ -1,5 +1,5 @@
 /**
- * The module sheet's structure (issue 1711): the entry holds only sibling imports and plain
+ * The module sheet's structure: the entry holds only sibling imports and plain
  * comments, every `styles/fabricate-*.css` is imported exactly once, and each partial holds no
  * import, ends in a newline without CRLF, and stays within `STYLESHEET_PART_LIMIT` lines.
  */

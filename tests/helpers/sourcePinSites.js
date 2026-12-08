@@ -1,6 +1,6 @@
 /**
- * Count the source-text pin sites in one test module (issue 1658), following text a module imports
- * from another `tests/` module (issue 1933). Proved from inside the `npm test` glob by
+ * Count the source-text pin sites in one test module, following text a module imports
+ * from another `tests/` module. Proved from inside the `npm test` glob by
  * `tests/source-pin-ratchet.test.js`.
  */
 import { posix } from 'node:path';

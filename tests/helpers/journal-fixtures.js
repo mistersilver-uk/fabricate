@@ -166,10 +166,10 @@ export async function createPersistedCraftingHistory({
   // `recipeModel` builds a real `Recipe` (so a run can snapshot its terms); `prepare` edits the
   // world after it is built and before the run starts.
   recipeModel = false, prepare = null,
-  // Sets the world up before the run starts, as `drive` acts on it after (issue 1773).
+  // Sets the world up before the run starts, as `drive` acts on it after.
   beforeStart = null,
   // The 99gp plan and the canned 2gp settlement below exist so a history-capture fixture has
-  // currency EVIDENCE to project (issue 1648).
+  // currency evidence to project.
   stubCurrencySettlement = drive === null,
 } = {}) {
   const { CraftingEngine } = await import('../../src/systems/CraftingEngine.js');
@@ -236,8 +236,8 @@ export async function createPersistedCraftingHistory({
   };
   let manager = new CraftingRunManager();
   const recipeManager = { getRecipe: () => recipe, canCraft: () => ({ canCraft: true }), getToolsForSet: () => [] };
-  // A REAL ladder and a REAL spender, so the projection's currency answer and the engine's come
-  // from the same place production reads them from (issue 1648, QE2-5).
+  // A real ladder and a real spender, so the projection's currency answer and the engine's come
+  // from the same place production reads them from.
   const currencyConfigStore = { get: () => makeWorldCurrencyConfig() };
   const currencySeams = {
     actorPropertyCoinSpender: new ActorPropertyCoinSpender(),
@@ -325,7 +325,7 @@ export async function createPersistedCraftingHistory({
         getResultItem: () => null, getComponent: () => null,
         nowWorldTime: () => Number(game.time?.worldTime ?? 0),
         getComponentSourceActors: () => sources,
-        // The three resolution seams `main.js` wires (issue 1648).
+        // The three resolution seams `main.js` wires.
         resolveItemEssences: ({ item, recipe: view }) =>
           resolveItemEssences(
             item,

@@ -1,4 +1,6 @@
-/** Phase 1c retired the CANVAS-STAGE double-click pointer listener entirely. */
+/**
+ * InteractableManager.register() installs no canvasReady hook and no canvas-stage pointer listener.
+ */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 /**
- * The manager's import flow model (issue 1721): the post-import report and the folder-aware
+ * The manager's import flow model: the post-import report and the folder-aware
  * component drop. The selected system is a `SvelteMap` behind its thunk, as the shell's
  * `$derived` is, so the commit is shown to read the id at call time rather than at construction.
  */
@@ -142,7 +142,7 @@ describe('importFlowModel', () => {
     assert.equal(model.importReportContent, null);
   });
 
-  describe('a drop import that throws (issue 2397)', () => {
+  describe('a drop import that throws', () => {
     const FAILED_KEY = 'FABRICATE.Admin.Items.DropImportFailed';
     const PREFIX = 'Fabricate | Component drop import failed:';
     let savedUi;

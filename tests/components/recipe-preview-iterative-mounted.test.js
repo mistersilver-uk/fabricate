@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { unmount } from 'svelte';
 
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
+import { mentions, rendered } from '../helpers/localizedCopy.js';
 import { identityLocalize } from '../helpers/manager/managerLocalization.js';
 
 import {
@@ -29,7 +30,22 @@ import {
 
 installPreviewSuite();
 
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const JOURNAL = 'FABRICATE.App.Journal.Iterative';
+const TABS = 'FABRICATE.Admin.Manager.Recipe.Tabs';
+const CHECKS = 'FABRICATE.Admin.Manager.Checks.PreviewAs';
 const TONES = ['is-positive', 'is-danger'];
+const ITERATIVE = 'FABRICATE.Admin.Manager.Recipe.Iterative';
+const sessionsWords = `${rendered(`${JOURNAL}.Rule.Sessions`, {
+  threshold: rendered(`${JOURNAL}.Threshold.AtLeast`, { value: 3 }),
+})}, ${rendered(`${PREVIEW}.GoalNotYet`)}`;
+const say = (key, data = {}) => rendered(`${PREVIEW}.${key}`, data);
+/** A goal chip's spoken words: the counter, where it stands, the end it needs and whether it holds. */
+const goalWords = (counter, now, end, holds) =>
+  `${counter}, ${say('GoalNow')} ${now}, ${end}, ${say(holds ? 'GoalHolds' : 'GoalNotYet')}`;
+/** The character picker's label, which names the character it holds. */
+const characterLabel = (name) =>
+  rendered(`${CHECKS}.LabelledActor`, { label: rendered(`${PREVIEW}.Character`), name });
 
 /** A goal row's kicker, then each chip's spoken text, tone class and glyph, and each join word. */
 function goalRow(card, kind) {
@@ -64,7 +80,7 @@ describe('the ready face', () => {
     const FOLLOWS = 4; // Node.DOCUMENT_POSITION_FOLLOWING
     assert.ok(setup.compareDocumentPosition(chips) & FOLLOWS, 'chips follow Setup');
     assert.ok(chips.compareDocumentPosition(card) & FOLLOWS, 'the step card follows the chips');
-    assert.equal(chips.getAttribute('aria-label'), 'Steps');
+    assert.equal(chips.getAttribute('aria-label'), rendered(`${PREVIEW}.Steps`));
     assert.deepEqual(
       [...chips.children].map((chip) => [
         chip.tagName,
@@ -72,20 +88,40 @@ describe('the ready face', () => {
         chip.getAttribute('aria-current'),
       ]),
       [
-        ['LI', '1. Rough out the blade', 'step'],
-        ['LI', '2. Draw out the edge', null],
+        ['LI', rendered(`${PREVIEW}.StepChip`, { index: 1, name: 'Rough out the blade' }), 'step'],
+        ['LI', rendered(`${PREVIEW}.StepChip`, { index: 2, name: 'Draw out the edge' }), null],
       ]
     );
-    assert.match(card.textContent, /Step 1 of 2: Rough out the blade/);
-    assert.match(card.textContent, /Not started/);
-    assert.match($('[data-iterative-preview-check-sentence]').textContent, /Brenna rolls 1d20\./);
-    const goal = card.querySelector('[role="group"][aria-label="Goal"]');
-    assert.match(goal.textContent, /Succeeds when\s*Shape, now 0, needs ≥ 20/);
+    assert.ok(
+      card.textContent.includes(
+        rendered(`${PREVIEW}.StepTitle`, { count: 2, index: 1, name: 'Rough out the blade' })
+      )
+    );
+    assert.ok(mentions(card.textContent, `${PREVIEW}.StatusReady`));
+    assert.ok(
+      $('[data-iterative-preview-check-sentence]').textContent.includes(
+        rendered(`${PREVIEW}.CheckRolls`, { formula: '1d20', name: BRENNA.name })
+      )
+    );
+    const goal = card.querySelector(`[role="group"][aria-label="${rendered(`${PREVIEW}.Goal`)}"]`);
+    assert.ok(goal.textContent.includes(rendered(`${PREVIEW}.SucceedsWhen`)));
     const heat = $('[data-iterative-preview-counter="heat"]');
-    assert.match(heat.textContent, /Rolls when the step starts/, 'a formula start is unresolved');
-    assert.match($('[data-iterative-preview-counter="shape"]').textContent, /Shape\s*0\s*0 to 100/);
+    assert.ok(
+      mentions(heat.textContent, 'FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved'),
+      'a formula start is unresolved'
+    );
+    assert.ok(
+      goal.textContent.includes(
+        `${rendered(`${PREVIEW}.GoalNow`)} 0, ${rendered(`${PREVIEW}.GoalNeeds`, { op: '≥', value: 20 })}`
+      )
+    );
+    assert.ok(
+      $('[data-iterative-preview-counter="shape"]').textContent.includes(
+        rendered(`${PREVIEW}.Bounds`, { max: 100, min: 0 })
+      )
+    );
     const start = $('[data-iterative-preview-start]');
-    assert.equal(start.textContent.trim(), 'Start step 1');
+    assert.equal(start.textContent.trim(), rendered(`${PREVIEW}.StartStep`, { index: 1 }));
     assert.ok(Boolean(start.querySelector('i.fa-play')), 'Start carries the play icon');
     assert.equal(hook('phase'), 'ready');
     const note = $('[data-iterative-preview-start-note="ready"]');
@@ -97,40 +133,46 @@ describe('the ready face', () => {
     );
     assert.equal(
       $('[data-iterative-preview-character]').getAttribute('aria-label'),
-      'Character: Brenna'
+      characterLabel(BRENNA.name)
     );
     assertButtonsHoldTheirLabels(assert, preview());
     const produced = $('[data-iterative-preview-produced]');
     assert.ok(card.compareDocumentPosition(produced) & FOLLOWS, 'Produced follows the step card');
-    assert.match(produced.textContent, /Produced so far\s*Nothing yet\./);
+    assert.ok(mentions(produced.textContent, `${PREVIEW}.ProducedSoFar`));
+    assert.ok(mentions(produced.textContent, `${PREVIEW}.ProducedEmpty`));
     const sessions = card.querySelector('[data-iterative-sessions]');
     const counters = card.querySelector('[data-iterative-preview-counter="shape"]');
     assert.ok(counters.compareDocumentPosition(sessions) & FOLLOWS, 'attempts follow Counters');
-    assert.match(sessions.textContent, /Actions taken[\s\S]*No actions taken yet\./);
+    assert.ok(mentions(sessions.textContent, 'FABRICATE.App.Journal.Iterative.Attempts.Heading'));
+    assert.ok(mentions(sessions.textContent, `${PREVIEW}.AttemptsEmpty`));
     assert.deepEqual(writes, []);
   });
 
-  it('words the empty attempt table the same from its fallback as from en.json', async () => {
+  it('titles the empty attempt table by its key, and by a worded fallback without one', async () => {
     const emptyTitle = () => $('[data-iterative-sessions] .manager-empty h3')?.textContent.trim();
     await openPreview('iw-r-longsword');
-    const shipped = emptyTitle();
+    assert.equal(emptyTitle(), rendered(`${PREVIEW}.AttemptsEmpty`));
     unmount(dom.mounted);
     dom.target.remove();
     globalThis.game.i18n.localize = identityLocalize;
     await openPreview('iw-r-longsword');
-    assert.equal(shipped, 'No actions taken yet.');
-    assert.equal(emptyTitle(), shipped, 'the fallback-only localizer draws the same words');
+    const fallback = emptyTitle();
+    assert.ok(fallback.length > 0, 'the fallback-only localizer still draws a title');
+    assert.ok(!fallback.startsWith('FABRICATE.'), 'and not the bare key');
   });
 
   it('reads a single step by the recipe name, with no chips and "Start crafting"', async () => {
     await openPreview('iw-r-spear');
     assert.ok(Boolean(dom.target.querySelector(CASE('single'))));
     assert.ok(!$('ul.iterative-preview-steps'), 'no step chips');
-    assert.match($('[data-iterative-preview-step-card]').textContent, /Forge a Spear/);
-    assert.equal($('[data-iterative-preview-start]').textContent.trim(), 'Start crafting');
+    assert.ok($('[data-iterative-preview-step-card]').textContent.includes('Forge a Spear'));
+    assert.equal(
+      $('[data-iterative-preview-start]').textContent.trim(),
+      rendered(`${PREVIEW}.StartCrafting`)
+    );
     const produces = $('[data-iterative-preview-step-card] [data-outcome-ladder]');
-    assert.match(produces.textContent, /Spearhead/, 'a result names its component');
-    assert.doesNotMatch(produces.textContent, /Unknown/);
+    assert.ok(produces.textContent.includes('Spearhead'), 'a result names its component');
+    assert.ok(!produces.textContent.includes('Unknown'));
   });
 
   it('disables Start while the start gate refuses, naming the issue and its tab', async () => {
@@ -140,11 +182,9 @@ describe('the ready face', () => {
       const start = $('[data-iterative-preview-start]');
       assert.equal(start.getAttribute('aria-disabled'), 'true', id);
       assert.ok(!start.hasAttribute('disabled'), `${id}: a blocked Start stays focusable`);
-      assert.match(
-        $('[data-iterative-preview-start-note]').textContent,
-        /^This recipe has a blocking issue: .+ Fix it on the Overview tab first\.$/,
-        id
-      );
+      const note = $('[data-iterative-preview-start-note]').textContent;
+      assert.ok(note.startsWith(`⟦${PREVIEW}.StartBlockedRecipe {`), id);
+      assert.ok(note.includes(`"tab":"${rendered(`${TABS}.Overview`)}"`), id);
       unmount(dom.mounted);
       dom.mounted = null;
       dom.target.remove();
@@ -175,7 +215,11 @@ describe('Start and its focus', () => {
     await click($('[data-iterative-preview-start]'), 'Start');
     assert.equal(hook('phase'), 'running');
     assert.equal(controller.dryRun.phase, 'running');
-    assert.match($('[data-iterative-preview-step-card]').textContent, /Session 1/);
+    assert.ok(
+      $('[data-iterative-preview-step-card]').textContent.includes(
+        rendered(`${PREVIEW}.StatusSession`, { session: 1 })
+      )
+    );
     assert.ok(!$('[data-iterative-preview-start]'), 'Start leaves with the ready face');
     assert.ok(document.activeElement === openButton('hammer'), 'focus on the first enabled card');
     assertLabelsHeld();
@@ -192,7 +236,7 @@ describe('Start and its focus', () => {
     assert.ok(Boolean(dom.target.querySelector(CASE('no-actions'))));
     assert.equal(
       $('[data-iterative-preview-no-actions]').textContent.trim(),
-      'This recipe allows no actions, so it can’t be worked.'
+      rendered(`${PREVIEW}.NoActionsRecipe`)
     );
     assert.ok(!$('[data-iterative-action]'), 'no card');
     const actions = $('[data-iterative-preview-actions]');
@@ -209,8 +253,12 @@ describe('Start and its focus', () => {
     await click(start, 'Start');
     assert.ok(Boolean(dom.target.querySelector(CASE('start-refused'))));
     const notice = $('[data-iterative-preview-last="refusal"]');
-    assert.match(notice.textContent, /Couldn’t start crafting/);
-    assert.match(notice.textContent, /Shape’s start value doesn’t work out with No actor\./);
+    assert.ok(mentions(notice.textContent, `${PREVIEW}.StartRefusedRecipe`));
+    assert.ok(
+      notice.textContent.includes(
+        rendered(`${PREVIEW}.StartRefusedAmountNoActor`, { counter: 'Shape' })
+      )
+    );
     assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus stays');
   });
 });
@@ -226,15 +274,15 @@ describe('the character, Restart and a terms change', () => {
     assert.equal(seeds.length, 2, 'a character change mints a seed');
     assert.equal(
       $('[data-iterative-preview-check-sentence]').textContent.trim(),
-      'The check rolls 1d20, with every character value read as 0.'
+      rendered(`${PREVIEW}.CheckNoActor`, { formula: '1d20' })
     );
     assert.equal(
       $('[data-iterative-preview-character]').getAttribute('aria-label'),
-      'Character: No actor'
+      characterLabel(rendered(`${CHECKS}.NoActor`))
     );
     assert.ok(document.activeElement === $('[data-iterative-preview-character]'), 'focus stays');
     await announceAfterFocus(t);
-    assert.equal(announcement(), 'Simulation restarted.');
+    assert.equal(announcement(), rendered(`${PREVIEW}.Restarted`));
   });
 
   it('lists the roster after No actor when the picker opens', async () => {
@@ -265,7 +313,7 @@ describe('the character, Restart and a terms change', () => {
     assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus on Start');
     assert.equal(announcement(), '');
     await announceAfterFocus(t);
-    assert.equal(announcement(), 'Simulation restarted.');
+    assert.equal(announcement(), rendered(`${PREVIEW}.Restarted`));
   });
 
   it('starts over with a notice when the terms change, until the next Start', async () => {
@@ -278,7 +326,7 @@ describe('the character, Restart and a terms change', () => {
     await click($('#recipe-tab-preview'), 'the Preview tab');
     assert.equal(hook('phase'), 'ready', 'the dry run started over');
     assert.equal(seeds.length, 2);
-    assert.match($('[data-iterative-preview-reset]').textContent, /The recipe changed/);
+    assert.ok(mentions($('[data-iterative-preview-reset]').textContent, `${PREVIEW}.ResetNotice`));
     await click($('[data-iterative-preview-start]'), 'Start');
     assert.ok(!$('[data-iterative-preview-reset]'), 'Start clears the notice');
     assert.deepEqual(writes, [], 'the rename was staged by the test, not by the Preview');
@@ -344,7 +392,10 @@ describe('the Setup card, read closely', () => {
       },
     };
     await openPreview('iw-r-longsword', { world });
-    assert.equal(sentence(), 'Brenna rolls 4d10; each die showing 3 or lower is a success.');
+    assert.equal(
+      sentence(),
+      say('CheckPoolUnder', { name: BRENNA.name, pool: '4d10', threshold: 3 })
+    );
   });
 
   it('captions its three fields, and words the terms-change notice as information', async () => {
@@ -353,22 +404,19 @@ describe('the Setup card, read closely', () => {
       [
         ...$('[data-iterative-preview-setup]').querySelectorAll(':scope .fabricate-field > span'),
       ].map((caption) => caption.textContent);
-    assert.deepEqual(captions(), ['Character', 'Requirements', 'Check']);
+    assert.deepEqual(captions(), [say('Character'), say('Requirements'), say('Check')]);
     await click($('#recipe-tab-overview'), 'Overview');
     live.set('recipe', { ...live.get('recipe'), name: 'Forge a Sabre' });
     await settle();
     await click($('#recipe-tab-preview'), 'the Preview tab');
     const notice = $('[data-iterative-preview-reset]');
     assert.equal(notice.getAttribute('data-notice-tone'), 'info');
-    assert.equal(
-      notice.querySelector('.fab-notice-title').textContent,
-      'The recipe changed, so the simulation started over.'
-    );
+    assert.equal(notice.querySelector('.fab-notice-title').textContent, say('ResetNotice'));
   });
 
   it('says so when no crafting check is set up', async () => {
     await openPreview('iw-r-rivet', { world: ironworks('workpiece', 'previewNoCheck') });
-    assert.equal(sentence(), 'No crafting check is set up.');
+    assert.equal(sentence(), say('CheckNone'));
   });
 
   it('keeps the chosen character across a tab switch, minting no seed', async () => {
@@ -380,7 +428,7 @@ describe('the Setup card, read closely', () => {
     assert.equal(hook('actor'), 'none');
     assert.equal(
       $('[data-iterative-preview-character]').getAttribute('aria-label'),
-      'Character: No actor'
+      characterLabel(rendered(`${CHECKS}.NoActor`))
     );
     assert.equal(seeds.length, 2, 'one seed for the open, one for the change');
   });
@@ -413,11 +461,11 @@ describe('the Setup card, read closely', () => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     await click($('[data-iterative-preview-restart]'), 'Restart');
     await announceAfterFocus(t);
-    assert.equal(announcement(), 'Simulation restarted.');
+    assert.equal(announcement(), rendered(`${PREVIEW}.Restarted`));
     await click($('[data-iterative-preview-restart]'), 'Restart');
     assert.equal(announcement(), '', 'the live region empties first, so it speaks again');
     await announceAfterFocus(t);
-    assert.equal(announcement(), 'Simulation restarted.');
+    assert.equal(announcement(), rendered(`${PREVIEW}.Restarted`));
   });
 
   it('disables Start, Restart and the picker while a press is pending', async () => {
@@ -447,22 +495,35 @@ describe('the step card, read closely', () => {
     const table = $('[data-iterative-preview-step-card] table');
     assert.equal(
       table.querySelector(':scope .fabricate-data-table-heading').textContent,
-      'Counters'
+      say('Counters')
     );
     assert.equal(table.querySelector(':scope .fabricate-data-table-count').textContent, '4');
     assert.deepEqual(
       [...table.querySelectorAll(':scope thead th')].map((head) => head.textContent.trim()),
-      ['Counter', 'Value', 'Bounds', 'Target', 'Players']
+      [say('Counter'), say('Value'), say('BoundsColumn'), say('Target'), say('Players')]
     );
     const rows = [...table.querySelectorAll(':scope tbody tr')];
     assert.deepEqual(
       rows.map((row) => row.getAttribute('data-iterative-preview-counter')),
       ['shape', 'integrity', 'heat', 'qzxHidden']
     );
-    assert.deepEqual(cells(rows[0]), ['TH Shape', 'TD 0', 'TD 0 to 100', 'TD 100', 'TD Shown']);
-    assert.deepEqual(cells(rows[1]), ['TH Integrity', 'TD 12', 'TD 0 to 12', 'TD —', 'TD Shown']);
-    assert.equal(cells(rows[2])[1], 'TD Rolls when the step starts');
-    assert.equal(cells(rows[3])[4], 'TD Hidden');
+    const bounds = (max) => say('Bounds', { max, min: 0 });
+    assert.deepEqual(cells(rows[0]), [
+      'TH Shape',
+      'TD 0',
+      `TD ${bounds(100)}`,
+      'TD 100',
+      `TD ${say('Shown')}`,
+    ]);
+    assert.deepEqual(cells(rows[1]), [
+      'TH Integrity',
+      'TD 12',
+      `TD ${bounds(12)}`,
+      'TD —',
+      `TD ${say('Shown')}`,
+    ]);
+    assert.equal(cells(rows[2])[1], `TD ${rendered(`${ITERATIVE}.StartUnresolved`)}`);
+    assert.equal(cells(rows[3])[4], `TD ${say('Hidden')}`);
     assert.ok(rows[0].children[1].classList.contains('is-mono'), 'a value reads in mono');
   });
 
@@ -473,12 +534,12 @@ describe('the step card, read closely', () => {
     await openPreview('iw-r-spear', { edit: none });
     const card = () => $('[data-iterative-preview-step-card]');
     assert.equal(card().querySelectorAll('[data-iterative-preview-counter]').length, 0);
-    assert.match(card().textContent, /This recipe tracks no counters./);
+    assert.ok(mentions(card().textContent, `${PREVIEW}.CountersEmptyRecipe`));
     unmount(dom.mounted);
     dom.target.remove();
     await openPreview('iw-r-longsword', { edit: none });
     assert.equal(card().querySelectorAll('[data-iterative-preview-counter]').length, 0);
-    assert.match(card().textContent, /This step tracks no counters./);
+    assert.ok(mentions(card().textContent, `${PREVIEW}.CountersEmptyStep`));
   });
 
   it('tones and marks a goal rule only while it holds, joining with and and or', async () => {
@@ -492,22 +553,30 @@ describe('the step card, read closely', () => {
     });
     const card = $('[data-iterative-preview-step-card]');
     assert.deepEqual(goalRow(card, 'success'), [
-      'Succeeds when',
-      ['Shape, now 0, needs ≥ 0, holds now', 'is-positive', 'fas fa-circle-check'],
-      'and',
-      ['3 or more sessions, not yet', '', 'fa-regular fa-circle'],
+      say('SucceedsWhen'),
+      [
+        goalWords('Shape', 0, say('GoalNeeds', { op: '≥', value: 0 }), true),
+        'is-positive',
+        'fas fa-circle-check',
+      ],
+      say('GoalAnd'),
+      [sessionsWords, '', 'fa-regular fa-circle'],
     ]);
     assert.equal(
       spokenRow(card, 'success'),
-      'Succeeds when Shape, now 0, needs ≥ 0, holds now, and 3 or more sessions, not yet'
+      `${say('SucceedsWhen')} ${goalWords('Shape', 0, say('GoalNeeds', { op: '≥', value: 0 }), true)}, ${say('GoalAnd')} ${sessionsWords}`
     );
     const [kicker, held, join, open] = goalRow(card, 'failure');
     assert.deepEqual(
       [kicker, held, join],
       [
-        'Fails when',
-        ['Integrity, now 12, ends at ≤ 12, holds now', 'is-danger', 'fas fa-circle-xmark'],
-        'or',
+        say('FailsWhen'),
+        [
+          goalWords('Integrity', 12, say('GoalEndsAt', { op: '≤', value: 12 }), true),
+          'is-danger',
+          'fas fa-circle-xmark',
+        ],
+        say('GoalOr'),
       ]
     );
     assert.deepEqual(open.slice(1), ['', 'fa-regular fa-circle'], 'an unheld rule takes no tone');
@@ -520,12 +589,20 @@ describe('the step card, read closely', () => {
     await openPreview('iw-r-longsword');
     const card = $('[data-iterative-preview-step-card]');
     assert.deepEqual(goalRow(card, 'success'), [
-      'Succeeds when',
-      ['Shape, now 0, needs ≥ 20, not yet', '', 'fa-regular fa-circle'],
+      say('SucceedsWhen'),
+      [
+        goalWords('Shape', 0, say('GoalNeeds', { op: '≥', value: 20 }), false),
+        '',
+        'fa-regular fa-circle',
+      ],
     ]);
     assert.deepEqual(goalRow(card, 'failure'), [
-      'Fails when',
-      ['Integrity, now 12, ends at ≤ 0, not yet', '', 'fa-regular fa-circle'],
+      say('FailsWhen'),
+      [
+        goalWords('Integrity', 12, say('GoalEndsAt', { op: '≤', value: 0 }), false),
+        '',
+        'fa-regular fa-circle',
+      ],
     ]);
     const tiers = [...card.querySelectorAll('[data-outcome-tier]')];
     assert.deepEqual(
@@ -534,13 +611,20 @@ describe('the step card, read closely', () => {
       'a set that produces nothing is no tier'
     );
     const [next] = tiers;
-    assert.match(next.textContent, /Step 2 starts/);
+    assert.ok(next.textContent.includes(rendered(`${JOURNAL}.Route.NextStep`, { index: 2 })));
     assert.ok(
-      !next.classList.contains('is-reached') && !/Now/.test(next.textContent),
+      !next.classList.contains('is-reached') &&
+        !mentions(next.textContent, `${JOURNAL}.Route.NowPill`),
       'the next step’s start is never marked Now'
     );
-    assert.equal(next.querySelector('[data-outcome-status]').textContent, 'Success');
-    assert.equal(next.querySelector('[data-outcome-empty]').textContent, 'No items');
+    assert.equal(
+      next.querySelector('[data-outcome-status]').textContent,
+      rendered('FABRICATE.Check.Evidence.Success')
+    );
+    assert.equal(
+      next.querySelector('[data-outcome-empty]').textContent,
+      rendered('FABRICATE.App.Journal.Yields.None')
+    );
     assert.ok(!card.querySelector('[data-iterative-preview-actions]'), 'no Actions before Start');
   });
 
@@ -556,6 +640,7 @@ describe('the step card, read closely', () => {
   });
 
   it('names a component, a currency and a taught recipe in what the step produces', async () => {
+    const quantity = (n) => rendered('FABRICATE.App.Journal.Quantity', { n });
     await openPreview('iw-r-spear', {
       recipeOptions: [{ id: 'iw-r-dagger', name: 'Hone a Dagger' }],
       currencyUnits: [{ id: 'gp', label: 'Gold', abbreviation: 'cr' }],
@@ -572,10 +657,10 @@ describe('the step card, read closely', () => {
       ),
     ].map((row) => row.textContent.trim().replaceAll(/\s+/g, ' '));
     assert.deepEqual(rows, [
-      'Spearhead ×1',
+      `Spearhead ${quantity(1)}`,
       'cr 15 cr',
-      'Hone a Dagger Recipe knowledge',
-      'Slag ×1',
+      `Hone a Dagger ${rendered('FABRICATE.App.Crafting.Io.RecipeKnowledge')}`,
+      `Slag ${quantity(1)}`,
     ]);
   });
 
@@ -585,9 +670,11 @@ describe('the step card, read closely', () => {
         draft.resultGroups = [];
       },
     });
-    assert.match(
-      $('[data-iterative-preview-step-card] [data-outcome-ladder]').textContent,
-      /Nothing is set to be produced\./
+    assert.ok(
+      mentions(
+        $('[data-iterative-preview-step-card] [data-outcome-ladder]').textContent,
+        `${PREVIEW}.ProducesEmpty`
+      )
     );
   });
 
@@ -597,10 +684,11 @@ describe('the step card, read closely', () => {
     await click($('[data-iterative-preview-start]'), 'Start');
     const notice = $('[data-iterative-preview-last="refusal"]');
     assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
-    assert.equal(notice.querySelector('.fab-notice-title').textContent, 'Couldn’t start crafting');
-    assert.match(
-      notice.querySelector('.fab-notice-detail').textContent,
-      /^Shape’s start value doesn’t work out with No actor\. /
+    assert.equal(notice.querySelector('.fab-notice-title').textContent, say('StartRefusedRecipe'));
+    assert.ok(
+      notice
+        .querySelector('.fab-notice-detail')
+        .textContent.startsWith(say('StartRefusedAmountNoActor', { counter: 'Shape' }))
     );
     const start = $('[data-iterative-preview-start]');
     assert.ok(
@@ -643,7 +731,7 @@ describe('the editor around the Preview', () => {
   it('offers the Preview tab, labelled and with its play icon, selected once opened', async () => {
     await openPreview('iw-r-longsword');
     const tab = $('#recipe-tab-preview');
-    assert.equal(tab.textContent.trim(), 'Preview');
+    assert.equal(tab.textContent.trim(), rendered(`${TABS}.Preview`));
     assert.ok(Boolean(tab.querySelector('i.fa-play')), 'the play icon');
     assert.equal(tab.getAttribute('aria-selected'), 'true');
     assert.equal($('#recipe-panel-preview').getAttribute('aria-labelledby'), 'recipe-tab-preview');

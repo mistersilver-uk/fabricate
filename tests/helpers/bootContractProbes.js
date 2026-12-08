@@ -1,6 +1,6 @@
 /**
- * The wiring probes `tests/bootstrap/fabricate-boot-contract.test.js` runs against one real boot
- * (issue 1933): identities the composition root hands its collaborators, the single-writer gates
+ * The wiring probes `tests/bootstrap/fabricate-boot-contract.test.js` runs against one real boot:
+ * identities the composition root hands its collaborators, the single-writer gates
  * asked as three users, and the boot-registered hook and socket handlers called with core-shaped
  * payloads. Every spy is restored, so the descriptors the contract measures afterwards are intact.
  */
@@ -547,8 +547,8 @@ export async function probeRestScanGate(facade) {
 }
 
 /**
- * The scene gate asked for an environment on scene B while this client views scene A (issue
- * 1912): a remote requester viewing B is judged on B, and this client's own user on its canvas.
+ * The scene gate asked for an environment on scene B while this client views scene A:
+ * a remote requester viewing B is judged on B, and this client's own user on its canvas.
  */
 export function probeGatheringSceneFollowsRequester(runtime) {
   const game = globalThis.game;

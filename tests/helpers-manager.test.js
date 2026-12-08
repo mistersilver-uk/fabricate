@@ -1,4 +1,4 @@
-/** Direct proof for the shared manager harness in `tests/helpers/manager/` (issue 1669). */
+/** Direct proof for the shared manager harness in `tests/helpers/manager/`. */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
@@ -61,7 +61,7 @@ test('a reached .svelte.js lands in the compiled runes bucket rather than the co
   );
 });
 
-// THE ACCEPTANCE CRITERION ITSELF, and its negative control.
+// The closure check itself, and its negative control.
 test('the derived compile list is closed over the root graph, and the check can still red', () => {
   const compiled = new Set(closure.components);
   assert.doesNotThrow(() => assertCompiledSvelteClosure(compiled, MANAGER_ROOT));

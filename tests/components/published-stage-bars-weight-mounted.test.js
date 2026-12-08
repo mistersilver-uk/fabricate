@@ -1,5 +1,5 @@
 /**
- * The published `StageBars`' stage `weight` and `gap` (issue 2821) on Fabricate's real Svelte
+ * The published `StageBars`' stage `weight` and `gap` on Fabricate's real Svelte
  * runtime, through a fresh seam registered with the adapter's own table, into a companion target
  * under no Fabricate ancestor: the bars take `weight / Σweight` of the row, a weight that is not a
  * finite number above zero reads 1, a list with none draws equal bars, `gap` takes its two values,
@@ -158,16 +158,17 @@ describe('the published StageBars, weight', () => {
   });
 
   it('keeps one bar per stage and each bar named and valued as it was', async () => {
-    const bars = mountStages({ stages: STAGES([1, 5]), currentIndex: 1 });
+    const stages = STAGES([1, 5]);
+    const bars = mountStages({ stages, currentIndex: 1 });
     await settle();
     const names = [...bars.group().querySelectorAll('[role="progressbar"]')].map((bar) => [
       bar.getAttribute('aria-label'),
       bar.getAttribute('aria-valuenow'),
     ]);
-    assert.deepEqual(names, [
-      ['S0', '50'],
-      ['S1', '50'],
-    ]);
+    assert.deepEqual(
+      names,
+      stages.map(({ name, value }) => [name, String(value)])
+    );
     bars.handle.destroy();
   });
 });

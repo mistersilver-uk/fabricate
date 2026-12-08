@@ -44,7 +44,7 @@ export const ODDS_REASONS = Object.freeze({
   stringTerm: 'string-term',
   unresolvedRollData: 'unresolved-roll-data',
   preRollNotEnumerable: COUNT_ODDS_REASONS.preRollNotEnumerable,
-  // A success-counting pool (issue 2004): the two the preview abstains with, then two refusals.
+  // A success-counting pool: the two the preview abstains with, then two refusals.
   countPathUnresolved: 'count-path-unresolved',
   countValueNotNumeric: 'count-value-not-numeric',
   countResidualTooLarge: COUNT_ODDS_REASONS.residualTooLarge,

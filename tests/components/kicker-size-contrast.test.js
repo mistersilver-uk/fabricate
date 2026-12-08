@@ -1,5 +1,5 @@
 /**
- * Issue 2815: every `Kicker` size rung inks the one tone the default rung does, never its own, so
+ * Every `Kicker` size rung inks the one tone the default rung does, never its own, so
  * the muted and accent inks clear 4.5:1 in all seven themes on each ground a kicker sits on, at 8,
  * 8.5 and 9px alike; a rung that declared a `color` would be an ink nothing here measures.
  */

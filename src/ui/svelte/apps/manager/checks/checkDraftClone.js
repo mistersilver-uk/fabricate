@@ -8,7 +8,7 @@ import { normalizeCheckEvaluation } from '../../../../../systems/normalize/check
 import { withCheckName } from '../../../../../systems/normalize/checkName.js';
 import { normalizePreviewSandbox } from '../../../../../systems/progressiveCheckSandbox.js';
 
-// The unified trigger block (issue 419), carried on every check draft so authoring it persists.
+// The unified trigger block, carried on every check draft so authoring it persists.
 export function cloneCheckBreakage(checkBreakage) {
   const source = checkBreakage && typeof checkBreakage === 'object' ? checkBreakage : {};
   return {
@@ -24,7 +24,7 @@ export function cloneCheckBreakage(checkBreakage) {
             : 'none',
           breakTools: trigger?.breakTools === true,
           // Copied, not normalized: the draft holds what the GM authored and
-          // `_normalizeTierStep` clamps it on save (issue 975).
+          // `_normalizeTierStep` clamps it on save.
           tierStep:
             trigger?.tierStep && typeof trigger.tierStep === 'object'
               ? { ...trigger.tierStep }
@@ -104,7 +104,7 @@ export function cloneProgressiveCheck(progressive) {
     offerSituationalBonus: source.offerSituationalBonus !== false,
     advantage: normalizeCheckAdvantage(source.advantage),
   };
-  // Attached rather than spread, so an absent preview sandbox (issue 1097) stays absent in both
+  // Attached rather than spread, so an absent preview sandbox stays absent in both
   // the draft and its baseline.
   if (preview) draft.preview = preview;
   return draft;

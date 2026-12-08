@@ -1,5 +1,5 @@
 /**
- * The effectful half of progressive component complications (issue 1286): settle the condition
+ * The effectful half of progressive component complications: settle the condition
  * rolls a plan could not, roll the player-visible effect rolls, and build the addressing-only
  * requests the GM side executes from. The pure decision and the player-facing projections live
  * in `../utils/complicationPlan.js`, so a player view-model never drags in this module's

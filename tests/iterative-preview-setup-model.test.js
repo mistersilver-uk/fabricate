@@ -1,7 +1,7 @@
 /**
- * The Preview Setup card's "Check" sentence (issue 3013): what the dry run's crafting check rolls
+ * The Preview Setup card's "Check" sentence: what the dry run's crafting check rolls
  * for a character, a count check's pool and threshold, No actor, and no usable check; and its
- * Requirements row (issue 3088, D-9), each over the real `lang/en.json`.
+ * Requirements row, each over the real `lang/en.json`.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

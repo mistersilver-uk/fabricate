@@ -61,7 +61,7 @@ function aggregate(overrides = {}) {
 
 const ENTRY = { recipeId: 'recipe-1', quantity: 2, name: 'Healing Potion', img: null };
 
-// The three summary cards are `<StatBox>`es since issue 1505.
+// The three summary cards are `<StatBox>`es.
 function summaryCount(target, kind) {
   return target
     .querySelector(`[data-summary="${kind}"] .fab-stat-box-value`)
@@ -105,6 +105,7 @@ describe('ShoppingList mounted behavior', () => {
     assert.ok(card, 'acquire-components card rendered');
     const rows = card.querySelectorAll('.crafting-shopping-acquire-row');
     assert.equal(rows.length, 1, 'only the unsatisfied component appears');
+    assert.ok(rows[0].querySelector(':scope > .fab-well'), 'each acquire row is a Well');
     assert.match(rows[0].textContent, /Spring Water/);
     const chip = rows[0].querySelector('[data-shopping-chip]');
     assert.equal(chipToneOf(chip), 'danger', 'red owned chip');
@@ -147,8 +148,8 @@ describe('ShoppingList mounted behavior', () => {
     const card = target.querySelector('[data-shopping-acquire-components]');
     assert.ok(card, 'components card rendered for the essence');
     assert.match(card.textContent, /Fire/);
-    // Issue 1506: the acquire card's essence row draws the ONE shared art tile in its glyph
-    // face, so it is read by that tile's own hook rather than by a retired class.
+    // The acquire card's essence row draws the ONE shared art tile in its glyph
+    // face, so it is read by that tile's own hook rather than by a class name.
     const thumb = card.querySelector('[data-medallion="glyph"]');
     assert.ok(thumb, 'essence icon tile rendered');
     assert.match(thumb.getAttribute('style'), /width: 26px; height: 26px; --fab-medallion-glyph: 11px;/, 'the 26px rung and its 11px glyph');
@@ -259,14 +260,17 @@ describe('ShoppingList mounted behavior', () => {
     );
   });
 
-  // Issue 924. The row is a `listitem` that NESTS a real `<button>`.
+  // The row is a `listitem` that nests a real `<button>`.
   it('nests a real activation button in the queue row rather than making the row one', async () => {
     const target = await harness.mount({ aggregate: aggregate(), entries: [ENTRY] });
 
     const row = target.querySelector('.crafting-shopping-entry');
-    assert.equal(row.tagName, 'LI', 'the queue row stays a listitem');
-    assert.equal(row.getAttribute('role'), null, 'and carries no interactive role of its own');
-    assert.equal(row.getAttribute('tabindex'), null, 'nor a hand-rolled tabindex');
+    const item = row.closest('li');
+    assert.ok(item, 'the queue row stays a listitem');
+    assert.ok(item.querySelector(':scope > .fab-well'), 'the listitem draws its row in a Well');
+    assert.ok(row.parentElement.classList.contains('fab-well'), 'the row sits directly in the Well');
+    assert.equal(item.getAttribute('role'), null, 'and carries no interactive role of its own');
+    assert.equal(item.getAttribute('tabindex'), null, 'nor a hand-rolled tabindex');
     assert.ok(row.closest('button') === null, 'the row is not inside a button');
 
     const entry = target.querySelector('[data-shopping-entry="recipe-1"]');
@@ -358,7 +362,7 @@ describe('ShoppingList mounted behavior', () => {
   });
 });
 
-// Issue 1493 — a currency row states its VERDICT, never a ratio.
+// A currency row states its verdict, never a ratio.
 
 const CURRENCY_ENTRY = Object.freeze({
   key: 'cur:100 gp',
@@ -386,7 +390,7 @@ function chipIn(target) {
   return target.querySelector('.crafting-shopping-acquire-row [data-shopping-chip]');
 }
 
-describe('ShoppingList currency rows (issue 1493)', () => {
+describe('ShoppingList currency rows', () => {
   let restoreI18n = () => {};
 
   before(async () => {
@@ -450,11 +454,9 @@ describe('ShoppingList currency rows (issue 1493)', () => {
     assert.equal(chipToneOf(chip), 'danger');
   });
 
-  // A cost refused for a CONFIGURATION reason (revision 3).
-  // `RecipeManager` populates `issue` and the rail consumes it, but the aggregate entry
-  // dropped it — so a player carrying 1000 gp against a cleared `gp` actorPath read
-  // "100 gp — Can't afford" in red. That is the original defect in a new voice, and it
-  // violates the MUST this change itself added to the ui-crafting-app spec.
+  // A cost refused for a configuration reason. `RecipeManager` populates `issue` and the rail
+  // consumes it, so the aggregate entry carries it: a player carrying 1000 gp against a cleared
+  // `gp` actorPath must not read "100 gp — Can't afford" in red.
 
   it('names a configuration refusal as setup, in the warning tone, not as a shortfall', async () => {
     const target = await harness.mount({
@@ -503,7 +505,7 @@ describe('ShoppingList currency rows (issue 1493)', () => {
     );
   });
 
-  // A verdict that does not reach the aggregate (revision 3).
+  // A verdict that does not reach the aggregate.
 
   it('states how many times an unchecked cost recurs, with no verdict and no danger tone', async () => {
     const target = await harness.mount({
@@ -551,7 +553,7 @@ describe('ShoppingList currency rows (issue 1493)', () => {
     assert.equal(summaryTone(target, 'components'), 'danger');
   });
 
-  // The `{#each}` key (revision 3).
+  // The `{#each}` key.
 
   it('renders two same-description entries of different kinds without a duplicate key', async () => {
     const nameless = { description: 'Unknown ingredient', need: 4, have: 0, satisfied: false };
@@ -611,7 +613,7 @@ describe('ShoppingList currency rows (issue 1493)', () => {
     assert.equal(target.querySelectorAll('.crafting-shopping-acquire-row').length, 3);
   });
 
-  /** THE PLANNER'S EMPTY IS A PANEL, NOT A ONE-LINE NOTE (issue 1514). */
+  /** The planner's empty state is a panel, not a one-line note. */
   it('draws the empty planner as the shared panel inside a caller-owned fill wrapper', async () => {
     const target = await harness.mount({ aggregate: aggregate({ ingredients: [], essences: [], tools: [] }), entries: [] });
 

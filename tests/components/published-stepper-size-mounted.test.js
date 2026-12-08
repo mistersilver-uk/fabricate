@@ -1,5 +1,5 @@
 /**
- * The published `Stepper`'s `size` (issues 2841 and 2903) on Fabricate's real Svelte runtime, through
+ * The published `Stepper`'s `size` on Fabricate's real Svelte runtime, through
  * a fresh seam registered with the adapter's own table, under a Fabricate window root: `26` and
  * `'26'` write the dense rung's one class and `34` and `'34'` the toolbar rung's, any other value
  * writes none and nothing is coerced, each rung outranks `comfortable`, keeps `fill`, and an update
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { settle } from '../helpers/publishedComponentModules.js';
-import { base, installStepperSeam } from '../helpers/publishedStepperFixture.js';
+import { STEPPER_NAMES, base, installStepperSeam } from '../helpers/publishedStepperFixture.js';
 
 const { ui, mountStepper } = installStepperSeam('fabricate-published-stepper-size-');
 
@@ -111,8 +111,9 @@ describe('the published Stepper, size', () => {
     it(`keeps the input and both buttons, their names and the stepping, at ${size}`, async () => {
       const { handle, calls, input, decrement, increment } = mountStepper({ size });
       await settle();
-      assert.equal(input().getAttribute('aria-label'), 'Days to credit');
-      assert.equal(decrement().getAttribute('aria-label'), 'Decrease days to credit');
+      assert.equal(input().getAttribute('aria-label'), STEPPER_NAMES.ariaLabel);
+      assert.equal(decrement().getAttribute('aria-label'), STEPPER_NAMES.decrementLabel);
+      assert.equal(increment().getAttribute('aria-label'), STEPPER_NAMES.incrementLabel);
       increment().click();
       await settle();
       assert.deepEqual(calls, [[3]]);

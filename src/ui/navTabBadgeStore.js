@@ -1,6 +1,6 @@
 import { requireNonEmptyString } from './extensionRegistry.js';
 
-// The runtime side of a Manager World-navigation tab BADGE (issue 1302). A registration-time count
+// The runtime side of a Manager World-navigation tab badge. A registration-time count
 // is stale the moment the thing it counts changes, and restating one by re-registering flashes
 // Core's preview through the gap. So the badge is scoped to the REGISTRATION, not to a mount —
 // unlike the seam's three mount-context channels, its whole job is to be true while the companion

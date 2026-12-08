@@ -2,7 +2,7 @@
 <!--
   IngredientSetSelector lets the player pick which ingredient set (route) the craft will consume,
   driving store.chooseIngredientSet. It is an ingredient-route comparison drawn as a
-  RadioCardGroup (issue 1778), as the Journal draws a stage's routes: each route is a radio card
+  RadioCardGroup, as the Journal draws a stage's routes: each route is a radio card
   labelled by its name, stating its craftability (craftable / missing N / blocked by tools) as a
   status chip and the products it makes as dense list rows, chosen or not. Renders nothing for a
   single-set recipe.

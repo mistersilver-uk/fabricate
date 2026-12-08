@@ -1,4 +1,4 @@
-// Unit tests for the pure system-level check-modifier resolver (issues 770, 1055, 1095).
+// Unit tests for the pure system-level check-modifier resolver.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -30,7 +30,7 @@ const { appendCheckModifierTerm } = await import('../src/systems/toolCheckBonus.
 const { evaluateCheckRoll, resolveRolledFormula } = await import('../src/systems/checkRoll.js');
 const { installTermBearingRoll } = await import('./helpers/termBearingRoll.js');
 
-// The FLAT half of a resolved contribution (issue 1118).
+// The flat half of a resolved contribution.
 function scalarOf(context, resolveExpression) {
   return resolveCheckModifierContribution(context, resolveExpression).scalar;
 }
@@ -57,7 +57,7 @@ function evaluatorFor(values) {
   return (expression) => (expression in values ? values[expression] : 0);
 }
 
-// ── the four combination rules (issue 1055) ──────────────────────────────────
+// ── the four combination rules ──────────────────────────────────
 
 test('MODIFIER_POLICIES is the frozen authoring order of all FOUR combination rules', () => {
   assert.deepEqual(
@@ -68,7 +68,7 @@ test('MODIFIER_POLICIES is the frozen authoring order of all FOUR combination ru
   assert.ok(Object.isFrozen(MODIFIER_POLICIES));
   assert.ok(
     !MODIFIER_POLICIES.includes('byRecipe'),
-    'the pre-1095 spelling is a READ alias, never an offerable rule — an authoring surface ' +
+    'the legacy spelling is a READ alias, never an offerable rule — an authoring surface ' +
       'that rendered it would let a GM re-author a token nothing re-emits'
   );
 });
@@ -80,7 +80,7 @@ test('normalizeModifierPolicy accepts every offerable rule and nulls everything 
   }
 });
 
-// The pre-1095 spelling, READ and never RE-EMITTED (issue 1095).
+// The legacy spelling, read and never re-emitted.
 test('normalizeModifierPolicy reads the legacy byRecipe token as bySubject and never returns it', () => {
   assert.equal(normalizeModifierPolicy('byRecipe'), 'bySubject');
   // The re-emit guard, stated as an assertion rather than as a comment: NOTHING this
@@ -117,7 +117,7 @@ test('policyDefersSelection is true for bySubject and playerPicks only', () => {
   }
 });
 
-// the pick cap (issue 1055). ABSENCE IS UNLIMITED, and every unbounded FORM reports the same
+// The pick cap: absence is unlimited, and every unbounded form reports the same
 // `Infinity`, so no caller has to special-case a sentinel.
 test('resolveMaxModifierPicks reports every unbounded form as Infinity', () => {
   for (const maxModifierPicks of [undefined, null, 0, -1, 2.5, Infinity, NaN, '', 'three', {}]) {
@@ -152,7 +152,7 @@ test('resolveModifierPolicy reads the system rule and NEVER a recipe override', 
   assert.equal(resolveModifierPolicy({}), 'addAll', 'no rule anywhere → addAll');
   assert.equal(resolveModifierPolicy(null), 'addAll', 'and no context at all → addAll');
   assert.equal(resolveModifierPolicy({ systemPolicy: 'bogus' }), 'addAll');
-  // A legacy `craftingModifier.policy` left on disk by a pre-1055 world stays on disk and stays
+  // A legacy `craftingModifier.policy` left on disk by an older world stays on disk and stays
   // UNHONOURED.
   for (const stale of ['addAll', 'highest', 'bySubject', 'playerPicks']) {
     assert.equal(
@@ -228,7 +228,7 @@ test('resolveEligibleModifierIds TRUNCATES a bySubject pick to maxModifierPicks,
   const context = {
     catalogue: CATALOGUE,
     systemPolicy: 'bySubject',
-    // MARKED in full. The check's mark bounds the roll under `bySubject` (issue 1608), so a
+    // Marked in full. The check's mark bounds the roll under `bySubject`, so a
     // fixture marking only `med` would drop the other two before the cap ever counted and
     // this suite would be asserting the intersection instead of the truncation.
     defaultModifierIds: ['herb', 'med', 'alch'],
@@ -280,7 +280,7 @@ test('resolveEligibleModifierIds does NOT truncate the playerPicks option list',
   );
 });
 
-// the check's MARK bounds the roll under bySubject (issue 1608). `bySubject` hands the SELECTION to
+// the check's mark bounds the roll under bySubject. `bySubject` hands the selection to
 // the subject, and the check's `defaultModifierIds` is what it may select FROM — the Checks
 // studio's per-row pill reads "Selectable" / "Not selectable" over exactly that list.
 
@@ -396,7 +396,7 @@ test('resolveEligibleModifierIds: the mark bounds bySubject ONLY, and only when 
   }
 });
 
-// the one shared context bag (issue 1055). The engine and the listing builder both build their
+// the one shared context bag. The engine and the listing builder both build their
 // `@craftingmod` context HERE, so a displayed formula can never disagree with the rolled one.
 
 test('buildCheckModifierContext projects the SYSTEM catalogue and the activity selection', () => {
@@ -423,7 +423,7 @@ test('buildCheckModifierContext projects the SYSTEM catalogue and the activity s
   );
 });
 
-// THE ACTIVITY ARGUMENT IS LOAD-BEARING (issue 1095).
+// The activity argument is load-bearing.
 test('buildCheckModifierContext reads a DIFFERENT selection triple per activity', () => {
   const system = {
     modifiers: CATALOGUE,
@@ -517,7 +517,7 @@ test('buildCheckModifierContext keeps the cap key present but undefined when unb
   );
 });
 
-// `catalogue` is an ARRAY rather than `undefined` since issue 1308: the builder resolves the world
+// `catalogue` is an array rather than `undefined`: the builder resolves the world
 // library through `resolveModifierLibrary`, which always answers with a list.
 test('buildCheckModifierContext tolerates a null system, an unknown activity and a null subject', () => {
   assert.deepEqual(buildCheckModifierContext(null, 'crafting', null), {
@@ -839,10 +839,10 @@ test('buildCheckModifierChoice maps eligible modifiers + pre-selects the best le
   assert.equal(
     Object.hasOwn(choice, 'token'),
     false,
-    'the descriptor carries no token field: there is no placeholder left to name (issue 1094)'
+    'the descriptor carries no token field: there is no placeholder left to name'
   );
   assert.deepEqual(choice.modifiers, [
-    // `formula: null` is the FLAT half of the 1118 shape: a flat entry appends a number and
+    // `formula: null` is the flat half of the resolved shape: a flat entry appends a number and
     // never a fragment, and `display` is the chip the prompt renders for it.
     { id: 'med', label: 'Medicine', icon: 'fa-med', average: 3, value: 3, formula: null, blocked: false, display: '+3' },
     { id: 'alch', label: 'Alchemy', icon: 'fa-alch', average: 2, value: 2, formula: null, blocked: false, display: '+2' },
@@ -993,7 +993,7 @@ test('buildCheckModifierChoice returns null when no modifier is eligible', () =>
   );
 });
 
-// The two-option rule (#856): one eligible modifier renders a radio the player cannot
+// The two-option rule: one eligible modifier renders a radio the player cannot
 // change, so it is suppressed and the deterministic `highest` scalar — which, over a
 // single value, is arithmetically IDENTICAL to picking it — resolves the token instead.
 test('buildCheckModifierChoice returns null for a SINGLE eligible modifier (no choice-less radio)', () => {
@@ -1046,9 +1046,9 @@ test('buildCheckModifierChoice defaults absent label/icon to empty strings', () 
 // ── the retired substitution surface ─────────────────────────────────────────
 
 // Deleted, not weakened. `substituteCraftingModifier` and `CRAFTING_MOD_TOKEN` were the whole
-// placeholder mechanism; issue 1094 retires it and the scalar APPENDS instead, so their absence
+// placeholder mechanism; it is retired and the scalar appends instead, so their absence
 // from the module surface IS the behaviour under test.
-test('the placeholder substitution surface is GONE from the resolver (issue 1094)', async () => {
+test('the placeholder substitution surface is GONE from the resolver', async () => {
   const module = await import(RESOLVER_MODULE);
   assert.equal(module.substituteCraftingModifier, undefined);
   assert.equal(module.CRAFTING_MOD_TOKEN, undefined);
@@ -1083,7 +1083,7 @@ function stubReplaceRoll() {
   return Roll;
 }
 
-// It resolves to TEXT, not to a number (issue 1118): a modifier may roll, so reducing here
+// It resolves to text, not to a number: a modifier may roll, so reducing here
 // would destroy the dice before anything could decide whether to append them.
 test('makeRollDataExpressionResolver resolves @-paths to the substituted TEXT', () => {
   const Roll = stubReplaceRoll();
@@ -1156,8 +1156,8 @@ test('appendResolvedCheckModifier appends nothing with no context at all (salvag
   assert.equal(appendResolvedCheckModifier('1d20 + 4', actor, null, Roll), '1d20 + 4');
 });
 
-// A7, at THIS layer: a scalar that survives the roll-data evaluator as a plain decimal is appended
-// verbatim, however extreme, because the dice grammar's `Constant` accepts it (issue 1095).
+// At this layer: a scalar that survives the roll-data evaluator as a plain decimal is appended
+// verbatim, however extreme, because the dice grammar's `Constant` accepts it.
 test('appendResolvedCheckModifier appends an extreme but plain-decimal scalar verbatim', () => {
   const Roll = stubReplaceRoll();
   const actor = { getRollData: () => ({ big: 1000000000000000 }) };
@@ -1183,7 +1183,7 @@ test('appendResolvedCheckModifier appends a FRACTIONAL scalar, which the grammar
   assert.equal(appendResolvedCheckModifier('1d20', actor, context, Roll), '1d20 + 2.5[Modifiers]');
 });
 
-// which check a resolution mode ACTUALLY rolls (issue 1055). The five-mode table this selector owns
+// which check a resolution mode actually rolls. The five-mode table this selector owns
 // is a hand-maintained mirror of the engine's own slot choices, and three surfaces (the Checks
 // card, the recipe Overview tab, the admin store) read it to decide whether the check-modifier
 // catalogue reaches a roll.
@@ -1280,7 +1280,7 @@ test('resolveActiveCraftingCheckFormula distinguishes the two inert causes', () 
   assert.equal(
     Object.hasOwn(live, 'referencesModifier'),
     false,
-    'the retired fact is not merely false, it is gone from the shape (issue 1094)'
+    'the retired fact is not merely false, it is gone from the shape'
   );
 });
 
@@ -1345,7 +1345,7 @@ test('resolveActiveCraftingCheckFormula defaults an absent mode to simple and to
   assert.equal(empty.rollFormula, '');
 });
 
-// per-entry bounds (issue 1095). `min`/`max` clamp the RESOLVED value, AFTER expression evaluation
+// per-entry bounds. `min`/`max` clamp the resolved value, after expression evaluation
 // and BEFORE combination — which is what makes a bound mean the same thing under every rule.
 
 const BOUNDED = [
@@ -1499,10 +1499,10 @@ test('buildCheckModifierChoice offers the CLAMPED value the roll will append', (
   );
 });
 
-// ── bySubject on all THREE activities (issue 1095) ───────────────────────────
+// ── bySubject on all three activities ───────────────────────────
 
 test('bySubject resolves and truncates identically on crafting, salvage and gathering', () => {
-  // Each activity MARKS all three entries (issue 1608).
+  // Each activity marks all three entries.
   const selection = {
     defaultModifierPolicy: 'bySubject',
     defaultModifierIds: ['med', 'alch', 'herb'],
@@ -1531,7 +1531,7 @@ test('bySubject resolves and truncates identically on crafting, salvage and gath
   }
 });
 
-test('the bySubject bound is each activity’s OWN mark, never another activity’s (issue 1608)', () => {
+test('the bySubject bound is each activity’s OWN mark, never another activity’s', () => {
   // The catalogue is SHARED and the selection is not, so a bound read off the wrong activity's
   // check is invisible on any screen and silently changes what rolls.
   const system = {
@@ -1594,7 +1594,7 @@ test('an AUTHORED EMPTY pick resolves to zero on all three activities', () => {
   }
 });
 
-// ── the two new active-formula siblings (issue 1095) ─────────────────────────
+// ── the two new active-formula siblings ─────────────────────────
 
 test('resolveActiveSalvageCheckFormula reports the same shape as its crafting sibling', () => {
   const usable = resolveActiveSalvageCheckFormula({
@@ -1661,7 +1661,7 @@ test('resolveActiveGatheringCheckFormula has no slot under d100 and one under bo
   );
 });
 
-// isRollExpression (issue 1117). ONE library needs ONE classifier.
+// isRollExpression: one library needs one classifier.
 test('isRollExpression answers the same question the resolver does', () => {
   for (const rolls of [
     '1d6',
@@ -1682,7 +1682,7 @@ test('isRollExpression answers the same question the resolver does', () => {
     '@prof',
     '3',
     '',
-    // TRUE under the old pattern, which also matched arithmetic GROUPING (issue 1118).
+    // True under the old pattern, which also matched arithmetic grouping.
     '@a * 2',
     '@a / 2',
     'max(@a, 2)',
@@ -1704,7 +1704,7 @@ test('isRollExpression answers the same question the resolver does', () => {
 test('a padded authored formula rolls trimmed once a modifier context applies', async () => {
   const context = { catalogue: [], systemPolicy: 'addAll', defaultModifierIds: [] };
   assert.equal(resolveRolledFormula('1d20 ', null, context, PermissiveRoll), '1d20');
-  // The shared term-bearing double (issue 2007): the EVALUATED roll's `_formula` is read, because
+  // The shared term-bearing double: the evaluated roll's `_formula` is read, because
   // the keep transform will act on the constructed Roll's terms rather than on the string.
   let rolled = null;
   const { restore } = installTermBearingRoll({ onConstruct: (roll) => (rolled = roll) });

@@ -1,5 +1,5 @@
 /**
- * The shared-primitive API convention gate (issue 1507): a fixed rule at zero over prop names,
+ * The shared-primitive API convention gate: a fixed rule at zero over prop names,
  * and one ratchet clause over the spreads a caller writes onto a primitive's tag.
  * `openspec/specs/design-system/spec.md`'s "Shared primitives share one API convention" binds it,
  * and the convention's wording is the five-rules block of the library beside that spec.

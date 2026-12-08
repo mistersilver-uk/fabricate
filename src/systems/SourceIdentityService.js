@@ -1,5 +1,5 @@
 /**
- * Source-identity stamping and repair (issue 1699): the durable-flag writes, the three one-shot
+ * Source-identity stamping and repair: the durable-flag writes, the three one-shot
  * auto-stamps and the GM "Repair Item Data" pass. Every collaborator arrives in `io`, rebuilt per
  * call so an instance patch is observed; nothing here reads a Foundry global.
  */
@@ -34,7 +34,7 @@ async function stripCloneSourceProvenance(source) {
 }
 
 /** Strip a clone's stale provenance and stamp `flags.fabricate.<flagKey>`, overwriting an
- * inherited marker, for any kind (issue 561). Writes are conditional; the caller checks access. */
+ * inherited marker, for any kind. Writes are conditional; the caller checks access. */
 async function writeSourceIdentity(source, flagKey, id) {
   const stripped = await stripCloneSourceProvenance(source);
   let stamped = false;
@@ -121,7 +121,7 @@ async function autoStampSources(io, { flagKeyFor, entriesOf, uuidOf }) {
 }
 
 /**
- * Backfill `roles[system.id].recipeItemDefinitionId` on each recipe-item source (issues 555, 567),
+ * Backfill `roles[system.id].recipeItemDefinitionId` on each recipe-item source,
  * once per owning system. Sources only; the legacy scalar stays as the fallback for older copies.
  * Unlike the other two it reads `originItemUuid` alone, so a registered-uuid-only definition is
  * never stamped.
@@ -134,7 +134,7 @@ export async function autoStampRecipeItemSources(io) {
   });
 }
 
-/** Backfill `roles[system.id].componentId` on each component's source (issue 556). */
+/** Backfill `roles[system.id].componentId` on each component's source. */
 export async function autoStampComponentSources(io) {
   return autoStampSources(io, {
     flagKeyFor: (systemId) => io.componentRoleFlagKey(systemId),
@@ -143,7 +143,7 @@ export async function autoStampComponentSources(io) {
   });
 }
 
-/** Backfill `roles[system.id].toolId` on each tool's source (issue 561). It reads refs the
+/** Backfill `roles[system.id].toolId` on each tool's source. It reads refs the
  * `1.15.0` `migrateToolsToFirstClass` migration populates, so it must run after that persists. */
 export async function autoStampToolSources(io) {
   return autoStampSources(io, {
@@ -154,8 +154,8 @@ export async function autoStampToolSources(io) {
 }
 
 /** The definition a registered source maps to. Its durable flag wins even over a drifted
- * `originItemUuid`, the per-system leaf (issue 567) before the legacy scalar; a clone's or a
- * derivative's inherited flag is passed over, so it becomes its own definition (issues 555, 2217). */
+ * `originItemUuid`, the per-system leaf before the legacy scalar; a clone's or a
+ * derivative's inherited flag is passed over, so it becomes its own definition. */
 export function findRecipeItemDefinitionForSource(io, system, snapshot, source) {
   const definitions = Array.isArray(system.recipeItemDefinitions)
     ? system.recipeItemDefinitions
@@ -168,7 +168,7 @@ export function findRecipeItemDefinitionForSource(io, system, snapshot, source) 
 }
 
 // The one definition of this system with the name, `'ambiguous'` for two or more, else `null`;
-// uniqueness is per system (issue 567), never global.
+// uniqueness is per system, never global.
 function uniqueDefinitionByName(name, definitions) {
   const normalized = normalizeMatchName(name);
   if (!normalized) return null;
@@ -196,7 +196,7 @@ function resolveOwnedRepairOwner(item, kind) {
   if (kind.bucket === 'recipeItems') {
     return matchRecipeItemDefinition(item, kind.definitions, kind.systemId);
   }
-  // A tool has its own identity; the component resolver would misread it (issue 561).
+  // A tool has its own identity; the component resolver would misread it.
   if (kind.bucket === 'tools') {
     const definition = resolveToolForItem(item, kind.definitions, kind.systemId);
     return { definition, tier: null };
@@ -245,7 +245,7 @@ async function repairOwnedItem(item, kind, summary, auditLog) {
     return;
   }
 
-  // Tier 4 (`duplicateSource`) is unreliable (issue 555); with no duplicate there is nothing to
+  // Tier 4 (`duplicateSource`) is unreliable; with no duplicate there is nothing to
   // re-point against.
   if (!getDuplicateSourceUuid(item)) {
     await repairSourceItem(item, definition, kind, summary);
@@ -360,7 +360,7 @@ async function refreshDefinitionDescriptions(io, summary) {
 /**
  * The per-system repair kinds: definition ids are not globally unique and each identity is a
  * `roles.<systemId>.<role>` leaf, so each pass touches only its own leaf and cannot clear another
- * system's, whatever the `getSystems()` order (issues 556, 567).
+ * system's, whatever the `getSystems()` order.
  */
 function buildRepairKinds(io) {
   const kinds = [];
@@ -368,7 +368,7 @@ function buildRepairKinds(io) {
     // A dotted system id cannot key `roles`, so the whole system is skipped, all three kinds.
     const flagKey = io.componentRoleFlagKey(system.id);
     if (!flagKey) continue;
-    // The persisted record, not the read union, is what the restamp repairs (issue 1370).
+    // The persisted record, not the read union, is what the restamp repairs.
     kinds.push({
       bucket: 'components',
       flagKey,
@@ -418,7 +418,7 @@ function emptyRepairSummary() {
     components: { stamped: 0, stripped: 0, cleared: 0 },
     tools: { stamped: 0, stripped: 0, cleared: 0 },
     recipeItems: { stamped: 0, stripped: 0, cleared: 0 },
-    // Issue 800, apart from the identity counts. `skipped` totals `skippedUnresolved` (the
+    // Apart from the identity counts. `skipped` totals `skippedUnresolved` (the
     // source is gone, actionable) and `skippedEmpty` (it has no description).
     descriptions: {
       refreshed: 0,
@@ -436,7 +436,7 @@ function emptyRepairSummary() {
  * item-driven over world items, writable packs and actor-owned items: sources are clone-gated and
  * stamped, owned copies go through the runtime matchers and the name-assisted re-point. Locked
  * packs are skipped, synthetic and compendium actors never scanned, and nothing triggers a learn.
- * Descriptions are definition-driven, locked packs included (issue 800).
+ * Descriptions are definition-driven, locked packs included.
  */
 export async function repairItemData(io, { includeCompendiums = true } = {}) {
   const kinds = buildRepairKinds(io);

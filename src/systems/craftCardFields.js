@@ -15,13 +15,13 @@ export function rollTotalForCard(checkResult) {
 }
 
 /** Realized routed tier-step evidence for result chat, or null when the tier was never moved:
- * `runFormulaRouted` emits `data.tierStepApplied` only on an actual tier change (issue 975). */
+ * `runFormulaRouted` emits `data.tierStepApplied` only on an actual tier change. */
 export function tierStepForCard(checkResult) {
   return checkResult?.data?.tierStepApplied ?? null;
 }
 
 /** The executed check projection a result card gates its evidence rows on, with the executed
- * visibility handed over unpersisted; null when no check ran (issue 2005). A check whose rolls are
+ * visibility handed over unpersisted; null when no check ran. A check whose rolls are
  * offered to the card names the offer under `CARD_ROLLS`, which no clone or transport keeps. */
 export function checkDisplayForCard(checkResult) {
   if (!checkResult?.data || typeof checkResult.data !== 'object') return null;

@@ -1,5 +1,5 @@
 /**
- * Phase E's reward results (issue 1773): a player-owned dnd5e character crafts a recipe that pays a
+ * Phase E's reward results: a player-owned dnd5e character crafts a recipe that pays a
  * fixed 3 gp, a `1d4` gp and teaches a recipe, under an `actorProperty` gp ladder and a
  * knowledge-visibility system, once through the versioned public craft and once through the
  * unversioned engine craft. Each path crafts twice: the first credits and grants, the second credits
@@ -125,7 +125,7 @@ export async function seedRewardForge(page, crafterId, forge, register) {
     );
     const systemId = await createSystem(
       page,
-      { name: forge.name, description: 'Issue 1773: currency and knowledge rewards.' },
+      { name: forge.name, description: 'Currency and knowledge rewards.' },
       track
     );
     const tokenId = await addComponent(page, systemId, token.uuid);
@@ -133,7 +133,7 @@ export async function seedRewardForge(page, crafterId, forge, register) {
     const recipeFor = (name, results) => {
       const data = recipeData({
         name,
-        description: 'Issue 1773 smoke.',
+        description: 'Reward kinds smoke.',
         systemId,
         img: token.img,
         ingredientName: 'Token',
@@ -377,7 +377,7 @@ async function restoreWorld(ctx, forge) {
 export async function runRewardKindCards(ctx) {
   const { page } = ctx;
   const { cleanup } = ctx.shared;
-  process.stdout.write('  Proving currency and knowledge rewards (#1773)...\n');
+  process.stdout.write('  Proving currency and knowledge rewards...\n');
   await dismissStandingPrompts(page);
   await closeOpenApplications(page).catch(() => {});
   let forge;

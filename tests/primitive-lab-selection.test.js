@@ -1,4 +1,4 @@
-/** Which design-library units a PR's changed files select for the CI library capture (issue 2413). */
+/** Which design-library units a PR's changed files select for the CI library capture. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

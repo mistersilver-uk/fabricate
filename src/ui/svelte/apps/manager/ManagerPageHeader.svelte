@@ -2,7 +2,7 @@
 <!--
   The manager's page header, drawn by `PageHeader`: the breadcrumb trail `headerBreadcrumbs.js`
   derives, the eyebrow, one of nine identity headings and the trailing action group, plus the
-  Tool library's own second header (issues 1720 and 1777).
+  Tool library's own second header.
 
   Props:
   | prop | values | default | contract |
@@ -97,8 +97,8 @@
     })
   );
 
-  // The Tool library's trail, from its root (issue 1328) and with no `Crafting` crumb, because the
-  // rail holds Tool Rules outside that group (issue 1373).
+  // The Tool library's trail, from its root and with no `Crafting` crumb, because the
+  // rail holds Tool Rules outside that group.
   const toolLibraryCrumbs = $derived([
     {
       label: text('FABRICATE.Admin.Manager.Nav.Systems', 'Crafting Systems'),
@@ -135,7 +135,7 @@
         </div>
       {:else if header.headingVariant === 'component-edit'}
         <!-- The component editor's identity header reuses the recipe editor's block classes
-             wholesale (issue 676); its subline is clamped to one line, where the recipe's wraps. -->
+             wholesale; its subline is clamped to one line, where the recipe's wraps. -->
         <div class="manager-recipe-edit-heading" data-component-edit-heading>
           <Medallion art={componentForEdit.img} alt="" icon="fas fa-cube" size={38} />
           <div class="manager-recipe-edit-heading-copy">
@@ -185,7 +185,7 @@
         </div>
       {:else if header.headingVariant === 'world-essence-entry'}
         <!-- The essence's own identity header, from the recipe editor's block. `tint` recolours
-             the glyph alone since issue 1506 and resolves to the accent when unset; `glyph` is
+             the glyph alone and resolves to the accent when unset; `glyph` is
              the art ladder's 15 at the 38 rung. -->
         <div class="manager-recipe-edit-heading" data-world-essence-entry-heading>
           <Medallion
@@ -216,11 +216,11 @@
           </div>
         </div>
       {:else if header.headingVariant === 'world-component-entry'}
-        <!-- The component's own identity header, the twin of the two above (issue 1371). The
+        <!-- The component's own identity header, the twin of the two above. The
              medallion falls back to the glyph when the entry links no Item. -->
         <div class="manager-recipe-edit-heading" data-world-component-entry-heading>
-          <!-- The `glyph-chip` variant is the borderless face `proto:5375` draws, which no other
-               prop can ask for (issue 1371). -->
+          <!-- The `glyph-chip` variant is the borderless face the prototype draws, which no other
+               prop can ask for. -->
           <Medallion
             art={worldComponentEntryImage}
             alt=""

@@ -2,7 +2,7 @@
  * Tests for the Crafting sub-tab navigation model
  * (src/ui/svelte/apps/manager/crafting/craftingNav.js): the conditional sub-tab set derived from
  * `visibilityMode`, the active-view → sub-tab mapping, the crafting-route membership test, and the
- * availability/redirect pair the manager router reconciles the active view with (issue 1151).
+ * availability/redirect pair the manager router reconciles the active view with.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -94,7 +94,7 @@ test('an unknown/absent visibility mode falls back to knowledge (Books & Scrolls
   ]);
 });
 
-// The Knowledge surface (issue 785) is gated on `effect.showBooksScrolls || resolutionMode ===
+// The Knowledge surface is gated on `effect.showBooksScrolls || resolutionMode ===
 // 'alchemy'`, which is strictly WIDER than the Books & Scrolls gate.
 const CRAFTING_MODE_CASES = [
   {
@@ -316,7 +316,7 @@ test('isCraftingRoute is true for every crafting view and false otherwise', () =
   }
 });
 
-// Root-source pin, mirroring the one in `tests/checks-nav.test.js` (issue 1151).
+// Root-source pin, mirroring the one in `tests/checks-nav.test.js`.
 test('the manager root reads one craftingNavArgs for both the rail and the router', () => {
   const rootSource = readFileSync(
     resolve(repoRoot, 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte'),
@@ -499,7 +499,7 @@ test('sessionsCount sums the every-session effects and the statuses', () => {
   assert.equal(sessionsCount(null), 0);
 });
 
-test('sessionsCount adds the circumstances only while they are on (issue 3090)', () => {
+test('sessionsCount adds the circumstances only while they are on', () => {
   const list = [{ id: 'normal' }, { id: 'good' }];
   const on = { enabled: true, startId: 'normal', roll: '1d100', list };
   assert.equal(sessionsCount({ circumstances: on }), 2);
@@ -508,7 +508,7 @@ test('sessionsCount adds the circumstances only while they are on (issue 3090)',
   assert.equal(sessionsCount({ circumstances: { enabled: true, list: 'kept' } }), 0);
 });
 
-test('sessionsCount adds the Modifiers and never the recipe values (issue 3088)', () => {
+test('sessionsCount adds the Modifiers and never the recipe values', () => {
   const modifiers = [{ id: 'halve' }];
   assert.equal(sessionsCount({ actionAdjustments: modifiers }), 1, 'Modifiers alone count');
   assert.equal(sessionsCount({ actionAdjustments: [] }), 0, 'no Modifier counts nothing');

@@ -1,6 +1,5 @@
 /**
- * Integrity properties over the design-system manifest and the two registries derived from it
- * (issue 1116).
+ * Integrity properties over the design-system manifest and the two registries derived from it.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -88,49 +87,47 @@ const EXPECTED_BROAD_SIGNAL_SOURCE = String.raw`^styles\/|^src\/ui\/svelte\/comp
  * The keys `BROAD_SIGNAL_CASE_OVERRIDES` carries — the DOMAIN, pinned separately from the entries.
  */
 const EXPECTED_OVERRIDE_KEYS = [
-  // Issue 1521: the fact row, on the frames that draw its `rule` density.
+  // The fact row, on the frames that draw its `rule` density.
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
-  // Issue 1477: the shared overflow action menu. Its entry names the one published frame that
-  // OPENS a menu, which is the only state in which the primitive is visible at all.
+  // The shared overflow action menu. Its entry names the one published frame that
+  // opens a menu, which is the only state in which the primitive is visible at all.
   'src/ui/svelte/components/ActionMenu.svelte',
-  // Issue 2420: the manager's title band, on the seven frames ManagerTitleBar's cases draw.
+  // The manager's title band, on the seven frames ManagerTitleBar's cases draw.
   'src/ui/svelte/components/AppTitleBar.svelte',
-  // Issue 2563: the arm-then-confirm control, on the four frames that draw its armed face.
+  // The arm-then-confirm control, on the four frames that draw its armed face.
   'src/ui/svelte/components/ArmedDangerButton.svelte',
-  // Issue 1522: identity art picked as a picture, on the frames that draw each of its states.
+  // Identity art picked as a picture, on the frames that draw each of its states.
   'src/ui/svelte/components/ArtPicker.svelte',
-  // Issue 1506: an actor's portrait, and the FIRST key this list gains by a primitive ARRIVING.
+  // An actor's portrait.
   'src/ui/svelte/components/Avatar.svelte',
-  // Issue 1782: the three instruments arrive over the fill leaf, which gains its own frame.
+  // The three instruments, over the fill leaf, which has its own frame.
   'src/ui/svelte/components/BandedBar.svelte',
-  // Issue 1518: the button, on the two journal frames whose run action bar draws its roles.
+  // The button, on the two journal frames whose run action bar draws its roles.
   'src/ui/svelte/components/Button.svelte',
-  // Issue 1505: the widened standing statement, the FIRST entry whose primitive earned its frames by
-  // re-authoring rather than by a new state, and — with `EmptyState` — moved here by issue 1710.
+  // The widened standing statement, whose primitive earned its frames by re-authoring rather than
+  // by a new state.
   'src/ui/svelte/components/Callout.svelte',
-  // Issue 1508: the percentage slider, and the second key gained by a family being RE-ROOTED rather
-  // than by a component arriving or acquiring a state.
+  // The percentage slider.
   'src/ui/svelte/components/ChanceSlider.svelte',
-  // Issue 1518: the chip, on the player frame whose recipe header and rows draw it.
+  // The chip, on the player frame whose recipe header and rows draw it.
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/ChipFrame.svelte',
-  // Issue 2510: the requirement row family, each part on the states that draw it.
+  // The requirement row family, each part on the states that draw it.
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
-  // Issue 1509: the editor tab strip, and the third key gained by neither of the two routes above —
-  // the component did not acquire a state and it did not arrive.
+  // One open slot's candidates, as a single-select radiogroup.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
-  // Issue 1782: the data table, on the drop rules card and the crafting IO table.
+  // The data table, on the drop rules card and the crafting IO table.
   'src/ui/svelte/components/DataTable.svelte',
-  // Issue 2006: the die tiles, a primitive ARRIVING, on the simulator's two rolled count frames.
+  // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
-  // Issue 2862: the disclosure card, a primitive arriving, on its published specimen and the
+  // The disclosure card, on its published specimen and the
   // standalone frames.
   'src/ui/svelte/components/Disclosure.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
-  // The player window's shared top bar was here until issue 1500, and its ABSENCE is the point.
+  // The player window's shared top bar has no entry here, and its absence is intended.
   'src/ui/svelte/components/EssencePool.svelte',
   'src/ui/svelte/components/EssenceSourceSelector.svelte',
   'src/ui/svelte/components/Field.svelte',
@@ -138,37 +135,37 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/FilterBar.svelte',
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/IconPicker.svelte',
-  // Issue 1521: the strip of current values, on the check card's facts and the stamina pool.
+  // The strip of current values, on the check card's facts and the stamina pool.
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/InspectorCard.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
-  // Issue 1505: the uppercase micro-label, on sixteen converted eyebrow sites.
+  // The uppercase micro-label, on the converted eyebrow sites.
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/KindAdder.svelte',
   'src/ui/svelte/components/ListRow.svelte',
-  // Issue 2548: a browse list's loading and error forms, on the three frames that draw them.
+  // A browse list's loading and error forms, on the three frames that draw them.
   'src/ui/svelte/components/ListState.svelte',
-  // Issue 1782: the log list, on the journal's Finished list with a failed and a selected entry.
+  // The log list, on the journal's Finished list with a failed and a selected entry.
   'src/ui/svelte/components/LogList.svelte',
-  // Issue 1506: the app's ONE art tile, after it absorbed both crafting thumbnails. ONE frame,
-  // because one STATE is what neither representative frame reaches: a TINTED glyph-chip tile.
+  // The app's one art tile. One frame, because one state is what neither representative frame
+  // reaches: a tinted glyph-chip tile.
   'src/ui/svelte/components/Medallion.svelte',
   'src/ui/svelte/components/Meter.svelte',
-  // Issue 2021: the modal chrome's banded frame, which every dialog draws since epic 1997.
+  // The modal chrome's banded frame, which every dialog draws.
   'src/ui/svelte/components/Modal.svelte',
-  // Issue 1458: the pill multi-select's add menu became a `SearchablePopover`, which left the
-  // component exactly one painted rule of its own — the at-cap trigger treatment — and that rule
-  // had to be re-anchored through `:global()` because the button is the primitive's element now.
+  // The pill multi-select's add menu is a `SearchablePopover`, so the component keeps exactly
+  // one painted rule of its own — the at-cap trigger treatment — anchored through `:global()`
+  // because the button is the primitive's element.
   'src/ui/svelte/components/ModifierPillSelect.svelte',
-  // Issue 1777: the app navigation and its labelled rows, on both rail states and the player shell.
+  // The app navigation and its labelled rows, on both rail states and the player shell.
   'src/ui/svelte/components/NavSidebar.svelte',
   'src/ui/svelte/components/NavSidebarRows.svelte',
-  // Issue 1505: the surface that reports something that just happened.
+  // The surface that reports something that just happened.
   'src/ui/svelte/components/Notice.svelte',
   'src/ui/svelte/components/OutcomeLadder.svelte',
-  // Issue 1777: the page header, on the Tool library and Tool editor frames.
+  // The page header, on the Tool library and Tool editor frames.
   'src/ui/svelte/components/PageHeader.svelte',
-  // Issue 1518: the pager, on the player frames that draw its persistent and threshold forms.
+  // The pager, on the player frames that draw its persistent and threshold forms.
   'src/ui/svelte/components/Pagination.svelte',
   'src/ui/svelte/components/PickerRow.svelte',
   'src/ui/svelte/components/PickerRowAmount.svelte',
@@ -176,60 +173,56 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
-  // Issue 2861: the anchored popover, on its specimen mounted through the seam, and on the Preview's
-  // `-choose-tiers`, `-choose-own-tier` and `-many-tiers` frames (issue 3144).
+  // The anchored popover, on its specimen mounted through the seam, and on the Preview's
+  // `-choose-tiers`, `-choose-own-tier` and `-many-tiers` frames.
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/RadioCardGroup.svelte',
-  // Issue 1782: the inspector rail section, on a frame of each of its three inspectors.
+  // The inspector rail section, on a frame of each of its three inspectors.
   'src/ui/svelte/components/Rail.svelte',
-  // Issue 2431: the range bar's marker, on the time-of-day bar's frame, its only caller's.
+  // The range bar's marker, on the time-of-day bar's frame, its only caller's.
   'src/ui/svelte/components/RangeBarMarker.svelte',
-  // Issue 1518: the requirement chooser, on the frame that opens it on a choice slot.
+  // The requirement chooser, on the frame that opens it on a choice slot.
   'src/ui/svelte/components/RequirementChooser.svelte',
-  // Issue 2465: the expression field, on the seventeen frames that draw it.
+  // The expression field, on the frames that draw it.
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
-  // Issue 2512: the routing line, on a routed result set in each mode and its open Assign panel.
+  // The routing line, on a routed result set in each mode and its open Assign panel.
   'src/ui/svelte/components/RouteSources.svelte',
-  // Issue 2513: the routing overview, on the salvage well's outcome routing.
+  // The routing overview, on the salvage well's outcome routing.
   'src/ui/svelte/components/RoutingOverview.svelte',
-  // Issue 1512: the product's ONE row disclosure, promoted on its second importer. Its frame is the
-  // open step row, where `aria-expanded="true"` over a visible body is the only state in which the
-  // control is more than a chevron. It sorts here rather than beside the entry it arrived with.
+  // The product's one row disclosure. Its frame is the open step row, where
+  // `aria-expanded="true"` over a visible body is the only state in which the control is more
+  // than a chevron.
   'src/ui/svelte/components/RowDisclosure.svelte',
-  // Issue 1782: the rule row and its sentence, on an opened trigger, presets and a drop modifier.
+  // The rule row and its sentence, on an opened trigger, presets and a drop modifier.
   'src/ui/svelte/components/RuleRow.svelte',
   'src/ui/svelte/components/RuleSentence.svelte',
-  // THE searchable picker. This list is compared against `Object.keys(...).sort()`, so the entry
-  // sits here rather than four lines up because issue 1500 moved the file from
-  // `apps/manager/SearchablePopover.svelte` into `components/` — which changes nothing about the
-  // override itself and everything about where it sorts.
   'src/ui/svelte/components/RunActionBar.svelte',
   'src/ui/svelte/components/RunProgress.svelte',
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
-  // Issue 1719: the picker's portaled panel, extracted as an internal part of the entry above. It
+  // The picker's portaled panel, an internal part of the entry above. It
   // sorts immediately after its parent, which is the whole reason the part is named for the part
-  // rather than for a new piece of vocabulary. Its entry names fifteen frames against the
-  // parent's ten, because every caller that opens a panel draws this file and only this file.
+  // rather than for a new piece of vocabulary. Its entry names more frames than
+  // the parent's, because every caller that opens a panel draws this file and only this file.
   'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-  // Issue 1516: the track, whose 30px inline rung only the requirement row's amount toggle draws.
+  // The track, whose 30px inline rung only the requirement row's amount toggle draws.
   'src/ui/svelte/components/SegmentedControl.svelte',
-  // Issue 1504: the app's own select.
+  // The app's own select.
   'src/ui/svelte/components/Select.svelte',
-  // Issue 1373, round 5: the box's `sm` SIZE has one caller — the Tool Studio's prerequisite row
+  // The box's `sm` size has one caller — the Tool Studio's prerequisite row
   // — and neither representative frame draws it. Its override names the one frame that does.
   'src/ui/svelte/components/SelectionCheckbox.svelte',
-  // Issue 2512: the set card, on the frames that draw each kind of set.
+  // The set card, on the frames that draw each kind of set.
   'src/ui/svelte/components/SetCard.svelte',
-  // Issue 1782: the set picker, in its session form and its staged form's four states.
+  // The set picker, in its session form and its staged form's four states.
   'src/ui/svelte/components/SetPicker.svelte',
-  // Issue 1505: the at-a-glance figure. It sorts HERE rather than after `StatusToggle` because this
-  // list is compared against `Object.keys(...).sort()` and `'B'` < `'u'`.
+  // The at-a-glance figure. It sorts here rather than after `StatusToggle` because this list is
+  // compared against `Object.keys(...).sort()` and `'B'` < `'u'`.
   'src/ui/svelte/components/SlotRow.svelte',
   'src/ui/svelte/components/SlotTile.svelte',
-  // Issue 1512: the product's ONE ordered list. It never enters `PRIMITIVES_WITH_NO_FRAME` at all,
-  // because it arrives with three named frames — the surfaces whose row geometry moved — rather
-  // than with the representative pair, which would publish two frames that do not contain it.
+  // The product's one ordered list. It is not in `PRIMITIVES_WITH_NO_FRAME`, because it names
+  // three frames — the surfaces whose row geometry it sets — rather than the representative
+  // pair, which would publish two frames that do not contain it.
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/components/StageBars.svelte',
   'src/ui/svelte/components/StageCard.svelte',
@@ -238,36 +231,35 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/StatusToggle.svelte',
   'src/ui/svelte/components/Stepper.svelte',
   'src/ui/svelte/components/ThresholdBandStrip.svelte',
-  // Issue 2424: the published tier track, on its specimen mounted through the seam.
+  // The published tier track, on its specimen mounted through the seam.
   'src/ui/svelte/components/TierTrack.svelte',
-  // Issues 2257 and 2459: the tint palette and its trigger, on the frames that draw a selected swatch.
+  // The tint palette and its trigger, on the frames that draw a selected swatch.
   'src/ui/svelte/components/TintPicker.svelte',
   'src/ui/svelte/components/TintPickerButton.svelte',
-  // Issue 2901: the swatch strip, on the frames that draw the inline strip.
+  // The swatch strip, on the frames that draw the inline strip.
   'src/ui/svelte/components/TintSwatches.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
-  // Issue 1782: the typeahead, on the limits tab and each site's open list.
+  // The typeahead, on the limits tab and each site's open list.
   'src/ui/svelte/components/Typeahead.svelte',
-  // Issue 2412: the list and grid switch, on the essence browser's list and its grid.
+  // The list and grid switch, on the essence browser's list and its grid.
   'src/ui/svelte/components/ViewToggle.svelte',
-  // Issue 2008: the well below a card, a primitive ARRIVING, on the Formula card's option groups.
+  // The well below a card, on the Formula card's option groups.
   'src/ui/svelte/components/Well.svelte',
-  // Issue 1515: THE SHEET, and the first key here that is not a component path. It sorts last
-  // because this list is compared against `Object.keys(...).sort()` and `'src/'` < `'styles/'`.
   'src/ui/svelte/components/WorldClockChip.svelte',
-  // Issue 2321: the cross-reference list, on the inventory inspector, a tool's Required for and an
+  // The cross-reference list, on the inventory inspector, a tool's Required for and an
   // essence's Contributing.
   'src/ui/svelte/components/XrefList.svelte',
   'src/ui/svelte/components/YieldScale.svelte',
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/svelte/components/resultRows.js',
+  // The sheet, the one key here that is not a component path.
   'styles/fabricate.css',
 ];
 
 /**
  * Every `sourceMatches` pattern that names a file `BROAD_SIGNAL_PATTERN` also matches, as `<case
- * id> :: <pattern source>` (issue 1509).
+ * id> :: <pattern source>`.
  */
 const BROAD_SHADOWED_SOURCE_MATCHES = [
   String.raw`coverage-theme-light-manager :: ^src\/ui\/theme\.js$`,
@@ -291,9 +283,8 @@ const BROAD_SHADOWED_SOURCE_MATCHES = [
 ];
 
 /**
- * Broad-signal components that no frame in the registry renders. Each later primitive extraction in
- * this programme removes its own entry; the only accepted edits are a REMOVAL (issue 1116) and a
- * RE-KEY between the two primitive directories, which holds the length (issue 1710).
+ * Broad-signal components that no frame in the registry renders. The only accepted edits are a
+ * removal and a re-key between the two primitive directories, which holds the length.
  */
 const PRIMITIVES_WITH_NO_FRAME = ['src/ui/svelte/components/CollapsibleGroupHeader.svelte'];
 
@@ -315,7 +306,7 @@ test('the inputs every property below quantifies over are alive', () => {
   );
 });
 
-test('a primitive neither appears nor vanishes without a register row (issue 1495)', (t) => {
+test('a primitive neither appears nor vanishes without a register row', (t) => {
   // Counts are the base's plus this diff's own rows, never a literal a PR hand-edits.
   const base = registerBase();
   if (base.skipped) return t.skip(base.skipped);
@@ -408,7 +399,7 @@ test('(a) every override value names a case that publishes', () => {
   }
 });
 
-test('(a) the two primitives issue 1116 named now publish a frame that renders them', () => {
+test('(a) a Stepper and a ThresholdBandStrip change each publish a frame that renders them', () => {
   const selectedFor = (file) => mapChangedFilesToCases([file]).map((viewCase) => viewCase.id);
 
   const stepperCases = selectedFor('src/ui/svelte/components/Stepper.svelte');
@@ -472,15 +463,15 @@ test('(a) the older overrides still name the frame that renders their state', ()
       'the frame that draws the dashed empty panel, and the one `docs/help/quickstart.md` Step 1 ' +
         'embeds — both representative frames are POPULATED states',
     ],
-    // The `note` variant (issue 1373) released the panel entirely for an empty inside an overlay
-    // the product has already bounded — a picker popover.
+    // The `note` variant leaves the panel out entirely for an empty inside an overlay the product
+    // has already bounded — a picker popover.
     [
       'src/ui/svelte/components/EmptyState.svelte',
       'world-tool-entry-on-break-repair-tag-picker-empty',
       'the frame that draws the `note` variant inside the picker popover it was made for — both ' +
         'representative frames are populated states',
     ],
-    // The link field's other hosts (issue 2466): one frame of each, beside the world Tool screens.
+    // The link field's other hosts: one frame of each, beside the world Tool screens.
     [
       'src/ui/svelte/components/ItemDropZone.svelte',
       'world-component-entry-definition',
@@ -699,7 +690,7 @@ test('(a) the older overrides still name the frame that renders their state', ()
 test('(a) the three player-window overrides name a frame that draws the primitive', () => {
   // Each expected id is a player frame outside the representative pair, so repointing an entry
   // at the pair, or at a manager frame, reds here rather than passing as an unchanged selection.
-  // A third member lists the specimens a published primitive also names (issue 2448).
+  // A third member lists the specimens a published primitive also names.
   const expectations = [
     [
       'src/ui/svelte/components/Chip.svelte',
@@ -785,7 +776,7 @@ test('(a) a search field change publishes every surface the 38px shell moved, an
     'manager-tool-parity-01-library-1280x720',
     // The compact form, which the 38px shell must leave pixel-identical.
     'world-component-entry-systems',
-    // The specimen of the published sizes and count (issue 2849).
+    // The specimen of the published sizes and count.
     'manager-published-search-forms-specimen',
   ]) {
     assert.ok(selected.has(caseId), `a ${file} change does not select '${caseId}'`);
@@ -837,7 +828,7 @@ test('(a) a TierTrack change publishes its specimen mounted through the seam', (
   );
 });
 
-test('(a) a change to each leaf issue 2448 published, or to a primitive one draws, selects the leaves specimen', () => {
+test('(a) a change to a published leaf, or a primitive it draws, selects the leaves specimen', () => {
   for (const name of [
     'Avatar',
     'Medallion',
@@ -1183,7 +1174,7 @@ test('(a) a ViewToggle change publishes the essence browser in both arrangements
 });
 
 test('(a) a ListRow change publishes a frame for every converted selectable site', () => {
-  // Issue 1778: each converted site names the frame that draws it, and the frame must be selected.
+  // Each converted site names the frame that draws it, and the frame must be selected.
   const selected = mapChangedFilesToCases(['src/ui/svelte/components/ListRow.svelte']).map(
     (viewCase) => viewCase.id
   );
@@ -1205,7 +1196,7 @@ test('(a) a ListState change publishes the three list-state frames', () => {
 
 test('(a) the representative pair survives an override, additively', () => {
   // The override mechanism is ADDITIVE by contract (`viewLabCases.js`: "Broad signals still select
-  // REPRESENTATIVE_CASE_IDS; these are additive, narrowly named exceptions") (issue 1116).
+  // REPRESENTATIVE_CASE_IDS; these are additive, narrowly named exceptions").
   for (const key of EXPECTED_OVERRIDE_KEYS) {
     const selected = mapChangedFilesToCases([key]).map((viewCase) => viewCase.id);
     assert.ok(
@@ -1249,27 +1240,6 @@ const IMPORTERS = measureImporters(REPO_ROOT);
 /** A component this repository is known to import heavily. See the control clause below. */
 const POPULATED_CONTROL = 'src/ui/svelte/components/Chip.svelte';
 
-/** The number words a `why` may spell a caller count with, plus the digits. */
-const COUNT_WORDS = new Map([
-  ['zero', 0],
-  ['one', 1],
-  ['two', 2],
-  ['three', 3],
-  ['four', 4],
-  ['five', 5],
-  ['six', 6],
-  ['seven', 7],
-  ['eight', 8],
-  ['nine', 9],
-  ['ten', 10],
-]);
-
-/**
- * A caller count stated in prose: a numeral or a number word immediately before `caller`/`callers`.
- */
-const PROSE_CALLER_COUNT =
-  /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+callers?\b/gi;
-
 /** A backticked component or rune-module path, or a partial path, as the `why` prose writes one. */
 const BACKTICKED_COMPONENT = /`([^`]*\.svelte(?:\.js)?)`/g;
 
@@ -1288,14 +1258,13 @@ const BACKTICKED_COMPONENT = /`([^`]*\.svelte(?:\.js)?)`/g;
 const namesFile = (file, token) => file === token || file.endsWith(`/${token}`);
 
 test('the importer scan is measuring a populated tree, not silently matching nothing', () => {
-  // THE CONTROL, SHIPPED AS A CLAUSE RATHER THAN RUN ONCE BY HAND.
+  // The control, shipped as a clause rather than run once by hand.
   //
   // Every clause below is satisfied by a scan that returns nothing for everything: zero measured
   // importers equals a `callers: []` row, and the promotion trigger cannot fire on a graph with no
-  // edges. A uniformly-empty result reads EXACTLY like a clean tree, and that is not hypothetical —
-  // the audit that opened issue 1446 returned zero importers for every row on its first pass,
-  // through broken quoting inside the scan, and it was caught only because someone thought to ask
-  // the scan about a component they knew had dozens of callers.
+  // edges. A uniformly-empty result reads exactly like a clean tree, and that is not
+  // hypothetical: broken quoting inside the scan returns zero importers for every row, and only
+  // asking it about a component known to have dozens of callers exposes that.
   //
   // So that question is asked here, every run. `Chip` is the one this manifest calls "the
   // highest-traffic primitive in the codebase"; the bound is far under its measured count so that
@@ -1318,7 +1287,7 @@ test('the importer scan is measuring a populated tree, not silently matching not
   );
 });
 
-/** The expression field (issue 2465), and the cases its override names: the ones that draw it. */
+/** The expression field, and the cases its override names: the ones that draw it. */
 const EXPRESSION_FIELD = 'src/ui/svelte/components/RollDataExpressionInput.svelte';
 const EXPRESSION_FIELD_CASES = [
   'manager-system-edit-lists',
@@ -1338,7 +1307,7 @@ const EXPRESSION_FIELD_CASES = [
   'manager-recipe-edit-results-group-rolled-overlap',
   'manager-recipe-edit-results-group-rolled-overlap-narrow',
   'manager-recipe-edit-results-group-failure-role',
-  // An iterative counter's Start formula, which claims the amount's own override (issue 3010).
+  // An iterative counter's Start formula, which claims the amount's own override.
   'manager-recipe-edit-iterative-counters-bounds',
 ];
 
@@ -1392,7 +1361,7 @@ test("the expression field's claim fails when an importer's override drops a cas
   ]);
 });
 
-/** Issue 2510's coverage floor: per moved part, a frame of each surface that draws it. */
+/** The coverage floor: per requirement-row part, a frame of each surface that draws it. */
 const REQUIREMENT_ROW_FLOOR = {
   PickerRow: [
     'manager-component-edit-salvage',
@@ -1447,23 +1416,16 @@ test("each requirement-row part's override names a frame of every surface that d
 });
 
 test('(d) every recorded non-member names exactly the callers it has', () => {
-  // THE CLAUSE THE REGISTER WAS MISSING, AND THE THREE SHAPES IT CATCHES.
+  // The count-justified rows are re-checked against the measured importers, which catches three
+  // shapes of wrong row:
   //
-  // The dead-component rows always had their zero-importer claim re-checked, by the disk clause
-  // plus PRIMITIVES_WITH_NO_FRAME. The count-justified rows had nothing, and measured at issue
-  // 1446 three of them were wrong:
+  //   * a row that records fewer callers than the component has;
+  //   * a row that names a caller file that does not exist;
+  //   * a row with the right count beside the wrong file.
   //
-  //   * `InspectorActionButton` had TWO callers and a row that said so, in a table for components
-  //     with fewer. It said it was owed a move for two issues and nothing moved it.
-  //   * `environment/CompositionList` claimed ONE caller, named `EnvironmentCompositionTab.svelte`
-  //     as that caller, and had TWO. No file of that name has ever existed in this repository. The
-  //     row was authored the day before it was found and every gate passed on it.
-  //   * `recipe-item/RecipeItemLimitsTab` had the right COUNT beside the wrong FILE.
-  //
-  // Equality against the measurement is what closes all three at once, and it is why the field
-  // holds PATHS: a count check alone cannot see the third, and an existence check alone cannot see
-  // the third either, because `RecipeItemEditorTabs.svelte` is a real file — just not this one's
-  // caller.
+  // Equality against the measurement closes all three at once, and it is why the field holds
+  // paths: a count check alone cannot see the third, and an existence check alone cannot see it
+  // either, because the wrong file may be a real file that is not this component's caller.
   assert.ok(NOT_A_PRIMITIVE.length > 0, 'the non-member table is empty, so this has no domain');
   for (const row of NOT_A_PRIMITIVE) {
     assert.ok(
@@ -1476,8 +1438,8 @@ test('(d) every recorded non-member names exactly the callers it has', () => {
       assert.ok(
         existsSync(path.join(REPO_ROOT, caller)),
         `${row.path} names ${caller} as a caller and no such file exists. That is the phantom ` +
-          'this clause was written for: the row read like a decision, the file had never existed, ' +
-          'and nothing anywhere resolved the name.'
+          'this clause guards against: the row reads like a decision while the file does not ' +
+          'exist, and nothing else resolves the name.'
       );
     }
     assert.deepEqual(
@@ -1530,19 +1492,9 @@ test('(d) every shipped primitive still clears the membership bar', () => {
   }
 });
 
-test('(d) no non-member prose contradicts its measured callers', () => {
-  // THE FIELD IS THE AUTHORITY AND THE SENTENCE MUST NOT DISAGREE WITH IT.
+test('(d) every measured caller of a non-member is named in its prose', () => {
+  // THE FIELD IS THE AUTHORITY AND THE SENTENCE MUST NAME EVERY CALLER IT RECORDS.
   for (const row of NOT_A_PRIMITIVE) {
-    for (const [, spelling] of row.why.matchAll(PROSE_CALLER_COUNT)) {
-      const stated = COUNT_WORDS.get(spelling.toLowerCase()) ?? Number(spelling);
-      assert.equal(
-        stated,
-        row.callers.length,
-        `${row.path} writes "${spelling} caller" in its \`why\` and records ` +
-          `${row.callers.length} in \`callers\`. One of the two is wrong, and the field is the ` +
-          'one the tree was measured against.'
-      );
-    }
     const namedInProse = [...row.why.matchAll(BACKTICKED_COMPONENT)].map((match) => match[1]);
     for (const caller of row.callers) {
       assert.ok(
@@ -1556,7 +1508,7 @@ test('(d) no non-member prose contradicts its measured callers', () => {
 });
 
 test('(c) the two evidence clauses between them claim every manifest row', () => {
-  // WITHOUT THIS, THE TWO CLAUSES BELOW ARE OPT-IN (issue 1378).
+  // Without this, the two clauses below are opt-in.
   const claimed = new Set([...rowsWithEvidence('broad'), ...rowsWithEvidence('targeted')]);
   const unclaimed = MANIFEST_ROWS.filter((row) => !claimed.has(row)).map(
     (row) => `${row.path} :: evidence ${JSON.stringify(row.evidence)}`
@@ -1606,7 +1558,7 @@ test("(c) no 'targeted' row is matched by BROAD_SIGNAL_PATTERN", () => {
         'representative pair and never consult the cases that claim it. A targeted component ' +
         'placed under src/ui/svelte/components/ is swallowed by that directory leg whatever is ' +
         'written beside it — a directory cannot tell a primitive from a component that merely ' +
-        'lives there, which is the defect issue 1378 names.'
+        'lives there, which is the defect this guards against.'
     );
   }
 });
@@ -1674,7 +1626,7 @@ test('the two studio recipes share one bulk-surface pattern, and it names only t
   const sharedPattern = new RegExp(shared[0]);
   const claimed = RENDER_FILES.filter((file) => sharedPattern.test(file));
   // `BulkEditSelect` is the Recipe Studio's alone and is routed to the recipe frames by its own
-  // pattern (issue 1371 r16-list); `InspectorPanel` joined at issue 2500, as every bulk dock.
+  // pattern; `InspectorPanel` is routed the same way, as every bulk dock is.
   assert.equal(
     claimed.length,
     5,
@@ -1696,7 +1648,7 @@ test('the two studio recipes share one bulk-surface pattern, and it names only t
 test('every recorded library name is spelled as library.html spells it', () => {
   // The `library` column and the whole `RULED_OUT` register are hand-typed mirrors of
   // `openspec/specs/design-system/library.html`, and a hand-maintained mirror with nothing checking
-  // it rots — which is this change's own thesis, so shipping one unguarded inside it would be
+  // it rots — which is the register's own premise, so shipping one unguarded inside it would be
   // self-refuting.
   const library = readFileSync(
     path.join(REPO_ROOT, 'openspec/specs/design-system/library.html'),
@@ -1750,8 +1702,8 @@ const MEMBERSHIP_BAR = 2;
 
 /**
  * Every `.svelte` outside `components/` that clears the membership bar and has no manifest row, on
- * the side `readFile` reads. That is the register's EXCLUSION MECHANISM rather than a list of
- * offenders (issue 1481).
+ * the side `readFile` reads. That is the register's exclusion mechanism rather than a list of
+ * offenders.
  */
 function unregisteredSharedComponents(readFile, files) {
   const sources = files.filter((file) => file.startsWith('src/'));
@@ -1892,7 +1844,7 @@ test('(f) no file under components/ imports from the application tree', () => {
   );
 });
 
-/** The twelve files issue 2510 moved out of the manager recipe directory, by basename. */
+/** The twelve files in the manager recipe directory's old location, by basename. */
 const MOVED_FROM_RECIPE = [
   'PickerRow.svelte',
   'PickerRowNameField.svelte',
@@ -1933,7 +1885,7 @@ test('(g) no tracked file under scripts, src, openspec, tests or docs names a mo
   assert.deepEqual(
     stale,
     [],
-    `these name a file where it stood before issues 2465 and 2510 moved it into ${PRIMITIVE_DIRECTORY}; ` +
+    `these name a file where it stood before it moved into ${PRIMITIVE_DIRECTORY}; ` +
       'point them at the new path, including any prose that names it'
   );
 

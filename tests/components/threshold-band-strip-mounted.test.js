@@ -1,4 +1,4 @@
-/** `ThresholdBandStrip`, the product's ONE threshold band strip (issue 1096). */
+/** `ThresholdBandStrip`, the product's ONE threshold band strip. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -64,7 +64,7 @@ function press(handle, key) {
   handle.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true }));
 }
 
-describe("ThresholdBandStrip: the check callers' strip is frozen (issue 2431)", () => {
+describe("ThresholdBandStrip: the check callers' strip is frozen", () => {
   for (const { name, props, html } of CHECK_CALLER_STRIPS) {
     it(`renders the ${name} check strip exactly as frozen`, async () => {
       const root = await harness.mount(props);
@@ -116,7 +116,7 @@ describe('ThresholdBandStrip: geometry and handles', () => {
   });
 });
 
-describe('ThresholdBandStrip: its own words come from lang keys (issue 2435)', () => {
+describe('ThresholdBandStrip: its own words come from lang keys', () => {
   const groupOf = (root) => root.querySelector('[data-band-strip-track]');
   const announced = (root) => handles(root).map((handle) => handle.getAttribute('aria-valuetext'));
   /** A loaded lang, its templates reworded so a translated read is told from the fallback. */
@@ -631,7 +631,7 @@ describe('ThresholdBandStrip: colour, gradients and the fallback', () => {
   });
 });
 
-/** ── The runaway drag (issue 1096, maintainer report) ───────────────────────────────── */
+/** ── The runaway drag ───────────────────────────────────────────────────────────────── */
 function pointer(type, clientX) {
   const event = new globalThis.Event(type, { bubbles: true });
   event.clientX = clientX;
@@ -726,7 +726,7 @@ describe('ThresholdBandStrip: the drag scale is frozen for the gesture', () => {
   });
 });
 
-/** ── The read-only band picture (issue 2005, ruling R2) ─────────────────────────────── */
+/** ── The read-only band picture ─────────────────────────────────────────────────────── */
 
 /** A roll-under ×1/×½/×⅕ ladder against 55, with each band's range caller-formatted. */
 const UNDER_BANDS = [
@@ -797,7 +797,7 @@ describe('ThresholdBandStrip: readonly', () => {
     );
   });
 
-  it("N11: draws a counting check's ladder in net successes, read-only, Botch first", async () => {
+  it("draws a counting check's ladder in net successes, read-only, Botch first", async () => {
     const english = (_key, text) => text;
     const bands = buildCountBands({
       evaluation: { product: 'count', pool: { cancel: { enabled: true } } },
@@ -826,7 +826,7 @@ describe('ThresholdBandStrip: readonly', () => {
   });
 });
 
-/** ── Markers, the add rail and the start binding (issue 2431) ─────────────────────────── */
+/** ── Markers, the add rail and the start binding ─────────────────────────────────────── */
 
 /** The four default periods over a day rotated to start at 04:00, so the axis runs 4..28. */
 const HOURS = [

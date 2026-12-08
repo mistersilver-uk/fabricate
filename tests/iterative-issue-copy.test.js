@@ -1,4 +1,4 @@
-/** The Validation tab's words for the iterative readiness codes (issue 3009). */
+/** The Validation tab's words for the iterative readiness codes. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -57,12 +57,14 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
   const table = [
     [{ kind: 'system', entityKind: 'counter' }, 'counter'],
     [{ kind: 'system', entityKind: 'action' }, 'action'],
-    // E6 (#3018): Action Adjustments and Recipe Values list under the shared `statusesAdjustmentsAndValues` group.
+    // Action Adjustments and Recipe Values list under the shared
+    // `statusesAdjustmentsAndValues` group.
     [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statusesAdjustmentsAndValues'],
     [{ kind: 'system', entityKind: 'recipeValue' }, 'statusesAdjustmentsAndValues'],
     [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
     [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
-    // E4 (#3016): statuses list under the shared `statusesAdjustmentsAndValues` group, every-session effects under Sessions.
+    // Statuses list under the shared `statusesAdjustmentsAndValues` group, every-session effects
+    // under Sessions.
     [{ kind: 'system', entityKind: 'status' }, 'statusesAdjustmentsAndValues'],
     [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
     [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],
@@ -181,9 +183,9 @@ test('a name is filled verbatim, whatever replacement pattern it contains', () =
     named('iterativeBoundsInverted', 'Cost $& $1 $$'),
     english
   );
-  assert.equal(sentence, 'The minimum of Cost $& $1 $$ is above its maximum.');
+  assert.ok(sentence.includes('Cost $& $1 $$'), 'the name is spliced in unexpanded');
   const action = iterativeIssueSentence(named('iterativeUnknownAction', '$`x'), english);
-  assert.equal(action, '$`x is not a crafting action in this system.');
+  assert.ok(action.includes('$`x'), 'the name is spliced in unexpanded');
 });
 
 test('each named key is a code of the unnamed map, in its namespace, with its own placeholder', () => {

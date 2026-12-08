@@ -84,9 +84,9 @@
     min-width: 0;
   }
 
-  /* THE ROW'S STATUS CHIP holds its width (issue 1506). The retired journal status pill declared
-     `flex: 0 0 auto` on itself; the shared chip declares no flex at all, because POSITION is the
-     caller's and geometry is the primitive's — the rule its own `density` note states. This row
+  /* The row's status chip holds its width. The shared chip declares no flex at all, because
+     position is the caller's and geometry is the primitive's — the rule its own `density` note
+     states. This row
      is the one of the four that genuinely squeezes: it does not wrap, and the name beside the
      chip is `flex: 1 1 auto` with an ellipsis, so without this the chip would give up width the
      name is there to absorb. */

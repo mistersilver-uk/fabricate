@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The world Tags & Categories screen (issue 1392, epic 1357). NOT a scoped-entity layer: the
+  The world Tags & Categories screen. Not a scoped-entity layer: the
   World Vocabulary holds the vocabularies scoped entities draw FROM, so it has no roster, no
   world defaults and no membership rows, and its own `## World Vocabulary` spec section.
-  Since issue 1915 the layout, the panel card and every cascade repair live in the shared
+  The layout, the panel card and every cascade repair live in the shared
   `VocabularyShell` + `VocabularyShellPanel` pair, which the system screen renders too; this file
   is the route, its row decoration and its two write paths. `<main>` still renders exactly ONE
   element child, and this file declares no style at all — an unlayered scoped rule would beat the
@@ -92,7 +92,7 @@
   }
 </script>
 
-<!-- `data-scoped-page` is a LITERAL and not `{PAGE_ID}` (issue 1392): the route map reads it with
+<!-- `data-scoped-page` is a literal and not `{PAGE_ID}`: the route map reads it with
      a quoted-value regexp, and an interpolated form would drop this route out of the assertion. -->
 <main class="manager-main" data-scoped-page="world-vocabulary" aria-label={title}>
   <VocabularyShell {statusMessage}>

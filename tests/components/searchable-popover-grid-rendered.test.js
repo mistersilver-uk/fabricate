@@ -1,5 +1,5 @@
 /**
- * Issue 2459: the search popover's grid form, as an icon search, under real layout. The panel is
+ * The search popover's grid form, as an icon search, under real layout. The panel is
  * mounted from the Primitive Lab row's own props, serialized, and laid out in Chromium under the
  * sheet and its scoped block, standing where the row's anchor places it. The pointer resolves to
  * the tile it is over and never to a neighbour, a corner tile's hover ring has room inside the
@@ -146,7 +146,7 @@ async function pointAt(page, index) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-describe('2459 the grid form as an icon search, laid out', () => {
+describe('the grid form as an icon search, laid out', () => {
   before(async () => {
     assert.ok(ROW, 'the Lab row for the grid form is catalogued');
     await harness.setup();

@@ -57,10 +57,10 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-journal-lifecycle-',
   rawModules: [
-    // The Workpiece view an active iterative run draws (issue 3011).
+    // The Workpiece view an active iterative run draws.
     ...WORKPIECE_VIEW_RAW_MODULES,
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // Issue 1644: a candidate and its slot tile keep focus across a pending command.
+    // A candidate and its slot tile keep focus across a pending command.
     'src/ui/svelte/util/focusWhenEnabled.js',
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...ITERATIVE_ATTEMPT_RAW_MODULES,
@@ -70,26 +70,26 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/formatDuration.js',
     'src/ui/presenters/worldTimeLabel.js',
-    // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
+    // The shared authority-refusal wording the Journal panels and stores read.
     'src/ui/presenters/journalRunReasons.js',
     'src/systems/foundryCalendar.js',
     'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
-    // Issue 1773: a reward row's glyph.
+    // A reward row's glyph.
     'src/ui/presenters/resultKindGlyphs.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',
-    // Issue 1773: the award face's rows.
+    // The award face's rows.
     'src/ui/presenters/awardChoiceRows.js',
     'src/ui/svelte/apps/journal/runDetailPresentation.js',
-    // The roll line signs an executed margin with the shared formatter (issue 2005).
+    // The roll line signs an executed margin with the shared formatter.
     'src/utils/checkAdjustmentFormat.js',
     'src/utils/scalars.js',
     'src/ui/svelte/apps/journal/stageHeading.js',
     'src/ui/svelte/apps/journal/runRecovery.js',
-    // The run kinds the store filters by and the kind filter draws and counts (issue 1644).
+    // The run kinds the store filters by and the kind filter draws and counts.
     'src/ui/svelte/util/journalRunKinds.js',
-    // The store words an additional-dice refusal with the roll prompt's notice (issue 2008).
+    // The store words an additional-dice refusal with the roll prompt's notice.
     'src/ui/presenters/additionalDicePrompt.js',
     'src/systems/additionalDiceReach.js',
     'src/utils/fillPlaceholders.js',
@@ -146,7 +146,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
     'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',
     'src/ui/svelte/apps/journal/ThisRun.svelte',
-    // The run-type multi-select and the box its rows draw (issue 1644).
+    // The run-type multi-select and the box its rows draw.
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/apps/journal/JournalView.svelte',
@@ -655,7 +655,7 @@ const textsOf = (root, selector) =>
   [...root.querySelectorAll(selector)].map((node) => node.textContent);
 const namesOf = (root) => textsOf(root, '.fabricate-list-row-name');
 const quantitiesOf = (root) => textsOf(root, '.fabricate-list-row-quantity');
-// An Active row's ListRow ROOT (issue 1778). `data-run-id` rides the row's button, and the run's
+// An Active row's ListRow root. `data-run-id` rides the row's button, and the run's
 // timing is the row's aside, beside that button rather than inside it.
 const activeRowOf = (target, runId) =>
   target
@@ -691,7 +691,7 @@ const HISTORY_DATA_WITNESS = {
     assert.ok(guidanceOf(target).includes(historyLabel('ClosedSuccess')));
   },
   'history-data-shared-roll-control'(target) {
-    // The control for #1648 A8: genuinely SHARED evidence has one cut to describe.
+    // The control: genuinely shared evidence has one cut to describe.
     assert.equal(
       target.querySelector('[data-yield-scale] .fab-yield-heading > .fab-kicker').textContent,
       historyLabel('Scale')
@@ -760,7 +760,7 @@ const HISTORY_DATA_WITNESS = {
       assert.ok(rows[2].textContent.includes(historyLabel(key)), key);
     }
     const unattributed = target.querySelector('[data-history-unattributed]');
-    // A SUBSET, not the haul (#1648 A6). The gate moved from all-or-nothing to a per-award
+    // A subset, not the haul. The gate is a per-award
     // subset and this record has one unmatched award among three rows, so the whole-haul
     // sentence — "Actual awards are listed once below" — and the whole-haul heading both state
     // the list is the total. Subset copy and a subset heading say what this list actually is.
@@ -1028,7 +1028,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.ok(!gathering.target.querySelector('[data-journal-record]'));
   });
 
-  /** UX2-1. `.journal-actions` carried NO rule at all. */
+  /** `.journal-actions` has a rule, so both decisions end on the card edge. */
   it('keeps both the begin and the cancel decision on the card edge, at a real width', async () => {
     const begun = await mountPrototypeState('stage-not-started');
     const begin = await measureDetailLayout(begun.target);
@@ -1069,10 +1069,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
   });
 
   /**
-   * UX2-2. Whether a stage has BEGUN is a fact about the stage. Keying the TIME card on
-   * `actions.atStageStart` also required the viewer to be able to act, so a held claim, a
-   * non-owner viewer or a run awaiting recovery printed `Left: None` — the string a MATURED wait
-   * prints — against a stage whose clock had never started.
+   * Whether a stage has begun is a fact about the stage, not about the viewer's authority. A held
+   * claim, a non-owner viewer or a run awaiting recovery must not print `Left: None` — the string a
+   * matured wait prints — against a stage whose clock has not started.
    */
   it('says a stage has not started even when the authority refuses every control', async () => {
     const mounted = await mountPrototypeState('stage-not-started', {
@@ -1122,14 +1121,14 @@ describe('Journal versioned lifecycle (mounted)', () => {
     }
   });
 
-  // Issue 1648: the ledger is provisioned automatically.
+  // The ledger is provisioned automatically.
   it('shows the blocker reason and no manual setup control, for a GM as well as a player', async () => {
     for (const [isActiveGM, reason, key] of [
       [true, 'ledger-missing', 'LedgerMissing'],
       [false, 'ledger-missing', 'LedgerMissing'],
       [true, 'ledger-ambiguous', 'LedgerAmbiguous'],
-      // The A1 code itself: minted at five `src/main.js` sites and one Svelte services bag,
-      // outside the drift guard's reach, and unmapped for as long as it existed.
+      // The code itself: minted at five `src/main.js` sites and one Svelte services bag,
+      // outside the drift guard's reach.
       [false, 'authority-unavailable', 'AuthorityUnavailable'],
       // And an unwordable one, which must NOT fall through to the time-gate hint.
       [false, 'a-reason-nobody-mapped', 'Unavailable'],
@@ -1166,11 +1165,11 @@ describe('Journal versioned lifecycle (mounted)', () => {
     }
   });
 
-  // The OTHER half of #1648 A1, and the half a ready gate cannot see. `RunJournalBuilder`
-  // passes an authority reason straight through as `actions.disabledReason`, and the panel used
-  // to fall through an unwordable one to its POSITIONAL fallbacks — so on a run still waiting on
-  // its world-time gate, an absent authority was reported as "wait for world time". The wait
-  // hint now applies only when the builder gave no code at all.
+  // A ready gate cannot see this case. `RunJournalBuilder`
+  // passes an authority reason straight through as `actions.disabledReason`, and the panel must not
+  // fall through an unwordable one to its positional fallbacks — so on a run still waiting on
+  // its world-time gate, an absent authority would be reported as "wait for world time". The wait
+  // hint applies only when the builder gave no code at all.
   it('never words an unmappable refusal as the time-gate hint on a waiting run', async () => {
     for (const [reason, key] of [
       ['a-reason-nobody-mapped', 'Unavailable'],
@@ -1322,9 +1321,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
       mounted.target
         .querySelector('[data-run-begin-prompt]')
         ?.textContent.includes(english.FABRICATE.App.Journal.Actions.BeginStepPrompt),
-      // The sentence is a callout BENEATH the control rather than a span inside it (M16,
-      // reported twice), so this reads the callout. What it asserts is unchanged: the
-      // irreversible act says what it will do, in visible text, before it is clicked.
+      // The sentence is a callout beneath the control rather than a span inside it, so this
+      // reads the callout. The irreversible act says what it will do, in visible text, before
+      // it is clicked.
       'the control states the irreversible thing it is about to do'
     );
     assert.ok(
@@ -1341,7 +1340,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(mounted.commands.at(-1).action, 'beginStep');
   });
 
-  // Issue 3033: redaction hides the recipe, never the owner's begin control.
+  // Redaction hides the recipe, never the owner's begin control.
   const redactedFixture = (sets, plan) => {
     const fixture = selectionFixture(sets, plan);
     return { ...fixture, builderOptions: { ...fixture.builderOptions, visible: false } };
@@ -1411,7 +1410,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       assert.ok(!mounted.target.textContent.includes(name), `${name} stays hidden`);
   });
 
-  // Issue 1648, M21. The rail this used to assert is a LIVE held/needed probe.
+  // The requirement rail is a live held/needed probe, so a started stage does not read it.
   it('reads a started stage from its consumption receipt, not from a live inventory probe', async () => {
     // One route with a component requirement AND an essence requirement.
     const startedSet = ingredientSet('started-set', [
@@ -1488,11 +1487,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
   });
 
   /**
-   * QE2-3 and UX2-4, one defect on two inputs. The receipt dropped `currencySpends` entirely,
-   * and both inner blocks being empty made the whole `{#if started}` branch render NOTHING —
-   * the requirement rail is its `{:else}`. A currency-only or zero-requirement stage therefore
-   * showed a started stage as a blank region. Every fixture in the repo used `currencySpends: []`,
-   * so nothing could see it.
+   * With both inner blocks empty the whole `{#if started}` branch would render nothing — the
+   * requirement rail is its `{:else}` — so a currency-only or zero-requirement stage would show
+   * a started stage as a blank region. A fixture with `currencySpends: []` alone cannot see it.
    */
   it('reports a started stage that spent only currency, instead of rendering nothing', async () => {
     const paid = ingredientSet('paid', [
@@ -1513,7 +1510,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
           essenceEnabled: {},
           consumedSummary: [],
           // The envelope EVERY stage with a resolution snapshot persists. It has no carriers,
-          // so it is not a band to draw (M20's defect, back on the new surface).
+          // so it is not a band to draw.
           essenceSpend: { labels: {}, carriers: [] },
         };
       },
@@ -1541,7 +1538,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
   // The same rule on the OTHER started-stage path. A started stage whose authored route was
   // since deleted reports a stale route rather than a locked selection, and it has still spent
   // its materials — so reading the locked flag alone sent it to the requirement fallback, which
-  // restates the authored snapshot as though it were the receipt (issue 1648, M21).
+  // restates the authored snapshot as though it were the receipt.
   it('shows the receipt of a started stage whose authored route has since been deleted', async () => {
     const remaining = ingredientSet('remaining', [
       { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron')] },
@@ -1596,7 +1593,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.ok(mounted.target.querySelector('[data-slot-id="metal"]'));
   });
 
-  // Issue 1648, M10. `staleRoute` covers two different facts and used to say only one of them.
+  // `staleRoute` covers two different facts; the card words each one.
   it('tells a route nobody has chosen apart from one that vanished', async () => {
     const routes = ['iron', 'copper'].map((metal) =>
       ingredientSet(`${metal}-route`, [{ id: 'metal', options: [componentOption(metal, metal)] }]));
@@ -2006,7 +2003,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         }
       }
       assertCaseWitness(mounted.target, capture);
-      // Issue 1644, asserted outright: happy-dom matches `:has(A B)` without B, so the case's own
+      // Asserted outright: happy-dom matches `:has(A B)` without B, so the case's own
       // selector cannot see a missing bolt here. One run qualifies; every other state draws none.
       const bolts = mounted.target.querySelectorAll('[data-run-completes-as-time-passes]');
       assert.equal(bolts.length, state === 'waiting-auto-completes' ? 1 : 0, `${suffix} bolts`);
@@ -2036,7 +2033,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         assert.ok([...cards].every((card) => card.querySelector('[data-list-row]')));
         assert.match(cards[1].textContent, /Missing requirements: 1/);
       }
-      // D-031, and the same happy-dom caveat as M10 below.
+      // The same happy-dom caveat as the `awaiting-choice` case below applies.
       if (state === 'stage-paid') {
         const receipt = mounted.target.querySelector('[data-journal-stage-consumed]');
         assert.ok(receipt, 'a currency-only started stage renders its receipt');
@@ -2051,7 +2048,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
           'and no item rows, because it consumed none'
         );
       }
-      // Issue 1648, M10. The capture selector reads the row chip through a DESCENDANT inside
+      // The capture selector reads the row chip through a descendant inside
       // `:has()`, which happy-dom evaluates unfaithfully and passes open — so the row, the
       // header and the notice are each asserted here with a plain query as well.
       if (state === 'awaiting-choice') {
@@ -2061,7 +2058,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         assert.equal(header?.dataset.runAttention, 'choice');
         assert.ok(mounted.target.querySelector('[data-journal-awaiting-choice="true"]'), 'the one notice names the next move');
         assert.ok(!mounted.target.querySelector('[data-journal-action-blocker]'), 'guidance, never a refusal');
-        // Issue 1648, M15: the begin control stays present (`atStageStart`) but is itself
+        // The begin control stays present (`atStageStart`) but is itself
         // refused — pressing it while the route is unchosen would reach the engine and be
         // told "The selected crafting requirements are unavailable."
         assert.equal(mounted.store.selectedRun.actions.disabledReason, 'routeRequired');
@@ -2071,7 +2068,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         assert.ok(begin, 'the begin control still renders instead of the primary');
         assert.equal(begin.disabled, true);
       }
-      // Issue 3033, under the same caveat: the hidden recipe's row, control and notice, plainly.
+      // Under the same caveat: the hidden recipe's row, control and notice, plainly.
       if (state.startsWith('redacted-stage-')) {
         const picked = state === 'redacted-stage-pick';
         assert.equal(mounted.store.selectedRun.redacted, true, `${suffix} is redacted`);
@@ -2097,7 +2094,6 @@ describe('Journal versioned lifecycle (mounted)', () => {
         assert.match(mounted.target.textContent, /No matching active runs/);
         assert.match(mounted.target.textContent, /No matching finished runs/);
       }
-      // Issue 1648. `waiting-auto-eligible` is NOT here any more.
       if (state === 'automatic-blocker') {
         assert.equal(
           mounted.target.querySelectorAll('[data-essence-source]').length,
@@ -2175,7 +2171,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     });
   }
 
-  // Issue 3196: an archived run that ended on step two stays Active while it owes step one's pick.
+  // An archived run that ended on step two stays Active while it owes step one's pick.
   it('lists an archived early-ended run owing a pick under Active, labelled with the step it ended on', async () => {
     const runtime = persistedRuntime('award-choice-ended-early', {});
     const listing = await runtime.services.listJournalForActor();
@@ -2689,7 +2685,6 @@ describe('Journal versioned lifecycle (mounted)', () => {
   });
 
   it('draws both resumed progress bars from the re-anchored gate, not elapsed wall time', async () => {
-    // Issue 1648, reported from manual testing: pause.
     const paused = await mountState('waiting-auto-eligible');
     const run = paused.containers.craftingRuns.active['lab-v1-waiting-auto-eligible'];
     const required = run.steps[0].timeGate.requiredSeconds;
@@ -2728,9 +2723,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     );
   });
 
-  // Issue 1648, U3 and M18, on the two surfaces a player reads a clock from. Both defects are
-  // the same predicate: an unstarted stage holds no `timeGate`, so the detail's `availableAt`
-  // was NaN and the Active row's whole timing block was suppressed.
+  // The two surfaces a player reads a clock from, which turn on one predicate:
+  // an unstarted stage holds no `timeGate`, so the detail's `availableAt`
+  // would be NaN and the Active row's whole timing block would be suppressed.
   it('tells an unstarted stage its clock has not started, on the card that answers the clock question', async () => {
     const mounted = await mountPrototypeState('stage-not-started');
     const run = mounted.store.selectedRun;
@@ -2749,11 +2744,11 @@ describe('Journal versioned lifecycle (mounted)', () => {
       new RegExp(`\\b${english.FABRICATE.App.Journal.Summary.None}\\b`, 'u'),
       'never the matured-wait word'
     );
-    // The row above it is untouched: D-025 governs the FORMAT of the authored duration.
+    // The row above it is untouched: the format of the authored duration is separate.
     const needs = facts.find((row) => row.textContent.includes(english.FABRICATE.App.Journal.Summary.Needs));
     assert.doesNotMatch(needs.textContent, new RegExp(english.FABRICATE.App.Journal.Summary.NotStarted, 'u'));
 
-    // M18 on the Active row: the bar survives the missing gate.
+    // On the Active row, the bar survives the missing gate.
     const row = activeRowOf(mounted.target, 'lab-v1-stage-not-started');
     assert.ok(row.querySelector('[data-run-progress]'), 'the row keeps its progress reading');
     assert.ok(!row.querySelector('[data-run-countdown]'), 'and states no remaining time');
@@ -2762,7 +2757,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       .map((control) => activeRowOf(mounted.target, control.dataset.runId))
       .filter((root) => root.querySelector('[data-run-countdown]'));
     assert.ok(gated.length > 0, 'a gated Active row shows its countdown under the same scope');
-    // D-029 on the same row: the merged badge, not the retired word.
+    // On the same row: the merged badge, not the retired word.
     assert.equal(
       row.querySelector('.journal-run-status').textContent.trim(),
       english.FABRICATE.App.Journal.Status.inProgress
@@ -2982,10 +2977,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(cancelled.notifications.length, 0);
   });
 
-  // Issue 1648, M15. `automatic-blocker` used to belong in the loop above.
-  // essence carriers but no allocation — not a physical shortage — so a manual press used to
-  // reach the command's own "selection-required" refusal. The primary must now refuse it
-  // BEFORE that: no command is ever issued.
+  // The `automatic-blocker` run holds essence carriers but no allocation — not a physical
+  // shortage — so a manual press would reach the command's own "selection-required" refusal. The
+  // primary must refuse it before that: no command is ever issued.
   it('refuses the begin control for an unmade-but-coverable essence choice before any command is issued', async () => {
     const state = 'automatic-blocker';
     const content = buildLabContent({ journalCaseState: state });

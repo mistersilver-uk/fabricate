@@ -126,7 +126,7 @@ describe('the start refusal', () => {
     assert.equal(lacking.reason, 'iterative-not-ready');
   });
 
-  it('refuses at startDryRunStep as the gate does, before the step starts (D1)', () => {
+  it('refuses at startDryRunStep as the gate does, before the step starts', () => {
     const draft = unready();
     const dry = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } });
     const refused = startDryRunStep(dry);
@@ -135,7 +135,7 @@ describe('the start refusal', () => {
     assert.deepEqual(Object.keys(refused.last.refusal.detail), ['code', 'message']);
   });
 
-  it('judges no prerequisite without a union, but still judges readiness under a system (D4)', () => {
+  it('judges no prerequisite without a union, but still judges readiness under a system', () => {
     const unmet = requiring(['guild']);
     const dry = dryRunOf(unmet);
     assert.equal(dryRunStartRefusal(withDryRunGate(dry, { system, recipe: unmet })), null);
@@ -150,7 +150,7 @@ describe('the start refusal', () => {
     assert.deepEqual(bare, refusal);
   });
 
-  it('judges prerequisites on step 1 only, and readiness on every step (D5)', () => {
+  it('judges prerequisites on step 1 only, and readiness on every step', () => {
     const draft = requiring(['guild']);
     const later = {
       ...dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } }),

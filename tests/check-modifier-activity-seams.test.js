@@ -1,5 +1,5 @@
 /**
- * Issue 1095 — the check-modifier seam on SALVAGE and GATHERING, and the eval==display invariant on
+ * The check-modifier seam on salvage and gathering, and the eval==display invariant on
  * crafting. Every assertion here reads the ROLLED FORMULA STRING a real runner produced.
  */
 import assert from 'node:assert/strict';
@@ -107,7 +107,7 @@ for (const [mode, slot] of SALVAGE_SLOTS) {
     assert.equal(
       rolled.at(-1),
       '1d20 + 5[Modifiers]',
-      `${mode}: salvage had NO modifier seam before issue 1095 — an unthreaded context ` +
+      `${mode}: salvage had NO modifier seam — an unthreaded context ` +
         'rolls the bare `1d20` and every assertion but this one still passes'
     );
   });
@@ -174,9 +174,9 @@ test('salvage under an AUTHORED EMPTY component pick appends nothing at all', as
 });
 
 // gathering (DORMANT: driven directly, because nothing else can reach it).
-// `_libraryTaskToRuntimeTask` hardcodes `resolutionMode: 'd100'` pending issue 683 and the economy
+// `_libraryTaskToRuntimeTask` hardcodes `resolutionMode: 'd100'` and the economy
 // editor renders both formula-rolled modes `disabled`, so NO GM-selectable configuration reaches
-// these two runners today (decision 8).
+// these two runners today.
 
 const GATHERING_TASK = { id: 't1', name: 'Forage', img: '', checkModifierIds: undefined };
 
@@ -353,7 +353,7 @@ defineStructureContract(
   { callsNo: ['buildCheckModifierContext'] }
 );
 
-// ── eval == display, across the arity change (C3) ─────────────────────────────
+// ── eval == display, across the arity change ─────────────────────────────
 
 test('the LISTED formula and the ROLLED formula resolve the same scalar, under every rule', () => {
   for (const [policy, subjectPick, expected] of [

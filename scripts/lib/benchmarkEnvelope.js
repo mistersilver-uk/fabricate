@@ -1,6 +1,6 @@
 /**
  * The run-record envelope, and the refusal rule that keeps two run records from being compared when
- * they cannot meaningfully be compared (issue 1071).
+ * they cannot meaningfully be compared.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';

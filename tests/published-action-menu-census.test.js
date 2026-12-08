@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `ActionMenu` (issue 2652): the
+ * The module sheet and every component style against the published `ActionMenu`: the
  * 23 selectors that name its two roots, the trigger side's `fabricate-action-menu` and the menu's
  * `fabricate-action-menu-panel`, the 16 of them a published menu matches with nothing above its
  * root, the classes its file spells on them, and the focus marks: the trigger's module ring, the

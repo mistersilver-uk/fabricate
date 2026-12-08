@@ -78,7 +78,7 @@ function validateEnvironmentForFakeCreate(environment) {
   const reservedResultGroups = new Set(['f', 'fail', 'failed', 'failure', 'miss', 'missed', 'm', 'none', 'nothing', 'whiff', 'whiffed', 'hazard', 'danger', 'complication', 'trap', 'oops']);
   // Mirrors GatheringEnvironmentStore#_environmentHasTaskSource (the ENABLE gate — "may this
   // environment be turned on" — not the composition rule in src/systems/gatheringComposition.js,
-  // which answers a different question, "does this record compose") (issue 1315).
+  // which answers a different question, "does this record compose").
   const compositionMode = environment.compositionMode === 'manual' ? 'manual' : 'automatic';
   const hasIdTaskSource =
     compositionMode === 'manual' &&
@@ -89,7 +89,7 @@ function validateEnvironmentForFakeCreate(environment) {
   // instead falls to matching against the system's gathering library.
   const hasTaskSource = hasIdTaskSource || (Array.isArray(environment.tasks) && environment.tasks.length > 0);
   // A task source is only required to ENABLE an environment; a disabled draft may
-  // be saved without one (issue #298).
+  // be saved without one.
   if (environment.enabled !== false && !hasTaskSource) {
     errors.push('Environment must have at least one task before it can be enabled');
   }
@@ -1071,7 +1071,7 @@ describe('adminStore gathering environments tab state', () => {
     const services = createServices({
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
       environments: [
-        // A disabled draft persisted earlier with no task source (issue #298).
+        // A disabled draft persisted with no task source.
         makeEnvironment({ id: 'environment-a', name: 'Forest', enabled: false, tasks: [], enabledTaskIds: [], forcedTaskIds: [] })
       ]
     });
@@ -1182,7 +1182,7 @@ describe('adminStore gathering environments tab state', () => {
 
   // `ApplicationV2` assigns the window title through `innerText`, so an already-escaped string
   // surfaces its entity literally: an environment named `Traveler's Wood` would open a window
-  // titled `Delete Traveler&#39;s Wood?` (issue 1154 review).
+  // titled `Delete Traveler&#39;s Wood?`.
   it('puts a raw, unescaped environment name in the delete confirm title', async () => {
     const services = createServices({
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
@@ -1334,7 +1334,7 @@ describe('adminStore gathering library match-loss handling', () => {
   });
 
   it('classifies a forced non-matching task as forceIncluded in automatic mode and notMatching in manual', async () => {
-    // The mode split, in the layer that decides what the GM sees on the row (issue #1315).
+    // The mode split, in the layer that decides what the GM sees on the row.
     const services = createServices({
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
       environments: [
@@ -1361,7 +1361,7 @@ describe('adminStore gathering library match-loss handling', () => {
   });
 
   it('warns and enumerates only the environments that can actually lose the record to a match edit', async () => {
-    // Only a mode with a match filter can lose a record to a match edit (issue #1315).
+    // Only a mode with a match filter can lose a record to a match edit.
     const services = createServices({
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
       environments: [
@@ -1457,7 +1457,7 @@ describe('adminStore gathering library match-loss handling', () => {
   });
 
   it('lists automatic force-included environments when deleting a library event even without a match', async () => {
-    // Force add is an automatic-mode override of the match filter (issue #1315), so this is the
+    // Force add is an automatic-mode override of the match filter, so this is the
     // mode in which a non-matching record is composed by a force and the delete dialog owes the
     // GM the environment's name.
     const services = createServices({
@@ -1480,7 +1480,7 @@ describe('adminStore gathering library match-loss handling', () => {
   it('lists a manual environment whose picked record does not match, because it composes anyway', async () => {
     const services = createServices({
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
-      // The manual environment picked a task that does not match its biome (issue 1315).
+      // The manual environment picked a task that does not match its biome.
       environments: [makeEnvironment({ id: 'manual', name: 'Manual Cavern', compositionMode: 'manual', biomes: ['cavern'], enabledTaskIds: ['lib-task'] })],
       gatheringConfig: gatheringConfigWithTask(),
       confirmResult: false
@@ -1516,7 +1516,7 @@ describe('adminStore gathering library match-loss handling', () => {
     const services = createServices({
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
       // Both picked and forced. The PICK is what keeps it composed after the match edit; the force
-      // entry is inert residue from before issue #1315 and changes nothing either way.
+      // entry is inert residue and changes nothing either way.
       environments: [makeEnvironment({ id: 'manual', name: 'Manual Forest', compositionMode: 'manual', biomes: ['forest'], enabledTaskIds: ['lib-task'], forcedTaskIds: ['lib-task'] })],
       gatheringConfig: gatheringConfigWithTask(),
       confirmResult: true
@@ -1552,7 +1552,7 @@ describe('adminStore gathering library match-loss handling', () => {
       systems: [makeSystem({ id: 'system-a', features: { gathering: true } })],
       environments: [
         makeEnvironment({ id: 'auto', name: 'Auto Forest', compositionMode: 'automatic', biomes: ['forest'] }),
-        // Force-added into a non-matching AUTOMATIC environment (issue #1315: the only mode with a
+        // Force-added into a non-matching AUTOMATIC environment (the only mode with a
         // filter for a force to override): disabling in the library still removes it here, because
         // the library gate precedes both modes and no force can reach past it.
         makeEnvironment({ id: 'forced', name: 'Forced Cave', compositionMode: 'automatic', biomes: ['cavern'], forcedTaskIds: ['lib-task'] })
@@ -1604,7 +1604,7 @@ describe('adminStore gathering library match-loss handling', () => {
     assert.equal(services._notify.warn.length, 0);
   });
 
-  // Regression guard for the "Broken Workshop" smoke fixture (issue 429 PR-2): the GM
+  // Regression guard for the "Broken Workshop" smoke fixture: the GM
   // system-overview view must render populated rows for a system seeded with BOTH a live
   // system-blocker AND a task-kind issue.
   it('builds a populated system-validation report for the broken-system fixture', async () => {

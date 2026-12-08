@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  THE SHARED-DEFINITION CALLOUT (issue 1372): the entity's name, glyph and colour are WORLD
+  The shared-definition callout: the entity's name, glyph and colour are world
   vocabulary every crafting system resolves the same one of, and only what it does on craft is
   authored here. A CALLOUT WITH AN EXIT rather than a banner — `Edit shared definition` opens the
   world entry that owns those fields, and the medallion names the entity the sentence is about.

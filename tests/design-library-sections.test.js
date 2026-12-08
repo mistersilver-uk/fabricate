@@ -1,4 +1,4 @@
-/** Fixture proof for `tests/helpers/designLibrarySections.js` (issue 1487). */
+/** Fixture proof for `tests/helpers/designLibrarySections.js`. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

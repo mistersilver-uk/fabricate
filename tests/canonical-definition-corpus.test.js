@@ -1,5 +1,5 @@
 /**
- * The pinned canonical form for a crafting-definition corpus (issues 1080, 1233). 1.
+ * The pinned canonical form for a crafting-definition corpus. 1.
  * **Determinism.** The same stored bytes, hydrated twice, canonicalize identically — for a
  * legacy-shaped corpus and for a migrated one.
  */
@@ -333,7 +333,7 @@ describe('the same stored bytes canonicalize identically', () => {
   });
 
   it('is not vacuous: the same bytes canonicalize DIFFERENTLY under shape-only rules', () => {
-    // This is version 1's rule 4 verbatim, and it is the defect issue 1233 exists for.
+    // This is version 1's rule 4 verbatim.
     const first = loadCorpus(legacyStoredCorpus);
     const second = loadCorpus(legacyStoredCorpus);
     assert.notEqual(

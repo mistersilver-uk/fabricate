@@ -13,7 +13,10 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { mentions } from '../helpers/localizedCopy.js';
+import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -23,11 +26,11 @@ const harness = createMountedComponentHarness({
   runeModules: TYPEAHEAD_RUNE_MODULES,
   rawModules: [
     'src/ui/svelte/util/rollPromptOrigin.js',
-    // The salvage action's state the inspector header and panel share (issue 1518).
+    // The salvage action's state the inspector header and panel share.
     'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
-    // Issue 1506: the one tone map the converted status pills read at a dynamic site.
+    // The one tone map the converted status pills read at a dynamic site.
     ...STATUS_TONE_RAW_MODULES,
-    // Issue 1504: the raw closure the shared `<Select>` reaches through `SearchablePopover`.
+    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
@@ -35,15 +38,15 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     // RecipeItemEditor/ToolEditView/EssenceEditView resolve.
     'src/ui/svelte/apps/manager/validationFocus.js',
-    // …and the announcement half beside it (issue 1517, review r1).
+    // …and the announcement half beside it.
     'src/ui/svelte/apps/manager/validationAnnouncement.js',
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/util/bookRecipeBrowse.js',
     'src/ui/svelte/util/disclosurePhrase.js',
     'src/ui/svelte/util/recipeItemAccessBadge.js',
-    // The Limits tab's character-prerequisite picker imports the pure engine (issue 544).
+    // The Limits tab's character-prerequisite picker imports the pure engine.
     'src/systems/characterPrerequisites.js',
-    // The shared salvage-failure fallback literal (issue 2092), read by SalvageRollSummary.
+    // The shared salvage-failure fallback literal, read by SalvageRollSummary.
     'src/systems/salvageMessages.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/actions/dragDrop.js',
@@ -53,11 +56,11 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/overlayBounds.js',
     // The rail's "How players see it" preview builds a synthetic row (pure helper) and
     // embeds the REAL player InventoryDetail, which pulls in the shared art tile and the
-    // resolution behind it (issue 544; retargeted by issue 1506).
+    // resolution behind it.
     'src/ui/svelte/util/recipeItemPreviewRow.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/ui/svelte/util/craftingArtResolution.js',
-    // `SearchablePopover` lays its portaled panel out against the trigger (issue 1458).
+    // `SearchablePopover` lays its portaled panel out against the trigger.
     'src/ui/svelte/util/iconPickerPopover.js',
     'src/ui/svelte/util/listboxNavigation.js',
     'src/ui/svelte/util/pickerOptionModel.js',
@@ -69,19 +72,21 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
-    // The actor portrait (issue 1514).
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
+    // The actor portrait.
     'src/ui/svelte/components/Avatar.svelte',
-    // The identity row `InventoryDetailHeader` composes (issue 1518).
+    // The identity row `InventoryDetailHeader` composes.
     'src/ui/svelte/apps/PlayerDetailHeader.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // Issue 1504: the shared `<Select>`'s whole compiled closure.
+    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/SegmentedControl.svelte',
-    // InventoryDetail routes (issue 675) rather than rendering both bodies itself. The
+    // InventoryDetail routes rather than rendering both bodies itself. The
     // preview only ever reaches the BOOK branch, but module resolution is not rendering:
     'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryDetailPager.svelte',
@@ -90,52 +95,54 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-    // The shared complication summary row and the leaf it renders (issue 1286).
+    // The shared complication summary row and the leaf it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
+    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageSimpleBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRoutedBody.svelte',
-    // The shared ladder the routed body draws, and the row each recovered result is (issue 1644).
+    // The shared ladder the routed body draws, and the row each recovered result is.
     'src/ui/svelte/components/OutcomeLadder.svelte',
     'src/ui/svelte/components/ListRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageProgressiveBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageMisconfiguredBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySalvagePanel.svelte',
-    // The multi-system participation selector InventoryComponentDetail imports (issue 766).
+    // The multi-system participation selector InventoryComponentDetail imports.
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
-    // The inspector's cross-reference lists (issue 2321).
+    // The inspector's cross-reference lists.
     'src/ui/svelte/components/XrefList.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte',
-    // The book's recipe search (issue 1518).
+    // The book's recipe search.
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/apps/inventory/InventoryDetail.svelte',
-    // The promoted tab-strip primitive (issue 1362), a dependency of the tab strip below.
+    // The promoted tab-strip primitive, a dependency of the tab strip below.
     'src/ui/svelte/components/EditorTabs.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemEditorTabs.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemOverviewTab.svelte',
-    // The Contents tab's membership is a `SetPicker` over the searchable popover (issue 1782).
+    // The Contents tab's membership is a `SetPicker` over the searchable popover.
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemContentsTab.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
-    // The Limits tab's two typeaheads (issue 1782).
+    // The Limits tab's two typeaheads.
     'src/ui/svelte/components/Typeahead.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte',
-    // THE validation surface and the push-button its View rows render (issue 1444). The
+    // The validation surface and the push-button its View rows render. The
     // Validation tab hands the surface its checks and renders no markup itself, so omitting
     // either HANGS this suite (# cancelled) rather than failing it. `Button` is already
     // listed above via the `SELECT_COMPILED_MODULES` spread.
     'src/ui/svelte/components/EditorValidationSurface.svelte',
     'src/ui/svelte/apps/manager/recipe-item/RecipeItemValidationTab.svelte',
-    // The preview rail's two sections (issue 1782).
+    // The preview rail's two sections.
     'src/ui/svelte/components/Rail.svelte',
     'src/ui/svelte/apps/manager/RecipeItemEditor.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/RecipeItemEditor.svelte',
 });
+withKeyedI18n(harness);
 
 const LINKED_ITEM = { uuid: 'Item.abc', name: 'Ashfall Compendium', img: '', type: 'Tome' };
 const LINKED_RECIPES = [
@@ -180,7 +187,7 @@ describe('RecipeItemEditor (mounted)', () => {
       'overview tab panel renders'
     );
     assert.ok(root.querySelector('[data-recipe-item-rail]'), 'right rail renders');
-    // The "How players see it" preview now renders the REAL player InventoryDetail.
+    // The "How players see it" preview renders the real player InventoryDetail.
     const preview = root.querySelector('[data-recipe-item-preview]');
     assert.ok(preview, 'preview wrapper renders');
     assert.ok(
@@ -192,24 +199,28 @@ describe('RecipeItemEditor (mounted)', () => {
       'the player access badge renders'
     );
     assert.ok(root.querySelector('[data-recipe-item-rules]'), 'effective rules render');
-    // Each is a rail section named by its kicker (issue 1782).
+    // Each is a rail section named by its kicker.
     const rail = root.querySelector('[data-recipe-item-rail]');
     const sections = [...rail.querySelectorAll(':scope > .fab-rail')];
     assert.deepEqual(
       sections.map((section) =>
         document.querySelector(`[id="${section.getAttribute('aria-labelledby')}"]`)?.textContent
       ),
-      ['How players see it', 'Effective rules']
+      [managerText('RecipeItem.Rail.HowPlayersSee'), managerText('RecipeItem.Rail.EffectiveRules')]
     );
     assert.ok(sections[0].contains(preview), 'the preview sits in the first section');
     assert.ok(
       sections[1].contains(root.querySelector('[data-recipe-item-rules]')),
       'and the rules in the second'
     );
+    const rules = [...root.querySelectorAll('[data-recipe-item-rule]')];
+    assert.ok(rules.length > 0, 'the rules list draws its rows');
+    for (const rule of rules) assertWell(rule, 'a rule row', { tone: '' });
+    assertWell(rail.querySelector(':scope > .manager-recipe-item-rail-note'), 'the live note');
   });
 
-  // AC13 (issue 675). The preview renders the REAL player component.
-  it('AC13: the preview renders the real player book detail and NEVER a salvage tab', async () => {
+  // The preview renders the real player component.
+  it('the preview renders the real player book detail and NEVER a salvage tab', async () => {
     const root = await harness.mount({
       recipeItem: draft(),
       linkedItem: LINKED_ITEM,
@@ -271,12 +282,12 @@ describe('RecipeItemEditor (mounted)', () => {
     );
     assert.equal(
       root.querySelector('[data-recipe-item-tab-button="contents"]').getAttribute('aria-label'),
-      'Contents, 2 linked recipes'
+      `${managerText('RecipeItem.Tabs.Contents')}, ${managerText('TabCounts.LinkedRecipesOther', { count: LINKED_RECIPES.length })}`
     );
     const validation = root.querySelector('[data-recipe-item-tab-badge="validation"]');
     assert.equal(validation.textContent.trim(), '✓');
     assert.ok(validation.classList.contains('is-neutral'), 'a pass asks for no attention');
-    assert.equal(validation.getAttribute('aria-label'), 'All clear');
+    assert.equal(validation.getAttribute('aria-label'), managerText('Validation.SummaryAllClear'));
   });
 
   it('turns the validation badge danger when the linked item is missing', async () => {
@@ -323,8 +334,8 @@ describe('RecipeItemEditor (mounted)', () => {
       'no Learn affordance in item mode'
     );
     const rules = root.querySelector('[data-recipe-item-rules]').textContent;
-    assert.match(rules, /5 uses per copy/);
-    assert.match(rules, /inert/i);
+    assert.ok(rules.includes(managerText('RecipeItem.Rules.NUsesPerCopy', { n: 5 })));
+    assert.ok(rules.includes(managerText('RecipeItem.Rules.InertWhenSpent')));
   });
 
   it('shows the knowledge-mode embedded preview and rules when the visibility mode is knowledge', async () => {
@@ -348,10 +359,14 @@ describe('RecipeItemEditor (mounted)', () => {
       root.querySelector('[data-recipe-item-preview] [data-inventory-learn="r1"]'),
       'knowledge books show Learn'
     );
-    assert.match(root.querySelector('[data-recipe-item-rules]').textContent, /every recipe/i);
+    assert.ok(
+      root
+        .querySelector('[data-recipe-item-rules]')
+        .textContent.includes(managerText('RecipeItem.Rules.AppliesEveryRecipe'))
+    );
   });
 
-  it('resolves a generic/empty recipe image to the blueprint in the embedded preview (issue 544)', async () => {
+  it('resolves a generic/empty recipe image to the blueprint in the embedded preview', async () => {
     const root = await harness.mount({
       recipeItem: draft({
         caps: { item: {}, learn: { limitLearning: false } },
@@ -374,7 +389,7 @@ describe('RecipeItemEditor (mounted)', () => {
     assert.ok(!/item-bag\.svg$/.test(thumb.getAttribute('src')), 'never the generic item-bag SVG');
   });
 
-  it('renders the learn-all CTA in the embedded preview for a Limited-learning book with Recipes-allowed 1 (issue 544)', async () => {
+  it('renders the learn-all CTA in the embedded preview for a Limited-learning book with Recipes-allowed 1', async () => {
     const root = await harness.mount({
       recipeItem: draft({
         caps: {
@@ -414,7 +429,7 @@ describe('RecipeItemEditor (mounted)', () => {
     assert.ok(preview.querySelector('[data-inventory-craft="r1"]') === null, 'no Craft affordance');
   });
 
-  it('surfaces requirements as "Needs:" effective-rules rows (each with a Satisfied? toggle) driving the embedded preview (issue 544)', async () => {
+  it('surfaces requirements as "Needs:" effective-rules rows (each with a Satisfied? toggle) driving the embedded preview', async () => {
     const root = await harness.mount({
       recipeItem: draft({
         caps: {
@@ -445,8 +460,16 @@ describe('RecipeItemEditor (mounted)', () => {
     });
     // Effective rules carry one "Needs: <name>" ROW per requirement, both kinds.
     const rules = root.querySelector('[data-recipe-item-rules]').textContent;
-    assert.match(rules, /Needs: Alloy Bronze/, 'a Required Knowledge rule row');
-    assert.match(rules, /Needs: Wizardly/, 'a Learning prerequisite rule row');
+    assert.ok(
+      rules.includes(
+        managerText('RecipeItem.Rules.NeedsKnowledge', { name: LINKED_RECIPES[0].name })
+      ),
+      'a Required Knowledge rule row'
+    );
+    assert.ok(
+      rules.includes(managerText('RecipeItem.Rules.NeedsKnowledge', { name: 'Wizardly' })),
+      'a Learning prerequisite rule row'
+    );
     // The character-prereq rule sub shows the human-readable preview (@path op value).
     assert.match(rules, /arc\.rank/, 'the prereq preview appears as the rule sub');
     // Each Needs row carries a Satisfied? toggle (the cap rows do not).
@@ -474,7 +497,7 @@ describe('RecipeItemEditor (mounted)', () => {
     );
   });
 
-  it('the Satisfied? toggle flips the embedded preview met/unmet + Learn gating (issue 544)', async () => {
+  it('the Satisfied? toggle flips the embedded preview met/unmet + Learn gating', async () => {
     const root = await harness.mount({
       recipeItem: draft({
         caps: {
@@ -564,7 +587,10 @@ describe('RecipeItemEditor (mounted)', () => {
       'no Satisfied? toggle when off'
     );
     assert.equal(
-      /Needs:/i.test(root.querySelector('[data-recipe-item-rules]').textContent),
+      mentions(
+        root.querySelector('[data-recipe-item-rules]').textContent,
+        'FABRICATE.Admin.Manager.RecipeItem.Rules.NeedsKnowledge'
+      ),
       false,
       'no Needs rules when off'
     );
@@ -574,8 +600,8 @@ describe('RecipeItemEditor (mounted)', () => {
     );
   });
 });
-// ── THE ROW ACTION MOVES FOCUS, END TO END (issue 1517, review r1) ──────────────────────────
-describe('RecipeItemEditor — the validation row action reaches the control (issue 1517)', () => {
+// ── The row action moves focus, end to end ──────────────────────────────────────────────────
+describe('RecipeItemEditor — the validation row action reaches the control', () => {
   // Identity, asserted as a BOOLEAN. Handing a live happy-dom element to `node:assert` renders its
   // subtree, its parents and its owner document when the assertion fails, which takes the process
   // out with a heap OOM — a real failure wearing a crash's costume.
@@ -612,7 +638,7 @@ describe('RecipeItemEditor — the validation row action reaches the control (is
     root.querySelector('[data-recipe-item-issue-announcement]').textContent.trim();
 
   /**
-   * Wait for a sentence that is QUEUED BEHIND A FOCUS UTTERANCE (issue 1157). A `polite` region is
+   * Wait for a sentence that is queued behind a focus utterance. A `polite` region is
    * queued speech and a focus change CANCELS queued speech, so the sentence is written after the
    * move — the rule `src/ui/svelte/util/announceAfterFocus.js` owns for the whole module. The
    * delay is IMPORTED: a local copy would silently start asserting the un-delayed state.
@@ -659,16 +685,15 @@ describe('RecipeItemEditor — the validation row action reaches the control (is
     await flushAnnouncement();
     assert.equal(
       announcement(root),
-      'Overview — Drop a game-world Item here',
-      'the region names the destination it reached and then the zone, a group named by its title ' +
-        '(issue 2466)'
+      `${managerText('RecipeItem.Tabs.Overview')} — ${managerText('RecipeItem.Overview.DropHint')}`,
+      'the region names the destination it reached and then the zone, a group named by its title'
     );
   });
 
   it('routes to Contents and focuses the link-recipe trigger, which never disables', async () => {
-    // The trigger opens a staged `SetPicker` over every recipe of the system (issue 1782), so a
-    // book linking nothing still has a control to land on; the panel fallback this row used to
-    // take is held by the recipe editor's own route-only row (`recipe-edit-mounted`).
+    // The trigger opens a staged `SetPicker` over every recipe of the system, so a
+    // book linking nothing still has a control to land on; the recipe editor's own route-only
+    // row is held in `recipe-edit-mounted`.
     const root = await openValidation({
       recipeItem: draft(),
       linkedItem: LINKED_ITEM,

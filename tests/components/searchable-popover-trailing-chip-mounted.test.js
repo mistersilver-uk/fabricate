@@ -1,5 +1,5 @@
 /**
- * `SearchablePopover`'s per-option `trailingChip` (issue 2430): the trailing chip takes its tone
+ * `SearchablePopover`'s per-option `trailingChip`: the trailing chip takes its tone
  * and mono face from the option, in `Chip`'s own names, and an option without one keeps the
  * `disabled` tone every earlier caller draws. The chip never shrinks or wraps inside its row.
  */
@@ -59,7 +59,7 @@ async function openRows() {
   );
 }
 
-describe('2430 SearchablePopover — the per-option trailing chip', () => {
+describe('SearchablePopover — the per-option trailing chip', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
 

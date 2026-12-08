@@ -10,7 +10,7 @@ import { normalizeModifierLibrary } from './modifierLibrary.js';
 import { SettingsBackedStore } from './SettingsBackedStore.js';
 
 /**
- * Persists the world `characterLibraries` setting (issue 1308): two independent libraries, the
+ * Persists the world `characterLibraries` setting: two independent libraries, the
  * character prerequisites and the modifiers, which share no key, invariant or reader, so they are
  * normalized and merged separately everywhere, import included. Writes are not gated on
  * validity, because a GM authors a library incrementally. It is a persistence shell only; the
@@ -37,7 +37,7 @@ export class CharacterLibrariesStore extends SettingsBackedStore {
    * registered default (`ClientSettings#get`, V13 and V14), which normalizes exactly like a
    * deliberately emptied library, and a prune against that unknown basis would wipe references
    * world-wide (DOMAIN.md "Modifier Library" and "Valid Id Basis"). Guarded: an unreadable
-   * setting degrades to an unknown basis instead of failing `initialize()` (issue 970).
+   * setting degrades to an unknown basis instead of failing `initialize()`.
    */
   load() {
     const raw = this._readSettingGuarded();

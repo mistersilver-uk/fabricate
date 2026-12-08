@@ -177,7 +177,7 @@ export function appendToolBonusTerms(formula, terms) {
 }
 
 /**
- * The check-modifier flavour label: a fixed ASCII literal, never localized (issue 1094), because
+ * The check-modifier flavour label: a fixed ASCII literal, never localized, because
  * `parsePlainDiceGroups` would tokenize a `\d*d\d+` in a localized label as a phantom
  * crit-eligible die group, and that tokenizer also feeds `hasPlainD20` and `applyD20Advantage`.
  */
@@ -190,7 +190,7 @@ export const CIRCUMSTANCE_TERM_LABEL = 'Circumstance';
  * Whether a value can be emitted as a dice-grammar `Constant`, which has no exponent production:
  * `1e-7` would emit `+ 1e-7[Modifiers]` and throw at evaluate, and a non-finite value is no
  * `Constant` either. Such a term is skipped, never rounded. `resolveModifierBounds` asks the same
- * question of an authored bound (issue 1095), so the clamp and the emit agree.
+ * question of an authored bound, so the clamp and the emit agree.
  */
 export function isDecimalSafeTermValue(value) {
   const numeric = Number(value);
@@ -199,8 +199,8 @@ export function isDecimalSafeTermValue(value) {
 }
 
 /**
- * Append a resolved check-modifier scalar as one flavoured term (`1d20 - 2[Modifiers]`, issue
- * 1094) through `appendToolBonusTerms`, so the sign split, label sanitizing and zero-skip stay one
+ * Append a resolved check-modifier scalar as one flavoured term (`1d20 - 2[Modifiers]`) through
+ * `appendToolBonusTerms`, so the sign split, label sanitizing and zero-skip stay one
  * implementation. Order: tool bonuses, then this term, then the advantage transform, then the
  * situational bonus. A zero, non-finite or not decimal-safe value leaves the formula unchanged.
  */
@@ -213,8 +213,8 @@ export function appendCheckModifierTerm(
 }
 
 /**
- * Append each rolling check modifier as its own `[Modifiers]` term after the flat sum (issue
- * 1118), so each die stays attributable and a refused fragment drops only its own entry. The
+ * Append each rolling check modifier as its own `[Modifiers]` term after the flat sum,
+ * so each die stays attributable and a refused fragment drops only its own entry. The
  * fragments arrive parenthesised and clamped by `resolveCheckModifierContribution` and are
  * emitted verbatim, because `1d4[fire][Modifiers]` is a syntax error on 14.365 where
  * `(1d4[fire])[Modifiers]` rolls.

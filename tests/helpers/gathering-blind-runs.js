@@ -1,4 +1,4 @@
-/** Shared fixture for the blind-run secrecy suite (issue 901). */
+/** Shared fixture for the blind-run secrecy suite. */
 import { SETTING_KEYS } from '../../src/config/settings.js';
 import { GatheringBlindRunStore } from '../../src/systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
@@ -11,7 +11,7 @@ export const BLIND_SYSTEM_ID = 'system-blind';
 export const BLIND_ENVIRONMENT_ID = 'env-blind';
 
 /**
- * Minimal flag-backed actor: the run container lives in `flags.fabricate` (issue 1288).
+ * Minimal flag-backed actor: the run container lives in `flags.fabricate`.
  *
  * @param {string[]} [options.ownerIds] User ids holding Foundry OWNER on this actor.
  */

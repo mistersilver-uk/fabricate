@@ -46,7 +46,7 @@ test('overrideInvalidForKind: a multiplier above zero is valid', () => {
   );
 });
 
-// A kind switch is the reachable path to an invalid KEPT override (issue 2078): a value authored
+// A kind switch is the reachable path to an invalid kept override: a value authored
 // as a valid `add` becomes invalid the moment the target switches to `multiply`.
 test('overrideInvalidForKind: a kind switch can invalidate a previously valid override', () => {
   const kept = { attribute: true, adjustmentOverride: -3 };

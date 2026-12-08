@@ -1,5 +1,5 @@
 /**
- * Issue 2621 — a disabled `ArmedDangerButton` that is still armed draws `Button`'s disabled face,
+ * A disabled `ArmedDangerButton` that is still armed draws `Button`'s disabled face,
  * not the solid `--fab-danger` armed fill. Chromium draws the three faces under the module sheet
  * in each of the seven themes, because the cascade is what happy-dom cannot compute.
  */
@@ -34,7 +34,7 @@ const harness = createMountedComponentHarness({
   componentPath,
 });
 
-describe('a disabled armed danger button draws the disabled face (issue 2621)', () => {
+describe('a disabled armed danger button draws the disabled face', () => {
   let browser;
   let page;
 

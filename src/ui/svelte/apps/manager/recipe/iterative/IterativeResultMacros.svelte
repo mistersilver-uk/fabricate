@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  One iterative result set's "Result macros" block (issue 3020): a script-macro drop zone per
+  One iterative result set's "Result macros" block: a script-macro drop zone per
   component result and choice-group member, drawn below the set's items while Property macros is on.
 
   Props:

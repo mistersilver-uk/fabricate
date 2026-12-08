@@ -1,5 +1,5 @@
 <!--
-  The time-of-day bar's call site (issue 2431): the strip over one day rotated to start at the first
+  The time-of-day bar's call site: the strip over one day rotated to start at the first
   period's start, its hours, divider names and add names handed in by the row.
 -->
 <script>

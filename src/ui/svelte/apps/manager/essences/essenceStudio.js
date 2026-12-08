@@ -361,7 +361,7 @@ const CHECK_PRESENTATION = Object.freeze({
     'A crafting system has rules for it',
     'world',
   ],
-  // ── THE SYSTEM-SCOPE GROUP (issue 1372) ────────────────────────────────────────────────
+  // ── The system-scope group ────────────────────────────────────────────────
   systemRules: [
     'FABRICATE.Admin.Manager.Essence.Validation.CheckSystemRules',
     'This system has rules for it',

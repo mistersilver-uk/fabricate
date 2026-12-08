@@ -1,6 +1,6 @@
 /*
  * The Manager page header's four geometry contracts, measured in a real engine.
- *  0. `PageHeader` draws its library specimen (issue 2257 E4, D1, D2): the trail row, the 22px
+ *  0. `PageHeader` draws its library specimen: the trail row, the 22px
  *     title, the 12px/1.6 subtitle and 38px actions at the top of the title block.
  *  1. The `Unsaved` chip takes the geometry of the buttons it sits beside in full: height,
  *     corner, type size and inline padding. A chip matching only one of the four reads as a
@@ -196,7 +196,7 @@ async function measure(subtitle, { title, sublineHook } = {}) {
 
 /**
  * The two shipped clusters that stand a state chip beside buttons: the page header's at 38 (its
- * `header` density, issue 2257 D10) and an edit card's at 34 (`action`). `is-primary` widens its
+ * `header` density) and an edit card's at 34 (`action`). `is-primary` widens its
  * own inline padding, so only the ghost composition compares that figure.
  */
 const CHIP_CLUSTERS = [
@@ -356,7 +356,7 @@ test('a long identity TITLE does not wrap the action cluster either', () =>
     );
   }));
 
-// ── The Premium crafting-icons advert (issue 2220) ─────────────────────────────────────────────
+// ── The Premium crafting-icons advert ──────────────────────────────────────────────────────────
 
 const PREMIUM_AD = 'src/ui/svelte/apps/manager/ManagerPremiumIconsAd.svelte';
 const premiumAdCss = scopedComponentCss(resolve(repoRoot, PREMIUM_AD));
@@ -488,7 +488,7 @@ for (const { width, face } of ADVERT_WIDTHS) {
   });
 }
 
-// ── The specimen's frame (issue 2257 E4, D1, D2) ───────────────────────────────────────────────
+// ── The specimen's frame ───────────────────────────────────────────────────────────────────────
 
 const PAGE_HEADER = 'src/ui/svelte/components/PageHeader.svelte';
 const pageHeaderHarness = createMountedComponentHarness({
@@ -499,7 +499,7 @@ const pageHeaderHarness = createMountedComponentHarness({
   componentPath: PAGE_HEADER,
 });
 
-/** The classes `Button size="38"` writes, which every header action file passes (D10). */
+/** The classes `Button size="38"` writes, which every header action file passes. */
 const HEADER_BUTTON = 'fabricate-button is-size-38';
 
 /** Each caller that renders `PageHeader`, with the route its own CSS is scoped under. */
@@ -648,7 +648,7 @@ for (const caller of SPECIMEN_CALLERS) {
       const measured = await measureSpecimen(specimenMarkup, caller);
 
       assert.deepEqual(measured.padding, [16, 16, 16, 16], 'the frame pads 16 on every side');
-      assert.deepEqual(measured.rule, [0, 1], 'bordered by its 1px bottom rule (D1)');
+      assert.deepEqual(measured.rule, [0, 1], 'bordered by its 1px bottom rule');
       assert.equal(measured.ruleColor, measured.ink.border, 'the rule takes the border ink');
       assert.equal(measured.columnGap, 16, 'the heading and the actions sit 16 apart');
 

@@ -1,5 +1,5 @@
 /**
- * `1.35.0` — issue 2100 ruling "add switch, keep old default": before this release a failed
+ * `1.35.0` — add the switch and keep the old default: before this release a failed
  * simple/tiered alchemy check force-broke every required tool regardless of
  * `craftingCheck.consumption.breakToolsOnFail`. Now that the setting genuinely gates alchemy
  * breakage, an existing alchemy system with no explicit value would silently switch from

@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the Foundry smoke harness's manager layout-overflow guard (issue #645, Guard 2).
+ * Pure helpers for the Foundry smoke harness's manager layout-overflow guard.
  */
 
 /** Count how many measured elements matched each selector. */
@@ -64,10 +64,10 @@ export const MANAGER_SURFACE_EXPECTED_SELECTORS = {
     '.manager-component-identity',
   ],
   'components stacked': ['.manager-components-list', '.manager-component-row'],
-  // The component editor is a single scrolling column with no right rail (decision 4).
+  // The component editor is a single scrolling column with no right rail.
   'component edit normal': ['.manager-component-edit-view', '.manager-component-identity-strip'],
 
-  // Essences browser + editor (issue 1036).
+  // Essences browser + editor.
   'essences normal': ['.manager-essences-table', '.manager-essence-row'],
   'essences stacked': ['.manager-essence-row'],
   'essences disabled in use': ['.manager-essence-row', '.manager-essence-identity'],
@@ -87,8 +87,8 @@ export const MANAGER_SURFACE_EXPECTED_SELECTORS = {
   ],
   'environments stacked': ['.manager-environment-row'],
 
-  // Gathering events browser + editors. The events browser became a list with the other three
-  // in issue 1515; its row class survives that deliberately, so it stays the pinned selector.
+  // Gathering events browser + editors. The events browser is a list like the other three;
+  // its row class survives that deliberately, so it stays the pinned selector.
   'gathering events normal': ['.manager-gathering-event-row'],
   'gathering event editor normal': ['.manager-gathering-event-edit-view'],
   'gathering task editor normal': ['.manager-gathering-task-edit-view'],
@@ -106,7 +106,7 @@ export const MANAGER_SURFACE_EXPECTED_SELECTORS = {
   // Tools browser (harness waits on `.manager-tools-row`).
   'tools normal': ['.manager-tools-row'],
 
-  // GM Knowledge surface (issue 785). Both widths pin the owned-copy row, which the harness proves
+  // GM Knowledge surface. Both widths pin the owned-copy row, which the harness proves
   // is rendered right before each of these assertions.
   'knowledge normal': ['.manager-knowledge-copy-row'],
   'knowledge narrow': ['.manager-knowledge-copy-row'],

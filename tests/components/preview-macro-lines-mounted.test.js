@@ -1,4 +1,4 @@
-/** The Preview's macro lines (issue 3020): no line until the name resolves, a miss reads missing. */
+/** The Preview's macro lines: no line until the name resolves, a miss reads missing. */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';

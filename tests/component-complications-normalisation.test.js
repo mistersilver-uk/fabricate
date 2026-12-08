@@ -1,4 +1,4 @@
-/** Issue 1286 — `Component.complications` normalisation. */
+/** `Component.complications` normalisation. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

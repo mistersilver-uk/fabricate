@@ -9,9 +9,9 @@ import {
 import { unionScopedDefinitions } from './scopedDefinitionStore.js';
 
 /**
- * The tool half of Scoped Entity Definitions (issue 1358): four inherited sections, plus
+ * The tool half of Scoped Entity Definitions: four inherited sections, plus
  * `repairRequirements`, a seed copied on adoption because a repair's cost is per system. `1.31.0`
- * writes no world `prerequisites` or `bonus`, as `Tool#toJSON` mints both (issue 1373). A disabled
+ * writes no world `prerequisites` or `bonus`, as `Tool#toJSON` mints both. A disabled
  * tool is a hard `TOOL_BLOCKED`, unlike the essence soft disable, and only tools carry a world
  * master switch. Scope decides where the break mode is authored; authority still decides whether.
  * Contract: `data-models/spec.md` § Scoped Entity Definitions, Tool scope.
@@ -83,7 +83,7 @@ function isAuthorityToken(value) {
 }
 
 /**
- * The world tool-breakage authority as a partial object to spread (issue 1359). An unauthored or
+ * The world tool-breakage authority as a partial object to spread. An unauthored or
  * unknown value answers `{}`, never a minted `toolSpecific`.
  */
 export function normalizeWorldToolBreakage(raw) {

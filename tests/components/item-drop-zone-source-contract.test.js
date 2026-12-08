@@ -1,4 +1,4 @@
-/** The link field's HOOK BAG and its retired props, pinned in source (issues 1509, 2466). */
+/** The link field's hook bag and its retired props, pinned in source. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -94,7 +94,7 @@ function spreadHosts() {
 }
 
 test('no attribute on a spread-carrying element of the zone is written bare', () => {
-  // THE DEFECT THIS PINS SHIPPED GREEN ONCE ALREADY (issue 1509, deviation D12a). Converting the
+  // The defect this pins shipped green once already. Converting the
   // thirteen `kind ===` branches into `hookAttrs` gave the root element a spread, and Svelte
   // collects every attribute on a spread element into ONE object where a bare attribute is the
   // boolean `true` and `set_attribute` writes the string `"true"`. The root's

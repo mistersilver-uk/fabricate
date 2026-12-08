@@ -1,5 +1,5 @@
 /**
- * Issue 858 — created components stack onto a matching inventory item instead of spawning duplicate
+ * Created components stack onto a matching inventory item instead of spawning duplicate
  * stacks.
  */
 
@@ -222,7 +222,7 @@ test('createOrStackComponentItem increments a matching item and creates nothing'
   assert.equal(existing.system.quantity, 8);
 });
 
-test('createOrStackComponentItem honours an injected quantity path (issue #853 seam)', async () => {
+test('createOrStackComponentItem honours an injected quantity path', async () => {
   const actor = makeActor('a1');
   const existing = makeItem('scrap', 'Scrap Metal', 1);
   existing.system = { details: { count: 4 } };
@@ -302,7 +302,7 @@ function makeSalvageWorld({ existingRecovered = null, recoverQuantity = 2 } = {}
   return { engine, actor, system, source };
 }
 
-test('salvage() stacks a recovered component onto a matching inventory item (issue 858)', async () => {
+test('salvage() stacks a recovered component onto a matching inventory item', async () => {
   const existing = makeItem('have-scrap', 'Scrap Metal', 5, {
     roles: { 'sys-1': { componentId: 'recovered' } },
   });
@@ -402,7 +402,7 @@ test('salvage() retains independent receipt rows while returning one shared Item
   );
 });
 
-test('salvage() regression: two separate operations onto one persistent held item each report their own amount, not the stack total (issue #2145)', async () => {
+test('salvage() regression: two separate operations onto one persistent held item each report their own amount, not the stack total', async () => {
   const existing = makeItem('have-scrap', 'Scrap Metal', 5, {
     roles: { 'sys-1': { componentId: 'recovered' } },
   });

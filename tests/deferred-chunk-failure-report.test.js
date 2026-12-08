@@ -1,5 +1,5 @@
 /**
- * The page session's one deferred-chunk reporter over Foundry's globals (issues 1565, 2455): the
+ * The page session's one deferred-chunk reporter over Foundry's globals: the
  * Manager's entry and the published seam's share one notice, the seam's copy names no window and is
  * raised once, a failure before `ui.notifications` exists waits for `ready`, and `src/main.js` wires
  * the Manager to the shared instance.

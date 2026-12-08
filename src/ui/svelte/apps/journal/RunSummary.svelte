@@ -4,6 +4,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import { formatAuthoredDuration, formatDurationHMS } from '../../util/formatDuration.js';
   import InspectorCard from '../../components/InspectorCard.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import Medallion from '../../components/Medallion.svelte';
   import JournalFactRow from './JournalFactRow.svelte';
   import { formatRoll, numberOrNaN } from './runDetailPresentation.js';
@@ -53,7 +54,7 @@
   <InspectorCard class="journal-summary-card" data-journal-summary-card="time">
     <div class="journal-summary-heading">
       <Medallion size={26} icon="fas fa-clock" />
-      <h3>{localize('FABRICATE.App.Journal.Summary.Time')}</h3>
+      <h3><Kicker as="span" size="9">{localize('FABRICATE.App.Journal.Summary.Time')}</Kicker></h3>
     </div>
     <JournalFactRow
       icon="fa-clock"
@@ -79,11 +80,13 @@
     <div class="journal-summary-heading">
       <Medallion size={26} icon={checkLabel ? 'fas fa-dice-d20' : 'fas fa-wand-magic-sparkles'} />
       <h3>
-        {localize(
-          confirmedNoCheck
-            ? 'FABRICATE.App.Journal.Summary.NoCheck'
-            : 'FABRICATE.App.Journal.Summary.Check'
-        )}
+        <Kicker as="span" size="9"
+          >{localize(
+            confirmedNoCheck
+              ? 'FABRICATE.App.Journal.Summary.NoCheck'
+              : 'FABRICATE.App.Journal.Summary.Check'
+          )}</Kicker
+        >
       </h3>
     </div>
     <JournalFactRow
@@ -119,9 +122,5 @@
   }
   .journal-detail-summary h3 {
     margin: 0 0 var(--fab-space-1);
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 </style>

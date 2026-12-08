@@ -1,4 +1,4 @@
-/* A CONTROL KEEPS ITS FOCUS ACROSS A PENDING COMMAND (issue 1644), in a real browser. */
+/* A CONTROL KEEPS ITS FOCUS ACROSS A PENDING COMMAND, in a real browser. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

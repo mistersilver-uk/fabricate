@@ -1,4 +1,4 @@
-/** `InlineRenameField` mounted, both branches (issue 1521): commit, revert and reseed. */
+/** `InlineRenameField` mounted, both branches: commit, revert and reseed. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';

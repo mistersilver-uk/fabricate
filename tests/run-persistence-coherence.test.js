@@ -6,9 +6,8 @@ import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
 import { FakeActor, setupRunManagerGlobals as setupGlobals } from './helpers/run-manager-fakes.js';
 
 // Salvage + gathering twins of the crafting stale-cache clobber regression
-// (failed-craft-journal-gap.test.js test 3, issues 733 + 739): a second writer whose
-// in-memory container predates a terminal run persisted by another writer must NOT drop
-// that run when it persists its own change.
+// (see failed-craft-journal-gap.test.js): a second writer whose in-memory container predates a
+// terminal run persisted by another writer must NOT drop that run when it persists its own change.
 
 test('SalvageRunManager: a stale-cache resume persist keeps a terminal run written by another writer', async () => {
   const actor = new FakeActor('SalvageShared');

@@ -1,4 +1,4 @@
-/** Every Component Rules validation row routes to the control that fixes it (issue 1522, P5). */
+/** Every Component Rules validation row routes to the control that fixes it. */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -10,16 +10,22 @@ import {
 } from '../../src/ui/svelte/apps/manager/component/componentRulesValidation.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { componentEditViewHarness } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   describeValidationAddressPairing,
   describeValidationHostContract,
 } from '../helpers/validationAddressContracts.js';
 
 const harness = componentEditViewHarness('fabricate-component-rules-routes-');
+let restoreI18n;
+const COMP = 'FABRICATE.Admin.Manager.Component';
+const OUTCOMES = ['Success', 'Failure'];
+/** What the live region speaks: the tab, a dash, then the control's own label. */
+const spoken = (control) => `${localized(`${COMP}.TabRules`)} — ${control}`;
 
 const KNOWN = { id: 'res-known', componentId: 'cmp-scrap', quantity: 1 };
 const GONE = { id: 'res-gone', componentId: 'cmp-gone', quantity: 1 };
-const salvage = (results, outcomeRouting = { Success: 'grp-1', Failure: 'grp-1' }) => ({
+const salvage = (results, outcomeRouting = { [OUTCOMES[0]]: 'grp-1', [OUTCOMES[1]]: 'grp-1' }) => ({
   enabled: true,
   resultGroups: [{ id: 'grp-1', name: 'Scraps', results }],
   outcomeRouting,
@@ -34,7 +40,7 @@ function props(mode, componentSalvage, extra = {}) {
     essenceOptions: [{ id: 'ess-fire', name: 'Fire', icon: 'fas fa-fire', quantity: 0 }],
     showSalvage: true,
     salvageResolutionMode: mode,
-    salvageOutcomeNames: ['Success', 'Failure'],
+    salvageOutcomeNames: OUTCOMES,
     showDifficulty: mode === 'progressive',
     difficulty: null,
     ...extra,
@@ -56,24 +62,28 @@ const FAILING = {
   essences: {
     mode: 'routed',
     salvage: salvage([KNOWN]),
-    said: 'Component rules — Essence contribution',
+    said: spoken(localized(`${COMP}.EssencesEdit.Title`)),
   },
-  salvageResults: { mode: 'routed', salvage: salvage([]), said: 'Component rules — Salvage' },
+  salvageResults: {
+    mode: 'routed',
+    salvage: salvage([]),
+    said: spoken(localized(`${COMP}.SalvageEditor.Title`)),
+  },
   salvageResultRules: {
     mode: 'routed',
     salvage: salvage([GONE]),
-    said: 'Component rules — Salvage',
+    said: spoken(localized(`${COMP}.SalvageEditor.Title`)),
   },
   salvageRouting: {
     mode: 'routed',
-    salvage: salvage([KNOWN], { Success: 'grp-1' }),
-    // The routing overview names a select by its badge and connector (issue 2513).
-    said: 'Component rules — Failure produces',
+    salvage: salvage([KNOWN], { [OUTCOMES[0]]: 'grp-1' }),
+    // The routing overview names a select by its badge and connector.
+    said: spoken(`${OUTCOMES[1]} ${localized('FABRICATE.Common.RoutingOverview.Produces')}`),
   },
   progressiveDc: {
     mode: 'progressive',
     salvage: salvage([KNOWN]),
-    said: 'Component rules — Difficulty value',
+    said: spoken(localized(`${COMP}.ProgressiveDifficultyLabel`)),
   },
 };
 
@@ -104,8 +114,14 @@ const renderedRows = (target) =>
   );
 
 describe('ComponentEditView — each validation row reaches the control that fixes it', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
 
   it('maps every check to a control, so no failing row is route-only', () => {
     assert.deepEqual(Object.keys(COMPONENT_RULES_VALIDATION_CONTROLS), [
@@ -174,7 +190,7 @@ describe('ComponentEditView — each validation row reaches the control that fix
   it('lands on the FIRST unrouted outcome, not the first outcome', async () => {
     const target = await openValidation(FAILING.salvageRouting);
     await activateRow(target, 'salvageRouting');
-    assert.equal(document.activeElement.getAttribute('data-salvage-route'), 'Failure');
+    assert.equal(document.activeElement.getAttribute('data-salvage-route'), OUTCOMES[1]);
     harness.remount();
   });
 
@@ -197,7 +213,7 @@ describe('ComponentEditView — each validation row reaches the control that fix
     await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_AFTER_FOCUS_MS + 40));
     flushSync();
     const region = target.querySelector('[data-component-issue-announcement]');
-    assert.equal(region.textContent.trim(), 'Component rules');
+    assert.equal(region.textContent.trim(), localized(`${COMP}.TabRules`));
     harness.remount();
   });
 

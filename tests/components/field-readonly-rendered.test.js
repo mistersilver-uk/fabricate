@@ -1,5 +1,5 @@
 /**
- * Issue 2938 — the published `Field`'s `readOnly`, measured in Chromium on columns `Field.svelte`
+ * The published `Field`'s `readOnly`, measured in Chromium on columns `Field.svelte`
  * draws: the role, name and `readonly` state Chromium's own accessibility tree gives the control,
  * that it stays focusable and selectable and refuses typing, the dashed, unfilled face it draws
  * beside the editable one, the same ring, box and ink, the face under the error state, `size`,
@@ -150,7 +150,7 @@ const restOf = ({ edge, fill: _fill, ...rest }) => ({ width: edge[1], color: edg
 const DASHED_UNFILLED = (figures) =>
   figures.edge[0] === 'dashed' && figures.fill === 'rgba(0, 0, 0, 0)';
 
-describe('Field readOnly, rendered (issue 2938)', () => {
+describe('Field readOnly, rendered', () => {
   it('draws the column with its class and nothing else changed on the host', async () => {
     assert.equal(
       await tab.getAttribute(column('readonly'), 'class'),

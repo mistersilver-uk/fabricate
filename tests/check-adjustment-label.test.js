@@ -1,4 +1,4 @@
-/** Issue 2005 — adjustment labels and the parser the Studio's formatted Steppers type through. */
+/** Adjustment labels and the parser the Studio's formatted Steppers type through. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -25,7 +25,7 @@ describe('formatCheckAdjustment', () => {
     );
   });
 
-  it('writes a negative multiplier with the true minus, as the Player sees line quotes it (#2081)', () => {
+  it('writes a negative multiplier with the true minus, as the Player sees line quotes it', () => {
     assert.deepEqual(
       [-2, -0.5, -0.7].map((value) => formatCheckAdjustment('multiply', value)),
       ['×−2', '×−0.5', '×−0.7']

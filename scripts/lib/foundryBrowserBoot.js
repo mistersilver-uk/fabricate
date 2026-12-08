@@ -1,6 +1,6 @@
 /**
  * The Foundry setup → license → auth → launch → join path, shared by every harness that needs a
- * logged-in Foundry page (issue #1088).
+ * logged-in Foundry page.
  */
 
 export const JOIN_BUTTON_SELECTOR = 'button:has-text("Join Game Session"), button[name="join"]';

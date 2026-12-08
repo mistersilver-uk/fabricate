@@ -1,5 +1,5 @@
 /**
- * The GM-routed blind gathering start (issue 901), shaped like `gatheringNodeSocket.js`: a player
+ * The GM-routed blind gathering start, shaped like `gatheringNodeSocket.js`: a player
  * cannot write the `fabricate.gatheringBlindRuns` world setting, so the active GM starts the run.
  * The payload is addressing only (environment, actor, optional interactable and revealed task id),
  * never an outcome.

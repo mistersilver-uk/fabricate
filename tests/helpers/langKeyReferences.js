@@ -1,5 +1,5 @@
 /**
- * The reference scanner behind `tests/lang-keys-no-orphans.test.js` (issues 1631, 1639).
+ * The reference scanner behind `tests/lang-keys-no-orphans.test.js`.
  *
  * A `FABRICATE.*` literal is read in one of two ways. A COMPLETE reference ends where the key
  * does, so it credits exactly that leaf. A COMPOSED reference stops at a template opener

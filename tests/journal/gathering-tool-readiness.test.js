@@ -1,6 +1,6 @@
 /**
- * A gathering run's resolve control follows the Tool readiness its execute command enforces
- * (issue 2745): held copy, the viewer's station, or neither.
+ * A gathering run's resolve control follows the Tool readiness its execute command enforces:
+ * held copy, the viewer's station, or neither.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';

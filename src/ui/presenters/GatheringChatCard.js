@@ -9,7 +9,7 @@
  * happens in the caller (GatheringEngine); this module only formats.
  *
  * The fired-complications block is the ONE thing this module takes from
- * {@link module:src/ui/presenters/CraftingChatCard} (issue 1286). A complication row is the
+ * {@link module:src/ui/presenters/CraftingChatCard}. A complication row is the
  * same row on all four cards, so a local copy here would be a fourth spelling of one
  * `<li>` — the duplication the crafting card's exported atoms exist to prevent. The
  * shared renderer is parameterised by BEM block, so it emits this card's own
@@ -36,7 +36,7 @@ const CHAT_KEYS = Object.freeze({
   stamina: 'FABRICATE.Chat.GatherStamina',
   nodes: 'FABRICATE.Chat.GatherNodes',
   // Deliberately NOT `Gather`-prefixed: a complication is the same object on every card
-  // and reads one shared heading key, on the `FABRICATE.Chat.Roll` precedent (issue 1286).
+  // and reads one shared heading key, on the `FABRICATE.Chat.Roll` precedent.
   complications: 'FABRICATE.Chat.Complications',
 });
 
@@ -127,7 +127,7 @@ function renderStat(icon, label, value) {
  * @param {number|null} [model.nodesRemaining]
  * @param {Array<{name:string,description:string,severity:string,componentName:string}>}
  *   [model.complications] - Fired component complications, already redacted to the
- *   player-visible set by the caller (issue 1286).
+ *   player-visible set by the caller.
  * @param {(key:string)=>string} [localize] - Localization lookup; defaults to identity.
  * @returns {string} HTML string suitable for ChatMessage content.
  */

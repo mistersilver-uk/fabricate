@@ -1,5 +1,5 @@
 /**
- * A role-less generic element carries no `aria-label` (issue 2297): ARIA 1.2 prohibits naming a
+ * A role-less generic element carries no `aria-label`: ARIA 1.2 prohibits naming a
  * `generic` or `paragraph`, and most screen readers drop the name. A name goes on an element with a
  * role that supports one (`group`, `img`, `status`), or into visually hidden text.
  */

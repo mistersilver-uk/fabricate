@@ -1,5 +1,5 @@
 /**
- * Cross-list copy between modifiers and character prerequisites (issue 768). They share a
+ * Cross-list copy between modifiers and character prerequisites. They share a
  * `label`/`name` and an `icon`; a modifier carries a roll `expression`, a prerequisite a `path`,
  * `op` and `value`. A copy is an add through the destination's add op, which assigns a fresh id,
  * so these return id-free partials for the destination normalizer. The copy is lossy on purpose:

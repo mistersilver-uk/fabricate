@@ -1,5 +1,5 @@
 /**
- * The lab's rest-bearing worlds (issues 3081, 3212): each is a rest state, so its Ironworks holds
+ * The lab's rest-bearing worlds: each is a rest state, so its Ironworks holds
  * the tempering recipe its resting runs need, and `restingStatuses` also carries the statuses.
  */
 import assert from 'node:assert/strict';

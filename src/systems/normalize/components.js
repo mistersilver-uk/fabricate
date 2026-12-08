@@ -1,5 +1,5 @@
 /**
- * The managed-component normalizer (issue 1713): the free pure function the
+ * The managed-component normalizer: the free pure function the
  * `CraftingSystemManager` delegates to, so a component from any origin loads the same persisted
  * shape. Internal to that aggregate — a private continuation of the `_normalizeSystem` chokepoint,
  * reached only through the manager, so nothing else imports it.
@@ -11,7 +11,7 @@ import { plainTextDescription } from '../../utils/plainTextDescription.js';
 import { normalizeEssenceQuantities } from './essences.js';
 import { normalizeSalvage } from './salvage.js';
 
-/** Normalize a managed component. The salvage context (issue 764) is threaded through an options
+/** Normalize a managed component. The salvage context is threaded through an options
  * bag so `_normalizeSalvage` can apply the Simple-mode group-count clamp; a bare call leaves
  * salvage groups untouched. A legacy positional `validEssenceIds` Set is still accepted. */
 export function normalizeComponent(item = {}, options = {}) {
@@ -19,7 +19,7 @@ export function normalizeComponent(item = {}, options = {}) {
   const opts = options instanceof Set ? { validEssenceIds: options } : options || {};
   const { validEssenceIds = null, salvageResolutionMode, salvageSimpleCheckHasFormula } = opts;
   const difficulty = Number(item.difficulty);
-  // New-name-first, legacy-name-tolerant (issue 560): the pre-#560 shape used
+  // New-name-first, legacy-name-tolerant: the legacy shape used
   // `sourceUuid`/`sourceItemUuid`/`fallbackItemIds`; accept both and emit the new names
   // so a not-yet-1.16.0-migrated component is never stripped on save.
   const originItemUuid =
@@ -62,14 +62,14 @@ export function normalizeComponent(item = {}, options = {}) {
     registeredItemUuid,
     aliasItemUuids,
     tier: item.tier || null,
-    // Single-valued (issue 676), defaulting to the reserved `general`, never "uncategorized",
+    // Single-valued, defaulting to the reserved `general`, never "uncategorized",
     // which is how every existing component gains one without a migration; `tags` is separate.
     category: normalizeComponentCategory(item.category),
     tags: Array.isArray(item.tags) ? item.tags : [],
     essences: normalizeEssenceQuantities(item.essences, validEssenceIds),
     difficulty: Number.isFinite(difficulty) && difficulty >= 1 ? Math.floor(difficulty) : undefined,
-    // Progressive component complications (issue 1286) sit TOP-LEVEL and deliberately NOT under
-    // `salvage`: a complication fires for a component's part in progressive crafting, salvage OR
+    // Progressive component complications sit top-level and deliberately not under
+    // `salvage`: a complication fires for a component's part in progressive crafting, salvage or
     // gathering, while `salvage` is only valid when `features.salvage` is true. The attach is
     // absence-preserving, so a component that authored none needs no migration.
     ...authoredComplications(item.complications),

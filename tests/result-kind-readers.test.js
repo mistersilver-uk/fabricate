@@ -1,5 +1,5 @@
 /**
- * Issue 1773 PR1: the readers of a currency or knowledge result — the outcome signature, the
+ * The readers of a currency or knowledge result — the outcome signature, the
  * crafting output rows, the chat card, the Journal history rows and the manager's Produces rows.
  */
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ const lore = (extra = {}) => ({
   ...extra,
 });
 
-test('1773 V&A 16: credits in different units, or different taught recipes, sign differently', () => {
+test('credits in different units, or different taught recipes, sign differently', () => {
   const sign = (...results) => resultSignature(group(...results));
   assert.equal(sign({ componentId: 'ore', quantity: 2 }), 'ore:2', 'a component signs as it did');
   assert.notEqual(sign(coin()), sign(coin({ unit: 'sp' })));
@@ -38,7 +38,7 @@ test('1773 V&A 16: credits in different units, or different taught recipes, sign
   );
 });
 
-test('1773: the crafting output rows preview a credit by its label and a grant by its recipe', () => {
+test('the crafting output rows preview a credit by its label and a grant by its recipe', () => {
   const rows = resultOutputRows(
     group(
       { componentId: 'ore', quantity: 2 },
@@ -115,7 +115,7 @@ function teachingDetail({ viewer, access, enabled = true }) {
   return { names: detail.result.items.map((item) => item.name), evaluated };
 }
 
-test('1773: the player preview names a taught recipe only where recipe-visibility shows it', () => {
+test('the player preview names a taught recipe only where recipe-visibility shows it', () => {
   const player = { id: 'player', isGM: false };
   const unknown = 'FABRICATE.App.Crafting.Io.UnknownRecipe';
   const hidden = teachingDetail({ viewer: player, access: { visible: false, reason: 'hidden' } });
@@ -143,7 +143,7 @@ test('1773: the player preview names a taught recipe only where recipe-visibilit
   );
 });
 
-test('1773: the chat card lists credits, with label, roll and reason, and grants', () => {
+test('the chat card lists credits, with label, roll and reason, and grants', () => {
   const content = buildCraftingChatContent(
     {
       status: 'succeeded',
@@ -195,7 +195,7 @@ test('1773: the chat card lists credits, with label, roll and reason, and grants
   assert.ok(!content.includes('<img'), 'a reward row draws its glyph rather than an image');
 });
 
-test('1773: the Journal states a credit, a grant and an already-known recipe as fact rows', () => {
+test('the Journal states a credit, a grant and an already-known recipe as fact rows', () => {
   const stage = {
     stepId: 's',
     status: 'succeeded',
@@ -247,10 +247,10 @@ test('1773: the Journal states a credit, a grant and an already-known recipe as 
     'FABRICATE.App.Journal.History.ClosedSuccessRewards{"count":1}',
     'a craft that paid out closes as a success that is already yours'
   );
-  assert.deepEqual(presentRewards({ stepId: 's' }, localize), [], 'a pre-change stage has none');
+  assert.deepEqual(presentRewards({ stepId: 's' }, localize), [], 'a rewardless stage has none');
 });
 
-test('1773: the manager Produces rows name a reward by itself, never as a component', () => {
+test('the manager Produces rows name a reward by itself, never as a component', () => {
   const rows = buildRecipeProduceRows(
     {
       resultGroups: [
@@ -273,7 +273,7 @@ test('1773: the manager Produces rows name a reward by itself, never as a compon
   );
 });
 
-test('1773: a choice group is one Produces row holding its alternatives as rows', () => {
+test('a choice group is one Produces row holding its alternatives as rows', () => {
   const [row] = buildRecipeProduceRows(
     {
       resultGroups: [
@@ -302,7 +302,7 @@ test('1773: a choice group is one Produces row holding its alternatives as rows'
   );
 });
 
-test('1773: an up-to group counted by a roll reads its expression as its count', () => {
+test('an up-to group counted by a roll reads its expression as its count', () => {
   const choice = {
     id: 'choice',
     awardStrategy: 'upTo',
@@ -313,7 +313,7 @@ test('1773: an up-to group counted by a roll reads its expression as its count',
   assert.equal(row.count, '1d3');
 });
 
-test('1773: an alchemy headline is the first component result, never a reward', () => {
+test('an alchemy headline is the first component result, never a reward', () => {
   const builder = new AlchemyListingBuilder({});
   const recipe = {
     resultGroups: [{ id: 'g', results: [coin(), { componentId: 'ore', quantity: 2 }] }],

@@ -1,4 +1,4 @@
-/** `runCaseSteps` (issue 2350) drives a fake page: each verb's dispatch, and each refusal it throws. */
+/** `runCaseSteps` drives a fake page: each verb's dispatch, and each refusal it throws. */
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

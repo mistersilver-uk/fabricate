@@ -1,5 +1,5 @@
 /**
- * The one accessor for what a system resolves for a component's essences (issue 1371), read by
+ * The one accessor for what a system resolves for a component's essences, read by
  * the row projection, usage counts, delete-impact refusal, override baseline and editor seed:
  * `getItems` answers the persisted row, so each must ask the read union (`getComponentsForSystem`).
  * A manager without that method, or one that throws, answers absence, leaving callers on the

@@ -1,5 +1,5 @@
 /**
- * The shared structure-contract table (issue 1691, extracted by 1697): one target, one `it`, one
+ * The shared structure-contract table: one target, one `it`, one
  * row per converted pin. Every read goes through the AST-only seam `tests/helpers/parsedSource.js`,
  * so a row cannot become `text.includes(…)` again. Pinned by `tests/structure-contract.test.js`.
  */
@@ -82,7 +82,7 @@ function staticTextCalls(component) {
   return calls;
 }
 // A structural claim is a row in a `defineStructureContract` table, never another
-// parse-and-assert pair: the repeated pair is the shape the duplication gate fails (issue 1691).
+// parse-and-assert pair: the repeated pair is the shape the duplication gate fails.
 
 function classMemberAst(ast, name) {
   for (const node of walkNodes(ast)) {

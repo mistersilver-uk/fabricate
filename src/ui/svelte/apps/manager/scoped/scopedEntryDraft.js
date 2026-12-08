@@ -1,5 +1,5 @@
 /**
- * The BUFFERED EDIT one world entry editor holds between two Saves (issue 1372, epic 1357); the
+ * The buffered edit one world entry editor holds between two Saves; the
  * rules are `ui-world-scope/spec.md` `## Scoped entity editor patterns` requirement 14.
  */
 
@@ -22,7 +22,7 @@ export function isThenable(value) {
 /**
  * The PERSISTED snapshot of one entry, in the shape a draft takes. A missing identity field
  * snapshots as `''` and a missing section as `null`, so "unset" is one value and a never-edited
- * editor never opens dirty. A section may name its own `readers[section]` (requirement 14, M34).
+ * editor never opens dirty. A section may name its own `readers[section]`.
  */
 export function scopedEntryBaseline(
   entry,

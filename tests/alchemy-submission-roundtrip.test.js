@@ -1,6 +1,5 @@
 /**
- * Regression guard for the P0 where `resolveAlchemySubmissions` stripped the component linkage
- * (issue 543 review round 1).
+ * Regression guard for the P0 where `resolveAlchemySubmissions` stripped the component linkage.
  */
 
 import test from 'node:test';

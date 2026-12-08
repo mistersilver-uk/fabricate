@@ -1,6 +1,6 @@
 /**
  * Every SHIPPED `<h5>…API</h5>` section of `openspec/specs/design-system/library.html` agrees with
- * the `$props()` of the component its SHIPPED line cites (issue 1784).
+ * the `$props()` of the component its SHIPPED line cites.
  *
  * The rows are prose, so the two directions are read at different strengths. A row's LEADING `<b>`
  * run (`<b>value</b> · <b>onChange</b>`) is a CLAIM that the prop exists; every claim must be

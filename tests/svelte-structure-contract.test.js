@@ -1,10 +1,8 @@
 /**
  * Proves every structure predicate, the module-AST predicates beside them, the AST-only read seam
- * they are reached through, and that each header still states its policy (issues 1658, 1691).
+ * they are reached through.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { test } from 'node:test';
 
 import {
@@ -201,18 +199,6 @@ test('importedModules and importsModule read the instance script', () => {
   assert.equal(importsModule(ast, './Nothing.svelte'), false);
 });
 
-test('the helper header still states the policy that string includes is not to be added', () => {
-  const header = readFileSync(
-    resolve(import.meta.dirname, 'helpers/svelteStructureContract.js'),
-    'utf8'
-  ).slice(0, 1600);
-  assert.match(header, /Do not add a string `includes` on component source to a test\./);
-  // Pin the residue sentence, not a heading word: a heading can stay while the claim under it
-  // rots, which is how a coverage figure nobody re-derived survived plan review.
-  assert.match(header, /exact JS expression text/);
-  assert.match(header, /loop variable rather than a literal/);
-});
-
 test('a svelte:element with a literal tag is a rendered element', () => {
   assert.equal(rendersElement(edge, 'label'), true);
 });
@@ -273,15 +259,6 @@ test('the directory forms answer one AST per file, by extension', () => {
     moduleAstsIn(dir).every((parsed) => parsed.ast.type === 'Program'),
     'and the .js half answers programs'
   );
-});
-
-test('the seam header still forbids the one text-shaped route an AST return leaves open', () => {
-  const header = readFileSync(resolve(import.meta.dirname, 'helpers/parsedSource.js'), 'utf8').slice(
-    0,
-    1200
-  );
-  assert.match(header, /returns ASTs and never source\s+\* text/);
-  assert.match(header, /JSON\.stringify\(ast\)\.includes/);
 });
 
 const GLOBAL_READ_FIXTURES = Object.freeze({

@@ -4,7 +4,7 @@ import { SettingsBackedStore } from './SettingsBackedStore.js';
 import { normalizeWorldVocabularyEntries, WORLD_VOCABULARY_KINDS } from './worldVocabulary.js';
 
 /**
- * The persistence shell behind `fabricate.worldVocabulary` (issue 1392): one key,
+ * The persistence shell behind `fabricate.worldVocabulary`: one key,
  * `{ componentCategories, componentTags, recipeCategories }`, each a list of `{id, name}`. Unlike
  * the scope stores it persists only the kinds ever written, so "never authored" and "emptied" stay
  * distinct across a reload; a world setting keeps key absence, unlike `setFlag`. `_normalize` is

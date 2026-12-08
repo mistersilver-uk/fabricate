@@ -1,5 +1,5 @@
 /**
- * Every per-surface manager suite module is reached by its dispatcher (issue 1512).
+ * Every per-surface manager suite module is reached by its dispatcher.
  * Those modules are plain `.js` outside the `npm test` glob, so a dropped import retires a whole
  * surface's cases silently instead of failing. The dispatchers are read as TEXT and parsed, never
  * imported, because importing one runs the suites it dispatches.

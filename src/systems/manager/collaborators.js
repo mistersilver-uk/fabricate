@@ -1,9 +1,9 @@
-/** What the `CraftingSystemManager` cluster modules share (issue 1923): the save attributions and
+/** What the `CraftingSystemManager` cluster modules share: the save attributions and
  * the base `io` bag every module bag spreads, whose thunks read the manager member at call time.
  * The manager rebuilds a bag on every call and never caches it. */
 import { domainsForSystemFields } from '../invalidationDomains.js';
 
-// The invalidation-domain attributions every `save()` site names (issue 1078), derived from the
+// The invalidation-domain attributions every `save()` site names, derived from the
 // field map so a local mutation and its replicated copy classify alike.
 export const COMPONENT_FACTS = domainsForSystemFields(['components']);
 export const TOOL_FACTS = domainsForSystemFields(['tools']);

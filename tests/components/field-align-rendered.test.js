@@ -1,5 +1,5 @@
 /**
- * Issue 2900 — the published `Field`'s `align`, measured in Chromium on columns `Field.svelte`
+ * The published `Field`'s `align`, measured in Chromium on columns `Field.svelte`
  * draws: the computed `text-align` of a text input, a number input under `type` `'number'` and a
  * textarea, and where the typed text and the placeholder are drawn inside the control, read off its
  * pixels, in left-to-right and right-to-left documents, under each face and a small rung; and that
@@ -179,7 +179,7 @@ function assertDrawnAt(insets, edge, message) {
   }
 }
 
-describe('Field align, rendered (issue 2900)', () => {
+describe('Field align, rendered', () => {
   for (const dir of DIRS) {
     for (const controlName of Object.keys(CONTROLS)) {
       for (const [align, drawn] of ALIGNS) {

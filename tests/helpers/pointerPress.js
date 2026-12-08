@@ -1,5 +1,5 @@
 /**
- * A pointer press as Chromium dispatches it (issue 2879): `mousedown` on `from`, `mouseup` on `to`,
+ * A pointer press as Chromium dispatches it: `mousedown` on `from`, `mouseup` on `to`,
  * then, for the primary button, a `click` on their nearest common ancestor, and an `auxclick` for
  * any other, each with the `detail` of one press. Returns the `mousedown`, so a caller can read
  * whether its default was prevented.

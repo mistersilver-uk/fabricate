@@ -1,5 +1,5 @@
 /**
- * Issue 2100 (maintainer ruling) — 1.35.0: stamp the old always-break alchemy default onto every
+ * 1.35.0: stamp the old always-break alchemy default onto every
  * existing alchemy system so `breakToolsOnFail` genuinely gating alchemy breakage does not
  * silently change what an existing brew does on a failed check.
  */

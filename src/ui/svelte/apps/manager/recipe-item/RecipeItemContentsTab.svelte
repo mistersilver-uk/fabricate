@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Contents tab of the recipe-item editor: the recipes a reader can learn from this item, edited as
-  one record's membership through `SetPicker` in its staged form (issue 1782).
+  one record's membership through `SetPicker` in its staged form.
 
   CONTROLLED: Apply forwards each recipe it adds as `onLinkRecipe(recipeId)` and each it removes as
   `onRemoveRecipe(recipeId)`, and the router merges them into the draft; nothing writes before it.
@@ -91,7 +91,7 @@
     </p>
   {/if}
 
-  <!-- The validation row's `recipeLinked` address rides the trigger (issue 1517): it is the one
+  <!-- The validation row's `recipeLinked` address rides the trigger: it is the one
        control that answers the blocker, and a `<button>` that is never disabled. -->
   <SetPicker
     data-recipe-item-contents-picker=""

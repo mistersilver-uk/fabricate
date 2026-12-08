@@ -55,8 +55,8 @@ function normalizeDialogOptions(options = {}) {
 }
 
 // The shape `DialogV2.confirm` and `ApplicationV2` actually READ, shared with
-// `src/ui/foundryCompat.js` so the manager's confirm seam and the player's cannot drift (issue
-// 1154). Two mappings, both load-bearing: `title` becomes `window.title`, because a top-level
+// `src/ui/foundryCompat.js` so the manager's confirm seam and the player's cannot drift.
+// Two mappings, both load-bearing: `title` becomes `window.title`, because a top-level
 // `title` is read by NOTHING and every manager confirm used to render an empty title bar; and a
 // FUNCTION `yes`/`no` becomes `{ callback }`, because `DialogV2.confirm` merges each over a default
 // button with `mergeObject`, which iterates `Object.keys` — `[]` for a function — so a bare

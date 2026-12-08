@@ -213,7 +213,7 @@ export function createJournalRunLedgerProvisioner({
  * Name a RETAINED claim well enough for a GM to decide about it: the exact token
  * `reconcileJournalRunAuthority` requires, and the recorded refusal that left it behind. The
  * request id is opaque, so the recorded response is the only thing that says what was
- * interrupted (issue 1648).
+ * interrupted.
  *
  * @param {{claimId?: unknown, requestId?: unknown, acquiredAt?: unknown}} claim
  * @param {{requests: Record<string, object>}} state The normalised ledger state.

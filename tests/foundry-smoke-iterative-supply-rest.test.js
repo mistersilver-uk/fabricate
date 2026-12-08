@@ -1,5 +1,5 @@
 /**
- * The iterative smoke's supply and rest judges (issue 3081), run against a fake `page.evaluate`
+ * The iterative smoke's supply and rest judges, run against a fake `page.evaluate`
  * with stubbed globals: a spend outside the run's own `updateActor` diff fails, and a rest's card
  * is counted by the crafter and recipe it names, never by how many messages arrived. Fake Items and
  * actors read flags as Foundry's `getFlag` does, so a lookup that skips the `fabricate.` key fails.

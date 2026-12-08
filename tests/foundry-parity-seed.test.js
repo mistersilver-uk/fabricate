@@ -1,37 +1,52 @@
 /**
  * The parity capture's seeded Ritual Circle, run through the real crafting managers with Foundry's
- * documents stubbed: G22 records its Crafting › Validation report as clean (issue 3205), which
+ * documents stubbed: G22 records its Crafting › Validation report as clean, which
  * holds only while `evaluateSystemValidation` finds no issue of any severity there. Forgecraft's
- * relative check and its G16 variants draw a difficulty and name only tiers they have (issue 3210).
+ * relative check and its G16 variants draw a difficulty and name only tiers they have.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 
-/** Install the managers and the Item, Actor and uuid globals `seedOtherSystems` reaches. */
-async function seedWorld() {
+/**
+ * Install the managers and the Item, Actor and uuid globals `seedOtherSystems` reaches. Every create
+ * is recorded on `calls` as `{ type, list, options }`; an item keeps its `_id`, and with `reversed`
+ * each create answers in reverse order, as Foundry may.
+ */
+async function seedWorld({ reversed = false } = {}) {
   installFoundryEnv();
   const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
   const { RecipeManager } = await import('../src/systems/RecipeManager.js');
-  const pair = {};
+  const pair = { calls: [] };
   pair.recipeManager = new RecipeManager({ getCraftingSystemManager: () => pair.systemManager });
   pair.systemManager = new CraftingSystemManager(pair.recipeManager);
   const items = new Map();
   const item = (data) => {
-    const uuid = `Item.parity${items.size + 1}`;
+    const uuid = `Item.${data._id ?? `parity${items.size + 1}`}`;
     const made = { ...data, id: uuid.slice(5), uuid, toObject: () => structuredClone(data) };
     items.set(uuid, made);
     return made;
   };
+  pair.recorded =
+    (type, make = (data) => ({ ...data, id: data._id })) =>
+    async (list, options = {}) => {
+      pair.calls.push({ type, list, options });
+      const made = list.map(make);
+      return reversed ? made.toReversed() : made;
+    };
   Object.assign(globalThis, {
-    Item: { createDocuments: async (list) => list.map(item) },
+    Item: { createDocuments: pair.recorded('Item', item) },
     fromUuid: async (uuid) => items.get(uuid) ?? null,
     fromUuidSync: (uuid) => items.get(uuid) ?? null,
   });
   Object.assign(globalThis.game, {
     documentTypes: { Item: ['base', 'loot'] },
-    actors: Object.assign([], { get: () => ({ createEmbeddedDocuments: async () => [] }) }),
+    actors: Object.assign([], {
+      get: (id) => ({
+        createEmbeddedDocuments: (_, ...rest) => pair.recorded(`Item@${id}`)(...rest),
+      }),
+    }),
     items: { get: (id) => items.get(`Item.${id}`) },
   });
   Object.assign(globalThis.game.fabricate, {
@@ -43,9 +58,13 @@ async function seedWorld() {
 
 test('the seeded Ritual Circle validates with no issue of any severity', async () => {
   const { systemManager, recipeManager } = await seedWorld();
-  const { seedOtherSystems } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  const { otherSystemIds, seedOtherSystems } =
+    await import('../scripts/foundry-smoke/parity/world.mjs');
   const { evaluateSystemValidation } = await import('../src/systems/systemValidation.js');
-  const { ritualId, wardRecipeId } = await seedOtherSystems({ actorId: 'akra' });
+  const { ritualId, wardRecipeId } = await seedOtherSystems({
+    actorId: 'akra',
+    ids: otherSystemIds(),
+  });
   const system = systemManager.getSystem(ritualId);
   const recipes = recipeManager.getRecipes({ craftingSystemId: ritualId });
   assert.equal(system.resolutionMode, 'iterative');
@@ -72,10 +91,13 @@ test('the seeded Ritual Circle validates with no issue of any severity', async (
   );
 });
 
-/** Forgecraft as `buildForgecraft` seeds it, with the folder, prerequisite store and actor stubbed. */
-async function seedForgecraft() {
-  const { systemManager, recipeManager } = await seedWorld();
-  Object.assign(globalThis, { Folder: { create: async () => ({ id: 'folder' }) } });
+/** The folder, prerequisite store and dnd5e system `buildForgecraft` reaches, over `seedWorld`. */
+async function forgecraftWorld(options = {}) {
+  const pair = await seedWorld(options);
+  const folder = pair.recorded('Folder');
+  Object.assign(globalThis, {
+    Folder: { create: async (data, opts) => (await folder([data], opts))[0] },
+  });
   Object.assign(globalThis.game, { system: { id: 'dnd5e' } });
   let prerequisites = [];
   const store = {
@@ -87,14 +109,25 @@ async function seedForgecraft() {
     },
   };
   Object.assign(globalThis.game.fabricate, { getCharacterLibrariesStore: () => store });
-  const { buildForgecraft } = await import('../scripts/foundry-smoke/parity/seed.mjs');
-  const { systemId, componentIds } = await buildForgecraft({ actorId: 'akra', kit: [] });
+  return pair;
+}
+
+/** Forgecraft as `buildForgecraft` seeds it, over `forgecraftWorld`. */
+async function seedForgecraft() {
+  const { systemManager, recipeManager } = await forgecraftWorld();
+  const { buildForgecraft, forgecraftIds } =
+    await import('../scripts/foundry-smoke/parity/seed.mjs');
+  const { systemId, componentIds } = await buildForgecraft({
+    actorId: 'akra',
+    kit: [],
+    ids: forgecraftIds([]),
+  });
   const system = systemManager.getSystem(systemId);
   const recipes = recipeManager.getRecipes({ craftingSystemId: systemId });
   return { system, recipes, componentIds, recipeManager };
 }
 
-test('each broken Parity recipe is two steps, with its fault where step 1 puts it (issue 3211)', async () => {
+test('each broken Parity recipe is two steps, with its fault where step 1 puts it', async () => {
   const { system, componentIds, recipeManager } = await seedForgecraft();
   const { brokenRecipeSpecs, seedBrokenRecipes } =
     await import('../scripts/foundry-smoke/parity/brokenRecipes.mjs');
@@ -129,7 +162,7 @@ test('each broken Parity recipe is two steps, with its fault where step 1 puts i
   ]);
 });
 
-test('every broken-recipe parity row names a seeded broken recipe (issue 3211)', async () => {
+test('every broken-recipe parity row names a seeded broken recipe', async () => {
   const { brokenRecipeSpecs, seedBrokenRecipes } =
     await import('../scripts/foundry-smoke/parity/brokenRecipes.mjs');
   const { readFile } = await import('node:fs/promises');
@@ -149,7 +182,7 @@ test('every broken-recipe parity row names a seeded broken recipe (issue 3211)',
   assert.doesNotMatch(String(seedBrokenRecipes), /\b(SHAPE_RULE|brokenRecipeSpecs|steps|config)\b/);
 });
 
-test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts (issue 3210)', async () => {
+test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts', async () => {
   const { system, recipes } = await seedForgecraft();
   const rows = await import('../scripts/foundry-smoke/parity/rows.mjs');
   const { normalizeRoutedCraftingCheck } =
@@ -207,21 +240,22 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
   assert.equal(smelt.check, 'roll', 'G12 opens an action that rolls the check');
 });
 
-test('G16e/f read Akra’s Strength score as their character value (issue 3210)', async () => {
+test('G16e/f read Akra’s Strength score as their character value', async () => {
   installFoundryEnv();
   const created = [];
   Object.assign(globalThis, {
     CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
-    User: { createDocuments: async () => [{ id: 'player', update: async () => {} }] },
+    User: { createDocuments: async ([data]) => [{ id: data._id, update: async () => {} }] },
     Actor: {
       create: async (data) => {
         created.push(data);
-        return { id: 'akra' };
+        return { id: data._id };
       },
     },
   });
-  const { seedCrafter } = await import('../scripts/foundry-smoke/parity/world.mjs');
-  await seedCrafter({ actorName: 'Akra', userName: 'Player' });
+  const { crafterIds, seedCrafter } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  const names = { actorName: 'Akra', userName: 'Player' };
+  await seedCrafter({ ...names, ids: crafterIds(names) });
   const akra = created[0].system;
   assert.equal(akra.abilities.str.value, 10, 'Akra’s Strength score is seeded');
   const { CHECK_VARIANTS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
@@ -243,7 +277,7 @@ test('G16e/f read Akra’s Strength score as their character value (issue 3210)'
   }
 });
 
-test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on every step (issue 3209)', async () => {
+test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on every step', async () => {
   const { system, recipes } = await seedForgecraft();
   const { buildStepTerms, counterBounds } = await import('../src/systems/iterative/stepTerms.js');
   const { evaluateIterativeReadiness } =
@@ -273,81 +307,81 @@ test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on ever
 });
 
 /**
- * `User` and `Actor` stubs that record each documents call and answer ids, `short` fewer. They
- * answer in input order, or `shuffled` as Foundry may, the ids still those of the input index.
+ * `User` and `Actor` stubs that record each documents call and answer each document under its
+ * `_id`, `short` fewer, in input order.
  */
-function rosterDocuments({ shortUsers = 0, shortActors = 0, shuffled = false } = {}) {
-  const calls = { users: [], actors: [], links: [] };
+function rosterDocuments({ shortUsers = 0, shortActors = 0 } = {}) {
+  const calls = { users: [], actors: [], links: [], options: [] };
   const recorded =
-    (into, prefix, short = 0) =>
-    async (list) => {
+    (into, short = 0) =>
+    async (list, options) => {
       into.push(list);
-      const made = list.map((data, index) => ({ ...data, id: `${prefix}${index}` }));
-      return (shuffled ? made.toReversed() : made).slice(0, made.length - short);
+      calls.options.push(options);
+      const made = list.map((data) => ({ ...data, id: data._id }));
+      return made.slice(0, made.length - short);
     };
   Object.assign(globalThis, {
     CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
     User: {
-      createDocuments: recorded(calls.users, 'user', shortUsers),
-      updateDocuments: recorded(calls.links, 'link'),
+      createDocuments: recorded(calls.users, shortUsers),
+      updateDocuments: recorded(calls.links),
     },
-    Actor: { createDocuments: recorded(calls.actors, 'actor', shortActors) },
+    Actor: { createDocuments: recorded(calls.actors, shortActors) },
   });
   return calls;
 }
 
 /** `seedRoster` as `page.evaluate` ships it: rebuilt from its source text, no module scope. */
 async function shippedSeedRoster() {
-  const { PARITY_ROSTER, seedRoster } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  const { PARITY_ROSTER, pinRoster, seedRoster } =
+    await import('../scripts/foundry-smoke/parity/world.mjs');
   const shipped = new Function(`return (${String(seedRoster)});`)();
-  return { PARITY_ROSTER, seed: () => shipped({ roster: PARITY_ROSTER }) };
+  const roster = pinRoster(PARITY_ROSTER);
+  return { PARITY_ROSTER, roster, seed: () => shipped({ roster }) };
 }
 
-test('the parity roster seeds 35 owned characters for 35 players in one call each (issue 3209)', async () => {
+test('the parity roster seeds 35 owned characters for 35 players in one call each, under pinned ids', async () => {
   installFoundryEnv();
   const calls = rosterDocuments();
-  const { PARITY_ROSTER, seed } = await shippedSeedRoster();
+  const { PARITY_ROSTER, roster, seed } = await shippedSeedRoster();
   const { userIds, actorIds } = await seed();
   assert.deepEqual([calls.users.length, calls.actors.length, calls.links.length], [1, 1, 1]);
   const [users] = calls.users;
   const [actors] = calls.actors;
   assert.equal(users.length, 35);
   assert.equal(actors.length, 35);
-  assert.deepEqual([userIds.length, actorIds.length], [35, 35]);
+  assert.deepEqual(
+    userIds,
+    roster.map((entry) => entry.userId)
+  );
+  assert.deepEqual(
+    actorIds,
+    roster.map((entry) => entry.actorId)
+  );
+  assert.deepEqual(calls.options.slice(0, 2), [{ keepId: true }, { keepId: true }]);
   for (const [index, user] of users.entries()) {
-    assert.deepEqual(user, { name: PARITY_ROSTER[index].player, role: 1, password: '' });
+    const { userId, actorId } = roster[index];
+    assert.deepEqual(user, {
+      _id: userId,
+      name: PARITY_ROSTER[index].player,
+      role: 1,
+      password: '',
+    });
     const actor = actors[index];
+    assert.equal(actor._id, actorId);
     assert.equal(actor.name, PARITY_ROSTER[index].name);
     assert.equal(actor.type, 'character');
     assert.equal(actor.img, 'icons/svg/mystery-man.svg');
     assert.deepEqual(actor.system.tools.smith, { value: 1, ability: 'dex' }, actor.name);
-    assert.deepEqual(actor.ownership, { default: 0, [`user${index}`]: 3 }, actor.name);
+    assert.deepEqual(actor.ownership, { default: 0, [userId]: 3 }, actor.name);
   }
   assert.deepEqual(
     calls.links[0],
-    users.map((_, index) => ({ _id: `user${index}`, character: `actor${index}` }))
+    roster.map(({ userId, actorId }) => ({ _id: userId, character: actorId }))
   );
 });
 
-test('the parity roster links each player to their own character when Foundry answers out of order (issue 3211)', async () => {
-  installFoundryEnv();
-  const calls = rosterDocuments({ shuffled: true });
-  const { PARITY_ROSTER, seed } = await shippedSeedRoster();
-  await seed();
-  const [actors] = calls.actors;
-  for (const [index, actor] of actors.entries()) {
-    assert.deepEqual(actor.ownership, { default: 0, [`user${index}`]: 3 }, actor.name);
-  }
-  assert.deepEqual(
-    calls.links[0].toSorted((left, right) => left._id.localeCompare(right._id)),
-    PARITY_ROSTER.map((_, index) => ({ _id: `user${index}`, character: `actor${index}` })).toSorted(
-      (left, right) => left._id.localeCompare(right._id)
-    ),
-    'each user holds the actor created from their own roster row'
-  );
-});
-
-test('the parity roster fails loudly when Foundry creates fewer documents (issue 3209)', async () => {
+test('the parity roster fails loudly when Foundry creates fewer documents', async () => {
   installFoundryEnv();
   const { seed } = await shippedSeedRoster();
   rosterDocuments({ shortUsers: 1 });
@@ -357,7 +391,7 @@ test('the parity roster fails loudly when Foundry creates fewer documents (issue
   assert.equal(calls.links.length, 0, 'no character is linked');
 });
 
-test('the parity roster names the prototype’s characters beside Akra, no player a join match (issue 3209)', async () => {
+test('the parity roster names the prototype’s characters beside Akra, no player a join match', async () => {
   const { PARITY_ROSTER } = await import('../scripts/foundry-smoke/parity/world.mjs');
   const names = PARITY_ROSTER.map((entry) => entry.name);
   assert.deepEqual(names, [
@@ -412,5 +446,127 @@ test('the parity roster names the prototype’s characters beside Akra, no playe
     for (const user of ['gamemaster', 'akra’s player']) {
       assert.ok(!user.includes(name) && !name.includes(user), `${player} matches ${user}`);
     }
+  }
+});
+
+/** The values of `list` that appear more than once. */
+const repeated = (list) => list.filter((value, index) => list.indexOf(value) !== index);
+
+/** `fn` as `page.evaluate` ships it: rebuilt from its source text, no module scope. */
+const shipped = (fn) => new Function(`return (${String(fn)});`)();
+
+const PARITY_KIT = [
+  ['steel', 2],
+  ['charcoal', 3],
+  ['hammer', 1],
+];
+
+/**
+ * Every seed the capture runs, shipped as source text, against `forgecraftWorld` with `User` and
+ * `Actor` recording into the same `calls`; answers the seeds' returns, pinned ids and `calls`.
+ */
+async function seedEverything(options = {}) {
+  const world = await forgecraftWorld(options);
+  const user = world.recorded('User', (data) => ({
+    ...data,
+    id: data._id,
+    update: async () => {},
+  }));
+  const actor = world.recorded('Actor');
+  Object.assign(globalThis, {
+    CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
+    User: { createDocuments: user, updateDocuments: world.recorded('UserUpdate') },
+    Actor: {
+      create: async (data, opts) => (await actor([data], opts))[0],
+      createDocuments: actor,
+    },
+  });
+  const worldSeeds = await import('../scripts/foundry-smoke/parity/world.mjs');
+  const forge = await import('../scripts/foundry-smoke/parity/seed.mjs');
+  const names = { actorName: 'Akra', userName: 'Akra’s player' };
+  const ids = {
+    crafter: worldSeeds.crafterIds(names),
+    forge: forge.forgecraftIds(PARITY_KIT),
+    other: worldSeeds.otherSystemIds(),
+    roster: worldSeeds.pinRoster(worldSeeds.PARITY_ROSTER),
+  };
+  const crafter = await shipped(worldSeeds.seedCrafter)({ ...names, ids: ids.crafter });
+  const built = await shipped(forge.buildForgecraft)({
+    actorId: crafter.actorId,
+    kit: PARITY_KIT,
+    ids: ids.forge,
+  });
+  await shipped(worldSeeds.seedOtherSystems)({ actorId: crafter.actorId, ids: ids.other });
+  await shipped(worldSeeds.seedRoster)({ roster: ids.roster });
+  const creates = world.calls.filter((call) => call.type !== 'UserUpdate');
+  return { world, ids, crafter, built, creates };
+}
+
+/** Each created payload as `{ type, _id, name }`, in call order. */
+const createdPayloads = (creates) =>
+  creates.flatMap(({ type, list }) => list.map(({ _id, name }) => ({ type, _id, name })));
+
+test('every seeded document carries a unique pinned id, the same on every run, and a unique name per type', async () => {
+  const first = await seedEverything();
+  const payloads = createdPayloads(first.creates);
+  const ids = payloads.map((payload) => payload._id);
+  assert.ok(ids.length > 0, 'the seeds create documents');
+  for (const id of ids) assert.match(id, /^[A-Za-z0-9]{16}$/);
+  assert.deepEqual(repeated(ids), [], 'no id repeats');
+  for (const call of first.creates)
+    assert.equal(call.options.keepId, true, `${call.type} keeps ids`);
+  const types = new Set(payloads.map((payload) => payload.type));
+  assert.ok(types.size >= 5, 'folders, items, users, actors and embedded items are all seeded');
+  for (const type of types) {
+    const names = payloads.filter((payload) => payload.type === type).map((p) => p.name);
+    assert.deepEqual(repeated(names), [], `${type} names are unique`);
+  }
+  const duplicated = [...payloads, payloads.at(-1)];
+  assert.notDeepEqual(repeated(duplicated.map((payload) => payload._id)), [], 'a repeat is seen');
+  const second = await seedEverything();
+  assert.deepEqual(
+    createdPayloads(second.creates).map((payload) => payload._id),
+    ids
+  );
+});
+
+test('the seeds link documents by their pinned ids whichever order Foundry answers in', async () => {
+  for (const reversed of [false, true]) {
+    const { world, ids, crafter, built, creates } = await seedEverything({ reversed });
+    const payloads = createdPayloads(creates);
+    const named = (id) => payloads.find((payload) => payload._id === id).name;
+    const components = new Map();
+    for (const system of world.systemManager.getSystems()) {
+      for (const component of system.components) components.set(component.id, component.name);
+    }
+    for (const [key, componentId] of Object.entries(built.componentIds)) {
+      assert.equal(components.get(componentId), named(ids.forge.items[key]), `${key}, ${reversed}`);
+    }
+    const embedded = creates.filter((call) => call.type === `Item@${crafter.actorId}`);
+    const given = embedded.flatMap((call) => call.list);
+    const source = (id) => given.find((data) => data._id === id).flags.core.sourceId;
+    for (const [index, [key]] of PARITY_KIT.entries()) {
+      assert.equal(source(ids.forge.kit[index][0]), `Item.${ids.forge.items[key]}`, key);
+    }
+    for (const key of ['chalk', 'candle']) {
+      assert.equal(source(ids.other.stacks[key]), `Item.${ids.other.items[key]}`, key);
+    }
+    const ward = world.recipeManager.getRecipes().find((recipe) => recipe.name === 'Bind a Ward');
+    const wardInputs = ward.ingredientSets[0].ingredientGroups.map(
+      (group) => group.options[0].match.componentId
+    );
+    assert.deepEqual(
+      wardInputs.map((id) => components.get(id)),
+      [named(ids.other.items.chalk), named(ids.other.items.candle)]
+    );
+    const actors = creates.flatMap((call) => (call.type === 'Actor' ? call.list : []));
+    const owner = (actorId) => actors.find((data) => data._id === actorId).ownership;
+    assert.equal(owner(ids.crafter.actor)[ids.crafter.user], 3, 'Akra is her player’s');
+    for (const { userId, actorId } of ids.roster) assert.equal(owner(actorId)[userId], 3);
+    const links = world.calls.find((call) => call.type === 'UserUpdate').list;
+    assert.deepEqual(
+      links,
+      ids.roster.map(({ userId, actorId }) => ({ _id: userId, character: actorId }))
+    );
   }
 });
