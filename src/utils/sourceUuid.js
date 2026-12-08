@@ -252,13 +252,18 @@ export function resolveToolForItem(item, tools, systemId) {
 /**
  * Whether `item` durably belongs to a DIFFERENT live definition than `tool`: it resolves to another
  * Tool of the system, or its stamped `componentId` names a Component other than the one `tool` is
- * linked to. A stamp that resolves to nothing, a deleted Tool or Component, is no claim. The name
+ * linked to, unless the item is also a source of `tool`. A stamp that resolves to nothing, a deleted Tool or Component, is no claim. The name
  * fallback consults this so a display name never overrides what an item is stamped as.
  */
 export function itemBelongsToAnotherDefinition(item, tool, tools, systemId, components = []) {
   if (!item || typeof item !== 'object' || !tool) return false;
   const otherTool = resolveToolForItem(item, tools, systemId);
-  if (otherTool != null && otherTool.id !== tool.id) return true;
+  if (otherTool != null && otherTool.id !== tool.id) {
+    // Two Tools registered on one source Item are both that Item: the stamp picks one, the
+    // source references still name the other.
+    const refs = getItemSourceReferences(item);
+    return refs.length === 0 || findBySourceRefs(getDefinitionIndex([tool]), refs) == null;
+  }
   const library = Array.isArray(components) ? components : [];
   if (library.length === 0) return false;
   const claimed = durableClaimedComponent(item, library, systemId);

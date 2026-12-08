@@ -187,6 +187,7 @@
     />
     <Button
       size="28"
+      class="manager-iterative-sessions-action"
       disabled={!live || shown.length === 0}
       data-iterative-supply-add-all
       data-count={shown.length}
@@ -206,6 +207,7 @@
     >
     <Button
       size="28"
+      class="manager-iterative-sessions-action"
       disabled={dirtyCount === 0 || saving}
       data-iterative-supply-discard
       onclick={() => route.discardSessions()}
@@ -215,6 +217,7 @@
       role="primary"
       size="28"
       icon="fas fa-check"
+      class="manager-iterative-sessions-action"
       busy={saving}
       disabled={!saving && (dirtyCount === 0 || !editable)}
       data-iterative-supply-save
@@ -321,16 +324,24 @@
 />
 
 <style>
+  /* One row, never wrapped inside: the buttons keep their size and the search gives way, down to a
+     floor. When even the floor does not fit beside the heading, the table's caption moves this whole
+     group to its own line, so Save is never left alone on a second row. */
   .manager-iterative-sessions-tools {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--fab-space-2);
   }
 
   .manager-iterative-sessions-tools > :global(.manager-iterative-sessions-search) {
     flex: 1 1 240px;
-    min-width: 0;
+    min-width: 160px;
+  }
+
+  .manager-iterative-sessions-tools > :global(.manager-iterative-sessions-action) {
+    flex: none;
+    white-space: nowrap;
   }
 
   .manager-iterative-sessions-dirty {

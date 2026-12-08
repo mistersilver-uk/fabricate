@@ -143,14 +143,13 @@ describe('the Crafting Action editor', () => {
     assert.equal(route.isActionDirty, false, 'an emptied optional key matches the baseline');
   });
 
-  it('reads a constant amount as its value and a dice amount as unresolved, drawing no die', async () => {
+  it('draws no reading beside an amount, whether a die or a constant', async () => {
     await openEditor('strike');
     const reading = () => $('[data-iterative-effect="shape"] [data-expr-input-reading]');
     await type('[data-iterative-effect="shape"] [data-iterative-amount="effect"]', '1d6');
-    assert.equal(reading().dataset.exprInputReading, 'unresolved', 'a die is never drawn');
+    assert.equal(reading(), null, 'no "Resolves each attempt"');
     await type('[data-iterative-effect="shape"] [data-iterative-amount="effect"]', '2 + 3');
-    assert.equal(reading().dataset.exprInputReading, 'resolved');
-    assert.match(reading().textContent, /5/);
+    assert.equal(reading(), null, 'and no "=5"');
   });
 
   // One draft per action-scoped readiness code, each edited through the editor's own seam.
@@ -809,20 +808,20 @@ describe('the Crafting Action editor', () => {
     const { route } = await openEditor('strike');
     await type('#iterative-action-new-category', 'forging');
     assert.ok(
-      $('.manager-vocabulary-hint.is-danger').textContent.includes('Forging already exists')
+      $('.manager-iterative-category-hint.is-danger').textContent.includes('Forging already exists')
     );
-    assert.equal($('[data-vocabulary-add]').disabled, true);
+    assert.equal($('[data-iterative-category-create]').disabled, true);
     await type('#iterative-action-new-category', 'Forgin');
     assert.ok(
-      $('.manager-vocabulary-hint.is-warning').textContent.includes('Did you mean Forging?')
+      $('.manager-iterative-category-hint.is-warning').textContent.includes('Did you mean Forging?')
     );
     await type('#iterative-action-new-category', 'Tempering');
-    $('[data-vocabulary-add]').click();
+    $('[data-iterative-category-create]').click();
     await settle();
     assert.deepEqual(route.actionDraft.categories, ['Forging', 'Tempering']);
     await type('#iterative-action-new-category', 'tempering');
     assert.equal(
-      $('[data-vocabulary-add]').disabled,
+      $('[data-iterative-category-create]').disabled,
       true,
       'the created category is now a candidate'
     );
@@ -853,43 +852,35 @@ describe('the Crafting Action editor', () => {
       assert.equal($(note).textContent.trim(), 'Hammer is already in every category.');
     });
 
-    it('leaves the Add enabled, below the picker, and drops the note when a category is removed', async () => {
+    it('disables the select beside the note, and drops the note when a category is removed', async () => {
       const { route } = await openEditor('strike');
       route.editAction((d) => {
         d.categories = ['Forging', 'Fire'];
       });
       await settle();
       const add = $('[data-iterative-category-add]');
-      assert.equal(add.disabled, false);
+      assert.equal(add.getAttribute('aria-disabled') === 'true' || add.disabled, true);
       assert.ok(add.compareDocumentPosition($(note)) & Node.DOCUMENT_POSITION_FOLLOWING);
-      route.editAction((d) => {
-        d.categories = ['Forging'];
-      });
-      await settle();
+      await press('[data-iterative-category="Fire"] [data-chip-remove]');
+      assert.deepEqual(route.actionDraft.categories, ['Forging']);
       assert.ok(!$(note));
     });
 
-    it('reaches the note through the picker, each category option carrying its hook', async () => {
-      await openEditor('strike');
+    it('adds a category from the select at once, each option carrying its hook', async () => {
+      const { route } = await openEditor('strike');
       await press('[data-iterative-category-add]');
-      const fire = document.querySelector(
-        '.fabricate-set-picker-popover [data-popover-option="Fire"]'
-      );
-      assert.ok(
-        fire,
-        'the Fire option carries data-popover-option, which the View Lab case drives'
-      );
+      const fire = document.querySelector('[data-popover-option="Fire"]');
+      assert.ok(Boolean(fire), 'the Fire option carries data-popover-option');
       fire.click();
       await settle();
-      document.querySelector('.fabricate-set-picker-popover [data-set-picker-apply]').click();
-      await settle();
+      assert.deepEqual(route.actionDraft.categories, ['Forging', 'Fire']);
       assert.equal($(note).textContent.trim(), 'Strike is already in every category.');
     });
 
-    it('is hidden when the system has no category at all, which still reads None.', async () => {
+    it('says there are no categories yet when the system has none', async () => {
       await openEditor('quench', { library: noCategories() });
       assert.ok(!$(note));
-      assert.ok(Boolean($('[data-iterative-categories-none]')));
+      assert.match($('[data-iterative-categories-none]').textContent, /No categories yet/);
     });
   });
 

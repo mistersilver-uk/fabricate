@@ -236,7 +236,6 @@
           counters={context.counters}
           tracked={context.tracked}
           recipeValues={context.recipeValues}
-          boxed
           {text}
           onChange={setOverride}
           focusFallback={() => focusFirst('[data-start-rule-add]')}

@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Crafting Action editor's Identity card: its icon, label, a player-facing description and its
-  categories, chosen from the ones the system's actions already use or created in place.
+  categories, each a removable chip, added from the ones the system's actions already use or created
+  in place.
 
   Props:
   | prop | values | default | contract |
@@ -13,18 +14,23 @@
 
   Invariants:
   - A blank description or icon drops its key, so a saved action carries no empty optional key.
-  - With at least one category in the system and all of them on the draft, a muted note under the
-    Add names the draft label; the Add stays enabled, because its panel is where one is removed.
-  - Staged categories need Apply and then Save: the shared `SetPicker` buffers its choices.
+  - The "+ Category" select lists the categories the draft lacks and adds the one chosen at once; with
+    none left it is disabled and the note beside it names the draft label, or says there are no
+    categories yet when the system has none. A chip's cross removes its category.
+  - A new name is created from the plain field and its button below, blocked while it repeats an
+    existing category and warned while it nearly does.
+  - Categories join the draft as they are chosen; Save writes them.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
   import IconPicker from '../../../components/IconPicker.svelte';
+  import Button from '../../../components/Button.svelte';
+  import Chip from '../../../components/Chip.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
-  import SetPicker from '../../../components/SetPicker.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
+  import Select from '../../../components/Select.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
-  import InlineVocabularyAdd from '../InlineVocabularyAdd.svelte';
 
   import { actionCategoryNames, describeCategoryInput } from './actionCategories.js';
 
@@ -34,8 +40,14 @@
 
   const categories = $derived(arrayOrEmpty(draft.categories));
   const names = $derived(actionCategoryNames(actions, categories));
-  const options = $derived(names.map((name) => ({ id: name, label: name, dataId: name })));
-  const inEveryCategory = $derived(names.length > 0 && names.every((n) => categories.includes(n)));
+  const remaining = $derived(
+    names.filter((name) => !categories.includes(name)).map((name) => ({ value: name, label: name }))
+  );
+  const inEveryCategory = $derived(names.length > 0 && remaining.length === 0);
+
+  let newName = $state('');
+  const typed = $derived(newName.trim());
+  const verdict = $derived(describeCategoryInput(newName, names, text));
 
   function setOptional(key, value) {
     edit((action) => {
@@ -51,6 +63,19 @@
       }
     });
     return true;
+  }
+
+  function removeCategory(name) {
+    edit((action) => {
+      action.categories = arrayOrEmpty(action.categories).filter((held) => held !== name);
+    });
+  }
+
+  function createCategory(event) {
+    event.preventDefault();
+    if (!typed || verdict.blocked) return;
+    addCategory(typed);
+    newName = '';
   }
 </script>
 
@@ -102,54 +127,79 @@
         oninput={(event) => setOptional('description', event.currentTarget.value)}></textarea>
     </Field>
     <div class="manager-iterative-categories" data-iterative-action-categories>
-      <SetPicker
-        value={categories}
-        {options}
-        label={text('FABRICATE.Admin.Manager.Iterative.CategoriesField', 'Categories')}
-        addLabel={text('FABRICATE.Admin.Manager.Iterative.AddCategory', 'Category')}
-        searchLabel={text(
-          'FABRICATE.Admin.Manager.Iterative.CategoriesSearch',
-          'Search categories'
-        )}
-        emptyLabel={text(
-          'FABRICATE.Admin.Manager.Iterative.CategoriesPickerEmpty',
-          'No categories yet. Create one below.'
-        )}
-        addProps={{ 'data-iterative-category-add': '' }}
-        onChange={(next) =>
-          edit((action) => {
-            action.categories = next;
-          })}
-      />
-      {#if inEveryCategory}
-        <p class="manager-iterative-note" data-iterative-categories-all>
-          {interpolate(
-            text(
-              'FABRICATE.Admin.Manager.Iterative.CategoriesAll',
-              '{label} is already in every category.'
-            ),
-            { label: draft.label ?? '' }
-          )}
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Iterative.CategoriesField', 'Categories')}</Kicker
+      >
+      <div class="manager-iterative-category-run">
+        {#each categories as name (name)}
+          <Chip
+            removable
+            removeLabel={interpolate(
+              text('FABRICATE.Admin.Manager.Iterative.RemoveCategory', 'Remove category {name}'),
+              { name }
+            )}
+            onRemove={() => removeCategory(name)}
+            data-iterative-category={name}>{name}</Chip
+          >
+        {/each}
+        <Select
+          size="inline"
+          value={null}
+          options={remaining}
+          disabled={remaining.length === 0}
+          placeholder={text('FABRICATE.Admin.Manager.Iterative.AddCategory', '+ Category')}
+          ariaLabel={text('FABRICATE.Admin.Manager.Iterative.AddCategoryLabel', 'Add a category')}
+          triggerProps={{ 'data-iterative-category-add': '' }}
+          onChange={(name) => addCategory(name)}
+        />
+        {#if inEveryCategory}
+          <span class="manager-iterative-note" data-iterative-categories-all>
+            {interpolate(
+              text(
+                'FABRICATE.Admin.Manager.Iterative.CategoriesAll',
+                '{label} is already in every category.'
+              ),
+              { label: draft.label ?? '' }
+            )}
+          </span>
+        {:else if names.length === 0}
+          <span class="manager-iterative-note" data-iterative-categories-none>
+            {text(
+              'FABRICATE.Admin.Manager.Iterative.CategoriesPickerEmpty',
+              'No categories yet. Create one below.'
+            )}
+          </span>
+        {/if}
+      </div>
+      <form class="manager-iterative-category-new" onsubmit={createCategory}>
+        <div class="manager-iterative-category-input">
+          <Field as="div" size="30">
+            <input
+              id="iterative-action-new-category"
+              type="text"
+              bind:value={newName}
+              aria-label={text('FABRICATE.Admin.Manager.Iterative.NewCategory', 'New category')}
+              placeholder={text(
+                'FABRICATE.Admin.Manager.Iterative.NewCategoryPlaceholder',
+                'New category name'
+              )}
+            />
+          </Field>
+        </div>
+        <Button
+          type="submit"
+          size="30"
+          icon="fas fa-plus"
+          data-iterative-category-create
+          disabled={!typed || verdict.blocked}
+          >{text('FABRICATE.Admin.Manager.Iterative.CreateCategory', 'Create category')}</Button
+        >
+      </form>
+      {#if typed && verdict.message}
+        <p class={`manager-iterative-category-hint is-${verdict.tone || 'info'}`} role="status">
+          {verdict.message}
         </p>
       {/if}
-      {#if categories.length === 0}
-        <span class="manager-iterative-none" data-iterative-categories-none
-          >{text('FABRICATE.Admin.Manager.Iterative.CategoriesNone', 'None.')}</span
-        >
-      {/if}
-      <InlineVocabularyAdd
-        inputId="iterative-action-new-category"
-        inputLabel={text('FABRICATE.Admin.Manager.Iterative.NewCategory', 'New category')}
-        inputPlaceholder={text(
-          'FABRICATE.Admin.Manager.Iterative.NewCategoryPlaceholder',
-          'e.g. Forging'
-        )}
-        addLabel={text('FABRICATE.Admin.Manager.Iterative.CreateCategory', 'Create category')}
-        describeInput={(value) => describeCategoryInput(value, names, text)}
-        successFeedback={() =>
-          text('FABRICATE.Admin.Manager.Iterative.CategoryCreated', 'Category added.')}
-        onAdd={addCategory}
-      />
     </div>
   </div>
 </InspectorCard>
@@ -170,6 +220,34 @@
   .manager-iterative-categories {
     display: grid;
     gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .manager-iterative-category-run,
+  .manager-iterative-category-new {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .manager-iterative-category-hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--fab-text-muted);
+  }
+
+  .manager-iterative-category-hint.is-warning {
+    color: var(--fab-warning-text);
+  }
+
+  .manager-iterative-category-hint.is-danger {
+    color: var(--fab-danger-text);
+  }
+
+  .manager-iterative-category-input {
+    flex: 0 1 15rem;
     min-width: 0;
   }
 </style>

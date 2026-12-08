@@ -1,21 +1,21 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of Select, SegmentedControl, ActionExpressionField, Stepper, IconButton and FaultLine for a list of Starting Counter Rules, shared by the component card and a recipe ingredient's override rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of Select, SegmentedControl, ActionExpressionField, Stepper, SelectionCheckbox and FaultLine for a list of Starting Counter Rules, shared by the component card and a recipe ingredient's override rather than offered as a vocabulary member -->
 <!--
-  The rows of a Starting Counter Rule list: counter, Add or Subtract, the amount, Once or Per unit,
-  and under Per unit No limit or Up to a cap in total, then remove. Each edit hands the whole next
-  list to `onChange(rules)`.
+  The rows of a Starting Counter Rule list, each its own bordered row: counter, Add or Subtract, the
+  amount, a "Floor at 0" ("Ceiling at 0" under Subtract) checkbox, Once or Per unit, and under Per unit No limit or Up to a cap in
+  total, then the picker rows' subtle × fixed at the right end. Each edit hands the whole next list
+  to `onChange(rules)`.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `rules` | `StartRule[]` | `[]` | `{ id, counterId, op, amount, per, cap? }` |
+  | `rules` | `StartRule[]` | `[]` | `{ id, counterId, op, amount, per, cap?, floorAtZero? }`; a floored rule holds a negative amount at 0 rather than letting it flip the sign |
   | `counters` | `{ id, label }[]` | `[]` | the library counters a rule may name |
   | `tracked` | `Set<string>` \| `null` | `null` | the recipe's counters; a rule on another reads "(not tracked here)" |
   | `recipeValues` | `{ id, label }[]` | `[]` | offered to the amount as `@recipe.<id>` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange(rules)` | function | no-op | answers `false` when the write is refused |
   | `focusFallback()` | function | no-op | takes focus when the last rule is removed |
-  | `boxed` | boolean | `false` | each rule is its own bordered row with the picker rows' subtle × fixed at the right end, and no reading under its amount; a recipe ingredient's override |
 
   Invariants:
   - The cap control is drawn only under Per unit, and choosing Once drops the cap.
@@ -26,9 +26,9 @@
 <script>
   import { tick } from 'svelte';
 
-  import IconButton from '../../../components/IconButton.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Select from '../../../components/Select.svelte';
+  import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { interpolate } from '../checks/checksCopy.js';
   import ActionExpressionField from '../iterative/ActionExpressionField.svelte';
@@ -47,7 +47,6 @@
     text = (_key, fallback) => fallback,
     onChange = () => {},
     focusFallback = () => {},
-    boxed = false,
   } = $props();
 
   const opOptions = $derived([
@@ -134,7 +133,8 @@
 
 <ul class="manager-start-rule-rows" bind:this={list}>
   {#each rules as rule, index (rule.id)}
-    <li class="manager-start-rule-row" class:is-boxed={boxed} data-start-rule={rule.id}>
+    {@const subtracts = rule.op === 'subtract'}
+    <li class="manager-start-rule-row" data-start-rule={rule.id}>
       <div class="manager-start-rule-line">
         <Select
           size="inline"
@@ -179,7 +179,6 @@
             counterIds,
           })}
           kind="start-rule"
-          reading={boxed ? () => '' : null}
           ariaLabel={named(
             'FABRICATE.Admin.Manager.Component.StartRules.AmountNamed',
             '{counter} amount',
@@ -188,6 +187,29 @@
           {text}
           onChange={(amount) => writeAmount(rule, amount)}
         />
+        <SelectionCheckbox
+          density="compact"
+          checked={rule.floorAtZero === true}
+          ariaLabel={named(
+            subtracts
+              ? 'FABRICATE.Admin.Manager.Component.StartRules.CeilingNamed'
+              : 'FABRICATE.Admin.Manager.Component.StartRules.FloorNamed',
+            subtracts ? '{counter}: ceiling at 0' : '{counter}: floor at 0',
+            rule
+          )}
+          title={text(
+            'FABRICATE.Admin.Manager.Component.StartRules.FloorHint',
+            'A negative amount counts as 0, so a subtract of -2 subtracts nothing rather than adding 2.'
+          )}
+          data-start-rule-floor={rule.id}
+          onChange={(floorAtZero) => patch(rule, { floorAtZero })}
+        >
+          {#snippet label()}<span class="manager-start-rule-floor-label"
+              >{subtracts
+                ? text('FABRICATE.Admin.Manager.Component.StartRules.Ceiling', 'Ceiling at 0')
+                : text('FABRICATE.Admin.Manager.Component.StartRules.Floor', 'Floor at 0')}</span
+            >{/snippet}
+        </SelectionCheckbox>
         <SegmentedControl
           options={perOptions}
           value={rule.per === 'once' ? 'once' : 'unit'}
@@ -201,67 +223,58 @@
           onChange={(per) => patch(rule, { per })}
         />
         {#if rule.per !== 'once'}
-          <SegmentedControl
-            options={limitOptions}
-            value={rule.cap ? 'capped' : 'none'}
-            density="inline"
-            ariaLabel={named(
-              'FABRICATE.Admin.Manager.Component.StartRules.LimitNamed',
-              '{counter} limit',
-              rule
-            )}
-            optionDataAttr="data-start-rule-limit"
-            onChange={(limit) => patch(rule, { cap: limit === 'capped' ? capSeed(rule) : null })}
-          />
-          {#if rule.cap}
-            <Stepper
-              value={rule.cap}
-              min={1}
+          <span class="manager-start-rule-limit-group">
+            <SegmentedControl
+              options={limitOptions}
+              value={rule.cap ? 'capped' : 'none'}
+              density="inline"
               ariaLabel={named(
-                'FABRICATE.Admin.Manager.Component.StartRules.CapNamed',
-                '{counter} cap in total',
+                'FABRICATE.Admin.Manager.Component.StartRules.LimitNamed',
+                '{counter} limit',
                 rule
               )}
-              decrementLabel={text(
-                'FABRICATE.Admin.Manager.Component.StartRules.CapDecrement',
-                'Lower the cap'
-              )}
-              incrementLabel={text(
-                'FABRICATE.Admin.Manager.Component.StartRules.CapIncrement',
-                'Raise the cap'
-              )}
-              inputProps={{ 'data-start-rule-cap': '' }}
-              onChange={(cap) => Number.isFinite(cap) && cap >= 1 && patch(rule, { cap })}
+              optionDataAttr="data-start-rule-limit"
+              onChange={(limit) => patch(rule, { cap: limit === 'capped' ? capSeed(rule) : null })}
             />
-            <IterativeWord
-              >{text(
-                'FABRICATE.Admin.Manager.Component.StartRules.InTotal',
-                'in total'
-              )}</IterativeWord
-            >
-          {/if}
+            {#if rule.cap}
+              <Stepper
+                value={rule.cap}
+                min={1}
+                ariaLabel={named(
+                  'FABRICATE.Admin.Manager.Component.StartRules.CapNamed',
+                  '{counter} cap in total',
+                  rule
+                )}
+                decrementLabel={text(
+                  'FABRICATE.Admin.Manager.Component.StartRules.CapDecrement',
+                  'Lower the cap'
+                )}
+                incrementLabel={text(
+                  'FABRICATE.Admin.Manager.Component.StartRules.CapIncrement',
+                  'Raise the cap'
+                )}
+                inputProps={{ 'data-start-rule-cap': '' }}
+                onChange={(cap) => Number.isFinite(cap) && cap >= 1 && patch(rule, { cap })}
+              />
+              <IterativeWord
+                >{text(
+                  'FABRICATE.Admin.Manager.Component.StartRules.InTotal',
+                  'in total'
+                )}</IterativeWord
+              >
+            {/if}
+          </span>
         {/if}
-        {#if boxed}
-          <!-- The picker rows' own subtle cross, fixed at the row's right end. -->
-          <button
-            type="button"
-            class="manager-recipe-option-remove manager-start-rule-remove"
-            data-keyboard-focus="true"
-            data-start-rule-remove={rule.id}
-            aria-label={removeName(rule, index)}
-            title={removeName(rule, index)}
-            onclick={() => remove(index)}><i class="fas fa-xmark" aria-hidden="true"></i></button
-          >
-        {:else}
-          <IconButton
-            role="danger"
-            size="24"
-            icon="fas fa-xmark"
-            data-start-rule-remove={rule.id}
-            ariaLabel={removeName(rule, index)}
-            onclick={() => remove(index)}
-          />
-        {/if}
+        <!-- The picker rows' own subtle cross, fixed at the row's right end. -->
+        <button
+          type="button"
+          class="manager-recipe-option-remove manager-start-rule-remove"
+          data-keyboard-focus="true"
+          data-start-rule-remove={rule.id}
+          aria-label={removeName(rule, index)}
+          title={removeName(rule, index)}
+          onclick={() => remove(index)}><i class="fas fa-xmark" aria-hidden="true"></i></button
+        >
       </div>
       <FaultLine faults={rowFaults(rule)} sentence={issueSentence} {text} />
     </li>
@@ -271,7 +284,7 @@
 <style>
   .manager-start-rule-rows {
     display: grid;
-    gap: var(--fab-space-3);
+    gap: var(--fab-space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -281,27 +294,10 @@
     display: grid;
     gap: var(--fab-space-1);
     min-width: 0;
-  }
-
-  .manager-start-rule-row + .manager-start-rule-row {
-    padding-top: var(--fab-space-3);
-    border-top: 1px solid var(--fab-border);
-  }
-
-  .manager-start-rule-row.is-boxed {
     padding: var(--fab-space-2);
     border: 1px solid var(--fab-border);
     border-radius: 9px;
     background: var(--fab-bg-1);
-  }
-
-  .manager-start-rule-row.is-boxed + .manager-start-rule-row {
-    padding-top: var(--fab-space-2);
-    border-top: 1px solid var(--fab-border);
-  }
-
-  .manager-start-rule-rows:has(.is-boxed) {
-    gap: var(--fab-space-2);
   }
 
   .manager-start-rule-remove {
@@ -311,8 +307,26 @@
   .manager-start-rule-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  /* The checkbox's words stay on one line, and the amount takes the line's slack. */
+  .manager-start-rule-floor-label {
+    white-space: nowrap;
+  }
+
+  .manager-start-rule-line > :global(.manager-iterative-amount) {
+    flex: 1 1 8rem;
+    max-width: 18rem;
+  }
+
+  /* The limit, its cap and "in total" wrap as one group rather than one by one. */
+  .manager-start-rule-limit-group {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--fab-space-2);
   }
 </style>

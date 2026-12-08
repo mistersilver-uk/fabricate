@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the one-line row and the hinted row are measured side by side, so the row probe gained a second row
 /**
  * Shared Select, picker popover, browser toolbar control and pager layout, measured in Chromium.
  */
@@ -1001,6 +1002,7 @@ test('the shared Select paints identically in both areas, and beats the paint it
         },
         rows: {
           alignItems: of('player-row-inline').alignItems,
+          hintedAlignItems: of('player-hinted-row-inline').alignItems,
           selectedFill: of('player-row-inline').backgroundColor,
           tickOpacity: getComputedStyle(at('player-row-inline').querySelector('span')).opacity,
         },
@@ -1105,10 +1107,16 @@ test('the shared Select paints identically in both areas, and beats the paint it
 
     // ── THE TICKED ROW'S GEOMETRY, AND THE HEADING'S INSET ──────────────────────────────────
     assert.equal(
-      report.rows.alignItems,
+      report.rows.hintedAlignItems,
       'flex-start',
       'a ticked-and-hinted row is two lines, so the tick sits on the FIRST one rather than ' +
         'floating between them'
+    );
+    assert.equal(
+      report.rows.alignItems,
+      'center',
+      'a one-line row centres its tick and label, so a taller trailing chip cannot leave them ' +
+        'riding the top edge'
     );
     assert.equal(
       report.rows.selectedFill,

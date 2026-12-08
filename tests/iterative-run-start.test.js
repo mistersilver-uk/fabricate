@@ -276,12 +276,21 @@ function glowRecipe({ oreQuantity = 1, override } = {}) {
 }
 
 /** The forge whose ore adds `amount` heat per unit at every step start. */
-function glowingWorld({ amount = '2', oreQuantity, override, ...options } = {}) {
+function glowingWorld({ amount = '2', floorAtZero, oreQuantity, override, ...options } = {}) {
   const library = forgeLibrary();
   library.componentRules = [
     {
       componentId: 'ore',
-      rules: [{ id: 'glow', counterId: 'heat', op: 'add', amount, per: 'unit' }],
+      rules: [
+        {
+          id: 'glow',
+          counterId: 'heat',
+          op: 'add',
+          amount,
+          per: 'unit',
+          ...(floorAtZero && { floorAtZero }),
+        },
+      ],
     },
   ];
   const recipe = glowRecipe({ oreQuantity, override });
@@ -358,13 +367,14 @@ describe('starting-counter contributions at a step start', () => {
     assert.equal(world.stepState(1).startedWith[0].contributions[0].delta, 2);
   });
 
-  it('refuses a start whose contribution evaluates negative, with nothing spent and no run', async () => {
-    const world = glowingWorld({ amount: '1 - 3' });
-    const reply = await world.start();
-    assert.equal(reply.reason, 'expression-invalid', JSON.stringify(reply));
-    assert.equal(reply.detail.expressionReason, 'negative-amount');
-    assert.equal(ores(world), 3);
-    assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
+  it('starts when a contribution evaluates negative, signing it, or holding it at 0 when floored', async () => {
+    const signed = glowingWorld({ amount: '1 - 3' });
+    assert.equal((await signed.start()).success, true);
+    const delta = (world) => world.stepState(0).startedWith[0].contributions[0].delta;
+    assert.equal(delta(signed), -2, 'the amount -2, once per unit');
+    const floored = glowingWorld({ amount: '1 - 3', floorAtZero: true });
+    assert.equal((await floored.start()).success, true);
+    assert.equal(delta(floored), 0);
   });
 
   it('rolls nothing again for a replayed start, committed or interrupted', async () => {

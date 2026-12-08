@@ -50,7 +50,6 @@ export const ITERATIVE_CRAFT_GATE_REFUSALS = Object.freeze({
 
 /** Expression reasons a start contribution carries to the Manager UI, not journal-run reasons. */
 export const ITERATIVE_CONTRIBUTION_REFUSALS = Object.freeze({
-  negativeAmount: 'negative-amount',
   nonFinite: 'non-finite',
 });
 

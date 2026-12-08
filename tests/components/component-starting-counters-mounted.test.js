@@ -256,6 +256,39 @@ describe('the component editor’s Starting counters card', () => {
     assert.equal(persistedRules()[0].cap, 5);
   });
 
+  it('floors a rule’s amount at 0 with a checkbox, writing the key only while it is set', async () => {
+    await open();
+    const floor = () => $(`${ROW} [data-start-rule-floor]`);
+    assert.ok(Boolean(floor()), 'each rule offers Floor at 0');
+    assert.equal(floor().checked, false);
+    assert.ok(!('floorAtZero' in persistedRules()[0]), 'an unticked rule writes no key');
+    await press(`${ROW} [data-start-rule-floor]`);
+    assert.equal(persistedRules()[0].floorAtZero, true);
+    assert.equal(floor().checked, true);
+    await press(`${ROW} [data-start-rule-floor]`);
+    assert.ok(!('floorAtZero' in persistedRules()[0]), 'unticking drops the key');
+  });
+
+  it('words the checkbox Floor at 0 under Add and Ceiling at 0 under Subtract', async () => {
+    await open();
+    const label = () => $(`${ROW} .manager-start-rule-floor-label`).textContent.trim();
+    assert.equal(label(), 'Floor at 0');
+    await pick(`${ROW} [data-start-rule-op="subtract"]`);
+    assert.equal(label(), 'Ceiling at 0');
+  });
+
+  it('draws each rule as its own bordered row, with the picker rows’ cross and no reading', async () => {
+    await open();
+    const row = $(ROW);
+    assert.ok(Boolean(row.querySelector('.manager-recipe-option-remove[data-start-rule-remove]')));
+    assert.ok(
+      !row.querySelector('[data-expr-input-reading]'),
+      'no "=2" or "Resolves each attempt"'
+    );
+    await type(`${ROW} [data-iterative-amount]`, '1d6');
+    assert.ok(!$(`${ROW} [data-expr-input-reading]`));
+  });
+
   it('removes the last rule, dropping the component’s entry, and shows the empty state', async () => {
     await open();
     await press(`${ROW} [data-start-rule-remove]`);

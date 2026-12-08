@@ -299,12 +299,13 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 2. An option's `startingCounterRules`, even an empty list, replaces its component's rules for this recipe (`source: 'recipe'`); otherwise the component's rules in the terms snapshot apply (`source: 'component'`).
    Tag, essence and currency options contribute nothing.
 3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data and the starting step's `@recipe` values, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
-   `op: 'subtract'` gives the delta its sign.
+   `op: 'subtract'` gives the delta its sign, and an amount that evaluates negative is signed through it like any other, so adding it lowers the counter and subtracting it raises the counter.
+   A rule with `floorAtZero` holds the evaluated amount at 0 first, before the units multiply it, so a subtract of -2 subtracts nothing.
 4. Each Counter Instance, in authored order, takes its contributions in consumption order and then rule order, and its value is then held to bounds once more.
    A rule on a counter the recipe has no instance of contributes nothing and draws no die; a locked counter still receives contributions.
 5. Dice roll once, at the start: every start formula's dice in instance order, then each instance's contributions' dice.
    A replayed start rolls nothing again.
-6. A contribution that does not evaluate refuses the step start `expression-invalid`, and one that evaluates negative refuses it with `expressionReason: 'negative-amount'`; a rule list or rule kept as authored refuses `invalid-entry`.
+6. A contribution that does not evaluate refuses the step start `expression-invalid`, and one that comes to an infinite amount refuses it with `expressionReason: 'non-finite'`; a negative amount is no fault; a rule list or rule kept as authored refuses `invalid-entry`.
    Each refusal comes before anything is consumed.
 7. The Recipe Preview passes no consumption, so its dry run shows no contributions.
 

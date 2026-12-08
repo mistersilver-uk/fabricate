@@ -729,7 +729,10 @@ The GM component surfaces: the component browser and the component editor.
     The stage row's own Edit link, which opens the referenced component, is the one route to changing a complication, because the complication belongs to that component, whose editor owns its save lifecycle; the list adds no second link, and that link's accessible name and tooltip name complications as well as difficulty.
     Neither list changes the stage row it sits under: a stage whose component authors no complication for the activity draws no body, so it renders exactly as it did before this feature.
 17. In an iterative system, the component editor draws a Starting counters card before Complications, and no other system draws it.
-    It lists the component's Starting Counter Rules, each a counter, Add or Subtract, an amount, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap.
+    It lists the component's Starting Counter Rules, each its own bordered row of a counter, Add or Subtract, an amount, a checkbox reading "Floor at 0" under Add and "Ceiling at 0" under Subtract, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap, and the picker rows' subtle remove cross fixed at the row's right end.
+    The row keeps its counter, change, amount, checkbox and Once or Per unit on one line while the card has room, the checkbox vertically centred with them, and a limit and its cap wrap together.
+    Ticking that checkbox holds a negative amount at 0 rather than letting it flip Add and Subtract, and an unticked rule writes no key.
+    A recipe ingredient's override draws the same rows, and no amount field in iterative mode draws a reading beside it, neither "=2" for a constant nor "Resolves each attempt" for the rest.
     An amount that does not parse states its fault under it, and a rule kept as authored or naming a counter the library lacks states its fault under its row while the other rules stay editable.
     A rule list kept as something other than a list is a danger notice whose Clear is its only fix, and a system with no counters says so and opens Counters.
     The rules are library data, so each edit is written at once and never staged in the component draft, and the card's note says changes save at once.

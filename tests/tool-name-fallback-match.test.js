@@ -264,4 +264,19 @@ describe('a name that must not override what the item is stamped as', () => {
     const item = stamped('Renamed', { 'sys-1': { toolId: 'plain' } });
     assert.equal(available('plain', item), true);
   });
+
+  it('still accepts a Tool registered on the item the stamp names another Tool for', () => {
+    const { manager, recipe } = fixture();
+    const system = manager.getCraftingSystem();
+    system.tools[1].originItemUuid = 'Item.shared';
+    system.tools[2].originItemUuid = 'Item.shared';
+    const item = {
+      ...stamped('Mallet', { 'sys-1': { toolId: 'anvil' } }),
+      _stats: { compendiumSource: 'Item.shared' },
+    };
+    const built = recipe('plain');
+    const tools = manager.getToolsForSet(built, built.ingredientSets[0]);
+    const actor = { id: 'krusk', getRollData: () => ({}), items: [item] };
+    assert.equal(manager.resolveToolStates(built, tools, [actor])[0].available, true);
+  });
 });

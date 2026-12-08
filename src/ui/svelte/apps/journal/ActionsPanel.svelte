@@ -181,18 +181,11 @@
 </div>
 
 <style>
-  /* The action bar's `margin-left: auto` right-aligns within this block, so this block must
-     reach the card's edge. At the flex default it would shrink to its content, and a decision
-     would sit flush right only when its own max-content happened to saturate the line - true
-     of the long begin prompt, false of the shorter cancel one. */
+  /* The action bar right-aligns its controls within this block, so this block must reach the
+     card's edge. At the flex default it would shrink to its content, and the controls would sit
+     flush right only when its own max-content happened to saturate the line. */
   .journal-actions {
     flex: 1 1 auto;
     min-width: 0;
-  }
-
-  /* This block shares the header row with the identity block, so it starts mid-row: the plain
-     control line takes the card edge the decisions already reach with `margin-left: auto`. */
-  .journal-actions :global(.fab-run-action-bar) {
-    justify-content: flex-end;
   }
 </style>

@@ -720,7 +720,9 @@ A rule for a counter the recipe does not track does nothing.
 A locked counter still receives contributions, because a lock only stops actions.
 After the contributions the value is held to the counter's **Min** and **Max** again.
 
-A contribution cannot be negative, so use subtract to lower a value.
+An amount that comes to a negative number flips the rule: adding it lowers the counter and subtracting it raises the counter.
+Tick **Floor at 0** on a rule to count a negative amount as 0, so a subtract of -2 subtracts nothing instead of adding 2.
+Use it for amounts that read a character's ability modifier.
 A step refuses to start, and spends nothing, when a contribution cannot be worked out or comes to an infinite amount.
 A step also refuses when a rule is not readable.
 A step whose materials are missing is refused before any die is rolled.
@@ -1093,6 +1095,9 @@ Choosing an action saves it before anything changes, and the GM's client applies
 The result appears above the workpiece, naming the session, the action and the check outcome.
 When the action used up materials, the result also lists them in a **Used up** row.
 Each later step starts from a **Start step N** button, where N is the step number, which takes that step's inputs.
+While a step waits to start, the Journal lists what it takes above the progress, next to the button: each requirement with what the character holds, and any that the character cannot meet marked as short.
+The tools the step needs are listed too, each marked as available, needing repair or unavailable.
+Where a requirement can be met by more than one item, or the step has more than one route, you choose here which stock it takes, and **Start step N** uses your choice.
 
 A player can cancel a workpiece from the Journal after a confirmation, and there is no pause.
 Whether cancelling returns the inputs taken depends on the system's cancellation setting.

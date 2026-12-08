@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the Workpiece view's rosters gained the shared select it now draws
 // Shared harness for mounted Svelte component tests.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -454,6 +455,8 @@ export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
 // The Workpiece view an active iterative run's detail draws (issue 3011): its own parts, a closed
 // run's record, the moved crafting yield preview, the primitives they render and their helpers.
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
+  // The select an action card's material choice draws, and the popover it composes.
+  ...SEARCHABLE_POPOVER_RAW_MODULES,
   ...OUTCOME_LADDER_RAW_MODULES,
   ...ITERATIVE_PREFLIGHT_RAW_MODULES,
   // The route ladder's rows (issue 3013), and what they read.
@@ -508,7 +511,10 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/attemptCheckKind.js',
 ]);
 export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
-  // An action card's material choice (issue 3070).
+  // An action card's material choice, the app's one select (issue 3070).
+  'src/ui/svelte/components/Select.svelte',
+  'src/ui/svelte/components/Field.svelte',
+  // The open step's own choice, a candidate list.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',

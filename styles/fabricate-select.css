@@ -130,6 +130,11 @@
   align-items: flex-start;
 }
 
+/* A row of one line centres its tick and label in the row, so a taller trailing chip, the badge or the reason, cannot leave them riding the top edge. */
+.fabricate-select-popover .fabricate-select-option:has(> .fabricate-select-label) {
+  align-items: center;
+}
+
 /* The selected row keeps a FILL as well as the tick, because the tick is an 11px glyph in a scanned column and the fill is what the eye finds first. */
 .fabricate-select-popover .fabricate-select-option[aria-selected='true'] {
   background: var(--fab-surface-active);

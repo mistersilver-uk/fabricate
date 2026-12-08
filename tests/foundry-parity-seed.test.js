@@ -334,6 +334,31 @@ test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on ever
   assert.deepEqual(evaluateIterativeReadiness(system, recipes), []);
 });
 
+test('every Forgecraft starting rule that reads an ability floors its amount at 0', async () => {
+  const { system } = await seedForgecraft();
+  const { evaluateIterativeExpression } = await import('../src/systems/iterative/expression.js');
+  const abilities = Object.fromEntries(
+    ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((id) => [id, { mod: -5, value: 1 }])
+  );
+  let read = 0;
+  for (const { rules } of system.iterative.componentRules) {
+    for (const rule of rules) {
+      const outcome = evaluateIterativeExpression(rule.amount, {
+        profile: 'start',
+        roots: new Map(),
+        rollData: { abilities },
+      });
+      read += 1;
+      assert.ok(outcome.ok, `${rule.id} evaluates (${outcome.reason})`);
+      assert.ok(
+        outcome.value >= 0 || rule.floorAtZero === true,
+        `${rule.id} floors a negative amount rather than flipping its sign`
+      );
+    }
+  }
+  assert.ok(read >= 4, 'every component rule was read');
+});
+
 /**
  * `User` and `Actor` stubs that record each documents call and answer each document under its
  * `_id`, `short` fewer, in input order.

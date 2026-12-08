@@ -537,14 +537,14 @@ export const CASES = Object.freeze([
     id: 'manager-iterative-action-edit-category-create',
     label: 'Manager — Iterative action editor, category typed near an existing one',
     steps: [{ selector: '#iterative-action-new-category', fill: 'Forgin' }],
-    expectSelector: '[data-iterative-action-categories] .manager-vocabulary-hint.is-warning',
+    expectSelector:
+      '[data-iterative-action-categories] .manager-iterative-category-hint.is-warning',
   }),
   editorCase({
     id: 'manager-iterative-action-edit-every-category',
     label: 'Manager — Iterative action editor, every category chosen',
     state: 'everyCategory',
     expectSelector: '[data-iterative-categories-all]',
-    expectCenterHit: '[data-iterative-category-add]:not([disabled])',
   }),
   editorCase({
     id: 'manager-iterative-action-edit-discard-confirm',

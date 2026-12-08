@@ -27,6 +27,34 @@
   const paused = $derived(state === 'paused');
 </script>
 
+{#snippet row(item)}
+  {#if item.chip}
+    <ListRow
+      name={item.name ?? item.label ?? ''}
+      art={item.img ?? item.art ?? ''}
+      icon={item.icon ?? 'fas fa-box'}
+      tint={item.tint ?? ''}
+      quantity={item.quantityText ?? null}
+      truncateName
+    >
+      {#snippet trailing()}
+        <Chip density="list" tone={item.chip.tone} icon={item.chip.icon ?? ''}
+          >{item.chip.label}</Chip
+        >
+      {/snippet}
+    </ListRow>
+  {:else}
+    <ListRow
+      name={item.name ?? item.label ?? ''}
+      art={item.img ?? item.art ?? ''}
+      icon={item.icon ?? 'fas fa-box'}
+      tint={item.tint ?? ''}
+      quantity={item.quantityText ?? null}
+      truncateName
+    />
+  {/if}
+{/snippet}
+
 <article
   class="fab-stage-card"
   class:is-current={current}
@@ -69,16 +97,23 @@
           {#if group.content}
             <div class="fab-stage-card-items">{@render group.content()}</div>
           {:else if (group.items ?? []).length > 0}
-            <div class="fab-stage-card-items is-grid">
+            <div
+              class="fab-stage-card-items is-grid"
+              class:is-stateful={group.items.some((item) => item.chip || item.alternatives)}
+            >
               {#each group.items as item, index (item.id ?? index)}
-                <ListRow
-                  name={item.name ?? item.label ?? ''}
-                  art={item.img ?? item.art ?? ''}
-                  icon={item.icon ?? 'fas fa-box'}
-                  tint={item.tint ?? ''}
-                  quantity={item.quantityText ?? null}
-                  truncateName
-                />
+                {#if item.alternatives?.length > 1}
+                  <!-- An any-one-of group: its eyebrow over one row per alternative, each stating
+                       whether it is held. -->
+                  <div class="fab-stage-card-alternatives" data-stage-io-group={item.id}>
+                    <Kicker>{item.groupCaption}</Kicker>
+                    {#each item.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+                      {@render row(option)}
+                    {/each}
+                  </div>
+                {:else}
+                  {@render row(item)}
+                {/if}
               {/each}
             </div>
           {:else}<span class="fab-stage-card-summary">{group.emptyText}</span>{/if}
@@ -150,6 +185,16 @@
 
   .fab-stage-card-items.is-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* A row that states whether it is held needs the room for its chip beside its name. */
+  .fab-stage-card-items.is-grid.is-stateful {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fab-stage-card-alternatives {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: var(--fab-space-1);
+    min-width: 0;
   }
   .fab-stage-card-note {
     margin: 0;

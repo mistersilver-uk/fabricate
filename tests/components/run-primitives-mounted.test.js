@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the run action bar's controls geometry pin belongs beside its other primitive pins
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -331,14 +332,17 @@ describe('run primitives mounted behavior', () => {
       /height:\s*34px/u,
       /border-radius:\s*9px/u,
     ]);
+    // The controls cluster at the end of the line, Cancel beside the begin or primary control; an
+    // auto margin on the begin decision alone left Cancel stranded at the start of the row.
+    expectGeometry('RunActionBar', '.fab-run-action-bar', [/justify-content:\s*flex-end/u]);
+    assert.equal(
+      ruleBody(sourceOf('RunActionBar'), '.fab-run-begin-decision,\n  .fab-run-cancel-decision'),
+      null,
+      'no decision carries an auto margin of its own'
+    );
     // An unbounded prompt sentence would size the header as a `flex: 0 1 auto` item and push
     // the Begin/Cancel button off the card's right edge. Taking its own line keeps the buttons
     // — not the prose — in control of the bar's width.
-    expectGeometry(
-      'RunActionBar',
-      '.fab-run-begin-decision,\n  .fab-run-cancel-decision',
-      [/margin-left:\s*auto/u]
-    );
     expectGeometry('RunActionBar', '.fab-run-begin-prompt,\n  .fab-run-cancel-prompt', [
       /flex:\s*1 1 100%/u,
       /border:\s*1px solid var\(--fab-border\)/u,

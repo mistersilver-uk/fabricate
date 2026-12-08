@@ -40,6 +40,7 @@ player-journal-iterative-gm
 player-journal-iterative-redacted
 player-journal-iterative-sessions
 player-journal-iterative-materials
+player-journal-iterative-materials-open
 player-journal-iterative-materials-one-short
 player-journal-iterative-materials-picked
 player-journal-iterative-materials-short

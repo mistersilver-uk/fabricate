@@ -483,8 +483,10 @@ export async function buildForgecraft({ actorId, kit, ids }) {
             id: 'gripIntegrity',
             counterId: 'integrity',
             op: 'add',
+            // A poor dexterity would subtract, so the rule floors its amount at 0.
             amount: '@abilities.dex.mod',
             per: 'once',
+            floorAtZero: true,
           },
         ],
       },
