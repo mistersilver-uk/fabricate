@@ -443,6 +443,7 @@ describe('iterativeStartOutOfBounds', () => {
     const recipe = clone(READINESS_RECIPE);
     recipe.iterative.counters = [{ counterId, ...instance }];
     recipe.iterative.step.success = [{ ...HEAT_AT_TEN, counterId }];
+    recipe.iterative.step.failure = [{ ...HEAT_AT_TEN, counterId, op: '<=', value: 0 }];
     recipe.iterative.step.hiddenCounterIds = [];
     return evaluateIterativeReadiness({ ...readinessSystem({ library }), iterative: library }, [
       new Recipe(recipe),

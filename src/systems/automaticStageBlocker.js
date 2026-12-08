@@ -4,6 +4,7 @@
  */
 import { resolveActiveCraftingCheckFormula } from './checkModifierResolver.js';
 import { owesClaimablePick } from './choiceGroupAward.js';
+import { allToolIdsOf } from '../models/toolAlternatives.js';
 import { ingredientSetToolsAreActive } from './toolCheckBonus.js';
 import { worldTimeDueStep } from './worldTimeDueStep.js';
 
@@ -25,12 +26,9 @@ export function automaticStageBlocker({ run, recipe, step, selectedSet, system }
   if (Object.keys(selectedSet?.essences ?? {}).length > 0) {
     return { code: 'essences', message: 'Automatic completion cannot spend essences.' };
   }
-  const setToolIds = ingredientSetToolsAreActive(system, selectedSet) ? selectedSet.toolIds : null;
-  if (
-    (Array.isArray(step?.toolIds) && step.toolIds.length > 0) ||
-    (Array.isArray(recipe?.toolIds) && recipe.toolIds.length > 0) ||
-    (Array.isArray(setToolIds) && setToolIds.length > 0)
-  ) {
+  const setHasTools =
+    ingredientSetToolsAreActive(system, selectedSet) && allToolIdsOf(selectedSet).length > 0;
+  if (allToolIdsOf(step).length > 0 || allToolIdsOf(recipe).length > 0 || setHasTools) {
     return { code: 'tools', message: 'Automatic completion cannot use crafting tools.' };
   }
   const activeCheck = resolveActiveCraftingCheckFormula(system);

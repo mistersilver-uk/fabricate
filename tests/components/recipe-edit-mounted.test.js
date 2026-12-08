@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the Tools tab tests moved onto picker rows, which need a search helper beside the row helper
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { describe, it, before, after, beforeEach } from 'node:test';
@@ -82,6 +83,8 @@ const RAW_MODULES = [
   'src/systems/normalize/iterativeRecord.js',
   'src/systems/normalize/iterativeCounterRule.js',
   'src/models/IngredientSet.js',
+  'src/models/toolAlternatives.js',
+  'src/ui/svelte/apps/manager/recipe/toolRequirementRows.js',
   'src/models/ingredientAssignment.js',
   'src/models/ingredientEssenceBlock.js',
   'src/models/ingredientLedger.js',
@@ -336,7 +339,6 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewResultsModel.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewStartModel.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewStarted.js',
   'src/ui/model/macroReference.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js',
@@ -699,6 +701,29 @@ const STEPS = Object.freeze([
 // Let Svelte's scheduler flush DOM updates triggered by an event handler.
 function flushRender() {
   return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** A tool row of the Tools tab: one requirement's `ChoiceGroup`, keyed `single:<toolId>` for a single Tool. */
+const toolRow = (root, toolId, scope = '[data-recipe-section="tools"]') =>
+  root.querySelector(`${scope} [data-recipe-group-id="single:${toolId}"]`);
+
+/** Types `query` into the newest row's search, which lists nothing until something is typed. */
+async function searchTools(root, query, scope = '[data-recipe-section="tools"]') {
+  const searches = root.querySelectorAll(`${scope} [data-recipe-option-search]`);
+  const search = searches[searches.length - 1];
+  search.focus();
+  search.value = query;
+  search.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
+  await flushRender();
+}
+
+/** Adds a row, then names the Tool that a search for `query` lists as `toolId`. */
+async function pickTool(root, toolId, query, scope = '[data-recipe-section="tools"]') {
+  root.querySelector(`${scope} [data-recipe-add="tool"]`).click();
+  await flushRender();
+  await searchTools(root, query, scope);
+  document.querySelector(`[data-recipe-option-suggestion="${toolId}"]`).click();
+  await flushRender();
 }
 
 function stepsProps(overrides = {}) {
@@ -4494,22 +4519,19 @@ describe('RecipeEditView (mounted)', () => {
     );
     clickTab(target, 'tools');
     await flushRender();
-    const trigger = target.querySelector(
-      '[data-recipe-section="tools"] .manager-recipe-tools-trigger'
-    );
-    assert.ok(trigger, 'tools picker trigger renders on the Tools tab');
-    trigger.click();
+    const adder = target.querySelector('[data-recipe-section="tools"] [data-recipe-add="tool"]');
+    assert.ok(adder, 'the tool adder renders on the Tools tab');
+    adder.click();
     await flushRender();
-    const options = [...target.querySelectorAll('.manager-travel-option')];
-    assert.equal(options.length, 2, 'the popover lists both library tools');
+    await searchTools(target, 'a');
+    const options = [...document.querySelectorAll('[data-recipe-option-suggestion]')];
+    assert.equal(options.length, 2, 'the suggestions list both library tools');
+    assert.equal(patches.length, 0, 'an unnamed row writes nothing');
     options.find((option) => /Hammer/.test(option.textContent)).click();
     await flushRender();
     assert.equal(patches.length, 1, 'choosing a tool patches the recipe');
-    assert.deepEqual(
-      patches[0].toolIds,
-      ['tool-hammer'],
-      'the chosen tool id is appended to toolIds'
-    );
+    assert.deepEqual(patches[0].toolIds, ['tool-hammer'], 'the chosen tool id joins toolIds');
+    assert.deepEqual(patches[0].toolAlternatives, [], 'and no any-one-of group is written');
     editHarness.remount();
   });
 
@@ -4524,10 +4546,10 @@ describe('RecipeEditView (mounted)', () => {
     );
     clickTab(target, 'tools');
     await flushRender();
-    const row = target.querySelector('[data-recipe-tool-id="tool-hammer"]');
+    const row = toolRow(target, 'tool-hammer');
     assert.ok(row, 'a row renders for the selected tool');
     assert.match(row.textContent, /Hammer/, 'the row shows the resolved tool label');
-    row.querySelector('[data-recipe-remove="tool"]').click();
+    row.querySelector('[data-recipe-remove="alternative"]').click();
     assert.equal(patches.length, 1, 'removing fires onUpdateRecipe');
     assert.deepEqual(patches[0].toolIds, [], 'the removed tool id is filtered out');
     editHarness.remount();
@@ -4547,7 +4569,7 @@ describe('RecipeEditView (mounted)', () => {
     clickTab(target, 'tools');
     await flushRender();
 
-    const blankRow = target.querySelector('[data-recipe-tool-id="tool-blank"]');
+    const blankRow = toolRow(target, 'tool-blank');
     assert.ok(blankRow, 'a row renders for the unlabelled tool');
     assert.match(
       blankRow.textContent,
@@ -4560,7 +4582,7 @@ describe('RecipeEditView (mounted)', () => {
       'an unlabelled tool never shows its tool id or component id'
     );
 
-    const orphanRow = target.querySelector('[data-recipe-tool-id="tool-orphan"]');
+    const orphanRow = toolRow(target, 'tool-orphan');
     assert.match(
       orphanRow.textContent,
       /Unnamed tool/,
@@ -4595,10 +4617,10 @@ describe('RecipeEditView (mounted)', () => {
     await flushRender();
 
     for (const testCase of TOOL_DISPLAY_PRECEDENCE_CASES) {
-      const row = target.querySelector(`[data-recipe-tool-id="${testCase.tool.id}"]`);
+      const row = toolRow(target, testCase.tool.id);
       assert.ok(row, `${testCase.id}: a row renders`);
       assert.equal(
-        row.querySelector('.manager-recipe-tool-name').textContent.trim(),
+        row.querySelector('.manager-recipe-option-chosen-name').textContent.trim(),
         testCase.expectedName === null ? 'Unnamed tool' : testCase.expectedName,
         `${testCase.id}: ${testCase.summary}`
       );
@@ -4618,18 +4640,15 @@ describe('RecipeEditView (mounted)', () => {
     );
     clickTab(target, 'tools');
     await flushRender();
-    target.querySelector('[data-recipe-section="tools"] .manager-recipe-tools-trigger').click();
+    target.querySelector('[data-recipe-section="tools"] [data-recipe-add="tool"]').click();
     await flushRender();
 
-    const options = [...target.querySelectorAll('.manager-travel-option')];
-    assert.equal(
-      options.length,
-      precedenceLibrary.length,
-      'the popover lists every unattached library tool'
-    );
     for (const testCase of TOOL_DISPLAY_PRECEDENCE_CASES) {
       const expectedName = testCase.expectedName === null ? 'Unnamed tool' : testCase.expectedName;
-      const option = options.find((node) => node.textContent.includes(expectedName));
+      await searchTools(target, expectedName);
+      const option = [...document.querySelectorAll('[data-recipe-option-suggestion]')].find(
+        (node) => node.textContent.includes(expectedName)
+      );
       assert.ok(option, `${testCase.id}: the picker option shows "${expectedName}"`);
       assert.equal(
         option.querySelector('img')?.getAttribute('src'),
@@ -6963,18 +6982,13 @@ describe('RecipeEditView (mounted)', () => {
     await flushRender();
     // Recipe-level (global) tools section (idPrefix '') shows the recipe-wide tool.
     assert.ok(
-      target.querySelector('[data-recipe-section="tools"] [data-recipe-tool-id="tool-anvil"]'),
+      toolRow(target, 'tool-anvil'),
       'recipe-level tools section lists the recipe-wide tool'
     );
     // Per-step tool sections render always-open on the Tools tab.
     const stepTools = target.querySelector('[data-recipe-section="step-sa-tools"]');
     assert.ok(stepTools, 'the per-step tools section renders without expanding');
-    stepTools.querySelector('.manager-recipe-tools-trigger').click();
-    await flushRender();
-    document.querySelectorAll('.manager-travel-option').forEach((option) => {
-      if (/Hammer/.test(option.textContent)) option.click();
-    });
-    await flushRender();
+    await pickTool(target, 'tool-hammer', 'Hammer', '[data-recipe-section="step-sa-tools"]');
     assert.equal(updates.at(-1)[0], 'sa', 'adding a per-step tool patches the step');
     assert.deepEqual(
       updates.at(-1)[1].toolIds,
@@ -6998,9 +7012,7 @@ describe('RecipeEditView (mounted)', () => {
     clickTab(target, 'tools');
     await flushRender();
 
-    const row = target.querySelector(
-      '[data-recipe-section="tools"] [data-recipe-tool-id="tool-hammer"]'
-    );
+    const row = toolRow(target, 'tool-hammer');
     assert.ok(row, 'the required Tool identity renders');
     assert.equal(
       row.querySelectorAll('select, [data-recipe-tool-bonus-mode]').length,
@@ -7008,7 +7020,7 @@ describe('RecipeEditView (mounted)', () => {
       'Recipe Tool rows expose no policy control'
     );
     assert.doesNotMatch(row.textContent, /not consumed|Highest only|Never|Always/i);
-    assert.ok(row.querySelector('[data-recipe-remove="tool"]'), 'the remove action remains');
+    assert.ok(row.querySelector('[data-recipe-remove="alternative"]'), 'the remove action remains');
     editHarness.remount();
   });
 
@@ -7165,10 +7177,7 @@ describe('RecipeEditView (mounted)', () => {
     await flushRender();
 
     assert.equal(target.querySelectorAll('[data-recipe-tools-ingredient-set]').length, 0);
-    assert.ok(
-      target.querySelector('[data-recipe-section="tools"] [data-recipe-tool-id="tool-hammer"]'),
-      'recipe-wide Tool requirements remain visible'
-    );
+    assert.ok(toolRow(target, 'tool-hammer'), 'recipe-wide Tool requirements remain visible');
     editHarness.remount();
   });
 

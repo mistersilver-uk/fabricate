@@ -91,6 +91,11 @@ function _getRecipeExecutionSteps(recipe) {
   ];
 }
 
+/** A scope's required Tools: each single one, and each any-one-of group as one. */
+const toolRequirementCount = (scope) =>
+  (Array.isArray(scope?.toolIds) ? scope.toolIds.length : 0) +
+  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives.length : 0);
+
 function _usesExplicitRecipeSteps(recipe, executionSteps) {
   return (Array.isArray(recipe?.steps) && recipe.steps.length > 0) || executionSteps.length > 1;
 }
@@ -106,12 +111,9 @@ function _buildRequirementPreviewStep(
     id: set?.id || `set-${setIndex + 1}`,
     name: set?.name || `Set ${setIndex + 1}`,
     ingredientCount: _ingredientCountForSet(set),
-    toolCount:
-      ingredientSetToolsAreActive(craftingSystem, set) && Array.isArray(set?.toolIds)
-        ? set.toolIds.length
-        : 0,
+    toolCount: ingredientSetToolsAreActive(craftingSystem, set) ? toolRequirementCount(set) : 0,
   }));
-  const stepToolCount = Array.isArray(step?.toolIds) ? step.toolIds.length : 0;
+  const stepToolCount = toolRequirementCount(step);
   const previewIngredientCount =
     ingredientSetSummaries.length > 0
       ? Math.max(...ingredientSetSummaries.map((set) => set.ingredientCount))

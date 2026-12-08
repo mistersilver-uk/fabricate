@@ -156,6 +156,7 @@ test('each broken Parity recipe is two steps, with its fault where step 1 puts i
     ['empty', null, 'iterativeNoCounters'],
     ['empty', 0, 'iterativeNoSuccessRule'],
     ['empty', 0, 'iterativeNoAllowedActions'],
+    ['empty', 1, 'iterativeUnknownCounter'],
     ['bounds', null, 'iterativeStartOutOfBounds'],
     ['missing', 0, 'iterativeUnknownCounter'],
     ['nothing', 1, 'iterativeFinalStepProducesNothing'],

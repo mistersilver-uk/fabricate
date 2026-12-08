@@ -318,7 +318,7 @@ describe('the step start’s contributions', () => {
     assert.equal(named.length, 1, 'only the delta Bellows moved names it');
   });
 
-  it('names each counter the start’s consumption moved, until the first press', async () => {
+  it('says the contributions are not applied, and names no counter they moved', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-longsword');
     const option = draft.steps[0].ingredientSets[0].ingredientGroups[0].options.find(
@@ -331,21 +331,31 @@ describe('the step start’s contributions', () => {
       },
     ];
     await running('iw-r-longsword', { world });
-    const started = $('[data-iterative-preview-started]');
-    assert.ok(Boolean(started), 'the Started with line');
-    const part = started.querySelector('[data-start-part="heat"]');
-    const name = world.system.components.find(
-      (entry) => entry.id === option.match.componentId
-    ).name;
-    assert.ok(part.textContent.endsWith(`(${name} +${2 * option.quantity})`), part.textContent);
-    assert.match(started.textContent.trim(), /^Started with Heat \d+ \(.+\)\.$/u);
-    const idle = $('[data-iterative-preview-last="idle"]');
-    assert.ok(
-      started.compareDocumentPosition(idle) & Node.DOCUMENT_POSITION_FOLLOWING,
-      'the line comes before the idle line'
+    const callout = $('[data-iterative-preview-contributions-skipped]');
+    assert.match(callout.textContent, /Component counter contributions are not applied/u);
+    assert.ok(!$('[data-iterative-preview-started]'), 'no Started with line');
+  });
+
+  it('says it for a single-step recipe too', async () => {
+    const world = ironworks();
+    const draft = await draftOf(world, 'iw-r-spear');
+    const sets = draft.ingredientSets ?? draft.steps?.[0]?.ingredientSets;
+    const option = sets[0].ingredientGroups[0].options.find(
+      (entry) => entry.match?.type === 'component'
     );
-    await press('stoke');
-    assert.ok(!$('[data-iterative-preview-started]'), 'gone after the first press');
+    world.system.iterative.componentRules = [
+      {
+        componentId: option.match.componentId,
+        rules: [{ id: 'warmth', counterId: 'heat', op: 'add', amount: '2', per: 'unit' }],
+      },
+    ];
+    await running('iw-r-spear', { world });
+    assert.ok(Boolean($('[data-iterative-preview-contributions-skipped]')));
+  });
+
+  it('draws no callout while no consumed component has rules', async () => {
+    await running('iw-r-longsword');
+    assert.ok(!$('[data-iterative-preview-contributions-skipped]'));
   });
 });
 

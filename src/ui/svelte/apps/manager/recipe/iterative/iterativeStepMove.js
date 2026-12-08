@@ -29,6 +29,7 @@ function collapsed(draft, first) {
     ingredientSets: first?.ingredientSets ?? [],
     resultGroups: first?.resultGroups ?? [],
     toolIds: first?.toolIds ?? [],
+    toolAlternatives: first?.toolAlternatives ?? [],
     timeRequirement: first?.timeRequirement ?? null,
   };
   const step = first?.iterative ?? null;

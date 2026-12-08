@@ -264,14 +264,13 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 
 ### Iterative Step Lifecycle
 
-- Every iterative step has an explicit start, even an untimed one.
+- Every iterative step has an explicit start. An iterative step has no leading time requirement: its only wait is the Post-goal Rest after its goal is met, and an authored `timeRequirement` on an iterative recipe or step is ignored by the engine and never drawn.
   Run start starts the first step, and the begin operation starts each later step.
-- Starting an iterative step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes its Iterative Step State in that commit.
+- Starting an iterative step consumes its inputs once through the shared stage-start commit, arms no gate, and writes its Iterative Step State in that commit.
 - Counter Instance start formulas, and every step's starting-counter contributions, resolve against live actor roll data after the stage's consumption is prepared and before anything is consumed, and one that cannot resolve refuses the start with nothing spent; a preparation refusal comes first.
 - A step start writes the circumstance its first Crafting Session is worked in, carried from the previous step when the step allows it (`resolution-modes` § Iterative Circumstances), and the circumstance a session advances to is written in the same run write as the attempt.
 - A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
-- A timed step arms its gate in the start commit, and the run and the step stay `waitingTime` until the first Iterative Attempt after maturity sets both to `inProgress`.
-- Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
+- A started iterative step is `inProgress` and takes Iterative Attempts at once, and world-time processing never executes an iterative step.
 - An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
   It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the action's Character Prerequisites against the character's live roll data, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.

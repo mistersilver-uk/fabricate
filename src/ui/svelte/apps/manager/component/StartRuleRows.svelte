@@ -15,6 +15,7 @@
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange(rules)` | function | no-op | answers `false` when the write is refused |
   | `focusFallback()` | function | no-op | takes focus when the last rule is removed |
+  | `boxed` | boolean | `false` | each rule is its own bordered row with the picker rows' subtle × fixed at the right end, and no reading under its amount; a recipe ingredient's override |
 
   Invariants:
   - The cap control is drawn only under Per unit, and choosing Once drops the cap.
@@ -46,6 +47,7 @@
     text = (_key, fallback) => fallback,
     onChange = () => {},
     focusFallback = () => {},
+    boxed = false,
   } = $props();
 
   const opOptions = $derived([
@@ -91,6 +93,15 @@
   const named = (langKey, fallback, rule) =>
     interpolate(text(langKey, fallback), { counter: labelOf(rule) });
 
+  const removeName = (rule, index) =>
+    interpolate(
+      text(
+        'FABRICATE.Admin.Manager.Component.StartRules.RemoveNamed',
+        'Remove rule {n}, {counter}'
+      ),
+      { n: index + 1, counter: labelOf(rule) }
+    );
+
   const patch = (rule, change) => onChange(patchedStartRule(rules, rule.id, change));
 
   /** The row's own marks: a rule that cannot be read, else a counter the library lacks. */
@@ -123,7 +134,7 @@
 
 <ul class="manager-start-rule-rows" bind:this={list}>
   {#each rules as rule, index (rule.id)}
-    <li class="manager-start-rule-row" data-start-rule={rule.id}>
+    <li class="manager-start-rule-row" class:is-boxed={boxed} data-start-rule={rule.id}>
       <div class="manager-start-rule-line">
         <Select
           size="inline"
@@ -168,6 +179,7 @@
             counterIds,
           })}
           kind="start-rule"
+          reading={boxed ? () => '' : null}
           ariaLabel={named(
             'FABRICATE.Admin.Manager.Component.StartRules.AmountNamed',
             '{counter} amount',
@@ -229,20 +241,27 @@
             >
           {/if}
         {/if}
-        <IconButton
-          role="danger"
-          size="24"
-          icon="fas fa-xmark"
-          data-start-rule-remove={rule.id}
-          ariaLabel={interpolate(
-            text(
-              'FABRICATE.Admin.Manager.Component.StartRules.RemoveNamed',
-              'Remove rule {n}, {counter}'
-            ),
-            { n: index + 1, counter: labelOf(rule) }
-          )}
-          onclick={() => remove(index)}
-        />
+        {#if boxed}
+          <!-- The picker rows' own subtle cross, fixed at the row's right end. -->
+          <button
+            type="button"
+            class="manager-recipe-option-remove manager-start-rule-remove"
+            data-keyboard-focus="true"
+            data-start-rule-remove={rule.id}
+            aria-label={removeName(rule, index)}
+            title={removeName(rule, index)}
+            onclick={() => remove(index)}><i class="fas fa-xmark" aria-hidden="true"></i></button
+          >
+        {:else}
+          <IconButton
+            role="danger"
+            size="24"
+            icon="fas fa-xmark"
+            data-start-rule-remove={rule.id}
+            ariaLabel={removeName(rule, index)}
+            onclick={() => remove(index)}
+          />
+        {/if}
       </div>
       <FaultLine faults={rowFaults(rule)} sentence={issueSentence} {text} />
     </li>
@@ -267,6 +286,26 @@
   .manager-start-rule-row + .manager-start-rule-row {
     padding-top: var(--fab-space-3);
     border-top: 1px solid var(--fab-border);
+  }
+
+  .manager-start-rule-row.is-boxed {
+    padding: var(--fab-space-2);
+    border: 1px solid var(--fab-border);
+    border-radius: 9px;
+    background: var(--fab-bg-1);
+  }
+
+  .manager-start-rule-row.is-boxed + .manager-start-rule-row {
+    padding-top: var(--fab-space-2);
+    border-top: 1px solid var(--fab-border);
+  }
+
+  .manager-start-rule-rows:has(.is-boxed) {
+    gap: var(--fab-space-2);
+  }
+
+  .manager-start-rule-remove {
+    margin-left: auto;
   }
 
   .manager-start-rule-line {

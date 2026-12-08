@@ -76,18 +76,15 @@ describe('an iterative run start', () => {
     assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
   });
 
-  it('arms a one-hour gate in the start commit and leaves the run and step waiting', async () => {
+  it('arms no gate for a stale leading time requirement: an iterative step only rests after its goal', async () => {
     const world = iterativeCommandWorld({ timeRequirement: { hours: 1 } });
     await world.start();
     const run = world.run();
-    assert.equal(ores(world), 2);
-    assert.equal(run.status, 'waitingTime');
-    assert.equal(run.steps[0].status, 'waitingTime');
-    assert.equal(run.steps[0].timeGate.requiredSeconds, 3600);
-    assert.ok(world.stepState(0), 'the state is written with the gate');
-    run.completionMode = 'worldTime';
-    await world.manager.updateRun(world.actor, run, { expectedRevision: run.runRevision });
-    assert.deepEqual(world.manager.listDueVersionedRuns(1000 + 7200), []);
+    assert.equal(ores(world), 2, 'the start still spends its materials');
+    assert.notEqual(run.status, 'waitingTime');
+    assert.notEqual(run.steps[0].status, 'waitingTime');
+    assert.equal(run.steps[0].timeGate, undefined, 'no leading wait is armed');
+    assert.ok(world.stepState(0), 'the state is written');
   });
 
   it('answers the public craft with the started run and sends no execute', async () => {

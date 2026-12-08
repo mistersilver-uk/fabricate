@@ -34,7 +34,9 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'systems[].iterative.componentRules[].componentId',
   // --- recipes[] ---
   'recipes[].toolIds[]',
+  'recipes[].toolAlternatives[].toolIds[]',
   'recipes[].ingredientSets[].toolIds[]',
+  'recipes[].ingredientSets[].toolAlternatives[].toolIds[]',
   'recipes[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
@@ -44,7 +46,9 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].resultGroups[].results[].alternatives[].componentId',
   'recipes[].resultGroups[].results[].alternatives[].systemItemId',
   'recipes[].steps[].toolIds[]',
+  'recipes[].steps[].toolAlternatives[].toolIds[]',
   'recipes[].steps[].ingredientSets[].toolIds[]',
+  'recipes[].steps[].ingredientSets[].toolAlternatives[].toolIds[]',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
@@ -206,8 +210,15 @@ const identity = (value) => value;
 
 /** Rewrite a `toolIds[]` array in place. */
 function rewriteToolIds(container, remapTool) {
-  if (!isPlainObject(container) || !Array.isArray(container.toolIds)) return;
-  container.toolIds = container.toolIds.map((id) => remapTool(id));
+  if (!isPlainObject(container)) return;
+  if (Array.isArray(container.toolIds)) {
+    container.toolIds = container.toolIds.map((id) => remapTool(id));
+  }
+  for (const group of Array.isArray(container.toolAlternatives) ? container.toolAlternatives : []) {
+    if (isPlainObject(group) && Array.isArray(group.toolIds)) {
+      group.toolIds = group.toolIds.map((id) => remapTool(id));
+    }
+  }
 }
 
 /**

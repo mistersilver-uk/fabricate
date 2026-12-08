@@ -48,7 +48,7 @@ const recipeOf = (extra = {}) => ({
       actions: { mode: 'only', actionIds: ['stoke'] },
       hiddenCounterIds: ['heat'],
       success: [HEAT_AT_TEN],
-      failure: [{ source: 'previousAction', actionIds: ['stoke'] }],
+      failure: [{ source: 'counter', counterId: 'heat', op: '<=', value: 0 }],
     },
     ...extra,
   },

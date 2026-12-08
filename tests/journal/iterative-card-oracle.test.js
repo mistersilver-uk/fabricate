@@ -27,6 +27,7 @@ import {
 import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
+import { armGate } from '../helpers/iterativeGate.js';
 import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
 import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
@@ -171,10 +172,12 @@ const pauseOf = (world) =>
 
 describe('each run-level cause disables every card, and the authority refuses each', () => {
   const CAUSES = {
-    'time gate': { options: { timeRequirement: { hours: 1 } } },
+    'time gate': { arrange: (world) => armGate(world) },
     paused: {
-      options: { timeRequirement: { hours: 1 } },
-      arrange: async (world) => assert.equal((await pauseOf(world)).success, true),
+      arrange: async (world) => {
+        await armGate(world);
+        assert.equal((await pauseOf(world)).success, true);
+      },
     },
     boundary: {
       arrange: async (world) => {

@@ -74,9 +74,25 @@ export function stepAllowListFault(list, idsKey) {
   return stepIdListFault(list[idsKey]) ? idsKey : null;
 }
 
-/** `null` for a step whose `actions` and counter id lists parse, else `'actions'`, `'hiddenCounterIds'` or `'lockedCounterIds'`. */
+/** The Counter Rule sources that never decide an outcome: the session count and the previous action. */
+const NON_OUTCOME_SOURCES = Object.freeze(['sessionCount', 'previousAction']);
+
+/** Whether no rule of a step's success or failure list reads the session count or the previous action. */
+const decidesOutcome = (rules) =>
+  arrayOrEmpty(rules).every((rule) => !NON_OUTCOME_SOURCES.includes(rule?.source));
+
+/** The well-formed sources that are not counters; a rule of one of them cannot route a result set. */
+const NON_COUNTER_SOURCES = Object.freeze([...NON_OUTCOME_SOURCES, 'status', 'circumstance']);
+
+/** Whether no rule names a non-counter source: only counters decide which result set is produced. */
+const readsOnlyCounters = (rules) =>
+  arrayOrEmpty(rules).every((rule) => !NON_COUNTER_SOURCES.includes(rule?.source));
+
+/** `null` for a step whose `actions`, counter id lists and outcome rules parse, else `'actions'`, `'hiddenCounterIds'`, `'lockedCounterIds'`, `'success'` or `'failure'` (a rule reading the session count or the previous action). */
 export function stepConfigFault(config) {
   if (stepAllowListFault(config?.actions, 'actionIds')) return 'actions';
+  const rulesFault = ['success', 'failure'].find((key) => !decidesOutcome(config?.[key]));
+  if (rulesFault) return rulesFault;
   return (
     ['hiddenCounterIds', 'lockedCounterIds'].find((key) => stepIdListFault(config?.[key])) ?? null
   );
@@ -189,11 +205,17 @@ export function resultGroupRequired(stepIndex, stepCount, iterative = false) {
   return !iterative || stepIndex >= stepCount - 1;
 }
 
-/** `null` for a well-formed routing line, else `'line'`, `'end'` or `'rules'`. */
+/**
+ * `null` for a well-formed routing line, else `'line'`, `'end'` or `'rules'`. A line is an end and at
+ * most ONE counter comparison, absent for any value: only counters decide what a step produces.
+ */
 export function producedWhenLineFault(line) {
   if (!isPlainObject(line)) return 'line';
   if (!PRODUCED_WHEN_ENDS.includes(line.end)) return 'end';
-  return line.rules === undefined || Array.isArray(line.rules) ? null : 'rules';
+  if (line.rules === undefined) return null;
+  return Array.isArray(line.rules) && line.rules.length <= 1 && readsOnlyCounters(line.rules)
+    ? null
+    : 'rules';
 }
 
 function normalizeProducedWhenLine(raw) {

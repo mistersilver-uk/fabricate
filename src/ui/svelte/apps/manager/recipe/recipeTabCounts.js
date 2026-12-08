@@ -21,7 +21,8 @@ function countResults(scope) {
   );
 }
 
-const countTools = (scope) => arrayOrEmpty(scope?.toolIds).length;
+const countTools = (scope) =>
+  arrayOrEmpty(scope?.toolIds).length + arrayOrEmpty(scope?.toolAlternatives).length;
 
 /** `{ ingredients, results, tools }` for `recipe`, multi-step while `steps` is non-empty. */
 export function recipeTabCounts(recipe, steps) {

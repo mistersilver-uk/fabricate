@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The requirement row's `or…` control: a dashed, text-only trigger over the shared `ActionMenu`,
-  headed by the caller's eyebrow and listing `kindMenuItems(kinds)`. A part of `PickerRow`, whose
+  headed by the caller's eyebrow and listing `kindMenuItems(kinds)`, or appending the one kind directly when only one is offered (the Tools tab). A part of `PickerRow`, whose
   `allowAny`, `kinds`, `disabled` and `onSelect(kind)` it receives.
 
   Props:
@@ -26,26 +26,35 @@
   );
 </script>
 
-<ActionMenu
-  items={kindMenuItems(kinds, text)}
-  heading={eyebrow}
-  menuClass="manager-recipe-or-menu"
-  {disabled}
-  {onSelect}
->
-  {#snippet trigger({ attributes })}
-    <button
-      type="button"
-      class="manager-recipe-or-trigger"
-      data-keyboard-focus="true"
-      aria-label={eyebrow}
-      title={hint ||
-        text(
-          'FABRICATE.Admin.Manager.Recipe.OrTriggerHint',
-          'Accept another kind of ingredient in place of this one.'
-        )}
-      {disabled}
-      {...attributes}><span>{text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…')}</span></button
-    >
-  {/snippet}
-</ActionMenu>
+{#snippet orTrigger(attributes)}
+  <button
+    type="button"
+    class="manager-recipe-or-trigger"
+    data-keyboard-focus="true"
+    aria-label={eyebrow}
+    title={hint ||
+      text(
+        'FABRICATE.Admin.Manager.Recipe.OrTriggerHint',
+        'Accept another kind of ingredient in place of this one.'
+      )}
+    {disabled}
+    {...attributes}><span>{text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…')}</span></button
+  >
+{/snippet}
+
+<!-- A Tool requirement offers only Tools, so its trigger appends one; any other row keeps the menu, which also names a lone kind. -->
+{#if kinds.length === 1 && kinds[0] === 'tool'}
+  {@render orTrigger({ onclick: () => onSelect(kinds[0]) })}
+{:else}
+  <ActionMenu
+    items={kindMenuItems(kinds, text)}
+    heading={eyebrow}
+    menuClass="manager-recipe-or-menu"
+    {disabled}
+    {onSelect}
+  >
+    {#snippet trigger({ attributes })}
+      {@render orTrigger(attributes)}
+    {/snippet}
+  </ActionMenu>
+{/if}

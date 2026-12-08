@@ -141,7 +141,35 @@
 {/snippet}
 
 {#snippet toolCell(tool, column)}
-  {#if column.key === 'name'}
+  {#if column.key === 'name' && tool.alternatives?.length > 1}
+    <!-- An any-one-of requirement: each alternative, and which of them the crafter holds. -->
+    <span class="crafting-io-tool-group" data-io-tool-group>
+      <span class="crafting-io-tool-group-label"
+        >{localize('FABRICATE.App.Crafting.Io.AnyOneOf')}</span
+      >
+      <ul class="crafting-io-tool-options">
+        {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+          <li
+            class="crafting-io-tool-option"
+            data-io-tool-option
+            data-io-held={option.available ? 'true' : 'false'}
+          >
+            {@render identity(
+              resolveCraftingArt(option.img),
+              option.name,
+              'crafting-io-tool-label',
+              'crafting-io-name'
+            )}
+            <Chip density="list" tone={statusChipTone(option.available ? 'success' : 'neutral')}
+              >{option.available
+                ? localize('FABRICATE.App.Crafting.Io.Have')
+                : localize('FABRICATE.App.Crafting.Io.Missing')}</Chip
+            >
+          </li>
+        {/each}
+      </ul>
+    </span>
+  {:else if column.key === 'name'}
     {@render identity(
       resolveCraftingArt(tool.img),
       tool.name,
@@ -289,6 +317,36 @@
     min-width: 0;
     display: inline-flex;
     align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  /* An any-one-of Tool: its eyebrow over one line per alternative, each with the crafter's hold. */
+  .crafting-io-tool-group {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-tool-group-label {
+    font-size: 11px;
+    color: var(--fab-text-muted);
+  }
+
+  .crafting-io-tool-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-tool-option {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--fab-space-2);
   }
 

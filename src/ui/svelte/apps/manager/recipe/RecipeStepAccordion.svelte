@@ -33,6 +33,8 @@
     // Whether the system applies time requirements. When false the editable duration
     // trigger is hidden and only the read-only chip shows.
     timeRequirementsEnabled = true,
+    // An iterative step has no leading duration, so neither the trigger nor the chip is drawn.
+    timeHidden = false,
     onReorderSteps = () => {},
     onDeleteStep = () => {},
     onUpdateStep = null,
@@ -100,26 +102,28 @@
     {#if rowMeta}
       <span class="manager-recipe-step-meta">{@render rowMeta(step, index)}</span>
     {/if}
-    <div class="manager-recipe-steps-requirements">
-      {#if onUpdateStep && timeRequirementsEnabled}
-        <RecipeDurationEditor
-          timeRequirement={step.timeRequirement || null}
-          onChange={(next) => onUpdateStep(step.id, { timeRequirement: next })}
-        />
-      {:else}
-        <Chip
-          class={step.timeRequirement ? '' : 'is-empty'}
-          icon="fa-solid fa-clock"
-          data-recipe-step-time={step.id}
-        >
-          <span
-            >{step.timeRequirement
-              ? formatTimeRequirement(step.timeRequirement)
-              : text('FABRICATE.Admin.Manager.Recipe.Instantaneous', 'Instantaneous')}</span
+    {#if !timeHidden}
+      <div class="manager-recipe-steps-requirements">
+        {#if onUpdateStep && timeRequirementsEnabled}
+          <RecipeDurationEditor
+            timeRequirement={step.timeRequirement || null}
+            onChange={(next) => onUpdateStep(step.id, { timeRequirement: next })}
+          />
+        {:else}
+          <Chip
+            class={step.timeRequirement ? '' : 'is-empty'}
+            icon="fa-solid fa-clock"
+            data-recipe-step-time={step.id}
           >
-        </Chip>
-      {/if}
-    </div>
+            <span
+              >{step.timeRequirement
+                ? formatTimeRequirement(step.timeRequirement)
+                : text('FABRICATE.Admin.Manager.Recipe.Instantaneous', 'Instantaneous')}</span
+            >
+          </Chip>
+        {/if}
+      </div>
+    {/if}
   {/snippet}
 </SortableList>
 

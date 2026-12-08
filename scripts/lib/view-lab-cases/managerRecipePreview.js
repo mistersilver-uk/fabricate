@@ -2,7 +2,7 @@
  * System scope: the iterative recipe editor's Preview tab, a dry run of the staged
  * draft over the `workpiece` Ironworks and its Preview recipes, or its `materials` state, whose
  * `stoke` and `normalise` use up Action Materials. There is no `-materials` ready case:
- * every ready face shows the Used up strip, so `-materials-cards` is the frame that proves the state.
+ * `-materials-cards` is the ready frame that proves the state, and `-used` the last session's ledger.
  */
 
 import { managerCase, previewAsActor } from './caseFactories.js';
@@ -75,9 +75,9 @@ const ACTIONS_FIT = Object.freeze([
   `${PREVIEW} .iterative-preview-actions-row`,
   `${PREVIEW} [data-iterative-preview-mode-option="roll"]`,
 ]);
-/** Back up to the Used up strip, so `-used` shows the total over the last session's ledger. */
-const USED_STRIP = `${PREVIEW} [data-iterative-preview-used]`;
-const TO_USED = Object.freeze({ selector: USED_STRIP, scroll: true });
+/** The last session's ledger, so `-used` shows the materials the press paid. */
+const LEDGER_USED = `${PREVIEW} [data-iterative-ledger-used]`;
+const TO_USED = Object.freeze({ selector: LEDGER_USED, scroll: true });
 const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
 const SESSIONS = `${PREVIEW} [data-iterative-sessions]`;
 const CIRCUMSTANCE = `${PREVIEW} [data-iterative-preview-circumstance]`;
@@ -497,7 +497,7 @@ export const CASES = Object.freeze([
     position: NARROW,
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="running"]`,
     expectCenterHit: [MODE('roll'), MODE('choose')],
-    expectNoHorizontalOverflow: [...ACTIONS_FIT, USED_STRIP],
+    expectNoHorizontalOverflow: [...ACTIONS_FIT, `${PREVIEW} .iterative-preview-goal`],
     expectContained: [{ container: PREVIEW, target: '.iterative-preview-controls' }],
   }),
   previewCase({
@@ -537,10 +537,10 @@ export const CASES = Object.freeze([
     id: 'manager-recipe-edit-iterative-preview-used',
     steps: script('used', [TO_USED]),
     position: { width: 1280, height: 1000 },
-    label: 'Manager — Recipe edit iterative preview, used up totals',
+    label: 'Manager — Recipe edit iterative preview, used materials in the ledger',
     recipeId: 'iw-r-longsword',
     iterative: 'materials',
-    expectSelector: `${PREVIEW}:has([data-iterative-ledger-used]) [data-iterative-preview-used="counted"]`,
+    expectSelector: LEDGER_USED,
     sourceMatches: MATERIAL_SOURCES,
   }),
   // The Preview over the iterative check lab states, on Tempered Blade and Heavy Hinge.
@@ -643,14 +643,13 @@ export const CASES = Object.freeze([
       { container: PREVIEW, target: MACRO_MISSING },
     ],
   }),
-  // The step start's contributions, then a Modifier applied when its action is taken.
+  // The callout that the step start's contributions are not applied, then a Modifier applied when its action is taken.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-start-rules',
-    label: 'Manager — Recipe edit iterative preview, the step start’s contributions',
+    label: 'Manager — Recipe edit iterative preview, contributions not applied',
     recipeId: 'iw-r-longsword',
     recipes: 'previewStartRules',
-    steps: [{ selector: START }],
-    expectSelector: `${PREVIEW} [data-iterative-preview-started] [data-start-part="heat"]`,
+    expectSelector: `${PREVIEW} [data-iterative-preview-contributions-skipped]`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-modifier',

@@ -208,12 +208,6 @@ describe('counter and action addresses', () => {
       ];
     }, 'iterativeUnknownCounter');
     assert.equal(counter.counterId, 'cold');
-    const action = only(({ recipe }) => {
-      recipe.resultGroups[0].producedWhen = [
-        { end: 'success', rules: [{ source: 'previousAction', actionIds: ['stoke', 'quench'] }] },
-      ];
-    }, 'iterativeUnknownAction');
-    assert.equal(action.actionId, 'quench');
   });
 
   it('addresses the instance fault codes to the instance, named by its label', () => {

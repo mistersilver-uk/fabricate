@@ -1271,7 +1271,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 ### Iterative Terminal Routing
 
-- At a terminal outcome, the step's result groups are read in order, and the first with a `producedWhen` line for that outcome whose rules all hold is selected.
+- At a terminal outcome, the step's result groups are read in order, and the first with a `producedWhen` line for that outcome whose counter comparison holds, or that has none (any value), is selected.
 - An empty rule list always holds, and nothing is selected when no line matches.
 - A step with no result group selects nothing, and a recipe with explicit steps never reads its recipe-level `resultGroups` in its place; a non-final step so ended advances the run and awards nothing.
 - A group with no `producedWhen` is never selected, and the failure group is selected only by its `producedWhen`, never by its role.
@@ -1308,7 +1308,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A checked attempt's crafting check takes the current circumstance's check bonus as a `circumstance` contribution placed as a Tool bonus is: appended to a sum/over formula as one term labelled `Circumstance`, never the authored label, on the target under sum/under, and in the pool or threshold of a count check.
   A bonus of 0 contributes nothing, and `@check.value` includes the bonus as it includes Tool bonuses.
   The bonus is captured when the check is described, and the recorded `checkBonus` is the one the prepared check applied; an action with no check, or one landed while the check is off, records 0.
-- A circumstance rule holds when the current circumstance is (`in`) or is not (`notIn`) listed, wherever rules are read: availability, effect rules, success, failure and `producedWhen`.
+- A circumstance rule holds when the current circumstance is (`in`) or is not (`notIn`) listed, wherever rules are read: availability, effect rules, success and failure.
 
 ### Iterative Validation
 
@@ -1332,7 +1332,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeDifficultyInvalidForKind`: an override's custom `adjustment`, read while the check's evaluation reads an adjustment, is one the live `adjustmentKind` rejects, a multiplier at or below zero.
   - Neither difficulty code is raised under a `fixed`-type routed check, which reads no difficulty.
   - `iterativeMultiStepOff`: the recipe has explicit steps while `features.multiStepRecipes` is off.
-  - `iterativeUnknownStatus`: a status rule in a step's success or failure rules or a `producedWhen` line names no library status.
+  - `iterativeUnknownStatus`: a status rule in a step's success or failure rules names no library status.
   - `iterativeUnknownCounter` and `iterativeExpressionBoundUnset` also judge the amount of each Every-session Effect that parses and whose target the recipe tracks: a reserved root naming no Counter Instance, or a bound or target left unset, raises them as recipe issues.
   - `iterativeUnknownCircumstance`: a step's `circumstances` list or a circumstance rule names an id the circumstance list does not hold, on or off; an Action Adjustment's While rule raises it on the Action Adjustment (`entityKind: 'actionAdjustment'`).
   - `iterativeStepNoCircumstance`: while circumstances are on, a step after the first has an `only` list naming no listed circumstance.
@@ -1340,7 +1340,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - Two recipe-scoped codes are warnings with no `blocks`:
   - `iterativeSuccessLineOnFailureGroup`: an `end: 'success'` line on the `role: 'failure'` group.
   - `iterativeFinalStepProducesNothing`: no final-step group has an `end: 'success'` line.
-  - `iterativeCircumstanceRuleWhileOff`: a step, `producedWhen`, Action Adjustment While or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule, and on the Action Adjustment for a While rule.
+  - `iterativeCircumstanceRuleWhileOff`: a step, Action Adjustment While or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule, and on the Action Adjustment for a While rule.
 - Each recipe-scoped issue carries `stepId` and `stepIndex`: the id and zero-based position in `recipe.steps` of the explicit step whose configuration or result groups raise it.
   Both are `null` on a recipe with no explicit steps and on a recipe-wide issue.
   - The step-scoped codes are `iterativeNoSuccessRule`, `iterativeSuccessLineOnFailureGroup`, and a step's `iterativeInvalidEntry`, `iterativeUnknownAction`, `iterativeNoAllowedActions`, `iterativeUnknownCounter`, `iterativeInvalidRule`, `iterativeUnknownCircumstance` (from a step list or rule), `iterativeStepNoCircumstance` and `iterativeCircumstanceRuleWhileOff`.
@@ -1419,7 +1419,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   An active workpiece reads its terms snapshot, so no circumstance issue reaches it.
   An active workpiece keeps its free actions while the policy is unreadable.
   A critical Every-session Effect issue refuses every new start of the system's recipes when it is `iterativeInvalidEntry`, `iterativeInvalidRule`, `iterativeInvalidExpression`, `iterativeExplodeUnbounded`, `iterativeUnknownRecipeValue`, `iterativeUnknownStatus` or `iterativeUnknownCircumstance`; its `iterativeUnknownCounter` stays critical but refuses no start, because the effect is skipped for a counter the recipe does not track.
-  A critical status issue refuses a start only when an action the recipe's steps allow, a rule of its steps or `producedWhen` lines, a While rule of an Action Adjustment it carries, or an Every-session Effect applies, removes, tests or reads that status, and any status at all for a `statuses` kept as authored.
+  A critical status issue refuses a start only when an action the recipe's steps allow, a rule of its steps, a While rule of an Action Adjustment it carries, or an Every-session Effect applies, removes, tests or reads that status, and any status at all for a `statuses` kept as authored.
   `iterativeStatusNameInvalid` refuses nothing.
   `iterativeStartBlockers(issues, recipe, system)` answers exactly those issues, where a step allows every action unless its `actions.mode` is `'only'`.
   The refusal is `{ success: false, reason: 'iterative-not-ready', detail: { code, message } }` from the first blocker, with no top-level `message`, so the localized reason sentence shows.

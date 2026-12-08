@@ -131,10 +131,7 @@ import {
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
 import { validateGatheringResultGroups } from './adminGatheringResultValidation.js';
-import {
-  createCurrencySection,
-  emptyWorldCurrencyState,
-} from './adminCurrencySection.js';
+import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
@@ -2369,9 +2366,9 @@ export function createAdminStore(services) {
     const system = systemManager.getSystem(sysId);
     if (system?.resolutionMode !== 'alchemy') return [];
 
-      // A draft stands in for the persisted recipe of the id it was opened on, so it is scanned under
-      // that id. `getRecipe` is system-agnostic while the audit it replaces scanned the selected
-      // system's cohort, which is why the persisted leg is re-scoped to the selected system here.
+    // A draft stands in for the persisted recipe of the id it was opened on, so it is scanned under
+    // that id. `getRecipe` is system-agnostic while the audit it replaces scanned the selected
+    // system's cohort, which is why the persisted leg is re-scoped to the selected system here.
     const candidate = draftRecipe
       ? { ...draftRecipe, id: recipeId }
       : _recipeOfSystem(recipeManager, recipeId, sysId);
@@ -3005,9 +3002,14 @@ export function createAdminStore(services) {
    * Every tool id one recipe requires, from all four places a recipe names them: a top-level
    * `toolIds`, one per ingredient set, and both repeated per step on a multi-step recipe.
    */
+  const groupToolLists = (scope) =>
+    (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).map(
+      (group) => group?.toolIds
+    );
+
   function _recipeToolIds(recipe) {
     const ids = new Set();
-    const lists = [recipe?.toolIds];
+    const lists = [recipe?.toolIds, ...groupToolLists(recipe)];
     const setLists = [
       ...(Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []),
       ...(Array.isArray(recipe?.steps) ? recipe.steps : []).flatMap((step) => [
@@ -3015,7 +3017,7 @@ export function createAdminStore(services) {
         ...(Array.isArray(step?.ingredientSets) ? step.ingredientSets : []),
       ]),
     ];
-    for (const set of setLists) lists.push(set?.toolIds);
+    for (const set of setLists) lists.push(set?.toolIds, ...groupToolLists(set));
     for (const list of lists) {
       for (const raw of Array.isArray(list) ? list : []) {
         const trimmed = String(raw ?? '').trim();
@@ -3030,10 +3032,10 @@ export function createAdminStore(services) {
    * as "recipes in this system" and be a wrong number rather than a missing one. It carries the
    * references too; gathering tasks reach `requiredBy`, not `recipeCount`.
    */
-    /**
-     * One crafting system's recipe cohort, read at most once per refresh, which
-     * `adminStore.test.js` bounds. Per call of `buildWorldScopeState`, never a module memo.
-     */
+  /**
+   * One crafting system's recipe cohort, read at most once per refresh, which
+   * `adminStore.test.js` bounds. Per call of `buildWorldScopeState`, never a module memo.
+   */
   function _recipeCohort(recipeManager, cache, systemId) {
     if (cache.has(systemId)) return cache.get(systemId);
     let recipes = [];
@@ -3435,9 +3437,7 @@ export function createAdminStore(services) {
     const system = systemManager?.getSystem?.(systemId);
     if (!system) return false;
     const existing = Array.isArray(system.essenceDefinitions) ? system.essenceDefinitions : [];
-    const essenceDefinitions = existing.filter(
-      (def) => String(def?.id ?? '').trim() !== entityId
-    );
+    const essenceDefinitions = existing.filter((def) => String(def?.id ?? '').trim() !== entityId);
     if (essenceDefinitions.length === existing.length) return false;
     await systemManager.updateSystem(systemId, { essenceDefinitions });
     return true;
@@ -4849,9 +4849,7 @@ export function createAdminStore(services) {
         if (groups.length !== 1) {
           resultErrors.push(`${label} Direct mode requires exactly one result group`);
         }
-        resultErrors.push(
-          ...validateGatheringResultGroups(groups, label, { requireResult: true })
-        );
+        resultErrors.push(...validateGatheringResultGroups(groups, label, { requireResult: true }));
         break;
       }
       case 'routed': {
@@ -4965,9 +4963,7 @@ export function createAdminStore(services) {
         return false;
       }
     }
-    systemConfig.tasks = systemConfig.tasks.map((task) =>
-      task.id === taskId ? nextTask : task
-    );
+    systemConfig.tasks = systemConfig.tasks.map((task) => (task.id === taskId ? nextTask : task));
     await _saveGatheringConfig(config);
     _notifyGatheringLibraryRecordDisabled({
       systemId,
@@ -5159,10 +5155,10 @@ export function createAdminStore(services) {
    * so a `modifiers` write replaces the whole array and removing an entry persists with no `-=`
    * key. That is why these ops no longer touch the gathering config: the library is not there.
    */
-    /**
-     * The world modifier library and the store that owns it. No crafting system is
-     * consulted and none needs to be selected: the library is authored once for the world.
-     */
+  /**
+   * The world modifier library and the store that owns it. No crafting system is
+   * consulted and none needs to be selected: the library is authored once for the world.
+   */
   function _modifierContext() {
     const store = _characterLibrariesStore();
     if (!store) return null;

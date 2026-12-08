@@ -49,7 +49,6 @@ export function iterativePreviewModel({
     facts,
     labels,
     reader,
-    names,
     localize,
   });
   const start = previewStartModel({

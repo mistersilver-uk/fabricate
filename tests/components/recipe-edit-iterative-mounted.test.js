@@ -223,11 +223,11 @@ describe('iterative recipe Overview: the Counters table', () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
     const temperMax = row('temper').querySelector('[data-iterative-counter-bound="max"]');
-    assert.match(temperMax.textContent, /Temper max, global 5/);
+    assert.equal(temperMax.getAttribute('aria-label'), 'Temper max, global 5');
     assert.equal(temperMax.title, 'Temper uses global limits. Change them in Counters.');
     assert.ok(Boolean(temperMax.querySelector('.fa-globe')));
     const slagMin = row('slag').querySelector('[data-iterative-counter-bound="min"]');
-    assert.match(slagMin.textContent, /Slag min, no limit/);
+    assert.equal(slagMin.getAttribute('aria-label'), 'Slag min, no limit');
     assert.match(slagMin.textContent, /—/);
     assert.equal(slagMin.title, 'Slag has no limits. Change them in Counters.');
     const heatMin = $('[data-iterative-counter-min="heat"]');
@@ -242,8 +242,7 @@ describe('iterative recipe Overview: the Counters table', () => {
     const formula = slag.querySelector('[data-recipe-option-formula]');
     assert.equal(formula.value, '2 + 1d4');
     assert.equal(formula.getAttribute('aria-label'), 'Slag start formula');
-    assert.match(slag.textContent, /Rolls when the step starts/);
-    assert.match(slag.textContent, /Dice roll once, when the step starts\./);
+    assert.doesNotMatch(slag.textContent, /Rolls when the step starts|Dice roll once|= \d/);
     assert.ok(!slag.querySelector('[role="group"]'), 'Start offers no tokens');
 
     await press(
@@ -262,14 +261,12 @@ describe('iterative recipe Overview: the Counters table', () => {
     assert.equal(input.getAttribute('aria-invalid'), 'true', 'a start formula that cannot parse');
   });
 
-  it('reads a constant start formula as its value and a dice one as unresolved, drawing no die', async () => {
+  it('draws no reading or hint under a Start formula, and no Duration card on a single step', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
-    const reading = () => row('slag').querySelector('[data-expr-input-reading]');
-    assert.equal(reading().dataset.exprInputReading, 'unresolved', 'a die is never drawn');
     await type(row('slag').querySelector('[data-recipe-option-formula]'), '2 + 3', 'the formula');
-    assert.equal(reading().dataset.exprInputReading, 'resolved');
-    assert.match(reading().textContent, /5/);
+    assert.ok(!row('slag').querySelector('[data-expr-input-reading], .fab-picker-row-amount-hint'));
+    assert.ok(!$('[data-recipe-section="duration"]'));
   });
 
   it('stacks Rivet’s fault lines under each counter, each describing its invalid control', async () => {
@@ -602,7 +599,7 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
       $('[data-iterative-step-actions-count]').textContent.trim(),
       'All 3, including actions added later'
     );
-    assert.ok(!$('[data-iterative-step-actions]'), 'All draws no picker');
+    assert.ok(!$('[data-iterative-step-actions]'), 'All draws no action boxes');
   });
 
   it('opens with the rest, which writes the step’s rest time and warns until it is named', async () => {
@@ -645,7 +642,7 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
     assert.equal(calls.patches.length, 0, 'a disabled segment writes nothing');
   });
 
-  it('seeds every library action on Only, writes the picker on Apply only, and marks idle ones', async () => {
+  it('seeds every library action on Only, writes each ticked box at once, and marks idle ones', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-blade');
     draft.iterative.step.actions = { mode: 'all', actionIds: [] };
@@ -661,17 +658,15 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
       'an empty ariaDescribedBy is omitted, not emitted empty'
     );
 
-    await press($('[data-iterative-step-actions]'), 'the allowed-actions picker');
-    assert.match(panelOption('quench').textContent, /changes nothing here/, 'Quench uses no Heat');
-    assert.doesNotMatch(panelOption('strike').textContent, /changes nothing here/);
-    await press(panelOption('quench'), 'Quench');
-    assert.equal(calls.patches.length, 1, 'nothing writes before Apply');
-    await press(document.querySelector('[data-set-picker-apply]'), 'Apply');
+    const box = (id) => $(`[data-iterative-step-action="${id}"]`);
+    assert.match(box('quench').closest('label').textContent, /changes nothing here/);
+    assert.doesNotMatch(box('strike').closest('label').textContent, /changes nothing here/);
+    await press(box('quench'), 'Quench');
     assert.equal(calls.patches.length, 2);
     assert.deepEqual(lastStep(calls).actions.actionIds, ['stoke', 'strike']);
   });
 
-  it('states an empty Only list as an error that describes the picker', async () => {
+  it('states an empty Only list as an error that describes the action boxes', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-blade');
     draft.iterative.step.actions = { mode: 'only', actionIds: [] };
@@ -682,7 +677,7 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
       'No actions are allowed, so players can’t work this step. Pick at least one.'
     );
     const add = $('[data-iterative-step-actions]');
-    assert.equal(add.getAttribute('aria-invalid'), 'true');
+    assert.equal(add.getAttribute('data-invalid'), 'true');
     assert.equal(add.getAttribute('aria-describedby'), line.id);
     const issues = (await recipeReads(world)).recipeIssues(draft);
     assert.deepEqual(
@@ -828,7 +823,9 @@ describe('iterative recipe Overview: the Steps card', () => {
     assert.equal(stepOf().failure.length, 2);
     const joiner = (end) =>
       stepRow('iw-sword-heat')
-        .querySelector(`[data-iterative-step-end="${end}"] [data-counter-rules-joiner]`)
+        .querySelector(
+          `[data-iterative-step-end="${end}"] [data-counter-rule="1"] [data-rule-row-title]`
+        )
         .textContent.trim();
     assert.equal(joiner('success'), 'and');
     assert.equal(joiner('failure'), 'or');
@@ -958,13 +955,12 @@ describe('the duration steppers outside a rest', () => {
     assert.ok(!$('[data-iterative-step-rest]'), 'a recipe outside iterative has no rest');
   });
 
-  it('keep each step’s duration unlabelled on the Steps card, beside its rest', async () => {
+  it('draw only the rest after the goal on each iterative step', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-sword'));
     const row = stepRow('iw-sword-heat');
-    const durations = row.querySelector('.manager-recipe-step-durations');
-    assert.ok(Boolean(durations.querySelector('[data-recipe-duration-steppers]')));
-    assert.ok(!durations.querySelector('[data-recipe-duration-label]'));
+    assert.ok(!$('[data-recipe-step-time], .manager-recipe-step-durations'), 'no leading duration');
+    assert.doesNotMatch(target.textContent, /Add duration|Instantaneous/);
     assert.equal(
       row
         .querySelector(':scope [data-iterative-step-rest] [data-recipe-duration-label]')
@@ -1011,10 +1007,9 @@ describe('iterative recipe Results', () => {
     await press(lines().querySelector('[data-produced-when-add]'), 'When');
     assert.equal(calls.patches.length, 1);
     assert.deepEqual(groupsOf(calls)[0].producedWhen, [{ end: 'success', rules: [] }]);
-    assert.equal(
-      lines().querySelector('[data-counter-rules-empty]').textContent.trim(),
-      'Any value'
-    );
+    const counter = () => lines().querySelector('[data-produced-when-counter]');
+    assert.equal(counter().textContent.trim(), 'Any value');
+    assert.ok(!lines().querySelector('[data-produced-when-op]'), 'no comparison for any value');
 
     await press(
       lines().querySelector(':scope [data-produced-when-end="failure"] input'),
@@ -1023,13 +1018,14 @@ describe('iterative recipe Results', () => {
     assert.equal(calls.patches.length, 2);
     assert.deepEqual(groupsOf(calls)[0].producedWhen, [{ end: 'failure', rules: [] }]);
 
-    await press(lines().querySelector('[data-rule-row-preset]'), 'Condition');
+    await press(counter(), 'the counter');
+    await press(panelOption('heat'), 'Heat');
     assert.equal(calls.patches.length, 3);
     assert.deepEqual(groupsOf(calls)[0].producedWhen[0].rules, [
       { source: 'counter', counterId: 'heat', op: '>=', value: 0 },
     ]);
 
-    // The line's remove names the whole line, which may hold several conditions.
+    // The line's remove names the whole line.
     const remove = lines().querySelector('[data-produced-when-remove="0"]');
     assert.equal(remove.getAttribute('aria-label'), 'Remove Produced when line 1');
     await press(remove, 'the line remove');
@@ -1128,12 +1124,8 @@ describe('iterative recipe Results', () => {
     await press($('#recipe-tab-results'), 'Results');
     const line = (index) => $(`[data-produced-when-line="${index}"]`);
     assert.match(
-      line(0).querySelector('[data-counter-rule-source]').textContent,
+      line(0).querySelector('[data-produced-when-counter]').textContent,
       /Temper \(not tracked\)/
-    );
-    assert.equal(
-      line(0).querySelector('[data-issue-code="iterativeUnknownCounter"]').textContent.trim(),
-      "Temper isn't tracked in this step."
     );
     const group = line(1).querySelector('[role="radiogroup"]');
     const mark = line(1).querySelector('[data-issue-code="iterativeInvalidEntry"]');

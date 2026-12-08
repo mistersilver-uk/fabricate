@@ -156,6 +156,8 @@
           sourceScope="step"
           actions={ruleActions}
           combineControl={false}
+          boxed
+          outcome
           joiner={end.joiner}
           adderLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.AddCondition', 'Condition')}
           emptyText={say(end.empty)}

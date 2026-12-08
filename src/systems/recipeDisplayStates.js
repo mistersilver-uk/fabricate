@@ -631,8 +631,10 @@ export function buildShoppingRequirement(
       }
     }
 
-    // A tool is needed if any set requires it; prefer an unavailable/repair reading.
-    for (const tool of deps.toolStates(recipe, set, sourceActors, craftingActor, selection)) {
+    // A tool is needed if any set requires it; prefer an unavailable/repair reading. An any-one-of
+    // group lists every alternative, as an ingredient group lists every option: the superset.
+    const setToolStates = deps.toolStates(recipe, set, sourceActors, craftingActor, selection);
+    for (const tool of setToolStates.flatMap((state) => state.alternatives ?? [state])) {
       const key = tool.componentId ?? tool.name;
       const existing = toolByKey.get(key);
       if (!existing || (existing.available === true && tool.available !== true)) {

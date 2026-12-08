@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the matrix keeps the shared surfaces, so the Tools tab's `tool` kind needs one filter line here
 /**
  * `PickerRow` over the matrix of authoring surfaces and kinds. The matrix is derived
  * from `SURFACES`, the offered-kind table; a reachable cell acts on the row and reads both the
@@ -68,6 +69,9 @@ const harness = createMountedComponentHarness({
  * gathering or salvage result `component` alone, each with a rolled amount; a progressive stage
  * draws neither an amount nor a remove, and puts its own controls in `trailing`.
  */
+/** The Tools tab's `tool` kind has one surface of its own, so the matrix of shared surfaces leaves it out. */
+const MATRIX_KINDS = KIND_ORDER.filter((kind) => kind !== 'tool');
+
 const SURFACES = Object.freeze({
   'recipe ingredient': { kinds: [...INGREDIENT_KINDS], allowAny: true },
   'tool repair': { kinds: [...INGREDIENT_KINDS], allowAny: true },
@@ -79,7 +83,7 @@ const SURFACES = Object.freeze({
 
 /** Every surface against every kind, split by whether the surface offers the kind. */
 const CELLS = Object.entries(SURFACES).flatMap(([surface, config]) =>
-  KIND_ORDER.map((kind) => ({ surface, kind, config, reachable: config.kinds.includes(kind) }))
+  MATRIX_KINDS.map((kind) => ({ surface, kind, config, reachable: config.kinds.includes(kind) }))
 );
 const REACHABLE = CELLS.filter((cell) => cell.reachable);
 const UNREACHABLE = CELLS.filter((cell) => !cell.reachable);
@@ -212,7 +216,7 @@ afterEach(() => harness.remount());
 
 describe('PickerRow: the matrix is the offered-kind table', () => {
   it('derives a cell for every surface and kind, and both populations are non-empty', () => {
-    assert.equal(CELLS.length, Object.keys(SURFACES).length * KIND_ORDER.length);
+    assert.equal(CELLS.length, Object.keys(SURFACES).length * MATRIX_KINDS.length);
     assert.equal(REACHABLE.length, 14, 'two surfaces of four kinds, one of three and three of one');
     assert.equal(UNREACHABLE.length, 16, 'knowledge twice, two kinds once and four kinds thrice');
     assert.ok(

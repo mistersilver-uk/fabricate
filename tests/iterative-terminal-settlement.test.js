@@ -114,7 +114,10 @@ describe('a terminal success', () => {
     for (const group of recipe.resultGroups) {
       if (group.id === 's0-plain')
         group.producedWhen = [
-          { end: 'success', rules: [{ source: 'sessionCount', op: '>', value: 99 }] },
+          {
+            end: 'success',
+            rules: [{ source: 'counter', counterId: 'heat', op: '>', value: 99999 }],
+          },
         ];
     }
     const world = await startedWorld({ recipe });

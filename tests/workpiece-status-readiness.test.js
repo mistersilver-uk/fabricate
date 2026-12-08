@@ -147,20 +147,6 @@ describe('the status readiness codes', () => {
     }
     const stepped = world(() => {}, [recipe(['tap'], { failure: [statusRule('ghost')] })]);
     assert.deepEqual(tags(stepped.issues), ['iterativeUnknownStatus@recipe:r-tap']);
-    const produced = world(() => {}, [
-      {
-        ...recipe(['tap']),
-        resultGroups: [
-          {
-            id: 'g',
-            name: 'Blade',
-            results: [],
-            producedWhen: [{ end: 'success', rules: [statusRule('ghost')] }],
-          },
-        ],
-      },
-    ]);
-    assert.deepEqual(tags(produced.issues), ['iterativeUnknownStatus@recipe:r-tap']);
   });
 
   it('raises iterativeStatusNameInvalid, a warning, for a blank or shared name', () => {
@@ -352,26 +338,13 @@ describe('what a status reaches, and what an every-session list refuses', () => 
     assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
   });
 
-  it('reaches a status through a success rule, and through a Produced when rule', () => {
+  it('reaches a status through a success rule', () => {
     const viaSuccess = {
       ...recipe(['tap'], { success: [heatAt(10), statusRule('brittle')] }),
       id: 'r-success',
     };
-    const viaProduced = {
-      ...recipe(['tap']),
-      id: 'r-produced',
-      resultGroups: [
-        {
-          id: 'g',
-          name: 'Blade',
-          results: [],
-          producedWhen: [{ end: 'success', rules: [statusRule('brittle')] }],
-        },
-      ],
-    };
-    const w = world(brittleBroken, [viaSuccess, viaProduced, TAPPER]);
+    const w = world(brittleBroken, [viaSuccess, TAPPER]);
     assert.deepEqual(blockersOf(w, viaSuccess), BRITTLE, 'success rule');
-    assert.deepEqual(blockersOf(w, viaProduced), BRITTLE, 'Produced when rule');
     assert.deepEqual(blockersOf(w, TAPPER), [], 'a recipe that reaches neither is not blocked');
   });
 

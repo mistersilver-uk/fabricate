@@ -703,28 +703,6 @@ describe('the terminal phase', () => {
     assert.equal(outcome({ success: [atLeast('heat', 99)], failure: [atLeast('heat', 99)] }), null);
   });
 
-  it('reads the session count this Crafting Session already advanced', () => {
-    const fifth = { source: 'sessionCount', op: '>=', value: 5 };
-    const rules = { success: [atLeast('heat', 99)], failure: [fifth] };
-    assert.equal(outcome(rules, { state: { sessionCount: 3 } }), null);
-    assert.equal(outcome(rules, { state: { sessionCount: 4 } }).kind, 'failure');
-    const free = { action: { usesSession: false } };
-    assert.equal(outcome(rules, { state: { sessionCount: 4 }, ...free }), null);
-  });
-
-  it('reads previousAction as the action being resolved', () => {
-    const rules = { success: [{ source: 'previousAction', actionIds: ['work'] }] };
-    const log = [logEntry(1, 'inspect')];
-    assert.equal(outcome(rules, { state: { log } }).kind, 'success');
-    assert.equal(
-      outcome(
-        { success: [{ source: 'previousAction', actionIds: ['inspect'] }] },
-        { state: { log } }
-      ),
-      null
-    );
-  });
-
   it('reads the post-clamp counters', () => {
     const rules = { success: [atLeast('heat', 19)] };
     const options = { action: effectsOn(effect('e', 'heat', 'add', '100')) };

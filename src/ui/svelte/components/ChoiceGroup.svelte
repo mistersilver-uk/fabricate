@@ -67,6 +67,8 @@
     // An allow-list intersected with the kinds the ingredient form offers, and the bare row's `or…`
     // tooltip; `null` and `''` keep what every other caller offers and says.
     kindsAllowed = null,
+    // The system's library Tools ({ id, name, img }); non-empty or not, it unlocks the `tool` kind.
+    toolOptions = null,
     orHint = '',
     // The result-side form: its set's `{ kinds, readonlyKinds, catalogue }`, and whether its rows
     // are a recipe's rewards, which open their bodies and convert into a choice group.
@@ -97,9 +99,10 @@
   // What every row of this requirement may offer and name: the kinds the kind menu offers, the
   // currency read-only face once its feature is off, and one catalogue per kind.
   const kinds = $derived(
-    offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled }).filter(
-      (kind) => !kindsAllowed || kindsAllowed.includes(kind)
-    )
+    [
+      ...offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled }),
+      ...(toolOptions ? ['tool'] : []),
+    ].filter((kind) => !kindsAllowed || kindsAllowed.includes(kind))
   );
   const readonlyKinds = $derived(currencyEnabled ? [] : ['currency']);
   const catalogue = $derived.by(() => {
@@ -124,6 +127,13 @@
         label: essence.name,
         icon: normalizeEssenceIcon(essence.icon || 'fas fa-flask-vial'),
         offered: offered.has(essence.id),
+      })),
+      tool: (toolOptions || []).map((tool) => ({
+        id: tool.id,
+        label: tool.name,
+        img: tool.img,
+        icon: 'fas fa-screwdriver-wrench',
+        offered: tool.offered !== false,
       })),
       currency: (currencyUnits || []).map((unit) => ({
         id: unit.id,
@@ -366,7 +376,9 @@
       </div>
       <div class="manager-recipe-ingredient-requirement-options">
         {#each options as option, index (index)}
+          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           <PickerRow
+            detail={optionDetail ? detailOf : null}
             value={toValue(option)}
             {kinds}
             {catalogue}
@@ -375,7 +387,6 @@
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}
           />
-          {@render optionDetail?.(option, index)}
         {/each}
       </div>
       {@render alternativeAdder(kinds, selectKind)}
@@ -383,7 +394,9 @@
       <!-- Bare requirement: a single row with the "or…" menu inline at its right end. -->
       <div class="manager-recipe-ingredient-requirement-options">
         {#each options as option, index (index)}
+          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           <PickerRow
+            detail={optionDetail ? detailOf : null}
             value={toValue(option)}
             {kinds}
             {catalogue}
@@ -396,7 +409,6 @@
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}
           />
-          {@render optionDetail?.(option, index)}
         {/each}
       </div>
     {/if}

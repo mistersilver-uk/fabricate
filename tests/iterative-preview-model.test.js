@@ -42,6 +42,7 @@ const MODEL_KEYS = sorted([
   'cards',
   'checks',
   'circumstance',
+  'contributionsSkipped',
   'counters',
   'description',
   'end',
@@ -61,7 +62,6 @@ const MODEL_KEYS = sorted([
   'steps',
   'statuses',
   'title',
-  'used',
 ]);
 
 describe('Used up, and what a card uses', () => {

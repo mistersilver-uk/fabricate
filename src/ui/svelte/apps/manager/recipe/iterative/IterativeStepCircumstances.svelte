@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   "Circumstances in this step": one box per circumstance the step may be worked in, each named by a
-  chip in the circumstance's colour. Step 1's start circumstance is always allowed, so its box is
+  colour dot and its name. Step 1's start circumstance is always allowed, so its box is
   checked and disabled; the first untick narrows the step to every other circumstance.
 
   Props:
@@ -23,7 +23,6 @@
     list naming a circumstance that no longer exists can still be unticked while they are off.
 -->
 <script>
-  import Chip from '../../../../components/Chip.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import SelectionCheckbox from '../../../../components/SelectionCheckbox.svelte';
   import FaultLine from '../../iterative/FaultLine.svelte';
@@ -67,6 +66,12 @@
         )
       : undefined;
 
+  // A bare palette key only; anything else keeps the neutral dot.
+  const dotColor = (tint) => {
+    const key = String(tint || '').replace(/^--fab-tag-/, '');
+    return /^[a-z0-9-]+$/.test(key) ? `--fab-circumstance-dot: var(--fab-tag-${key})` : undefined;
+  };
+
   const press = (row) =>
     onChange({ ...config, circumstances: toggledCircumstances(config, reading.rows, row) });
 </script>
@@ -107,7 +112,12 @@
           onChange={() => press(row)}
         >
           {#snippet label()}
-            <Chip density="row" tint={row.tint}>{row.label}</Chip>
+            <span
+              class="manager-iterative-step-circumstance-dot"
+              aria-hidden="true"
+              style={dotColor(row.tint)}
+            ></span>
+            <span>{row.label}</span>
             {#if row.start}
               <span class="manager-muted"
                 >{text(
@@ -144,5 +154,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-2) var(--fab-space-4);
+  }
+
+  .manager-iterative-step-circumstance-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    margin-inline-end: var(--fab-space-1);
+    border-radius: 50%;
+    background: var(--fab-circumstance-dot, var(--fab-text-subtle));
   }
 </style>

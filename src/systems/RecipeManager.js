@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the any-one-of Tool groups resolve to stand-in Tools at the one seam that lists a scope's Tools and answers their states; the grouping logic itself lives in models/toolAlternatives.js.
 import { isSafeFlagKeySegment } from '../config/flags.js';
 import { SETTING_KEYS } from '../config/settings.js';
 import { matchGatheringTools, classifyGatheringToolStates } from '../gatheringToolRuntime.js';
@@ -63,6 +64,11 @@ import { SignatureValidator } from './SignatureValidator.js';
 import { selectedIngredientItems } from './stageReadiness.js';
 import { computeSystemVisibility } from './systemValidation.js';
 import { ingredientSetToolsAreActive, resolveToolPrerequisites } from './toolCheckBonus.js';
+import {
+  alternativesOf,
+  toolAlternativeStandIns,
+  toolStatesWithAlternatives,
+} from '../models/toolAlternatives.js';
 
 const DEFAULT_RECIPE_IMG = DEFAULT_RECIPE_IMAGE;
 const FALLBACK_RECIPE_IMG = 'icons/sundries/documents/document-bound-white-tan.webp';
@@ -1045,14 +1051,19 @@ export class RecipeManager {
     });
   }
 
-  _buildToolStates(
+  _buildToolStates(recipe, tools, availableItems, presentTools = null, context = {}) {
+    return toolStatesWithAlternatives(tools, (concrete) =>
+      this._buildConcreteToolStates(recipe, concrete, availableItems, presentTools, context)
+    );
+  }
+
+  _buildConcreteToolStates(
     recipe,
     tools,
     availableItems,
     presentTools = null,
     { sourceActors = [], primaryActor = null } = {}
   ) {
-    if (!Array.isArray(tools) || tools.length === 0) return [];
     // `matchGatheringTools` scopes the virtual-present set to the system passed here, so a present
     // tool from a different system never satisfies this recipe's tool prerequisites.
     const matchArgs = {
@@ -1324,13 +1335,33 @@ export class RecipeManager {
     ];
     const seen = new Set();
     const tools = [];
+    const library = resolvedToolsFor(system);
     for (const rawId of ids) {
       const id = String(rawId ?? '').trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
-      const tool = resolvedToolsFor(system).find((entry) => entry?.id === id) || null;
+      const tool = library.find((entry) => entry?.id === id) || null;
       if (tool) tools.push(tool);
     }
+    tools.push(
+      ...toolAlternativeStandIns(
+        [
+          ...alternativesOf(recipe),
+          ...(ingredientSetToolsAreActive(system, ingredientSet)
+            ? alternativesOf(ingredientSet)
+            : []),
+        ],
+        library,
+        {
+          nameOf: (tool) =>
+            String(tool?.label || tool?.name || '').trim() ||
+            (tool?.componentId ? this.resolveComponentName(recipe, tool.componentId) : tool?.id),
+          imgOf: (tool) =>
+            tool?.img ||
+            (tool?.componentId ? this.resolveComponentImg(recipe, tool.componentId) : null),
+        }
+      )
+    );
     return tools;
   }
 

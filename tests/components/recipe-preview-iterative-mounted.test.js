@@ -34,7 +34,8 @@ const TONES = ['is-positive', 'is-danger'];
 /** A goal row's kicker, then each chip's spoken text, tone class and glyph, and each join word. */
 function goalRow(card, kind) {
   const row = card.querySelector(`[data-iterative-preview-goal="${kind}"]`);
-  return [...row.children].map((node) => {
+  const [kickerCell, rules] = row.children;
+  return [kickerCell, ...rules.children].map((node) => {
     const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
     if (!node.matches('[data-iterative-preview-goal-rule]')) {
       return node.querySelector('[aria-hidden="true"]')?.textContent ?? words;
@@ -347,11 +348,13 @@ describe('the Setup card, read closely', () => {
     assert.equal(sentence(), 'Brenna rolls 4d10; each die showing 3 or lower is a success.');
   });
 
-  it('captions its three fields, and words the terms-change notice as information', async () => {
+  it('captions its three rows, and words the terms-change notice as information', async () => {
     const { live } = await openPreview('iw-r-longsword');
     const captions = () =>
       [
-        ...$('[data-iterative-preview-setup]').querySelectorAll(':scope .fabricate-field > span'),
+        ...$('[data-iterative-preview-setup]').querySelectorAll(
+          ':scope .iterative-preview-setup-label'
+        ),
       ].map((caption) => caption.textContent);
     assert.deepEqual(captions(), ['Character', 'Requirements', 'Check']);
     await click($('#recipe-tab-overview'), 'Overview');

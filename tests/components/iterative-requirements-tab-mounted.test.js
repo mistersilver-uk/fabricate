@@ -223,14 +223,21 @@ describe('the Requirements tab', () => {
     world.actors.push(pf2eActor('pc-moss', 'Moss', 0));
     await mountTab(recipeOf(['trained']));
     const moss = row('pc-moss');
-    assert.ok(!moss.querySelector('.fabricate-list-row-meta'), 'no empty meta');
+    assert.ok(
+      !moss.querySelector('.fabricate-list-row-head .manager-iterative-attempt-played'),
+      'no empty meta'
+    );
     assert.ok(!moss.querySelector('[aria-describedby]'), 'nothing points at an empty node');
     assert.equal(
-      row('pc-lark').querySelector('.fabricate-list-row-meta').textContent.trim(),
+      row('pc-lark')
+        .querySelector('.fabricate-list-row-head .manager-iterative-attempt-played')
+        .textContent.trim(),
       'Shared with all players'
     );
     assert.equal(
-      row('pc-pell').querySelector('.fabricate-list-row-meta').textContent.trim(),
+      row('pc-pell')
+        .querySelector('.fabricate-list-row-head .manager-iterative-attempt-played')
+        .textContent.trim(),
       'Played by Ada, Bram'
     );
   });
@@ -248,7 +255,10 @@ describe('the Requirements tab', () => {
 
   it('names who plays each character through the shared controller sub-line', async () => {
     await mountTab(recipeOf(['trained']));
-    const meta = (id) => row(id).querySelector('.fabricate-list-row-meta').textContent.trim();
+    const meta = (id) =>
+      row(id)
+        .querySelector('.fabricate-list-row-head .manager-iterative-attempt-played')
+        .textContent.trim();
     assert.equal(meta('pc-pell'), 'Played by Ada, Bram', 'a set of controllers, never one name');
     assert.equal(meta('pc-lark'), 'Shared with all players');
     assert.ok(!row('pc-pell').querySelector('.fabricate-list-row-detail'), 'under the name');

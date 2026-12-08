@@ -441,7 +441,7 @@
       "why": [
         "The one panel for picking anything from a catalogue, as `library.html`'s `<SearchPopover>` entry states, in a list form and a grid form.",
         "It stays `target` because its async `source`, `loading` and `error` have no caller.",
-        "The family is 77 `.manager-travel-*` rules in `styles/fabricate.css`: 43 `.manager-travel-*` rules under `.fabricate-picker` in `styles/fabricate.css`, the primitive's own on its own namespace root, and 33 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css`, the World › Travel screen plus manager callers' overrides of their own trigger sites."
+        "The family is 78 `.manager-travel-*` rules in `styles/fabricate.css`: 44 `.manager-travel-*` rules under `.fabricate-picker` in `styles/fabricate.css`, the primitive's own on its own namespace root, and 34 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css`, the World › Travel screen plus manager callers' overrides of their own trigger sites."
       ]
     },
     {
@@ -909,7 +909,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with 4 callers including `src/ui/svelte/components/ChoiceGroup.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`.",
+        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with 5 callers including `src/ui/svelte/components/ChoiceGroup.svelte`, `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte`.",
         "`library.html`'s `<KindAdder>` specifies it, and it is manager-only."
       ]
     },
@@ -1226,7 +1226,7 @@
       "callers": ["src/ui/svelte/apps/FabricateAppRoot.svelte"],
       "why": [
         "The player window's actor-selection top bar, a screen region rather than a primitive, with ONE caller, `src/ui/svelte/apps/FabricateAppRoot.svelte`.",
-        "The 33 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css` are the World › Travel screen plus manager callers' overrides, anchored on manager-only containers the player window never renders.",
+        "The 34 `.manager-travel-*` rules under `.fabricate-manager` in `styles/fabricate.css` are the World › Travel screen plus manager callers' overrides, anchored on manager-only containers the player window never renders.",
         "The bar's own `<style>` block holds 17 scoped rules."
       ]
     },

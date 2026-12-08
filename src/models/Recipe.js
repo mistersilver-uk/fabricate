@@ -15,6 +15,11 @@ import {
 } from './iterativeStepConfig.js';
 import { isEmptyArray, isNull, omitReconstructibleDefaults } from './reconstructibleDefaults.js';
 import { Result } from './Result.js';
+import {
+  allToolIdsOf,
+  normalizeToolAlternatives,
+  toolAlternativesEntry,
+} from './toolAlternatives.js';
 
 /** The fallback recipe image, in the model so systems and UI share it without a layering break. */
 export const DEFAULT_RECIPE_IMAGE = 'icons/sundries/documents/blueprint-recipe-alchemical.webp';
@@ -57,6 +62,7 @@ export const RECIPE_OMITTED_WHEN_DEFAULT = {
   access: (value) => value?.characterIds?.length === 0 && value?.playerIds?.length === 0,
   steps: isEmptyArray,
   toolIds: isEmptyArray,
+  toolAlternatives: isEmptyArray,
   timeRequirement: isNull,
   isVariable: (value) => value === false,
   transferEffects: (value) => value === false,
@@ -125,6 +131,7 @@ export class Recipe {
     if (iterative) this.iterative = iterative;
 
     this.toolIds = this._normalizeToolIds(data.toolIds);
+    this.toolAlternatives = normalizeToolAlternatives(data.toolAlternatives);
 
     // The implicit single step's duration.
     this.timeRequirement = this._normalizeTimeRequirement(data.timeRequirement);
@@ -207,10 +214,9 @@ export class Recipe {
       Object.keys(firstSet?.essences || {}).length === 0;
 
     const hasNoTools =
-      (this.toolIds?.length || 0) === 0 &&
+      allToolIdsOf(this).length === 0 &&
       this.ingredientSets.every(
-        (set) =>
-          !ingredientSetToolsAreActive(craftingSystem, set) || (set.toolIds?.length || 0) === 0
+        (set) => !ingredientSetToolsAreActive(craftingSystem, set) || allToolIdsOf(set).length === 0
       );
     const hasNoVariableOutput = !this.isVariable;
     const hasNoEffectTransfer = !this.transferEffects;
@@ -473,11 +479,16 @@ export class Recipe {
         ingredientSets: (step.ingredientSets || []).map((set) => (set.toJSON ? set.toJSON() : set)),
         resultGroups: (step.resultGroups || []).map(serializeResultGroup),
         toolIds: Array.isArray(step.toolIds) ? [...step.toolIds] : [],
+        ...toolAlternativesEntry(step.toolAlternatives),
         ...(step.iterative && { iterative: cloneJson(step.iterative) }),
       })),
       ingredientSets: this.ingredientSets.map((s) => s.toJSON()),
       resultGroups: this.resultGroups.map(serializeResultGroup),
       toolIds: [...this.toolIds],
+      toolAlternatives: this.toolAlternatives.map((group) => ({
+        ...group,
+        toolIds: [...group.toolIds],
+      })),
       timeRequirement: this.timeRequirement,
       isVariable: this.isVariable,
       transferEffects: this.transferEffects,
@@ -622,6 +633,7 @@ export class Recipe {
       ),
       resultGroups: this._normalizeResultGroups(step),
       toolIds: this._normalizeToolIds(step.toolIds),
+      ...toolAlternativesEntry(step.toolAlternatives),
       timeRequirement: this._normalizeTimeRequirement(step.timeRequirement),
       outcomeRouting:
         step.outcomeRouting && typeof step.outcomeRouting === 'object'
@@ -718,6 +730,7 @@ export class Recipe {
         ingredientSets: this.ingredientSets,
         resultGroups: this.resultGroups,
         toolIds: this.toolIds || [],
+        ...toolAlternativesEntry(this.toolAlternatives),
         timeRequirement: this.timeRequirement || null,
         outcomeRouting: this.outcomeRouting || null,
         resultSelection: this.resultSelection || null,

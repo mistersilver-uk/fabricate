@@ -7,6 +7,9 @@
  * `CraftingListingBuilder` and everything it imports.
  */
 
+/** A scope's any-one-of Tool groups; like the ids, a recipe's and its step's are unioned. */
+const groupsOf = (scope) => (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []);
+
 /** A step's array wins even when empty (it declares nothing); else the recipe's, else `[]`. */
 function stepArrayOrRecipe(stepValue, recipeValue) {
   if (Array.isArray(stepValue)) return stepValue;
@@ -23,6 +26,7 @@ export function buildStepRecipeView(recipe, step) {
       ...(Array.isArray(recipe?.toolIds) ? recipe.toolIds : []),
       ...(Array.isArray(step?.toolIds) ? step.toolIds : []),
     ],
+    toolAlternatives: [...groupsOf(recipe), ...groupsOf(step)],
   };
 }
 

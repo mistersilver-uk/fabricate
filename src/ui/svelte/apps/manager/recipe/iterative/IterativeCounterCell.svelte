@@ -19,16 +19,11 @@
 -->
 <script>
   import Button from '../../../../components/Button.svelte';
-  import Chip from '../../../../components/Chip.svelte';
   import IconButton from '../../../../components/IconButton.svelte';
   import PickerRowAmount from '../../../../components/PickerRowAmount.svelte';
   import StatusToggle from '../../../../components/StatusToggle.svelte';
   import Stepper from '../../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../../components/stepperLabels.js';
-  import {
-    evaluateIterativeExpression,
-    refusingRollDie,
-  } from '../../../../../../systems/iterative/expression.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import FaultLine from '../../iterative/FaultLine.svelte';
   import { faultSentence } from '../../iterative/iterativeFaultCopy.js';
@@ -64,16 +59,6 @@
           'data-validation-target': validationTarget,
         }
       : {};
-  }
-
-  function resolveStart(expression) {
-    const outcome = evaluateIterativeExpression(expression, {
-      profile: 'start',
-      roots: {},
-      rollData: {},
-      rollDie: refusingRollDie,
-    });
-    return outcome.ok ? outcome.value : null;
   }
 
   /** The instance with `field` set to `value`, or without it when `value` is absent. */
@@ -134,13 +119,18 @@
 
 {#snippet bound(field)}
   {#if row.limit === 'global' || row.limit === 'none'}
-    <Chip
-      mono
-      icon={row.limit === 'none' ? 'fas fa-infinity' : 'fas fa-globe'}
-      ariaLabel={lockedName(field)}
+    <span
+      class="manager-iterative-counter-bound"
+      role="textbox"
+      aria-readonly="true"
+      tabindex="0"
+      aria-label={lockedName(field)}
       title={lockedTitle}
-      data-iterative-counter-bound={field}>{row.bounds[field] ?? '—'}</Chip
+      data-iterative-counter-bound={field}
     >
+      <i class={row.limit === 'none' ? 'fas fa-infinity' : 'fas fa-globe'} aria-hidden="true"
+      ></i>{row.bounds[field] ?? '—'}
+    </span>
   {:else}
     {@const labels = stepperLabels(boundName(field))}
     <Stepper
@@ -185,18 +175,7 @@
     name={row.label}
     {disabled}
     invalid={formulaInvalid}
-    formula={{
-      resolve: resolveStart,
-      unresolvedLabel: text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved',
-        'Rolls when the step starts'
-      ),
-      placeholder: START_PLACEHOLDER,
-      hint: text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.StartHint',
-        'A number, dice, or character data such as @abilities.con.mod. Dice roll once, when the step starts.'
-      ),
-    }}
+    formula={{ placeholder: START_PLACEHOLDER, fill: true }}
     amount={{
       ...stepperLabels(startName),
       fixedLabel: text('FABRICATE.Admin.Manager.Recipe.AmountFixed', 'Fixed'),
@@ -268,6 +247,36 @@
     color: var(--fab-text);
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  /* A read-only bound: the stepper's own outer size (2px padding, two 22px buttons, a 48px input, the
+     gaps and a 1px border), drawn dashed and empty-grounded so it reads as not editable here. */
+  .manager-iterative-counter-bound {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--fab-space-2xs);
+    box-sizing: border-box;
+    width: 102px;
+    height: 28px;
+    border: 1px dashed var(--fab-border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fab-text-muted);
+    font-family: var(--fab-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .manager-iterative-counter-bound i {
+    color: var(--fab-text-subtle);
+    font-size: 9px;
+  }
+
+  .manager-iterative-counter-bound:focus-visible {
+    outline: 2px solid var(--fab-accent);
+    outline-offset: 2px;
   }
 
   .manager-counter-instance-label.is-unknown {

@@ -892,7 +892,7 @@ export class CraftingEngine {
 
   /** The gate a stage start arms: its duration, unless the system ignores time requirements. */
   _stageStartSeconds(recipe, step) {
-    const seconds = this._craftingRunManager().durationToSeconds(step.timeRequirement);
+    const seconds = this._craftingRunManager().durationToSeconds(step?.timeRequirement);
     return this._timeRequirementsEnabled(recipe) ? seconds : 0;
   }
 
@@ -1011,7 +1011,7 @@ export class CraftingEngine {
       selectedSet,
       selectionPlan,
       historySnapshots,
-      requiredSeconds: this._craftingRunManager().durationToSeconds(step.timeRequirement),
+      requiredSeconds: this._stageStartSeconds(recipe, step),
       trusted,
       requestId,
     });
@@ -1460,8 +1460,7 @@ export class CraftingEngine {
    * beginning and resolving it stay one act. */
   _versionedStageNeedsStart(recipe, step) {
     if (this._getRecipeSystem(recipe)?.resolutionMode === 'iterative') return true;
-    const seconds = this._craftingRunManager()?.durationToSeconds?.(step?.timeRequirement) ?? 0;
-    return seconds > 0 && this._timeRequirementsEnabled(recipe);
+    return this._stageStartSeconds(recipe, step) > 0;
   }
 
   /** A check may only be rolled once EVERY other stage requirement is met: the stage has started,
@@ -4554,7 +4553,7 @@ export class CraftingEngine {
       return {
         valid: true,
         tools: states.map((state, index) => {
-          const tool = tools[index];
+          const tool = state?.contributionInput?.tool ?? tools[index];
           const item = state?.contributionInput?.matchedItem ?? null;
           return {
             tool,
@@ -5745,9 +5744,10 @@ export class CraftingEngine {
     return withAcceptedCraftingCheck(system, recipe, manager, this.recipeManager);
   }
 
-  /** Whether the recipe's system applies time requirements; only an explicit `false` disables. */
+  /** Time requirements apply unless the system turns them off, and never to an iterative recipe. */
   _timeRequirementsEnabled(recipe) {
-    return this._getRecipeSystem(recipe)?.requirements?.time?.enabled !== false;
+    const system = this._getRecipeSystem(recipe);
+    return system?.resolutionMode !== 'iterative' && system?.requirements?.time?.enabled !== false;
   }
 
   /** True when a recipe must run as a collapsed atomic chain: it carries authored

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the reference walk's fixtures gained the any-one-of Tool group sites
 /** THE DERIVED MARKER FIXTURE and its completeness closures. */
 
 import assert from 'node:assert/strict';
@@ -168,6 +169,7 @@ function producedRecipe() {
     id: 'is-1',
     name: 'Set',
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'ta-170', toolIds: ['tool-1'] }],
     // `IngredientSet.toJSON` omits an empty per-set quantity map, which would make
     // `recipes[].ingredientSets[].essences{}` unproducible and demote the site to the defensive
     // list; it is populated so the derivation genuinely covers it.
@@ -199,6 +201,7 @@ function producedRecipe() {
     craftingSystemId: 'sys-1',
     name: 'Recipe',
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'ta-201', toolIds: ['tool-1'] }],
     ingredientSets: [ingredientSet],
     resultGroups,
     steps: [
@@ -206,6 +209,7 @@ function producedRecipe() {
         id: 'step-1',
         name: 'Step',
         toolIds: ['tool-1'],
+        toolAlternatives: [{ id: 'ta-208', toolIds: ['tool-1'] }],
         ingredientSets: [{ ...ingredientSet, id: 'sis-1' }],
         resultGroups: [
           {
@@ -247,6 +251,7 @@ async function producedGatheringConfig(system) {
   const task = await store.addGatheringLibraryTask('sys-1');
   await store.updateGatheringLibraryTask('sys-1', task.id, {
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'ta-249', toolIds: ['tool-1'] }],
     dropRows: [{ id: 'drop-1', componentId: 'comp-1', quantity: 1, dropRate: 50 }],
     resolutionMode: 'straight',
     resultGroups: [

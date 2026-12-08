@@ -16,6 +16,7 @@ import {
   iterativeCommandWorld,
   RELATIVE_ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { armGate } from './helpers/iterativeGate.js';
 import { pf2eRollData, TRAINED } from './helpers/pf2eRollData.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
@@ -298,16 +299,14 @@ describe('a refused Iterative Attempt changes nothing', () => {
     'action-not-found': { act: (world) => world.take('nope') },
     'action-unavailable': { arrange: unreachable, act: (world) => world.take('idle') },
     'cost-unaffordable': { options: { fuel: 3 }, act: (world) => world.take('heave') },
-    'step-time-pending': {
-      options: { timeRequirement: { hours: 1 } },
-      act: (world) => world.take('idle'),
-    },
+    'step-time-pending': { gated: true, act: (world) => world.take('idle') },
   };
-  for (const [reason, { options = {}, arrange, act }] of Object.entries(cases)) {
+  for (const [reason, { options = {}, arrange, gated, act }] of Object.entries(cases)) {
     it(`refuses ${reason}`, async () => {
       const world = iterativeCommandWorld(options);
       arrange?.(world);
       assert.equal((await world.start()).success, true);
+      if (gated) await armGate(world);
       const reply = await unchangedBy(world, () => act(world));
       assert.equal(reply.success, false);
       assert.equal(reply.reason, reason);
@@ -322,8 +321,9 @@ describe('a refused Iterative Attempt changes nothing', () => {
     assert.deepEqual(reply.detail, { entryId: 'lift', counterId: 'fuel', amount: 5, value: 3 });
   });
 
-  it('resolves a matured timed step with nothing consumed again, resuming the run', async () => {
-    const world = await startedWorld({ timeRequirement: { hours: 1 } });
+  it('resolves a matured gate armed by an older run, nothing consumed again, resuming it', async () => {
+    const world = await startedWorld();
+    await armGate(world);
     const before = world.revision();
     assert.equal((await world.take('idle')).reason, 'step-time-pending');
     assert.equal(world.revision(), before);

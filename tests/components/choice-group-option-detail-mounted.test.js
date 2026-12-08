@@ -1,4 +1,4 @@
-/** `ChoiceGroup`'s `optionDetail`: drawn beneath each ingredient-side row, and absent, no change. */
+/** `ChoiceGroup`'s `optionDetail`: drawn last inside each ingredient-side row's card, and absent, no change. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -101,14 +101,15 @@ describe('ChoiceGroup with optionDetail', () => {
   afterEach(() => harness.remount());
 
   for (const [form, props] of Object.entries(FORMS)) {
-    it(`draws the detail beneath each row of the ${form} form, handed the option and its index`, async () => {
+    it(`draws the detail inside each row of the ${form} form, handed the option and its index`, async () => {
       const root = await harness.mount({ ...props, optionDetail: detail });
       const rows = [...root.querySelectorAll('[data-recipe-option]')];
       const details = [...root.querySelectorAll('[data-detail]')];
       assert.equal(details.length, props.group.options.length);
       for (const [index, node] of details.entries()) {
         assert.equal(node.dataset.detail, String(index));
-        assert.ok(node.previousElementSibling === rows[index], 'the detail follows its own row');
+        assert.ok(node.parentElement === rows[index], 'the detail sits inside its own row');
+        assert.ok(rows[index].lastElementChild === node, 'and is its last child');
       }
       assert.equal(details[0].textContent, 'ore');
     });

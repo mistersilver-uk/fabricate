@@ -3468,13 +3468,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 30 selectors: its 21 family rules, two data-hook rules, and seven no published card can match', () => {
+  it('names the card root in 34 selectors: its 21 family rules, two data-hook rules, and eleven no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      30,
+      34,
       'the census of the card family, its tones and head, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(

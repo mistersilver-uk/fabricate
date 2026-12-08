@@ -209,7 +209,7 @@ const stepConfig = (actionIds, extra = {}) => ({
   hiddenCounterIds: ['ember'],
   lockedCounterIds: [],
   success: [atLeast('heat', 10)],
-  failure: [{ source: 'sessionCount', op: '>', value: 6 }],
+  failure: [{ source: 'counter', counterId: 'heat', op: '<=', value: 0 }],
   ...extra,
 });
 

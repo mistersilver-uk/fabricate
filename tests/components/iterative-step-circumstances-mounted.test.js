@@ -139,13 +139,13 @@ describe('a step’s Circumstances in this step', () => {
     assert.ok(Boolean(noneFault()), 'iterativeStepNoCircumstance is drawn');
   });
 
-  it('names each box with a chip tinted in its colour, not a swatch dot', async () => {
+  it('names each box with a colour dot and its plain label, not a chip', async () => {
     await mountStep({});
-    const chip = box('good').closest('label').querySelector('.manager-chip');
-    assert.ok(chip.classList.contains('has-tint'), 'the chip carries the tint');
-    assert.ok(!chip.classList.contains('has-swatch'), 'the chip draws no swatch');
-    assert.match(chip.getAttribute('style') ?? '', /--fab-tag-sage/);
-    assert.equal(chip.textContent.trim(), 'Good');
+    const label = box('good').closest('label');
+    assert.ok(!label.querySelector('.manager-chip'), 'no chip');
+    const dot = label.querySelector('.manager-iterative-step-circumstance-dot');
+    assert.match(dot.getAttribute('style') ?? '', /--fab-tag-sage/);
+    assert.equal(label.textContent.trim(), 'Good');
   });
 
   it('renders a step with no list byte-identical while circumstances are off', async () => {
@@ -203,14 +203,14 @@ describe('a step’s Circumstances in this step', () => {
     assert.ok(!noneFault(), 'All allows whatever is added later');
   });
 
-  it('offers no Circumstance source to Ends when, even while on', async () => {
-    const heat = { source: 'sessionCount', op: '>=', value: 2 };
+  it('offers no Session number or Previous action source to Ends when', async () => {
+    const heat = { source: 'counter', counterId: 'heat', op: '>=', value: 2 };
     await mountStep({ success: [heat] }, { multi: true, stepNumber: 2 });
     openSelectPanel(target, '[data-iterative-step-end="success"] [data-counter-rule-source]');
     const offered = [
       ...document.querySelectorAll('.fabricate-select-popover [data-popover-option]'),
     ].map((option) => option.getAttribute('data-popover-option'));
-    assert.ok(offered.includes('previousAction'), 'the panel opened');
-    assert.ok(!offered.includes('circumstance'));
+    assert.ok(offered.includes('counter:heat') || offered.length > 0, 'the panel opened');
+    assert.ok(!offered.includes('previousAction') && !offered.includes('sessionCount'));
   });
 });

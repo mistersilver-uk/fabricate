@@ -26,7 +26,6 @@ import {
   iterativeStartBlocker,
   iterativeStartRefusal,
 } from '../../../../../../../systems/iterative/iterativeCraftGate.js';
-import { consumedStartUnits } from '../../../../../../../systems/iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { materialAvailable } from '../../../../../../../systems/iterative/materialBasis.js';
@@ -105,19 +104,31 @@ const withStep = (steps, stepIndex, state) => {
 };
 
 /**
- * What step `stepIndex` of `recipe` consumes as `iterativeStartInputs` rows: each ingredient's first
- * component option at its quantity, since every ingredient counts as available. A tag option feeds none.
+ * Whether any component option of the recipe, on its own sets or any step's, carries
+ * starting-counter rules a dry start leaves unapplied: its own override, else its component's
+ * rules, non-empty.
  */
-export function dryRunConsumed(recipe, stepIndex) {
-  const steps = arrayOrEmpty(recipe?.steps);
-  const sets = arrayOrEmpty(
-    steps.length > 0 ? steps[stepIndex]?.ingredientSets : recipe?.ingredientSets
+export function dryRunSkipsContributions(dryRun) {
+  const { terms } = dryRun;
+  const recipe = terms?.recipe;
+  const byComponent = new Map(
+    arrayOrEmpty(terms?.iterative?.componentRules).map((entry) => [
+      entry?.componentId,
+      entry?.rules,
+    ])
   );
-  const plan = arrayOrEmpty(sets[0]?.ingredientGroups).flatMap((group) => {
-    const option = arrayOrEmpty(group?.options).find((entry) => entry?.match?.type === 'component');
-    return option ? [{ quantity: option.quantity ?? 1, ingredient: option }] : [];
-  });
-  return consumedStartUnits(plan);
+  const sets = [recipe, ...arrayOrEmpty(recipe?.steps)].flatMap((scope) =>
+    arrayOrEmpty(scope?.ingredientSets)
+  );
+  return sets
+    .flatMap((set) => arrayOrEmpty(set?.ingredientGroups))
+    .flatMap((group) => arrayOrEmpty(group?.options))
+    .filter((option) => option?.match?.type === 'component')
+    .some(
+      (option) =>
+        arrayOrEmpty(option.startingCounterRules ?? byComponent.get(option.match.componentId))
+          .length > 0
+    );
 }
 
 /**
@@ -220,9 +231,9 @@ export function dryRunStartBlocker(dryRun) {
 }
 
 /**
- * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it, then
- * the contributions of what this step consumes. The runtime start refusal comes first, judged as
- * the dry run's gate says.
+ * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it. A
+ * dry start consumes nothing, so no component adds to or takes from a starting counter. The runtime
+ * start refusal comes first, judged as the dry run's gate says.
  */
 export function startDryRunStep(dryRun) {
   if (dryRun.phase !== 'ready') return dryRun;
@@ -230,8 +241,7 @@ export function startDryRunStep(dryRun) {
   if (refusal) return refuseDryRun(dryRun, refusal);
   const { terms, steps, stepIndex, actor, rollDie } = dryRun;
   const run = { termsSnapshot: terms, steps };
-  const consumed = dryRunConsumed(terms.recipe, stepIndex);
-  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed });
+  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed: [] });
   if (!prepared) return refuseDryRun(dryRun, dryRunRefusal('iterative-not-ready'));
   if (prepared.refusal) return refuseDryRun(dryRun, prepared.refusal);
   const { state } = prepared;

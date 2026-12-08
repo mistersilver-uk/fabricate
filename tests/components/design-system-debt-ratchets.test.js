@@ -1322,12 +1322,6 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-tool-remove:hover',
-    'var(--fab-danger-soft)',
-    'a destructive verb hovers in the danger family it acts in',
-  ],
-  [
-    MODULE_SHEET,
     '.fabricate-manager .manager-recipe-tag-trigger:hover',
     'var(--fab-purple-soft)',
     'the tag adder rests in the tag family it hovers in',

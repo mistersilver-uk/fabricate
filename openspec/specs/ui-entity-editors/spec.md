@@ -284,11 +284,15 @@ WHEN a stored pick is in the Modifiers library but not marked by the check, the 
 ### Tools tab
 
 The recipe editor's Tools tab authors Tool references only.
+Each requirement is the Ingredients tab's choice group, drawn with `PickerRow`s of the one kind `tool`: a single Tool is a bare row naming it, and its `or…` appends a second Tool row, turning the requirement into an **Any one of** box ("crafter needs any one of these tools") whose **Alternative** adder appends another.
+A row still choosing its Tool is not saved; naming it writes the scope's `toolIds` for one Tool and a `toolAlternatives` group for two or more, and a group removed down to one Tool is a single Tool again.
+A Tool another row of the scope names is not offered again.
+The dashed **Add tool** adder appends a new row and focuses its search; a step's body heads its rows with the **Tools** kicker and the hint "Use “or…” when any one of several tools will do."
 Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step; each step body heads its Tool rows with a **Tools** kicker, while the recipe-wide and single-step lists carry none.
 Named ingredient sets receive their own Tool card only when the Crafting System uses `routedByIngredients`; unnamed sets and every other resolution mode expose no per-set Tool authoring.
 The per-set card is the `SetCard` the Results tab draws, and the set is renamed in it.
 An empty name is refused there: the field restores the set's name, and the card notes that an ingredient set needs a name to carry Tools, because an unnamed set's Tool references are inert; they stay saved and apply again once the set is named.
-A row and the add-a-tool picker both resolve the Tool's name and image through the single precedence in `data-models/spec.md` `## Tool` requirement 13, so an item-sourced Tool renders its own snapshot rather than a placeholder.
+A row and its search suggestions both resolve the Tool's name and image through the single precedence in `data-models/spec.md` `## Tool` requirement 13, so an item-sourced Tool renders its own snapshot rather than a placeholder.
 Rows contain Tool identity and removal only: Recipe data exposes no breakage, consumption, prerequisite, or bonus policy control because those behaviors belong to Tool Studio and Crafting System check settings.
 
 ### Ingredients tab
@@ -571,8 +575,7 @@ Each row states whether it is met, to assistive technology too, and a prerequisi
 While step 1 is ready, each unmet Character Prerequisite offers "Treat as met", and only an unmet one does; once step 1 starts a treated row reads "Treated as met" and can no longer be changed, and the choice is dropped at Restart, a character change and a terms change.
 While a Character Prerequisite is unmet and not treated as met, step 1 cannot be started and the Preview says the character doesn't meet the recipe's requirements and how to simulate it anyway; a later step is never blocked by one.
 Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
-Each step start then applies the Starting Counter Rules of what that step consumes, counting each ingredient's first component option at its quantity as available; a tag option contributes nothing, and an earlier step's contributions persist only through the counters it carried.
-Until the first press, the latest session names each counter a contribution moved, its started value and each component's contribution.
+A simulated step start applies no Starting Counter Rules: the recipe counts as craftable with its ingredients met, so no component adds to or takes from a starting counter. While the step consumes a component that has such rules, an info callout says they are not applied.
 Action Adjustments apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Action Adjustment that applied, as the player journal's ledger does.
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
 A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note and offers no "Treat as met".
@@ -585,7 +588,7 @@ A rolling card reads "Rolls DC {n}" for a roll-over check and "Rolls under {n}" 
 A count pool, or a plan that states no target, reads "Rolls the {name}" with the Check Name of the routed check the dry run reads, or "Rolls the crafting check" while that check has none.
 A hazard that holds now leads the sub-line and the whole line reads in the danger tone.
 A card states the materials its action uses up.
-The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
+The Preview draws no "Used up" total: a simulation uses nothing.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
 An outcome tier is choosable for an action when the action can take it at the difficulty the run would resolve for it.
 In Choose mode, pressing a checked action's card asks which of that action's choosable outcomes the press takes, each outcome stating what it changes.

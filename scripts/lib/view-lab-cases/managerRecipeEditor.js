@@ -181,7 +181,7 @@ const STEP_CARD = '[data-recipe-section="iterative-step"]';
 const STEPS_CARD = '[data-recipe-section="steps"]';
 const STEP_ROW = (id) => `${STEPS_CARD} [data-recipe-step-id="${id}"]`;
 const STEP_END = (end) => `[data-iterative-step-end="${end}"]`;
-const ACTION_OPTION = (id) => `.fabricate-set-picker-popover [data-popover-option="${id}"]`;
+const ACTION_BOX = (id) => `${STEP_CARD} label:has([data-iterative-step-action="${id}"])`;
 /** A step's rest editor, under `scope`, and the duration steppers it draws. */
 const REST = (scope) => `${scope} [data-iterative-step-rest]`;
 const REST_SOURCES = Object.freeze([
@@ -2831,10 +2831,9 @@ export const CASES = Object.freeze([
     id: 'manager-recipe-edit-iterative-step-only',
     label: 'Manager — Recipe edit iterative step, only these actions',
     recipeId: 'iw-r-blade',
-    steps: [SCROLL_TO(STEP_CARD), { selector: `${STEP_CARD} [data-iterative-step-actions]` }],
-    // The panel is portaled to the manager root, over the editor's scroller.
-    expectSelector: `${ACTION_OPTION('quench')} .fabricate-set-picker-option-meta`,
-    expectCenterHit: [ACTION_OPTION('quench'), '[data-set-picker-apply]'],
+    steps: [SCROLL_TO(`${STEP_CARD} [data-iterative-step-actions]`)],
+    expectSelector: `${STEP_CARD} [data-iterative-step-actions] .manager-muted`,
+    expectCenterHit: [ACTION_BOX('quench'), ACTION_BOX('strike')],
   }),
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-step-none',
@@ -2842,15 +2841,15 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-blade',
     steps: [
       SCROLL_TO(STEP_CARD),
-      { selector: `${STEP_CARD} [data-iterative-step-actions]` },
-      { selector: ACTION_OPTION('strike') },
-      { selector: '[data-set-picker-apply]' },
+      { selector: ACTION_BOX('stoke') },
+      { selector: ACTION_BOX('strike') },
+      { selector: ACTION_BOX('quench') },
       SCROLL_TO(`${STEP_CARD} [data-iterative-step-part="actions"]`),
     ],
     // The empty list is a blocking issue, so the header chip reads "1 blocking".
     expectSelector:
       '.fabricate-manager:has([data-recipe-edit-status="blocking"]) ' +
-      `${STEP_CARD} [data-iterative-step-actions][aria-invalid="true"]`,
+      `${STEP_CARD} [data-iterative-step-actions][data-invalid="true"]`,
     expectCenterHit: `${STEP_CARD} [data-iterative-step-actions]`,
   }),
   iterativeRecipeCase({
@@ -3088,7 +3087,7 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-sword',
     width: 880,
     steps: [OPEN_RESULTS, SCROLL_TO(`${RESULT_SET_ROW('g1')} [data-produced-when-line="0"]`)],
-    expectSelector: `${RESULT_SET_ROW('g1')} [data-produced-when-line="0"] [data-counter-rules-empty]`,
+    expectSelector: `${RESULT_SET_ROW('g1')} [data-produced-when-line="0"] [data-produced-when-counter]`,
     expectCenterHit: [
       `${RESULT_SET_ROW('g1')} [data-produced-when-end="success"]`,
       `${RESULT_SET_ROW('g1')} [data-produced-when-remove="0"]`,

@@ -1730,6 +1730,7 @@ Recipe = {
 
   transferEffects: boolean,
   toolIds: string[], // references library Tools that apply to all ingredient sets across all steps in this recipe
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`; see IngredientSet requirement 4
 
   // RETIRED result-group selection. `resultSelection.provider` is no longer a live
   // routing basis for any mode: alchemy now routes on the system-level
@@ -1951,7 +1952,8 @@ StepIterative = {
     - `iterativeStepsOf` answers one `{ stepIndex, iterative, resultGroups }` per execution step, the implicit step included, where `resultGroups` holds each group's `id`, `role` and `producedWhen`, and an implicit step's groups are the recipe-level groups.
     - `toJSON()` emits `iterative` and each step's `iterative` as deep clones, so `termsSnapshot.recipe` carries them.
     - An out-of-enum `actions.mode`, and a `producedWhen` line that does not parse, are kept as authored and raise `iterativeInvalidEntry`.
-      A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, or a present `rules` is not an array.
+      A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, a present `rules` is not an array, or `rules` holds more than one rule or a rule that reads the session count, the previous action, a status or a circumstance: a line is an end and at most one counter comparison, and only counters decide which result set is produced.
+      A step's `success` or `failure` list that holds a rule reading the session count or the previous action is kept as authored and raises `iterativeInvalidEntry`.
     - The record follows CraftingSystem requirement 37's rules for unknown keys, defaults, ids and `CounterRule`.
 
 ### Validation Guidance
@@ -2107,6 +2109,7 @@ Step = {
   ingredientSets: IngredientSet[],
   resultGroups: ResultGroup[],
   toolIds: string[], // references library Tools that apply to all ingredient sets in this step
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`
 
   timeRequirement?: {
     minutes?: number,
@@ -2152,6 +2155,7 @@ IngredientSet = {
   // group; constructors keep reading it for one release, nothing new writes it.
   essences: { [essenceId: string]: number },
   toolIds: string[], // active only for a named set in routedByIngredients
+  toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`, active under the same condition
 
   // routedByIngredients: routes the satisfied ingredient set to this result group
   resultGroupId?: string,
@@ -2167,6 +2171,12 @@ IngredientSet = {
    Ingredient-set Tool ids are active only when the owning Crafting System uses `routedByIngredients` and the set's trim-normalized name is non-empty.
    Outside that boundary the ids remain serialized for lossless round-tripping but are ignored by craftability, execution, inventory `requiredFor` projections, Recipe complexity, and admin Tool counts.
    For an active set, the applicable Tool set is the distinct union of recipe-level, active-step, and ingredient-set-level `toolIds`, resolved against the per-system Tools library; ids that miss the library are logged and dropped.
+   `ToolAlternatives` is `{ id: string, toolIds: string[] }`: an any-one-of requirement, satisfied when the actor holds ANY one of its Tools, beside the single `toolIds`, each of which is required.
+   `toolAlternatives` normalizes to `[]` when absent, each group's `toolIds` as `toolIds` does, a group left with no id dropped, and a missing or repeated group `id` replaced by the first free `tool-group-<n>`; it is omitted from `toJSON()` while empty, and `toolIds` is unchanged by it, so a recipe authored before groups read the same.
+   A group's Tools resolve against the library like single ones; a group with one resolved Tool is that Tool, and with none is dropped.
+   The applicable requirements are the union of the same three scopes' `toolAlternatives`, each group appended after the single Tools.
+   Presence, usage and breakage use the first alternative the actor holds, in authored order, so a crafter holding two uses and breaks the first listed; when none is held the group's name lists every alternative, `A or B`.
+   Every reader of a scope's Tools reads its groups too: Recipe complexity, inventory `requiredFor`, admin Tool usage counts and the world-scope reference rewrite.
 5. `IngredientSet.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat `ingredients` alias unconditionally (issue 1135).
    This is the same rule as Recipe requirement 18, applied to the set: absence and the written default already mean the same thing on read, so the omission needs no migration, loses nothing on downgrade, and does not change what any stored set means.
    The omitted set is `name`, `essences`, `toolIds`, `resultMapping` and `resultGroupId`; `id` and `ingredientGroups` are never omitted, being the set's identity and its authored shape.
@@ -3376,7 +3386,7 @@ ResultGroup = {
   checkOutcomeIds?: string[],
   // Iterative routing: the lines are OR'd, each line's rules are AND'd, and an empty
   // `rules` always matches. Recipe and step groups only.
-  producedWhen?: [{ end: "success" | "failure", rules: CounterRule[] }],
+  producedWhen?: [{ end: "success" | "failure", rules: [] | [CounterRule /* source: "counter" */] }],
   results: Result[],
 }
 ```

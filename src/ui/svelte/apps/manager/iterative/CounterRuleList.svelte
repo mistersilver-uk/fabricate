@@ -20,6 +20,8 @@
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
   | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
   | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
+  | `boxed` | boolean | `false` | each rule is its own bordered row, left-aligned with a quiet cross at the end, no glyph or leading "When", and the `joiner` word leading every row after the first instead of standing above it; `IterativeStepConfig.svelte`'s success and failure rules |
+  | `outcome` | boolean | `false` | the rules decide an outcome, so the source `Select` omits Session number and Previous action; a step's Ends when rules |
   | `leadWord` | boolean | `true` | `false` draws no leading "When" before each rule, for a caller whose own heading already says it (`ProducedWhenLines.svelte`) |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
   | `emptyText` / `ariaLabel` | strings | `''` | the line under an empty list, and the list's name |
@@ -81,6 +83,8 @@
     combineControl = true,
     showFaults = true,
     leadWord = true,
+    boxed = false,
+    outcome = false,
     joiner = '',
     adderLabel = '',
     emptyText = '',
@@ -113,6 +117,7 @@
         circumstancesOn,
         sourceScope,
         context,
+        outcome,
       },
       text
     );
@@ -145,14 +150,18 @@
     },
   ]);
 
-  const head = (rule) => ({
-    glyph: RULE_GLYPHS[rule.source] ?? 'fas fa-sliders',
-    title: leadWord ? text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When') : '',
-    connective: true,
-  });
+  const head = (rule, index) =>
+    boxed
+      ? { glyph: '', title: index > 0 ? joinerWord : '', connective: true }
+      : {
+          glyph: RULE_GLYPHS[rule.source] ?? 'fas fa-sliders',
+          title: leadWord ? text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When') : '',
+          connective: true,
+        };
   /** One rule's schema, its `source` step a snippet that knows the row's mark id. */
-  const schemaFor = (rule, source) => ({
-    head,
+  const schemaFor = (rule, source, index) => ({
+    head: (value) => head(value, index),
+    boxed,
     steps: [
       { key: 'source', render: source },
       { key: 'predicate', render: predicateStep },
@@ -210,6 +219,7 @@
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleOpLabel', 'Comparison')}
       value={rule.op ?? null}
       options={opOptions}
+      minWidth={140}
       triggerProps={{ 'data-counter-rule-op': '' }}
       onChange={(op) => change({ ...rule, op })}
     />
@@ -248,13 +258,13 @@
           {@render sourceStep(value, change, showFaults && fault ? faultIdOf(index) : '')}
         {/snippet}
         <div class="manager-iterative-rules-item" role="listitem">
-          {#if joinerWord && index > 0}
+          {#if joinerWord && index > 0 && !boxed}
             <span class="manager-iterative-rules-joiner" data-counter-rules-joiner={joiner}
               >{joinerWord}</span
             >
           {/if}
           <RuleRow
-            schema={schemaFor(rule, describedSource)}
+            schema={schemaFor(rule, describedSource, index)}
             value={rule}
             data-counter-rule={index}
             onChange={(next) => replaceAt(index, next)}

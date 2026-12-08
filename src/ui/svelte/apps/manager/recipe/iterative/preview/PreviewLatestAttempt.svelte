@@ -3,8 +3,7 @@
   The Preview's "Last session" (`ui-entity-editors` § Iterative Recipe Preview): an idle line
   before the first press, then one polite `Notice` that serves every Result and Refusal after it.
   A Result's evidence is what a rolled check was measured against and its rows, the chosen outcome,
-  or `—` and "Check off" for a landed session, then its ledger. Before the first press, a "Started
-  with" line above the idle line names each counter the step start's consumption moved.
+  or `—` and "Check off" for a landed session, then its ledger.
 
   Props:
   | prop | values | default | contract |
@@ -24,12 +23,10 @@
   import Notice from '../../../../../components/Notice.svelte';
   import CheckEvidenceRows from '../../../../crafting/detail/CheckEvidenceRows.svelte';
   import AttemptLedger from '../../../../journal/iterative/AttemptLedger.svelte';
-  import StartedSentence from '../../../../journal/iterative/StartedSentence.svelte';
 
   let { last, text } = $props();
 
   const display = $derived(last.raw ? executedCheckDisplay(last.raw) : null);
-  const started = $derived(last.started ?? null);
 </script>
 
 {#snippet evidence()}
@@ -52,9 +49,6 @@
 {/snippet}
 
 {#if last.state === 'idle'}
-  {#if started}<p class="iterative-preview-chosen" data-iterative-preview-started="">
-      <StartedSentence {started} />
-    </p>{/if}
   <EmptyState
     inline
     icon="fas fa-hand-pointer"

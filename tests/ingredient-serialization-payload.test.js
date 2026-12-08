@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the omitted-when-default table gained the any-one-of Tool groups
 /** Serialized ingredient payload contract. */
 
 import test from 'node:test';
@@ -9,9 +10,8 @@ installFoundryUtilsEnv();
 globalThis.game = { user: { isGM: true, name: 'GM' } };
 
 const { Ingredient, INGREDIENT_OMITTED_WHEN_DEFAULT } = await import('../src/models/Ingredient.js');
-const { IngredientSet, INGREDIENT_SET_OMITTED_WHEN_DEFAULT } = await import(
-  '../src/models/IngredientSet.js'
-);
+const { IngredientSet, INGREDIENT_SET_OMITTED_WHEN_DEFAULT } =
+  await import('../src/models/IngredientSet.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { ingredientSetToolsAreActive } = await import('../src/systems/toolCheckBonus.js');
 const { stripComponentsFromRecipeJson } = await import('../src/utils/recipeComponentReferences.js');
@@ -49,6 +49,7 @@ function maximalSet() {
     ingredientGroups: [{ id: 'grp-max', name: 'Metals', options: [maximalOption().toJSON()] }],
     essences: { fire: 2 },
     toolIds: ['tool-1'],
+    toolAlternatives: [{ id: 'alt-1', toolIds: ['tool-1', 'tool-2'] }],
     resultMapping: ['res-1'],
     resultGroupId: 'rg-1',
   });
@@ -171,10 +172,10 @@ test('a fully defaulted option omits every key in the ingredient table', () => {
 test('a fully defaulted option emits EXACTLY the un-omittable field set', () => {
   // The table-driven guards above are both scoped BY the table, so neither can see a key DELETED
   // from it.
-  assert.deepEqual(Object.keys(minimalOption().toJSON()).sort((a, b) => a.localeCompare(b)), [
-    'match',
-    'quantity',
-  ]);
+  assert.deepEqual(
+    Object.keys(minimalOption().toJSON()).sort((a, b) => a.localeCompare(b)),
+    ['match', 'quantity']
+  );
 });
 
 test('every INGREDIENT_SET_OMITTED_WHEN_DEFAULT key is a field toJSON can emit', () => {
@@ -196,10 +197,10 @@ test('a fully defaulted set omits every key in the ingredient-set table', () => 
 });
 
 test('a fully defaulted set emits EXACTLY the un-omittable field set', () => {
-  assert.deepEqual(Object.keys(minimalSet().toJSON()).sort((a, b) => a.localeCompare(b)), [
-    'id',
-    'ingredientGroups',
-  ]);
+  assert.deepEqual(
+    Object.keys(minimalSet().toJSON()).sort((a, b) => a.localeCompare(b)),
+    ['id', 'ingredientGroups']
+  );
 });
 
 test('a group emits EXACTLY {id, name, options} and omits none of its own keys', () => {
@@ -208,11 +209,10 @@ test('a group emits EXACTLY {id, name, options} and omits none of its own keys',
   // options.
   const [group] = maximalSet().toJSON().ingredientGroups;
 
-  assert.deepEqual(Object.keys(group).sort((a, b) => a.localeCompare(b)), [
-    'id',
-    'name',
-    'options',
-  ]);
+  assert.deepEqual(
+    Object.keys(group).sort((a, b) => a.localeCompare(b)),
+    ['id', 'name', 'options']
+  );
   // An UNNAMED group emits the same three keys.
   const unnamed = new IngredientSet({
     id: 'set-unnamed-group',
@@ -220,11 +220,10 @@ test('a group emits EXACTLY {id, name, options} and omits none of its own keys',
   }).toJSON().ingredientGroups[0];
 
   assert.equal(unnamed.name, '', 'the group name defaulted');
-  assert.deepEqual(Object.keys(unnamed).sort((a, b) => a.localeCompare(b)), [
-    'id',
-    'name',
-    'options',
-  ]);
+  assert.deepEqual(
+    Object.keys(unnamed).sort((a, b) => a.localeCompare(b)),
+    ['id', 'name', 'options']
+  );
 });
 
 test('a defaulted option and set rebuild every omitted field to the omitted value', () => {
@@ -276,10 +275,10 @@ test('a nested alternative is filtered by the same table as its parent option', 
   const json = maximalOption().toJSON();
   const [alternative] = json.alternatives;
 
-  assert.deepEqual(Object.keys(alternative).sort((a, b) => a.localeCompare(b)), [
-    'match',
-    'quantity',
-  ]);
+  assert.deepEqual(
+    Object.keys(alternative).sort((a, b) => a.localeCompare(b)),
+    ['match', 'quantity']
+  );
   assert.ok(!('systemItemId' in alternative), 'and the duplicate is gone from the branch too');
 });
 
@@ -315,7 +314,9 @@ test('an empty checkOutcomeIds is omitted from both result-group emitters', () =
     id: 'r-groups',
     name: 'Groups',
     metadata: METADATA,
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
     steps: [
       {
         id: 'step-1',
@@ -345,7 +346,9 @@ test('a defaulted result group emits EXACTLY the un-omittable field set', () => 
     id: 'r-group-keys',
     name: 'Group Keys',
     metadata: METADATA,
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
     steps: [
       {
         id: 'step-1',
@@ -430,7 +433,9 @@ function groupedRecipeJson(componentIds) {
         })),
       },
     ],
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
   }).toJSON();
 }
 
@@ -465,7 +470,9 @@ test('the component-delete cascade KEEPS a flat-authored set data', () => {
     ingredientSets: [
       { id: 'set-1', ingredients: [{ componentId: 'iron' }, { componentId: 'copper' }] },
     ],
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
   };
 
   const { json } = stripComponentsFromRecipeJson(flat, ['iron']);
@@ -489,7 +496,9 @@ test('a flat-authored set whose every ingredient is deleted is still dropped', (
     name: 'Flat',
     metadata: METADATA,
     ingredientSets: [{ id: 'set-1', ingredients: [{ componentId: 'iron' }] }],
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
   };
 
   const { json } = stripComponentsFromRecipeJson(flat, ['iron']);
@@ -501,8 +510,12 @@ test('an essence-only set survives the component cascade WITHOUT an empty alias'
     id: 'r-essence',
     name: 'Essence',
     metadata: METADATA,
-    ingredientSets: [{ id: 'set-1', essences: { fire: 2 }, ingredients: [{ componentId: 'iron' }] }],
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    ingredientSets: [
+      { id: 'set-1', essences: { fire: 2 }, ingredients: [{ componentId: 'iron' }] },
+    ],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
   };
 
   const { json } = stripComponentsFromRecipeJson(essenceOnly, ['iron']);
@@ -528,7 +541,9 @@ test('the tag cascade drops the stale mirror instead of leaving it naming the ta
         ],
       },
     ],
-    resultGroups: [{ id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] }],
+    resultGroups: [
+      { id: 'rg-1', name: 'Output', results: [{ id: 'res-1', componentId: 'c-out' }] },
+    ],
   }).toJSON();
   // A payload written before the retirement still carries the alias; the cascade must not
   // hand it forward.

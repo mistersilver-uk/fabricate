@@ -19,9 +19,7 @@
 -->
 <script>
   import Button from '../../../../../components/Button.svelte';
-  import Field from '../../../../../components/Field.svelte';
   import InspectorCard from '../../../../../components/InspectorCard.svelte';
-  import ListRow from '../../../../../components/ListRow.svelte';
   import Notice from '../../../../../components/Notice.svelte';
   import StatusToggle from '../../../../../components/StatusToggle.svelte';
   import PreviewAsPicker from '../../../checks/PreviewAsPicker.svelte';
@@ -50,7 +48,7 @@
   );
 </script>
 
-<InspectorCard data-iterative-preview-setup="">
+<InspectorCard class="iterative-preview-setup-card" data-iterative-preview-setup="">
   {#snippet title()}{text(
       'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.SetupTitle',
       'Simulate this recipe'
@@ -62,6 +60,7 @@
   {#snippet trailing()}
     <Button
       icon="fas fa-rotate-left"
+      class="iterative-preview-restart"
       {disabled}
       onclick={onRestart}
       data-iterative-preview-restart=""
@@ -69,28 +68,22 @@
     >
   {/snippet}
   <div class="iterative-preview-setup">
-    <Field as="div">
-      <span>{characterLabel}</span>
-      <div class="iterative-preview-setup-picker">
-        <PreviewAsPicker
-          {actors}
-          value={actorId}
-          label={characterLabel}
-          {disabled}
-          triggerData={{ 'data-iterative-preview-character': '' }}
-          onChoose={onChooseActor}
-        />
-      </div>
-    </Field>
+    <span class="iterative-preview-setup-label">{characterLabel}</span>
+    <div class="iterative-preview-setup-picker">
+      <PreviewAsPicker
+        {actors}
+        value={actorId}
+        label={characterLabel}
+        {disabled}
+        triggerData={{ 'data-iterative-preview-character': '' }}
+        onChoose={onChooseActor}
+      />
+    </div>
     {#if prerequisites}
-      <Field as="div">
-        <span id={prerequisitesId}>{prerequisites.label}</span>
-        {#if prerequisites.hint}<p
-            class="iterative-preview-setup-check"
-            data-iterative-preview-requirements-hint=""
-          >
-            {prerequisites.hint}
-          </p>{/if}
+      <span class="iterative-preview-setup-label is-top" id={prerequisitesId}
+        >{prerequisites.label}</span
+      >
+      <div class="iterative-preview-setup-value">
         {#if prerequisites.fault}
           <div data-iterative-preview-requirements="fault">
             <FaultLine faults={[{ message: prerequisites.fault }]} {text} />
@@ -107,42 +100,48 @@
             data-iterative-preview-requirements=""
           >
             {#each prerequisites.rows as row (row.id)}
-              <ListRow
-                name={row.name}
-                bodyBasis="fill"
+              <div
+                class="iterative-preview-setup-requirement"
                 data-iterative-preview-requirement={row.id}
                 data-met={String(row.met)}
                 data-treated={row.treated ? '' : undefined}
               >
-                {#snippet leading()}<PrerequisiteGlyph
-                    met={row.met}
-                    verdict={row.verdict}
-                  />{/snippet}
-                {#snippet trailing()}{#if row.toggle}<StatusToggle
-                      as={row.toggle.as}
-                      on={row.toggle.on}
-                      label={row.toggle.label}
-                      ariaLabel={row.toggle.name}
-                      {disabled}
-                      onclick={() => onTreatAsMet(row.id, !row.toggle.on)}
-                      data-iterative-preview-treat={row.toggle.as}
-                    />{/if}{/snippet}
-              </ListRow>
+                <PrerequisiteGlyph met={row.met} verdict={row.verdict} />
+                <span class="iterative-preview-setup-requirement-name">{row.name}</span>
+                {#if row.toggle}
+                  {#snippet treatName()}{row.toggle.label}{/snippet}
+                  <StatusToggle
+                    as={row.toggle.as}
+                    on={row.toggle.on}
+                    label={treatName}
+                    ariaLabel={row.toggle.name}
+                    {disabled}
+                    onclick={() => onTreatAsMet(row.id, !row.toggle.on)}
+                    data-iterative-preview-treat={row.toggle.as}
+                  />
+                {/if}
+              </div>
             {/each}
           </div>
         {/if}
-      </Field>
+        {#if prerequisites.hint}<p
+            class="iterative-preview-setup-hint"
+            data-iterative-preview-requirements-hint=""
+          >
+            {prerequisites.hint}
+          </p>{/if}
+      </div>
     {/if}
-    <Field as="div">
-      <span>{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Check', 'Check')}</span>
-      <p
-        class="iterative-preview-setup-check"
-        data-iterative-preview-check-sentence
-        data-iterative-preview-check={checkOff ? 'off' : undefined}
-      >
-        {checkSentence}
-      </p>
-    </Field>
+    <span class="iterative-preview-setup-label"
+      >{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Check', 'Check')}</span
+    >
+    <p
+      class="iterative-preview-setup-check"
+      data-iterative-preview-check-sentence
+      data-iterative-preview-check={checkOff ? 'off' : undefined}
+    >
+      {checkSentence}
+    </p>
     {#if resetNotice}
       <div class="iterative-preview-setup-wide">
         <Notice
@@ -159,31 +158,74 @@
 </InspectorCard>
 
 <style>
+  /* The prototype's grid: a label column, then the value, one row per setup fact. */
   .iterative-preview-setup {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-    gap: var(--fab-space-3);
+    grid-template-columns: 100px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--fab-space-2) var(--fab-space-3);
     min-width: 0;
+  }
+  .iterative-preview-setup-label {
+    color: var(--fab-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .iterative-preview-setup-label.is-top {
+    align-self: start;
+    padding-top: var(--fab-space-1);
   }
   .iterative-preview-setup-wide {
     grid-column: 1 / -1;
     min-width: 0;
   }
   .iterative-preview-setup-picker {
-    align-self: flex-start;
+    justify-self: start;
     max-width: 100%;
+    min-width: 0;
+  }
+  .iterative-preview-setup-value {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-1);
     min-width: 0;
   }
   .iterative-preview-setup-requirements {
     display: flex;
     flex-direction: column;
-    gap: var(--fab-space-2);
+    gap: var(--fab-space-chip);
     min-width: 0;
   }
-  .iterative-preview-setup-check {
+  .iterative-preview-setup-requirement {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+    min-width: 0;
+    box-sizing: border-box;
+    /* As tall as the Character select (its 26px portrait, 4px inset and border), and so as tall with the switch as without it: a met row never moves its neighbours. */
+    min-height: 36px;
+    padding: var(--fab-space-1) var(--fab-space-3);
+    border: 1px solid var(--fab-border);
+    border-radius: 9px;
+    background: var(--fab-bg-1);
+    color: var(--fab-text-secondary);
+    font-size: 11.5px;
+  }
+  .iterative-preview-setup-requirement-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .iterative-preview-setup-check,
+  .iterative-preview-setup-hint {
     margin: 0;
     font-size: 11px;
     line-height: 1.5;
+  }
+  .iterative-preview-setup-check {
     color: var(--fab-text-secondary);
+  }
+  .iterative-preview-setup-hint {
+    color: var(--fab-text-muted);
   }
 </style>
