@@ -21,7 +21,7 @@
   | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
   | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
   | `boxed` | boolean | `false` | each rule is its own bordered row, left-aligned with a quiet cross at the end, no glyph or leading "When", and the `joiner` word leading every row after the first instead of standing above it; `IterativeStepConfig.svelte`'s success and failure rules |
-  | `plain` | boolean | `false` | with `boxed`, each rule is drawn without its box: the field chain left to right and the quiet cross straight after it; the Crafting Action editor's counter rules |
+  | `columns` | boolean | `false` | with `boxed`, the rules lie three to a line (one on a narrow card) rather than one to a line; the Crafting Action editor's counter rules |
   | `outcome` | boolean | `false` | the rules decide an outcome, so the source `Select` omits Session number and Previous action; a step's Ends when rules |
   | `leadWord` | boolean | `true` | `false` draws no leading "When" before each rule, for a caller whose own heading already says it (`ProducedWhenLines.svelte`) |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
@@ -85,7 +85,7 @@
     showFaults = true,
     leadWord = true,
     boxed = false,
-    plain = false,
+    columns = false,
     outcome = false,
     joiner = '',
     adderLabel = '',
@@ -164,7 +164,6 @@
   const schemaFor = (rule, source, index) => ({
     head: (value) => head(value, index),
     boxed,
-    plain,
     steps: [
       { key: 'source', render: source },
       { key: 'predicate', render: predicateStep },
@@ -240,7 +239,12 @@
   {/if}
 {/snippet}
 
-<div class="manager-iterative-rules" bind:this={root} data-counter-rules {...rest}>
+<div
+  class={['manager-iterative-rules', columns && 'has-columns']}
+  bind:this={root}
+  data-counter-rules
+  {...rest}
+>
   {#if combineControl && list.length > 1}
     <div class="manager-iterative-rules-combine">
       <SegmentedControl
@@ -256,7 +260,11 @@
     <p class="manager-iterative-rules-empty" data-counter-rules-empty>{emptyText}</p>
   {/if}
   {#if list.length > 0}
-    <div class="manager-iterative-rules-list" role="list" aria-label={ariaLabel || undefined}>
+    <div
+      class={['manager-iterative-rules-list', columns && 'is-columns']}
+      role="list"
+      aria-label={ariaLabel || undefined}
+    >
       {#each list as rule, index (index)}
         {@const fault = ruleFault(rule, context)}
         {#snippet describedSource(value, change)}
@@ -306,6 +314,35 @@
   .manager-iterative-rules-combine {
     justify-self: start;
     max-width: 100%;
+  }
+
+  /* Three boxed rules to a line, one to a line once the card is narrow. */
+  .manager-iterative-rules.has-columns {
+    container: fabricate-counter-rules / inline-size;
+  }
+
+  .manager-iterative-rules-list.is-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  @container fabricate-counter-rules (max-width: 34rem) {
+    .manager-iterative-rules-list.is-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* In a column the quiet cross sits in the box's corner, so it never wraps onto a line of its own. */
+  .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-line.is-boxed) {
+    position: relative;
+    padding-inline-end: var(--fab-space-6);
+  }
+
+  .manager-iterative-rules-list.is-columns :global(.fabricate-rule-row-remove) {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 2px;
+    margin: 0;
   }
 
   .manager-iterative-rules-joiner {

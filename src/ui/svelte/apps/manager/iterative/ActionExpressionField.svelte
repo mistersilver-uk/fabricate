@@ -16,6 +16,7 @@
   | `recipeValues` | `{ id, label }[]` | `[]` | each is offered as `@recipe.<id>` where the profile reads it |
   | `faults` | `{ code, reason? }[]` | `[]` | this amount's marks |
   | `tokens` | boolean | `true` | `false` offers no token buttons under the input, for a caller whose card explains the formula's roots in a callout |
+  | `size` | `30` \| `34` | `30` | the input's control height, so a row of 34px controls keeps its input level with them |
   | `reading` | `(expression) => string` \| `null` | `null` | the caller's own reading of the whole expression; `null` and `''` draw none |
   | `ariaLabel` / `kind` | strings | `''` / `'cost'` | the input's name, and the value of its `data-iterative-amount` hook |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -42,6 +43,7 @@
     faults = [],
     reading = null,
     tokens: offerTokens = true,
+    size = 30,
     ariaLabel = '',
     kind = 'cost',
     text = (_key, fallback) => fallback,
@@ -72,7 +74,7 @@
 </script>
 
 <div class="manager-iterative-amount">
-  <Field as="div" size={30} invalid={blocking}>
+  <Field as="div" {size} invalid={blocking}>
     <RollDataExpressionInput
       data-iterative-amount={kind}
       aria-label={ariaLabel}

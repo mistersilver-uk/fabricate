@@ -133,6 +133,7 @@
       <div class="manager-iterative-category-run">
         {#each categories as name (name)}
           <Chip
+            density="action"
             removable
             removeLabel={interpolate(
               text('FABRICATE.Admin.Manager.Iterative.RemoveCategory', 'Remove category {name}'),
@@ -143,7 +144,7 @@
           >
         {/each}
         <Select
-          size="inline"
+          size="toolbar"
           value={null}
           options={remaining}
           disabled={remaining.length === 0}

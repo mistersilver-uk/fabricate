@@ -451,14 +451,14 @@ function prerequisiteCases() {
       suffix: 's',
       label: 'character prerequisites chosen',
       state: 'actionPrerequisites',
-      expectSelector: `${CARD} .fabricate-set-picker:has([data-set-picker-token="lab-guild-crafter"])`,
+      expectSelector: `${CARD} [data-iterative-prerequisite="lab-guild-crafter"]`,
       expectCenterHit: `${CARD} [data-iterative-prerequisites-add]`,
     }),
     card({
       suffix: 's-empty',
       label: 'no character prerequisite chosen',
       state: 'actionPrerequisitesEmpty',
-      expectSelector: `${CARD}:has(.fabricate-set-picker) [data-iterative-prerequisites-empty]`,
+      expectSelector: `${CARD} [data-iterative-prerequisites-empty]`,
     }),
     card({
       suffix: 's-none',
@@ -489,9 +489,8 @@ function prerequisiteCases() {
         { selector: `${CARD} [data-iterative-prerequisites-add]` },
       ],
       // The panel is portaled to the manager root.
-      expectSelector:
-        '.fabricate-set-picker-popover [data-popover-option="lab-guild-crafter"] .fabricate-set-picker-option-meta',
-      expectCenterHit: '.fabricate-set-picker-popover [data-popover-option="lab-guild-crafter"]',
+      expectSelector: '[data-popover-option="lab-guild-crafter"]',
+      expectCenterHit: '[data-popover-option="lab-guild-crafter"]',
     }),
   ];
 }

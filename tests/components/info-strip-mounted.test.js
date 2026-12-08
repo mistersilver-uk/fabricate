@@ -187,7 +187,7 @@ describe('InfoStrip', () => {
     });
     const wrapper = stripIn(root).querySelector('.fabricate-info-strip-facts');
     assert.ok(wrapper.classList.contains('fabricate-info-strip-facts--detailed'), 'a grid');
-    const [detailed, plain] = wrapper.querySelectorAll('.fabricate-info-strip-fact');
+    const detailed = wrapper.querySelector('.fabricate-info-strip-fact');
     assert.ok(detailed.classList.contains('fabricate-info-strip-fact--detail'));
     const line = detailed.querySelector(':scope > .fabricate-info-strip-detail');
     assert.equal(line.textContent, 'Set per action.');
@@ -195,8 +195,10 @@ describe('InfoStrip', () => {
       line.previousElementSibling.matches('.fabricate-info-strip-value'),
       'after the value, inside the fact'
     );
-    assert.ok(!plain.classList.contains('fabricate-info-strip-fact--detail'));
-    assert.ok(!plain.querySelector('.fabricate-info-strip-detail'), 'no line unpassed');
+    assert.equal(wrapper.querySelectorAll('.fabricate-info-strip-fact').length, 1);
+    const lead = stripIn(root).querySelector(':scope > .fabricate-info-strip-lead');
+    assert.equal(lead.querySelector('.fabricate-info-strip-value').textContent, '1d20');
+    assert.ok(!lead.querySelector('.fabricate-info-strip-detail'), 'no line unpassed');
   });
 
   it('keeps the flex facts wrapper when no fact carries a detail', async () => {

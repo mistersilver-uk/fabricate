@@ -27,7 +27,6 @@
 
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import Select from '../../../components/Select.svelte';
@@ -108,7 +107,6 @@
   )}{/snippet}
 
 <InspectorCard data-iterative-section="costs">
-  {#snippet leading()}<Chip tone="neutral" mono>1</Chip>{/snippet}
   {#snippet title()}{text('FABRICATE.Admin.Manager.Iterative.SectionCosts', 'Costs')}{/snippet}
   {#snippet note()}{text(
       'FABRICATE.Admin.Manager.Iterative.SectionCostsNote',
@@ -188,6 +186,7 @@
               >
               <Select
                 size="inline"
+                class="manager-iterative-cost-counter"
                 ariaLabel={text(
                   'FABRICATE.Admin.Manager.Iterative.CostCounterLabel',
                   'Cost counter'
@@ -257,8 +256,36 @@
 <style>
   .manager-iterative-costs {
     display: grid;
-    gap: var(--fab-space-3);
+    gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  /* A counter's name reads whole in the select rather than clipping to a narrow trigger. */
+  .manager-iterative-cost-line :global(.manager-iterative-cost-counter),
+  .manager-iterative-cost-line :global(.manager-iterative-cost-counter button) {
+    min-width: 8rem;
+  }
+
+  /* The cost row's switch and its name are set at the prototype's smaller scale. */
+  .manager-iterative-cost-line :global(.fabricate-toggle .manager-status-toggle-name) {
+    font-size: 11.5px;
+    font-weight: 400;
+  }
+
+  .manager-iterative-cost-line :global(.fabricate-toggle .manager-status-toggle-track) {
+    width: 30px;
+    height: 18px;
+    flex-basis: 30px;
+  }
+
+  .manager-iterative-cost-line :global(.fabricate-toggle .manager-status-toggle-knob) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .manager-iterative-cost-line :global(.fabricate-toggle.is-on .manager-status-toggle-knob) {
+    /* ratchet-exempt(design-system): knob travel derived from the track and knob sizes, not spacing */
+    margin-left: 12px;
   }
 
   /* Each cost is its own bordered row, its toggle and cross at the far end. */

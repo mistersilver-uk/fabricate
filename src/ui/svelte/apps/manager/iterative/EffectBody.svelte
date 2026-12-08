@@ -142,13 +142,16 @@
         >
         {#each outcomes as outcome, position (outcome.id)}
           <SelectionCheckbox
+            density="comfortable"
             checked={ticked.includes(outcome.id)}
             ariaLabel={outcome.name}
             data-iterative-effect-outcome={outcome.id}
             onChange={(on) => toggleOutcome(outcome.id, on)}
           >
             {#snippet label()}
-              <Chip tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
+              <Chip
+                density="row"
+                tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
                 >{outcome.name}</Chip
               >
             {/snippet}
@@ -245,6 +248,8 @@
       {circumstancesOn}
       {text}
       combineControl={false}
+      boxed
+      columns
       showFaults={open}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.WorkpieceRules', 'Workpiece rules')}
       data-iterative-effect-rules
@@ -256,6 +261,7 @@
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.EffectHeading', 'Effect')}</Kicker>
     <div class="manager-iterative-when-line">
       <EffectLine
+        tokens={false}
         op={effect.op}
         opOptions={isStatus ? statusOpOptions(text) : effectOpOptions(text)}
         opLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
@@ -313,7 +319,7 @@
   .manager-iterative-when-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--fab-space-2);
   }
 

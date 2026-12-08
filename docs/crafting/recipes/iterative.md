@@ -253,7 +253,7 @@ A card whose cost the workpiece cannot pay reads "Needs {amount} {counter}; the 
 
 You author Adjustments on the **Adjustments** card of the Sessions screen, described under [Adjustments](#adjustments).
 You choose an action's prerequisites in the action editor, under **How it is taken**.
-The **Character** group there lists them, and **Prerequisite** opens a picker over the world's Character Prerequisites, where each option shows its rule.
+The **Character** group there shows each one as a chip with a cross to remove it, and **+ Prerequisite** opens a searchable picker over the world's Character Prerequisites that are not yet chosen, where each option shows its rule and picking one adds it.
 **Manage prerequisites** opens the world's prerequisite library.
 With none chosen, the editor reads "Anyone at the workbench can take this action."
 A chosen prerequisite that the world no longer has shows a notice with **Remove**.

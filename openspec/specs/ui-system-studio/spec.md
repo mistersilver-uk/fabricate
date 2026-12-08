@@ -1713,17 +1713,20 @@ That status is drawn as the recipe editor draws its own, beside the title at the
 The count and the blocking notice count only critical issues, so a Crafting Action with only warnings reads `Ready` and each warning is drawn only as its field mark.
 
 - A Crafting Action with blocking issues still saves, and the editor states that players cannot take it until those issues are fixed, marking each affected field.
-- Identity edits the icon, the label, a player-facing description, and categories, chosen from the categories the system's Crafting Actions already use or created in place.
-  While every category the system's Crafting Actions use is already on the action, a note under the category Add reads "{label} is already in every category.", where `{label}` is the action's draft label.
-  The category Add stays enabled, because its panel is also where a category is removed.
-  With no category in the system the note is hidden.
+- Identity edits the icon, the label, a player-facing description, and categories, each a removable chip, added from the categories the system's Crafting Actions already use through the "+ Category" select, or created in place.
+  The select lists only the categories the action lacks and adds the one chosen at once.
+  While every category the system's Crafting Actions use is already on the action, the select is disabled and a note beside it reads "{label} is already in every category.", where `{label}` is the action's draft label.
+  With no category in the system the note instead says there are none yet.
 - Creating a category refuses an exact case-insensitive duplicate and suggests a near match.
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
   A free action says that nothing counts down, that every-session effects do not apply and that the circumstance stays.
   An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
-- "How it is taken" also edits the Character Prerequisites a character must meet, picked from the world library through a staged set picker whose options show each entry's test.
-  The picker's Add never disables, because its panel is also where a chosen prerequisite is removed.
-  The prerequisite picker's Add reads "Prerequisite".
+- "How it is taken" also edits the Character Prerequisites a character must meet.
+  Each chosen one is an info chip with a glyph and a cross.
+  The "+ Prerequisite" picker beside them searches the world library, lists only the entries not yet chosen with each entry's test, and adds the one picked at once; it is disabled once every entry is chosen.
+- The counter rules in "How it is taken" are each a bordered box like a cost row, three to a line, and one to a line on a narrow card.
+- An effect's workpiece rules are drawn the same way, and its amount has no token buttons under it.
+  An effect's operation control, counter select and amount are all 34px, and each outcome tick is a 22px box with its outcome chip level with it on one line.
   Availability rules come before Character Prerequisites.
   With none chosen, known or gone, it says anyone at the workbench can take the action, and with none in the world it offers "Manage prerequisites", which opens World › Character prerequisites.
   An id the world library no longer holds is never a picker token: it is a danger notice saying it is no longer a character prerequisite, with Remove, a picker change keeps it, and it counts in the blocking notice.
@@ -1736,7 +1739,7 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   Each cost is its own bordered row with its toggle and the picker rows' subtle remove cross at the end, and its amount offers no token buttons.
   An info callout above "From counters" names what a formula can read and carries a button that opens the documentation of formulas and counter properties.
   "From counters" and "Materials" each lead with a glyph, and a rule separates them.
-- "How it is taken" draws "Uses a session" over its note beside the switch, and each counter rule left to right as a counter, a comparison and a value followed by the subtle remove cross, with All or Any above two or more.
+- "How it is taken" draws "Uses a session" over its note beside the switch, and each counter rule as a counter, a comparison and a value with the subtle remove cross, with All or Any above two or more.
 - Costs also edit Materials, each used up once per Iterative Attempt from the crafting character's component sources and satisfied by any one of its options, a component and quantity or a currency amount.
   A reference to a missing component or currency unit is a blocking issue marked on its material; a currency option while the system's currency is off is marked, blocking only when every option of its material is currency.
 - Check chooses between rolling the system's routed crafting check and no check.

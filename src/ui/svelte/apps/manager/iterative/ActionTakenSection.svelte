@@ -20,15 +20,18 @@
   - "Uses a session" is a staged `aria-pressed` toggle, because the editor applies on Save, named by
     its `aria-label`, with the name and the session note stacked beside it and the note its
     description.
-  - The prerequisite picker gets only the ids the library holds; each other id is a danger notice
-    with Remove, and a picker change keeps those ids. Its Add never disables, because its panel is
-    also where a chosen prerequisite is removed.
+  - Each chosen prerequisite is an info chip with a glyph and a cross, and the "+ Prerequisite"
+    picker lists the ones not yet chosen, with a search and each one's rule, adding the one picked
+    at once; it is disabled once every prerequisite is chosen. Each other id is a danger notice with
+    Remove, and a change keeps those ids.
 -->
 <script>
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import Button from '../../../components/Button.svelte';
-  import SetPicker from '../../../components/SetPicker.svelte';
+  import Chip from '../../../components/Chip.svelte';
+  import SearchablePopover from '../../../components/SearchablePopover.svelte';
+  import { interpolate } from '../checks/checksCopy.js';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
@@ -76,6 +79,12 @@
       ?.querySelector('[data-iterative-prerequisites-add], [data-iterative-prerequisites-manage]')
       ?.focus();
   const chosen = $derived(splitPrerequisiteIds(draft.prerequisiteIds, prerequisites));
+  const chosenOptions = $derived(
+    chosen.known.map((id) => options.find((option) => option.id === id))
+  );
+  const unchosen = $derived(options.filter((option) => !chosen.known.includes(option.id)));
+
+  const removed = (id) => arrayOrEmpty(draft.prerequisiteIds).filter((held) => held !== id);
 
   function setPrerequisites(ids) {
     edit((action) => {
@@ -133,7 +142,7 @@
       {circumstances}
       {circumstancesOn}
       boxed
-      plain
+      columns
       {text}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}
       emptyText={text(
@@ -173,26 +182,63 @@
           >
         </Button>
       {:else}
-        <SetPicker
-          value={chosen.known}
-          {options}
-          label={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesHeading', 'Character')}
-          searchLabel={text(
-            'FABRICATE.Admin.Manager.Iterative.PrerequisitesSearch',
-            'Search character prerequisites'
-          )}
-          addLabel={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd', 'Prerequisite')}
-          addProps={{ 'data-iterative-prerequisites-add': '' }}
-          onChange={(ids) => setPrerequisites([...ids, ...chosen.missing])}
-        />
-        {#if chosen.known.length === 0 && chosen.missing.length === 0}
-          <p class="manager-iterative-note" data-iterative-prerequisites-empty>
-            {text(
-              'FABRICATE.Admin.Manager.Iterative.PrerequisitesEmpty',
-              'Anyone at the workbench can take this action.'
+        <Kicker
+          >{text('FABRICATE.Admin.Manager.Iterative.PrerequisitesHeading', 'Character')}</Kicker
+        >
+        <div class="manager-iterative-prerequisite-run">
+          {#each chosenOptions as option (option.id)}
+            <Chip
+              density="action"
+              tone="info"
+              icon="fas fa-user-check"
+              removable
+              removeLabel={interpolate(
+                text(
+                  'FABRICATE.Admin.Manager.Iterative.RemovePrerequisite',
+                  'Remove prerequisite {name}'
+                ),
+                { name: option.label }
+              )}
+              onRemove={() => setPrerequisites(removed(option.id))}
+              data-iterative-prerequisite={option.id}>{option.label}</Chip
+            >
+          {/each}
+          {#if chosen.known.length === 0 && chosen.missing.length === 0}
+            <span class="manager-iterative-note" data-iterative-prerequisites-empty>
+              {text(
+                'FABRICATE.Admin.Manager.Iterative.PrerequisitesEmpty',
+                'Anyone at the workbench can take this action.'
+              )}
+            </span>
+          {/if}
+          <SearchablePopover
+            options={unchosen}
+            value=""
+            disabled={unchosen.length === 0}
+            triggerButton={{ role: 'neutral' }}
+            triggerLabel={text(
+              'FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd',
+              '+ Prerequisite'
             )}
-          </p>
-        {/if}
+            triggerProps={{ 'data-iterative-prerequisites-add': '' }}
+            ariaLabel={text(
+              'FABRICATE.Admin.Manager.Iterative.PrerequisitesAddLabel',
+              'Add a character prerequisite'
+            )}
+            panelLabel={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesHeading', 'Character')}
+            searchLabel={text(
+              'FABRICATE.Admin.Manager.Iterative.PrerequisitesSearch',
+              'Search character prerequisites'
+            )}
+            searchPlaceholder={text(
+              'FABRICATE.Admin.Manager.Iterative.PrerequisitesSearch',
+              'Search character prerequisites'
+            )}
+            showFilteredCount
+            compactOptionRows
+            onSelect={(id) => setPrerequisites([...chosen.known, id, ...chosen.missing])}
+          />
+        </div>
       {/if}
       <MissingPrerequisiteNotices
         ids={chosen.missing}
@@ -206,6 +252,14 @@
 </InspectorCard>
 
 <style>
+  .manager-iterative-prerequisite-run {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
   .manager-iterative-prerequisites {
     display: grid;
     gap: var(--fab-space-2);
