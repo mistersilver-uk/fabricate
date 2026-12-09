@@ -342,14 +342,14 @@ describe('the Sessions screen: Every session and Statuses', () => {
       );
     });
 
-    it('offers the Circumstance source and @circumstance tokens only while on', async () => {
+    it('offers the Circumstance source only while on, and no token buttons under the amount', async () => {
       const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
-      const tokens = () =>
-        $$(`${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`).map(
-          (token) => token.textContent.trim()
-        );
       await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOn(structuredClone(LIBRARY)) });
-      assert.ok(tokens().includes('@circumstance.good'), 'the amount offers the tokens');
+      assert.deepEqual(
+        $$(`${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`),
+        [],
+        'the amount offers no quick-add tokens'
+      );
       await press(`${EFFECT('cool')} [data-counter-rules-add] [data-rule-row-preset]`);
       assert.ok(selectOptionValues(target, source).includes('circumstance'));
       chooseSelectOption(target, source, 'circumstance');
@@ -360,14 +360,9 @@ describe('the Sessions screen: Every session and Statuses', () => {
       assert.ok($(`${EFFECT('cool')} [data-counter-rule-circumstances]`));
     });
 
-    it('offers neither the Circumstance source nor its tokens while off', async () => {
+    it('offers no Circumstance source while off', async () => {
       const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
       await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOff(structuredClone(LIBRARY)) });
-      const tokens = $$(
-        `${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`
-      );
-      assert.ok(tokens.length > 0, 'the amount offers tokens');
-      assert.ok(tokens.every((token) => !token.textContent.includes('@circumstance')));
       await press(`${EFFECT('cool')} [data-counter-rules-add] [data-rule-row-preset]`);
       assert.ok(!selectOptionValues(target, source).includes('circumstance'));
     });

@@ -182,7 +182,7 @@
 {#snippet sourceStep(rule, change, describedBy = '')}
   <Select
     size="inline"
-    fill
+    fill={columns}
     class="manager-iterative-rule-source"
     ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleSourceLabel', 'Rule source')}
     value={ruleSourceKey(rule)}
@@ -220,7 +220,7 @@
   {:else}
     <Select
       size="inline"
-      fill
+      fill={columns}
       class="manager-iterative-rule-op"
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleOpLabel', 'Comparison')}
       value={rule.op ?? null}

@@ -88,6 +88,7 @@
       targetDescribedBy={targetMissing ? faultId : ''}
       amount={typed ?? String(entry.amount ?? '')}
       profile="everySession"
+      tokens={false}
       {counters}
       circumstances={circumstancesOn ? (circumstances ?? []) : []}
       {text}
@@ -115,6 +116,8 @@
     </div>
     <CounterRuleList
       rules={arrayOrEmpty(when.rules)}
+      boxed
+      columns
       combine={when.combine ?? 'all'}
       counterSources={counters}
       {actions}
