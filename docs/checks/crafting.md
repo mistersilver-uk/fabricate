@@ -69,7 +69,7 @@ The macro calculates only the DC, and it starts from the recipe's chosen tier, o
 If no macro is linked, it fails, or it returns something that is not a number, that starting value stands.
 See the [Dynamic DC Macro API example]({% link api/crafting-engine.md %}#dynamic-dc-macro) for the inputs the macro receives and a working script.
 
-Under a **Character value** target the same control reads **How the adjustment is set**, and the macro returns the number to reach or roll under.
+Under a **Character value** target the same control reads **How the adjustment is set**, the macro starts from the target already worked out from the character value, and it returns the number to reach or roll under.
 
 ## Route results with outcome tiers
 
@@ -213,7 +213,7 @@ It can force the outcome, step the outcome tier, or break Tools.
 Forcing and stepping work whatever the breakage mode is.
 Choose **Add trigger** to author the first condition.
 Under **And the outcome**, a trigger can also force **Automatic success** or **Automatic failure**, whatever the roll total says.
-The Tools break when any one trigger matches, so triggers stack as an "or".
+Triggers that break Tools stack as an "or", so the Tools break when any one of them matches.
 On a failed check this also needs **Break tools on a failed check** switched on under **On failure**, because a failed check evaluates no Tool breakage while it is off.
 
 Set what a trigger watches with **When**.
@@ -464,7 +464,7 @@ The Crafting tab also reports the outcome in place, so the player sees what the 
 {% include screenshot.html case="player-crafting-roll-result" %}
 
 Close the dialog, or press Escape, to abort the attempt.
-Nothing is rolled, consumed or recorded.
+Nothing further is rolled, consumed or recorded.
 A stage you already began from the Journal stays begun, with its materials spent, until you resolve it.
 The player who selects **Roll check** in the Journal gets the roll prompt.
 
