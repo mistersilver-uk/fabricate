@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the lab world's one assembly point; this round added the any-one-of tools and long-goal fixtures it wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';

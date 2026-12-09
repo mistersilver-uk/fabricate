@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the new tests act on the removable category tokens of the editor this file already mounts
 /**
  * The Crafting Action editor, mounted over the real route model and library section:
  * its five cards, staged edits and Save, the field marks against the readiness evaluation, Check,

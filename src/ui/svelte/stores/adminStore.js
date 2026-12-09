@@ -1151,6 +1151,15 @@ function _plainTextDescription(value) {
 
 // --- Public factory ---
 
+/**
+ * Each any-one-of group's Tool id list on one scope; inline, since this gateway's import surface is
+ * pinned and `models/toolAlternatives.js` is not on it.
+ */
+const groupToolLists = (scope) =>
+  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).map(
+    (group) => group?.toolIds
+  );
+
 /** Create a new adminStore. `services` carries every side effect; this module never touches `game.*`. */
 export function createAdminStore(services) {
   // --- Input writables ---
@@ -2997,15 +3006,6 @@ export function createAdminStore(services) {
     }
     return usage;
   }
-
-  /**
-   * Each any-one-of group's Tool id list on one scope; inline, since this gateway's import surface
-   * is pinned and `models/toolAlternatives.js` is not on it.
-   */
-  const groupToolLists = (scope) =>
-    (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).map(
-      (group) => group?.toolIds
-    );
 
   /**
    * Every tool id one recipe requires, from all four places a recipe names them: a top-level

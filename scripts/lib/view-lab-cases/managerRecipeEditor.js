@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the cases of this registry stay beside their siblings; this round added the any-one-of Tools frame and the goal long-name frame
 /**
  * System scope: the recipe editor tabs, its crafting-modifier states and the Access route.
  */

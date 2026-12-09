@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the cases of this registry stay beside their siblings; this round added the any-one-of tool frame of the crafting detail
 /**
  * The player window: the Gathering tab and every crafting resolution mode.
  */
