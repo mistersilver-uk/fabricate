@@ -43,9 +43,10 @@ const COMPONENTS = [
   { id: 'sand', name: 'Sand' },
 ];
 
-/** A library that raises nothing: one bounded counter and one checked action. */
+/** A library that raises nothing: one bounded counter, one checked action and one status. */
 const LIBRARY = {
   counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
+  statuses: [{ id: 'molten', label: 'Molten' }],
   actions: [
     {
       id: 'stoke',
@@ -138,13 +139,16 @@ function issuesAfter(
 }
 
 const stoke = (library) => library.actions[0];
-const adjustment = (extra = {}) => ({
+/** An adjustment Molten owns, since one no status owns is ignored; its While leads with the tie. */
+const MOLTEN_TIE = { source: 'status', op: 'in', statusIds: ['molten'] };
+const adjustment = ({ when = {}, ...extra } = {}) => ({
   id: 'temper',
   name: 'Temper',
   op: 'add',
   target: 'increase',
   amount: '1',
   ...extra,
+  when: { combine: 'all', ...when, rules: [MOLTEN_TIE, ...(when.rules ?? [])] },
 });
 const everySessionEntry = (extra = {}) => ({
   id: 'flare',

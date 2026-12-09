@@ -30,6 +30,7 @@ import {
   circumstanceLibrary,
   circumstanceRun,
 } from './helpers/iterativePreviewWorld.js';
+import { KINDLED, KINDLED_ROW, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryUtilsEnv();
 
@@ -330,6 +331,12 @@ describe('the circumstance picker, the ledger’s bonus and the log', () => {
   });
 });
 
+/** A running dry run whose workpiece is Kindled, the status that owns these Modifiers. */
+const kindledNow = (dryRun) => ({
+  ...dryRun,
+  state: { ...dryRun.state, statuses: [KINDLED_ROW] },
+});
+
 describe('contributions and Modifiers in the Preview', () => {
   const ORE = [{ id: 'ore', name: 'Iron ore' }];
   const withOre = (lib = library()) => {
@@ -355,8 +362,9 @@ describe('contributions and Modifiers in the Preview', () => {
 
   it('applies a Modifier at attempt time, recording it on the entry', () => {
     const lib = library();
+    lib.statuses = [KINDLED];
     lib.actionAdjustments = [
-      {
+      kindledOwned({
         id: 'thrift',
         name: 'Thrift',
         op: 'subtract',
@@ -364,11 +372,10 @@ describe('contributions and Modifiers in the Preview', () => {
         counterId: 'fuel',
         from: { kind: 'action', actionId: 'heave' },
         amount: '2',
-        when: { combine: 'all', rules: [] },
-      },
+      }),
     ];
     const { dryRun, resultsModel } = preview(oneStep(), { sys: system(lib) });
-    const heaved = press(startDryRunStep(dryRun), 'heave');
+    const heaved = press(kindledNow(startDryRunStep(dryRun)), 'heave');
     assert.deepEqual(
       heaved.last.entry.paid.map(({ counterId, delta }) => [counterId, delta]),
       [['fuel', -3]]
@@ -384,8 +391,9 @@ describe('a category Modifier in the Preview', () => {
   it('halves a cost for an action filed under the category in another case', () => {
     const lib = library();
     lib.actions.find((entry) => entry.id === 'heave').categories = ['smithing'];
+    lib.statuses = [KINDLED];
     lib.actionAdjustments = [
-      {
+      kindledOwned({
         id: 'half',
         name: 'Half',
         op: 'multiply',
@@ -393,11 +401,10 @@ describe('a category Modifier in the Preview', () => {
         counterId: 'fuel',
         from: { kind: 'category', category: 'Smithing' },
         amount: '0.5',
-        when: { combine: 'all', rules: [] },
-      },
+      }),
     ];
     const { dryRun } = preview(oneStep(), { sys: system(lib) });
-    const heaved = press(startDryRunStep(dryRun), 'heave');
+    const heaved = press(kindledNow(startDryRunStep(dryRun)), 'heave');
     assert.deepEqual(
       heaved.last.entry.paid.map(({ counterId, delta }) => [counterId, delta]),
       [['fuel', -2.5]]

@@ -89,12 +89,19 @@ describe('a Modifier While rule that tests a status', () => {
     assert.deepEqual(tags(world().issues), []);
   });
 
-  it('warns that a Modifier whose While names a missing status matches nothing', () => {
-    const ghost = world((lib) => (lib.actionAdjustments[0].when.rules = [statusRule('ghost')]));
+  it('warns that a Modifier whose While also names a missing status matches nothing', () => {
+    const ghost = world((lib) => {
+      lib.actionAdjustments[0].when.rules.push(statusRule('ghost'));
+    });
     assert.deepEqual(tags(ghost.issues), [
       'iterativeAdjustmentMatchesNothing@actionAdjustment:thrift',
     ]);
     assert.equal(ghost.issues[0].severity, 'warning');
+  });
+
+  it('ignores a Modifier whose While names only a missing status, since no status owns it', () => {
+    const orphan = world((lib) => (lib.actionAdjustments[0].when.rules = [statusRule('ghost')]));
+    assert.deepEqual(tags(orphan.issues), []);
   });
 
   it('reaches the status through the While rules of a Modifier the recipe carries', () => {

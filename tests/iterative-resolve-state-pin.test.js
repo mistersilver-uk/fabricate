@@ -46,6 +46,12 @@ const every = (id, counterId, op, amount, rules = []) => ({
   op,
   amount,
 });
+/** A status `in` rule, which is what owns an Action Adjustment; one no status owns is ignored. */
+const whileHeld = (statusId) => ({
+  combine: 'all',
+  rules: [{ source: 'status', op: 'in', statusIds: [statusId] }],
+});
+/** An adjustment Steady owns; `extra` overrides any key. */
 const modifier = (id, op, target, amount, extra = {}) => ({
   id,
   name: id,
@@ -54,9 +60,10 @@ const modifier = (id, op, target, amount, extra = {}) => ({
   counterId: null,
   from: { kind: 'all' },
   amount,
-  when: { combine: 'all', rules: [] },
+  when: whileHeld('steady'),
   ...extra,
 });
+const STEADY_HELD = Object.freeze({ statuses: [held('steady', null)] });
 const rolled = (value, extra = {}) => ({ success: true, outcomeId: 'hit', value, ...extra });
 const LANDED = Object.freeze({ success: true, outcomeId: 'hit', value: null, landed: true });
 
@@ -161,6 +168,7 @@ const CASES = {
     }),
   'adjustments cost and effect evidence with check value': () =>
     go({
+      stateExtra: STEADY_HELD,
       check: rolled(4),
       act: {
         check: 'roll',
@@ -177,6 +185,7 @@ const CASES = {
     }),
   'adjustments landed check skips an amount reading check': () =>
     go({
+      stateExtra: STEADY_HELD,
       check: LANDED,
       act: {
         check: 'roll',
@@ -495,7 +504,8 @@ const CASES = {
             'm1',
             'add',
             'cost',
-            '@status.molten + 10*@circumstance.good + 100*@sessionCount + 1000*@counter.heat'
+            '@status.molten + 10*@circumstance.good + 100*@sessionCount + 1000*@counter.heat',
+            { when: whileHeld('molten') }
           ),
         ],
       },
@@ -920,7 +930,7 @@ const WANT = {
           { counterId: 'ember', value: 2 },
           { counterId: 'fuel', value: 3 },
         ],
-        statuses: [],
+        statuses: [{ statusId: 'steady', remaining: null, stacks: 1 }],
         attemptCount: 1,
         sessionCount: 1,
         startedWith: [],
@@ -961,7 +971,7 @@ const WANT = {
           { counterId: 'ember', value: 5 },
           { counterId: 'fuel', value: 3 },
         ],
-        statuses: [],
+        statuses: [{ statusId: 'steady', remaining: null, stacks: 1 }],
         attemptCount: 1,
         sessionCount: 1,
         startedWith: [],

@@ -392,6 +392,7 @@ describe('an @status read reaches its status', () => {
     lib.actions[0].effects = [applies('molten')];
     edit(lib);
   };
+  /** Owned by Molten, which stoke applies, since an adjustment no status owns is ignored. */
   const adjustment = (amount, extra = {}) => ({
     id: 'quick',
     name: 'Quick',
@@ -399,6 +400,7 @@ describe('an @status read reaches its status', () => {
     target: 'increase',
     from: { kind: 'action', actionId: 'tap' },
     amount,
+    when: { combine: 'all', rules: [statusRule('molten')] },
     ...extra,
   });
   const BRITTLE = ['iterativeInvalidEntry@status:brittle'];

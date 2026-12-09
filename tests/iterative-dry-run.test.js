@@ -784,7 +784,7 @@ describe('the oracle', () => {
     assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });
 
-  it('agrees on a start formula and a cost-halving Modifier', async () => {
+  it('agrees on a start formula and a cost-halving Modifier Keen owns', async () => {
     const library = crossingLibrary();
     library.actionAdjustments = [
       {
@@ -795,7 +795,7 @@ describe('the oracle', () => {
         counterId: 'fuel',
         from: { kind: 'action', actionId: 'stoke' },
         amount: '0.5',
-        when: { combine: 'all', rules: [] },
+        when: { combine: 'all', rules: [{ source: 'status', op: 'in', statusIds: ['keen'] }] },
       },
     ];
     const json = daggerJson();

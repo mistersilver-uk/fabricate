@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
+import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryEnv();
 
@@ -522,7 +523,8 @@ describe('a circumstance rule inside a Modifier’s While', () => {
     when: { combine: 'all', rules: [rule] },
   });
   const withModifier = (rule) => (world) => {
-    world.library.actionAdjustments = [modifier(rule)];
+    world.library.statuses = [KINDLED];
+    world.library.actionAdjustments = [kindledOwned(modifier(rule))];
   };
 
   it('raises nothing for a circumstance the list holds', () => {
@@ -653,8 +655,9 @@ describe('an expression that reads @circumstance', () => {
 
   describe('in an Action Adjustment’s amount', () => {
     const adjusting = (text) => (world) => {
+      world.library.statuses = [KINDLED];
       world.library.actionAdjustments = [
-        {
+        kindledOwned({
           id: 'steady',
           name: 'Steady',
           op: 'add',
@@ -662,8 +665,7 @@ describe('an expression that reads @circumstance', () => {
           counterId: 'heat',
           from: { kind: 'action', actionId: 'stoke' },
           amount: text,
-          when: { combine: 'all', rules: [] },
-        },
+        }),
       ];
     };
 

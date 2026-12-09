@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryEnv();
 console.debug = () => {};
@@ -156,7 +157,8 @@ describe('iterativeNotReady agrees with the editor', () => {
   it('counts a recipe’s Character Prerequisite faults, never an Action Adjustment’s', async () => {
     const lab = await hydratedLabWorld('authoring');
     const stored = lab.manager.systems.get(lab.system.id);
-    stored.iterative.actionAdjustments = [{ id: 'thrift', op: 'divide' }];
+    stored.iterative.statuses = [...(stored.iterative.statuses ?? []), KINDLED];
+    stored.iterative.actionAdjustments = [kindledOwned({ id: 'thrift', op: 'divide' })];
     const blade = recipeOf(lab, 'iw-r-blade');
     const codes = () => evaluateIterativeReadiness(stored, [blade]).map((issue) => issue.code);
     assert.ok(codes().includes('iterativeInvalidAdjustment'), 'the premise: it is raised');

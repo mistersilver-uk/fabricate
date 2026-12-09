@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
+import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
 const reads = [];
@@ -152,13 +153,22 @@ const REFUSALS = [
   ['unknown-counter', { library: { step: step({ failure: [atLeast('ghost', 1)] }) } }],
   ['prerequisite-unmet', { action: { prerequisiteIds: ['gone'] } }],
   ['invalid-entry', { action: { prerequisiteIds: 'smith' } }],
-  ['invalid-entry', { library: { actionAdjustments: [{ id: 'half', op: 'halve' }] } }],
   [
     'invalid-entry',
     {
       library: {
+        statuses: [KINDLED],
+        actionAdjustments: [kindledOwned({ id: 'half', op: 'halve' })],
+      },
+    },
+  ],
+  [
+    'invalid-entry',
+    {
+      library: {
+        statuses: [KINDLED],
         actionAdjustments: [
-          {
+          kindledOwned({
             id: 'half',
             name: 'Half',
             op: 'multiply',
@@ -167,7 +177,7 @@ const REFUSALS = [
             from: { kind: 'all' },
             amount: '0.5',
             when: { combine: 'all', rules: [BAD_RULE] },
-          },
+          }),
         ],
       },
     },

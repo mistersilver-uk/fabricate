@@ -12,6 +12,7 @@ import {
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
+import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryEnv();
 
@@ -44,6 +45,7 @@ describe('@recipe is no reserved root', () => {
 
 const LIBRARY = {
   counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
+  statuses: [KINDLED],
   actions: [
     {
       id: 'stoke',
@@ -129,16 +131,17 @@ const store = (seeded, ...ids) => ({
     listCharacterPrerequisites: () => ids.map((id) => ({ id, name: id })),
   },
 });
-const adjustment = (extra = {}) => ({
-  id: 'thrift',
-  name: 'Thrift',
-  op: 'subtract',
-  target: 'cost',
-  counterId: 'heat',
-  from: { kind: 'action', actionId: 'stoke' },
-  amount: '1',
-  ...extra,
-});
+const adjustment = (extra = {}) =>
+  kindledOwned({
+    id: 'thrift',
+    name: 'Thrift',
+    op: 'subtract',
+    target: 'cost',
+    counterId: 'heat',
+    from: { kind: 'action', actionId: 'stoke' },
+    amount: '1',
+    ...extra,
+  });
 const startRule = (extra = {}) => ({
   id: 'warm',
   counterId: 'heat',

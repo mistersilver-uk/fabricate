@@ -11400,7 +11400,14 @@
         },
         "derived": null
       },
-      "statuses": null,
+      "statuses": [
+        {
+          "ariaLabel": "",
+          "statusId": "kindled",
+          "text": "Kindled",
+          "title": ""
+        }
+      ],
       "circumstance": null,
       "materialJudge": {
         "available": "[function]",
