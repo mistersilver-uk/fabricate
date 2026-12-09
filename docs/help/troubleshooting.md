@@ -22,14 +22,16 @@ This guide covers common issues GMs and players encounter when setting up or usi
 - The recipe is restricted to specific users and the current player is not on the allow-list (restricted recipe visibility mode).
 - The system uses knowledge mode and the player has not learned the recipe or does not own a matching recipe item.
 - The recipe belongs to a crafting system that no longer exists.
-- The crafting system has a blocker, or this individual recipe is broken.
-  Fabricate hides recipes that players could not use because of a setup problem, while still showing them to the GM.
+- The crafting system has a blocker.
+  A blocker hides all of the system's recipes from players, while the GM still sees every recipe.
+- The recipe has a setup problem.
+  A recipe with a setup problem cannot be enabled, and a disabled recipe never appears for players.
 
 **Step-by-step checks:**
 
-1. Open the Crafting Admin panel, select the system, and open the **Overview**.
+1. Open **System Overview** with the system selected, then open **Validation**.
    A blocker means players see none of the system's recipes until you fix it.
-   An issue listed against the recipe itself hides only that recipe.
+   An issue listed against the recipe itself means it cannot be enabled until you fix it.
    Use the **Open** button on an issue to jump to the editor that owns it.
 2. Go to the **Recipes** tab.
    Is the recipe's enable toggle (checkbox) in the Actions column checked?
@@ -47,7 +49,7 @@ This guide covers common issues GMs and players encounter when setting up or usi
 
 **See also:** [Recipes]({% link crafting/recipes/index.md %}) for enabling and disabling recipes.
 [Visibility & Knowledge]({% link crafting/settings.md %}) for list modes and knowledge access.
-[Crafting Systems]({% link crafting-systems/system-overview.md %}) for the System Overview and how broken systems and recipes are hidden.
+[System Overview]({% link crafting-systems/system-overview.md %}) for how a blocker hides a system and why a recipe cannot be enabled.
 
 ---
 
@@ -75,9 +77,9 @@ It also names any ingredient sets a recipe will lose when it is collapsed into A
 2. Export the system first to keep a backup if you are unsure.
    You can re-import it to recover deleted recipes.
 3. If a recipe simply vanished from players but is still in the admin panel, the cause is a system or recipe problem, not deletion.
-   Open the **Overview** to find and fix it.
+   Open **System Overview** and its **Validation** tab to find and fix it.
 
-**See also:** [Crafting Systems]({% link crafting-systems/index.md %}#system-settings) for the migration-first mode change and the System Overview.
+**See also:** [Crafting Systems]({% link crafting-systems/index.md %}#change-the-recipe-resolution-mode) for the migration-first mode change and the System Overview.
 
 ---
 
